@@ -24,14 +24,28 @@
 
 The core design goal is **a physical 1962 tabletop game brought to life**—not a web dashboard wearing a spy skin.
 
-- **Physical inspiration everywhere:** UI elements should draw directly from the real physical objects on a 1962 intelligence desk—a folded paper world map, manila folders, briefcases, diplomatic passports, airline luggage tags, vintage matchbooks, paper clippings, architectural blueprints, ink stamps, perforated dossier doors, and metallic scratch-off foil.
+- **Physical inspiration everywhere:** UI elements should draw directly from the real physical objects on a 1962 intelligence desk—a folded paper world map, a persistent physical Game Box, manila folders, briefcases, diplomatic passports, airline luggage tags, vintage matchbooks, paper clippings, architectural blueprints, ink stamps, perforated dossier doors, and metallic scratch-off foil.
 - **Object permanence — elements always move, never disappear:** Nothing pops into existence out of thin air or blinks away into nothingness. Pieces lift and travel across routes; drawn, played, or discarded cards glide between actual decks, hands, and discard stacks; paper clippings, reports, and notes physically slip into the Intelligence Folder, Personnel Folder, or briefcase with a crisp, high-quality animation of that happening; sealed dossier doors and safe deposit boxes open and lay their contents onto the table.
 - **Natural tabletop spreads:** Whenever multiple items are presented together—card selections, unboxing spreads, reveals, archives, or component pickers—lay them out across the viewport as if spread or scattered naturally across a real tabletop (clean spatial breathing room, subtle organic angle/elevation, dynamic scaling to fit), never trapped inside scrolling tables or cramped listboxes.
 - **Boxless, full-bleed table:** Float game objects directly over the desk and map with minimal peripheral chrome. Let expressive artifacts—stamps, paper-clipped portraits, lifted cards, reticles—break past rectangular bounds rather than clipping under rigid containers.
 
 ---
 
-## 3. Period Aesthetic & Single Token Source of Truth
+## 3. Ritual, Destruction & Dramatic Tension
+
+Playing a legacy board game with friends across a dozen sessions is remembered for its **rituals, shocks, betrayals, and irreversible acts**. A digital adaptation must not streamline those moments away into polite popups or instant state swaps; the tactile friction and pacing *are* the emotional payoff.
+
+**Give players the physical ritual — especially the Game Box.** Whenever the campaign unlocks a safe deposit box, peels a numbered dossier door, scratches silver cover foil, files a field report, or destroys a component, players should perform a deliberate tactile action themselves rather than watching a toast announce the result. Keep a persistent **Game Box** right at the edge of the desk from the very first session so players repeatedly open its lid, reach into its tray, and pull out components by hand across the campaign. Building that ordinary, familiar muscle memory is what earns the game's unforgettable "hidden in plain sight" reveals—most famously when players reach back into the box they have taken for granted all year, discover something missing, and physically pry apart its false bottom to uncover a massive hidden dossier.
+
+**Make irreversible acts chunky, unhurried, and shared.** Destroying a card or an unopened box should feel physical and slightly agonizing: players drag or tear along ragged paper fibers with crisp foley and lingering scraps rather than clicking a sterile "Confirm Delete." Scratching cover foil rubs away metallic residue to reveal what lies underneath; burning an alias slams a permanent ink stamp across the passport; losing a contact strikes them out with a heavy pen line. Scale animation duration to emotional weight—routine turns stay brisk, while major character introductions (distinct stationery, portrait clip-in, tonal shift), plot twists, moral forks, and box unboxings take unhurried, synchronized beats so everyone at the virtual table reacts together.
+
+**Make dire moments felt across the whole desk.** Tension should never rely on text warnings alone. As Threat Level climbs, cities prime with agents or biological contagion, satellites lock onto regions, cover pips dwindle toward a burn, or the campaign reaches its single-chance finale, layer restrained atmospheric shifts across the table: subtly deepening desk lighting and vignette, focus-gated tension pulses on primed spaces, deliberate pauses before high-stakes flips or chain outbreaks, and an adaptive 1962 score that tightens from cool espionage swing into stark dread (and drops to near-silence before pivotal confrontations).
+
+> **Campaign choreography catalog (spoilers):** See [docs/CAMPAIGN-BEATS.md](docs/CAMPAIGN-BEATS.md) for the complete month-by-month map of character introductions, plot twists, physical rituals, branching choices, and high-impact reveals across Prologue through December so each moment gets the bespoke craft it deserves when implemented.
+
+---
+
+## 4. Period Aesthetic & Single Token Source of Truth
 
 Season 0 takes place in **1962** during the Cold War—Department of Sabotage Field Manual `N4245.3`, Debrief Book `N4245.4`, covert travel under forged passports, and Project MEDUSA.
 
@@ -70,7 +84,7 @@ Season 0 tracks several overlapping identity axes at once, so **color is always 
 
 ---
 
-## 4. Information Density
+## 5. Information Density
 
 Optimize for **immediate spatial scannability at rest, deep precision on demand**:
 
@@ -82,7 +96,7 @@ Optimize for **immediate spatial scannability at rest, deep precision on demand*
 
 ---
 
-## 5. Standing Interaction Rules
+## 6. Standing Interaction Rules
 
 Prefer broad, consistent interaction rules that apply uniformly across every surface:
 
@@ -90,7 +104,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
   - Use custom hover interactions broadly across the table to reveal extra context, cross-link related board elements, preview targets, or expand compact resting views.
   - Custom hover inspection is **mandatory** on any ambiguous element and on all icon-only actions or buttons.
   - **Never use the native HTML `title` attribute** or allow native browser autofill popups anywhere in the game—every tooltip is a styled, game-native hover surface (and hoverable itself when it contains deeper interactive breakdowns).
-- **Direct manipulation on physical objects:** Interact directly with the map, blueprint rooms, pieces, cards, folders, and passports. Never substitute modal option lists or dropdowns when clicking or dragging a real tabletop object can carry the action.
+- **Direct manipulation on physical objects:** Interact directly with the map, blueprint rooms, pieces, cards, folders, Game Box, and passports. Never substitute modal option lists or dropdowns when clicking or dragging a real tabletop object can carry the action.
 - **Zero friction on repeatable moves, anchored deliberate choices:** Cheap repeatable actions execute in a single click (repeating or undoing beats quantity dialogs). Surface only legal moves by default, tuck unavailable actions away with engine-derived reasons on inspection, and anchor multi-step turn choices in one stable ergonomic zone.
 - **Single legality oracle:** Derive every legal target, affordance, and refusal explanation directly from `@repo/game`'s `reject()` and `options`—never duplicate game rules in UI code.
 - **Always let players see the board:** Every full-screen overlay (lobby, briefing, Debrief Book, dossier unboxing, upkeep, group vote) provides an effortless step-aside to inspect and pan the live map before deciding.
@@ -99,16 +113,16 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 
 ---
 
-## 6. Motion, Ambient Life & Sound
+## 7. Motion, Ambient Life & Sound
 
 - **Cue-driven choreography, unblocked rules:** `@repo/game` advances synchronously and emits ordered `AnimationCue[]` (`packages/game/src/timeline.ts`). The UI sequences animations reactively from that stream without locking engine state behind timers—guaranteeing snappy input, automatic peer/replay parity, and clean skips on reload, undo, or replay seek.
-- **Mechanical 1962 motion feel (`--duration-*`, `--ease-mechanical`):** Favor crisp, physical weight over bouncy UI springs—card slides across a desk, decisive ink-stamp impacts, metallic foil scratch-offs, smooth route travel and dashed flight arcs, perforated dossier peels, and papers gliding smoothly into their folders or briefcases. Scale duration to dramatic stakes: routine moves stay brisk; Escalations, Incidents, Outbreaks, Cover Burns, and Legacy reveals earn deliberate pauses.
+- **Mechanical 1962 motion feel (`--duration-*`, `--ease-mechanical`):** Favor crisp, physical weight over bouncy UI springs—card slides across a desk, chunky paper tearing, decisive ink-stamp impacts, metallic foil scratch-offs, smooth route travel and dashed flight arcs, perforated dossier peels, and papers gliding smoothly into their folders or briefcases. Scale duration to dramatic stakes: routine moves stay brisk; Escalations, Incidents, Outbreaks, Cover Burns, and major Legacy reveals earn deliberate pauses.
 - **Performant, focus-gated ambient animations:** Subtle ambient motion and pulses (active attention reticles, gentle radar rings, active crisis tension cues) are encouraged to keep the tabletop feeling alive—provided they stay compositor-cheap (transform/opacity, zero layout thrash) and **run only while the tab is visible and focused** (automatically paused via `data-ambient-animation` / `html[data-window-inactive]`, and honoring `prefers-reduced-motion`). Heavy canvas/WebGL scenes still render on demand and halt completely in inactive tabs.
-- **Period soundscape (when audio is added):** Adaptive 1962 cool-jazz / espionage tension bed that responds to Threat Level and shifts subtly when biological MEDUSA threats emerge, paired with crisp analog foley (paper slide, folder tuck, typewriter clack, metallic scratch, rubber stamp thump, radio click) and expressive voiced briefings—verifiable offline, paused cleanly when tabs hide, and hushed during fast-forward replays.
+- **Period soundscape (when audio is added):** Adaptive 1962 cool-jazz / espionage tension bed that responds to Threat Level and shifts subtly when biological MEDUSA threats emerge, paired with crisp analog foley (paper slide, paper rip, folder tuck, box lid lift, typewriter clack, metallic scratch, rubber stamp thump, radio click) and expressive voiced briefings—verifiable offline, paused cleanly when tabs hide, and hushed during fast-forward replays.
 
 ---
 
-## 7. State Architecture, Persistence & Verification
+## 8. State Architecture, Persistence & Verification
 
 - **Clean state separation:**
   1. **Authoritative game & campaign state:** `@repo/game` `World` / `PlayerView` (saved, diffed, undoable).
@@ -119,11 +133,12 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 
 ---
 
-## 8. Guiding Tradeoffs
+## 9. Guiding Tradeoffs
 
 | We Choose | Over | Why | Accepted Tradeoff |
 |---|---|---|---|
 | **Tabletop brought to life (object permanence & spreads)** | Static admin layouts & instant pop-in | Makes the game feel tactile, legible, and deeply atmospheric | Requires deliberate flight/folder animations and dynamic layout math |
+| **Earned physical rituals (Game Box, tearing, scratching)** | Auto-resolved unlock dialogs & instant deletes | Preserves legacy drama and sets up hidden-in-plain-sight reveals like the false box bottom | Adds intentional tactile steps to major campaign unlocks and destructions |
 | **Single semantic token source (`theme.css` + `tokens.ts`)** | Hardcoded colors, fonts, and ad-hoc styles | Zero visual drift, instant global tuning, clean separation of design from docs | Strict discipline to reject raw literals in code and docs |
 | **Laptop single-screen tabletop** | Mobile-responsive scrolling layouts | Spatial board games need the whole map, seats, and hand visible together | Phones are out of scope |
 | **Color + pattern/shape redundancy** | Color-only region & faction coding | Keeps six muted regions and three affiliations unmistakable at a glance | Every region and affiliation primitive carries its pattern/emblem |
@@ -134,14 +149,15 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 
 ---
 
-## 9. Anti-Patterns to Reject on Sight
+## 10. Anti-Patterns to Reject on Sight
 
 1. **Silent guideline drift:** Implementing a request that violates `DESIGN.md` without pushing back to either follow the rule or intentionally update the guideline and refactor.
 2. **Raw styling literals:** Hardcoding hex colors, font-family names, or arbitrary z-index values in components or design docs instead of semantic tokens.
-3. **Vanishing elements & sterile form UI:** Blinking cards/clippings out of existence instead of animating them into their folder/briefcase/pile, or boxing tabletop controls into bordered SaaS cards and dropdowns.
-4. **Native browser chrome:** Using HTML `title` attributes, leaving icon-only buttons without custom hover inspection, or allowing browser autofill popups.
-5. **Show AND tell:** Writing helper prose, redundant labels, or static legends next to visuals that already express the state.
-6. **Color-only encoding:** Showing a region hue without its pattern or an affiliation color without its medallion emblem.
-7. **Spy-movie neon or Season 2 carry-over:** Matrix-green CRT terminals, antiquarian serifs, or warm maritime sepia styling that clashes with 1962 modernist print.
-8. **Split-brain rules or debug doppelgängers:** Duplicating legality checks in UI components instead of reading `@repo/game`, or maintaining simplified stand-in components for `/debug`.
-9. **Scrollboxes, `...` truncation, and unfocused CPU burn:** Solving dense spreads with scrollbars or letting ambient animations and render loops run when the tab is unfocused or hidden.
+3. **Auto-resolved legacy rituals:** Skipping the tactile Game Box, door peel, card tear, cover scratch, or character entrance behind an instant toast or sterile confirmation dialog.
+4. **Vanishing elements & sterile form UI:** Blinking cards/clippings out of existence instead of animating them into their folder/briefcase/pile, or boxing tabletop controls into bordered SaaS cards and dropdowns.
+5. **Native browser chrome:** Using HTML `title` attributes, leaving icon-only buttons without custom hover inspection, or allowing browser autofill popups.
+6. **Show AND tell:** Writing helper prose, redundant labels, or static legends next to visuals that already express the state.
+7. **Color-only encoding:** Showing a region hue without its pattern or an affiliation color without its medallion emblem.
+8. **Spy-movie neon or Season 2 carry-over:** Matrix-green CRT terminals, antiquarian serifs, or warm maritime sepia styling that clashes with 1962 modernist print.
+9. **Split-brain rules or debug doppelgängers:** Duplicating legality checks in UI components instead of reading `@repo/game`, or maintaining simplified stand-in components for `/debug`.
+10. **Scrollboxes, `...` truncation, and unfocused CPU burn:** Solving dense spreads with scrollbars or letting ambient animations and render loops run when the tab is unfocused or hidden.
