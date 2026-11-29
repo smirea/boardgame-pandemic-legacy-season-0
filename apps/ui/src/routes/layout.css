@@ -66,6 +66,9 @@ html[data-window-inactive] [data-ambient-animation]::after {
   --color-manila: var(--surface-manila);
   --color-manila-deep: var(--surface-manila-deep);
   --color-passport: var(--surface-passport-cover);
+  --color-passport-allied: var(--surface-passport-allied);
+  --color-passport-neutral: var(--surface-passport-neutral);
+  --color-passport-soviet: var(--surface-passport-soviet);
   --color-blueprint: var(--surface-blueprint);
 
   --color-ink: var(--ink-primary);

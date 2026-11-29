@@ -25,6 +25,9 @@ export const SURFACE_TOKENS = {
   manilaDeep: "--surface-manila-deep",
   securityPaper: "--surface-security-paper",
   liability: "--surface-liability",
+  passportAllied: "--surface-passport-allied",
+  passportNeutral: "--surface-passport-neutral",
+  passportSoviet: "--surface-passport-soviet",
   passportCover: "--surface-passport-cover",
   coverFoil: "--surface-cover-foil",
   blueprint: "--surface-blueprint",
@@ -131,6 +134,7 @@ export type AffiliationVisualToken = {
   label: string;
   colorToken: `--affiliation-${Affiliation}`;
   medallionToken: "--affiliation-medallion";
+  passportCoverToken: `--surface-passport-${Affiliation}`;
   icon: AffiliationIconKind;
 };
 
@@ -139,18 +143,21 @@ export const AFFILIATION_TOKENS: Record<Affiliation, AffiliationVisualToken> = {
     label: "Allied",
     colorToken: "--affiliation-allied",
     medallionToken: "--affiliation-medallion",
+    passportCoverToken: "--surface-passport-allied",
     icon: "compass-star",
   },
   neutral: {
     label: "Neutral",
     colorToken: "--affiliation-neutral",
     medallionToken: "--affiliation-medallion",
+    passportCoverToken: "--surface-passport-neutral",
     icon: "globe",
   },
   soviet: {
     label: "Soviet",
     colorToken: "--affiliation-soviet",
     medallionToken: "--affiliation-medallion",
+    passportCoverToken: "--surface-passport-soviet",
     icon: "hammer-sickle",
   },
 };

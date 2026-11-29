@@ -42,8 +42,11 @@ html[data-theme] {
   --ink-liability: #d8a94e;
   --border-paper: rgb(28 25 21 / 0.22);
 
-  /* Diplomatic passport cover & scratch-off foil */
-  --surface-passport-cover: #0c331c;
+  /* Diplomatic passport covers (one distinct booklet per affiliation) & scratch-off foil */
+  --surface-passport-allied: #0c331c;
+  --surface-passport-neutral: #1b2a38;
+  --surface-passport-soviet: #4a1418;
+  --surface-passport-cover: var(--surface-passport-allied);
   --ink-passport-foil: #c7a944;
   --surface-cover-foil: #a7aeb5;
 
