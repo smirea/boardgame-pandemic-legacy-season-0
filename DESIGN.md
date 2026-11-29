@@ -4,7 +4,7 @@
 > This is the living design vision for **Pandemic Legacy: Season 0**—defining the physical metaphor, 1962 visual language, information density, interaction rules, motion feel, and tradeoffs for every client surface.
 >
 > Whenever you build or change any interface, interaction, or animation:
-> 1. **Check existing components in `apps/ui/` first.** Reuse or extend an established pattern before introducing a new one.
+> 1. **Search the codebase for prior art first.** Before implementing a new UI element, interaction, or visual effect, inspect `apps/ui/` for how similar items, displays, highlights, or motions already work—and reuse or extend that UX unless the new case genuinely calls for something distinct.
 > 2. **Follow `DESIGN.md` and push back when a request conflicts with it.** If an ask goes against these guidelines, call out the conflict directly so we decide whether to **adhere to the guidelines** or **update `DESIGN.md` and refactor affected surfaces to stay consistent**. Never silently drift.
 > 3. **Keep `DESIGN.md` current.** Update this file in the same change whenever the design language evolves.
 > 4. **Always use semantic names.** Raw colors, concrete font families, elevation shadows, motion curves, and z-index layers live in one place—the code tokens in [apps/ui/src/routes/theme.css](apps/ui/src/routes/theme.css) and [apps/ui/src/lib/design/tokens.ts](apps/ui/src/lib/design/tokens.ts). Never duplicate raw values or font names in `DESIGN.md` or inside UI components.
@@ -110,7 +110,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 - **Zero friction on repeatable moves, anchored deliberate choices:** Cheap repeatable actions execute in a single click (repeating or undoing beats quantity dialogs). Surface only legal moves by default, tuck unavailable actions away with engine-derived reasons on inspection, and anchor multi-step turn choices in one stable ergonomic zone.
 - **Single legality oracle:** Derive every legal target, affordance, and refusal explanation directly from `@repo/game`'s `reject()` and `options`—never duplicate game rules in UI code.
 - **Always let players see the board:** Every full-screen overlay (lobby, briefing, Debrief Book, dossier unboxing, upkeep, group vote) provides an effortless step-aside to inspect and pan the live map before deciding.
-- **One canonical component per physical artifact:** Build one production component per game object (card families, passport spread, dossier folder, map token, consensus gate, reference scan peek) and reuse it identically in live play, briefings, pickers, archives, upkeep, and `/debug` galleries.
+- **Single UX grammar & prior art first:** Aim for one cohesive way to display each class of item, handle each kind of interaction, and render recurring visual effects—for example, one highlight effect across targets, one hover-inspection pattern, one consensus control, and one canonical production component per physical artifact reused identically across live play, briefings, pickers, archives, upkeep, and `/debug`. Treat this as a guiding principle rather than a rigid straightjacket: don't force genuinely distinct concepts into the same mold, but always check for prior art in the codebase before inventing a parallel UX or effect.
 - **Shared table presence & one consensus grammar:** Anchor player seats consistently around the corners (local player in a fixed home corner), share live peer cursors and temporary map pings, witness story and crisis beats in sync across all screens, and use one unified seat-colored consensus control for every table-wide gate (collapsing cleanly in solo play and never deadlocking on an idle player).
 
 ---
@@ -162,5 +162,5 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 6. **Show AND tell:** Writing helper prose, redundant labels, or static legends next to visuals that already express the state.
 7. **Color-only encoding:** Showing a region hue without its pattern or an affiliation color without its medallion emblem.
 8. **Spy-movie neon or Season 2 carry-over:** Matrix-green CRT terminals, antiquarian serifs, or warm maritime sepia styling that clashes with 1962 modernist print.
-9. **Split-brain rules or debug doppelgängers:** Duplicating legality checks in UI components instead of reading `@repo/game`, or maintaining simplified stand-in components for `/debug`.
+9. **Split-brain rules, parallel UX, or debug doppelgängers:** Duplicating legality checks in UI components instead of reading `@repo/game`, inventing a second highlight/display/interaction style without checking prior art first, or maintaining simplified stand-in components for `/debug`.
 10. **Scrollboxes, `...` truncation, and unfocused CPU burn:** Solving dense spreads with scrollbars or letting ambient animations and render loops run when the tab is unfocused or hidden.
