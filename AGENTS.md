@@ -13,6 +13,7 @@
 - UI: SvelteKit SPA (`apps/ui/`) with Svelte 5, TanStack Query, and Tailwind CSS v4
 - Shared: `@repo/shared` (`packages/shared/`)
 - Linting and Hooks: Oxlint + Lefthook
+- Networking: `@stefan.inc/game-networking` (`~/code/game-networking`), the package Season 2's `packages/net` and signal Worker became. Nothing here is networked yet. When the table goes online, build it on that package as Season 2 does (`apps/ui/src/lib/session/` and `apps/signal` there): the host's browser owns the campaign, so it is `createHost` and `joinHost` with the host handing each state to `setState`, a `view` per player where `viewFor` gives one, cursors and pings on the lossy lane, and a Worker that mounts `handleSignal`. Never copy networking code in from Season 2, and make any networking fix in the package.
 
 # Structure and commands
 
