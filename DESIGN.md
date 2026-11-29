@@ -43,7 +43,16 @@ Playing a legacy board game with friends across a dozen sessions is remembered f
 
 **Make dire moments felt across the whole desk.** Tension should never rely on text warnings alone. As Threat Level climbs, cities prime with agents or biological contagion, satellites lock onto regions, cover pips dwindle toward a burn, or the campaign reaches its single-chance finale, layer restrained atmospheric shifts across the table: subtly deepening desk lighting and vignette, focus-gated tension pulses on primed spaces, deliberate pauses before high-stakes flips or chain outbreaks, and an adaptive 1962 score that tightens from cool espionage swing into stark dread (and drops to near-silence before pivotal confrontations).
 
-> **Campaign choreography catalog (spoilers):** See [docs/CAMPAIGN-BEATS.md](docs/CAMPAIGN-BEATS.md) for the complete month-by-month map of character introductions, plot twists, physical rituals, branching choices, and high-impact reveals across Prologue through December so each moment gets the bespoke craft it deserves when implemented.
+### Translating Physical Unlocks & Storyboarding Progression
+
+Opening boxes and doors is where physical-to-digital friction hurts most if handled carelessly. Keep the wonder of discovery without cluttering the screen or overwhelming what players can follow at once:
+
+- **Audit every physical component (Keep / Drop / Translate):** Never blindly port every printed piece from a box or door. Keep items that carry real mechanical or thematic weight, **drop** physical-only bookkeeping crutches (redundant printed reminders, duplicate reference-card stickers, cardboard dividers), and **translate** components that belong in a cleaner digital-native form (such as live UI affordances or separate passports).
+- **Storyboard every progression sequence before implementing it:** Players can track only one beat at a time on screen. Before building any box opening, door unlock, or multi-step story reveal, explicitly storyboard its beat order, pacing, physical-to-digital pruning/translation, and exact landing destinations.
+- **Make origin, meaning, and resting home unmistakable:** Every unlocked item must travel one continuous, legible arc—**emerge from its source** (Game Box or Dossier Door) → **display clearly so its effect registers** → **land in its permanent resting home** (tokens and permanent safehouses settle into their supply pool or city; cards fly into the exact deck or reserve they join, followed by a visible shuffle animation whenever a deck is shuffled; files slide into their folder).
+- **Reveal new mechanics and new UI chrome with an emphasis pause:** Whenever an unlock introduces new persistent interface chrome (a new action, tracker, supply tray, passport stack, or compound view), never sneak it in silently behind an overlay. Animate the new chrome taking shape in its real resting position and hold a deliberate mini-pause so every player registers what just changed on their table before the sequence moves on.
+
+> **Campaign choreography catalog (spoilers):** See [docs/CAMPAIGN-BEATS.md](docs/CAMPAIGN-BEATS.md) for the storyboard checklist and complete month-by-month map of character introductions, plot twists, physical rituals, branching choices, and high-impact reveals across Prologue through December so each moment gets the bespoke craft it deserves when implemented.
 
 ---
 
@@ -141,6 +150,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 |---|---|---|---|
 | **Tabletop brought to life (object permanence & spreads)** | Static admin layouts & instant pop-in | Makes the game feel tactile, legible, and deeply atmospheric | Requires deliberate flight/folder animations and dynamic layout math |
 | **Earned physical rituals (Game Box, tearing, scratching)** | Auto-resolved unlock dialogs & instant deletes | Preserves legacy drama and sets up hidden-in-plain-sight reveals like the false box bottom | Adds intentional tactile steps to major campaign unlocks and destructions |
+| **Storyboarded, audited unlock sequences** | Simultaneous cardboard dumps & silent HUD changes | Keeps unboxing magical while preventing screen clutter and making every new mechanic and resting place obvious | Requires upfront physical-to-digital auditing and beat-by-beat choreography per unlock |
 | **Separate passports unlocked on reveal + travel-stamp pages** | Pre-printed 3-page physical passport booklet | Hides future identities so earning a second and third passport hits like a real twist, while rewarding travel with flavor stamps | UI manages a growing stack of affiliation-styled booklets over `@repo/game`'s agent passport model |
 | **Single semantic token source (`theme.css` + `tokens.ts`)** | Hardcoded colors, fonts, and ad-hoc styles | Zero visual drift, instant global tuning, clean separation of design from docs | Strict discipline to reject raw literals in code and docs |
 | **Laptop single-screen tabletop** | Mobile-responsive scrolling layouts | Spatial board games need the whole map, seats, and hand visible together | Phones are out of scope |
@@ -156,7 +166,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 
 1. **Silent guideline drift:** Implementing a request that violates `DESIGN.md` without pushing back to either follow the rule or intentionally update the guideline and refactor.
 2. **Raw styling literals:** Hardcoding hex colors, font-family names, or arbitrary z-index values in components or design docs instead of semantic tokens.
-3. **Auto-resolved legacy rituals:** Skipping the tactile Game Box, door peel, card tear, cover scratch, or character entrance behind an instant toast or sterile confirmation dialog.
+3. **Auto-resolved rituals & unstoryboarded unlock dumps:** Skipping tactile unlocks behind instant toasts, dumping every piece of physical cardboard onto the screen at once, failing to animate unlocked items into their real resting place (with deck shuffles), or silently popping in new UI chrome without an emphasis beat.
 4. **Vanishing elements & sterile form UI:** Blinking cards/clippings out of existence instead of animating them into their folder/briefcase/pile, or boxing tabletop controls into bordered SaaS cards and dropdowns.
 5. **Native browser chrome:** Using HTML `title` attributes, leaving icon-only buttons without custom hover inspection, or allowing browser autofill popups.
 6. **Show AND tell:** Writing helper prose, redundant labels, or static legends next to visuals that already express the state.

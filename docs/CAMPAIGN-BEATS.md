@@ -20,6 +20,14 @@ The magic of a physical legacy board game comes from **giving players tactile wo
 | **Dossier Doors & Folder Filing** | Perforated manila doors (`11`–`47`, `A`–`U`) peel back along dotted tear lines to drop unlocked stickers and cards onto the desk. Reports, Coop's notes, freight bills, and completed Psych Tests physically slide and tuck into the **Intelligence Folder** or **Personnel Folder**—never blinking out of existence. | Reinforces object permanence and lets players physically thumb back through their growing paper trail. |
 | **Synced Group Witness & Moral Forks** | High-stakes story choices (which Field Report to file, the New Zealand briefcase, Sabik's November offer, and December's syringe standoff) lock the table into a shared dramatic beat where all seats deliberate and commit together before the irreversible physical consequence plays in sync. | Preserves the shared living-room gasp when friends decide whether to lie to the CIA or betray a handler. |
 
+### Storyboard Checklist (Before Implementing Any Unlock or Progression Beat)
+
+Before building any box opening, door peel, or multi-step story sequence below, define a short beat-by-beat storyboard answering four questions:
+1. **Physical-to-digital audit:** Which physical items in this unlock are **kept**, which are **dropped** as physical-only bookkeeping (e.g., duplicate printed action-reminder stickers), and which are **translated** into a cleaner digital representation?
+2. **Sequential pacing:** What is the exact one-beat-at-a-time order so players never have to track multiple simultaneous changes?
+3. **Origin → meaning → resting home:** For every kept item, how does it emerge from its box/door, present its effect clearly, and animate into its permanent resting spot (board space, supply pool, folder, or target deck—with a visible shuffle when shuffled)?
+4. **New UI chrome reveal:** If this unlock introduces new persistent chrome (a supply tray, action control, tracker, passport stack, or compound view), how does it animate into place with a brief emphasis pause so every player registers the addition?
+
 ### Pacing Tiers
 
 Scale every sequence's duration and theatrical restraint to its narrative magnitude:
