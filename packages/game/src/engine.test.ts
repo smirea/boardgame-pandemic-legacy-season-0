@@ -18,6 +18,8 @@ import {
   parseSave,
   pendingDecisions,
   phaseOf,
+  recordGameStep,
+  recordingFrames,
   reject,
   replayRecording,
   resolveDiseaseInfection,
@@ -238,7 +240,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     }
   });
 
-  test("recorded commands replay deterministically to the exact same phase and world state", () => {
+  test("recorded commands replay deterministically and patch frames reconstruct the exact world state", () => {
     const session = createSeatedCampaign(3, 555);
     const rec = createRecording(toSave(session));
     const commands = [
@@ -247,21 +249,14 @@ describe("Pandemic Legacy: Season 0 rules", () => {
       { type: "CONFIRM_EVENTS" as const, player: "p1" },
     ];
     for (const command of commands) {
-      const before = phaseOf(session.state.world);
-      const logStart = session.state.world.game?.log.length ?? 0;
+      const worldBefore = session.state.world;
       send(session, command);
-      const after = phaseOf(session.state.world);
-      const logEnd = session.state.world.game?.log.length ?? 0;
-      rec.steps.push({
-        index: rec.steps.length,
-        at: new Date().toISOString(),
-        phaseBefore: before,
-        phaseAfter: after,
-        command,
-        logStart,
-        logEnd,
-      });
+      recordGameStep(rec, worldBefore, session.state.world, command);
     }
+
+    const frames = recordingFrames(rec);
+    expect(frames).toHaveLength(commands.length + 1);
+    expect(frames.at(-1)).toEqual(session.state.world);
 
     const replayed = replayRecording(rec);
     expect(replayed.phase).toBe(phaseOf(session.state.world));

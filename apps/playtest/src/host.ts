@@ -14,6 +14,7 @@ import type {
 } from "@repo/game";
 import {
   advanceThroughMonth,
+  addGameRecordNote,
   createGameSession,
   createRecording,
   decisionOwner,
@@ -23,6 +24,7 @@ import {
   PASSPORT_COLORS,
   phaseOf,
   readingsSince,
+  recordGameStep,
   replayRecording,
   SEAT_IDS,
   seatOfPlayer,
@@ -548,7 +550,6 @@ export class GameHost {
     const monthBefore = worldBefore.campaign.month;
     const attemptBefore = worldBefore.campaign.attempt;
     const readingsBefore = worldBefore.campaign.readings.length;
-    const logStart = worldBefore.game?.log.length ?? 0;
     const preSave = command.type === "START_GAME" ? toSave(this.session) : null;
 
     const result = this.session.dispatch(command);
@@ -572,18 +573,18 @@ export class GameHost {
 
     const worldAfter = result.state.world;
     const phaseAfter = phaseOf(worldAfter);
-    const logEnd = worldAfter.game?.log.length ?? 0;
     const newReadingsCount = worldAfter.campaign.readings.length - readingsBefore;
 
     if (this.activeRecording) {
-      this.activeRecording.steps.push({
-        index: this.activeRecording.steps.length,
-        at: new Date().toISOString(),
+      const at = Date.now();
+      if (why) {
+        addGameRecordNote(this.activeRecording, { at, by: player, kind: "why", text: why });
+      }
+      recordGameStep(this.activeRecording, worldBefore, worldAfter, command, {
+        at,
+        by: player,
         phaseBefore,
         phaseAfter,
-        command,
-        logStart,
-        logEnd,
       });
     }
 

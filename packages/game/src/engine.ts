@@ -1,3 +1,5 @@
+import { createDebugController, entriesSince } from "@stefan.inc/boardgame-engine";
+import type { DebugController, DebugStorage } from "@stefan.inc/boardgame-engine";
 import type { Action } from "./actions";
 import { actionReveals, applyAction, checkAction } from "./actions";
 import { pack } from "./content/pack";
@@ -842,8 +844,8 @@ export const gameEngine = createStackEngine<
   },
   deriveEvents: (before, after) => {
     if (!after.world.game) return [];
-    const prevLen = before.world.game ? before.world.game.log.length : 0;
-    return after.world.game.log.slice(prevLen);
+    const prevSeq = before.world.game?.log.at(-1)?.seq ?? -1;
+    return entriesSince(after.world.game.log, prevSeq);
   },
   deriveCues: (before, after) => buildAnimationCues(before.world, after.world),
 });
@@ -952,4 +954,52 @@ export function parseSave(raw: unknown): Save {
 export function describeMonth(month: number, attempt: 1 | 2): string {
   const name = pack.monthNames[month] ?? `Month ${month}`;
   return month === 0 ? name : `${name} (Attempt ${attempt})`;
+}
+
+export type GameDebugController = DebugController<
+  EngineState,
+  Save,
+  Command,
+  EffectFrame,
+  LogEntry,
+  AnimationCue,
+  { dispose: () => void }
+>;
+
+export function createGameDebugController(
+  session: GameSession,
+  options: {
+    storage?: DebugStorage<Save>;
+    maxCheckpoints?: number;
+    maxTrace?: number;
+  } = {},
+): GameDebugController {
+  let unsubscribe = () => {};
+  const controller = createDebugController<
+    EngineState,
+    Save,
+    Command,
+    EffectFrame,
+    LogEntry,
+    AnimationCue,
+    { dispose: () => void }
+  >({
+    getState: () => session.state,
+    getSave: () => toSave(session),
+    loadSave: (raw) => {
+      session.replaceState(createEngineState({ save: parseSave(raw) }));
+    },
+    explain: (cmd) => session.check(cmd),
+    send: (cmd) => {
+      session.dispatch(cmd);
+    },
+    storage: options.storage,
+    maxCheckpoints: options.maxCheckpoints,
+    maxTrace: options.maxTrace,
+    extra: {
+      dispose: () => unsubscribe(),
+    },
+  });
+  unsubscribe = session.subscribe((transition) => controller.pushTransition(transition));
+  return controller;
 }

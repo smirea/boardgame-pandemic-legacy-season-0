@@ -1,3 +1,4 @@
+export { entriesSince, LogWatch } from "@stefan.inc/boardgame-engine";
 export * from "./ids";
 export * from "./rng";
 export * from "./content/pack";

@@ -8,6 +8,7 @@ import type {
   SeatId,
   TeamId,
 } from "./ids";
+import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { phaseOf } from "./helpers";
 import type { LogEntry, Phase, ReadingKind, World } from "./state";
 
@@ -43,8 +44,8 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     cues.push({ cue: "phase-change", from: phaseBefore, to: phaseAfter });
   }
 
-  const prevLogLen = before.game?.log.length ?? 0;
-  const newLogs: LogEntry[] = after.game ? after.game.log.slice(prevLogLen) : [];
+  const prevSeq = before.game?.log.at(-1)?.seq ?? -1;
+  const newLogs: LogEntry[] = after.game ? entriesSince(after.game.log, prevSeq) : [];
 
   for (const entry of newLogs) {
     switch (entry.t) {

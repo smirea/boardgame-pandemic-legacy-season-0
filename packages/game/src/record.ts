@@ -1,30 +1,68 @@
+import {
+  addRecordNote,
+  framesOf,
+  parseRecording,
+  recordStep,
+  replayRecording as engineReplayRecording,
+  startRecording,
+} from "@stefan.inc/boardgame-engine";
+import type {
+  GameRecording as EngineGameRecording,
+  RecordNote,
+  RecordNoteKind,
+  RecordedStep as EngineRecordedStep,
+} from "@stefan.inc/boardgame-engine";
 import type { Command, Save } from "./engine";
-import { createGameSession, parseSave } from "./engine";
+import { createEngineState, gameEngine, parseSave, toSave } from "./engine";
 import { phaseOf } from "./helpers";
-import type { Phase } from "./state";
+import type { Phase, World } from "./state";
 
-export type RecordedStep = {
-  index: number;
-  at: string;
-  phaseBefore: Phase;
-  phaseAfter: Phase;
-  command: Command;
-  logStart: number;
-  logEnd: number;
-};
+export type { RecordNote, RecordNoteKind };
+export type RecordedStep = EngineRecordedStep<Command>;
+export type GameRecording = EngineGameRecording<Save, Command>;
 
-export type GameRecording = {
-  version: 1;
-  initial: Save;
-  steps: RecordedStep[];
-};
+export function createRecording(
+  initial: Save,
+  options: { id?: string; startedAt?: number; meta?: Record<string, unknown> } = {},
+): GameRecording {
+  const meta = options.meta;
+  return startRecording<Save, Command>(initial, {
+    id: options.id ?? `game-${initial.world.campaign.month}-a${initial.world.campaign.attempt}`,
+    ...(options.startedAt !== undefined ? { startedAt: options.startedAt } : {}),
+    ...(meta !== undefined ? { meta } : {}),
+  });
+}
 
-export function createRecording(initial: Save): GameRecording {
-  return {
-    version: 1,
-    initial: structuredClone(initial),
-    steps: [],
-  };
+export function recordGameStep(
+  recording: GameRecording,
+  before: World,
+  after: World,
+  command: Command,
+  options: { at?: number; by?: string | null; phaseBefore?: Phase; phaseAfter?: Phase } = {},
+): boolean {
+  return recordStep(recording, toSave(before), toSave(after), {
+    at: options.at ?? Date.now(),
+    by: options.by ?? command.player,
+    command,
+    phaseBefore: options.phaseBefore ?? phaseOf(before),
+    phaseAfter: options.phaseAfter ?? phaseOf(after),
+    recordNoOp: true,
+  });
+}
+
+export function addGameRecordNote(recording: GameRecording, note: RecordNote): void {
+  addRecordNote(recording, note);
+}
+
+export function recordingFrames(
+  recording: GameRecording,
+  options?: { freeze?: boolean },
+): World[] {
+  return framesOf(recording, options).map((save) => save.world);
+}
+
+export function parseGameRecording(raw: unknown): GameRecording {
+  return parseRecording<Save, Command>(raw);
 }
 
 export function replayRecording(recording: GameRecording): {
@@ -32,18 +70,13 @@ export function replayRecording(recording: GameRecording): {
   world: Save["world"];
   stepCount: number;
 } {
-  const initialSave = parseSave(recording.initial);
-  const session = createGameSession({ save: initialSave });
-  for (const step of recording.steps) {
-    const curPhase = phaseOf(session.state.world);
-    const result = session.dispatch(step.command);
-    if (!result.ok) {
-      throw new Error(`Replay rejected at step ${step.index} (${curPhase}): ${result.error}`);
-    }
-  }
+  const replayed = engineReplayRecording(gameEngine, recording, {
+    toState: (initial) => createEngineState({ save: parseSave(initial) }),
+    phaseOf: (state) => phaseOf(state.world),
+  });
   return {
-    phase: phaseOf(session.state.world),
-    world: session.state.world,
-    stepCount: recording.steps.length,
+    phase: phaseOf(replayed.state.world),
+    world: replayed.state.world,
+    stepCount: replayed.stepCount,
   };
 }

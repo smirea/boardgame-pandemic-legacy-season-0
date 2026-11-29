@@ -1,4 +1,16 @@
 import type { Affiliation, PassportColor, RegionId } from "@repo/game";
+import {
+  createCssTokenBridge,
+  cssVar,
+  inkOn,
+  verifyCssHasTokens,
+} from "@stefan.inc/boardgame-engine";
+import type { CssVarName } from "@stefan.inc/boardgame-engine";
+import {
+  readCssDurationMs,
+  readCssNumber,
+  readCssToken,
+} from "@stefan.inc/boardgame-engine/browser";
 
 /**
  * Typed semantic token registry bridged to `src/routes/theme.css`.
@@ -57,6 +69,13 @@ export const SIGNAL_TOKENS = {
   warning: "--signal-warning",
 } as const;
 
+export const MOTION_TOKENS = {
+  fast: "--duration-fast",
+  standard: "--duration-standard",
+  deliberate: "--duration-deliberate",
+  easeMechanical: "--ease-mechanical",
+} as const;
+
 export const Z_TOKENS = {
   hud: "--z-hud",
   dock: "--z-dock",
@@ -72,6 +91,15 @@ export const Z_TOKENS = {
   flight: "--z-flight",
   tooltip: "--z-tooltip",
 } as const;
+
+export const THEME_TOKENS = createCssTokenBridge({
+  font: FONT_TOKENS,
+  surface: SURFACE_TOKENS,
+  ink: INK_TOKENS,
+  signal: SIGNAL_TOKENS,
+  motion: MOTION_TOKENS,
+  z: Z_TOKENS,
+});
 
 export type RegionPatternKind = "stripes" | "scallops" | "diamonds" | "dots" | "ogee" | "waves";
 
@@ -191,24 +219,28 @@ export const SEAT_TOKENS: Record<PassportColor, SeatVisualToken> = {
   },
 };
 
-export type CssTokenName = `--${string}`;
+export type CssTokenName = CssVarName;
 
-/** Wraps a semantic CSS custom property name for inline CSS or SVG attributes. */
-export function cssVar(token: CssTokenName): string {
-  return `var(${token})`;
+export function allThemeTokenNames(): CssTokenName[] {
+  const names = new Set<CssTokenName>(THEME_TOKENS.allNames);
+  for (const region of Object.values(REGION_TOKENS)) {
+    names.add(region.colorToken);
+    names.add(region.tintToken);
+  }
+  for (const affiliation of Object.values(AFFILIATION_TOKENS)) {
+    names.add(affiliation.colorToken);
+    names.add(affiliation.medallionToken);
+    names.add(affiliation.passportCoverToken);
+  }
+  for (const seat of Object.values(SEAT_TOKENS)) {
+    names.add(seat.colorToken);
+    if (seat.rimToken) names.add(seat.rimToken);
+  }
+  return [...names];
 }
 
-/**
- * Resolves a semantic token's live computed value from `document.documentElement`.
- * Intended for Canvas and WebGL renderers so they read from `theme.css` instead of duplicating literals.
- */
-export function readCssToken(token: CssTokenName): string {
-  if (typeof window === "undefined") {
-    throw new Error(`readCssToken(${token}) requires a browser document`);
-  }
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  if (!value) {
-    throw new Error(`Missing semantic CSS token: ${token}`);
-  }
-  return value;
+export function verifyThemeCss(cssText: string): CssTokenName[] {
+  return verifyCssHasTokens(allThemeTokenNames(), cssText);
 }
+
+export { cssVar, inkOn, readCssDurationMs, readCssNumber, readCssToken };

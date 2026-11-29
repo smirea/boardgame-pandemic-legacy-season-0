@@ -1,3 +1,4 @@
+import { appendLog } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
 import type { CityDef, InfiltrationEdgeDef } from "./content/pack";
 import type {
@@ -138,7 +139,7 @@ export function hasRule(campaign: Campaign, rule: RuleId): boolean {
 }
 
 export function log(game: Game, entry: LogInput): void {
-  game.log.push({ seq: game.nextSeq++, ...entry } as Game["log"][number]);
+  appendLog(game.log, entry, game.nextSeq++);
 }
 
 export function pushReading(

@@ -1,8 +1,7 @@
 import { existsSync, openSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import type { GameRecording } from "@repo/game";
-import { replayRecording, violations } from "@repo/game";
+import { parseGameRecording, replayRecording, violations } from "@repo/game";
 import { generateBriefs } from "./brief";
 import {
   ACTIVE_RUN_FILE,
@@ -155,7 +154,7 @@ async function main(): Promise<void> {
     let failed = 0;
     for (const file of files) {
       try {
-        const rec = JSON.parse(readFileSync(join(recDir, file), "utf8")) as GameRecording;
+        const rec = parseGameRecording(readFileSync(join(recDir, file), "utf8"));
         const out = replayRecording(rec);
         const errs = violations(out.world);
         console.log(`PASS ${file}: replayed ${out.stepCount} steps -> ${out.phase} (violations: ${errs.length})`);

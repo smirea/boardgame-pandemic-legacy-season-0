@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, readFileSync, unlinkSync, writeFileSync } f
 import { join } from "node:path";
 import type { Command, GameRecording, GameSession, Phase, PlayerId, World } from "@repo/game";
 import {
+  addGameRecordNote,
   createGameSession,
   createRecording,
   decisionOwner,
@@ -10,6 +11,7 @@ import {
   parseSave,
   phaseOf,
   readingsSince,
+  recordGameStep,
   seatOfPlayer,
   topDecision,
   toSave,
@@ -268,7 +270,6 @@ function executeSingleCommand(
   const gameMonthBefore = worldBefore.campaign.month;
   const gameAttemptBefore = worldBefore.campaign.attempt;
   const gameCountBefore = worldBefore.campaign.results.length;
-  const logStart = worldBefore.game?.log.length ?? 0;
   const preSave = command.type === "START_GAME" ? toSave(session) : null;
 
   const result = session.dispatch(command);
@@ -291,18 +292,18 @@ function executeSingleCommand(
 
   const worldAfter = result.state.world;
   const phaseAfter = phaseOf(worldAfter);
-  const logEnd = worldAfter.game?.log.length ?? 0;
   const newLogs = result.events;
 
   if (activeRecording) {
-    activeRecording.steps.push({
-      index: activeRecording.steps.length,
-      at: new Date().toISOString(),
+    const at = Date.now();
+    if (why) {
+      addGameRecordNote(activeRecording, { at, by: player, kind: "why", text: why });
+    }
+    recordGameStep(activeRecording, worldBefore, worldAfter, command, {
+      at,
+      by: player,
       phaseBefore,
       phaseAfter,
-      command,
-      logStart,
-      logEnd,
     });
   }
 

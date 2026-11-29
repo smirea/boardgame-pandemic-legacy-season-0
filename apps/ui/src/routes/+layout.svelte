@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bindWindowActivity } from "@stefan.inc/boardgame-engine/browser";
   import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
   import "./layout.css";
 
@@ -15,22 +16,7 @@
 
   $effect(() => {
     if (!browser) return;
-
-    const syncWindowActivity = () => {
-      const inactive = document.visibilityState !== "visible" || !document.hasFocus();
-      document.documentElement.toggleAttribute("data-window-inactive", inactive);
-    };
-
-    syncWindowActivity();
-    window.addEventListener("focus", syncWindowActivity);
-    window.addEventListener("blur", syncWindowActivity);
-    document.addEventListener("visibilitychange", syncWindowActivity);
-
-    return () => {
-      window.removeEventListener("focus", syncWindowActivity);
-      window.removeEventListener("blur", syncWindowActivity);
-      document.removeEventListener("visibilitychange", syncWindowActivity);
-    };
+    return bindWindowActivity();
   });
 </script>
 
