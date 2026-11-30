@@ -90,6 +90,7 @@ export const Z_TOKENS = {
   host: "--z-host",
   flight: "--z-flight",
   tooltip: "--z-tooltip",
+  ping: "--z-ping",
 } as const;
 
 export const THEME_TOKENS = createCssTokenBridge({

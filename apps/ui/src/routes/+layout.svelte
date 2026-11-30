@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { bindWindowActivity } from "@stefan.inc/boardgame-engine/browser";
+  import { bindWindowActivity, blockAutofill } from "@stefan.inc/boardgame-engine/browser";
   import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
   import "./layout.css";
 
@@ -16,7 +16,12 @@
 
   $effect(() => {
     if (!browser) return;
-    return bindWindowActivity();
+    const stopActivity = bindWindowActivity();
+    const stopAutofill = blockAutofill();
+    return () => {
+      stopAutofill();
+      stopActivity();
+    };
   });
 </script>
 
