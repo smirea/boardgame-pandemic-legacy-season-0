@@ -7,6 +7,6 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@stefan.inc/boardgame-engine": "github:smirea/boardgame-engine"
+    "@stefan.inc/boardgame-engine": "^0.1.0"
   }
 }

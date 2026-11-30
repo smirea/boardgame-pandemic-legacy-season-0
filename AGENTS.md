@@ -9,7 +9,7 @@
 
 - Tooling: Bun + TypeScript
 - Game engine: Custom Effect Stack engine in `packages/game/` built on `@stefan.inc/boardgame-engine` (`~/code/boardgame-engine`; see `packages/game/AGENTS.md`)
-- Shared boardgame & tabletop UI primitives: `@stefan.inc/boardgame-engine` (`~/code/boardgame-engine`) provides the framework-free Effect Stack, Mulberry32 RNG, monotonic log watch, JSON diff/patch/reconcile, dual-mode recordings, replay pacing, headless debug checkpoints, abstract `Deck` / `Bag`, turns/seating/consensus, map drawing/erasing, map/UI pings, remote cursors, TS/CSS design-token bridges, asset preloading, Web Audio, IndexedDB replay library, and Svelte 5 / Three.js / Threlte components (`./browser`, `./svelte`, `./three`, `./threlte`). Prefer extending the package rather than copying tabletop infrastructure from Season 2.
+- Shared boardgame & tabletop UI primitives: `@stefan.inc/boardgame-engine` (`~/code/boardgame-engine`) provides the framework-free Effect Stack, Mulberry32 RNG, monotonic log watch, JSON diff/patch/reconcile, dual-mode recordings, replay pacing, headless debug checkpoints, abstract `Deck` / `Bag`, turns/seating/consensus, map drawing/erasing, map/UI pings (with automatic `@stefan.inc/feedback-engine` mapping via `pingable`, `./feedback`, and `./vite`), remote cursors, TS/CSS design-token bridges, asset preloading, IndexedDB replay library, and Svelte 5 / Three.js / Threlte components (`./browser`, `./svelte`, `./feedback`, `./vite`, `./three`, `./threlte`). Prefer extending the package rather than copying tabletop infrastructure from Season 2.
 - Server: Bun.serve API (`apps/server/`)
 - UI: SvelteKit SPA (`apps/ui/`) with Svelte 5, TanStack Query, and Tailwind CSS v4
 - Shared: `@repo/shared` (`packages/shared/`)
