@@ -52,11 +52,23 @@ Opening boxes and doors is where physical-to-digital friction hurts most if hand
 - **Make origin, meaning, and resting home unmistakable:** Every unlocked item must travel one continuous, legible arc—**emerge from its source** (Game Box or Dossier Door) → **display clearly so its effect registers** → **land in its permanent resting home** (tokens and permanent safehouses settle into their supply pool or city; cards fly into the exact deck or reserve they join, followed by a visible shuffle animation whenever a deck is shuffled; files slide into their folder).
 - **Reveal new mechanics and new UI chrome with an emphasis pause:** Whenever an unlock introduces new persistent interface chrome (a new action, tracker, supply tray, passport stack, or compound view), never sneak it in silently behind an overlay. Animate the new chrome taking shape in its real resting position and hold a deliberate mini-pause so every player registers what just changed on their table before the sequence moves on.
 
-> **Campaign choreography catalog (spoilers):** See [docs/CAMPAIGN-BEATS.md](docs/CAMPAIGN-BEATS.md) for the storyboard checklist and complete month-by-month map of character introductions, plot twists, physical rituals, branching choices, and high-impact reveals across Prologue through December so each moment gets the bespoke craft it deserves when implemented.
+> **Campaign choreography & character bibles (spoilers):** See [docs/CAMPAIGN-BEATS.md](docs/CAMPAIGN-BEATS.md) for the storyboard checklist and month-by-month choreography map, and [docs/CHARACTERS.md](docs/CHARACTERS.md) for recurring character profiles and voice direction.
 
 ---
 
-## 4. Period Aesthetic & Single Token Source of Truth
+## 4. Story, Character & Voice Direction
+
+Pandemic Legacy: Season 0's narrative is a core pillar of the experience, and the digital edition will expand on the printed box with expressive character presence, voice, and connective flavor text. Keep the entire cast and story **cohesive, homogeneous, and grounded in 1962**:
+
+- **Lore-accurate 1962 worldbuilding, updated for the medium:** Keep canonical characters grounded in the source game's lore and era while reimagining their presentation to shine in a digital tabletop medium. Any newly authored flavor text or original characters added beyond the printed box must fit naturally and homogeneously into 1962 Cold War intelligence—no modern anachronisms or forced ideological checkboxes.
+- **Multi-dimensional characters, never one-note caricatures:** Especially for characters who span multiple months, never flatten someone to a single trait. Intertwine contrasting facets so personality dimensions play off each other (for example, a demanding boss who also shows sharp competence, dry wit, and reluctant respect; or a warm mentor carrying cold Cold War pragmatism underneath).
+- **Profile-governed generation (`docs/CHARACTERS.md`):** Maintain a written **Character Profile** in [docs/CHARACTERS.md](docs/CHARACTERS.md) for every character who appears with any frequency. Whenever generating portraits, voice lines, or new flavor text for a character, generate strictly against their profile so tone, look, and characterization never drift across sessions.
+- **Strict distinctness in voice and appearance:** No two recurring characters should ever feel too similar—every cast member owns an unmistakable lane across visual silhouette, age, wardrobe, vocal register, and speech cadence. Cross-check the roster matrix in [docs/CHARACTERS.md](docs/CHARACTERS.md) before casting or adding anyone new.
+- **Tactful voice pacing:** Write spoken lines to be heard, not recited like essays, and respect players' attention spans. Frequent or talkative characters **must never have slow, droning voices**—aim for crisp, natural conversational-to-brisk delivery (clear and composed, not frantic), reserving deliberate pauses strictly for rare, short dramatic turning points.
+
+---
+
+## 5. Period Aesthetic & Single Token Source of Truth
 
 Season 0 takes place in **1962** during the Cold War—Department of Sabotage Field Manual `N4245.3`, Debrief Book `N4245.4`, covert travel under forged passports, and Project MEDUSA.
 
@@ -95,7 +107,7 @@ Season 0 tracks several overlapping identity axes at once, so **color is always 
 
 ---
 
-## 5. Information Density
+## 6. Information Density
 
 Optimize for **immediate spatial scannability at rest, deep precision on demand**:
 
@@ -107,7 +119,7 @@ Optimize for **immediate spatial scannability at rest, deep precision on demand*
 
 ---
 
-## 6. Standing Interaction Rules
+## 7. Standing Interaction Rules
 
 Prefer broad, consistent interaction rules that apply uniformly across every surface:
 
@@ -124,16 +136,16 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 
 ---
 
-## 7. Motion, Ambient Life & Sound
+## 8. Motion, Ambient Life & Sound
 
 - **Cue-driven choreography, unblocked rules:** `@repo/game` advances synchronously and emits ordered `AnimationCue[]` (`packages/game/src/timeline.ts`). The UI sequences animations reactively from that stream without locking engine state behind timers—guaranteeing snappy input, automatic peer/replay parity, and clean skips on reload, undo, or replay seek.
 - **Mechanical 1962 motion feel (`--duration-*`, `--ease-mechanical`):** Favor crisp, physical weight over bouncy UI springs—card slides across a desk, chunky paper tearing, decisive ink-stamp impacts, metallic foil scratch-offs, smooth route travel and dashed flight arcs, perforated dossier peels, and papers gliding smoothly into their folders or briefcases. Scale duration to dramatic stakes: routine moves stay brisk; Escalations, Incidents, Outbreaks, Cover Burns, and major Legacy reveals earn deliberate pauses.
 - **Performant, focus-gated ambient animations:** Subtle ambient motion and pulses (active attention reticles, gentle radar rings, active crisis tension cues) are encouraged to keep the tabletop feeling alive—provided they stay compositor-cheap (transform/opacity, zero layout thrash) and **run only while the tab is visible and focused** (automatically paused via `data-ambient-animation` / `html[data-window-inactive]`, and honoring `prefers-reduced-motion`). Heavy canvas/WebGL scenes still render on demand and halt completely in inactive tabs.
-- **Period soundscape (when audio is added):** Adaptive 1962 cool-jazz / espionage tension bed that responds to Threat Level and shifts subtly when biological MEDUSA threats emerge, paired with crisp analog foley (paper slide, paper rip, folder tuck, box lid lift, typewriter clack, metallic scratch, rubber stamp thump, radio click) and expressive voiced briefings—verifiable offline, paused cleanly when tabs hide, and hushed during fast-forward replays.
+- **Period soundscape (when audio is added):** Adaptive 1962 cool-jazz / espionage tension bed that responds to Threat Level and shifts subtly when biological MEDUSA threats emerge, paired with crisp analog foley (paper slide, paper rip, folder tuck, box lid lift, typewriter clack, metallic scratch, rubber stamp thump, radio click) and expressive, crisply paced voiced briefings governed by [docs/CHARACTERS.md](docs/CHARACTERS.md)—verifiable offline, paused cleanly when tabs hide, and hushed during fast-forward replays.
 
 ---
 
-## 8. State Architecture, Persistence & Verification
+## 9. State Architecture, Persistence & Verification
 
 - **Clean state separation:**
   1. **Authoritative game & campaign state:** `@repo/game` `World` / `PlayerView` (saved, diffed, undoable).
@@ -144,7 +156,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 
 ---
 
-## 9. Guiding Tradeoffs
+## 10. Guiding Tradeoffs
 
 | We Choose | Over | Why | Accepted Tradeoff |
 |---|---|---|---|
@@ -152,6 +164,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 | **Earned physical rituals (Game Box, tearing, scratching)** | Auto-resolved unlock dialogs & instant deletes | Preserves legacy drama and sets up hidden-in-plain-sight reveals like the false box bottom | Adds intentional tactile steps to major campaign unlocks and destructions |
 | **Storyboarded, audited unlock sequences** | Simultaneous cardboard dumps & silent HUD changes | Keeps unboxing magical while preventing screen clutter and making every new mechanic and resting place obvious | Requires upfront physical-to-digital auditing and beat-by-beat choreography per unlock |
 | **Separate passports unlocked on reveal + travel-stamp pages** | Pre-printed 3-page physical passport booklet | Hides future identities so earning a second and third passport hits like a real twist, while rewarding travel with flavor stamps | UI manages a growing stack of affiliation-styled booklets over `@repo/game`'s agent passport model |
+| **Profile-governed, multi-dimensional cast & brisk voices** | Ad-hoc flavor lines, one-note tropes & slow narration | Keeps canonical and new 1962 characters cohesive, unmistakable, and pleasant to listen to across a full campaign | Every recurring character needs a maintained profile and distinct casting lane in `docs/CHARACTERS.md` |
 | **Single semantic token source (`theme.css` + `tokens.ts`)** | Hardcoded colors, fonts, and ad-hoc styles | Zero visual drift, instant global tuning, clean separation of design from docs | Strict discipline to reject raw literals in code and docs |
 | **Laptop single-screen tabletop** | Mobile-responsive scrolling layouts | Spatial board games need the whole map, seats, and hand visible together | Phones are out of scope |
 | **Color + pattern/shape redundancy** | Color-only region & faction coding | Keeps six muted regions and three affiliations unmistakable at a glance | Every region and affiliation primitive carries its pattern/emblem |
@@ -162,15 +175,16 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 
 ---
 
-## 10. Anti-Patterns to Reject on Sight
+## 11. Anti-Patterns to Reject on Sight
 
 1. **Silent guideline drift:** Implementing a request that violates `DESIGN.md` without pushing back to either follow the rule or intentionally update the guideline and refactor.
 2. **Raw styling literals:** Hardcoding hex colors, font-family names, or arbitrary z-index values in components or design docs instead of semantic tokens.
 3. **Auto-resolved rituals & unstoryboarded unlock dumps:** Skipping tactile unlocks behind instant toasts, dumping every piece of physical cardboard onto the screen at once, failing to animate unlocked items into their real resting place (with deck shuffles), or silently popping in new UI chrome without an emphasis beat.
-4. **Vanishing elements & sterile form UI:** Blinking cards/clippings out of existence instead of animating them into their folder/briefcase/pile, or boxing tabletop controls into bordered SaaS cards and dropdowns.
-5. **Native browser chrome:** Using HTML `title` attributes, leaving icon-only buttons without custom hover inspection, or allowing browser autofill popups.
-6. **Show AND tell:** Writing helper prose, redundant labels, or static legends next to visuals that already express the state.
-7. **Color-only encoding:** Showing a region hue without its pattern or an affiliation color without its medallion emblem.
-8. **Spy-movie neon or Season 2 carry-over:** Matrix-green CRT terminals, antiquarian serifs, or warm maritime sepia styling that clashes with 1962 modernist print.
-9. **Split-brain rules, parallel UX, or debug doppelgängers:** Duplicating legality checks in UI components instead of reading `@repo/game`, inventing a second highlight/display/interaction style without checking prior art first, or maintaining simplified stand-in components for `/debug`.
-10. **Scrollboxes, `...` truncation, and unfocused CPU burn:** Solving dense spreads with scrollbars or letting ambient animations and render loops run when the tab is unfocused or hidden.
+4. **One-note characters, overlapping casts, or slow droning voices:** Generating character art, lines, or voices without a profile in `docs/CHARACTERS.md`, casting visually or vocally similar characters, introducing anachronistic/inconsistent tone, or giving talkative characters slow-paced voices.
+5. **Vanishing elements & sterile form UI:** Blinking cards/clippings out of existence instead of animating them into their folder/briefcase/pile, or boxing tabletop controls into bordered SaaS cards and dropdowns.
+6. **Native browser chrome:** Using HTML `title` attributes, leaving icon-only buttons without custom hover inspection, or allowing browser autofill popups.
+7. **Show AND tell:** Writing helper prose, redundant labels, or static legends next to visuals that already express the state.
+8. **Color-only encoding:** Showing a region hue without its pattern or an affiliation color without its medallion emblem.
+9. **Spy-movie neon or Season 2 carry-over:** Matrix-green CRT terminals, antiquarian serifs, or warm maritime sepia styling that clashes with 1962 modernist print.
+10. **Split-brain rules, parallel UX, or debug doppelgängers:** Duplicating legality checks in UI components instead of reading `@repo/game`, inventing a second highlight/display/interaction style without checking prior art first, or maintaining simplified stand-in components for `/debug`.
+11. **Scrollboxes, `...` truncation, and unfocused CPU burn:** Solving dense spreads with scrollbars or letting ambient animations and render loops run when the tab is unfocused or hidden.

@@ -55,7 +55,7 @@ When the tabletop state turns dire, players should **feel the room tighten** wit
 
 ## 3. Character Introductions & Signatures
 
-Every recurring figure owns a distinct stationery, visual entrance, and narrative tone so the table immediately feels *who* is speaking before reading the first line.
+Every recurring figure owns a distinct stationery, visual entrance, and narrative tone so the table immediately feels *who* is speaking before reading the first line. See [docs/CHARACTERS.md](CHARACTERS.md) for full multi-dimensional profiles, visual/vocal distinctness rules, and voice-pacing standards before generating portraits, voice lines, or expanded flavor text.
 
 | Character | Signature Presentation | Key Arc Beats Requiring Special Choreography |
 |---|---|---|
