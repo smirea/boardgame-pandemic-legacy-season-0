@@ -874,4 +874,28 @@
     box-shadow: var(--shadow-lifted);
     cursor: pointer;
   }
+
+  @media (max-width: 680px) {
+    .decision-layer {
+      padding: 0.6rem;
+    }
+
+    .forge-grid,
+    .schism-grid,
+    .schism-hero,
+    .forge-card-body {
+      grid-template-columns: 1fr;
+    }
+
+    .forge-photo,
+    .schism-portrait {
+      width: 5.5rem;
+      margin: 0 auto;
+    }
+
+    .psych-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
 </style>

@@ -409,6 +409,7 @@ export class TableSession {
   loadMilestone(milestone: MilestoneId, playerCount: 2 | 3 | 4 = 3, seed = 42) {
     const next = createMilestoneScenario(milestone, { playerCount, seed });
     this.engineSession = next;
+    this.cosmetics = createDefaultCosmetics();
     this.version += 1;
     this.lastCues = [];
     this.lastError = null;
@@ -416,6 +417,7 @@ export class TableSession {
     this.readingQueue = [];
     this.autoFollowViewer();
     this.persistSave();
+    this.persistCosmetics();
     this.persistSeenReadingId();
     this.announcements.toast(`Loaded scenario: ${milestone}`, "info", 2600);
   }

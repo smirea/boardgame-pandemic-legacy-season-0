@@ -144,7 +144,8 @@
         </button>
       </div>
     {:else}
-      <div class="archive-scrim" transition:fade={{ duration: 180 }}></div>
+      <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+      <div class="archive-scrim" transition:fade={{ duration: 180 }} onclick={onclose}></div>
 
       <div class="archive-folder" in:fly={{ y: 16, duration: 240, easing: cubicOut }}>
         <header class="archive-head">

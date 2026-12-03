@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { InfiltrationSiteId, OptionItem, PlayerView, RoomId, SeatId } from "@repo/game";
-  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
+  import { CloseButton, useCovers } from "@stefan.inc/boardgame-engine/svelte";
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import { SEAT_TOKENS, cssVar } from "$lib/design/tokens";
   import { hoverTip } from "$lib/session/hover.svelte";
@@ -17,6 +17,17 @@
 
   let { view, siteId, seatColors, options, onExecuteOption, onclose }: Props = $props();
   let peekingBoard = $state(false);
+
+  const covers = useCovers();
+  $effect(() => {
+    if (!covers) return;
+    if (peekingBoard) {
+      return covers.add(() => {
+        peekingBoard = false;
+      });
+    }
+    return covers.add(onclose);
+  });
 
   const siteDef = $derived(pack.sites[siteId]);
   const liveSite = $derived(view.game?.infiltrationSites[siteId] ?? null);
@@ -45,15 +56,15 @@
     "pearl-courtyard": { x: 108, y: 248 },
     "pearl-monitoring-room": { x: 300, y: 228 },
     "pearl-records-room": { x: 492, y: 218 },
-    "pearl-holding-cells": { x: 682, y: 224 },
+    "pearl-holding-cells": { x: 654, y: 222 },
     "pearl-medical-ward": { x: 882, y: 228 },
     "pearl-access-panel": { x: 108, y: 406 },
     "pearl-archives": { x: 318, y: 376 },
-    "pearl-directors-office": { x: 696, y: 376 },
+    "pearl-directors-office": { x: 754, y: 358 },
     "pearl-manufacturing-facility": { x: 196, y: 522 },
-    "pearl-clinical-trial-room": { x: 446, y: 514 },
-    "pearl-greenhouse": { x: 678, y: 518 },
-    "pearl-laboratory": { x: 886, y: 454 },
+    "pearl-clinical-trial-room": { x: 432, y: 514 },
+    "pearl-greenhouse": { x: 618, y: 518 },
+    "pearl-laboratory": { x: 886, y: 464 },
   };
 
   const SEALED_DOOR_TAG: Partial<Record<RoomId, string>> = {

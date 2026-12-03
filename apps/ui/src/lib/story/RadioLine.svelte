@@ -103,8 +103,10 @@
     flex: none;
     width: 2.75rem;
     height: 2.75rem;
-    display: grid;
-    place-items: center;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
     background: var(--surface-chrome);
     border: 1px solid var(--border-subtle);
@@ -112,8 +114,10 @@
 
   .thumb img {
     display: block;
-    width: 100%;
-    height: 100%;
+    width: 2.75rem;
+    height: 2.75rem;
+    max-width: 100%;
+    max-height: 100%;
     object-fit: cover;
     object-position: center 20%;
   }

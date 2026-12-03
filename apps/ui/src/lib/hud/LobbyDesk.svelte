@@ -530,4 +530,47 @@
   .sr-input {
     display: none;
   }
+
+  @media (max-width: 720px) {
+    .lobby-desk {
+      height: auto;
+      min-height: 100dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      place-items: start center;
+      padding: 0.75rem;
+    }
+
+    .dossier-sheet {
+      width: 100%;
+      max-width: 100%;
+      padding: 1rem;
+      gap: 1rem;
+    }
+
+    .dossier-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.55rem;
+    }
+
+    .month-stamp {
+      align-items: flex-start;
+      transform: none;
+    }
+
+    .lobby-grid {
+      grid-template-columns: 1fr;
+      gap: 1.15rem;
+    }
+
+    .seat-row {
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .add-row {
+      flex-direction: column;
+    }
+  }
 </style>

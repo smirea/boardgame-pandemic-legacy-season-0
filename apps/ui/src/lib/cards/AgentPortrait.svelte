@@ -16,14 +16,14 @@
 
   // Calibrated per-accessory registration against the shared 3:4 passport eye/crown/chin line.
   const DISGUISE_TRANSFORM: Record<DisguiseId, string> = {
-    fedora: "translateY(-11%) scale(0.92)",
-    beret: "translateY(-8%) scale(0.9)",
-    ushanka: "translateY(-4%) scale(0.96)",
-    glasses: "translateY(-7%) scale(0.7)",
-    sunglasses: "translateY(8%) scale(0.72)",
-    mustache: "translateY(1%) scale(0.56)",
-    scarf: "translateY(34%) scale(0.84)",
-    headscarf: "translateY(3%) scale(1.06)",
+    fedora: "translateY(-19%) scale(0.86)",
+    beret: "translateY(-13%) scale(0.86)",
+    ushanka: "translateY(-10%) scale(0.92)",
+    glasses: "translateY(-7%) scale(0.76)",
+    sunglasses: "translateY(8%) scale(0.74)",
+    mustache: "translateY(-1%) scale(0.56)",
+    scarf: "translateY(38%) scale(0.76)",
+    headscarf: "translateY(2%) scale(1.06)",
   };
 
   const overlayTransform = $derived(disguise ? DISGUISE_TRANSFORM[disguise] : "");

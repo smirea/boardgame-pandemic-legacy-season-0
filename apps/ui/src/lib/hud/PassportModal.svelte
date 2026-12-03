@@ -598,4 +598,31 @@
     font-size: 0.62rem;
     letter-spacing: 0.06em;
   }
+
+  @media (max-width: 680px) {
+    .booklet-shell {
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .booklet {
+      grid-template-columns: 1fr;
+    }
+
+    .cover-page {
+      border-right: 0;
+      border-bottom: 2px solid var(--ink-paper);
+      padding: 0.9rem;
+      gap: 0.65rem;
+    }
+
+    .identity-grid,
+    .lists-row {
+      grid-template-columns: 1fr;
+    }
+
+    .cover-track {
+      grid-template-columns: repeat(5, 1fr);
+    }
+  }
 </style>

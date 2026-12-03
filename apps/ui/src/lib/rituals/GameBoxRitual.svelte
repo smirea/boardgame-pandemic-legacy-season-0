@@ -548,4 +548,19 @@
     color: var(--signal-attention);
     cursor: pointer;
   }
+
+  @media (max-width: 680px) {
+    .box-modal {
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .tray-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .tray-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
 </style>

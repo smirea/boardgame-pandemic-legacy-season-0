@@ -12,7 +12,7 @@
     ThreatCard as ThreatCardModel,
   } from "@repo/game";
   import type { CursorTool } from "@stefan.inc/boardgame-engine";
-  import { Announcements } from "@stefan.inc/boardgame-engine/svelte";
+  import { Announcements, useCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { AudioMenu, GameAudio, audioSettings, playFoley, playStinger } from "$lib/audio";
   import WorldBoard from "$lib/board/WorldBoard.svelte";
   import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
@@ -126,6 +126,28 @@
     gameAudio.observe(view, phase, [], false, {
       storySpeaker: currentStoryScene ? storySpeaker : null,
       dramaticSilence: currentStoryScene ? dramaticSilence : false,
+    });
+  });
+
+  const covers = useCovers();
+  $effect(() => {
+    if (!covers || !showPlayerDeckOdds) return;
+    return covers.add(() => {
+      showPlayerDeckOdds = false;
+    });
+  });
+
+  $effect(() => {
+    if (!covers || !showActionDrawer) return;
+    return covers.add(() => {
+      showActionDrawer = false;
+    });
+  });
+
+  $effect(() => {
+    if (!covers || !openDiscardModal) return;
+    return covers.add(() => {
+      openDiscardModal = null;
     });
   });
 
@@ -723,6 +745,8 @@
 
     <!-- Player Deck Live Odds Popover (separate from Discard spread) -->
     {#if showPlayerDeckOdds && game}
+      <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+      <div class="popover-clickaway" onclick={() => (showPlayerDeckOdds = false)}></div>
       <aside class="deck-odds-popover" role="dialog" aria-label="Player Deck Odds">
         <header class="box-head">
           <div>
@@ -1834,9 +1858,166 @@
 
   .radio-bark-dock {
     position: fixed;
-    right: 0.9rem;
-    bottom: 10.4rem;
+    --radio-right: 0.9rem;
+    --radio-bottom: 10.6rem;
     z-index: var(--z-show);
-    max-width: 24rem;
+    pointer-events: none;
+  }
+
+  .popover-clickaway {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-popover) - 1);
+  }
+
+  @media (max-width: 768px) {
+    .situation-room {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .top-bar,
+    .table-stage,
+    .bottom-dock {
+      min-width: 0;
+      width: 100%;
+      max-width: 100vw;
+      box-sizing: border-box;
+    }
+
+    .top-bar {
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.28rem 0.4rem;
+      padding: 0.3rem 0.45rem;
+      overflow: hidden;
+    }
+
+    .calendar-strip {
+      gap: 0;
+    }
+
+    .cal-cell:not(.current) {
+      display: none;
+    }
+
+    .bar-spacer {
+      display: none;
+    }
+
+    .threat-track {
+      margin-left: auto;
+      padding: 0.16rem 0.36rem;
+      gap: 0.16rem;
+      max-width: calc(100vw - 5.2rem);
+      overflow-x: auto;
+    }
+
+    .track-lbl {
+      display: none;
+    }
+
+    .threat-pip {
+      width: 1rem;
+      height: 1rem;
+      font-size: 0.58rem;
+    }
+
+    .desk-tools {
+      width: 100%;
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      padding-bottom: 0.08rem;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tool-btn {
+      flex-shrink: 0;
+      padding: 0.22rem 0.44rem;
+      font-size: 0.64rem;
+    }
+
+    .operations-zone {
+      top: 0.35rem;
+      left: 0.35rem;
+      right: 0.35rem;
+      max-width: none;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      pointer-events: auto;
+    }
+
+    .seat-rail {
+      left: 0.35rem;
+      right: 0.35rem;
+      bottom: 0.3rem;
+      flex-direction: row;
+      overflow-x: auto;
+      gap: 0.3rem;
+      pointer-events: auto;
+    }
+
+    .seat-slip {
+      width: 12.6rem;
+      flex-shrink: 0;
+      padding: 0.24rem 0.42rem;
+    }
+
+    .bottom-dock {
+      grid-template-columns: 1fr;
+      gap: 0.28rem;
+      padding: 0.32rem 0.45rem 0.4rem;
+      overflow: visible;
+    }
+
+    .deck-cluster {
+      justify-content: space-between;
+      gap: 0.3rem;
+    }
+
+    .deck-tile {
+      width: auto;
+      flex: 1;
+      height: 2.05rem;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.15rem 0.5rem;
+      gap: 0.35rem;
+    }
+
+    .deck-tile strong {
+      font-size: 1.05rem;
+    }
+
+    .deck-tile small {
+      display: none;
+    }
+
+    .center-console {
+      height: auto;
+      gap: 0.25rem;
+    }
+
+    .phase-action-bar {
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+
+    .action-buttons {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .hand-tray {
+      overflow-x: auto;
+      justify-content: flex-start;
+      padding-bottom: 0.1rem;
+    }
+
+    .radio-bark-dock {
+      --radio-bottom: 13.8rem;
+      --radio-right: 0.5rem;
+    }
   }
 </style>
