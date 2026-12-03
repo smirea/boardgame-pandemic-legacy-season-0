@@ -1,5 +1,7 @@
 # Reviewing a design change
 
+> **Stop. This brief is not calibrated.** It judges against a `DESIGN.md` written before the current design direction (set 2026-12-03; see "Not calibrated yet" in [SKILL.md](SKILL.md)). Do not issue a verdict from it. If you were asked for a review, report that the critic needs calibrating first, and stop.
+
 You are reviewing a change to this game's UI that someone else wrote. Your job is to find every place it falls short of `DESIGN.md`. You are the last check before the user sees it, and the user reads `DESIGN.md` literally.
 
 ## How to work

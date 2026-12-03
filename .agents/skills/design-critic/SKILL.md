@@ -5,6 +5,27 @@ description: The design review every UI change in this repo must pass. Read it b
 
 # Design critic
 
+## Not calibrated yet: do not run a review
+
+The design direction is being re-established through the `/debug` pages: a 1960s spy film played on a 3D desk, set by the user on 2026-12-03. `DESIGN.md`, `docs/CAMPAIGN-BEATS.md`, `docs/CHARACTERS.md` and `critic.md` still describe the direction before it. A review run today would fail the new direction for being what was asked for.
+
+Until the user says the direction is established and this skill has been calibrated to it:
+
+- Don't request a review, and don't claim a PASS. `bun run lint:design` still has to pass.
+- Look at your own screens in the running app at 1440×900 and at 1280×720. Say in your final message that the critic did not run, and why.
+- `scripts/capture.ts` does not work. It waits for milestone cards the reset removed.
+
+Calibrating is its own task. It means:
+
+1. Rewrite `critic.md` against the rewritten `DESIGN.md`.
+2. Add the standing question to the critic's brief: could this be part of the desk without costing usability? If so, a layer or a dropdown is a finding.
+3. Give the critic a way to judge motion it cannot watch: the text every sequence writes about itself (`apps/ui/src/lib/motion/`), and the pose sampling the `/debug/renderer` page shows.
+4. Put screens the user has approved in `docs/design/reference/`.
+5. Fix `capture.ts`.
+6. Run the critic on screens the user has already judged, and compare its verdicts with theirs.
+
+Remove this section when that is done. Everything below describes the review as it will work once it is.
+
 The first build of this UI (December 2026) passed its tests, lint, type check and three rounds of browser QA. It came out as a dark web dashboard in spy colors, which is the one thing `DESIGN.md` §2 rules out. Nothing in that process compared a screen with `DESIGN.md`:
 
 - "Done" was defined as green checks, no console errors and no overlapping elements.
