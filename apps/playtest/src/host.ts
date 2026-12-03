@@ -36,6 +36,14 @@ import {
 import type { AuditState } from "./audit";
 import { createAuditState, formatAuditSummary, recordCommandAudit } from "./audit";
 import { parseDoCommand } from "./commands";
+import type { CoverageSnapshot, GlobalCoverageLedger } from "./coverage";
+import {
+  createCoverageSnapshot,
+  formatCoverageReport,
+  recordRejectionCoverage,
+  recordStepCoverage,
+  saveRunToGlobalLedger,
+} from "./coverage";
 import type { PlayerSpec } from "./harnesses";
 import type { ChatMessage } from "./render";
 import {
@@ -46,6 +54,7 @@ import {
   renderReadings,
   renderSites,
 } from "./render";
+import type { PlaytestScenario } from "./scenarios";
 import type { CompactStatePacket } from "./serialize";
 import { renderCompactState } from "./serialize";
 
@@ -58,10 +67,13 @@ export type HostPlayer = PlayerSpec & {
 export type GameHostOptions = {
   runDir: string;
   memoryDir: string;
+  runName?: string;
   players: PlayerSpec[];
   seed?: number;
   startMonth?: number;
   savePath?: string;
+  scenario?: PlaytestScenario;
+  world?: World;
 };
 
 export type CommandApiResult = {
@@ -143,10 +155,13 @@ export function tokenizeCommandExpr(expr: string): string[] {
 
 export class GameHost {
   readonly runDir: string;
+  readonly runName: string;
   readonly memoryDir: string;
   readonly players: HostPlayer[];
   readonly session: GameSession;
   readonly audit: AuditState;
+  readonly coverage: CoverageSnapshot;
+  readonly scenario: PlaytestScenario | null;
   readonly chatLog: ChatMessage[] = [];
   readonly completedGames: CompletedGameRecord[] = [];
 
@@ -163,6 +178,7 @@ export class GameHost {
   private lastGameTag: string | null = null;
   private readonly latestSavePath: string;
   private readonly auditPath: string;
+  private readonly coveragePath: string;
   private readonly chatPath: string;
   private readonly actionsPath: string;
   private readonly issuesPath: string;
@@ -182,7 +198,9 @@ export class GameHost {
     }
 
     this.runDir = resolve(options.runDir);
+    this.runName = options.runName ?? this.runDir.split("/").at(-1) ?? "run";
     this.memoryDir = resolve(options.memoryDir);
+    this.scenario = options.scenario ?? null;
     for (const sub of ["", "saves", "records", "reports", "transcripts"]) {
       mkdirSync(join(this.runDir, sub), { recursive: true });
     }
@@ -190,6 +208,7 @@ export class GameHost {
 
     this.latestSavePath = join(this.runDir, "saves/latest.json");
     this.auditPath = join(this.runDir, "audit.json");
+    this.coveragePath = join(this.runDir, "coverage.json");
     this.chatPath = join(this.runDir, "chat.jsonl");
     this.actionsPath = join(this.runDir, "actions.jsonl");
     this.issuesPath = join(this.runDir, "issues.jsonl");
@@ -203,8 +222,27 @@ export class GameHost {
     }));
 
     this.audit = createAuditState();
+    this.coverage = createCoverageSnapshot();
 
-    if (options.savePath) {
+    if (options.world) {
+      this.rebindSaveSeats(options.world);
+      this.session = createGameSession({ world: options.world });
+      if (this.session.state.world.table.seats.length === 0) {
+        this.seatAllPlayers();
+      }
+      const existingMax = this.session.state.world.campaign.readings.at(-1)?.id ?? 0;
+      for (const p of this.players) {
+        this.cursors.reading[p.id] = existingMax;
+      }
+    } else if (options.scenario) {
+      const builtWorld = options.scenario.build(options.seed ?? 1962, options.players);
+      this.rebindSaveSeats(builtWorld);
+      this.session = createGameSession({ world: builtWorld });
+      const existingMax = this.session.state.world.campaign.readings.at(-1)?.id ?? 0;
+      for (const p of this.players) {
+        this.cursors.reading[p.id] = existingMax;
+      }
+    } else if (options.savePath) {
       const fullSavePath = resolve(options.savePath);
       if (!existsSync(fullSavePath)) {
         throw new Error(`Save file not found: ${fullSavePath}`);
@@ -455,6 +493,7 @@ export class GameHost {
       waitingFor: this.waitingForSummary(),
       sessionGameFinished: this.sessionGameFinished,
       notice: options.notice,
+      missionRemaining: this.remainingScenarioTargets(),
     });
   }
 
@@ -554,6 +593,7 @@ export class GameHost {
 
     const result = this.session.dispatch(command);
     if (!result.ok) {
+      recordRejectionCoverage(this.coverage, result.error);
       this.audit.rejections.push({
         at: new Date().toISOString(),
         player,
@@ -590,6 +630,7 @@ export class GameHost {
 
     const errs = violations(worldAfter);
     recordCommandAudit(this.audit, phaseAfter, command, worldAfter, result.events, errs);
+    recordStepCoverage(this.coverage, worldBefore, command, worldAfter, result.events);
 
     appendFileSync(
       this.actionsPath,
@@ -851,8 +892,15 @@ export class GameHost {
     };
   }
 
+  remainingScenarioTargets(): string[] {
+    if (!this.scenario || this.scenario.focusTargets.length === 0) return [];
+    const buckets = Object.values(this.coverage);
+    return this.scenario.focusTargets.filter((target) => !buckets.some((b) => (b[target] ?? 0) > 0));
+  }
+
   private persistAudit(): void {
     writeFileSync(this.auditPath, JSON.stringify(this.audit, null, 2));
+    writeFileSync(this.coveragePath, JSON.stringify(this.coverage, null, 2));
   }
 
   persistAll(): void {
@@ -860,8 +908,16 @@ export class GameHost {
     this.persistAudit();
   }
 
+  mergeIntoGlobalLedger(): GlobalCoverageLedger {
+    return saveRunToGlobalLedger(this.runName, this.coverage);
+  }
+
+  coverageReport(title = `RUN COVERAGE (${this.runName})`): string {
+    return formatCoverageReport(this.coverage, title);
+  }
+
   auditSummary(): string {
-    return formatAuditSummary(this.audit, this.world);
+    return `${formatAuditSummary(this.audit, this.world)}\n\n${this.coverageReport()}`;
   }
 
   advanceToJanuary(): CommandApiResult {

@@ -211,7 +211,7 @@ export function parseDoCommand(
   }
 
   // Action shortcuts with custom parameters (also route stale action keys to reject() instead of parse error)
-  if (head === "neutralize") {
+  if (head === "neutralize" || head === "neutralize-agent") {
     return { kind: "single", command: { type: "ACTION", player, action: { a: "neutralize-agent" } } };
   }
   if (head === "build-safehouse") {
@@ -678,8 +678,8 @@ export function parseDoCommand(
       command: { type: "PLAY", player, play: { e: "counter-intelligence", threatCardId } },
     };
   }
-  if (head.startsWith("play:holdover:")) {
-    const city = head.slice("play:holdover:".length) as CityId;
+  if (head.startsWith("play:holdover:") || head.startsWith("play:a-holdover-from-the-war:")) {
+    const city = head.replace(/^play:(?:a-holdover-from-the-war|holdover):/, "") as CityId;
     const relTok = args.find((a) => a.startsWith("relocate:"));
     const relocateFrom = relTok ? (relTok.slice(9) as CityId) : undefined;
     return {
@@ -717,9 +717,9 @@ export function parseDoCommand(
     };
   }
 
-  if (head.startsWith("play:bureaucratic:")) {
+  if (head.startsWith("play:bureaucratic:") || head.startsWith("play:bureaucratic-entanglements:")) {
     const targets = head
-      .slice("play:bureaucratic:".length)
+      .replace(/^play:(?:bureaucratic-entanglements|bureaucratic):/, "")
       .split(/[,+]/)
       .filter(Boolean) as CityId[];
     return {

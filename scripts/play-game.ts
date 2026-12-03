@@ -2,6 +2,11 @@
 import { join } from "node:path";
 import { pack } from "@repo/game";
 import { RUNS_ROOT } from "../apps/playtest/src/config";
+import {
+  formatCoverageReport,
+  GLOBAL_LEDGER_PATH,
+  loadGlobalLedger,
+} from "../apps/playtest/src/coverage";
 import type { EffortLevel, PlayerSpec } from "../apps/playtest/src/harnesses";
 import {
   DEFAULT_EFFORT,
@@ -10,6 +15,7 @@ import {
 } from "../apps/playtest/src/harnesses";
 import { GameHost } from "../apps/playtest/src/host";
 import { GameOrchestrator } from "../apps/playtest/src/orchestrator";
+import { getScenario, listScenarios } from "../apps/playtest/src/scenarios";
 
 const MONTH_ALIASES: Record<string, number> = {
   prologue: 0,
@@ -50,21 +56,24 @@ function parseMonthArg(raw: string): number {
 
 function usage(): string {
   return `Usage:
-  ./scripts/play-game.ts <--month X | --save filepath | --campaign [start-month]> --player name[:harness/model[@effort]] ...
+  ./scripts/play-game.ts <--month X | --scenario id | --save filepath | --campaign [start-month]> --player name[:harness/model[@effort]] ...
+  ./scripts/play-game.ts --list-scenarios
+  ./scripts/play-game.ts --coverage
 
 Modes (choose one):
   --month <0..12|name>       Play a single month (e.g. --month 1, --month jan, --month prologue)
+  --scenario <id>            Play a curated coverage/mechanics scenario (see --list-scenarios)
   --save <filepath>          Resume playing from an existing v2/v1 save JSON file
   --campaign [start-month]   Play continuously from start-month (default 1 = January) through December (or --until)
+  --list-scenarios           Print all built-in playtest scenarios and exit
+  --coverage                 Print cumulative global coverage ledger across all runs and exit
 
 Player Specs (repeatable, 2 to 4 players):
   --player <spec>            name[:harness[/model[@effort]]]
                              Default harness: claude | Default model: haiku (latest) | Default effort: medium
                              Supported harnesses: claude, codex, agy, grok
                              Examples:
-                               --player maya --player devon
-                               --player maya:claude/haiku --player devon:codex/gpt-6-luna
-                               --player sora:agy/gemini-3.8-flash-medium --player vex:grok/grok-4.7-build-fast@low
+                               --player maya:claude/sonnet@medium --player devon:grok/grok-4.7@medium --player sora:agy/gemini-4-neon-medium@medium
 
 Options:
   --until <0..12|name>       Stop campaign after this month (e.g. --campaign 1 --until 2 for Jan + Feb)
@@ -75,16 +84,18 @@ Options:
   --max-games <N>            Maximum games to play in this invocation
   --max-wakes <N>            Maximum agent wakes per game (default: 400)
   --no-auto-step             Wake agents for every forced single-button step (begin-turn, draw-cards, etc.)
+  --no-debrief               Skip post-game memory/report debrief wakes for maximum speed
   --keep-threads             Reuse agent threads across months instead of starting fresh threads with memory handoff
   --verbose                  Print per-turn token/cost telemetry
   -h, --help                 Show this help`;
 }
 
 type ParsedCli = {
-  mode: "month" | "save" | "campaign";
+  mode: "month" | "save" | "campaign" | "scenario";
   startMonth?: number;
   endMonth?: number;
   savePath?: string;
+  scenarioId?: string;
   playerRaw: string[];
   effort: EffortLevel;
   seed: number;
@@ -93,6 +104,7 @@ type ParsedCli = {
   maxGames?: number;
   maxWakes: number;
   autoStepForced: boolean;
+  skipDebrief: boolean;
   keepThreads: boolean;
   verbose: boolean;
 };
@@ -102,11 +114,28 @@ function parseCli(argv: string[]): ParsedCli | null {
     console.log(usage());
     return null;
   }
+  if (argv.includes("--list-scenarios")) {
+    console.log("Available Playtest Scenarios:\n");
+    for (const s of listScenarios()) {
+      console.log(`  ${s.id.padEnd(28)} ${s.title}`);
+      console.log(`  ${"".padEnd(28)} ${s.description}`);
+      console.log(`  ${"".padEnd(28)} Targets(${s.focusTargets.length}): ${s.focusTargets.slice(0, 10).join(", ")}${s.focusTargets.length > 10 ? ", ..." : ""}\n`);
+    }
+    return null;
+  }
+  if (argv.includes("--coverage")) {
+    const ledger = loadGlobalLedger();
+    console.log(`Global Coverage Ledger (${GLOBAL_LEDGER_PATH})`);
+    console.log(`Updated: ${ledger.updatedAt} | Runs (${ledger.runs.length}): ${ledger.runs.join(", ") || "none"}\n`);
+    console.log(formatCoverageReport(ledger.coverage, "GLOBAL COVERAGE LEDGER"));
+    return null;
+  }
 
-  let mode: "month" | "save" | "campaign" | null = null;
+  let mode: "month" | "save" | "campaign" | "scenario" | null = null;
   let startMonth: number | undefined;
   let endMonth: number | undefined;
   let savePath: string | undefined;
+  let scenarioId: string | undefined;
   const playerRaw: string[] = [];
   let effort: EffortLevel = DEFAULT_EFFORT;
   let seed = 1962;
@@ -115,6 +144,7 @@ function parseCli(argv: string[]): ParsedCli | null {
   let maxGames: number | undefined;
   let maxWakes = 400;
   let autoStepForced = true;
+  let skipDebrief = false;
   let keepThreads = false;
   let verbose = false;
 
@@ -127,6 +157,12 @@ function parseCli(argv: string[]): ParsedCli | null {
       if (mode) throw new Error(`Cannot combine --month with --${mode}`);
       mode = "month";
       startMonth = parseMonthArg(next);
+      i += 1;
+    } else if (arg === "--scenario") {
+      if (!next || next.startsWith("--")) throw new Error("--scenario requires a scenario id");
+      if (mode) throw new Error(`Cannot combine --scenario with --${mode}`);
+      mode = "scenario";
+      scenarioId = next;
       i += 1;
     } else if (arg === "--save") {
       if (!next || next.startsWith("--")) throw new Error("--save requires a file path");
@@ -183,6 +219,8 @@ function parseCli(argv: string[]): ParsedCli | null {
       i += 1;
     } else if (arg === "--no-auto-step") {
       autoStepForced = false;
+    } else if (arg === "--no-debrief") {
+      skipDebrief = true;
     } else if (arg === "--keep-threads") {
       keepThreads = true;
     } else if (arg === "--verbose" || arg === "-v") {
@@ -193,7 +231,7 @@ function parseCli(argv: string[]): ParsedCli | null {
   }
 
   if (!mode) {
-    throw new Error(`Must specify one of --month, --save, or --campaign.\n\n${usage()}`);
+    throw new Error(`Must specify one of --month, --scenario, --save, or --campaign.\n\n${usage()}`);
   }
   if (playerRaw.length < 2 || playerRaw.length > 4) {
     throw new Error(`Expected 2 to 4 --player flags (got ${playerRaw.length}).\n\n${usage()}`);
@@ -201,17 +239,20 @@ function parseCli(argv: string[]): ParsedCli | null {
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const defaultRun =
-    mode === "month"
-      ? `month-${startMonth}-${stamp}`
-      : mode === "campaign"
-        ? `campaign-${startMonth ?? "save"}-${stamp}`
-        : `save-${stamp}`;
+    mode === "scenario"
+      ? `scen-${scenarioId}-${stamp}`
+      : mode === "month"
+        ? `month-${startMonth}-${stamp}`
+        : mode === "campaign"
+          ? `campaign-${startMonth ?? "save"}-${stamp}`
+          : `save-${stamp}`;
 
   return {
     mode,
     startMonth,
     endMonth,
     savePath,
+    scenarioId,
     playerRaw,
     effort,
     seed,
@@ -220,6 +261,7 @@ function parseCli(argv: string[]): ParsedCli | null {
     maxGames,
     maxWakes,
     autoStepForced,
+    skipDebrief,
     keepThreads,
     verbose,
   };
@@ -232,26 +274,31 @@ async function main(): Promise<void> {
   const players: PlayerSpec[] = cli.playerRaw.map((raw) => parsePlayerSpec(raw, cli.effort));
   verifyHarnessesInstalled(players);
 
+  const scenario = cli.scenarioId ? getScenario(cli.scenarioId) : undefined;
   const runDir = join(RUNS_ROOT, cli.runName);
   const memoryDir = cli.memoryDir ?? join(runDir, "memory");
 
   const host = new GameHost({
     runDir,
+    runName: cli.runName,
     memoryDir,
     players,
     seed: cli.seed,
     startMonth: cli.startMonth,
     savePath: cli.savePath,
+    scenario,
   });
 
   const shutdown = () => {
     host.persistAll();
+    host.mergeIntoGlobalLedger();
     process.exit(0);
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 
   console.log(`Pandemic Legacy: Season 0 — Agent Game Runner`);
+  if (scenario) console.log(`  Scenario:   ${scenario.id} — ${scenario.title}`);
   console.log(`  Run dir:    ${runDir}`);
   console.log(`  Memory dir: ${memoryDir}`);
   console.log(`  Seed:       ${cli.seed}`);
@@ -262,6 +309,7 @@ async function main(): Promise<void> {
   const orchestrator = new GameOrchestrator(host, {
     maxWakesPerGame: cli.maxWakes,
     autoStepForced: cli.autoStepForced,
+    skipDebrief: cli.skipDebrief,
     keepThreadsAcrossGames: cli.keepThreads,
     verbose: cli.verbose,
   });
@@ -278,6 +326,8 @@ async function main(): Promise<void> {
     host.persistAll();
   }
 
+  const globalLedger = host.mergeIntoGlobalLedger();
+
   const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
   console.log(`\n═══════════════════════════════════════════════════════════`);
   console.log(`RUN SUMMARY (${elapsedSec}s)`);
@@ -288,6 +338,9 @@ async function main(): Promise<void> {
       `  • ${g.monthName} A${g.attempt}: ${g.evaluation} | Obj ${g.completedObjectives} ok/${g.failedObjectives} fail | Turns ${g.turns} | Inc ${g.incidents} | Out ${g.outbreaks} | Fund ${g.fundingBefore}→${g.fundingAfter} | Replay ${g.replayOk ? `PASS(${g.replaySteps})` : `FAIL(${g.replayError})`}`,
     );
   }
+
+  console.log(`\n${host.coverageReport()}`);
+  console.log(`\n${formatCoverageReport(globalLedger.coverage, `GLOBAL COVERAGE LEDGER (${globalLedger.runs.length} run(s))`)}`);
 
   console.log(`\nAgent Telemetry:`);
   let grandCost = 0;
@@ -306,7 +359,10 @@ async function main(): Promise<void> {
   console.log(`  Strategy:    ${join(memoryDir, "strategy.md")}`);
   console.log(`  Memories:    ${host.players.map((p) => join(memoryDir, `${p.id}.md`)).join(", ")}`);
   console.log(`  Chat log:    ${join(runDir, "chat.jsonl")}`);
+  console.log(`  Actions log: ${join(runDir, "actions.jsonl")}`);
+  console.log(`  Issues log:  ${join(runDir, "issues.jsonl")}`);
   console.log(`  Audit:       ${join(runDir, "audit.json")}`);
+  console.log(`  Coverage:    ${join(runDir, "coverage.json")} (merged -> ${GLOBAL_LEDGER_PATH})`);
   console.log(`  Telemetry:   ${join(runDir, "telemetry.json")}`);
   console.log(`  Next month:  ${pack.monthNames[host.world.campaign.month] ?? host.world.campaign.month} (Attempt ${host.world.campaign.attempt})`);
 

@@ -6,12 +6,14 @@ import { REPO_ROOT } from "./config";
 import type { AgentTurnResponse, ThreadStats } from "./harnesses";
 import { AgentThread } from "./harnesses";
 import type { GameHost, HostPlayer } from "./host";
+import { buildCompactBoardReference } from "./serialize";
 
 export type OrchestratorOptions = {
   maxWakesPerGame?: number;
   maxDiscussionRounds?: number;
   autoStepForced?: boolean;
   keepThreadsAcrossGames?: boolean;
+  skipDebrief?: boolean;
   verbose?: boolean;
   quiet?: boolean;
   onLog?: (line: string) => void;
@@ -26,39 +28,41 @@ export type GameRunTelemetry = {
   threads: ThreadStats[];
 };
 
-const BASE_SYSTEM_RULES = `You are playing a live cooperative campaign of Pandemic Legacy: Season 0 with your teammates.
-Play thoughtfully to WIN every objective, survive Incidents/Escalations, make real legacy/story/upgrade decisions, and stress-test the game engine honestly.
+const BASE_SYSTEM_RULES = `You are playing a live cooperative playtest of Pandemic Legacy: Season 0 with your teammates.
+Play thoughtfully to WIN every objective, be curious — actively experiment with different cards, occupations, assets, liabilities, restrictions, infiltration rooms, and tricky interactions — and report any bug or rules discrepancy honestly in 'report'.
 
 HOW TO WIN SEASON 0 (CORE MECHANICS):
-- Objectives usually require TEAMS, not just neutralizing agents! To assemble a Team: stand at a Safehouse whose city matches the affiliation you want (Allied Safehouse -> Allied Team, Neutral Safehouse -> Neutral Team, Soviet Safehouse -> Soviet Team) and discard 5 City cards of that affiliation (4 if Hospital Administrator) with 'assemble-team:...'.
+- Objectives usually require TEAMS, not just neutralizing agents! To assemble a Team: stand at a Safehouse whose city matches the affiliation you want (Allied/Neutral/Soviet Safehouse -> matching Team) and discard 5 City cards of that affiliation (4 if Hospital Administrator) with 'assemble-team:...'.
 - Move assembled Teams along city connections via 'drive-team:<team>:<city>' (1 action per hop from anywhere on the board, or via Coordinator/Airlift/Transport Crew). A Team is ACTIVE (*) when in a city matching its affiliation.
 - Once an active Team reaches an objective's target city, spend 1 action ('acquire-targets') to acquire that target!
-- For Unknown-city objectives (e.g. Locate Agent Sabik): you narrow candidates from drawn cards OR spend 1 action at a Safehouse in that region ('identify:...') discarding 3 City cards of that region to reveal the hidden target city!
-- Coordinate 'share-give' / 'share-take' (both pawns in the city matching the card, unless giver is Research Assistant) so one player builds 5 matching-affiliation cards to assemble a Team.
+- For Unknown-city objectives: narrow candidates from drawn cards OR spend 1 action at a Safehouse in that region ('identify:...') discarding 3 City cards of that region (2 with Code Book; any safehouse with Shortwave Radio) to reveal the hidden target city!
+- Coordinate 'share-give' / 'share-take' (both pawns in the city matching the card, unless giver is Research Assistant) so one player builds matching-affiliation cards to assemble a Team.
 - Balance neutralizing 3-agent Incident hotspots (and watching the 36-agent supply!) with building Teams & completing objectives BEFORE the Player Deck runs out!
 
-RESPONSE FORMAT (strict JSON):
-- say: concise message to teammates ONLY when coordinating a plan, asking a question, or flagging a major event (otherwise null — don't narrate routine moves!). To ask teammates for input BEFORE acting, include @name, @all, or ? and set commands: [].
-- commands: array of 0+ exact command strings from ACTIONS to execute sequentially in ONE wake (e.g. ["drive:london", "neutralize", "build-safehouse", "end-actions"]). Batch your full turn's planned actions together to stay fast and low-token!
-- inspect: leave as [] on almost all turns! Only use ("board", "files", "sites", "log", "readings", "info:<id>", "strategy", "memory") when you genuinely lack info not already in your thread — NEVER repeat "board" once you have already inspected the map!
-- why: short tactical reason (or null).
-- strategy: full updated markdown for shared team strategy.md whenever the team plan shifts (or null).
-- memory: full updated markdown for your personal memory file whenever you learn key clues/rules or at post-game debrief (or null).
-- report: bug/rules discrepancy note if anything looks wrong, or post-game debrief text (or null).
+RESPONSE FORMAT (strict JSON — STAY FAST AND BATCH YOUR TURN!):
+- say: concise message to teammates ONLY when coordinating a plan, asking a question, or flagging a major event (otherwise null). To ask teammates for input BEFORE acting, include @name, @all, or ? and set commands: [].
+- commands: array of 0+ exact command strings from ACTIONS to execute sequentially in ONE wake (e.g. ["drive:london", "neutralize", "build-safehouse", "end-actions"]). Batch your full turn's planned actions together!
+- inspect: almost ALWAYS [] — the full 48-city map is below in your prompt, and your active kit, hand events, and any active Infiltration Sites are ALREADY inline every turn! Only inspect "files" or "info:<id>" if genuinely missing.
+- why: concise tactical & experimental reasoning (recorded in the action log for review!).
+- strategy: updated shared team strategy.md only when the plan changes meaningfully (otherwise null).
+- memory: updated personal memory only when learning key clues or at debrief (otherwise null).
+- report: bug/rules issue note if ANYTHING looks wrong, unexpected, or unclear in the rules (otherwise null).
 
 KEY RULES:
 1. Read EVERY VERBATIM Legacy card, Debrief, Box, Door, and Operations card — they unlock rules, story clues, and new objectives.
-2. Coordinate in 'say' before big shared choices: creating Aliases, Psych Eval questions, Event picks, Legacy choices, and Spend Budget upgrades.
-3. Play Event cards whenever valuable (including Counter-Intelligence off-turn right before Escalation Intensify!).
-4. In 'upkeep' (Spend Budget), discuss and spend budget on upgrades (buy:safehouse:<city>, buy:counter-surv:<city>, buy:asset:...) before running 'finish-upkeep'. Every player must confirm 'finish-upkeep'.
-5. Use ONLY exact keys or documented templates from ACTIONS.
-6. Mandatory single-button mechanical steps (like flipping opening threats, beginning surveillance with no rescue event, ending at 0 actions, drawing cards/threats with no pre-draw event) auto-advance for efficiency — you always get control for every real choice!`;
+2. Play Event cards & active Occupation/Asset abilities whenever useful or untested (including Counter-Intelligence off-turn right before Escalation Intensify!).
+3. In 'upkeep' (Spend Budget), discuss and spend budget on upgrades (buy:safehouse:<city>, buy:counter-surv:<city>, buy:asset:...) before running 'finish-upkeep'. Every player must confirm 'finish-upkeep'.
+4. Use ONLY exact keys or documented templates from ACTIONS.
+5. Mandatory single-button mechanical steps auto-advance for speed — you always get control for every real choice!`;
+
+const COMPACT_BOARD_REF = buildCompactBoardReference();
 
 function buildSystemPrompt(
   player: HostPlayer,
   allPlayers: readonly HostPlayer[],
   memoryText: string,
   strategyText: string,
+  missionBrief?: string | null,
 ): string {
   const mates = allPlayers
     .filter((p) => p.id !== player.id)
@@ -72,8 +76,12 @@ function buildSystemPrompt(
   const sections = [
     BASE_SYSTEM_RULES,
     `\nYOUR IDENTITY:\n${roleLine}\nTeammates: ${mates}`,
+    `\n${COMPACT_BOARD_REF}`,
   ];
 
+  if (missionBrief?.trim()) {
+    sections.push(`\n${missionBrief.trim()}`);
+  }
   if (memoryText.trim()) {
     sections.push(`\nYOUR PERSISTENT MEMORY FROM PREVIOUS GAMES:\n${memoryText.trim()}`);
   }
@@ -114,9 +122,10 @@ export class GameOrchestrator {
     this.host = host;
     this.opts = {
       maxWakesPerGame: options.maxWakesPerGame ?? 400,
-      maxDiscussionRounds: options.maxDiscussionRounds ?? 2,
+      maxDiscussionRounds: options.maxDiscussionRounds ?? 1,
       autoStepForced: options.autoStepForced ?? true,
       keepThreadsAcrossGames: options.keepThreadsAcrossGames ?? false,
+      skipDebrief: options.skipDebrief ?? false,
       verbose: options.verbose ?? false,
       quiet: options.quiet ?? false,
     };
@@ -137,7 +146,13 @@ export class GameOrchestrator {
     const strategy = this.host.readStrategy();
     for (const p of this.host.players) {
       const memory = this.host.readMemory(p.id);
-      const sysPrompt = buildSystemPrompt(p, this.host.players, memory, strategy);
+      const sysPrompt = buildSystemPrompt(
+        p,
+        this.host.players,
+        memory,
+        strategy,
+        this.host.scenario?.missionBrief,
+      );
       this.threads.set(p.id, new AgentThread(p, sysPrompt, REPO_ROOT));
     }
   }
@@ -425,7 +440,7 @@ export class GameOrchestrator {
         !pState.infiltration &&
         !g.locations[loc].safehouse &&
         effectiveSurveillance(w, loc) > 0;
-      if (inDanger && this.someoneHoldsEvent(["airlift", "a-holdover-from-the-war"])) {
+      if (inDanger && this.someoneHoldsEvent(["airlift", "a-holdover-from-the-war", "weekend-rendezvous"])) {
         return false;
       }
       const res = this.host.executeExpression(active.id, {
@@ -442,7 +457,10 @@ export class GameOrchestrator {
     if (phase === "playing.actions" && g.actionsLeft === 0) {
       const legal = optionsFor(w, active.id, this.host.undoDepth);
       const hasFreeAction = legal.some(
-        (o) => o.key === "spend-action-token" || o.key.startsWith("help-from-sabik:"),
+        (o) =>
+          o.key === "spend-action-token" ||
+          o.key === "tracking-device" ||
+          o.key.startsWith("help-from-sabik:"),
       );
       if (!hasFreeAction) {
         const res = this.host.executeExpression(active.id, {
@@ -734,29 +752,51 @@ export class GameOrchestrator {
         `${completed.replayOk ? "✅" : "❌"} Deterministic Replay: ${completed.replaySteps} steps, ${completed.violationCount} live violations${completed.replayError ? ` (${completed.replayError})` : ""}`,
       );
     }
-    this.logFn(`📝 Running post-game debrief, strategy & memory updates...`);
+    if (this.opts.skipDebrief) {
+      const stats: GameRunTelemetry = {
+        gameTag,
+        month,
+        monthName,
+        attempt,
+        wakes,
+        threads: this.host.players.map((p) => this.threads.get(p.id)!.getStats()),
+      };
+      this.allTelemetry.push(stats);
+      writeFileSync(
+        join(this.host.runDir, "telemetry.json"),
+        JSON.stringify(this.allTelemetry, null, 2),
+      );
+      return;
+    }
+
+    this.logFn(`📝 Running parallel post-game debrief, strategy & memory updates...`);
 
     const filesSnapshot = this.host.inspect(this.host.leadPlayer.id, "files");
     const auditText = this.host.auditSummary();
 
-    for (const p of this.host.players) {
-      const currentMem = this.host.readMemory(p.id);
-      const debriefPrompt = [
-        `POST-GAME DEBRIEF (${monthName} Attempt ${attempt} complete).`,
-        `Your final campaign files and passports:\n${filesSnapshot}`,
-        `\nAudit snapshot:\n${auditText}`,
-        `\nYour previous memory file:\n${currentMem}`,
-        `\nPlease respond with:`,
-        `- commands: []`,
-        `- memory: REQUIRED — full updated markdown for your personal memory file (preserve important past facts, add this game's outcome, passport/alias upgrades/cover/assets/liabilities, permanent safehouses/surveillance, Intel/Personnel clues, and tactical lessons for next month).`,
-        p.lead
-          ? `- strategy: REQUIRED — full updated markdown for shared team strategy.md guiding the team's plan for the next month.`
-          : `- strategy: optional refinement to shared strategy.md (or null if team strategy is good).`,
-        `- report: REQUIRED — concise post-game report (outcome, key decisions, upgrades bought, story clues spotted, any bugs or rules friction).`,
-        `- say: brief closing note to teammates (or null).`,
-      ].join("\n");
+    const debriefResults = await Promise.all(
+      this.host.players.map(async (p) => {
+        const currentMem = this.host.readMemory(p.id);
+        const debriefPrompt = [
+          `POST-GAME DEBRIEF (${monthName} Attempt ${attempt} complete).`,
+          `Your final campaign files and passports:\n${filesSnapshot}`,
+          `\nAudit & Coverage snapshot:\n${auditText}`,
+          `\nYour previous memory file:\n${currentMem}`,
+          `\nPlease respond with:`,
+          `- commands: []`,
+          `- memory: concise updated markdown for your personal memory file (preserve key past facts + add this game's outcome, upgrades, clues, lessons).`,
+          p.lead
+            ? `- strategy: concise updated markdown for shared team strategy.md for next month.`
+            : `- strategy: null (unless refining team strategy).`,
+          `- report: REQUIRED — concise post-game report covering what mechanics/cards you tested, what worked cleanly, and ANY bugs, edge cases, or unclear rules noticed.`,
+          `- say: brief closing note (or null).`,
+        ].join("\n");
+        const resp = await this.runPlayerWake(p, { extraPrompt: debriefPrompt });
+        return { p, resp };
+      }),
+    );
 
-      const resp = await this.runPlayerWake(p, { extraPrompt: debriefPrompt });
+    for (const { p, resp } of debriefResults) {
       if (resp.say) {
         this.host.postChat(p.id, resp.say);
         this.logFn(`💬 [Debrief] ${p.name}: ${resp.say}`);
@@ -790,10 +830,16 @@ export class GameOrchestrator {
     );
   }
 
-  /** Plays a target month (Attempt 1 + Attempt 2 if Attempt 1 fails) or a campaign range [startMonth..endMonth]. */
-  async run(config: { mode: "month" | "campaign" | "save"; targetMonth?: number; endMonth?: number; maxGames?: number }): Promise<void> {
+  /** Plays a target month (Attempt 1 + Attempt 2 if Attempt 1 fails), a scenario, or a campaign range [startMonth..endMonth]. */
+  async run(config: {
+    mode: "month" | "campaign" | "save" | "scenario";
+    targetMonth?: number;
+    endMonth?: number;
+    maxGames?: number;
+  }): Promise<void> {
     let gamesPlayed = 0;
-    const maxGames = config.maxGames ?? (config.mode === "campaign" ? 26 : 2);
+    const maxGames =
+      config.maxGames ?? (config.mode === "campaign" ? 26 : config.mode === "scenario" ? 1 : 2);
 
     while (gamesPlayed < maxGames) {
       if (phaseOf(this.host.world) === "finished") break;

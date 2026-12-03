@@ -12,6 +12,7 @@ import type {
 } from "@repo/game";
 import {
   decisionOwner,
+  formatSecuritySymbol,
   optionsFor,
   pack,
   PASSPORT_COLORS,
@@ -33,7 +34,21 @@ export type CompactStateContext = {
   waitingFor: string;
   sessionGameFinished: boolean;
   notice?: string | null;
+  missionRemaining?: string[];
 };
+
+/** Compact static 48-city adjacency table grouped by region for one-time inclusion in agent system prompts. */
+export function buildCompactBoardReference(): string {
+  const lines: string[] = ["WORLD MAP (48 cities: id[Aff/#keypad] -> neighbors):"];
+  for (const reg of pack.regions) {
+    const cities = pack.cities.filter((c) => c.region === reg);
+    lines.push(`[${pack.regionNames[reg]}]`);
+    for (const ct of cities) {
+      lines.push(`  ${ct.id}[${ct.affiliation[0]!.toUpperCase()}/#${ct.keypad}] -> ${ct.connections.join(",")}`);
+    }
+  }
+  return lines.join("\n");
+}
 
 export type SerializedOptionGroup =
   | { kind: "exact"; key: string; label: string; category: OptionItem["category"] }
@@ -452,11 +467,97 @@ export function renderCompactState(
 
     const siteIds = Object.keys(g.infiltrationSites) as InfiltrationSiteId[];
     if (siteIds.length > 0) {
+      out.push(`\nACTIVE INFILTRATION SITES (inline):`);
+      for (const sid of siteIds) {
+        const def = pack.sites[sid];
+        const active = g.infiltrationSites[sid]!;
+        const revCount = active.tokens.filter((t) => t.revealed).length;
+        out.push(`  [${def.name} (${sid}) @ ${def.city}, req=${def.requiredAffiliation}, tokens=${revCount}/${active.tokens.length}]`);
+        for (const r of def.rooms) {
+          const opened =
+            sid !== "pearl" ||
+            (r.pearlDoor !== undefined && c.pearlOpenedDoors.includes(r.pearlDoor));
+          const occs = g.seats.filter(
+            (s) => g.players[s].infiltration?.site === sid && g.players[s].infiltration?.room === r.id,
+          );
+          const occTag = occs.length > 0 ? ` <PAWNS:${occs.join(",")}>` : "";
+          if (opened) {
+            const txt =
+              r.id === "pearl-records-room" && c.pearlDoor41Placed
+                ? "DOOR 41 OVERRIDE: Entering reveals Stop Operation LION'S TOOTH target!"
+                : r.text;
+            out.push(`    R ${r.id}${occTag}: ${txt}`);
+          } else {
+            out.push(`    R ${r.id} [CLOSED Door ${r.pearlDoor}]`);
+          }
+        }
+        const edgeSummaries = def.edges.map((e) => {
+          if (e.hatchway) {
+            const st = c.pearlTunnels.includes(e.id) ? "TUNNEL" : "HATCH>=10";
+            return `${e.id}:${e.a}<->${e.b}[${st}]`;
+          }
+          const toks = active.tokens
+            .filter((t) => t.edgeId === e.id)
+            .map((t) => (t.revealed && t.symbol ? formatSecuritySymbol(t.symbol) : "?"))
+            .join("+");
+          return `${e.a}<->${e.b}[${toks}]`;
+        });
+        out.push(`    Edges: ${edgeSummaries.join(" | ")}`);
+      }
+    }
+
+    // Inline full printed rules for viewer's active kit + Events in hand (zero wasted info wakes!)
+    if (view.viewerSeat && g.players[view.viewerSeat]) {
+      const vp = g.players[view.viewerSeat];
+      const kitLines: string[] = [];
+      if (vp.tempAlias) {
+        const o = pack.occupationById[vp.tempAlias];
+        kitLines.push(`  TempOcc ${o.name}: ${o.text}`);
+      } else if (vp.passport && vp.activeAlias) {
+        const pp = c.passports[vp.passport];
+        const al = pp.aliases[vp.activeAlias];
+        if (al.occupation) {
+          const o = pack.occupationById[al.occupation];
+          kitLines.push(`  Occ ${o.name}: ${o.text}`);
+        }
+        if (al.specialization) {
+          const sp = pack.specializationById[al.specialization];
+          kitLines.push(`  Spec ${sp.name}: ${sp.text}`);
+        }
+        for (const a of al.assets) {
+          if (a.dead) continue;
+          const ad = pack.assetById[a.id];
+          kitLines.push(`  Asset ${ad.name}${a.city ? `@${a.city}` : ""}: ${ad.text}`);
+        }
+        for (const l of al.liabilities) {
+          const ld = pack.liabilityById[l.id];
+          kitLines.push(`  Liability ${ld.name}${l.region ? `@${l.region}` : ""}: ${ld.text}`);
+        }
+        const otherAliases = (["allied", "neutral", "soviet"] as const)
+          .filter((aff) => aff !== vp.activeAlias && pp.aliases[aff].created && !pp.aliases[aff].burned)
+          .map((aff) => {
+            const oa = pp.aliases[aff];
+            const oAssets = oa.assets.filter((x) => !x.dead).map((x) => `${x.id}${x.city ? `@${x.city}` : ""}`).join(",");
+            return `${aff}[${oa.occupation ?? "?"}${oa.specialization ? `+${oa.specialization}` : ""}${oAssets ? ` A:${oAssets}` : ""}]`;
+          });
+        if (otherAliases.length > 0) {
+          kitLines.push(`  Other aliases on your ${vp.passport} passport (change-alias): ${otherAliases.join(" ; ")}`);
+        }
+      }
+      for (const h of vp.hand) {
+        if (h.card.kind === "event") {
+          const ed = pack.eventById[h.card.event];
+          kitLines.push(`  Event ${ed.id}: ${ed.text}`);
+        }
+      }
+      if (kitLines.length > 0) {
+        out.push(`\nYOUR KIT & HAND EVENTS:\n${kitLines.join("\n")}`);
+      }
+    }
+
+    if (ctx.missionRemaining && ctx.missionRemaining.length > 0) {
       out.push(
-        `Sites(inspect "sites"): ${siteIds.map((sid) => {
-          const s = g.infiltrationSites[sid]!;
-          return `${sid}(${s.tokens.filter((t) => t.revealed).length}/${s.tokens.length})`;
-        }).join(", ")}`,
+        `\nCURIOSITY TARGETS STILL UNTESTED THIS GAME (${ctx.missionRemaining.length}): ${ctx.missionRemaining.slice(0, 18).join(", ")}${ctx.missionRemaining.length > 18 ? ", ..." : ""}`,
       );
     }
 
