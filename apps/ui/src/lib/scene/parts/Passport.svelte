@@ -10,12 +10,14 @@
     leather: string;
     paper: string;
     cover: Texture;
+    /** Height of the cover's pressing, so the lamp catches the embossed name. */
+    relief: Texture;
     bearer: Texture;
     identity: Texture;
     onopen: () => void;
     onhot: (hot: boolean) => void;
   };
-  let { pose, leather, paper, cover, bearer, identity, onopen, onhot }: Props = $props();
+  let { pose, leather, paper, cover, relief, bearer, identity, onopen, onhot }: Props = $props();
 
   const { width, height } = PASSPORT;
   const BOARD = 0.0012;
@@ -59,7 +61,7 @@
     </T.Mesh>
     <T.Mesh position={[width / 2, BOARD / 2 + 0.0002, 0]} rotation.x={flat}>
       <T.PlaneGeometry args={[width, height]} />
-      <T.MeshStandardMaterial map={cover} roughness={0.55} />
+      <T.MeshStandardMaterial map={cover} bumpMap={relief} bumpScale={2.2} roughness={0.55} />
     </T.Mesh>
     <!-- The inside of the cover, turned over so it reads the right way up once the cover lies open. -->
     <T.Group rotation.z={Math.PI}>

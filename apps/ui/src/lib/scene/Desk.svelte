@@ -5,17 +5,19 @@
   import { onMount } from "svelte";
   import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
   import DeskScene from "./DeskScene.svelte";
+  import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import type { Table } from "./table.svelte.ts";
 
   type Props = {
     table: Table;
     palette: Palette;
+    models: DeskModels;
     /** `auto` moves the smoke and steam only while this window is focused and visible, and never under reduced motion. */
     ambient: "auto" | "on" | "off";
     onambient?: (moving: boolean) => void;
   };
-  let { table, palette, ambient, onambient }: Props = $props();
+  let { table, palette, models, ambient, onambient }: Props = $props();
 
   let hot = $state(false);
   let attended = $state(false);
@@ -47,7 +49,7 @@
   <Canvas toneMapping={NeutralToneMapping} shadows={PCFShadowMap} {createRenderer}>
     <!-- Svelte's marker nodes for the scene are far cheaper to add and remove inside an element than straight under the canvas. -->
     <div hidden>
-      <DeskScene {table} {palette} ambient={moving} onhot={(next) => (hot = next)} />
+      <DeskScene {table} {palette} {models} ambient={moving} onhot={(next) => (hot = next)} />
     </div>
   </Canvas>
 </div>

@@ -30,15 +30,15 @@
   type Props = { pose: Channels; color: string; felt: string; onpick: () => void; onhot: (hot: boolean) => void };
   let { pose, color, felt, onpick, onhot }: Props = $props();
 
-  // Larger than a real pawn against this map: the agents are the first thing a player looks for.
-  const SIZE = 1.3;
+  // Sized so four agents stand inside one city tile, as on a real board, and a little taller than true so they still stand out.
+  const SIZE = { across: 0.48, up: 0.56 };
   const FELT = { radius: 0.0132, height: 0.0016 };
 </script>
 
 <T.Group
   position={[pose.x!, pose.y!, pose.z!]}
   rotation={[rad(pose.rx!), 0, rad(pose.rz!)]}
-  scale={SIZE}
+  scale={[SIZE.across, SIZE.up, SIZE.across]}
   onclick={(event) => {
     event.stopPropagation();
     onpick();

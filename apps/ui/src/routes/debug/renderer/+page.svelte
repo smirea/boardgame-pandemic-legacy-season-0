@@ -5,6 +5,8 @@
   import { findPage } from "#lib/debug/catalog.ts";
   import Desk from "#lib/scene/Desk.svelte";
   import { CAMERA, SHEET_SCALE } from "#lib/scene/layout.ts";
+  import { loadDeskModels } from "#lib/scene/models.ts";
+  import type { DeskModels } from "#lib/scene/models.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
@@ -15,6 +17,7 @@
   const FULL_WIDTH = 1440;
 
   let palette = $state<Palette>();
+  let models = $state.raw<DeskModels>();
   let ambient = $state<"auto" | "on" | "off">("auto");
   let moving = $state(false);
   let width = $state(0);
@@ -28,7 +31,9 @@
 
   onMount(async () => {
     const read = readPalette();
-    await loadPaintFonts(read);
+    // Everything the desk shows is in hand before the desk is: a cup that arrived late would be a pop-in.
+    const [loaded] = await Promise.all([loadDeskModels(), loadPaintFonts(read)]);
+    models = loaded;
     palette = read;
   });
 
@@ -58,8 +63,8 @@
   </header>
 
   <div class="frame" bind:clientWidth={width}>
-    {#if palette}
-      <Desk {table} {palette} {ambient} onambient={(next) => (moving = next)} />
+    {#if palette && models}
+      <Desk {table} {palette} {models} {ambient} onambient={(next) => (moving = next)} />
     {/if}
   </div>
 

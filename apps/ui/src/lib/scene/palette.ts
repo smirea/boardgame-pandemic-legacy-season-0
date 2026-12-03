@@ -36,6 +36,8 @@ export function readPalette() {
     ink: readCssToken(INK_TOKENS.paper),
     inkMuted: readCssToken(INK_TOKENS.paperMuted),
     foil: readCssToken(INK_TOKENS.passportFoil),
+    steel: readCssToken(SURFACE_TOKENS.coverFoil),
+    stampBlue: readCssToken(SURFACE_TOKENS.blueprintDeep),
     stamp: readCssToken(SIGNAL_TOKENS.espionage),
     classified: readCssToken(SIGNAL_TOKENS.classified),
     attention: readCssToken(SIGNAL_TOKENS.attention),

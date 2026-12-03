@@ -7,8 +7,10 @@
   import type { Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { paintMap } from "#lib/board/mapTexture.ts";
-  import { paintBlinds, paintCardBack, paintCityCard, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintWood, TRIAL_IDENTITIES } from "./art.ts";
+  import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
+  import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood, TRIAL_IDENTITIES } from "./art.ts";
   import { ASHTRAY, CAMERA, CUP, DESK, PENCIL, SEATS } from "./layout.ts";
+  import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
   import Card from "./parts/Card.svelte";
@@ -20,16 +22,17 @@
   import Pawn from "./parts/Pawn.svelte";
   import { TRIAL_CARDS } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
-  import { printed } from "./three.ts";
+  import { pressed, printed } from "./three.ts";
 
   type Props = {
     table: Table;
     palette: Palette;
+    models: DeskModels;
     /** Whether the smoke, the steam and the ember move. Off, an untouched desk draws nothing at all. */
     ambient: boolean;
     onhot: (hot: boolean) => void;
   };
-  let { table, palette, ambient, onhot }: Props = $props();
+  let { table, palette, models, ambient, onhot }: Props = $props();
 
   const MAP_RESOLUTION = 2.5;
 
@@ -77,11 +80,12 @@
       cardBack: print(paintCardBack(palette)),
       cardFaces: TRIAL_CARDS.map((city) => print(paintCityCard(palette, city))),
       passports: SEATS.map((seat) => {
-        const affiliation = TRIAL_IDENTITIES[seat].affiliation;
+        const identity = TRIAL_IDENTITIES[seat];
         return {
           seat,
-          leather: palette.affiliation[affiliation].cover,
-          cover: print(paintPassportCover(palette, affiliation)),
+          leather: palette.affiliation[identity.affiliation].cover,
+          cover: print(paintPassportCover(palette, seat, identity)),
+          relief: pressed(paintPassportRelief(palette, identity), anisotropy),
           bearer: print(paintPassportBearer(palette, seat)),
           identity: print(paintPassportIdentity(palette, seat)),
         };
@@ -101,6 +105,7 @@
     for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces]) texture.dispose();
     for (const passport of passports) {
       passport.cover.dispose();
+      passport.relief.dispose();
       passport.bearer.dispose();
       passport.identity.dispose();
     }
@@ -188,8 +193,8 @@
 <FoldedMap {sheet} onhover={(city) => table.hover(city)} oncity={(city) => table.clickCity(city)} />
 <HoverRing pose={poses.ring!} color={palette.attention} />
 
-<CoffeeCup position={[CUP.x, 0, CUP.z]} {palette} {ambient} />
-<Ashtray position={[ASHTRAY.x, 0, ASHTRAY.z]} {palette} {ambient} />
+<CoffeeCup position={[CUP.x, 0, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} />
+<Ashtray position={[ASHTRAY.x, 0, ASHTRAY.z]} model={models.ashtray} {palette} {ambient} />
 <GreasePencil position={[PENCIL.x, 0, PENCIL.z]} turn={-16} wax={palette.stamp} paper={palette.margin} />
 
 {#each SEATS as seat (seat)}
@@ -202,6 +207,7 @@
     leather={passport.leather}
     paper={palette.securityPaper}
     cover={passport.cover}
+    relief={passport.relief}
     bearer={passport.bearer}
     identity={passport.identity}
     onopen={() => table.togglePassport(passport.seat)}

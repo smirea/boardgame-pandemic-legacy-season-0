@@ -304,7 +304,7 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Pieces & tokens",
         summary: "Every physical piece that sits on the map or in a supply.",
         scope: [
-          "4 pawns, 36 agents, 9 teams (3 per affiliation), 8 safehouses",
+          "4 pawns sized so all four stand inside one city tile, 36 agents, 9 teams (3 per affiliation), 8 safehouses",
           "Incident and outbreak tokens, disease cubes",
           "Objective, tracking, action, pursuit and checkpoint tokens, satellites",
           "The Threat Level marker",
@@ -396,7 +396,8 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Player & Threat cards",
         summary: "City, event, escalation, satellite, symptom, threat and infection cards.",
         scope: [
-          "City cards across the six regions",
+          "City cards across the six regions: the map cut round the city, full bleed, with a territory theme",
+          "What a card carries in play: your pin, shown, clipped into a set, ruled out, the target, a city report, locked",
           "Event cards: the five starting ones and those unlocked later",
           "Escalation, Satellite, Symptom and Relapse cards",
           "Threat cards, and Infection cards with a starting intensity",
@@ -521,7 +522,7 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Passports",
         summary: "One booklet per identity: cover, identity spread and visa pages.",
         scope: [
-          "A cover per affiliation with foil emboss: closed, opening, open",
+          "A cover per affiliation with the bearer's name embossed and a band in the owner's colour: closed, opening, open",
           "The identity spread: portrait, codename, occupation, specialization",
           "The cover track with its pips, assets and liabilities",
           "A stack of one, two and three passports, and swapping the active one",

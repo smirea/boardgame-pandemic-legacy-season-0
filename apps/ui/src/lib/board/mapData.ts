@@ -102,6 +102,20 @@ if (missing.length > 0) {
   throw new Error(`No sheet position for: ${missing.map((city) => city.id).join(", ")}`);
 }
 
+export type RouteLine = { a: CityId; b: CityId; points: readonly SheetPoint[] };
+
+/** Every route as the line that is actually drawn. A route that wraps is two lines, each running off its own side. */
+export const ROUTE_LINES: readonly RouteLine[] = ROUTES.flatMap(({ a, b, wrap }) => {
+  const from = CITY_POS[a];
+  const to = CITY_POS[b];
+  if (!wrap) return [{ a, b, points: [from, to] }];
+  const [west, east] = from.x < to.x ? [from, to] : [to, from];
+  return [
+    { a, b, points: [west, { x: east.x - SHEET_W, y: east.y }] },
+    { a, b, points: [east, { x: west.x + SHEET_W, y: west.y }] },
+  ];
+});
+
 export function nearestCity(point: SheetPoint, within: number): CityId | null {
   let best: CityId | null = null;
   let bestDistance = within;

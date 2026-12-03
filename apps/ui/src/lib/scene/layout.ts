@@ -42,25 +42,26 @@ export function sheetToDesk(point: SheetPoint): Spot {
 export const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
 
 /**
- * Where the agents in one city stand, by how many of them share it. They keep to the far half of the tile so
- * the city's name, printed on the near side, stays readable past their feet.
+ * Where the agents in one city stand, by how many of them share it: offsets from the middle of the tile, in
+ * sheet units. Four fit inside one tile, in two staggered rows so every head shows from the seat, and all of
+ * them keep off the name plate along the tile's near edge.
  */
 const STANDING: readonly (readonly SheetPoint[])[] = [
-  [{ x: 0, y: -8 }],
+  [{ x: 0, y: -9 }],
   [
-    { x: -16, y: -8 },
-    { x: 16, y: -8 },
+    { x: -12, y: -9 },
+    { x: 12, y: -9 },
   ],
   [
-    { x: -17, y: -14 },
-    { x: 17, y: -14 },
-    { x: 0, y: 8 },
+    { x: -13, y: -17 },
+    { x: 13, y: -17 },
+    { x: 0, y: 1 },
   ],
   [
-    { x: -17, y: -14 },
-    { x: 17, y: -14 },
-    { x: -17, y: 8 },
-    { x: 17, y: 8 },
+    { x: -17, y: -18 },
+    { x: 7, y: -18 },
+    { x: -7, y: 1 },
+    { x: 17, y: 1 },
   ],
 ];
 
@@ -80,7 +81,7 @@ export const READING_DISTANCE = 0.42;
 
 export const DESK = { width: 3.2, depth: 2.2 };
 
-export const CUP = sheetToDesk({ x: SHEET_W - 6, y: 34 });
+export const CUP = { ...sheetToDesk({ x: SHEET_W - 6, y: 34 }), turn: 2.2 };
 export const ASHTRAY = sheetToDesk({ x: 14, y: 30 });
 export const PENCIL = sheetToDesk({ x: 560, y: SHEET_H + 34 });
 export const DECK: Spot = { x: 0.37, y: 0, z: MAP_D / 2 + 0.085 };

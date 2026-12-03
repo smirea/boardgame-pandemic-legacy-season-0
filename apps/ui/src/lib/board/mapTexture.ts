@@ -1,7 +1,7 @@
 import { pack } from "@repo/game";
 import type { CityId, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
-import { CITY_POS, drawGraticule, drawLand, MAP_FRAME, REGION_LABELS, ROUTES, SHEET_H, SHEET_W } from "./mapData.ts";
+import { CITY_POS, drawGraticule, drawLand, MAP_FRAME, REGION_LABELS, ROUTE_LINES, SHEET_H, SHEET_W } from "./mapData.ts";
 import { makeCanvas, medallion, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 
@@ -12,9 +12,15 @@ const frame = MAP_FRAME;
 const frameWidth = frame.right - frame.left;
 const frameHeight = frame.bottom - frame.top;
 
-function sea(paint: Paint, palette: Palette) {
+export type Area = { x: number; y: number; width: number; height: number };
+
+/**
+ * Sea, graticule and land, in sheet units over `area`. The map sheet and every city card are cut from this one
+ * drawing, so a card shows the same coast the pawn is standing on. `seaTint` shifts the hue of the water only.
+ */
+export function paintTerrain(paint: Paint, palette: Palette, area: Area, seaTint?: { color: string; strength: number }) {
   paint.fillStyle = palette.ocean;
-  paint.fillRect(frame.left, frame.top, frameWidth, frameHeight);
+  paint.fillRect(area.x, area.y, area.width, area.height);
 
   const glow = paint.createRadialGradient(SHEET_W / 2, SHEET_H / 2, 80, SHEET_W / 2, SHEET_H / 2, SHEET_W * 0.62);
   glow.addColorStop(0, palette.margin);
@@ -23,8 +29,17 @@ function sea(paint: Paint, palette: Palette) {
   paint.globalCompositeOperation = "soft-light";
   paint.globalAlpha = 0.34;
   paint.fillStyle = glow;
-  paint.fillRect(frame.left, frame.top, frameWidth, frameHeight);
+  paint.fillRect(area.x, area.y, area.width, area.height);
   paint.restore();
+
+  if (seaTint) {
+    paint.save();
+    paint.globalCompositeOperation = "color";
+    paint.globalAlpha = seaTint.strength;
+    paint.fillStyle = seaTint.color;
+    paint.fillRect(area.x, area.y, area.width, area.height);
+    paint.restore();
+  }
 
   paint.save();
   paint.globalAlpha = 0.2;
@@ -33,11 +48,7 @@ function sea(paint: Paint, palette: Palette) {
   paint.beginPath();
   drawGraticule(paint);
   paint.stroke();
-  paint.restore();
-}
 
-function continents(paint: Paint, palette: Palette) {
-  paint.save();
   paint.lineJoin = "round";
   // Three widening, fading coast lines: the shallow-water banding of a mid-century school atlas.
   for (const [width, alpha] of [
@@ -46,7 +57,6 @@ function continents(paint: Paint, palette: Palette) {
     [5, 0.2],
   ] as const) {
     paint.globalAlpha = alpha;
-    paint.strokeStyle = palette.margin;
     paint.lineWidth = width;
     paint.beginPath();
     drawLand(paint);
@@ -88,32 +98,23 @@ function regionNames(paint: Paint, palette: Palette) {
   paint.restore();
 }
 
-function routes(paint: Paint, palette: Palette) {
+/** `only` narrows the drawing to the routes of one city, for a card that wants those heavier than the rest. */
+export function paintRoutes(paint: Paint, palette: Palette, weight: number, only?: CityId) {
   paint.save();
   paint.lineCap = "round";
-  const line = (ax: number, ay: number, bx: number, by: number) => {
+  paint.lineJoin = "round";
+  for (const route of ROUTE_LINES) {
+    if (only && route.a !== only && route.b !== only) continue;
+    paint.beginPath();
+    route.points.forEach((point, index) => (index === 0 ? paint.moveTo(point.x, point.y) : paint.lineTo(point.x, point.y)));
     paint.globalAlpha = 0.55;
     paint.strokeStyle = palette.margin;
-    paint.lineWidth = 6;
-    paint.beginPath();
-    paint.moveTo(ax, ay);
-    paint.lineTo(bx, by);
+    paint.lineWidth = 6 * weight;
     paint.stroke();
     paint.globalAlpha = 0.92;
     paint.strokeStyle = palette.ink;
-    paint.lineWidth = 2.6;
+    paint.lineWidth = 2.6 * weight;
     paint.stroke();
-  };
-  for (const route of ROUTES) {
-    const a = CITY_POS[route.a];
-    const b = CITY_POS[route.b];
-    if (!route.wrap) {
-      line(a.x, a.y, b.x, b.y);
-      continue;
-    }
-    const [west, east] = a.x < b.x ? [a, b] : [b, a];
-    line(west.x, west.y, east.x - SHEET_W, east.y);
-    line(east.x, east.y, west.x + SHEET_W, west.y);
   }
   paint.restore();
 }
@@ -322,10 +323,9 @@ export function paintMap(palette: Palette, resolution: number): HTMLCanvasElemen
   paint.beginPath();
   paint.rect(frame.left, frame.top, frameWidth, frameHeight);
   paint.clip();
-  sea(paint, palette);
-  continents(paint, palette);
+  paintTerrain(paint, palette, { x: frame.left, y: frame.top, width: frameWidth, height: frameHeight });
   regionNames(paint, palette);
-  routes(paint, palette);
+  paintRoutes(paint, palette, 1);
   paint.restore();
 
   header(paint, palette);
