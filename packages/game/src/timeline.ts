@@ -1,6 +1,12 @@
+import { entriesSince } from "@stefan.inc/boardgame-engine";
+import { phaseOf } from "./helpers";
 import type {
   Affiliation,
+  BoxId,
+  CardId,
   CityId,
+  DoorId,
+  EventId,
   InfiltrationSiteId,
   PassportColor,
   RegionId,
@@ -8,22 +14,33 @@ import type {
   SeatId,
   TeamId,
 } from "./ids";
-import { entriesSince } from "@stefan.inc/boardgame-engine";
-import { phaseOf } from "./helpers";
 import type { LogEntry, Phase, ReadingKind, World } from "./state";
 
 /**
  * Ordered UI/animation cues derived from a single Effect Stack transition.
- * Consumed by future UI/animation layers without reverse-engineering raw state diffs.
+ * Consumed by UI, animation, story, and audio layers without reverse-engineering raw state diffs.
  */
 export type AnimationCue =
   | { cue: "phase-change"; from: Phase; to: Phase }
+  | { cue: "turn-changed"; turn: number; seat: SeatId }
   | { cue: "reading-modal"; readingId: number; kind: ReadingKind; ref: string; title: string }
+  | { cue: "box-opened"; box: BoxId }
+  | { cue: "door-opened"; door: DoorId }
   | { cue: "pawn-move"; seat: SeatId; from: CityId; to: CityId; by: string }
   | { cue: "team-move"; team: TeamId; from: CityId | null; to: CityId; by: string }
+  | { cue: "card-drawn"; seat: SeatId; cards: CardId[] }
+  | { cue: "threat-drawn"; city: CityId; card: string; effect: string }
+  | { cue: "event-played"; seat: SeatId; event: EventId; detail: string }
+  | { cue: "symptom-changed"; seat: SeatId; action: "gained" | "returned"; name: string }
   | { cue: "agents-changed"; city: CityId; from: number; to: number }
   | { cue: "cubes-changed"; city: CityId; from: number; to: number }
   | { cue: "safehouse-changed"; city: CityId; present: boolean }
+  | { cue: "surveillance-changed"; city: CityId; from: number; to: number }
+  | { cue: "city-exposed"; city: CityId; intensity: number }
+  | { cue: "city-contaminated"; city: CityId }
+  | { cue: "control-center-changed"; city: CityId; present: boolean }
+  | { cue: "checkpoint-changed"; edge: [CityId, CityId]; present: boolean }
+  | { cue: "pursuit-changed"; city: CityId; present: boolean }
   | { cue: "incident"; city: CityId; bottomCard: string; title: string; detail: string }
   | { cue: "outbreak"; city: CityId; chain: boolean }
   | { cue: "escalation"; step: string; detail: string }
@@ -44,11 +61,25 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     cues.push({ cue: "phase-change", from: phaseBefore, to: phaseAfter });
   }
 
+  for (const box of after.campaign.openedBoxes) {
+    if (!before.campaign.openedBoxes.includes(box)) {
+      cues.push({ cue: "box-opened", box });
+    }
+  }
+  for (const door of after.campaign.openedDoors) {
+    if (!before.campaign.openedDoors.includes(door)) {
+      cues.push({ cue: "door-opened", door });
+    }
+  }
+
   const prevSeq = before.game?.log.at(-1)?.seq ?? -1;
   const newLogs: LogEntry[] = after.game ? entriesSince(after.game.log, prevSeq) : [];
 
   for (const entry of newLogs) {
     switch (entry.t) {
+      case "turn":
+        cues.push({ cue: "turn-changed", turn: entry.turn, seat: entry.seat });
+        break;
       case "reading":
         cues.push({
           cue: "reading-modal",
@@ -74,6 +105,33 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
           from: entry.from,
           to: entry.to,
           by: entry.by,
+        });
+        break;
+      case "draw":
+        cues.push({ cue: "card-drawn", seat: entry.seat, cards: entry.cards });
+        break;
+      case "threat":
+        cues.push({
+          cue: "threat-drawn",
+          city: entry.city,
+          card: entry.card,
+          effect: entry.effect,
+        });
+        break;
+      case "event":
+        cues.push({
+          cue: "event-played",
+          seat: entry.seat,
+          event: entry.event,
+          detail: entry.detail,
+        });
+        break;
+      case "symptom":
+        cues.push({
+          cue: "symptom-changed",
+          seat: entry.seat,
+          action: entry.action,
+          name: entry.name,
         });
         break;
       case "incident":
@@ -135,7 +193,28 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     }
   }
 
-  // Board piece deltas for animating counters (agents, cubes, safehouses)
+  for (const city of Object.keys(after.campaign.cities) as CityId[]) {
+    const prevC = before.campaign.cities[city];
+    const nextC = after.campaign.cities[city];
+    if (prevC.surveillance !== nextC.surveillance) {
+      cues.push({
+        cue: "surveillance-changed",
+        city,
+        from: prevC.surveillance,
+        to: nextC.surveillance,
+      });
+    }
+    if (prevC.exposedIntensity === null && nextC.exposedIntensity !== null) {
+      cues.push({ cue: "city-exposed", city, intensity: nextC.exposedIntensity });
+    }
+    if (!prevC.contaminated && nextC.contaminated) {
+      cues.push({ cue: "city-contaminated", city });
+    }
+    if (prevC.controlCenter !== nextC.controlCenter) {
+      cues.push({ cue: "control-center-changed", city, present: nextC.controlCenter });
+    }
+  }
+
   if (before.game && after.game) {
     for (const city of Object.keys(after.game.locations) as CityId[]) {
       const prev = before.game.locations[city];
@@ -148,6 +227,23 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
       }
       if (prev.safehouse !== next.safehouse) {
         cues.push({ cue: "safehouse-changed", city, present: next.safehouse });
+      }
+      if (prev.pursuit !== next.pursuit) {
+        cues.push({ cue: "pursuit-changed", city, present: next.pursuit });
+      }
+    }
+
+    const edgeKey = ([a, b]: [CityId, CityId]) => `${a}|${b}`;
+    const prevCk = new Set(before.game.checkpoints.map(edgeKey));
+    const nextCk = new Set(after.game.checkpoints.map(edgeKey));
+    for (const edge of after.game.checkpoints) {
+      if (!prevCk.has(edgeKey(edge))) {
+        cues.push({ cue: "checkpoint-changed", edge, present: true });
+      }
+    }
+    for (const edge of before.game.checkpoints) {
+      if (!nextCk.has(edgeKey(edge))) {
+        cues.push({ cue: "checkpoint-changed", edge, present: false });
       }
     }
   }

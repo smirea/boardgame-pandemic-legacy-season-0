@@ -1,7 +1,9 @@
+import { resolve, sep } from "node:path";
 import type { StatusResponse } from "@repo/shared";
 import { config } from "./config";
 
 const uiBuildPath = new URL("../../ui/build/", import.meta.url);
+const mediaRootPath = resolve(new URL("../../../docs/game/media/", import.meta.url).pathname);
 
 const server = Bun.serve({
   development: config.environment === "development",
@@ -14,6 +16,10 @@ const server = Bun.serve({
   async fetch(request) {
     const url = new URL(request.url);
 
+    if (url.pathname.startsWith("/api/scans/")) {
+      return scanFile(url.pathname.slice("/api/scans/".length));
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return Response.json({ ok: false, error: "Not found" }, { status: 404 });
     }
@@ -21,6 +27,29 @@ const server = Bun.serve({
     return staticFile(url.pathname);
   },
 });
+
+async function scanFile(rawRelPath: string) {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawRelPath);
+  } catch {
+    return new Response("Bad scan path", { status: 400 });
+  }
+  const normalized = decoded.replace(/^media\//, "");
+  const fullPath = resolve(mediaRootPath, normalized);
+  if (fullPath !== mediaRootPath && !fullPath.startsWith(`${mediaRootPath}${sep}`)) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const file = Bun.file(fullPath);
+  if (!(await file.exists())) {
+    return new Response("Scan not found", { status: 404 });
+  }
+  return new Response(file, {
+    headers: {
+      "cache-control": "public, max-age=86400",
+    },
+  });
+}
 
 async function staticFile(pathname: string) {
   const path = pathname === "/" ? "/index.html" : pathname;

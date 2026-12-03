@@ -5,6 +5,7 @@ import {
   canSatisfySecurityTokens,
   computeFinalScore,
   createGameSession,
+  createMilestoneScenario,
   createRecording,
   createSeatedCampaign,
   drawTwoPlayerCards,
@@ -1664,5 +1665,31 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(gAfter.players[seat].hand.some((id) => gAfter.playerCards[id]?.kind === "symptom")).toBe(false);
     expect(gAfter.supplies.symptoms).toEqual([...remainingSupplyBefore, "Mild Paralysis"]);
     expect(s2.state.undo.length).toBe(1);
+  });
+
+  test("createMilestoneScenario produces rule-valid states and PlayerView exposes readings without leaking hidden cover", () => {
+    const janForge = createMilestoneScenario("january-forge", { playerCount: 3, seed: 7 });
+    expect(topDecision(janForge.state.world)).toEqual({
+      t: "create-aliases",
+      affiliation: "allied",
+    });
+    expect(violations(janForge.state.world)).toEqual([]);
+
+    const pearl = createMilestoneScenario("september-pearl", { playerCount: 3, seed: 7 });
+    expect(pearl.state.world.campaign.month).toBe(9);
+    expect(pearl.state.world.campaign.openedBoxes).toContain("0003");
+    expect(phaseOf(pearl.state.world)).toBe("playing.actions");
+    expect(violations(pearl.state.world)).toEqual([]);
+
+    const view = viewFor(pearl.state.world, "p1");
+    expect(view.campaign.readings.length).toBe(view.campaign.readingsCount);
+    expect(view.campaign.readings.length).toBeGreaterThan(0);
+    expect(view.campaign.passports.black.aliases.allied.revealedCoverTrack.length).toBe(
+      view.campaign.passports.black.aliases.allied.coverScratched,
+    );
+
+    const novOffer = createMilestoneScenario("november-offer", { playerCount: 3, seed: 7 });
+    expect(topDecision(novOffer.state.world)).toEqual({ t: "sabik-offer" });
+    expect(violations(novOffer.state.world)).toEqual([]);
   });
 });

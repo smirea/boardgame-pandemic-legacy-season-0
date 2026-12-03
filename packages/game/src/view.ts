@@ -93,26 +93,38 @@ export type PlayerView = {
     rules: Campaign["rules"];
     openedBoxes: Campaign["openedBoxes"];
     openedDoors: Campaign["openedDoors"];
+    destroyedBox0005: boolean;
     restrictions: Campaign["restrictions"];
     discretionaryBudgetBoxesLeft: number | null;
     helpFromSabikBoxesLeft: number | null;
     door14State: Campaign["door14State"];
+    door19BonusPending: boolean;
+    relapseInDeck: boolean;
     diseaseCubeSupplyMax: number;
+    destroyedSatellites: RegionId[];
     unlockedEvents: Campaign["unlockedEvents"];
     availableAssets: Campaign["availableAssets"];
     availableLiabilities: Campaign["availableLiabilities"];
     availablePermanentSafehouses: number;
     availableCounterSurveillance: number;
+    availableContaminationStickers: number;
     availableTunnels: number;
+    availableChronicInfections: number;
     pearlOpenedDoors: Campaign["pearlOpenedDoors"];
     pearlTunnels: string[];
     pearlDoor41Placed: boolean;
     passports: Record<PassportColor, PassportView>;
     intelFile: Campaign["intelFile"];
     personnelFile: Campaign["personnelFile"];
+    psychAnswers: Campaign["psychAnswers"];
+    transmissionMethod: Campaign["transmissionMethod"];
+    deploymentReport: Campaign["deploymentReport"];
     results: Campaign["results"];
     finalScore: number | null;
+    finalEvaluationDebrief: number | null;
+    endingDebriefs: number[];
     readingsCount: number;
+    readings: ReadingEntry[];
   };
   table: World["table"];
   game: {
@@ -197,17 +209,23 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
       rules: c.rules,
       openedBoxes: c.openedBoxes,
       openedDoors: c.openedDoors,
+      destroyedBox0005: c.destroyedBox0005,
       restrictions: c.restrictions,
       discretionaryBudgetBoxesLeft: c.discretionaryBudgetBoxesLeft,
       helpFromSabikBoxesLeft: c.helpFromSabikBoxesLeft,
       door14State: c.door14State,
+      door19BonusPending: c.door19BonusPending,
+      relapseInDeck: c.relapseInDeck,
       diseaseCubeSupplyMax: c.diseaseCubeSupplyMax,
+      destroyedSatellites: c.destroyedSatellites,
       unlockedEvents: c.unlockedEvents,
       availableAssets: c.availableAssets,
       availableLiabilities: c.availableLiabilities,
       availablePermanentSafehouses: c.availablePermanentSafehouses,
       availableCounterSurveillance: c.availableCounterSurveillance,
+      availableContaminationStickers: c.availableContaminationStickers,
       availableTunnels: c.availableTunnels,
+      availableChronicInfections: c.availableChronicInfections,
       pearlOpenedDoors: c.pearlOpenedDoors,
       pearlTunnels: c.pearlTunnels,
       pearlDoor41Placed: c.pearlDoor41Placed,
@@ -232,9 +250,15 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
       ) as Record<PassportColor, PassportView>,
       intelFile: c.intelFile,
       personnelFile: c.personnelFile,
+      psychAnswers: c.psychAnswers,
+      transmissionMethod: c.transmissionMethod,
+      deploymentReport: c.deploymentReport,
       results: c.results,
       finalScore: c.finalScore,
+      finalEvaluationDebrief: c.finalEvaluationDebrief,
+      endingDebriefs: c.endingDebriefs,
       readingsCount: c.readings.length,
+      readings: c.readings,
     },
     table: world.table,
     game: g
