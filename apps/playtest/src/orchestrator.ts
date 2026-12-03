@@ -618,6 +618,7 @@ export class GameOrchestrator {
           const expr = resp.commands[idx]!;
           const prevActive = this.host.world.game?.active ?? null;
           const prevPending = topDecision(this.host.world)?.t ?? null;
+          const prevBurned = this.host.world.game?.players[actor.seat]?.needsTempAlias ?? false;
 
           const res = this.host.executeExpression(actor.id, {
             expr,
@@ -645,6 +646,12 @@ export class GameOrchestrator {
             break;
           }
           if (res.sessionGameFinished || phaseOf(this.host.world) === "finished") {
+            stoppedIdx = idx + 1;
+            break;
+          }
+          const nextBurned = this.host.world.game?.players[actor.seat]?.needsTempAlias ?? false;
+          if (!prevBurned && nextBurned) {
+            pauseReason = "your alias was burned (actions ended and pawn evacuated to Washington)";
             stoppedIdx = idx + 1;
             break;
           }

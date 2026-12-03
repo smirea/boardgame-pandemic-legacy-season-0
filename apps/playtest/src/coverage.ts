@@ -24,6 +24,7 @@ import {
   hasRule,
   isRestrictionActive,
   pack,
+  pendingDecisions,
   seatOfPlayer,
   topDecision,
 } from "@repo/game";
@@ -339,7 +340,8 @@ export function recordStepCoverage(
     }
     if (a.a === "share-intel") {
       const cardCity = cityOfCard(gBefore, a.card);
-      if (occ === "research-assistant" && a.direction === "give" && cardCity && cardCity !== locBefore) {
+      const giver = a.direction === "give" ? seat : a.target;
+      if (currentOccupation(worldBefore, giver) === "research-assistant" && cardCity && cardCity !== locBefore) {
         hit(cov.occupations, "research-assistant");
       }
       if (isRestrictionActive(gBefore, "soft") && a.extraDiscard) hit(cov.restrictions, "soft");
@@ -534,7 +536,15 @@ export function recordStepCoverage(
         if (entry.chain) hit(cov.systems, "disease:chain-outbreak");
         break;
       case "symptom":
-        if (entry.action === "gained") hit(cov.systems, "disease:symptom-gained");
+        if (entry.action === "gained") {
+          hit(cov.systems, "disease:symptom-gained");
+          if (gAfter) {
+            const pLoc = gAfter.players[entry.seat]?.location;
+            if (pLoc && worldAfter.campaign.cities[pLoc]?.contaminated) {
+              hit(cov.systems, "disease:contamination");
+            }
+          }
+        }
         if (entry.action === "returned") {
           hit(cov.systems, "disease:symptom-returned");
           if (gBefore && gAfter) {
@@ -608,7 +618,12 @@ export function recordStepCoverage(
         if (t.startsWith("Dr. Robert granted")) hit(cov.assets, "dr-robert");
         if (t.startsWith("Street Cleaner removed")) hit(cov.occupations, "street-cleaner");
         if (t.startsWith("Infrared Goggles granted")) hit(cov.assets, "infrared-goggles");
-        if (t.includes("became Contaminated")) hit(cov.systems, "disease:contamination");
+        if (
+          t.includes("became Contaminated") ||
+          (t.includes("+Contamination in ") && !t.includes("+Contamination in none"))
+        ) {
+          hit(cov.systems, "disease:contamination");
+        }
         if (t.includes("became an Exposed City")) hit(cov.systems, "disease:exposed-city");
         if (t.includes("Chronic Infection")) hit(cov.systems, "disease:chronic-infection");
         if (t.startsWith("RELAPSE triggered")) hit(cov.systems, "disease:relapse");
@@ -633,11 +648,12 @@ export function recordStepCoverage(
   }
 
   // Hassled liability triggers when `discard-card` decision is pushed with source containing "Hassled"
-  const topAfter = topDecision(worldAfter);
-  if (topAfter?.t === "discard-card") {
-    if (topAfter.source.includes("Hassled (soviet)")) hit(cov.liabilitiesTriggered, "hassled-soviet");
-    if (topAfter.source.includes("Hassled (neutral)")) hit(cov.liabilitiesTriggered, "hassled-neutral");
-    if (topAfter.source.includes("Hassled (allied)")) hit(cov.liabilitiesTriggered, "hassled-allied");
+  for (const dec of pendingDecisions(worldAfter)) {
+    if (dec.t === "discard-card") {
+      if (dec.source.includes("Hassled (soviet)")) hit(cov.liabilitiesTriggered, "hassled-soviet");
+      if (dec.source.includes("Hassled (neutral)")) hit(cov.liabilitiesTriggered, "hassled-neutral");
+      if (dec.source.includes("Hassled (allied)")) hit(cov.liabilitiesTriggered, "hassled-allied");
+    }
   }
 
   // Campaign unlocks / branches / PEARL doors / tunnels

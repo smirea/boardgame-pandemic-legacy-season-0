@@ -15,6 +15,12 @@ export function violations(world: World): string[] {
   if (c.month < 0 || c.month > 12) {
     errs.push(`Campaign month out of bounds [0..12]: ${c.month}`);
   }
+  if (
+    c.door14State === "ignored" &&
+    (c.openedDoors.includes("19") || c.openedDoors.includes("24"))
+  ) {
+    errs.push("door14State is ignored while Door 19 or Door 24 is already opened");
+  }
   for (const city of pack.cities) {
     const cc = c.cities[city.id];
     if (cc.surveillance < 0 || cc.surveillance > 3) {
