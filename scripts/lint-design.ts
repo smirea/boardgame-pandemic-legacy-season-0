@@ -6,7 +6,6 @@ import { join, relative, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
 const UI_SRC = "apps/ui/src";
-const BASELINE_PATH = "scripts/lint-design.baseline.json";
 
 // theme.css is where raw values are allowed to live, and layout.css binds them to Tailwind and the font files.
 const TOKEN_SOURCES = new Set([`${UI_SRC}/routes/theme.css`, `${UI_SRC}/routes/layout.css`, `${UI_SRC}/lib/design/tokens.ts`]);
@@ -31,7 +30,6 @@ const RULES = {
 
 type Rule = keyof typeof RULES;
 export type Violation = { file: string; line: number; rule: Rule; text: string };
-type Baseline = Record<string, Partial<Record<Rule, number>>>;
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
@@ -178,108 +176,45 @@ export async function lintTree(root = ROOT): Promise<Violation[]> {
   return violations;
 }
 
-function countByFileAndRule(violations: Violation[]): Baseline {
-  const counts: Baseline = {};
-  for (const v of violations) {
-    const perFile = (counts[v.file] ??= {});
-    perFile[v.rule] = (perFile[v.rule] ?? 0) + 1;
-  }
-  return counts;
-}
-
-async function readBaseline(root = ROOT): Promise<Baseline> {
-  const file = Bun.file(resolve(root, BASELINE_PATH));
-  return (await file.exists()) ? ((await file.json()) as Baseline) : {};
-}
-
-async function writeBaseline(baseline: Baseline) {
-  const sorted: Baseline = {};
-  for (const file of Object.keys(baseline).sort()) {
-    const rules = Object.entries(baseline[file]!).filter(([, n]) => n > 0);
-    if (rules.length > 0) sorted[file] = Object.fromEntries(rules.sort(([a], [b]) => a.localeCompare(b)));
-  }
-  await Bun.write(resolve(ROOT, BASELINE_PATH), `${JSON.stringify(sorted, null, 2)}\n`);
-}
-
 // The pre-commit hook lints what is staged, not the working tree: several agents can share one checkout, and
-// another thread's unfinished edits must not fail this commit or leak into its baseline.
+// another thread's unfinished edits must not fail this commit.
 async function checkoutIndex(): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "lint-design-"));
-  await $`git ls-files -z -- ${UI_SRC} ${BASELINE_PATH} | git checkout-index -z --stdin --prefix=${dir}/`.cwd(ROOT).quiet();
+  await $`git ls-files -z -- ${UI_SRC} | git checkout-index -z --stdin --prefix=${dir}/`.cwd(ROOT).quiet();
   return dir;
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  const lower = args.includes("--lower-baseline");
   const staged = args.includes("--staged");
-  const unknown = args.filter((arg) => arg !== "--lower-baseline" && arg !== "--staged");
-  if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")}. The flags are --staged and --lower-baseline.`);
-  if (lower && staged) throw new Error("--lower-baseline rewrites the working tree file, so it cannot run with --staged.");
+  const unknown = args.filter((arg) => arg !== "--staged");
+  if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")}. The only flag is --staged.`);
 
   const root = staged ? await checkoutIndex() : ROOT;
   let violations: Violation[];
-  let baseline: Baseline;
   try {
     violations = await lintTree(root);
-    baseline = await readBaseline(root);
   } finally {
     if (staged) await rm(root, { recursive: true, force: true });
   }
-  const counts = countByFileAndRule(violations);
 
-  const over: Violation[] = [];
-  const stale: string[] = [];
-  for (const file of new Set([...Object.keys(counts), ...Object.keys(baseline)])) {
-    for (const rule of Object.keys(RULES) as Rule[]) {
-      const found = counts[file]?.[rule] ?? 0;
-      const allowed = baseline[file]?.[rule] ?? 0;
-      if (found > allowed) over.push(...violations.filter((v) => v.file === file && v.rule === rule));
-      if (found < allowed) {
-        stale.push(`${file}: ${rule} ${allowed} -> ${found}`);
-        if (lower) (baseline[file] ??= {})[rule] = found;
-      }
+  if (violations.length === 0) {
+    console.log("Design lint clean.");
+    return;
+  }
+
+  violations.sort((a, b) => a.file.localeCompare(b.file) || a.rule.localeCompare(b.rule) || a.line - b.line);
+  let group = "";
+  for (const v of violations) {
+    const key = `${v.file}\0${v.rule}`;
+    if (key !== group) {
+      group = key;
+      console.error(`\n${v.file}: ${v.rule}\n  ${RULES[v.rule]}`);
     }
+    console.error(`  ${relative(process.cwd(), resolve(ROOT, v.file))}:${v.line}  ${v.text}`);
   }
-
-  if (lower && stale.length > 0) {
-    await writeBaseline(baseline);
-    console.log(`Lowered ${stale.length} baseline ${stale.length === 1 ? "entry" : "entries"} in ${BASELINE_PATH}:`);
-    for (const line of stale) console.log(`  ${line}`);
-  }
-
-  if (over.length > 0) {
-    const seen = new Set<string>();
-    for (const v of over) {
-      const allowed = baseline[v.file]?.[v.rule] ?? 0;
-      const key = `${v.file}\0${v.rule}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        const known = allowed > 0 ? ` (${counts[v.file]![v.rule]} found, ${allowed} already there: one of these is new)` : "";
-        console.error(`\n${v.file}: ${v.rule}${known}\n  ${RULES[v.rule]}`);
-      }
-      console.error(`  ${relative(process.cwd(), resolve(ROOT, v.file))}:${v.line}  ${v.text}`);
-    }
-    const added = [...seen].reduce((sum, key) => {
-      const [file, rule] = key.split("\0") as [string, Rule];
-      return sum + counts[file]![rule]! - (baseline[file]?.[rule] ?? 0);
-    }, 0);
-    console.error(
-      `\n${added} new design lint ${added === 1 ? "violation" : "violations"}. Fix the code. ` +
-        `${BASELINE_PATH} lists what was already there when the lint was added, and its counts only go down.`,
-    );
-    process.exit(1);
-  }
-
-  if (stale.length > 0 && !lower) {
-    console.error(`${BASELINE_PATH} allows more than the code now has:`);
-    for (const line of stale) console.error(`  ${line}`);
-    console.error("Run `bun run lint:design --lower-baseline` and stage the file.");
-    process.exit(1);
-  }
-
-  const remaining = violations.length;
-  console.log(remaining === 0 ? "Design lint clean." : `Design lint passed. ${remaining} older violations remain in ${BASELINE_PATH}.`);
+  console.error(`\n${violations.length} design lint ${violations.length === 1 ? "violation" : "violations"}. Fix the code: no violation is allowed to stay.`);
+  process.exit(1);
 }
 
 if (import.meta.main) await main();

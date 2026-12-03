@@ -24,9 +24,7 @@ You are reviewing a change to this game's UI that someone else wrote. Your job i
 
 ### 2. Run the lint
 
-`bun run lint:design`. Record what it prints.
-
-A pass means only that nothing new was added. `scripts/lint-design.baseline.json` lists the older violations per file. When a screen under review is a new build or a rebuild, every baseline entry in the files that draw it is a violation.
+`bun run lint:design`. Record what it prints. Any reported violation fails the review.
 
 ### 3. Capture the screens
 

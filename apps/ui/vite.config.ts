@@ -35,16 +35,6 @@ export default defineConfig({
               priority: 20,
             },
             {
-              name: "story-script",
-              test: /apps\/ui\/src\/lib\/story\//,
-              priority: 20,
-            },
-            {
-              name: "audio-score",
-              test: /apps\/ui\/src\/lib\/audio\//,
-              priority: 20,
-            },
-            {
               name: "feedback-engine",
               test: /@stefan\.inc\/feedback-engine|modern-screenshot|dom-accessibility-api/,
               priority: 25,
@@ -52,11 +42,6 @@ export default defineConfig({
             {
               name: "boardgame-engine",
               test: /@stefan\.inc\/boardgame-engine/,
-              priority: 20,
-            },
-            {
-              name: "world-map-data",
-              test: /world-atlas|d3-geo|topojson-client/,
               priority: 20,
             },
           ],

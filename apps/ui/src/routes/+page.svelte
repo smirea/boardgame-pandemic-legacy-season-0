@@ -1,37 +1,69 @@
 <script lang="ts">
-  import { toSave } from "@repo/game";
-  import { CrashScreen } from "@stefan.inc/boardgame-engine/svelte";
-  import LobbyDesk from "#lib/hud/LobbyDesk.svelte";
-  import SituationRoom from "#lib/hud/SituationRoom.svelte";
-  import { getTableSession } from "#lib/session/session.svelte";
+  import type { StatusResponse } from "@repo/shared";
+  import { createQuery } from "@tanstack/svelte-query";
 
-  const session = getTableSession();
+  const status = createQuery(() => ({
+    queryKey: ["status"],
+    queryFn: fetchStatus,
+  }));
 
-  $effect(() => {
-    if (typeof window === "undefined") return;
-    (window as unknown as { DEBUG?: ReturnType<typeof session.debugApi> }).DEBUG = session.debugApi();
-    return () => {
-      delete (window as unknown as { DEBUG?: unknown }).DEBUG;
-    };
-  });
+  async function fetchStatus(): Promise<StatusResponse> {
+    const response = await fetch("/api/status");
+    if (!response.ok) throw new Error(await response.text());
+    return response.json();
+  }
 </script>
 
 <svelte:head>
   <title>Pandemic Legacy: Season 0</title>
 </svelte:head>
 
-<svelte:boundary>
-  {#if session.phase === "lobby"}
-    <LobbyDesk {session} />
-  {:else}
-    <SituationRoom {session} />
-  {/if}
-  {#snippet failed(err)}
-    <CrashScreen
-      error={err}
-      exportSave={() => JSON.stringify(toSave(session.world), null, 2)}
-      saveFilename="pandemic-legacy-s0-recovery.json"
-      onreload={() => session.resetCampaign(3)}
-    />
-  {/snippet}
-</svelte:boundary>
+<main class="desk">
+  <section class="sheet">
+    <h1>PANDEMIC LEGACY: SEASON 0</h1>
+    <p class="status">
+      {#if status.isError}
+        {status.error.message}
+      {:else if status.isPending}
+        Connecting to API...
+      {:else if status.data}
+        API online ({status.data.now})
+      {/if}
+    </p>
+  </section>
+</main>
+
+<style>
+  .desk {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    background: var(--surface-desk);
+    color: var(--ink-primary);
+  }
+
+  .sheet {
+    display: grid;
+    gap: 0.75rem;
+    padding: 2rem;
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    border: 1px solid var(--border-paper);
+    box-shadow: var(--shadow-document);
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+
+  .status {
+    margin: 0;
+    font-family: var(--font-typewriter);
+    font-size: 0.875rem;
+    color: var(--ink-paper-muted);
+  }
+</style>

@@ -46,7 +46,7 @@
 
 - `bun run lint`, `bun run lint:design`, `bun run typecheck`, and `bun run test` each finish in seconds. The pre-commit hook runs all four in parallel: lint fixes on the staged files, the design lint on the staged UI sources, then the type check and the whole test suite. CI runs them again with `build`, one parallel job each. `.github/CI.md` has the details.
 - Read the `tests` skill before adding, changing, or fixing a test. Tests are `*.test.ts` files beside the code they cover and run in-process under `bun test`, with no browser, server, or network. Logic worth testing lives in a plain module that imports no framework, so a test can call it directly.
-- `bun run lint:design` fails on the `DESIGN.md` rules a regex can check in `apps/ui/src`: native `<select>` and `title` tooltips, inner scrollboxes, truncation, and raw colors, fonts, z-index layers, and easing curves. `scripts/lint-design.baseline.json` counts the violations that predate the lint, and a count only goes down: after fixing one, run `bun run lint:design --lower-baseline` and stage the file. Never raise a count or add an entry by hand.
+- `bun run lint:design` fails on any `DESIGN.md` rule a regex can check in `apps/ui/src`: native `<select>` and `title` tooltips, inner scrollboxes, truncation, and raw colors, fonts, z-index layers, and easing curves outside the token files. No baseline or grandfathering is allowed.
 - A new check is a package script first. Add it to the hook only if it finishes in seconds, and to CI as its own entry in the `task` matrix.
 
 # README
