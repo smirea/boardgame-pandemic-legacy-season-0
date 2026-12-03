@@ -172,12 +172,20 @@
 
   .threat-card.showing-original {
     background: var(--surface-desk);
-    width: 11rem;
+    width: 9.2rem;
+  }
+
+  .threat-card.showing-original.is-infection {
+    width: 11.5rem;
   }
 
   .original-wrap {
     position: relative;
     width: 100%;
+    aspect-ratio: 5 / 7;
+  }
+
+  .is-infection .original-wrap {
     aspect-ratio: 7 / 5;
   }
 

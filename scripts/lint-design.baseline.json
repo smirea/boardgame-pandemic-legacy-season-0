@@ -1,6 +1,6 @@
 {
   "apps/ui/src/lib/cards/PlayerCard.svelte": {
-    "raw-z-index": 3,
+    "raw-z-index": 2,
     "truncation": 1
   },
   "apps/ui/src/lib/hud/DecisionOverlay.svelte": {

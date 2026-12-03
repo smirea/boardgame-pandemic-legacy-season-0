@@ -437,7 +437,7 @@
     width: 6.2rem;
     height: 8.6rem;
     transform: translateY(-2.1rem);
-    z-index: 8;
+    z-index: var(--z-hover);
   }
 
   .original-scan-face {
