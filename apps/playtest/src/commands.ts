@@ -688,9 +688,18 @@ export function parseDoCommand(
     };
   }
 
-  if (head.startsWith("play:airlift:")) {
+  if (head.startsWith("play:airlift:") || head.startsWith("play:airlift-carry:")) {
+    const isCarry = head.startsWith("play:airlift-carry:");
     const [, , targetId, to] = head.split(":");
     const isSeat = targetId?.startsWith("seat-");
+    const carryTok = args.find((a) => a.startsWith("carry:"));
+    const carryTeams = carryTok
+      ? (carryTok.slice(6).split(/[,+]/).filter(Boolean) as TeamId[])
+      : isCarry && isSeat && g.players[targetId as SeatId]
+        ? Object.values(g.teams)
+            .filter((t) => t.city === g.players[targetId as SeatId].location)
+            .map((t) => t.id)
+        : undefined;
     return {
       kind: "single",
       command: {
@@ -702,6 +711,7 @@ export function parseDoCommand(
             ? { kind: "pawn", seat: targetId as SeatId }
             : { kind: "team", team: targetId! },
           to: to as CityId,
+          carryTeams,
         },
       },
     };
@@ -786,16 +796,32 @@ export function parseDoCommand(
     };
   }
 
-  if (head.startsWith("play:weekend-rendezvous:")) {
+  if (head.startsWith("play:weekend-rendezvous:") || head.startsWith("play:weekend-rendezvous-carry:")) {
+    const isCarry = head.startsWith("play:weekend-rendezvous-carry:");
     const [, , to, seatsRaw] = head.split(":");
     const seats = (seatsRaw ?? "").split(/[,+]/).filter(Boolean) as SeatId[];
+    const carryTok = args.find((a) => a.startsWith("carry:"));
+    const carryTeams = carryTok
+      ? (carryTok.slice(6).split(/[,+]/).filter(Boolean) as TeamId[])
+      : isCarry
+        ? Object.values(g.teams)
+            .filter((t) => t.city === g.players[g.active].location)
+            .map((t) => t.id)
+        : undefined;
     return {
       kind: "single",
       command: {
         type: "PLAY",
         player,
-        play: { e: "weekend-rendezvous", to: to as CityId, seats },
+        play: { e: "weekend-rendezvous", to: to as CityId, seats, carryTeams },
       },
+    };
+  }
+
+  if (head === "return-symptom:skip") {
+    return {
+      kind: "single",
+      command: { type: "DECIDE", player, answer: { t: "choose-return-symptom", skip: true } },
     };
   }
 

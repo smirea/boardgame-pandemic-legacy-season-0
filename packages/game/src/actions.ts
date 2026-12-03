@@ -204,14 +204,17 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       return null;
 
     case "use-help-from-sabik":
+      if (!(action.restriction in pack.restrictionById)) {
+        return `Unknown restriction '${String(action.restriction)}'`;
+      }
       if (
         world.campaign.helpFromSabikBoxesLeft === null ||
         world.campaign.helpFromSabikBoxesLeft <= 0
       ) {
         return "Help from Sabik is not available";
       }
-      if (game.ignoredRestrictionThisTurn !== null) {
-        return "Already ignoring a Restriction card this turn";
+      if (game.ignoredRestrictionsThisTurn.includes(action.restriction)) {
+        return "Already ignoring that Restriction card this turn";
       }
       if (!game.activeRestrictions.includes(action.restriction)) {
         return "That Restriction card is not active";
@@ -888,11 +891,14 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (gameLoc.diseaseCubes <= 0) return "No Disease cubes in your city";
       return null;
 
-    case "unapproved-supplements-treat":
+    case "unapproved-supplements-treat": {
       if (!hasAsset(world, seat, "unapproved-supplements")) return "Requires Unapproved Supplements";
+      const cityErr = badCity(action.city);
+      if (cityErr) return cityErr;
       if (!areAdjacent(loc, action.city)) return "Target city must be adjacent";
       if (game.locations[action.city].diseaseCubes <= 0) return "No Disease cubes in that city";
       return null;
+    }
   }
 }
 
@@ -931,7 +937,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "use-help-from-sabik":
       world.campaign.helpFromSabikBoxesLeft! -= 1;
-      game.ignoredRestrictionThisTurn = action.restriction;
+      game.ignoredRestrictionsThisTurn.push(action.restriction);
       if (world.campaign.helpFromSabikBoxesLeft === 0) {
         world.campaign.helpFromSabikBoxesLeft = null;
       }
@@ -1546,12 +1552,12 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "test-pilot-remove-satellite":
       game.satellites = game.satellites.filter((r) => r !== action.region);
-      game.supplies.satellites += 1;
+      game.removedSatellites += 1;
       log(game, {
         t: "action",
         seat,
         action: action.a,
-        detail: `Test Pilot removed Satellite in ${pack.regionNames[action.region]}`,
+        detail: `Test Pilot removed Satellite in ${pack.regionNames[action.region]} from the game`,
         cost,
       });
       log(game, { t: "satellite", region: action.region, action: "removed" });

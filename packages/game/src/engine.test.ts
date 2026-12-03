@@ -32,6 +32,8 @@ import {
   violations,
 } from "./index";
 import type { GameSession } from "./engine";
+import { prepareThreatAndBoardSetup, setupPlayerDeck } from "./flow";
+import { scratchAliasCoverDirect } from "./helpers";
 import type { SecuritySymbol } from "./ids";
 import { openBox } from "./legacy";
 
@@ -1216,5 +1218,326 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const s3 = createGameSession({ world: w2 });
     send(s3, { type: "ACTION", player, action: { a: "exit-infiltration" } });
     expect(s3.state.world.game!.locations.novosibirsk.agents).toBe(2);
+  });
+
+  test("Test Pilot removes a Satellite from the game rather than returning it to reserve while conserving total satellites", () => {
+    const w = stagePhase(startPlayingGame(108, 3).state.world, "playing.actions");
+    openBox(w, "0008");
+    const g = w.game!;
+    const seat = g.active;
+    const player = w.table.seats.find((s) => s.seat === seat)!.player;
+    g.players[seat].tempAlias = null;
+    g.players[seat].passport = "black";
+    g.players[seat].location = "washington";
+    w.campaign.passports.black.aliases.allied.created = true;
+    w.campaign.passports.black.aliases.allied.assets = [
+      { id: "test-pilot", city: "washington", dead: false, boxesChecked: 0 },
+    ];
+    g.players[seat].activeAlias = "allied";
+    g.satellites = ["asia"];
+    g.supplies.satellites = 4;
+
+    const s = createGameSession({ world: w });
+    send(s, { type: "ACTION", player, action: { a: "test-pilot-remove-satellite", region: "asia" } });
+    expect(s.state.world.game!.satellites).toEqual([]);
+    expect(s.state.world.game!.supplies.satellites).toBe(4);
+    expect(s.state.world.game!.removedSatellites).toBe(1);
+    expect(violations(s.state.world)).toEqual([]);
+  });
+
+  test("Transport Crew can carry teams on Airlift and Weekend Rendezvous during their own turn, and cannot carry off-turn", () => {
+    const w = stagePhase(startPlayingGame(109, 3).state.world, "playing.actions");
+    const g = w.game!;
+    const seat = g.active;
+    const otherSeat = g.seats.find((s) => s !== seat)!;
+    const player = w.table.seats.find((s) => s.seat === seat)!.player;
+    const otherPlayer = w.table.seats.find((s) => s.seat === otherSeat)!.player;
+
+    g.players[seat].tempAlias = null;
+    g.players[seat].passport = "black";
+    w.campaign.passports.black.aliases.neutral.created = true;
+    w.campaign.passports.black.aliases.neutral.specialization = "transport-crew";
+    g.players[seat].activeAlias = "neutral";
+    g.players[seat].location = "washington";
+    g.players[otherSeat].location = "london";
+    g.teams["allied-1"]!.city = "washington";
+    g.playerCards["event:airlift"] = { id: "event:airlift", kind: "event", event: "airlift" };
+    g.playerCards["event:weekend-rendezvous"] = {
+      id: "event:weekend-rendezvous",
+      kind: "event",
+      event: "weekend-rendezvous",
+    };
+    g.players[seat].hand.push("event:airlift");
+    g.players[otherSeat].hand.push("event:weekend-rendezvous");
+
+    // Off-turn seat cannot carry via Airlift even if given Transport Crew
+    g.players[otherSeat].tempAlias = null;
+    g.players[otherSeat].passport = "green";
+    w.campaign.passports.green.aliases.neutral.created = true;
+    w.campaign.passports.green.aliases.neutral.specialization = "transport-crew";
+    g.players[otherSeat].activeAlias = "neutral";
+    g.teams["neutral-1"]!.city = "london";
+    expect(
+      reject(w, {
+        type: "PLAY",
+        player,
+        play: {
+          e: "airlift",
+          target: { kind: "pawn", seat: otherSeat },
+          to: "paris",
+          carryTeams: ["neutral-1"],
+        },
+      }),
+    ).toContain("own turn");
+
+    // Active Transport Crew carries allied-1 via Airlift
+    const s = createGameSession({ world: w });
+    send(s, {
+      type: "PLAY",
+      player,
+      play: {
+        e: "airlift",
+        target: { kind: "pawn", seat },
+        to: "madrid",
+        carryTeams: ["allied-1"],
+      },
+    });
+    expect(s.state.world.game!.players[seat].location).toBe("madrid");
+    expect(s.state.world.game!.teams["allied-1"]!.city).toBe("madrid");
+
+    // Active Transport Crew carries allied-1 via Weekend Rendezvous played by teammate
+    send(s, {
+      type: "PLAY",
+      player: otherPlayer,
+      play: {
+        e: "weekend-rendezvous",
+        to: "london",
+        seats: [seat],
+        carryTeams: ["allied-1"],
+      },
+    });
+    expect(s.state.world.game!.players[seat].location).toBe("london");
+    expect(s.state.world.game!.teams["allied-1"]!.city).toBe("london");
+  });
+
+  test("voluntary cover-scratch rooms resolve cover loss before granting rewards and forfeit rewards if burned", () => {
+    const w = stagePhase(startPlayingGame(110, 3).state.world, "playing.actions", [
+      { t: "room-choice", seat: "seat-1", room: "pearl-directors-office" },
+    ]);
+    const g = w.game!;
+    g.active = "seat-1";
+    const player = w.table.seats.find((s) => s.seat === "seat-1")!.player;
+    g.players["seat-1"].tempAlias = null;
+    g.players["seat-1"].passport = "black";
+    w.campaign.passports.black.aliases.soviet.created = true;
+    w.campaign.passports.black.aliases.soviet.coverTrack = ["burned", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"];
+    w.campaign.passports.black.aliases.soviet.coverScratched = 0;
+    g.players["seat-1"].activeAlias = "soviet";
+    g.players["seat-1"].location = "novosibirsk";
+    g.players["seat-1"].infiltration = { site: "pearl", room: "pearl-directors-office" };
+    g.playerCards["city:london"] = { id: "city:london", kind: "city", city: "london" };
+    g.playerCards["city:paris"] = { id: "city:paris", kind: "city", city: "paris" };
+    g.playerDiscard.push("city:london", "city:paris");
+
+    const sBurn = createGameSession({ world: w });
+    send(sBurn, {
+      type: "DECIDE",
+      player,
+      answer: {
+        t: "room-choice",
+        choice: { room: "pearl-directors-office", skip: false, cards: ["city:london", "city:paris"] },
+      },
+    });
+    expect(sBurn.state.world.campaign.passports.black.aliases.soviet.burned).toBe(true);
+    expect(sBurn.state.world.game!.players["seat-1"].hand).toEqual([]);
+    expect(sBurn.state.world.game!.playerDiscard).toContain("city:london");
+    expect(sBurn.state.world.game!.playerDiscard).toContain("city:paris");
+
+    // With non-burning cover, the reward is granted AFTER cover scratch completes
+    const wOk = structuredClone(w);
+    wOk.campaign.passports.black.aliases.soviet.coverTrack[0] = "empty";
+    const sOk = createGameSession({ world: wOk });
+    send(sOk, {
+      type: "DECIDE",
+      player,
+      answer: {
+        t: "room-choice",
+        choice: { room: "pearl-directors-office", skip: false, cards: ["city:london", "city:paris"] },
+      },
+    });
+    expect(sOk.state.world.campaign.passports.black.aliases.soviet.coverScratched).toBe(1);
+    expect(sOk.state.world.game!.players["seat-1"].hand).toContain("city:london");
+    expect(sOk.state.world.game!.players["seat-1"].hand).toContain("city:paris");
+  });
+
+  test("voluntary card and room effects enforce full-effect requirements (rulebook p. 15) and CONFIRM_EVENTS requires exact funded count", () => {
+    const w = stagePhase(startPlayingGame(111, 3).state.world, "playing.actions");
+    const g = w.game!;
+    const seat = g.active;
+    const player = w.table.seats.find((s) => s.seat === seat)!.player;
+    w.campaign.rules.push("E");
+    g.playerCards["event:extended-time"] = { id: "event:extended-time", kind: "event", event: "extended-time" };
+    g.playerCards["event:trial-vaccine"] = { id: "event:trial-vaccine", kind: "event", event: "trial-vaccine" };
+    g.players[seat].hand.push("event:extended-time", "event:trial-vaccine");
+
+    g.supplies.actionTokens = 1;
+    expect(reject(w, { type: "PLAY", player, play: { e: "extended-time" } })).toContain("2 Action tokens");
+
+    g.locations.london.diseaseCubes = 1;
+    expect(reject(w, { type: "PLAY", player, play: { e: "trial-vaccine", targets: ["london"] } })).toContain("2 Disease cubes");
+
+    // CONFIRM_EVENTS rejects fewer than funded event count
+    const wEv = stagePhase(w, "setup.events");
+    wEv.campaign.funding = 5;
+    wEv.game!.pickedEvents = ["airlift"];
+    wEv.game!.discretionaryCheckedThisGame = 0;
+    expect(reject(wEv, { type: "CONFIRM_EVENTS", player })).toContain("exactly 5");
+  });
+
+  test("Temporary Alias selection runs Check Surveillance when Washington has lost its safehouse and carries surveillance", () => {
+    const w = stagePhase(startPlayingGame(112, 3).state.world, "playing.surveillance");
+    const g = w.game!;
+    const seat = g.active;
+    const player = w.table.seats.find((s) => s.seat === seat)!.player;
+    g.players[seat].needsTempAlias = true;
+    g.players[seat].activeAlias = null;
+    g.players[seat].location = "washington";
+    g.locations.washington.safehouse = false;
+    w.campaign.cities.washington.surveillance = 1;
+    g.players[seat].hand = ["city:london", "city:paris"];
+    g.playerCards["city:london"] = { id: "city:london", kind: "city", city: "london" };
+    g.playerCards["city:paris"] = { id: "city:paris", kind: "city", city: "paris" };
+
+    const s = createGameSession({ world: w });
+    send(s, { type: "BEGIN_TURN", player });
+    expect(topDecision(s.state.world)?.t).toBe("pick-temp-alias");
+    send(s, {
+      type: "DECIDE",
+      player,
+      answer: { t: "pick-temp-alias", occupation: "clinic-planner" },
+    });
+    expect(topDecision(s.state.world)).toEqual({
+      t: "discard-card",
+      seat,
+      remaining: 1,
+      source: "Surveillance in Washington",
+    });
+  });
+
+  test("Help from Sabik can ignore multiple distinct restrictions in one turn, and direct cover scratches prompt for inactive alias liabilities", () => {
+    const w = stagePhase(startPlayingGame(113, 3).state.world, "playing.actions");
+    const g = w.game!;
+    const seat = g.active;
+    const player = w.table.seats.find((s) => s.seat === seat)!.player;
+    w.campaign.helpFromSabikBoxesLeft = 3;
+    g.activeRestrictions = ["oversight-required", "erratic"];
+
+    const s = createGameSession({ world: w });
+    send(s, { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "oversight-required" } });
+    send(s, { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "erratic" } });
+    expect(s.state.world.game!.ignoredRestrictionsThisTurn).toEqual(["oversight-required", "erratic"]);
+    expect(s.state.world.campaign.helpFromSabikBoxesLeft).toBe(1);
+
+    // Direct cover scratch hitting a liability on an inactive alias queues choose-liability for that exact alias
+    const wLib = stagePhase(s.state.world, "playing.actions");
+    wLib.campaign.passports.white.aliases.neutral.created = true;
+    wLib.campaign.passports.white.aliases.neutral.coverTrack = ["liability", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"];
+    wLib.campaign.passports.white.aliases.neutral.coverScratched = 0;
+    scratchAliasCoverDirect(wLib, "white", "neutral", "Debrief 231");
+    expect(topDecision(wLib)).toMatchObject({
+      t: "choose-liability",
+      targetAlias: { passport: "white", affiliation: "neutral" },
+    });
+    const chosenLib = wLib.campaign.availableLiabilities[0]!;
+    const sLib = createGameSession({ world: wLib });
+    send(sLib, {
+      type: "DECIDE",
+      player: wLib.table.seats.find((ts) => ts.seat === wLib.game!.seats[0])!.player,
+      answer: { t: "choose-liability", liability: chosenLib },
+    });
+    expect(sLib.state.world.campaign.passports.white.aliases.neutral.liabilities.map((l) => l.id)).toContain(chosenLib);
+  });
+
+  test("Relapse dealt during setup triggers immediately and deals a replacement card, while Attempt 2 keeps Sabik setup bonuses and skips completed infiltration sites", () => {
+    let triggeredRelapse = false;
+    for (let seed = 1; seed <= 40 && !triggeredRelapse; seed++) {
+      const w = structuredClone(startPlayingGame(seed, 3).state.world);
+      w.campaign.relapseInDeck = true;
+      w.campaign.rules.push("H");
+      w.campaign.passports.black.chronicInfections = 1;
+      w.game!.supplies.symptoms = ["Mild Paralysis", "Difficulty Breathing"];
+      w.game!.players["seat-1"].passport = "black";
+      w.game!.players["seat-1"].hand = [];
+      w.game!.players["seat-2"].hand = [];
+      w.game!.players["seat-3"].hand = [];
+      w.game!.pickedEvents = [];
+      w.game!.objectives = [];
+      w.game!.playerDiscard = [];
+      setupPlayerDeck(w);
+      if (w.game!.playerDiscard.includes("relapse-09-11")) {
+        triggeredRelapse = true;
+        const totalCityDealt = w.game!.seats.reduce(
+          (sum, seat) =>
+            sum +
+            w.game!.players[seat].hand.filter((id) => w.game!.playerCards[id]?.kind === "city").length,
+          0,
+        );
+        expect(totalCityDealt).toBe(9);
+        expect(w.game!.supplies.symptoms.length).toBe(0);
+        for (const seat of w.game!.seats) {
+          expect(w.game!.players[seat].hand.includes("relapse-09-11")).toBe(false);
+        }
+      }
+    }
+    expect(triggeredRelapse).toBe(true);
+
+    // Attempt 2 keeps Sabik setup bonuses for still-active objectives and omits completed temporary sites
+    const wSabik = structuredClone(startPlayingGame(115, 3).state.world);
+    wSabik.campaign.month = 11;
+    wSabik.campaign.attempt = 2;
+    wSabik.campaign.branch = "sabik";
+    openBox(wSabik, "0006");
+    openBox(wSabik, "0003");
+    wSabik.campaign.rules.push("N");
+    wSabik.game!.supplies.checkpointTokens = 12;
+    wSabik.game!.objectives = [
+      {
+        id: "nov-s1",
+        cardCode: "sealed-11-03",
+        title: "Sabotage Manufacturing Facility",
+        description: "",
+        kind: "infiltration",
+        status: "active",
+        infiltrationSite: "pearl",
+        infiltrationRoom: "pearl-manufacturing-facility",
+        debriefComplete: 102,
+        debriefFail: 235,
+        hiddenCardId: null,
+        targetRevealed: false,
+        trialCardIds: [],
+        eliminatedCities: [],
+      },
+      {
+        id: "nov-s3",
+        cardCode: "sealed-11-05",
+        title: "Recover COdA Sample",
+        description: "",
+        kind: "infiltration",
+        status: "completed",
+        infiltrationSite: "langley",
+        infiltrationRoom: "lg-cold-storage",
+        debriefComplete: 226,
+        debriefFail: 130,
+        hiddenCardId: null,
+        targetRevealed: false,
+        trialCardIds: [],
+        eliminatedCities: [],
+      },
+    ];
+    wSabik.stack = [];
+    prepareThreatAndBoardSetup(wSabik);
+    expect(wSabik.game!.infiltrationSites.langley).toBeUndefined();
+    expect(wSabik.game!.infiltrationSites.pearl).toBeDefined();
+    expect(pendingDecisions(wSabik).some((d) => d.t === "reveal-pearl-tokens" && d.remaining === 4)).toBe(true);
   });
 });

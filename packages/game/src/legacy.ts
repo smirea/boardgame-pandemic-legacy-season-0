@@ -312,7 +312,7 @@ export function openBox(world: World, box: BoxId): void {
       for (const color of PASSPORT_COLORS) {
         c.passports[color].aliases.allied.specialization = "treat";
       }
-      if (world.game) world.game.supplies.diseaseCubes = c.diseaseCubeSupplyMax;
+      if (world.game) world.game.supplies.diseaseCubes += 6;
       break;
     }
     case "0002": {
@@ -333,7 +333,7 @@ export function openBox(world: World, box: BoxId): void {
       addRule(c, "N");
       addRule(c, "X");
       if (world.game) {
-        world.game.supplies.diseaseCubes = c.diseaseCubeSupplyMax;
+        world.game.supplies.diseaseCubes += 10;
         world.game.supplies.pursuitTokens = pack.supplies.pursuitTokens;
         world.game.supplies.checkpointTokens = pack.supplies.checkpointTokens;
       }
@@ -371,7 +371,7 @@ export function openBox(world: World, box: BoxId): void {
       addRule(c, "D");
       addRule(c, "W");
       if (world.game) {
-        world.game.supplies.diseaseCubes = c.diseaseCubeSupplyMax;
+        world.game.supplies.diseaseCubes += 12;
         world.game.supplies.satellites = pack.supplies.satellites;
       }
       break;
@@ -960,6 +960,15 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       addIntelCard(world, 79);
       break;
     case 183:
+      if (game) {
+        delete game.infiltrationSites["sabik-safehouse"];
+        for (const s of game.seats) {
+          if (game.players[s].infiltration?.site === "sabik-safehouse") {
+            game.players[s].infiltration = null;
+            game.players[s].location = "mexico-city";
+          }
+        }
+      }
       break;
     case 192: // Jun Obj 2 failed attempt 2: all characters in current game scratch 1 cover from EACH alias
       if (game) {
@@ -1467,9 +1476,68 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
   }
 }
 
+const LEGACY_STOCK_BATCH_HEADS: Record<string, { title: string; text: string }> = {
+  "legacy/02-06": {
+    title: "Legacy Cards 02-06–02-08 (Infection Card Stock)",
+    text: "Added 3 blank Infection cards (Starting Intensity 0) for marking undisrupted February trial cities.",
+  },
+  "legacy/04-04": {
+    title: "Legacy Cards 04-04–04-15 (Symptom Card Supply)",
+    text: "Added all 12 Symptom cards to the Symptom supply.",
+  },
+  "legacy/04-16": {
+    title: "Legacy Cards 04-16–04-18 (Infection Card Stock)",
+    text: "Added 3 blank Infection cards (Starting Intensity 0) for marking undisrupted April trial cities.",
+  },
+  "legacy/06-09": {
+    title: "Legacy Cards 06-09–06-12 (Infection Card Stock)",
+    text: "Added 4 blank Infection cards (Starting Intensity 1) for marking undisrupted June trial cities.",
+  },
+  "legacy/08-05": {
+    title: "Legacy Cards 08-05–08-08 (Infection Card Stock)",
+    text: "Added 4 blank Infection cards (Starting Intensity 2) for marking undisrupted August trial cities.",
+  },
+  "legacy/09-06": {
+    title: "Legacy Cards 09-06–09-08 (Infection Card Stock)",
+    text: "Added 3 blank Infection cards (Starting Intensity 3) for marking undisrupted September trial cities.",
+  },
+};
+
+const LEGACY_STOCK_BATCH_TAIL = new Set([
+  "legacy/02-07",
+  "legacy/02-08",
+  "legacy/04-05",
+  "legacy/04-06",
+  "legacy/04-07",
+  "legacy/04-08",
+  "legacy/04-09",
+  "legacy/04-10",
+  "legacy/04-11",
+  "legacy/04-12",
+  "legacy/04-13",
+  "legacy/04-14",
+  "legacy/04-15",
+  "legacy/04-17",
+  "legacy/04-18",
+  "legacy/06-10",
+  "legacy/06-11",
+  "legacy/06-12",
+  "legacy/08-06",
+  "legacy/08-07",
+  "legacy/08-08",
+  "legacy/09-07",
+  "legacy/09-08",
+]);
+
 function presentLegacyCard(world: World, cardId: string): void {
   const card = pack.legacyArchive[cardId];
   if (!card) throw new Error(`Unknown legacy card "${cardId}"`);
+  if (LEGACY_STOCK_BATCH_TAIL.has(cardId)) return;
+  const batchHead = LEGACY_STOCK_BATCH_HEADS[cardId];
+  if (batchHead) {
+    pushReading(world, "legacy", card.id, batchHead.title, batchHead.text);
+    return;
+  }
   const parts: string[] = [];
   if (card.front) parts.push(`[FRONT]\n${card.front}`);
   if (card.back) parts.push(`[BACK]\n${card.back}`);
@@ -2624,21 +2692,32 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     }
     case "legacy/12-08":
     case "legacy/sealed-12-08": {
-      const score = computeFinalScore(world);
+      const breakdown = computeFinalScoreBreakdown(world);
+      const score = breakdown.total;
       c.finalScore = score;
       const evalDebrief =
         score >= 800 ? 236 : score >= 650 ? 237 : score >= 450 ? 238 : score >= 300 ? 239 : 240;
+      const summaryLines = [
+        `SUCCEEDING months: ${breakdown.succeedingCount} × +85 = +${breakdown.succeedingCount * 85}`,
+        `ADEQUATE months: ${breakdown.adequateCount} × +55 = +${breakdown.adequateCount * 55}`,
+        `FAILING 1st attempts: ${breakdown.failingAttempt1Count} × -40 = -${breakdown.failingAttempt1Count * 40}`,
+        `Steal MEDUSA Genome: ${breakdown.genomeDone ? "+25" : "+0"}`,
+        `Stop LION'S TOOTH: ${breakdown.lionDone ? "+25" : "+0"}`,
+        `Exposed cities: ${breakdown.exposedCount} × -10 = -${breakdown.exposedCount * 10}`,
+        `Contaminated cities: ${breakdown.contaminatedCount} × -10 = -${breakdown.contaminatedCount * 10}`,
+        `TOTAL: ${score} -> Debrief ${evalDebrief}`,
+      ];
       if (world.game) {
         log(world.game, {
           t: "note",
-          text: `Annual Review Final Score: ${score} -> Debrief ${evalDebrief}`,
+          text: `Annual Review Final Score: ${score} -> Debrief ${evalDebrief} (${summaryLines.slice(0, -1).join("; ")})`,
         });
       }
       readDebrief(world, evalDebrief);
       c.personnelFile.push({
         id: cardId,
         title: `Annual Review (Final Score: ${score})`,
-        text: `${pack.legacyArchive[cardId]!.front}\n\nFinal Score: ${score} → Debrief ${evalDebrief}`,
+        text: `${pack.legacyArchive[cardId]!.front}\n\n${summaryLines.join("\n")}`,
       });
       return false;
     }
@@ -2731,15 +2810,28 @@ export function evaluatePsych4(world: World): void {
   readDebrief(world, debrief);
 }
 
-export function computeFinalScore(world: World): number {
+export type FinalScoreBreakdown = {
+  succeedingCount: number;
+  adequateCount: number;
+  failingAttempt1Count: number;
+  genomeDone: boolean;
+  lionDone: boolean;
+  exposedCount: number;
+  contaminatedCount: number;
+  total: number;
+};
+
+export function computeFinalScoreBreakdown(world: World): FinalScoreBreakdown {
   const c = world.campaign;
   const game = world.game;
-  let total = 0;
+  let succeedingCount = 0;
+  let adequateCount = 0;
+  let failingAttempt1Count = 0;
   for (const res of c.results) {
     if (res.month === 0) continue;
-    if (res.evaluation === "SUCCEEDING") total += 85;
-    else if (res.evaluation === "ADEQUATE") total += 55;
-    else if (res.attempt === 1) total -= 40;
+    if (res.evaluation === "SUCCEEDING") succeedingCount += 1;
+    else if (res.evaluation === "ADEQUATE") adequateCount += 1;
+    else if (res.attempt === 1) failingAttempt1Count += 1;
   }
   const genomeDone =
     game?.objectives.some(
@@ -2749,13 +2841,34 @@ export function computeFinalScore(world: World): number {
     game?.objectives.some(
       (o) => (o.cardCode === "12-05" || o.cardCode === "sealed-12-04") && o.status === "completed",
     ) ?? false;
-  if (genomeDone) total += 25;
-  if (lionDone) total += 25;
+  let exposedCount = 0;
+  let contaminatedCount = 0;
   for (const city of Object.values(c.cities)) {
-    if (city.exposedIntensity !== null) total -= 10;
-    if (city.contaminated) total -= 10;
+    if (city.exposedIntensity !== null) exposedCount += 1;
+    if (city.contaminated) contaminatedCount += 1;
   }
-  return total;
+  const total =
+    succeedingCount * 85 +
+    adequateCount * 55 -
+    failingAttempt1Count * 40 +
+    (genomeDone ? 25 : 0) +
+    (lionDone ? 25 : 0) -
+    exposedCount * 10 -
+    contaminatedCount * 10;
+  return {
+    succeedingCount,
+    adequateCount,
+    failingAttempt1Count,
+    genomeDone,
+    lionDone,
+    exposedCount,
+    contaminatedCount,
+    total,
+  };
+}
+
+export function computeFinalScore(world: World): number {
+  return computeFinalScoreBreakdown(world).total;
 }
 
 // ============================================================================
@@ -3011,24 +3124,35 @@ export function checkPurchase(world: World, purchase: Purchase): string | null {
   const c = world.campaign;
   const upkeep = world.game?.upkeep;
   if (!upkeep) return "Not in Spend Budget step";
+  const badCity = (city: CityId | undefined): string | null =>
+    !city || !(city in pack.cityById) ? `Unknown city '${String(city ?? "")}'` : null;
+  if (purchase.t === "asset" && !(purchase.asset in pack.assetById)) {
+    return `Unknown asset '${String(purchase.asset)}'`;
+  }
   const cost = purchaseCost(purchase);
   if (upkeep.spent + cost > upkeep.budget) {
     return `Costs ${cost} budget, only ${upkeep.budget - upkeep.spent} remaining`;
   }
   switch (purchase.t) {
-    case "permanent-safehouse":
+    case "permanent-safehouse": {
+      const cityErr = badCity(purchase.city);
+      if (cityErr) return cityErr;
       if (c.availablePermanentSafehouses <= 0) return "No Permanent Safehouse stickers left";
       if (!upkeep.safehouseCities.includes(purchase.city)) {
         return `${cityDef(purchase.city).name} did not have a non-permanent safehouse this game`;
       }
       if (c.cities[purchase.city].permanentSafehouse) return "Already has a permanent safehouse";
       return null;
-    case "counter-surveillance":
+    }
+    case "counter-surveillance": {
+      const cityErr = badCity(purchase.city);
+      if (cityErr) return cityErr;
       if (c.availableCounterSurveillance <= 0) return "No Counter Surveillance stickers left";
       if (c.cities[purchase.city].surveillance <= 0) {
         return `${cityDef(purchase.city).name} has no surveillance to remove`;
       }
       return null;
+    }
     case "asset": {
       if (!c.availableAssets.includes(purchase.asset)) return "That asset is not available";
       const def = pack.assetById[purchase.asset];
@@ -3038,6 +3162,8 @@ export function checkPurchase(world: World, purchase: Purchase): string | null {
       if (alias.assets.length >= 3) return "That alias has no empty Asset slots";
       if (def.needsCity) {
         if (!purchase.city) return `${def.name} requires a city`;
+        const cityErr = badCity(purchase.city);
+        if (cityErr) return cityErr;
         if (def.sovietOnly && cityDef(purchase.city).affiliation !== "soviet") {
           return `${def.name} must be placed in a Soviet city`;
         }

@@ -15,14 +15,19 @@ import type {
   SpecializationId,
 } from "../ids";
 import {
+  BOX_0003_ARCHIVE_TOKENS,
+  BOX_0006_ARCHIVE_TOKENS,
   BOX_ARCHIVE,
-  CITY_ARCHIVE,
   DEBRIEF_ARCHIVE,
   DOOR_ARCHIVE,
   LEGACY_ARCHIVE,
   LEGACY_DRAW_ORDER,
   OPERATIONS_ARCHIVE,
+  PARSED_CITIES,
   PASSPORT_TRACKS,
+  PEARL_DOOR_ARCHIVE,
+  RULE_STICKER_ARCHIVE,
+  SATELLITE_ARCHIVE,
   SEALED_LEGACY_ORDER,
   SYMPTOM_NAMES,
 } from "./archive.generated";
@@ -183,130 +188,20 @@ export const MONTH_NAMES = [
   "December",
 ] as const;
 
-const REGION_BY_TEXT: Record<string, RegionId> = {
-  "North America": "north-america",
-  "South America": "south-america",
-  Europe: "europe",
-  Africa: "africa",
-  Asia: "asia",
-  "Pacific Rim": "pacific-rim",
-  "the Pacific Rim": "pacific-rim",
-};
-
-function parseRegionName(raw: string): RegionId {
-  const region = REGION_BY_TEXT[raw.trim()];
-  if (!region) throw new Error(`Unknown region "${raw}" in threat incident text`);
-  return region;
-}
-
-function parseIncidentEffect(title: string, text: string): IncidentEffect {
-  if (title === "TEAMS COMPROMISED") return { kind: "teams-compromised" };
-  if (title === "SLEEPER CELLS ACTIVATE") {
-    const m = text.match(/tokens in ([^.]+)\./);
-    if (!m) throw new Error(`Could not parse Sleeper Cells region from: ${text}`);
-    return { kind: "sleeper-cells", region: parseRegionName(m[1]!) };
-  }
-  if (title === "SAFEHOUSE COMPROMISED") {
-    const m = text.match(/in ([^.]+?) and return/);
-    if (!m) throw new Error(`Could not parse Safehouse Compromised region from: ${text}`);
-    return { kind: "safehouse-compromised", region: parseRegionName(m[1]!) };
-  }
-  if (title === "RECOGNIZED") {
-    const m = text.match(/Players in (.+?) or (.+?) \(/);
-    if (!m) throw new Error(`Could not parse Recognized regions from: ${text}`);
-    return {
-      kind: "recognized",
-      regions: [parseRegionName(m[1]!), parseRegionName(m[2]!)],
-    };
-  }
-  throw new Error(`Unknown incident effect "${title}": ${text}`);
-}
-
-const RAW_CITIES: readonly [
-  CityId,
-  string,
-  RegionId,
-  Affiliation,
-  readonly CityId[],
-  boolean,
-  number,
-][] = [
-  // North America (8)
-  ["atlanta", "Atlanta", "north-america", "allied", ["havana", "los-angeles", "mexico-city", "toronto", "washington"], false, 0],
-  ["havana", "Havana", "north-america", "soviet", ["atlanta", "bogota", "mexico-city"], false, 1],
-  ["los-angeles", "Los Angeles", "north-america", "allied", ["atlanta", "mexico-city", "san-francisco", "sydney"], false, 0],
-  ["mexico-city", "Mexico City", "north-america", "neutral", ["atlanta", "bogota", "havana", "los-angeles"], false, 0],
-  ["new-york", "New York", "north-america", "allied", ["london", "madrid", "toronto", "washington"], false, 0],
-  ["san-francisco", "San Francisco", "north-america", "allied", ["los-angeles", "saigon", "tokyo", "toronto"], false, 0],
-  ["toronto", "Toronto", "north-america", "allied", ["atlanta", "new-york", "san-francisco", "washington"], false, 0],
-  ["washington", "Washington", "north-america", "allied", ["atlanta", "new-york", "toronto"], true, 0],
-  // South America (5)
-  ["bogota", "Bogotá", "south-america", "neutral", ["havana", "lima", "mexico-city", "sao-paulo"], false, 0],
-  ["buenos-aires", "Buenos Aires", "south-america", "neutral", ["lima", "sao-paulo"], false, 0],
-  ["lima", "Lima", "south-america", "neutral", ["bogota", "buenos-aires", "santiago", "sao-paulo"], false, 0],
-  ["santiago", "Santiago", "south-america", "neutral", ["lima", "sao-paulo"], false, 0],
-  ["sao-paulo", "São Paulo", "south-america", "neutral", ["bogota", "buenos-aires", "lagos", "lima", "madrid", "santiago"], false, 0],
-  // Europe (11)
-  ["east-berlin", "East Berlin", "europe", "soviet", ["paris", "prague", "warsaw"], false, 1],
-  ["istanbul", "Istanbul", "europe", "allied", ["baghdad", "cairo", "prague", "rome"], false, 0],
-  ["kiev", "Kiev", "europe", "soviet", ["leningrad", "moscow", "warsaw"], false, 1],
-  ["leningrad", "Leningrad", "europe", "soviet", ["kiev", "moscow", "warsaw"], false, 2],
-  ["london", "London", "europe", "allied", ["new-york", "paris"], false, 0],
-  ["madrid", "Madrid", "europe", "neutral", ["algiers", "new-york", "paris", "sao-paulo"], false, 0],
-  ["moscow", "Moscow", "europe", "soviet", ["kiev", "leningrad", "novosibirsk"], false, 3],
-  ["paris", "Paris", "europe", "allied", ["east-berlin", "london", "madrid", "rome"], false, 1],
-  ["prague", "Prague", "europe", "soviet", ["east-berlin", "istanbul", "warsaw"], false, 0],
-  ["rome", "Rome", "europe", "allied", ["algiers", "istanbul", "paris"], false, 0],
-  ["warsaw", "Warsaw", "europe", "soviet", ["east-berlin", "kiev", "leningrad", "prague"], false, 1],
-  // Africa (6)
-  ["algiers", "Algiers", "africa", "allied", ["cairo", "madrid", "rome"], false, 0],
-  ["cairo", "Cairo", "africa", "soviet", ["algiers", "baghdad", "istanbul", "khartoum", "riyadh"], false, 1],
-  ["johannesburg", "Johannesburg", "africa", "allied", ["khartoum", "leopoldville"], false, 0],
-  ["khartoum", "Khartoum", "africa", "neutral", ["cairo", "johannesburg", "lagos", "leopoldville", "riyadh"], false, 0],
-  ["lagos", "Lagos", "africa", "neutral", ["khartoum", "leopoldville", "sao-paulo"], false, 0],
-  ["leopoldville", "Leopoldville", "africa", "neutral", ["johannesburg", "khartoum", "lagos"], false, 0],
-  // Asia (13)
-  ["baghdad", "Baghdad", "asia", "soviet", ["cairo", "istanbul", "karachi", "riyadh"], false, 0],
-  ["bangkok", "Bangkok", "asia", "neutral", ["bombay", "calcutta", "hanoi", "jakarta", "manila"], false, 0],
-  ["bombay", "Bombay", "asia", "neutral", ["bangkok", "calcutta", "delhi", "jakarta", "karachi"], false, 0],
-  ["calcutta", "Calcutta", "asia", "neutral", ["bangkok", "bombay", "delhi", "hanoi"], false, 0],
-  ["delhi", "Delhi", "asia", "neutral", ["bombay", "calcutta", "hanoi", "karachi"], false, 0],
-  ["hanoi", "Hanoi", "asia", "soviet", ["bangkok", "calcutta", "delhi", "saigon"], false, 0],
-  ["karachi", "Karachi", "asia", "neutral", ["baghdad", "bombay", "delhi", "riyadh"], false, 0],
-  ["novosibirsk", "Novosibirsk", "asia", "soviet", ["moscow", "peking"], false, 0],
-  ["peking", "Peking", "asia", "soviet", ["novosibirsk", "pyongyang", "shanghai"], false, 1],
-  ["pyongyang", "Pyongyang", "asia", "soviet", ["peking", "shanghai", "tokyo"], false, 0],
-  ["riyadh", "Riyadh", "asia", "neutral", ["baghdad", "cairo", "karachi", "khartoum"], false, 0],
-  ["saigon", "Saigon", "asia", "allied", ["hanoi", "manila", "osaka", "san-francisco", "shanghai"], false, 0],
-  ["shanghai", "Shanghai", "asia", "soviet", ["osaka", "peking", "pyongyang", "saigon", "tokyo"], false, 1],
-  // Pacific Rim (5)
-  ["jakarta", "Jakarta", "pacific-rim", "neutral", ["bangkok", "bombay", "manila", "sydney"], false, 0],
-  ["manila", "Manila", "pacific-rim", "neutral", ["bangkok", "jakarta", "saigon", "sydney"], false, 0],
-  ["osaka", "Osaka", "pacific-rim", "neutral", ["saigon", "shanghai", "tokyo"], false, 0],
-  ["sydney", "Sydney", "pacific-rim", "allied", ["jakarta", "los-angeles", "manila"], false, 0],
-  ["tokyo", "Tokyo", "pacific-rim", "neutral", ["osaka", "pyongyang", "san-francisco", "shanghai"], false, 0],
-];
-
-export const CITIES: readonly CityDef[] = RAW_CITIES.map(
-  ([id, name, region, affiliation, connections, printedSafehouse, startingSurveillance]) => {
-    const meta = CITY_ARCHIVE[id];
-    if (!meta) throw new Error(`Missing archive metadata for city "${id}"`);
-    return {
-      id,
-      name,
-      country: meta.country,
-      region,
-      affiliation,
-      connections,
-      keypad: meta.keypad,
-      printedSafehouse,
-      startingSurveillance,
-      incidentTitle: meta.incidentTitle,
-      incidentText: meta.incidentText,
-      incidentEffect: parseIncidentEffect(meta.incidentTitle, meta.incidentText),
-    };
-  },
-);
+export const CITIES: readonly CityDef[] = PARSED_CITIES.map((c) => ({
+  id: c.id as CityId,
+  name: c.name,
+  country: c.country,
+  region: c.region,
+  affiliation: c.affiliation,
+  connections: c.connections as readonly CityId[],
+  keypad: c.keypad,
+  printedSafehouse: c.printedSafehouse,
+  startingSurveillance: c.startingSurveillance,
+  incidentTitle: c.incidentTitle,
+  incidentText: c.incidentText,
+  incidentEffect: c.incidentEffect,
+}));
 
 export const CITY_BY_ID: Record<CityId, CityDef> = Object.fromEntries(
   CITIES.map((c) => [c.id, c]),
@@ -1311,35 +1206,11 @@ export const ROOM_BY_ID: Record<RoomId, RoomDef> = Object.fromEntries(
   Object.values(INFILTRATION_SITES).flatMap((site) => site.rooms.map((r) => [r.id, r])),
 ) as Record<RoomId, RoomDef>;
 
-/** 9 keypad security tokens from Box 0006. */
-export const BOX_0006_SECURITY_TOKENS: readonly SecuritySymbol[] = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9,
-].map((value) => ({ kind: "keypad" as const, value }));
+/** 9 keypad security tokens from Box 0006 (parsed from docs/game/). */
+export const BOX_0006_SECURITY_TOKENS: readonly SecuritySymbol[] = BOX_0006_ARCHIVE_TOKENS;
 
-/** 21 region/affiliation security tokens from Box 0003. */
-export const BOX_0003_SECURITY_TOKENS: readonly SecuritySymbol[] = [
-  { kind: "region", region: "north-america" },
-  { kind: "region", region: "north-america" },
-  { kind: "region", region: "south-america" },
-  { kind: "region", region: "europe" },
-  { kind: "region", region: "europe" },
-  { kind: "region", region: "africa" },
-  { kind: "region", region: "africa" },
-  { kind: "region", region: "asia" },
-  { kind: "region", region: "asia" },
-  { kind: "region", region: "asia" },
-  { kind: "region", region: "pacific-rim" },
-  { kind: "affiliation", affiliation: "allied" },
-  { kind: "affiliation", affiliation: "allied" },
-  { kind: "affiliation", affiliation: "allied" },
-  { kind: "affiliation", affiliation: "neutral" },
-  { kind: "affiliation", affiliation: "neutral" },
-  { kind: "affiliation", affiliation: "neutral" },
-  { kind: "affiliation", affiliation: "neutral" },
-  { kind: "affiliation", affiliation: "soviet" },
-  { kind: "affiliation", affiliation: "soviet" },
-  { kind: "affiliation", affiliation: "soviet" },
-];
+/** 21 region/affiliation security tokens from Box 0003 (parsed from docs/game/). */
+export const BOX_0003_SECURITY_TOKENS: readonly SecuritySymbol[] = BOX_0003_ARCHIVE_TOKENS;
 
 export const pack = {
   cities: CITIES,
@@ -1374,6 +1245,9 @@ export const pack = {
   operationsArchive: OPERATIONS_ARCHIVE,
   boxArchive: BOX_ARCHIVE,
   doorArchive: DOOR_ARCHIVE,
+  ruleByLetter: RULE_STICKER_ARCHIVE,
+  satellites: SATELLITE_ARCHIVE,
+  pearlDoors: PEARL_DOOR_ARCHIVE,
   passportTracks: PASSPORT_TRACKS,
   symptomNames: SYMPTOM_NAMES,
 } as const;

@@ -321,6 +321,10 @@ function addDecisionOptions(
       break;
 
     case "choose-return-symptom":
+      push("return-symptom:skip", "Decline to return a Symptom card", {
+        t: "choose-return-symptom",
+        skip: true,
+      });
       for (const s of game.seats) {
         for (const id of game.players[s].hand) {
           if (isSymptomCard(game, id)) {
@@ -430,16 +434,20 @@ function addDecisionOptions(
       break;
     }
 
-    case "choose-liability":
+    case "choose-liability": {
+      const targetNote = top.targetAlias
+        ? ` for ${top.targetAlias.passport}/${top.targetAlias.affiliation}`
+        : "";
       for (const lib of c.availableLiabilities) {
         const def = pack.liabilityById[lib];
         const regNote = def.needsRegion ? ` [stamps region: ${pack.regionNames[top.region]}]` : "";
-        push(`liability:${lib}`, `Take Liability: ${def.name}${regNote} — ${def.text}`, {
+        push(`liability:${lib}`, `Take Liability${targetNote}: ${def.name}${regNote} — ${def.text}`, {
           t: "choose-liability",
           liability: lib,
         });
       }
       break;
+    }
 
     case "escalation":
       push(`escalation:${top.step}`, `Resolve Escalation step: ${top.step}`, { t: "escalation" });
@@ -564,7 +572,7 @@ function addDecisionOptions(
             choice: { room: "pearl-directors-office", skip: true },
           });
           const cityDiscards = game.playerDiscard.filter((id) => cityOfCard(game, id) !== null);
-          if (cityDiscards.length >= 1) {
+          if (cityDiscards.length >= 2) {
             const take = cityDiscards.slice(-2);
             push(
               `room:directors-office:${take.map((id) => cityOfCard(game, id)).join("+")}`,
@@ -810,6 +818,12 @@ function addEventOptions(
         }
         const cityList = [...targetCities].slice(0, 8);
         for (const s of game.seats) {
+          const canCarry =
+            s === game.active && currentSpecialization(world, s) === "transport-crew"
+              ? Object.values(game.teams)
+                  .filter((t) => t.city === game.players[s].location)
+                  .map((t) => t.id)
+              : [];
           for (const to of cityList) {
             pushPlay(
               `play:airlift:${s}:${to}`,
@@ -820,6 +834,18 @@ function addEventOptions(
                 to,
               },
             );
+            if (canCarry.length > 0) {
+              pushPlay(
+                `play:airlift-carry:${s}:${to}`,
+                `Play Airlift: move ${s} to ${cityDef(to).name} carrying ${canCarry.join("+")}`,
+                {
+                  e: "airlift",
+                  target: { kind: "pawn", seat: s },
+                  to,
+                  carryTeams: canCarry,
+                },
+              );
+            }
           }
         }
         for (const team of Object.values(game.teams)) {
@@ -899,6 +925,18 @@ function addEventOptions(
               `Play Weekend Rendezvous: move ${movers.join(", ")} to ${cityDef(ap.location).name}`,
               { e: "weekend-rendezvous", to: ap.location, seats: movers },
             );
+            if (movers.includes(game.active) && currentSpecialization(world, game.active) === "transport-crew") {
+              const carry = Object.values(game.teams)
+                .filter((t) => t.city === game.players[game.active].location)
+                .map((t) => t.id);
+              if (carry.length > 0) {
+                pushPlay(
+                  `play:weekend-rendezvous-carry:${ap.location}:${movers.join("+")}`,
+                  `Play Weekend Rendezvous: move ${movers.join(", ")} to ${cityDef(ap.location).name} (${game.active} carries ${carry.join("+")})`,
+                  { e: "weekend-rendezvous", to: ap.location, seats: movers, carryTeams: carry },
+                );
+              }
+            }
             if (movers.length > 1) {
               for (const m of movers) {
                 pushPlay(

@@ -112,8 +112,8 @@ export function renderStatus(
     );
     if (g.coverOfDarknessActive) lines.push(`ACTIVE EFFECT: Cover of Darkness is active this turn!`);
     if (g.skipThreat) lines.push(`ACTIVE EFFECT: One Quiet Night — Threat step will be skipped!`);
-    if (g.ignoredRestrictionThisTurn) {
-      lines.push(`ACTIVE EFFECT: Help from Sabik ignoring ${g.ignoredRestrictionThisTurn} this turn!`);
+    if (g.ignoredRestrictionsThisTurn.length > 0) {
+      lines.push(`ACTIVE EFFECT: Help from Sabik ignoring ${g.ignoredRestrictionsThisTurn.join(", ")} this turn!`);
     }
     if (g.peekedThreatCards.length > 0) {
       lines.push(
@@ -653,6 +653,11 @@ export function renderInfo(id: string): string {
     const ct = pack.cityById[id as CityId];
     return `CITY ${ct.id} — ${ct.name}, ${ct.country} (${ct.affiliation}, ${pack.regionNames[ct.region]}, keypad #${ct.keypad})\nConnections: ${ct.connections.join(", ")}\nIncident (${ct.incidentTitle}): ${ct.incidentText}`;
   }
+  const ruleKey = id.replace(/^rule:/i, "").toUpperCase();
+  if (ruleKey in pack.ruleByLetter) {
+    const rule = pack.ruleByLetter[ruleKey as import("@repo/game").RuleId]!;
+    return `RULE ${rule.letter} — ${rule.title} (p.${rule.page}, ${rule.unlockedBy})\n${rule.text}`;
+  }
   if (id in pack.doorArchive) {
     return `DOOR ${id}:\n${pack.doorArchive[id]!.join("\n\n")}`;
   }
@@ -664,5 +669,5 @@ export function renderInfo(id: string): string {
   if (matchedSymptom) {
     return `SYMPTOM — ${matchedSymptom}\nThis card counts as a card in your hand and cannot be discarded to meet the hand limit.`;
   }
-  return `No entry found for '${id}'. Try an event, asset, liability, occupation, specialization, restriction, city, symptom, or door ID.`;
+  return `No entry found for '${id}'. Try an event, asset, liability, occupation, specialization, restriction, city, rule (A-BB), symptom, or door ID.`;
 }

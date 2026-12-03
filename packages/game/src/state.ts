@@ -410,6 +410,8 @@ export type Decision =
       t: "choose-liability";
       seat: SeatId;
       region: RegionId;
+      /** Set when a Debrief (e.g. 192 / 231) scratches cover on an inactive alias rather than `seat`'s active alias. */
+      targetAlias?: { passport: PassportColor; affiliation: Affiliation };
     }
   | {
       t: "escalation";
@@ -529,6 +531,14 @@ export type EffectFrame =
   | { t: "wait-draw-threat" }
   | { t: "finish-turn" }
   | { t: "scratch-cover"; seat: SeatId; source: string; more: number }
+  | {
+      t: "grant-room-reward";
+      seat: SeatId;
+      reward:
+        | { kind: "courtyard" }
+        | { kind: "directors-office"; cards: CardId[] }
+        | { kind: "briefing-room"; event: EventId };
+    }
   | { t: "check-objectives-resolved" }
   | { t: "eval-psych"; which: 1 | 2 }
   | { t: "decide"; decision: Decision }
@@ -546,8 +556,8 @@ export type Game = {
   turn: number;
   actionsLeft: number;
   coverOfDarknessActive: boolean;
-  /** Restriction currently ignored for the rest of the active player's turn via Help from Sabik. */
-  ignoredRestrictionThisTurn: RestrictionId | null;
+  /** Restrictions currently ignored for the rest of the active player's turn via Help from Sabik. */
+  ignoredRestrictionsThisTurn: RestrictionId[];
   /** Remaining opening Threat cards to flip during setup.threat (9 down to 0). */
   openingThreatsLeft: number;
   /** Remaining Threat cards to flip during playing.threat. */
@@ -563,6 +573,8 @@ export type Game = {
   /** Undirected edges `[a, b]` with canonical sorted order `a < b`. */
   checkpoints: [CityId, CityId][];
   satellites: RegionId[];
+  /** Satellite tokens removed from this game via Test Pilot (not returned to reserve supply). */
+  removedSatellites: number;
   supplies: {
     agents: number;
     incidentOutbreakTokens: number;

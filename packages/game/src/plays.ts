@@ -14,8 +14,10 @@ import {
   cityDef,
   cityDistance,
   cityOfCard,
+  currentSpecialization,
   discardFromHand,
   discardableHandCards,
+  effectiveSurveillance,
   ensureHandLimitDecisions,
   enterCity,
   findAsset,
@@ -29,6 +31,7 @@ import {
   moveTeam,
   phaseOf,
   pushDecision,
+  pushEffect,
   queueCoverLoss,
   scratchOneCoverNow,
   topDecision,
@@ -55,17 +58,29 @@ import {
   readDebrief,
 } from "./legacy";
 import { popFrame } from "./stack";
-import type { DeploymentAnswer, TransmissionMethod, World } from "./state";
+import type { DeploymentAnswer, EffectFrame, TransmissionMethod, World } from "./state";
 
 export type Play =
   | { e: "a-holdover-from-the-war"; city: CityId; relocateFrom?: CityId }
-  | { e: "airlift"; target: { kind: "pawn"; seat: SeatId } | { kind: "team"; team: TeamId }; to: CityId }
+  | {
+      e: "airlift";
+      target: { kind: "pawn"; seat: SeatId } | { kind: "team"; team: TeamId };
+      to: CityId;
+      /** Transport Crew specialization: active player may carry teams from their city when Airlifted on their turn. */
+      carryTeams?: TeamId[];
+    }
   | { e: "counter-intelligence"; threatCardId: string }
   | { e: "cover-of-darkness" }
   | { e: "forecast" }
   | { e: "bureaucratic-entanglements"; targets: CityId[] }
   | { e: "encoded-messages"; seatA: SeatId; cardA: CardId; seatB: SeatId; cardB: CardId }
-  | { e: "weekend-rendezvous"; to: CityId; seats: SeatId[] }
+  | {
+      e: "weekend-rendezvous";
+      to: CityId;
+      seats: SeatId[];
+      /** Transport Crew specialization: active player may carry teams from their city when moved on their turn. */
+      carryTeams?: TeamId[];
+    }
   | { e: "scramble-teams"; moves: { team: TeamId; to: CityId }[] }
   | { e: "diversion"; sources: CityId[]; to: CityId }
   | { e: "one-quiet-night" }
@@ -116,7 +131,7 @@ export type Answer =
     }
   | { t: "december-choice"; choice: "a" | "b" }
   | { t: "distribute-action-tokens"; seat: SeatId }
-  | { t: "choose-return-symptom"; seat: SeatId; card: CardId }
+  | { t: "choose-return-symptom"; seat?: SeatId; card?: CardId; skip?: boolean }
   | { t: "remove-agents-board"; city: CityId }
   | { t: "reveal-pearl-tokens"; tokenId: string }
   | { t: "place-free-checkpoint"; a: CityId; b: CityId; relocateFrom?: [CityId, CityId] }
@@ -137,6 +152,23 @@ function findEventCardInHand(world: World, seat: SeatId, event: EventId): CardId
   for (const id of game.players[seat].hand) {
     const card = game.playerCards[id];
     if (card?.kind === "event" && card.event === event) return id;
+  }
+  return null;
+}
+
+function checkEventCarryTeams(world: World, movedSeat: SeatId, carryTeams?: TeamId[]): string | null {
+  if (!carryTeams || carryTeams.length === 0) return null;
+  const game = world.game!;
+  if (movedSeat !== game.active) {
+    return "Transport Crew only carries teams on your own turn";
+  }
+  if (currentSpecialization(world, movedSeat) !== "transport-crew") {
+    return "Only an alias with Transport Crew specialization can carry teams";
+  }
+  const loc = game.players[movedSeat].location;
+  if (new Set(carryTeams).size !== carryTeams.length) return "Duplicate teams in carryTeams";
+  for (const tid of carryTeams) {
+    if (game.teams[tid]?.city !== loc) return `Team ${tid} is not in ${cityDef(loc).name}`;
   }
   return null;
 }
@@ -204,7 +236,10 @@ export function checkPlay(
         const p = game.players[play.target.seat];
         if (p.infiltration) return "Cannot Airlift a pawn that is inside an Infiltration site";
         if (p.location === play.to) return "Pawn is already in that city";
-        return null;
+        return checkEventCarryTeams(world, play.target.seat, play.carryTeams);
+      }
+      if (play.carryTeams && play.carryTeams.length > 0) {
+        return "Cannot specify carryTeams when Airlifting a team";
       }
       const team = game.teams[play.target.team];
       if (!team || !team.city) return "Team is not on the board";
@@ -279,6 +314,12 @@ export function checkPlay(
         if (p.infiltration) return `Cannot move ${s} while inside an Infiltration site`;
         if (p.location === play.to) return `${s} is already in ${cityDef(play.to).name}`;
       }
+      if (play.carryTeams && play.carryTeams.length > 0) {
+        if (!play.seats.includes(game.active)) {
+          return "Transport Crew only carries teams when the active player is moved";
+        }
+        return checkEventCarryTeams(world, game.active, play.carryTeams);
+      }
       return null;
     }
 
@@ -336,7 +377,7 @@ export function checkPlay(
 
     case "extended-time": {
       if (!hasRule(world.campaign, "E")) return "Action tokens are not unlocked";
-      if (game.supplies.actionTokens <= 0) return "No Action tokens remaining in supply";
+      if (game.supplies.actionTokens < 2) return "Requires at least 2 Action tokens in supply";
       return null;
     }
 
@@ -353,13 +394,16 @@ export function checkPlay(
 
     case "trial-vaccine": {
       const totalCubes = Object.values(game.locations).reduce((acc, l) => acc + l.diseaseCubes, 0);
-      if (totalCubes === 0) return "No Disease cubes on the board";
-      const expected = Math.min(2, totalCubes);
-      if (play.targets.length !== expected) {
-        return `Must select ${expected} Disease cube(s) to remove`;
+      if (totalCubes < 2) return "Requires at least 2 Disease cubes on the board";
+      if (play.targets.length !== 2) {
+        return "Must select 2 Disease cubes to remove";
       }
       const counts = new Map<CityId, number>();
-      for (const c of play.targets) counts.set(c, (counts.get(c) ?? 0) + 1);
+      for (const c of play.targets) {
+        const cityErr = badCity(c);
+        if (cityErr) return cityErr;
+        counts.set(c, (counts.get(c) ?? 0) + 1);
+      }
       for (const [city, need] of counts) {
         if (game.locations[city].diseaseCubes < need) {
           return `${cityDef(city).name} does not have ${need} Disease cube(s)`;
@@ -381,7 +425,7 @@ export function checkPlay(
       const pearl = game.infiltrationSites.pearl;
       if (!pearl) return "PEARL Compound is not in play";
       const unrevealed = pearl.tokens.filter((t) => !t.revealed).length;
-      if (unrevealed === 0) return "All Security tokens in PEARL Compound are already revealed";
+      if (unrevealed < 4) return "Requires at least 4 unrevealed Security tokens in PEARL Compound";
       return null;
     }
   }
@@ -418,7 +462,10 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
           event: play.e,
           detail: `Airlifted ${play.target.seat} to ${cityDef(play.to).name}`,
         });
-        enterCity(world, play.target.seat, play.to, { by: "airlift" });
+        enterCity(world, play.target.seat, play.to, { by: "airlift", carryTeams: play.carryTeams });
+        if (play.carryTeams && play.carryTeams.length > 0) {
+          checkAndCompletePursuitObjective(world, seat);
+        }
       } else {
         log(game, {
           t: "event",
@@ -505,7 +552,13 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
         detail: `Moved ${play.seats.join(", ")} to ${cityDef(play.to).name}`,
       });
       for (const s of play.seats) {
-        enterCity(world, s, play.to, { by: "weekend-rendezvous" });
+        enterCity(world, s, play.to, {
+          by: "weekend-rendezvous",
+          carryTeams: s === game.active ? play.carryTeams : undefined,
+        });
+      }
+      if (play.carryTeams && play.carryTeams.length > 0) {
+        checkAndCompletePursuitObjective(world, seat);
       }
       break;
     }
@@ -677,6 +730,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   }
 
   const c = world.campaign;
+  const badCity = (city: CityId | undefined): string | null =>
+    !city || !(city in pack.cityById) ? `Unknown city '${String(city ?? "")}'` : null;
 
   switch (top.t) {
     case "create-aliases": {
@@ -757,6 +812,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "place-counter-surveillance": {
       const ans = answer as Extract<Answer, { t: "place-counter-surveillance" }>;
+      const cityErr = badCity(ans.city);
+      if (cityErr) return cityErr;
       if (c.cities[ans.city].surveillance <= 0) {
         return `${cityDef(ans.city).name} has no Surveillance to remove`;
       }
@@ -806,8 +863,9 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "choose-return-symptom": {
       const ans = answer as Extract<Answer, { t: "choose-return-symptom" }>;
-      if (!game.seats.includes(ans.seat)) return "Invalid seat";
-      if (!game.players[ans.seat].hand.includes(ans.card) || !isSymptomCard(game, ans.card)) {
+      if (ans.skip) return null;
+      if (!ans.seat || !game.seats.includes(ans.seat)) return "Invalid seat";
+      if (!ans.card || !game.players[ans.seat].hand.includes(ans.card) || !isSymptomCard(game, ans.card)) {
         return "Must select a Symptom card in that player's hand";
       }
       return null;
@@ -815,6 +873,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "remove-agents-board": {
       const ans = answer as Extract<Answer, { t: "remove-agents-board" }>;
+      const cityErr = badCity(ans.city);
+      if (cityErr) return cityErr;
       if (game.locations[ans.city].agents <= 0) return `No agents in ${cityDef(ans.city).name}`;
       return null;
     }
@@ -829,10 +889,19 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "place-free-checkpoint": {
       const ans = answer as Extract<Answer, { t: "place-free-checkpoint" }>;
+      const errA = badCity(ans.a);
+      if (errA) return errA;
+      const errB = badCity(ans.b);
+      if (errB) return errB;
       if (!areAdjacent(ans.a, ans.b)) return `${cityDef(ans.a).name} and ${cityDef(ans.b).name} are not adjacent`;
       if (hasCheckpoint(game, ans.a, ans.b)) return "Checkpoint already exists on that connection";
       if (game.supplies.checkpointTokens <= 0) {
-        if (!ans.relocateFrom || !hasCheckpoint(game, ans.relocateFrom[0], ans.relocateFrom[1])) {
+        if (
+          !ans.relocateFrom ||
+          badCity(ans.relocateFrom[0]) ||
+          badCity(ans.relocateFrom[1]) ||
+          !hasCheckpoint(game, ans.relocateFrom[0], ans.relocateFrom[1])
+        ) {
           return "All 12 Checkpoints are on the board; specify relocateFrom";
         }
       } else if (ans.relocateFrom) {
@@ -893,6 +962,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "remove-safehouse": {
       const ans = answer as Extract<Answer, { t: "remove-safehouse" }>;
+      const cityErr = badCity(ans.city);
+      if (cityErr) return cityErr;
       if (cityDef(ans.city).region !== top.region) {
         return `Must pick a safehouse in ${pack.regionNames[top.region]}`;
       }
@@ -915,12 +986,19 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
       const ans = answer as Extract<Answer, { t: "border-security" }>;
       if (ans.done) return null;
       if (!ans.neighbor) return "Specify an adjacent city or set done: true";
+      const nbErr = badCity(ans.neighbor);
+      if (nbErr) return nbErr;
       const curSeat = top.seatsLeft[0]!;
       const loc = game.players[curSeat].location;
       if (!areAdjacent(loc, ans.neighbor)) return `${cityDef(ans.neighbor).name} is not adjacent to ${cityDef(loc).name}`;
       if (hasCheckpoint(game, loc, ans.neighbor)) return "Checkpoint already exists on that connection";
       if (game.supplies.checkpointTokens <= 0) {
-        if (!ans.relocateFrom || !hasCheckpoint(game, ans.relocateFrom[0], ans.relocateFrom[1])) {
+        if (
+          !ans.relocateFrom ||
+          badCity(ans.relocateFrom[0]) ||
+          badCity(ans.relocateFrom[1]) ||
+          !hasCheckpoint(game, ans.relocateFrom[0], ans.relocateFrom[1])
+        ) {
           return "All 12 Checkpoints are on the board; specify relocateFrom";
         }
       } else if (ans.relocateFrom) {
@@ -936,6 +1014,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
       switch (ans.choice.room) {
         case "pearl-loading-dock": {
           if (ans.choice.skip) return null;
+          const cityErr = badCity(ans.choice.trialCity);
+          if (cityErr) return cityErr;
           const trialObj = game.objectives.find(
             (o) => o.kind === "disrupt-trial" && o.status === "active",
           );
@@ -955,6 +1035,9 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
           return null;
         }
         case "pearl-courtyard":
+          if (ans.choice.take && game.supplies.actionTokens < 2) {
+            return "Requires at least 2 Action tokens in supply";
+          }
           return null;
         case "pearl-archives": {
           if (!game.playerDiscard.includes(ans.choice.card) || !cityOfCard(game, ans.choice.card)) {
@@ -965,8 +1048,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
         case "pearl-directors-office": {
           if (ans.choice.skip) return null;
           const availableCityCards = game.playerDiscard.filter((id) => cityOfCard(game, id) !== null);
-          const expected = Math.min(2, availableCityCards.length);
-          if (ans.choice.cards.length !== expected) return `Must select ${expected} City card(s)`;
+          if (availableCityCards.length < 2) return "Requires at least 2 City cards in Player discard pile";
+          if (ans.choice.cards.length !== 2) return "Must select 2 City cards";
           if (new Set(ans.choice.cards).size !== ans.choice.cards.length) return "Duplicate cards";
           for (const id of ans.choice.cards) {
             if (!availableCityCards.includes(id)) return `${id} is not a City card in the discard pile`;
@@ -996,6 +1079,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
           const def = pack.assetById[ans.choice.asset];
           if (def.needsCity) {
             if (!ans.choice.city) return `${def.name} requires a city`;
+            const cityErr = badCity(ans.choice.city);
+            if (cityErr) return cityErr;
             if (def.sovietOnly && cityDef(ans.choice.city).affiliation !== "soviet") {
               return `${def.name} must be placed in a Soviet city`;
             }
@@ -1181,7 +1266,11 @@ export function applyDecide(world: World, answer: Answer): void {
     case "choose-return-symptom": {
       const ans = answer as Extract<Answer, { t: "choose-return-symptom" }>;
       popFrame(world.stack);
-      discardFromHand(game, ans.seat, ans.card);
+      if (ans.skip) {
+        log(game, { t: "note", text: `${top.source}: declined to return a Symptom card` });
+        break;
+      }
+      discardFromHand(game, ans.seat!, ans.card!);
       log(game, { t: "note", text: `${top.source}: returned Symptom card from ${ans.seat}` });
       break;
     }
@@ -1242,8 +1331,13 @@ export function applyDecide(world: World, answer: Answer): void {
         t: "note",
         text: `${top.seat} took Temporary Alias: ${pack.occupationById[ans.occupation].name}`,
       });
-      // Complete start-of-turn log (player is in Washington with safehouse -> 0 surveillance loss)
       log(game, { t: "turn", turn: game.turn, seat: top.seat });
+      if (!player.infiltration && !game.locations[player.location].safehouse) {
+        const surv = effectiveSurveillance(world, player.location);
+        if (surv > 0) {
+          queueCoverLoss(world, top.seat, surv, `Surveillance in ${cityDef(player.location).name}`);
+        }
+      }
       break;
     }
 
@@ -1303,16 +1397,21 @@ export function applyDecide(world: World, answer: Answer): void {
       const idx = c.availableLiabilities.indexOf(ans.liability);
       c.availableLiabilities.splice(idx, 1);
       const def = pack.liabilityById[ans.liability];
-      const alias = activeAliasOf(world, top.seat);
+      const alias = top.targetAlias
+        ? c.passports[top.targetAlias.passport].aliases[top.targetAlias.affiliation]
+        : activeAliasOf(world, top.seat);
       if (alias) {
         alias.liabilities.push({
           id: ans.liability,
           region: def.needsRegion ? top.region : null,
         });
       }
+      const targetLabel = top.targetAlias
+        ? `${top.targetAlias.passport}/${top.targetAlias.affiliation}`
+        : top.seat;
       log(game, {
         t: "note",
-        text: `${top.seat} gained Liability: ${def.name}${def.needsRegion ? ` (${pack.regionNames[top.region]})` : ""}`,
+        text: `${targetLabel} gained Liability: ${def.name}${def.needsRegion ? ` (${pack.regionNames[top.region]})` : ""}`,
       });
       break;
     }
@@ -1438,15 +1537,8 @@ export function applyDecide(world: World, answer: Answer): void {
         }
         case "pearl-courtyard": {
           if (!ans.choice.take) break;
-          const got = giveActionTokens(game, seat, 2);
-          log(game, {
-            t: "infiltration",
-            seat,
-            site: "pearl",
-            room: "pearl-courtyard",
-            detail: `Scratched 1 cover to take ${got} Action token(s)`,
-          });
           queueCoverLoss(world, seat, 1, "PEARL Courtyard");
+          pushEffect(world, { t: "grant-room-reward", seat, reward: { kind: "courtyard" } });
           break;
         }
         case "pearl-archives": {
@@ -1465,22 +1557,12 @@ export function applyDecide(world: World, answer: Answer): void {
         }
         case "pearl-directors-office": {
           if (ans.choice.skip) break;
-          for (const cardId of ans.choice.cards) {
-            const idx = game.playerDiscard.indexOf(cardId);
-            if (idx !== -1) {
-              game.playerDiscard.splice(idx, 1);
-              p.hand.push(cardId);
-            }
-          }
-          log(game, {
-            t: "infiltration",
-            seat,
-            site: "pearl",
-            room: "pearl-directors-office",
-            detail: `Scratched 1 cover to take ${ans.choice.cards.length} City card(s) from discard`,
-          });
           queueCoverLoss(world, seat, 1, "PEARL Director's Office");
-          ensureHandLimitDecisions(world);
+          pushEffect(world, {
+            t: "grant-room-reward",
+            seat,
+            reward: { kind: "directors-office", cards: [...ans.choice.cards] },
+          });
           break;
         }
         case "pearl-access-panel": {
@@ -1503,18 +1585,12 @@ export function applyDecide(world: World, answer: Answer): void {
         }
         case "lg-briefing-room": {
           if (ans.choice.skip) break;
-          const evId = `event:${ans.choice.event}`;
-          game.playerCards[evId] = { id: evId, kind: "event", event: ans.choice.event };
-          p.hand.push(evId);
-          log(game, {
-            t: "infiltration",
-            seat,
-            site: "langley",
-            room: "lg-briefing-room",
-            detail: `Scratched 2 cover to take ${pack.eventById[ans.choice.event].name} from reserve`,
-          });
           queueCoverLoss(world, seat, 2, "Langley Briefing Room");
-          ensureHandLimitDecisions(world);
+          pushEffect(world, {
+            t: "grant-room-reward",
+            seat,
+            reward: { kind: "briefing-room", event: ans.choice.event },
+          });
           break;
         }
         case "lg-armory": {
@@ -1532,6 +1608,73 @@ export function applyDecide(world: World, answer: Answer): void {
           break;
         }
       }
+      break;
+    }
+  }
+}
+
+/** Grants a room's voluntary cover-cost reward AFTER the cover scratch finishes (skipped if burned). */
+export function resolveRoomReward(
+  world: World,
+  seat: SeatId,
+  reward: Extract<EffectFrame, { t: "grant-room-reward" }>["reward"],
+): void {
+  const game = world.game;
+  if (!game || game.outcome) return;
+  const p = game.players[seat];
+  if (p.needsTempAlias || !p.infiltration) {
+    log(game, {
+      t: "note",
+      text: `${seat} forfeited ${reward.kind} reward after being burned during cover scratch`,
+    });
+    return;
+  }
+
+  switch (reward.kind) {
+    case "courtyard": {
+      const got = giveActionTokens(game, seat, 2);
+      log(game, {
+        t: "infiltration",
+        seat,
+        site: "pearl",
+        room: "pearl-courtyard",
+        detail: `Scratched 1 cover to take ${got} Action token(s)`,
+      });
+      break;
+    }
+    case "directors-office": {
+      let drawn = 0;
+      for (const cardId of reward.cards) {
+        const idx = game.playerDiscard.indexOf(cardId);
+        if (idx !== -1) {
+          game.playerDiscard.splice(idx, 1);
+          p.hand.push(cardId);
+          drawn += 1;
+        }
+      }
+      log(game, {
+        t: "infiltration",
+        seat,
+        site: "pearl",
+        room: "pearl-directors-office",
+        detail: `Scratched 1 cover to take ${drawn} City card(s) from discard`,
+      });
+      ensureHandLimitDecisions(world);
+      break;
+    }
+    case "briefing-room": {
+      if (!activeEventsInReserve(world).includes(reward.event)) return;
+      const evId = `event:${reward.event}`;
+      game.playerCards[evId] = { id: evId, kind: "event", event: reward.event };
+      p.hand.push(evId);
+      log(game, {
+        t: "infiltration",
+        seat,
+        site: "langley",
+        room: "lg-briefing-room",
+        detail: `Scratched 2 cover to take ${pack.eventById[reward.event].name} from reserve`,
+      });
+      ensureHandLimitDecisions(world);
       break;
     }
   }

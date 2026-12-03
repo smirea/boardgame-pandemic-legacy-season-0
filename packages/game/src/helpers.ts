@@ -79,6 +79,7 @@ export function hasEscalationOnStack(world: World): boolean {
 const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
   "decide",
   "scratch-cover",
+  "grant-room-reward",
   "check-objectives-resolved",
   "eval-psych",
 ]);
@@ -261,7 +262,7 @@ export function liabilityRegion(world: World, seat: SeatId, id: LiabilityId): Re
 }
 
 export function isRestrictionActive(game: Game, id: RestrictionId): boolean {
-  return game.activeRestrictions.includes(id) && game.ignoredRestrictionThisTurn !== id;
+  return game.activeRestrictions.includes(id) && !game.ignoredRestrictionsThisTurn.includes(id);
 }
 
 export function isTeamActive(team: TeamPiece): boolean {
@@ -680,10 +681,18 @@ export function scratchAliasCoverDirect(
   if (pip === "burned") {
     alias.burned = true;
   } else if (pip === "liability" && alias.liabilities.length < 2 && world.campaign.availableLiabilities.length > 0) {
-    // Inactive alias gained a liability from debrief: assign the first non-region liability (or mark Washington's region)
-    const lib = world.campaign.availableLiabilities.shift()!;
-    const def = pack.liabilityById[lib];
-    alias.liabilities.push({ id: lib, region: def.needsRegion ? "north-america" : null });
+    if (world.game) {
+      pushDecision(world, {
+        t: "choose-liability",
+        seat: world.game.seats[0]!,
+        region: "north-america",
+        targetAlias: { passport, affiliation },
+      });
+    } else {
+      const lib = world.campaign.availableLiabilities.shift()!;
+      const def = pack.liabilityById[lib];
+      alias.liabilities.push({ id: lib, region: def.needsRegion ? "north-america" : null });
+    }
   }
 }
 

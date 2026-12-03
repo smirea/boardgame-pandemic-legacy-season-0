@@ -2,13 +2,1278 @@
 
 export type CoverPip = "empty" | "discard" | "liability" | "burned";
 
-export type LegacyArchiveCard = { id: string; code: string; marker: "STOP" | "PAUSE" | "continue"; front: string; back: string; frontFlavor: string; backFlavor: string };
+export type ArchiveEdge = { type: string; targetId: string; label: string };
 
-export type DebriefArchiveEntry = { number: number; flavor: string; rules: string; fullText: string };
+export type ArchiveRegion = "north-america" | "south-america" | "europe" | "africa" | "asia" | "pacific-rim";
 
-export type OperationsArchiveCard = { number: number; id: string; text: string; flavor: string };
+export type ArchiveAffiliation = "allied" | "neutral" | "soviet";
+
+export type ArchiveIncidentEffect = { kind: "sleeper-cells"; region: ArchiveRegion } | { kind: "safehouse-compromised"; region: ArchiveRegion } | { kind: "recognized"; regions: readonly [ArchiveRegion, ArchiveRegion] } | { kind: "teams-compromised" };
+
+export type ParsedCityArchive = { id: string; name: string; country: string; region: ArchiveRegion; affiliation: ArchiveAffiliation; connections: readonly string[]; keypad: number; printedSafehouse: boolean; startingSurveillance: number; incidentTitle: string; incidentText: string; incidentEffect: ArchiveIncidentEffect };
+
+export type RuleStickerArchive = { letter: string; title: string; page: number; unlockedBy: string; text: string };
+
+export type LegacyArchiveCard = { id: string; code: string; marker: "STOP" | "PAUSE" | "continue"; front: string; back: string; frontFlavor: string; backFlavor: string; edges: readonly ArchiveEdge[] };
+
+export type DebriefArchiveEntry = { number: number; flavor: string; rules: string; fullText: string; edges: readonly ArchiveEdge[] };
+
+export type OperationsArchiveCard = { number: number; id: string; text: string; flavor: string; edges: readonly ArchiveEdge[] };
 
 export type CityArchiveMeta = { keypad: number; country: string; incidentTitle: string; incidentText: string };
+
+export type SatelliteArchiveCard = { id: string; region: ArchiveRegion; text: string };
+
+export type PearlDoorArchive = { door: number; recordId: string; text: string; image: string | null };
+
+export type ArchiveSecuritySymbol = { kind: "keypad"; value: number } | { kind: "region"; region: ArchiveRegion } | { kind: "affiliation"; affiliation: ArchiveAffiliation };
+
+export const PARSED_CITIES: readonly ParsedCityArchive[] = [
+  {
+    "id": "atlanta",
+    "name": "Atlanta",
+    "country": "UNITED STATES",
+    "region": "north-america",
+    "affiliation": "allied",
+    "connections": [
+      "havana",
+      "los-angeles",
+      "mexico-city",
+      "toronto",
+      "washington"
+    ],
+    "keypad": 2,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Asia.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "asia"
+    }
+  },
+  {
+    "id": "havana",
+    "name": "Havana",
+    "country": "CUBA",
+    "region": "north-america",
+    "affiliation": "soviet",
+    "connections": [
+      "atlanta",
+      "bogota",
+      "mexico-city"
+    ],
+    "keypad": 5,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "SAFEHOUSE COMPROMISED",
+    "incidentText": "Remove 1 safehouse in Asia and return it to the supply.",
+    "incidentEffect": {
+      "kind": "safehouse-compromised",
+      "region": "asia"
+    }
+  },
+  {
+    "id": "los-angeles",
+    "name": "Los Angeles",
+    "country": "UNITED STATES",
+    "region": "north-america",
+    "affiliation": "allied",
+    "connections": [
+      "atlanta",
+      "mexico-city",
+      "san-francisco",
+      "sydney"
+    ],
+    "keypad": 8,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Europe.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "europe"
+    }
+  },
+  {
+    "id": "mexico-city",
+    "name": "Mexico City",
+    "country": "MEXICO",
+    "region": "north-america",
+    "affiliation": "neutral",
+    "connections": [
+      "atlanta",
+      "bogota",
+      "havana",
+      "los-angeles"
+    ],
+    "keypad": 5,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in the Pacific Rim.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "pacific-rim"
+    }
+  },
+  {
+    "id": "new-york",
+    "name": "New York",
+    "country": "UNITED STATES",
+    "region": "north-america",
+    "affiliation": "allied",
+    "connections": [
+      "london",
+      "madrid",
+      "toronto",
+      "washington"
+    ],
+    "keypad": 4,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "RECOGNIZED",
+    "incidentText": "Players in North America or South America (that are not in a safehouse) each lose 1 cover.",
+    "incidentEffect": {
+      "kind": "recognized",
+      "regions": [
+        "north-america",
+        "south-america"
+      ]
+    }
+  },
+  {
+    "id": "san-francisco",
+    "name": "San Francisco",
+    "country": "UNITED STATES",
+    "region": "north-america",
+    "affiliation": "allied",
+    "connections": [
+      "los-angeles",
+      "saigon",
+      "tokyo",
+      "toronto"
+    ],
+    "keypad": 6,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in South America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "south-america"
+    }
+  },
+  {
+    "id": "toronto",
+    "name": "Toronto",
+    "country": "CANADA",
+    "region": "north-america",
+    "affiliation": "allied",
+    "connections": [
+      "atlanta",
+      "new-york",
+      "san-francisco",
+      "washington"
+    ],
+    "keypad": 9,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Africa.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "africa"
+    }
+  },
+  {
+    "id": "washington",
+    "name": "Washington",
+    "country": "UNITED STATES",
+    "region": "north-america",
+    "affiliation": "allied",
+    "connections": [
+      "atlanta",
+      "new-york",
+      "toronto"
+    ],
+    "keypad": 1,
+    "printedSafehouse": true,
+    "startingSurveillance": 0,
+    "incidentTitle": "TEAMS COMPROMISED",
+    "incidentText": "Shift each team in a city with surveillance (that is not in a safehouse) to Washington.",
+    "incidentEffect": {
+      "kind": "teams-compromised"
+    }
+  },
+  {
+    "id": "bogota",
+    "name": "Bogotá",
+    "country": "COLOMBIA",
+    "region": "south-america",
+    "affiliation": "neutral",
+    "connections": [
+      "havana",
+      "lima",
+      "mexico-city",
+      "sao-paulo"
+    ],
+    "keypad": 3,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in North America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "north-america"
+    }
+  },
+  {
+    "id": "buenos-aires",
+    "name": "Buenos Aires",
+    "country": "ARGENTINA",
+    "region": "south-america",
+    "affiliation": "neutral",
+    "connections": [
+      "lima",
+      "sao-paulo"
+    ],
+    "keypad": 1,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "RECOGNIZED",
+    "incidentText": "Players in South America or Europe (that are not in a safehouse) each lose 1 cover.",
+    "incidentEffect": {
+      "kind": "recognized",
+      "regions": [
+        "south-america",
+        "europe"
+      ]
+    }
+  },
+  {
+    "id": "lima",
+    "name": "Lima",
+    "country": "PERU",
+    "region": "south-america",
+    "affiliation": "neutral",
+    "connections": [
+      "bogota",
+      "buenos-aires",
+      "santiago",
+      "sao-paulo"
+    ],
+    "keypad": 7,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Europe.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "europe"
+    }
+  },
+  {
+    "id": "santiago",
+    "name": "Santiago",
+    "country": "CHILE",
+    "region": "south-america",
+    "affiliation": "neutral",
+    "connections": [
+      "lima",
+      "sao-paulo"
+    ],
+    "keypad": 5,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Africa.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "africa"
+    }
+  },
+  {
+    "id": "sao-paulo",
+    "name": "São Paulo",
+    "country": "BRAZIL",
+    "region": "south-america",
+    "affiliation": "neutral",
+    "connections": [
+      "bogota",
+      "buenos-aires",
+      "lagos",
+      "lima",
+      "madrid",
+      "santiago"
+    ],
+    "keypad": 9,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "TEAMS COMPROMISED",
+    "incidentText": "Shift each team in a city with surveillance (that is not in a safehouse) to Washington.",
+    "incidentEffect": {
+      "kind": "teams-compromised"
+    }
+  },
+  {
+    "id": "east-berlin",
+    "name": "East Berlin",
+    "country": "GERMAN DEMOCRATIC REPUBLIC",
+    "region": "europe",
+    "affiliation": "soviet",
+    "connections": [
+      "paris",
+      "prague",
+      "warsaw"
+    ],
+    "keypad": 9,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in South America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "south-america"
+    }
+  },
+  {
+    "id": "istanbul",
+    "name": "Istanbul",
+    "country": "TURKEY",
+    "region": "europe",
+    "affiliation": "allied",
+    "connections": [
+      "baghdad",
+      "cairo",
+      "prague",
+      "rome"
+    ],
+    "keypad": 2,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SAFEHOUSE COMPROMISED",
+    "incidentText": "Remove 1 safehouse in Africa and return it to the supply.",
+    "incidentEffect": {
+      "kind": "safehouse-compromised",
+      "region": "africa"
+    }
+  },
+  {
+    "id": "kiev",
+    "name": "Kiev",
+    "country": "SOVIET UNION",
+    "region": "europe",
+    "affiliation": "soviet",
+    "connections": [
+      "leningrad",
+      "moscow",
+      "warsaw"
+    ],
+    "keypad": 3,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "SAFEHOUSE COMPROMISED",
+    "incidentText": "Remove 1 safehouse in the Pacific Rim and return it to the supply.",
+    "incidentEffect": {
+      "kind": "safehouse-compromised",
+      "region": "pacific-rim"
+    }
+  },
+  {
+    "id": "leningrad",
+    "name": "Leningrad",
+    "country": "SOVIET UNION",
+    "region": "europe",
+    "affiliation": "soviet",
+    "connections": [
+      "kiev",
+      "moscow",
+      "warsaw"
+    ],
+    "keypad": 2,
+    "printedSafehouse": false,
+    "startingSurveillance": 2,
+    "incidentTitle": "TEAMS COMPROMISED",
+    "incidentText": "Shift each team in a city with surveillance (that is not in a safehouse) to Washington.",
+    "incidentEffect": {
+      "kind": "teams-compromised"
+    }
+  },
+  {
+    "id": "london",
+    "name": "London",
+    "country": "UNITED KINGDOM",
+    "region": "europe",
+    "affiliation": "allied",
+    "connections": [
+      "new-york",
+      "paris"
+    ],
+    "keypad": 7,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Asia.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "asia"
+    }
+  },
+  {
+    "id": "madrid",
+    "name": "Madrid",
+    "country": "SPAIN",
+    "region": "europe",
+    "affiliation": "neutral",
+    "connections": [
+      "algiers",
+      "new-york",
+      "paris",
+      "sao-paulo"
+    ],
+    "keypad": 9,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in the Pacific Rim.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "pacific-rim"
+    }
+  },
+  {
+    "id": "moscow",
+    "name": "Moscow",
+    "country": "SOVIET UNION",
+    "region": "europe",
+    "affiliation": "soviet",
+    "connections": [
+      "kiev",
+      "leningrad",
+      "novosibirsk"
+    ],
+    "keypad": 8,
+    "printedSafehouse": false,
+    "startingSurveillance": 3,
+    "incidentTitle": "RECOGNIZED",
+    "incidentText": "Players in Europe or Africa (that are not in a safehouse) each lose 1 cover.",
+    "incidentEffect": {
+      "kind": "recognized",
+      "regions": [
+        "europe",
+        "africa"
+      ]
+    }
+  },
+  {
+    "id": "paris",
+    "name": "Paris",
+    "country": "FRANCE",
+    "region": "europe",
+    "affiliation": "allied",
+    "connections": [
+      "east-berlin",
+      "london",
+      "madrid",
+      "rome"
+    ],
+    "keypad": 5,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in North America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "north-america"
+    }
+  },
+  {
+    "id": "prague",
+    "name": "Prague",
+    "country": "CZECHOSLOVAKIA",
+    "region": "europe",
+    "affiliation": "soviet",
+    "connections": [
+      "east-berlin",
+      "istanbul",
+      "warsaw"
+    ],
+    "keypad": 1,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Asia.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "asia"
+    }
+  },
+  {
+    "id": "rome",
+    "name": "Rome",
+    "country": "ITALY",
+    "region": "europe",
+    "affiliation": "allied",
+    "connections": [
+      "algiers",
+      "istanbul",
+      "paris"
+    ],
+    "keypad": 8,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Africa.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "africa"
+    }
+  },
+  {
+    "id": "warsaw",
+    "name": "Warsaw",
+    "country": "POLAND",
+    "region": "europe",
+    "affiliation": "soviet",
+    "connections": [
+      "east-berlin",
+      "kiev",
+      "leningrad",
+      "prague"
+    ],
+    "keypad": 4,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in the Pacific Rim.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "pacific-rim"
+    }
+  },
+  {
+    "id": "algiers",
+    "name": "Algiers",
+    "country": "ALGERIA",
+    "region": "africa",
+    "affiliation": "allied",
+    "connections": [
+      "cairo",
+      "madrid",
+      "rome"
+    ],
+    "keypad": 3,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in North America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "north-america"
+    }
+  },
+  {
+    "id": "cairo",
+    "name": "Cairo",
+    "country": "EGYPT",
+    "region": "africa",
+    "affiliation": "soviet",
+    "connections": [
+      "algiers",
+      "baghdad",
+      "istanbul",
+      "khartoum",
+      "riyadh"
+    ],
+    "keypad": 7,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Europe.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "europe"
+    }
+  },
+  {
+    "id": "johannesburg",
+    "name": "Johannesburg",
+    "country": "SOUTH AFRICA",
+    "region": "africa",
+    "affiliation": "allied",
+    "connections": [
+      "khartoum",
+      "leopoldville"
+    ],
+    "keypad": 6,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SAFEHOUSE COMPROMISED",
+    "incidentText": "Remove 1 safehouse in South America and return it to the supply.",
+    "incidentEffect": {
+      "kind": "safehouse-compromised",
+      "region": "south-america"
+    }
+  },
+  {
+    "id": "khartoum",
+    "name": "Khartoum",
+    "country": "SUDAN",
+    "region": "africa",
+    "affiliation": "neutral",
+    "connections": [
+      "cairo",
+      "johannesburg",
+      "lagos",
+      "leopoldville",
+      "riyadh"
+    ],
+    "keypad": 4,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Asia.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "asia"
+    }
+  },
+  {
+    "id": "lagos",
+    "name": "Lagos",
+    "country": "NIGERIA",
+    "region": "africa",
+    "affiliation": "neutral",
+    "connections": [
+      "khartoum",
+      "leopoldville",
+      "sao-paulo"
+    ],
+    "keypad": 2,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in South America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "south-america"
+    }
+  },
+  {
+    "id": "leopoldville",
+    "name": "Leopoldville",
+    "country": "CONGO-LÉOPOLDVILLE",
+    "region": "africa",
+    "affiliation": "neutral",
+    "connections": [
+      "johannesburg",
+      "khartoum",
+      "lagos"
+    ],
+    "keypad": 8,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "RECOGNIZED",
+    "incidentText": "Players in Africa or Asia (that are not in a safehouse) each lose 1 cover.",
+    "incidentEffect": {
+      "kind": "recognized",
+      "regions": [
+        "africa",
+        "asia"
+      ]
+    }
+  },
+  {
+    "id": "baghdad",
+    "name": "Baghdad",
+    "country": "IRAQ",
+    "region": "asia",
+    "affiliation": "soviet",
+    "connections": [
+      "cairo",
+      "istanbul",
+      "karachi",
+      "riyadh"
+    ],
+    "keypad": 5,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in the Pacific Rim.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "pacific-rim"
+    }
+  },
+  {
+    "id": "bangkok",
+    "name": "Bangkok",
+    "country": "THAILAND",
+    "region": "asia",
+    "affiliation": "neutral",
+    "connections": [
+      "bombay",
+      "calcutta",
+      "hanoi",
+      "jakarta",
+      "manila"
+    ],
+    "keypad": 3,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "TEAMS COMPROMISED",
+    "incidentText": "Shift each team in a city with surveillance (that is not in a safehouse) to Washington.",
+    "incidentEffect": {
+      "kind": "teams-compromised"
+    }
+  },
+  {
+    "id": "bombay",
+    "name": "Bombay",
+    "country": "INDIA",
+    "region": "asia",
+    "affiliation": "neutral",
+    "connections": [
+      "bangkok",
+      "calcutta",
+      "delhi",
+      "jakarta",
+      "karachi"
+    ],
+    "keypad": 2,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in the Pacific Rim.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "pacific-rim"
+    }
+  },
+  {
+    "id": "calcutta",
+    "name": "Calcutta",
+    "country": "INDIA",
+    "region": "asia",
+    "affiliation": "neutral",
+    "connections": [
+      "bangkok",
+      "bombay",
+      "delhi",
+      "hanoi"
+    ],
+    "keypad": 7,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Africa.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "africa"
+    }
+  },
+  {
+    "id": "delhi",
+    "name": "Delhi",
+    "country": "INDIA",
+    "region": "asia",
+    "affiliation": "neutral",
+    "connections": [
+      "bombay",
+      "calcutta",
+      "hanoi",
+      "karachi"
+    ],
+    "keypad": 4,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Africa.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "africa"
+    }
+  },
+  {
+    "id": "hanoi",
+    "name": "Hanoi",
+    "country": "DEM. REPUBLIC OF VIETNAM",
+    "region": "asia",
+    "affiliation": "soviet",
+    "connections": [
+      "bangkok",
+      "calcutta",
+      "delhi",
+      "saigon"
+    ],
+    "keypad": 1,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in South America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "south-america"
+    }
+  },
+  {
+    "id": "karachi",
+    "name": "Karachi",
+    "country": "PAKISTAN",
+    "region": "asia",
+    "affiliation": "neutral",
+    "connections": [
+      "baghdad",
+      "bombay",
+      "delhi",
+      "riyadh"
+    ],
+    "keypad": 8,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in South America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "south-america"
+    }
+  },
+  {
+    "id": "novosibirsk",
+    "name": "Novosibirsk",
+    "country": "SOVIET UNION",
+    "region": "asia",
+    "affiliation": "soviet",
+    "connections": [
+      "moscow",
+      "peking"
+    ],
+    "keypad": 9,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Europe.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "europe"
+    }
+  },
+  {
+    "id": "peking",
+    "name": "Peking",
+    "country": "PEOPLE'S REPUBLIC OF CHINA",
+    "region": "asia",
+    "affiliation": "soviet",
+    "connections": [
+      "novosibirsk",
+      "pyongyang",
+      "shanghai"
+    ],
+    "keypad": 2,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "SAFEHOUSE COMPROMISED",
+    "incidentText": "Remove 1 safehouse in North America and return it to the supply.",
+    "incidentEffect": {
+      "kind": "safehouse-compromised",
+      "region": "north-america"
+    }
+  },
+  {
+    "id": "pyongyang",
+    "name": "Pyongyang",
+    "country": "DPR KOREA",
+    "region": "asia",
+    "affiliation": "soviet",
+    "connections": [
+      "peking",
+      "shanghai",
+      "tokyo"
+    ],
+    "keypad": 8,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SAFEHOUSE COMPROMISED",
+    "incidentText": "Remove 1 safehouse in Europe and return it to the supply.",
+    "incidentEffect": {
+      "kind": "safehouse-compromised",
+      "region": "europe"
+    }
+  },
+  {
+    "id": "riyadh",
+    "name": "Riyadh",
+    "country": "SAUDI ARABIA",
+    "region": "asia",
+    "affiliation": "neutral",
+    "connections": [
+      "baghdad",
+      "cairo",
+      "karachi",
+      "khartoum"
+    ],
+    "keypad": 6,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in North America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "north-america"
+    }
+  },
+  {
+    "id": "saigon",
+    "name": "Saigon",
+    "country": "REPUBLIC OF VIETNAM",
+    "region": "asia",
+    "affiliation": "allied",
+    "connections": [
+      "hanoi",
+      "manila",
+      "osaka",
+      "san-francisco",
+      "shanghai"
+    ],
+    "keypad": 4,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "RECOGNIZED",
+    "incidentText": "Players in Asia or the Pacific Rim (that are not in a safehouse) each lose 1 cover.",
+    "incidentEffect": {
+      "kind": "recognized",
+      "regions": [
+        "asia",
+        "pacific-rim"
+      ]
+    }
+  },
+  {
+    "id": "shanghai",
+    "name": "Shanghai",
+    "country": "PEOPLE'S REPUBLIC OF CHINA",
+    "region": "asia",
+    "affiliation": "soviet",
+    "connections": [
+      "osaka",
+      "peking",
+      "pyongyang",
+      "saigon",
+      "tokyo"
+    ],
+    "keypad": 6,
+    "printedSafehouse": false,
+    "startingSurveillance": 1,
+    "incidentTitle": "TEAMS COMPROMISED",
+    "incidentText": "Shift each team in a city with surveillance (that is not in a safehouse) to Washington.",
+    "incidentEffect": {
+      "kind": "teams-compromised"
+    }
+  },
+  {
+    "id": "jakarta",
+    "name": "Jakarta",
+    "country": "INDONESIA",
+    "region": "pacific-rim",
+    "affiliation": "neutral",
+    "connections": [
+      "bangkok",
+      "bombay",
+      "manila",
+      "sydney"
+    ],
+    "keypad": 6,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Europe.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "europe"
+    }
+  },
+  {
+    "id": "manila",
+    "name": "Manila",
+    "country": "PHILIPPINES",
+    "region": "pacific-rim",
+    "affiliation": "neutral",
+    "connections": [
+      "bangkok",
+      "jakarta",
+      "saigon",
+      "sydney"
+    ],
+    "keypad": 9,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in Asia.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "asia"
+    }
+  },
+  {
+    "id": "osaka",
+    "name": "Osaka",
+    "country": "JAPAN",
+    "region": "pacific-rim",
+    "affiliation": "neutral",
+    "connections": [
+      "saigon",
+      "shanghai",
+      "tokyo"
+    ],
+    "keypad": 4,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "RECOGNIZED",
+    "incidentText": "Players in the Pacific Rim or North America (that are not in a safehouse) each lose 1 cover.",
+    "incidentEffect": {
+      "kind": "recognized",
+      "regions": [
+        "pacific-rim",
+        "north-america"
+      ]
+    }
+  },
+  {
+    "id": "sydney",
+    "name": "Sydney",
+    "country": "AUSTRALIA",
+    "region": "pacific-rim",
+    "affiliation": "allied",
+    "connections": [
+      "jakarta",
+      "los-angeles",
+      "manila"
+    ],
+    "keypad": 5,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "TEAMS COMPROMISED",
+    "incidentText": "Shift each team in a city with surveillance (that is not in a safehouse) to Washington.",
+    "incidentEffect": {
+      "kind": "teams-compromised"
+    }
+  },
+  {
+    "id": "tokyo",
+    "name": "Tokyo",
+    "country": "JAPAN",
+    "region": "pacific-rim",
+    "affiliation": "neutral",
+    "connections": [
+      "osaka",
+      "pyongyang",
+      "san-francisco",
+      "shanghai"
+    ],
+    "keypad": 1,
+    "printedSafehouse": false,
+    "startingSurveillance": 0,
+    "incidentTitle": "SLEEPER CELLS ACTIVATE",
+    "incidentText": "Place an agent in every city with 1 or more Incident tokens in North America.",
+    "incidentEffect": {
+      "kind": "sleeper-cells",
+      "region": "north-america"
+    }
+  }
+];
+
+export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
+  "A": {
+    "letter": "A",
+    "title": "3. Put out restrictions",
+    "page": 8,
+    "unlockedBy": "Legacy card 03-08 says to open door A. The door holds this sticker. Place it in slot A.",
+    "text": "Put all of the Restriction cards you have received into the Operations area of the board.\n\nThe sticker shows a sample Restriction card, EVALUATION: CURIOUS. The card reads: This \"restriction\" was in fact an elaborate test to determine if you were too curious for your own good. You have failed."
+  },
+  "B": {
+    "letter": "B",
+    "title": "5. Infection cards",
+    "page": 8,
+    "unlockedBy": "Legacy card 03-01 says STOP, and to draw it just before the first game in March. Its back says to open safe deposit box 0001. The card inside, The Trials, says to add the enclosed stickers to the rulebook. This is slot B.",
+    "text": "Add all Infection cards with city names written on them faceup into the Threat discard pile."
+  },
+  "C": {
+    "letter": "C",
+    "title": "6. Starting intensity",
+    "page": 8,
+    "unlockedBy": "Debrief 206, or debrief 190 if that is the entry the trial gives you, says to open doors 38, G, and C and apply the rules stickers. Door C holds this sticker.",
+    "text": "Add Disease cubes to cities with a starting intensity.\n\nIn each city with a starting intensity, add Disease cubes equal to its starting intensity.\n\n(For example, if Paris has a starting intensity of 1, put 1 Disease cube in Paris during setup.)"
+  },
+  "D": {
+    "letter": "D",
+    "title": "Add satellite cards to the piles",
+    "page": 9,
+    "unlockedBy": "Legacy card 07-01 says STOP, and to draw it just before the first game in July. Its back says to open safe deposit box 0008. The card inside, A Watchful Sky, says to add the enclosed stickers to the rulebook. This is slot D.",
+    "text": "a. Take the Satellite card for each region that has at least 1 Control Center sticker. (Return the other Satellite cards to the reserve.)\nb. Shuffle these Satellite cards.\nc. Shuffle 1 Satellite card into each Player card pile, starting from the right. If you have fewer than 5 Satellite cards, not all piles will have one. (Satellites appear toward the bottom of the deck.)\nd. If you have a 6th Satellite card, put it into the reserve without looking at it."
+  },
+  "E": {
+    "letter": "E",
+    "title": "Action tokens",
+    "page": 10,
+    "unlockedBy": "Legacy card 04-02 says to open safe deposit box 0007. The card inside, A Second Alias, says to add the new stickers to the rules and the reference cards. This is slot E.",
+    "text": "For each Action token you spend, you may do 1 additional action during the Do Actions step of your turn.\n\nAt the end of the Mop Up step on your turn, if you have more than 3 Action tokens, discard down to 3."
+  },
+  "F": {
+    "letter": "F",
+    "title": "Marking exposed cities",
+    "page": 10,
+    "unlockedBy": "Debrief 174, or debrief 169 if that is the entry you are given, says to open door 46, then open door F and place that rule in the rulebook.",
+    "text": "For each city that becomes exposed:\n\n1. Write the name of the exposed city on a blank Infection card and put it into the Game End area.\n2. Put an Exposed City sticker on the city."
+  },
+  "G": {
+    "letter": "G",
+    "title": "Exposed City stickers",
+    "page": 10,
+    "unlockedBy": "Opened with sticker C. Debrief 206 or debrief 190 says to open doors 38, G, and C and apply the rules stickers. Door G holds this sticker.",
+    "text": "When you put an Exposed City sticker on a city, use an Exposed City sticker with a number matching the Infection card's starting intensity. The sticker shows those intensities as 1, 2, and 3."
+  },
+  "H": {
+    "letter": "H",
+    "title": "Disease cubes",
+    "page": 10,
+    "unlockedBy": "Legacy card 04-03 says to open doors H, 29, J, and 40. Door H holds this sticker.",
+    "text": "When you enter a city containing one or more Disease cubes, take 1 Symptom card into your hand.\n\n(After the game, during step 6, return all Symptom cards to the reserve.)"
+  },
+  "J": {
+    "letter": "J",
+    "title": "Contamination stickers",
+    "page": 10,
+    "unlockedBy": "Opened with sticker H. Legacy card 04-03 says to open doors H, 29, J, and 40. Door J holds this sticker.",
+    "text": "When you enter a city with a Contamination sticker, take 1 Symptom card, in addition to the Symptom card you take due to any Disease cubes in that city."
+  },
+  "K": {
+    "letter": "K",
+    "title": "Removing pursuit tokens",
+    "page": 11,
+    "unlockedBy": "Legacy card 05-02 says to open safe deposit box 0004. The card inside, On the Run, says to add the enclosed stickers to the board, the rulebook, and the reference cards. This is slot K.",
+    "text": "When an active team enters (or is built in) a city with a Pursuit token, remove the Pursuit token.\n\nPursuit tokens are removed in this way whenever an active team enters their city, even if the team was moved by some other card or ability."
+  },
+  "L": {
+    "letter": "L",
+    "title": "Disrupt trial",
+    "page": 12,
+    "unlockedBy": "Legacy card 02-02 says to open doors L and 35, and to add the Disrupt Trial action to each reference sheet. Door L holds this sticker.",
+    "text": "When you do this action, disrupt the trial in each city that has an active team.\n\nYou must have an active team in at least 1 trial city to do this action."
+  },
+  "M": {
+    "letter": "M",
+    "title": "Change alias",
+    "page": 12,
+    "unlockedBy": "Opened with sticker E. Legacy card 04-02 opens safe deposit box 0007, and A Second Alias says to add the new stickers to the rules. This is slot M.",
+    "text": "While in a city with a safehouse, open your passport to a different page. This switches the cover occupation, specialization, assets, and liabilities available to your character. Your hand of cards and your Action tokens are not affected when you do the Change Alias action."
+  },
+  "N": {
+    "letter": "N",
+    "title": "Create checkpoint",
+    "page": 12,
+    "unlockedBy": "Opened with sticker K. Legacy card 05-02 opens safe deposit box 0004, and On the Run says to add the enclosed stickers to the rulebook. This is slot N.",
+    "text": "Discard a City card matching your city's affiliation to add a Checkpoint token between your city and an adjacent city.\n\nIf all 12 Checkpoint tokens have been used, take one from the board to add."
+  },
+  "O": {
+    "letter": "O",
+    "title": "Get treatment",
+    "page": 12,
+    "unlockedBy": "Legacy card 06-13 says PAUSE, and to read its back during step 3 at the end of the first game in June. The back says to open doors O, 36, 17, and 22. Door O holds this sticker.",
+    "text": "While in a safehouse, return 1 Symptom card from your hand to the supply."
+  },
+  "P": {
+    "letter": "P",
+    "title": "Enter / exit infiltration site",
+    "page": 12,
+    "unlockedBy": "Legacy card 06-02 says to open safe deposit box 0006. The card inside, Infiltration, says to add the enclosed stickers to the rulebook and the reference cards. This is slot P.",
+    "text": "Move your pawn between an Infiltration city and the ENTRANCE room of its Infiltration site.\n\nYou must use an alias that matches the affiliation of the Infiltration city to do this action.\n\nWhenever you enter a room, reveal all facedown Security tokens adjacent to it.\n\nIf you exit an Infiltration site to a city with Disease cubes and/or a Contamination sticker, do not take any Symptom cards."
+  },
+  "Q": {
+    "letter": "Q",
+    "title": "Infiltrate",
+    "page": 12,
+    "unlockedBy": "Opened with sticker P. Safe deposit box 0006, from legacy card 06-02. This is slot Q.",
+    "text": "While at an Infiltration site, reveal cards from your hand matching the symbols on Security tokens for an adjacent room to move your pawn to that adjacent room. You must cross a Security token in order to move to an adjacent room.\n\nWhenever you enter a room, reveal all facedown Security tokens adjacent to it.\n\nWhile at an Infiltration site, you may do only the Infiltrate and Enter/Exit Infiltration Site actions, and are not considered to be in any city.\n\nSecurity tokens are not removed during the game, but are reset at the start of each game with an Infiltration objective."
+  },
+  "R": {
+    "letter": "R",
+    "title": "Infiltrate with several symbols",
+    "page": 12,
+    "unlockedBy": "Legacy card 09-01 says STOP, and to draw it just before the first game in September. Its back says to open safe deposit box 0003. The card inside says to add the enclosed sticker to the rulebook. This is that sticker, slot R.",
+    "text": "When Infiltrating, you may use multiple symbols (region, affiliation, keypad number) on the same Player card at the same time.\n\n##### Discovering new areas of PEARL\n\nWhen you move into a new area in PEARL, open the Dossier door for the new area and place your pawn in the connected room. Turn Security tokens adjacent to your room faceup, then read any text in the room.\n\nSome areas in PEARL have more than 1 room under a single Dossier door. These rooms are not connected to each other.\n\n##### Hatchways\n\nHatchways in PEARL Compound may not be bypassed with the Infiltrate action."
+  },
+  "S": {
+    "letter": "S",
+    "title": "Infiltration update",
+    "page": 12,
+    "unlockedBy": "Legacy card 11-03 says to open doors U, 39, 42, and S. Door S holds this sticker.",
+    "text": "You may now use the Infiltrate action to pass through a hatchway that has a Tunnel sticker adjacent to it.\n\nTo do the Infiltrate action through a tunnel, reveal any 1 City card to move into the adjacent room."
+  },
+  "T": {
+    "letter": "T",
+    "title": "Disable satellite",
+    "page": 12,
+    "unlockedBy": "Legacy card 07-06 says PAUSE, and to read its back during step 3 at the end of the first game in July. The back says to open doors T, 37, 25, and 30. Door T holds this sticker.",
+    "text": "If in a city with a Control Center that contains a Bug sticker, return that region's Satellite token to the reserve for the remainder of this game."
+  },
+  "U": {
+    "letter": "U",
+    "title": "Unlock hatchway",
+    "page": 12,
+    "unlockedBy": "Opened with sticker S. Legacy card 11-03 says to open doors U, 39, 42, and S. Door U holds this sticker.",
+    "text": "Choose a hatchway in your room. Then, discard City cards whose keypad numbers total 10 or more to place a Tunnel sticker adjacent to that hatchway. Put the sticker on the dossier between the two rooms."
+  },
+  "V": {
+    "letter": "V",
+    "title": "Get out!",
+    "page": 13,
+    "unlockedBy": "Opened with sticker P. Safe deposit box 0006, from legacy card 06-02. This is slot V.",
+    "text": "At the end of the Mop Up step, if your pawn is at an Infiltration site, you must shift it back to its Infiltration city."
+  },
+  "W": {
+    "letter": "W",
+    "title": "Satellite cards",
+    "page": 13,
+    "unlockedBy": "Opened with sticker D. Safe deposit box 0008, from legacy card 07-01. A Watchful Sky says to add the enclosed stickers to the rulebook. This is slot W.",
+    "text": "When you draw a Satellite card, put a Satellite token in the matching region, then discard the card.\n\nEach city in this region has +1 surveillance while the satellite token is in it (to a maximum of 3).\n\nIf you draw a Satellite card and an Escalation card at the same time, resolve the Satellite card first."
+  },
+  "X": {
+    "letter": "X",
+    "title": "Pursuit (Escalation Step 4)",
+    "page": 13,
+    "unlockedBy": "Opened with sticker K. Safe deposit box 0004, from legacy card 05-02. On the Run says to add the enclosed stickers to the rulebook. This is escalation step 4.",
+    "text": "4. Add a Pursuit token to every city adjacent to a city already containing a Pursuit token. (X)\n\nDo not place a Pursuit token when:\n\n- The route is blocked by a Checkpoint token, or\n- The adjacent city contains an active team.\n\nYou fail a pursuit objective if:\n\n- You add a Pursuit token to a Soviet city, or\n- You need to place a Pursuit token but there are no more left in the supply."
+  },
+  "Y": {
+    "letter": "Y",
+    "title": "Drawing infection cards",
+    "page": 14,
+    "unlockedBy": "Opened with sticker B. Safe deposit box 0001, from legacy card 03-01. The Trials says to add the enclosed stickers to the rulebook. This is slot Y.",
+    "text": "(These infection rules are very similar to Pandemic.)\n\nWhen you draw an Infection card, put 1 Disease cube into the city named on the card.\n\nIf the city already has 3 cubes, do not add one. An outbreak occurs in that city instead. Add a Disease cube to each connected city and place an Outbreak token into the city. Use an Incident/Outbreak token, Outbreak side up."
+  },
+  "Z": {
+    "letter": "Z",
+    "title": "Chain reaction outbreaks",
+    "page": 14,
+    "unlockedBy": "Opened with sticker Y, from the same box. This is slot Z.",
+    "text": "If any connected city already has 3 Disease cubes, do not place a 4th cube in those cities. Instead, in each connected city, a chain reaction outbreak occurs after the current outbreak is done.\n\nWhen a chain reaction outbreak occurs, place Outbreak tokens and Disease cubes as above, except do not add a token or cube to cities that have already had an outbreak (or a chain reaction outbreak) as part of resolving the current Infection card."
+  },
+  "AA": {
+    "letter": "AA",
+    "title": "Disease & Outbreak Game End",
+    "page": 14,
+    "unlockedBy": "Opened with sticker B. Safe deposit box 0001, from legacy card 03-01. These two lines are sticker AA, added to the ways the game can end.",
+    "text": "- You need to add an Outbreak token but there aren't any in the supply. (AA)\n- You need to add a Disease cube to the board but there aren't any in the supply. (AA)"
+  },
+  "BB": {
+    "letter": "BB",
+    "title": "Contamination",
+    "page": 16,
+    "unlockedBy": "Opened with sticker B. Safe deposit box 0001, from legacy card 03-01. The Trials says to add the enclosed stickers to the rulebook. This is slot BB.",
+    "text": "Add a Contamination sticker to cities that contain one or more Outbreak tokens. Add only 1 sticker regardless of how many Outbreak tokens are in the city. Each city can have at most 1 Contamination sticker. Do not add additional Contamination stickers to cities that already have 1, even if there are Outbreak tokens on them. If there are no Contamination stickers left in the supply, do not add any more."
+  }
+};
 
 export const LEGACY_DRAW_ORDER: readonly string[] = [
   "legacy/00-01",
@@ -174,7 +1439,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PART 1\nTHIS IS THE LEGACY DECK\nRead the rules (Read page 3 aloud to all players), then draw this card during Step 1 of Setup for your Prologue game.",
     "back": "MISSION BRIEFING\n\"Agents: it's time to head out. It's okay to be a little nervous; every new agent is. This one's pretty straightforward though: we have intel on a sample of the MEDUSA plague somewhere in Europe and a sighting of Agent Sabik in Novosibirsk. Couple of reminders here before you go:\n\nFirst, try to keep a handle on Soviet agents, but remember that your teams will do a lot of that heavy lifting once you set 'em up. Second, don't forget that flying to Allied countries is easy; we've paid off all the right people. If you need to go somewhere friendly to the Reds, you can do it, but flying won't be easy.\"",
     "frontFlavor": "",
-    "backFlavor": "\"Agents: it's time to head out. It's okay to be a little nervous; every new agent is. This one's pretty straightforward though: we have intel on a sample of the MEDUSA plague somewhere in Europe and a sighting of Agent Sabik in Novosibirsk. Couple of reminders here before you go:\n\nFirst, try to keep a handle on Soviet agents, but remember that your teams will do a lot of that heavy lifting once you set 'em up. Second, don't forget that flying to Allied countries is easy; we've paid off all the right people. If you need to go somewhere friendly to the Reds, you can do it, but flying won't be easy.\""
+    "backFlavor": "\"Agents: it's time to head out. It's okay to be a little nervous; every new agent is. This one's pretty straightforward though: we have intel on a sample of the MEDUSA plague somewhere in Europe and a sighting of Agent Sabik in Novosibirsk. Couple of reminders here before you go:\n\nFirst, try to keep a handle on Soviet agents, but remember that your teams will do a lot of that heavy lifting once you set 'em up. Second, don't forget that flying to Allied countries is easy; we've paid off all the right people. If you need to go somewhere friendly to the Reds, you can do it, but flying won't be easy.\"",
+    "edges": []
   },
   "legacy/00-02": {
     "id": "legacy/00-02",
@@ -183,7 +1449,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "RIGHT NOW\nDraw the next 2 cards. They are your prologue objectives. Set up these objectives following the instructions printed on them.\n\nWhen you complete or fail an objective, remember to immediately read its debrief entry in the Debrief book (even if it is the end of the game).\n\nAlso remember that the number of cities in each region and of each affiliation are shown in the reference area of the game board.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/00-03": {
     "id": "legacy/00-03",
@@ -192,7 +1459,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the 11 Europe City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen shuffle the remaining Europe cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "PROLOGUE OBJECTIVE 1\nRETRIEVE PROJECT MEDUSA SAMPLE\nAcquire Target in:\n1 UNKNOWN CITY IN EUROPE\nCompleted: Read Debrief 160\nFailed: Read Debrief 166",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/160",
+        "label": "Debrief 160"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/166",
+        "label": "Debrief 166"
+      }
+    ]
   },
   "legacy/00-04": {
     "id": "legacy/00-04",
@@ -201,7 +1480,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has a known target city.\n\nFlip this card over and place it onto the board in the Operations area. (Remember: You do not need to put the Novosibirsk City card under this card.)",
     "back": "PROLOGUE OBJECTIVE 2\nSEARCH FOR AGENT SABIK\nAcquire Target in:\nNOVOSIBIRSK\nCompleted: Read Debrief 214\nFailed: Read Debrief 150",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/150",
+        "label": "Debrief 150"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/214",
+        "label": "Debrief 214"
+      }
+    ]
   },
   "legacy/00-05": {
     "id": "legacy/00-05",
@@ -210,7 +1501,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "\"Oh yeah, one more thing. I've seen a lot of field agents get overwhelmed out there, so I usually prepare a couple of notes; just somethin' to keep you on task.\n\nI find it helps, even if some folks 'round here like to poke fun at 'Coop's notes.'\"",
     "back": "THE MEDUSA PLAGUE\nWhat does it do?\nWhere are the Soviets making it?\nHow are the Soviets planning to deploy it?\nHow do we stop it?\n\nAGENT SABIK\nWhat does he know from his time in captivity?\nWhere is he?\nCan he be trusted?\n\nPlace this card in your Intelligence file.",
     "frontFlavor": "\"Oh yeah, one more thing. I've seen a lot of field agents get overwhelmed out there, so I usually prepare a couple of notes; just somethin' to keep you on task.\n\nI find it helps, even if some folks 'round here like to poke fun at 'Coop's notes.'\"",
-    "backFlavor": "THE MEDUSA PLAGUE\nWhat does it do?\nWhere are the Soviets making it?\nHow are the Soviets planning to deploy it?\nHow do we stop it?\n\nAGENT SABIK\nWhat does he know from his time in captivity?\nWhere is he?\nCan he be trusted?"
+    "backFlavor": "THE MEDUSA PLAGUE\nWhat does it do?\nWhere are the Soviets making it?\nHow are the Soviets planning to deploy it?\nHow do we stop it?\n\nAGENT SABIK\nWhat does he know from his time in captivity?\nWhere is he?\nCan he be trusted?",
+    "edges": []
   },
   "legacy/01-01": {
     "id": "legacy/01-01",
@@ -219,7 +1511,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in January.",
     "back": "\"All right team, say hello to the new you. This is the alias you'll be using for the time bein'.\"\n\nTake the 4 passports. Choose a set of 3 photos and place 1 on each alias of the passport. Then, on the first page (the one with the ✦ star) give each alias a name. Add a Cover Occupation sticker to each alias. Leave the Specialization empty for now. Modify its appearance using Disguise stickers.\n\nWhen you have finished making your aliases, continue reading.",
     "frontFlavor": "",
-    "backFlavor": "\"All right team, say hello to the new you. This is the alias you'll be using for the time bein'.\""
+    "backFlavor": "\"All right team, say hello to the new you. This is the alias you'll be using for the time bein'.\"",
+    "edges": []
   },
   "legacy/01-02": {
     "id": "legacy/01-02",
@@ -228,7 +1521,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "\"I'll get you a second alias once you're comfortable with this one.\n\nHere are the month's objectives: Agent Sabik is still in Asia, and we gotta track him down. Also, two Soviet scientists from the Project MEDUSA research team are in South America. Might be we can catch up to 'em and get some intel.\"",
     "back": "",
     "frontFlavor": "\"I'll get you a second alias once you're comfortable with this one.\n\nHere are the month's objectives: Agent Sabik is still in Asia, and we gotta track him down. Also, two Soviet scientists from the Project MEDUSA research team are in South America. Might be we can catch up to 'em and get some intel.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/01-03": {
     "id": "legacy/01-03",
@@ -237,7 +1531,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has 2 known target cities.\n\nFlip this card over and place it onto the board in the Operations area.",
     "back": "JANUARY OBJECTIVE 1\nQUESTION SOVIET SCIENTISTS\nAcquire Target in 2 Cities with the same action:\nSANTIAGO\nSÃO PAULO\nCompleted: Read Debrief 147\nFailed: Read Debrief 131",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/131",
+        "label": "Debrief 131"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/147",
+        "label": "Debrief 147"
+      }
+    ]
   },
   "legacy/01-04": {
     "id": "legacy/01-04",
@@ -246,7 +1552,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the 13 Asia City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the remaining Asia cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "JANUARY OBJECTIVE 2\nFIND AGENT SABIK\nAcquire Target in:\n1 UNKNOWN CITY IN ASIA\nCompleted: Read Debrief 210\nFailed: Read Debrief 195",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/195",
+        "label": "Debrief 195"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/210",
+        "label": "Debrief 210"
+      }
+    ]
   },
   "legacy/01-05": {
     "id": "legacy/01-05",
@@ -255,7 +1573,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "\"Last thing, I got a bit of Langley protocol. Yeah, I know I promised to keep you clear of the red tape, but I actually think this is pretty important.\n\nWe like to keep track of your mental state as you work in the field. You'll be called upon to make decisions, and believe me, things can get complicated. Answer these three questions truthfully as a team, and it'll help us figure out how best to support your development as agents moving forward.\"",
     "back": "Decide as a group, then fill in one bubble per question.\n\n1. We often consider the consequences before we take action. AGREE DISAGREE\n2. We tend to blame ourselves when something goes wrong. AGREE DISAGREE\n3. We are willing to manipulate people to get what we want. AGREE DISAGREE\n\nAfter answering, put this card into your Personnel file.",
     "frontFlavor": "\"Last thing, I got a bit of Langley protocol. Yeah, I know I promised to keep you clear of the red tape, but I actually think this is pretty important.\n\nWe like to keep track of your mental state as you work in the field. You'll be called upon to make decisions, and believe me, things can get complicated. Answer these three questions truthfully as a team, and it'll help us figure out how best to support your development as agents moving forward.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/01-06": {
     "id": "legacy/01-06",
@@ -264,7 +1583,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in January.",
     "back": "Add the following Event cards to the pool of events that you select from when you set up the game.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/01-07": {
     "id": "legacy/01-07",
@@ -273,7 +1593,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nBUREAUCRATIC ENTANGLEMENTS\nRemove 1 or 2 agents from the board.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/01-08": {
     "id": "legacy/01-08",
@@ -282,7 +1603,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nENCODED MESSAGES\nChoose 2 players. They select 1 card from their hands and swap them.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/01-09": {
     "id": "legacy/01-09",
@@ -291,7 +1613,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nWEEKEND RENDEZVOUS\nYou may move any pawn(s) to a single city containing another pawn.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/01-10": {
     "id": "legacy/01-10",
@@ -300,7 +1623,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nSCRAMBLE TEAMS\nMove every team up to 3 cities away from their current locations.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/02-01": {
     "id": "legacy/02-01",
@@ -309,7 +1633,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in February.",
     "back": "MISSION BRIEFING\n\"Okay team, listen up. First off, we got a couple of Soviet scientists nosin' around our home soil, and we gotta figure out what they're doin'.\nSecond thing: I'm told the current strain of the MEDUSA plague is non-lethal, but the Reds ain't gonna leave it at that. They're starting up trials, experimentin' on local populations in three different cities. We want you to stop it, all of it, but I got a word of advice:\nThings can get...real complicated out in the field. Sometimes you can't do everything for everyone. It shakes loose that way...just... just keep in mind savin' one city is better than savin' none, y'know?\"",
     "frontFlavor": "",
-    "backFlavor": "\"Okay team, listen up. First off, we got a couple of Soviet scientists nosin' around our home soil, and we gotta figure out what they're doin'.\nSecond thing: I'm told the current strain of the MEDUSA plague is non-lethal, but the Reds ain't gonna leave it at that. They're starting up trials, experimentin' on local populations in three different cities. We want you to stop it, all of it, but I got a word of advice:\nThings can get...real complicated out in the field. Sometimes you can't do everything for everyone. It shakes loose that way...just... just keep in mind savin' one city is better than savin' none, y'know?\""
+    "backFlavor": "\"Okay team, listen up. First off, we got a couple of Soviet scientists nosin' around our home soil, and we gotta figure out what they're doin'.\nSecond thing: I'm told the current strain of the MEDUSA plague is non-lethal, but the Reds ain't gonna leave it at that. They're starting up trials, experimentin' on local populations in three different cities. We want you to stop it, all of it, but I got a word of advice:\nThings can get...real complicated out in the field. Sometimes you can't do everything for everyone. It shakes loose that way...just... just keep in mind savin' one city is better than savin' none, y'know?\"",
+    "edges": []
   },
   "legacy/02-02": {
     "id": "legacy/02-02",
@@ -318,7 +1643,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "RIGHT NOW\nOpen the following doors:\nL 35\nAdd the Disrupt Trial action to each reference sheet.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/35",
+        "label": "Open door 35"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/L",
+        "label": "Open door L"
+      }
+    ]
   },
   "legacy/02-03": {
     "id": "legacy/02-03",
@@ -327,7 +1664,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is your first disrupt trial objective.\nTo set it up, separate the 6 Africa City cards from the Player deck, shuffle them, and place 3 of them faceup into the Operations area. These are the 3 trial cities.\nThen, shuffle the remaining Africa cards back into the Player deck.\nFinally, put this card on top of the trial City cards and flip it over.",
     "back": "FEBRUARY OBJECTIVE 1\nDISRUPT THE FIRST TRIAL\nDisrupt Trial in:\n1, 2, OR 3 KNOWN CITIES IN AFRICA AT THE SAME TIME\nCompleted: Read Debrief 174\nFailed: Read Debrief 169",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/169",
+        "label": "Debrief 169"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/174",
+        "label": "Debrief 174"
+      }
+    ]
   },
   "legacy/02-04": {
     "id": "legacy/02-04",
@@ -336,7 +1685,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\nTo set it up, separate the 8 North America City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\nThen, shuffle the remaining North America cards back into the Player deck without looking at them.\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "FEBRUARY OBJECTIVE 2\nINVESTIGATE SOVIET SCIENTISTS\nAcquire Target in:\n1 UNKNOWN CITY IN NORTH AMERICA\nCompleted: Read Debrief 191\nFailed: Read Debrief 149",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/149",
+        "label": "Debrief 149"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/191",
+        "label": "Debrief 191"
+      }
+    ]
   },
   "legacy/02-05": {
     "id": "legacy/02-05",
@@ -345,7 +1706,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back when instructed (when you complete or fail the Disrupt Trial objective).",
     "back": "RIGHT NOW\n1 Draw the next 3 cards in this deck.\n2 Turn each city where the trial was NOT disrupted into an Exposed city (following the rules for Marking Exposed Cities). These cities are now exposed to MEDUSA, and Disease cubes will appear on them when Infection cards are drawn for them.\n3 Destroy any unused Infection cards.\n4 Move the 3 City cards under the Disrupt Trial objective to the Player discard pile.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/02-06": {
     "id": "legacy/02-06",
@@ -354,7 +1716,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/02-07": {
     "id": "legacy/02-07",
@@ -363,7 +1726,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/02-08": {
     "id": "legacy/02-08",
@@ -372,7 +1736,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/02-09": {
     "id": "legacy/02-09",
@@ -381,7 +1746,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in February.",
     "back": "RIGHT NOW\nOpen the following door:\n12\nIf you received a FAILING evaluation for the first half of the month, read Debrief 163.\nFinally, add the following Event card to the pool of events that you select from when you set up the game (regardless of the evaluation you received).",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/12",
+        "label": "Open door 12"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/163",
+        "label": "Debrief 163"
+      }
+    ]
   },
   "legacy/02-10": {
     "id": "legacy/02-10",
@@ -390,7 +1767,14 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nDIVERSION\nMove up to 3 incident tokens to 1 city on the board.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "places",
+        "targetId": "board",
+        "label": "On the board"
+      }
+    ]
   },
   "legacy/03-01": {
     "id": "legacy/03-01",
@@ -399,7 +1783,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in March.",
     "back": "MISSION BRIEFING\n\"I was hopin' that we'd be able to work this thing out with Agent Sabik, but...he's got someone in Prague selling CIA secrets, and we can't let that slide. While I wish you could just focus on Sabik, Soviets are nosing around manufacturing sites and we gotta know why.\nFinally, some good news: the folks in the lab cooked up a partial treatment for some of the MEDUSA symptoms, which has come just in time.\"\nOPEN\n0001\nand read its contents.",
     "frontFlavor": "",
-    "backFlavor": "\"I was hopin' that we'd be able to work this thing out with Agent Sabik, but...he's got someone in Prague selling CIA secrets, and we can't let that slide. While I wish you could just focus on Sabik, Soviets are nosing around manufacturing sites and we gotta know why.\nFinally, some good news: the folks in the lab cooked up a partial treatment for some of the MEDUSA symptoms, which has come just in time.\""
+    "backFlavor": "\"I was hopin' that we'd be able to work this thing out with Agent Sabik, but...he's got someone in Prague selling CIA secrets, and we can't let that slide. While I wish you could just focus on Sabik, Soviets are nosing around manufacturing sites and we gotta know why.\nFinally, some good news: the folks in the lab cooked up a partial treatment for some of the MEDUSA symptoms, which has come just in time.\"",
+    "edges": []
   },
   "legacy/03-02": {
     "id": "legacy/03-02",
@@ -408,7 +1793,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\nTo set it up, separate the 5 Pacific Rim City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\nThen, shuffle the remaining Pacific Rim cards back into the Player deck without looking at them.\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "MARCH OBJECTIVE 1\nINVESTIGATE SOVIET MANUFACTURING\nAcquire Target in:\n1 UNKNOWN CITY IN THE PACIFIC RIM\nCompleted: Read Debrief 205\nFailed: Read Debrief 161",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/161",
+        "label": "Debrief 161"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/205",
+        "label": "Debrief 205"
+      }
+    ]
   },
   "legacy/03-03": {
     "id": "legacy/03-03",
@@ -417,7 +1814,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has a known target city.\nTwo active teams are required to complete it.\nFlip this card over and place it onto the board in the Operations area.",
     "back": "MARCH OBJECTIVE 2\nPREVENT SABIK FROM SELLING CIA SECRETS\nAcquire Target in:\nPRAGUE, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 114\nFailed: Read Debrief 225",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/114",
+        "label": "Debrief 114"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/225",
+        "label": "Debrief 225"
+      }
+    ]
   },
   "legacy/03-04": {
     "id": "legacy/03-04",
@@ -426,7 +1835,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "\"Got another question for your personnel file; answer it as honestly as you can.\"\nFill out the other side of this card as a group, then place this card into your Personnel file.",
     "back": "Decide as a group, then fill in 1 bubble per question.\n4. We have emotional attachments to our friends.\nAGREE\nDISAGREE\nAfter answering, put this card into your Personnel file.",
     "frontFlavor": "\"Got another question for your personnel file; answer it as honestly as you can.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/03-05": {
     "id": "legacy/03-05",
@@ -435,7 +1845,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "\"Once you take care of that question, we'll crunch some numbers and figure out what you might need to develop further as agents.\"",
     "back": "",
     "frontFlavor": "\"Once you take care of that question, we'll crunch some numbers and figure out what you might need to develop further as agents.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/03-06": {
     "id": "legacy/03-06",
@@ -444,7 +1855,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PSYCHOLOGICAL EVALUATION\nReview your responses to questions 1–4 from the tests in your Personnel file. Circle the number for each question then total your results.\nAGREE DISAGREE\nQuestion 1 1 0\nQuestion 2 1 0\nQuestion 3 0 1\nQuestion 4 0 1\nSUBTOTAL:\nIf Operations card 61 is in your Intelligence file, add 2 to this total.\nTOTAL:\nFlip this card over for your test results.",
     "back": "TEST RESULTS\nRead the debrief corresponding to your total:\n0–2: Read Debrief 143\n3–4: Read Debrief 207\n5–6: Read Debrief 228\nIf you receive a Restriction card, put it into the Operations area of the board, and continue to do so at the start of each game.\nKeep this card in your Personnel file.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/143",
+        "label": "Debrief 143"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/207",
+        "label": "Debrief 207"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/228",
+        "label": "Debrief 228"
+      },
+      {
+        "type": "reads",
+        "targetId": "operations/i29",
+        "label": "Operations card 61"
+      }
+    ]
   },
   "legacy/03-07": {
     "id": "legacy/03-07",
@@ -453,7 +1886,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in March.",
     "back": "DISCRETIONARY BUDGET\n\"I appreciate what y'all are doin' out there. I've tapped into a...somewhat idle internal fund, and I want you to use it in your mission. Just, uh, don't mention it to anyone, all right? This ain't exactly by the book.\"\nDuring step 7 of setup, for each box you check, you may add an additional event card to the player deck. (This does not affect your funding.)\nKeep this card in the reserve.\nDestroy it once all 3 boxes are checked.",
     "frontFlavor": "",
-    "backFlavor": "\"I appreciate what y'all are doin' out there. I've tapped into a...somewhat idle internal fund, and I want you to use it in your mission. Just, uh, don't mention it to anyone, all right? This ain't exactly by the book.\""
+    "backFlavor": "\"I appreciate what y'all are doin' out there. I've tapped into a...somewhat idle internal fund, and I want you to use it in your mission. Just, uh, don't mention it to anyone, all right? This ain't exactly by the book.\"",
+    "edges": []
   },
   "legacy/03-08": {
     "id": "legacy/03-08",
@@ -462,7 +1896,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "RIGHT NOW\nOpen the following doors:\nA 13\nThen, add the following Event card to the pool of events that you select from when you set up the game.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/13",
+        "label": "Open door 13"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/A",
+        "label": "Open door A"
+      }
+    ]
   },
   "legacy/03-09": {
     "id": "legacy/03-09",
@@ -471,7 +1917,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nONE QUIET NIGHT\nSkip the Draw Threat Cards step this turn.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-01": {
     "id": "legacy/04-01",
@@ -480,7 +1927,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in April.",
     "back": "REPORT:\nTRANSMISSION METHOD\n\"The eggheads are lookin' to figure out how the Soviets plan to deploy MEDUSA. You've been out in the field; can you give them some direction?\"\nCheck one box and place this card in your Intelligence file:\nTransmission Method:\nAirborne\nAnimal Contact\nSaliva\nWaterborne",
     "frontFlavor": "",
-    "backFlavor": "\"The eggheads are lookin' to figure out how the Soviets plan to deploy MEDUSA. You've been out in the field; can you give them some direction?\""
+    "backFlavor": "\"The eggheads are lookin' to figure out how the Soviets plan to deploy MEDUSA. You've been out in the field; can you give them some direction?\"",
+    "edges": []
   },
   "legacy/04-02": {
     "id": "legacy/04-02",
@@ -489,7 +1937,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n\"No news on Sabik, but the Reds'll keep us plenty busy. They're buildin' something in Europe; their chatter is callin' it a ‘control center.’ We want to know what it's for, so figure out where it's bein' built and send a team to bug it.\nThere's another MEDUSA trial as well; try to help as many cities as you can.\"\nOPEN\n0007\nand read its contents.",
     "back": "",
     "frontFlavor": "\"No news on Sabik, but the Reds'll keep us plenty busy. They're buildin' something in Europe; their chatter is callin' it a ‘control center.’ We want to know what it's for, so figure out where it's bein' built and send a team to bug it.\nThere's another MEDUSA trial as well; try to help as many cities as you can.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-03": {
     "id": "legacy/04-03",
@@ -498,7 +1947,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MEDUSA'S EFFECTS\n\"We're startin' to learn more about the MEDUSA plague; it's highly contagious, and every new strain they cook up is gonna get worse.\nThe lab says it causes 'mild paralysis of several autonomous functions,' so breathing, muscle coordination, and the like are affected. The treatment we have is only really good at slowin' the spread of it, so try to avoid exposure. I need my agents to stay healthy out there.\"\nRight Now\nOpen the following doors:\nH 29 J 40\nThen add the Symptom and Infection cards to the reserve.",
     "back": "",
     "frontFlavor": "\"We're startin' to learn more about the MEDUSA plague; it's highly contagious, and every new strain they cook up is gonna get worse.\nThe lab says it causes 'mild paralysis of several autonomous functions,' so breathing, muscle coordination, and the like are affected. The treatment we have is only really good at slowin' the spread of it, so try to avoid exposure. I need my agents to stay healthy out there.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/29",
+        "label": "Open door 29"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/40",
+        "label": "Open door 40"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/H",
+        "label": "Open door H"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/J",
+        "label": "Open door J"
+      }
+    ]
   },
   "legacy/04-04": {
     "id": "legacy/04-04",
@@ -507,7 +1978,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nMild Paralysis\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nMild Paralysis\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-05": {
     "id": "legacy/04-05",
@@ -516,7 +1988,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nDifficulty Breathing\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nDifficulty Breathing\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-06": {
     "id": "legacy/04-06",
@@ -525,7 +1998,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nLack of Coordination\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nLack of Coordination\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-07": {
     "id": "legacy/04-07",
@@ -534,7 +2008,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nSlurred Speech\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nSlurred Speech\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-08": {
     "id": "legacy/04-08",
@@ -543,7 +2018,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nTremors\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nTremors\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-09": {
     "id": "legacy/04-09",
@@ -552,7 +2028,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nSlow Response Time\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nSlow Response Time\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-10": {
     "id": "legacy/04-10",
@@ -561,7 +2038,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nTingling Limbs\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nTingling Limbs\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-11": {
     "id": "legacy/04-11",
@@ -570,7 +2048,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nBlurred Vision\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nBlurred Vision\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-12": {
     "id": "legacy/04-12",
@@ -579,7 +2058,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nMemory Loss\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nMemory Loss\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-13": {
     "id": "legacy/04-13",
@@ -588,7 +2068,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nWeakness\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nWeakness\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-14": {
     "id": "legacy/04-14",
@@ -597,7 +2078,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nPersistent Headache\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nPersistent Headache\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-15": {
     "id": "legacy/04-15",
@@ -606,7 +2088,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SYMPTOM\nRadiating Back Pain\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "back": "SYMPTOM\nRadiating Back Pain\nThis card counts as a card in your hand. You cannot discard this card when you exceed your hand limit.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-16": {
     "id": "legacy/04-16",
@@ -615,7 +2098,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-17": {
     "id": "legacy/04-17",
@@ -624,7 +2108,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-18": {
     "id": "legacy/04-18",
@@ -633,7 +2118,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-19": {
     "id": "legacy/04-19",
@@ -642,7 +2128,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a disrupt trial objective.\n\nTo set it up, separate the 5 South America City cards from the Player deck, shuffle them, and place 3 of them faceup into the Operations area. These are the 3 trial cities.\n\nThen, shuffle the remaining South America cards back into the Player deck.\n\nFinally, flip this card over and place it on top of the 3 trial City cards.",
     "back": "APRIL OBJECTIVE 1\n\nDISRUPT THE SECOND TRIAL\n\nDisrupt Trial in:\n1, 2, OR 3 KNOWN CITIES IN SOUTH AMERICA AT THE SAME TIME\n\nCompleted: Read Debrief 224\nFailed: Read Debrief 156",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/156",
+        "label": "Debrief 156"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/224",
+        "label": "Debrief 224"
+      }
+    ]
   },
   "legacy/04-20": {
     "id": "legacy/04-20",
@@ -651,7 +2149,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the 11 Europe City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the remaining Europe cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "APRIL OBJECTIVE 2\n\nBUG CONTROL CENTER\n\nAcquire Target in:\n1 UNKNOWN CITY IN EUROPE\n\nCompleted: Read Debrief 165\nFailed: Read Debrief 193",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/165",
+        "label": "Debrief 165"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/193",
+        "label": "Debrief 193"
+      }
+    ]
   },
   "legacy/04-21": {
     "id": "legacy/04-21",
@@ -660,7 +2170,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\n\nDraw this card and read the back during step 3 at the end of the first game in April.",
     "back": "RIGHT NOW\n\nOpen the following doors:\n11 16 18\n\nIf you received a FAILING evaluation for the first half of the month, read Debrief 227.\n\nFinally, add the following Event cards to the pool of events that you select from when you set up the game.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/11",
+        "label": "Open door 11"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/16",
+        "label": "Open door 16"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/18",
+        "label": "Open door 18"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/227",
+        "label": "Debrief 227"
+      }
+    ]
   },
   "legacy/04-22": {
     "id": "legacy/04-22",
@@ -669,7 +2201,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\n\nUNDOCUMENTED ACTIONS\n\nRESTRICTION\n\nMove a Restriction card to the reserve. It is no longer in effect this game.\n\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/04-23": {
     "id": "legacy/04-23",
@@ -678,7 +2211,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\n\nEXTENDED TIME\n\nGive 2 Action Tokens to the current player.\n\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/05-01": {
     "id": "legacy/05-01",
@@ -687,7 +2221,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\n\nDraw this card just before you set up your first game in May.",
     "back": "UPDATE\n\n\"Greetings agents. I am Dr. Helen Morris. You may call me Dr. Morris, and I bring tragic news. Former Agent Charles Sabik raided this facility last night to steal data, weaponry, and other key items. During this raid, several individuals were killed, including your CMO, John Cooper.\"\n\nIf the Discretionary Budget card is in the reserve, destroy it.\n\n\"I will admit that John Cooper and I rarely saw eye to eye. His disregard for protocol resulted in numerous mistakes over the years, but he remained a deeply loyal and dedicated agent. He will be missed.\"",
     "frontFlavor": "",
-    "backFlavor": "\"Greetings agents. I am Dr. Helen Morris. You may call me Dr. Morris, and I bring tragic news. Former Agent Charles Sabik raided this facility last night to steal data, weaponry, and other key items. During this raid, several individuals were killed, including your CMO, John Cooper.\"\n\n\"I will admit that John Cooper and I rarely saw eye to eye. His disregard for protocol resulted in numerous mistakes over the years, but he remained a deeply loyal and dedicated agent. He will be missed.\""
+    "backFlavor": "\"Greetings agents. I am Dr. Helen Morris. You may call me Dr. Morris, and I bring tragic news. Former Agent Charles Sabik raided this facility last night to steal data, weaponry, and other key items. During this raid, several individuals were killed, including your CMO, John Cooper.\"\n\n\"I will admit that John Cooper and I rarely saw eye to eye. His disregard for protocol resulted in numerous mistakes over the years, but he remained a deeply loyal and dedicated agent. He will be missed.\"",
+    "edges": []
   },
   "legacy/05-02": {
     "id": "legacy/05-02",
@@ -696,7 +2231,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n\n\"This operation and your continued development falls to me. Be aware that I have high expectations.\n\nYou now have three objectives; events are accelerating, and we must adapt. First, MEDUSA research materials are being smuggled out of Johannesburg. Second, Sabik must be brought to heel; he plans to use the materials he stole from Langley in an operation near Istanbul and Peking. Third, the Soviets are building another control center.\"\n\nOPEN 0004 and read its contents.",
     "back": "",
     "frontFlavor": "\"This operation and your continued development falls to me. Be aware that I have high expectations.\n\nYou now have three objectives; events are accelerating, and we must adapt. First, MEDUSA research materials are being smuggled out of Johannesburg. Second, Sabik must be brought to heel; he plans to use the materials he stole from Langley in an operation near Istanbul and Peking. Third, the Soviets are building another control center.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/05-03": {
     "id": "legacy/05-03",
@@ -705,7 +2241,24 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a pursuit objective.\n\nTo set it up, place a Pursuit token in Johannesburg.\n\nThen, place this card onto the board in the Operations area and flip it over.",
     "back": "MAY OBJECTIVE 1\n\nINTERRUPT THE SOVIET DELIVERY\n\nRemove the last Pursuit token from the board\n\nSTARTING CITY: JOHANNESBURG\nDESTINATION: ANY SOVIET CITY\n\nCompleted: Read Debrief 146\nFailed (First half of month): Read Debrief 202\nFailed (Second half of month): Read Debrief 148",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/146",
+        "label": "Debrief 146"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/148",
+        "label": "Debrief 148"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/202",
+        "label": "Debrief 202"
+      }
+    ]
   },
   "legacy/05-04": {
     "id": "legacy/05-04",
@@ -714,7 +2267,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has 2 known target cities.\nFlip this card over and place it onto the board in the Operations area.",
     "back": "MAY OBJECTIVE 2\nFIND SABIK'S OPERATIVES\nAcquire Target in 2 Cities with the same action:\nISTANBUL\nPEKING\nCompleted: Read Debrief 223\nFailed: Read Debrief 159",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/159",
+        "label": "Debrief 159"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/223",
+        "label": "Debrief 223"
+      }
+    ]
   },
   "legacy/05-05": {
     "id": "legacy/05-05",
@@ -723,7 +2288,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\nTo set it up, separate the 5 South America City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\nThen, shuffle the remaining South America cards back into the Player deck without looking at them.\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "MAY OBJECTIVE 3\nBUG CONTROL CENTER\nAcquire Target in:\n1 UNKNOWN CITY IN SOUTH AMERICA\nCompleted: Read Debrief 167\nFailed: Read Debrief 136",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/136",
+        "label": "Debrief 136"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/167",
+        "label": "Debrief 167"
+      }
+    ]
   },
   "legacy/05-06": {
     "id": "legacy/05-06",
@@ -732,7 +2309,34 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "FOLLOWING UP\n“We investigated your lead on how MEDUSA is going to be transmitted. Here is what we found.”\nTake your Transmission Method report out of your Intelligence file.\nNote your answer and then turn this card over.",
     "back": "IF YOU ANSWERED...\nAnimal Contact: Read Debrief 121\nAirborne: Read Debrief 154\nSaliva: Read Debrief 135\nWaterborne: Read Debrief 213\nAfter reading the debrief entry, destroy this card.",
     "frontFlavor": "“We investigated your lead on how MEDUSA is going to be transmitted. Here is what we found.”",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "destroys",
+        "targetId": "legacy/05-06",
+        "label": "Destroy this card"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/121",
+        "label": "Debrief 121"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/135",
+        "label": "Debrief 135"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/154",
+        "label": "Debrief 154"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/213",
+        "label": "Debrief 213"
+      }
+    ]
   },
   "legacy/05-07": {
     "id": "legacy/05-07",
@@ -741,7 +2345,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "“To facilitate your continued development as junior agents, we have additional questions for you.\nAnswer legibly, and ensure that all members agree upon your responses.”",
     "back": "Decide as a group, then fill in 1 bubble per question.\nStrongly Disagree\nStrongly Agree\n5. We are superior to others who have the same role as us. 1 2 3 4 5\n6. We find it easy to motivate those reluctant to comply. 1 2 3 4 5\n7. We find it easy to complete multiple objectives at once. 1 2 3 4 5\nAfter answering, put this card into your Personnel file.",
     "frontFlavor": "“To facilitate your continued development as junior agents, we have additional questions for you.\nAnswer legibly, and ensure that all members agree upon your responses.”",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/05-08": {
     "id": "legacy/05-08",
@@ -750,7 +2355,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in May.",
     "back": "RIGHT NOW\nOpen the following door:\n15\nIf you received a FAILING evaluation for the first half of the month, read Debrief 177.\nFinally, add the following Event card to the pool of events that you select from when you set up the game.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/15",
+        "label": "Open door 15"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/177",
+        "label": "Debrief 177"
+      }
+    ]
   },
   "legacy/05-09": {
     "id": "legacy/05-09",
@@ -759,7 +2376,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nBORDER SECURITY\nEach player may add up to 2 checkpoint tokens to the board on connections adjacent to their current city.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-01": {
     "id": "legacy/06-01",
@@ -768,7 +2386,24 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in June.",
     "back": "WE NEED TO TALK\n“I was reviewing your files, looking at the work you did last month tracking down Sabik's operatives.\nI have questions for you.”\nIf Operation card 62 is in the Intelligence file, read Debrief 189.\nIf Operation card 63 is in the Intelligence file, read Debrief 200.\nIf neither card is there, read Debrief 221.",
     "frontFlavor": "",
-    "backFlavor": "“I was reviewing your files, looking at the work you did last month tracking down Sabik's operatives.\nI have questions for you.”"
+    "backFlavor": "“I was reviewing your files, looking at the work you did last month tracking down Sabik's operatives.\nI have questions for you.”",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/189",
+        "label": "Debrief 189"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/200",
+        "label": "Debrief 200"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/221",
+        "label": "Debrief 221"
+      }
+    ]
   },
   "legacy/06-02": {
     "id": "legacy/06-02",
@@ -777,7 +2412,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n“We found one of Sabik's safehouses. Given his recent actions, containing him has become a higher priority. Don't send a team; you must handle it personally.\nIn addition, the Soviets are building another control center, and there is a third MEDUSA trial. The new strain is considerably stronger, but our research division is already developing a stopgap treatment to counteract the most severe symptoms.”\nOPEN\n0006\nand read its contents.",
     "back": "",
     "frontFlavor": "“We found one of Sabik's safehouses. Given his recent actions, containing him has become a higher priority. Don't send a team; you must handle it personally.\nIn addition, the Soviets are building another control center, and there is a third MEDUSA trial. The new strain is considerably stronger, but our research division is already developing a stopgap treatment to counteract the most severe symptoms.”",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-03": {
     "id": "legacy/06-03",
@@ -786,7 +2422,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a disrupt trial objective.\nTo set it up, separate the 11 Europe City cards from the Player deck, shuffle them, and place 4 of them faceup into the Operations area. These are the 4 trial cities.\nThen, shuffle the remaining Europe cards back into the Player deck.\nFinally, flip this card over and place it on top of the 4 trial City cards.",
     "back": "JUNE OBJECTIVE 1\nDISRUPT THE THIRD TRIAL\nDisrupt Trial in:\n1, 2, 3 OR 4 KNOWN CITIES IN EUROPE AT THE SAME TIME\nCompleted: Read Debrief 206\nFailed: Read Debrief 190",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/190",
+        "label": "Debrief 190"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/206",
+        "label": "Debrief 206"
+      }
+    ]
   },
   "legacy/06-04": {
     "id": "legacy/06-04",
@@ -795,7 +2443,34 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\nTo set it up, find cards 70 and 71 in the Operations deck and place them faceup next to each other to form the infiltration site Sabik's Safehouse.\nMix all the Security tokens and place 1 facedown on each circle on the Infiltration site. Return the leftover Security tokens to the reserve without looking at them.\nFlip this card over and place it onto the board in the Operations area.",
     "back": "JUNE OBJECTIVE 2\nINFILTRATE SABIK'S SAFEHOUSE\nInfiltration City: Mexico City\nWHILE IN THE BASEMENT OF SABIK'S SAFEHOUSE, SPEND AN ACTION AND DISCARD 3 NEUTRAL CITY CARDS\nCompleted: Read Debrief 104\nFailed (First half of month): Read Debrief 183\nFailed (Second half of month): Read Debrief 192",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i19",
+        "label": "cards 70 and 71 in the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i20",
+        "label": "cards 70 and 71 in the Operations deck"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/104",
+        "label": "Debrief 104"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/183",
+        "label": "Debrief 183"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/192",
+        "label": "Debrief 192"
+      }
+    ]
   },
   "legacy/06-05": {
     "id": "legacy/06-05",
@@ -804,7 +2479,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\nTo set it up, separate the 13 Asia City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\nThen, shuffle the remaining Asia cards back into the Player deck without looking at them.\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "JUNE OBJECTIVE 3\nBUG CONTROL CENTER\nAcquire Target in:\n1 UNKNOWN CITY IN ASIA\nCompleted: Read Debrief 229\nFailed: Read Debrief 111",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/111",
+        "label": "Debrief 111"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/229",
+        "label": "Debrief 229"
+      }
+    ]
   },
   "legacy/06-06": {
     "id": "legacy/06-06",
@@ -813,7 +2500,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "“Your first year evaluations continue. Remember that these are important.\nAny restrictions you receive will not necessarily reflect our opinion on the quality of your work. They are a time-tested method by which we train junior agents.”",
     "back": "Decide as a group, then fill in 1 bubble per question.\nStrongly Disagree\nStrongly Agree\n8. Things never look bleak or hopeless. 1 2 3 4 5\n9. We tend to believe all human beings are worthy of respect. 1 2 3 4 5\nAfter answering, put this card into your Personnel file.",
     "frontFlavor": "“Your first year evaluations continue. Remember that these are important.\nAny restrictions you receive will not necessarily reflect our opinion on the quality of your work. They are a time-tested method by which we train junior agents.”",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-07": {
     "id": "legacy/06-07",
@@ -822,7 +2510,24 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PSYCHOLOGICAL EVALUATION\n\nReview your responses to questions 5–9 from the tests in your Personnel file. Record your answers, then total your results.\n\nNUMBER CIRCLED\n\nQuestion 5\nQuestion 6\nQuestion 7\nQuestion 8\nQuestion 9\n\nTOTAL:\n\nFlip this card over for your test results.",
     "back": "TEST RESULTS\n\nRead the debrief corresponding to your total:\n\n1-8: Read Debrief 122\n9-16: Read Debrief 133\n17-25: Read Debrief 197\n\nIf you receive a Restriction card, put it into the Operations area of the board, and continue to do so at the start of each game.\n\nKeep this card in your Personnel file.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/122",
+        "label": "Debrief 122"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/133",
+        "label": "Debrief 133"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/197",
+        "label": "Debrief 197"
+      }
+    ]
   },
   "legacy/06-08": {
     "id": "legacy/06-08",
@@ -831,7 +2536,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\n\nDraw this card and read the back when instructed (when you complete or fail the Disrupt Trial objective).",
     "back": "RIGHT NOW\n\nDraw the next 4 cards and continue reading the debrief entry.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-09": {
     "id": "legacy/06-09",
@@ -840,7 +2546,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME\nSTARTING INTENSITY\n1\nDuring setup, put 1 disease cube into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-10": {
     "id": "legacy/06-10",
@@ -849,7 +2556,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME\nSTARTING INTENSITY\n1\nDuring setup, put 1 disease cube into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-11": {
     "id": "legacy/06-11",
@@ -858,7 +2566,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME\nSTARTING INTENSITY\n1\nDuring setup, put 1 disease cube into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-12": {
     "id": "legacy/06-12",
@@ -867,7 +2576,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "INFECTION\nCITY NAME\nSTARTING INTENSITY\n1\nDuring setup, put 1 disease cube into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/06-13": {
     "id": "legacy/06-13",
@@ -876,16 +2586,44 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\n\nDraw this card and read the back during step 3 at the end of the first game in June.",
     "back": "RIGHT NOW\n\nOpen the following doors:\nO 36 17 22\n\nIf you received a FAILING evaluation for the first half of the month, read Debrief 116.\n\nThen, add the following Event card to the pool of events that you select from when you set up the game.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/17",
+        "label": "Open door 17"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/22",
+        "label": "Open door 22"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/36",
+        "label": "Open door 36"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/O",
+        "label": "Open door O"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/116",
+        "label": "Debrief 116"
+      }
+    ]
   },
   "legacy/06-14": {
     "id": "legacy/06-14",
     "code": "06-14",
     "marker": "continue",
-    "front": "EVENT\n\nTRIAL VACCINE\n\n[unreadable]\n\nRemove 2 disease cubes from the board.\n\nPlay any time. Not an action.",
+    "front": "EVENT\n\nTRIAL VACCINE\n\nRemove 2 disease cubes from the board.\n\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/07-01": {
     "id": "legacy/07-01",
@@ -894,7 +2632,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PART 2\n\nSTOP\n\nDraw this card just before you set up your first game in July.",
     "back": "MISSION BRIEFING\n\n\"Using their control centers, the Soviets launched a number of surveillance satellites. Be cautious: increased monitoring puts you at risk.\n\nYour tasks include apprehending American defectors and bugging another control center.\n\nSabik has resurfaced as well, planning revenge upon the Soviet officers who held him captive. Based on his recent reckless behavior, we fear he will draw too much attention.\"\n\nOPEN 0008 and read its contents.",
     "frontFlavor": "",
-    "backFlavor": "\"Using their control centers, the Soviets launched a number of surveillance satellites. Be cautious: increased monitoring puts you at risk.\n\nYour tasks include apprehending American defectors and bugging another control center.\n\nSabik has resurfaced as well, planning revenge upon the Soviet officers who held him captive. Based on his recent reckless behavior, we fear he will draw too much attention.\""
+    "backFlavor": "\"Using their control centers, the Soviets launched a number of surveillance satellites. Be cautious: increased monitoring puts you at risk.\n\nYour tasks include apprehending American defectors and bugging another control center.\n\nSabik has resurfaced as well, planning revenge upon the Soviet officers who held him captive. Based on his recent reckless behavior, we fear he will draw too much attention.\"",
+    "edges": []
   },
   "legacy/07-02": {
     "id": "legacy/07-02",
@@ -903,7 +2642,24 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a pursuit objective.\n\nTo set it up, place a Pursuit token in Los Angeles.\n\nThen, place this card onto the board in the Operations area and flip it over.",
     "back": "JULY OBJECTIVE 1\n\nSTOP DEFECTOR FROM DELIVERING SECRETS\n\nRemove the last Pursuit token from the board\n\nSTARTING CITY: LOS ANGELES\nDESTINATION: ANY SOVIET CITY\n\nCompleted: Read Debrief 141\nFailed (First half of month): Read Debrief 112\nFailed (Second half of month): Read Debrief 232",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/112",
+        "label": "Debrief 112"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/141",
+        "label": "Debrief 141"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/232",
+        "label": "Debrief 232"
+      }
+    ]
   },
   "legacy/07-03": {
     "id": "legacy/07-03",
@@ -912,7 +2668,24 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has 2 known target cities.\n\nFlip this card over and place it onto the board in the Operations area.",
     "back": "JULY OBJECTIVE 2\n\nSTOP SABIK FINDING HIS FORMER CAPTORS\n\nAcquire Target in 2 Cities with the same action:\nWARSAW\nMADRID\n\nCompleted: Read Debrief 198\nFailed (First half of month): Read Debrief 219\nFailed (Second half of month): Read Debrief 113",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/113",
+        "label": "Debrief 113"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/198",
+        "label": "Debrief 198"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/219",
+        "label": "Debrief 219"
+      }
+    ]
   },
   "legacy/07-04": {
     "id": "legacy/07-04",
@@ -921,7 +2694,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the 6 Africa City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the remaining Africa cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "JULY OBJECTIVE 3\n\nBUG CONTROL CENTER\n\nAcquire Target in:\n1 UNKNOWN CITY IN AFRICA\n\nCompleted: Read Debrief 186\nFailed: Read Debrief 125",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/125",
+        "label": "Debrief 125"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/186",
+        "label": "Debrief 186"
+      }
+    ]
   },
   "legacy/07-05": {
     "id": "legacy/07-05",
@@ -930,7 +2715,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "\"To facilitate your continued growth and improvement as agents, we have more questions.\n\nRemember that all group members must agree on your selection. Please begin.\"",
     "back": "Decide as a group, then fill in one bubble per question.\n\nStrongly Disagree 1 2 3 4 5 Strongly Agree\n\n10. In order for us to win, someone else must lose. 1 2 3 4 5\n\n11. We believe that [REDACTED] is in our best interest. 1 2 3 4 5\n\nAfter answering, put this card into your Personnel file.",
     "frontFlavor": "\"To facilitate your continued growth and improvement as agents, we have more questions.\n\nRemember that all group members must agree on your selection. Please begin.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/07-06": {
     "id": "legacy/07-06",
@@ -939,7 +2725,34 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\n\nDraw this card and read the back during step 3 at the end of the first game in July.",
     "back": "RIGHT NOW\n\nOpen the following doors:\nT 37 25 30\n\nIf you received a FAILING evaluation for the first half of the month, read Debrief 108.\n\nThen, add the following Event card to the pool of events that you select from when you set up the game.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/25",
+        "label": "Open door 25"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/30",
+        "label": "Open door 30"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/37",
+        "label": "Open door 37"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/T",
+        "label": "Open door T"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/108",
+        "label": "Debrief 108"
+      }
+    ]
   },
   "legacy/07-07": {
     "id": "legacy/07-07",
@@ -948,7 +2761,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\n\nSPECTRUM INTERFERENCE\n\nReturn up to 2 Satellite tokens (that are currently in play) back to the reserve.\n\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/08-01": {
     "id": "legacy/08-01",
@@ -957,7 +2771,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\n\nDraw this card just before you set up your first game in August.",
     "back": "MISSION BRIEFING\n\n\"The Soviets are holding more trials and building upon their surveillance network.\n\nWe've also found the location of Sabik's primary base of operations. You'll be given a Soviet alias to infiltrate it. Find out what he's hiding, and apprehend him if possible.\"\n\nOPEN 0002 and read its contents.",
     "frontFlavor": "",
-    "backFlavor": "\"The Soviets are holding more trials and building upon their surveillance network.\n\nWe've also found the location of Sabik's primary base of operations. You'll be given a Soviet alias to infiltrate it. Find out what he's hiding, and apprehend him if possible.\""
+    "backFlavor": "\"The Soviets are holding more trials and building upon their surveillance network.\n\nWe've also found the location of Sabik's primary base of operations. You'll be given a Soviet alias to infiltrate it. Find out what he's hiding, and apprehend him if possible.\"",
+    "edges": []
   },
   "legacy/08-02": {
     "id": "legacy/08-02",
@@ -966,7 +2781,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a disrupt trial objective.\n\nTo set it up, separate the 13 Asia City cards from the Player deck, shuffle them, and place 4 of them faceup into the Operations area. These are the 4 trial cities.\n\nThen, shuffle the remaining Asia cards back into the Player deck.\n\nFinally, flip this card over and place it on top of the 4 trial City cards.",
     "back": "AUGUST OBJECTIVE 1\n\nDISRUPT THE FOURTH TRIAL\n\nDisrupt Trial in:\n1, 2, 3 OR 4 KNOWN CITIES IN ASIA AT THE SAME TIME\n\nCompleted: Read Debrief 203\nFailed: Read Debrief 100",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/100",
+        "label": "Debrief 100"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/203",
+        "label": "Debrief 203"
+      }
+    ]
   },
   "legacy/08-03": {
     "id": "legacy/08-03",
@@ -975,7 +2802,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\n\nTo set it up, find cards 72 and 73 in the Operations deck and place them faceup next to each other to form the infiltration site Sabik's HQ.\n\nThen, mix all the Security tokens and place 1 facedown on each circle on the Infiltration site. Return the leftover Security tokens to the reserve without looking at them.\n\nFlip this card over and place it onto the board in the Operations area.",
     "back": "AUGUST OBJECTIVE 2\n\nINFILTRATE SABIK'S HQ\n\nInfiltration City: Leningrad\n\nWHILE IN THE SECRET ANNEX OF SABIK'S HQ, SPEND AN ACTION AND DISCARD 3 NEUTRAL CITY CARDS\n\nCompleted: Read Debrief 123\nFailed: Read Debrief 142",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i17",
+        "label": "cards 72 and 73 in the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i18",
+        "label": "cards 72 and 73 in the Operations deck"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/123",
+        "label": "Debrief 123"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/142",
+        "label": "Debrief 142"
+      }
+    ]
   },
   "legacy/08-04": {
     "id": "legacy/08-04",
@@ -984,7 +2833,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the 8 North America City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the remaining North America cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "AUGUST OBJECTIVE 3\n\nBUG CONTROL CENTER\n\nAcquire Target in:\n1 UNKNOWN CITY IN NORTH AMERICA\n\nCompleted: Read Debrief 151\nFailed: Read Debrief 215",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/151",
+        "label": "Debrief 151"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/215",
+        "label": "Debrief 215"
+      }
+    ]
   },
   "legacy/08-05": {
     "id": "legacy/08-05",
@@ -993,7 +2854,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STARTING INTENSITY 2\n\nINFECTION CITY NAME\n\nDuring setup, put 2 disease cubes into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/08-06": {
     "id": "legacy/08-06",
@@ -1002,7 +2864,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STARTING INTENSITY 2\n\nINFECTION CITY NAME\n\nDuring setup, put 2 disease cubes into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/08-07": {
     "id": "legacy/08-07",
@@ -1011,7 +2874,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STARTING INTENSITY 2\n\nINFECTION CITY NAME\n\nDuring setup, put 2 disease cubes into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/08-08": {
     "id": "legacy/08-08",
@@ -1020,7 +2884,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STARTING INTENSITY 2\n\nINFECTION CITY NAME\n\nDuring setup, put 2 disease cubes into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/08-09": {
     "id": "legacy/08-09",
@@ -1029,7 +2894,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PSYCHOLOGICAL EVALUATION\n\nReview your responses to questions 10–11 from the tests in your Personnel file. Record your answers, then total your results.\n\nNUMBER CIRCLED\nQuestion 10\nQuestion 11\n\nTOTAL:\n\nFlip this card over for your test results.",
     "back": "TEST RESULTS\n\nRead the debrief corresponding to your total:\n\n2-6: Read Debrief 153\n7-10: Read Debrief 127\n\nIf you receive a Restriction card, put it into the Operations area of the board, and continue to do so at the start of each game.\n\nKeep this card in your Personnel file.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/127",
+        "label": "Debrief 127"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/153",
+        "label": "Debrief 153"
+      }
+    ]
   },
   "legacy/08-10": {
     "id": "legacy/08-10",
@@ -1038,7 +2915,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\n\nDraw this card and read the back during step 3 at the end of the first game in August.",
     "back": "MEDUSA DEPLOYMENT REPORT\n\n“We’re working on investigating the MEDUSA plague deployment system.\n\nBased upon what you have seen in the field, tell us what you know.”\n\nCheck 1 box and place this card in your Intelligence file:\n\nMEDUSA deployment is connected to:\nJellyfish\nAgent Sabik\nPollen\nWe don’t know",
     "frontFlavor": "",
-    "backFlavor": "“We’re working on investigating the MEDUSA plague deployment system.\n\nBased upon what you have seen in the field, tell us what you know.”"
+    "backFlavor": "“We’re working on investigating the MEDUSA plague deployment system.\n\nBased upon what you have seen in the field, tell us what you know.”",
+    "edges": []
   },
   "legacy/08-11": {
     "id": "legacy/08-11",
@@ -1047,7 +2925,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "RIGHT NOW\n\nOpen the following doors:\n20 21 26\n\nIf you received a FAILING evaluation for the first half of the month, read Debrief 212.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/20",
+        "label": "Open door 20"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/21",
+        "label": "Open door 21"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/26",
+        "label": "Open door 26"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/212",
+        "label": "Debrief 212"
+      }
+    ]
   },
   "legacy/09-01": {
     "id": "legacy/09-01",
@@ -1056,7 +2956,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\n\nDraw this card just before you set up your first game in September.",
     "back": "MISSION BRIEFING\n\n“The Soviets are developing and manufacturing the MEDUSA plague at a facility called PEARL Compound, near Lake Baikal: the same location where Agent Sabik was held last year.\n\nExpect to infiltrate PEARL repeatedly in the coming months. Your first task is to find records of Sabik’s captivity. Discover what broke him.”\n\nOPEN\n0003\nand read its contents.",
     "frontFlavor": "",
-    "backFlavor": "“The Soviets are developing and manufacturing the MEDUSA plague at a facility called PEARL Compound, near Lake Baikal: the same location where Agent Sabik was held last year.\n\nExpect to infiltrate PEARL repeatedly in the coming months. Your first task is to find records of Sabik’s captivity. Discover what broke him.”"
+    "backFlavor": "“The Soviets are developing and manufacturing the MEDUSA plague at a facility called PEARL Compound, near Lake Baikal: the same location where Agent Sabik was held last year.\n\nExpect to infiltrate PEARL repeatedly in the coming months. Your first task is to find records of Sabik’s captivity. Discover what broke him.”",
+    "edges": []
   },
   "legacy/09-02": {
     "id": "legacy/09-02",
@@ -1065,7 +2966,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n\n“There is a final MEDUSA trial, by far the most severe strain they have created.\n\nThe trial is to take place in North America, and...you must prevent all of the trials. The PEARL Compound is their source for MEDUSA, so you may be able to find their loading dock and replace their samples with a placebo.\n\nThere is an extreme risk of exposure to the pathogen if you do this, but there may not be another way.\n\nYour final objective is to bug another control center. I recognize that it may be a lower priority, but intercepting Soviet data remains important.”",
     "back": "",
     "frontFlavor": "“There is a final MEDUSA trial, by far the most severe strain they have created.\n\nThe trial is to take place in North America, and...you must prevent all of the trials. The PEARL Compound is their source for MEDUSA, so you may be able to find their loading dock and replace their samples with a placebo.\n\nThere is an extreme risk of exposure to the pathogen if you do this, but there may not be another way.\n\nYour final objective is to bug another control center. I recognize that it may be a lower priority, but intercepting Soviet data remains important.”",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/09-03": {
     "id": "legacy/09-03",
@@ -1074,7 +2976,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a disrupt trial objective.\n\nTo set it up, separate the 8 North America City cards from the Player deck, shuffle them, and place 3 of them faceup into the Operations area. These are the 3 trial cities.\n\nThen shuffle the remaining North America cards back into the Player deck.\n\nFinally, flip this card over and place it on top of the 3 trial city cards.",
     "back": "SEPTEMBER OBJECTIVE 1\n\nDISRUPT OR PREVENT ALL TRIALS\n\nDisrupt Trial in:\nALL KNOWN TRIAL CITIES IN NORTH AMERICA AT THE SAME TIME (OR PREVENT THEM FROM HAPPENING)\n\nCompleted: Read Debrief 230\nFailed: Read Debrief 178",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/178",
+        "label": "Debrief 178"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/230",
+        "label": "Debrief 230"
+      }
+    ]
   },
   "legacy/09-04": {
     "id": "legacy/09-04",
@@ -1083,7 +2997,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\n\nUse the PEARL Compound Infiltration site. To set it up, mix all the Security tokens and place 1 facedown on each circle on the Infiltration site. Return the leftover Security tokens to the reserve without looking at them.\n\nFlip this card over and place it onto the board in the Operations area.",
     "back": "SEPTEMBER OBJECTIVE 2\n\nACCESS AGENT SABIK’S RECORDS\n\nInfiltration City: Novosibirsk\n\nWHILE IN THE RECORDS ROOM OF PEARL COMPOUND, SPEND AN ACTION AND DISCARD ANY 3 CITY CARDS\n\nCompleted: Read Debrief 182\nFailed: Read Debrief 145",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/145",
+        "label": "Debrief 145"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/182",
+        "label": "Debrief 182"
+      }
+    ]
   },
   "legacy/09-05": {
     "id": "legacy/09-05",
@@ -1092,7 +3018,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the 5 Pacific Rim City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the remaining Pacific Rim cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "SEPTEMBER OBJECTIVE 3\n\nBUG CONTROL CENTER\n\nAcquire Target in:\n1 UNKNOWN CITY IN THE PACIFIC RIM\n\nCompleted: Read Debrief 234\nFailed: Read Debrief 218",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/218",
+        "label": "Debrief 218"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/234",
+        "label": "Debrief 234"
+      }
+    ]
   },
   "legacy/09-06": {
     "id": "legacy/09-06",
@@ -1101,7 +3039,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STARTING INTENSITY\n3\nINFECTION CITY NAME\nDuring setup, put 3 disease cubes into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/09-07": {
     "id": "legacy/09-07",
@@ -1110,7 +3049,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STARTING INTENSITY\n3\nINFECTION CITY NAME\nDuring setup, put 3 disease cubes into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/09-08": {
     "id": "legacy/09-08",
@@ -1119,7 +3059,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STARTING INTENSITY\n3\nINFECTION CITY NAME\nDuring setup, put 3 disease cubes into this city.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/09-09": {
     "id": "legacy/09-09",
@@ -1128,7 +3069,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "“We are approaching the end of your probationary period, agents.\n\nI’m pleased to say that you’re on track to finish early, but there are still evaluations to process. Begin now.”",
     "back": "Decide as a group, then fill in one bubble per question.\nStrongly Disagree\nStrongly Agree\n\n12. We believe the ends justify the means.\n1 2 3 4 5\n\nAfter answering, put this card into your Personnel file.",
     "frontFlavor": "“We are approaching the end of your probationary period, agents.\n\nI’m pleased to say that you’re on track to finish early, but there are still evaluations to process. Begin now.”",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/09-10": {
     "id": "legacy/09-10",
@@ -1137,7 +3079,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back when instructed (when you complete or fail the Disrupt Trial Objective).",
     "back": "RIGHT NOW\nIf any player has at least 1 Chronic Infection sticker on their passport, take the following Relapse card and add it to the Player discard pile. (Keep this card in the Player deck for all future games.)\nIf no passports have Chronic Infection stickers, destroy the Relapse card.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/09-11": {
     "id": "legacy/09-11",
@@ -1146,7 +3089,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "RELAPSE\nEach player takes 2 Symptom cards for each Chronic Infection sticker on the cover of their passport.\nDo this when this card is drawn (or dealt during setup), then discard it.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/09-12": {
     "id": "legacy/09-12",
@@ -1155,7 +3099,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in September.",
     "back": "RIGHT NOW\nOpen the following door:\n23\nIf you received a FAILING evaluation for the first half of the month, read Debrief 220.\nThen, add the following Event card to the pool of events that you select from when you set up the game.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/23",
+        "label": "Open door 23"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/220",
+        "label": "Debrief 220"
+      }
+    ]
   },
   "legacy/09-13": {
     "id": "legacy/09-13",
@@ -1164,7 +3120,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "EVENT\nDECRYPTION BOOK\nReveal 4 security tokens in the PEARL Compound.\nPlay any time. Not an action.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/10-01": {
     "id": "legacy/10-01",
@@ -1173,7 +3130,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in October.",
     "back": "MISSION BRIEFING\n“The missiles in Cuba are a distraction; stay focused on your objectives.\nWe need intel from two targets: the KGB officer in charge of their satellite program and a British ‘exporter’ delivering something suspicious.\nYou must also infiltrate PEARL again to discover what progress the Soviets have made on a treatment for MEDUSA. Surely they will have developed a contingency in case the plague gains a foothold in their territory.”",
     "frontFlavor": "",
-    "backFlavor": "“The missiles in Cuba are a distraction; stay focused on your objectives.\nWe need intel from two targets: the KGB officer in charge of their satellite program and a British ‘exporter’ delivering something suspicious.\nYou must also infiltrate PEARL again to discover what progress the Soviets have made on a treatment for MEDUSA. Surely they will have developed a contingency in case the plague gains a foothold in their territory.”"
+    "backFlavor": "“The missiles in Cuba are a distraction; stay focused on your objectives.\nWe need intel from two targets: the KGB officer in charge of their satellite program and a British ‘exporter’ delivering something suspicious.\nYou must also infiltrate PEARL again to discover what progress the Soviets have made on a treatment for MEDUSA. Surely they will have developed a contingency in case the plague gains a foothold in their territory.”",
+    "edges": []
   },
   "legacy/10-02": {
     "id": "legacy/10-02",
@@ -1182,7 +3140,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\nUse the PEARL Compound Infiltration site.\nTo set it up, mix all the Security tokens and place 1 facedown on each circle on the Infiltration site. Return the leftover Security tokens to the reserve without looking at them.\nFlip this card over and place it onto the board in the Operations area.",
     "back": "OCTOBER OBJECTIVE 1\nFIND THE SOVIETS' CURE FOR MEDUSA\nInfiltration City: Novosibirsk\nWHILE IN THE MEDICAL WARD OF PEARL COMPOUND, SPEND AN ACTION AND DISCARD ANY 3 CITY CARDS\nCompleted: Read Debrief 180\nFailed: Read Debrief 217",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/180",
+        "label": "Debrief 180"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/217",
+        "label": "Debrief 217"
+      }
+    ]
   },
   "legacy/10-03": {
     "id": "legacy/10-03",
@@ -1191,7 +3161,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has a known target city.\nTwo active teams are required to complete it.\nFlip this card over and place it onto the board in the Operations area.",
     "back": "OCTOBER OBJECTIVE 2\nINTERROGATE THE KGB OFFICER\nAcquire Target in:\nJOHANNESBURG, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 222\nFailed: Read Debrief 128",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/128",
+        "label": "Debrief 128"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/222",
+        "label": "Debrief 222"
+      }
+    ]
   },
   "legacy/10-04": {
     "id": "legacy/10-04",
@@ -1200,7 +3182,24 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a pursuit objective.\nTo set it up, place a Pursuit token in London.\nThen, place this card onto the board in the Operations area and flip it over.",
     "back": "OCTOBER OBJECTIVE 2\nHUNT DOWN THE SOVIET “EXPORTER”\nRemove the last Pursuit token from the board\nSTARTING CITY: LONDON\nDESTINATION: ANY SOVIET CITY\nCompleted: Read Debrief 101\nFailed (First half of month): Read Debrief 172\nFailed (Second half of month): Read Debrief 241",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/101",
+        "label": "Debrief 101"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/172",
+        "label": "Debrief 172"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/241",
+        "label": "Debrief 241"
+      }
+    ]
   },
   "legacy/10-05": {
     "id": "legacy/10-05",
@@ -1209,7 +3208,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "“Your probationary period is ending soon, and this final developmental goal should serve you well in what remains of this operation and indeed whatever threat rises after.\nMy thanks for your dedication in this difficult mission.”",
     "back": "TEST RESULTS\nReview your response to question 12 from the loyalty questionnaire (in your Personnel file).\nIf card 65 is in your Intelligence file, add 1 to your response.\nIf you answered 1–3: Read Debrief 199\nIf you answered 4–6: Read Debrief 110\nIf you receive a Restriction card, put it into the Operations area of the board, and continue to do so at the start of each game.\nKeep this card in your Personnel file.",
     "frontFlavor": "“Your probationary period is ending soon, and this final developmental goal should serve you well in what remains of this operation and indeed whatever threat rises after.\nMy thanks for your dedication in this difficult mission.”",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/110",
+        "label": "Debrief 110"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/199",
+        "label": "Debrief 199"
+      }
+    ]
   },
   "legacy/10-06": {
     "id": "legacy/10-06",
@@ -1218,7 +3229,14 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in October.",
     "back": "RIGHT NOW\nOpen the following door:\n27\n“Infiltrating the PEARL Compound is a challenging objective, so I am equipping you with our latest technology to assist in your effort.”\nAny 1 player may add the Infrared Goggles asset to an alias without spending budgetary units.",
     "frontFlavor": "",
-    "backFlavor": "“Infiltrating the PEARL Compound is a challenging objective, so I am equipping you with our latest technology to assist in your effort.”"
+    "backFlavor": "“Infiltrating the PEARL Compound is a challenging objective, so I am equipping you with our latest technology to assist in your effort.”",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/27",
+        "label": "Open door 27"
+      }
+    ]
   },
   "legacy/11-01": {
     "id": "legacy/11-01",
@@ -1227,7 +3245,14 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in November.",
     "back": "Please meet me.\nI’d like to talk.\n— Sabik\nRead the following Operations card: 76",
     "frontFlavor": "",
-    "backFlavor": "Please meet me.\nI’d like to talk.\n— Sabik"
+    "backFlavor": "Please meet me.\nI’d like to talk.\n— Sabik",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "operations/i14",
+        "label": "Operations card: 76"
+      }
+    ]
   },
   "legacy/11-02": {
     "id": "legacy/11-02",
@@ -1236,7 +3261,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back when instructed.",
     "back": "MISSION BRIEFING\n“I understand that you declined Sabik’s offer—yes, we were watching you, don’t be too surprised.\nYou made the correct choice; with his deteriorating mental state, only a fool would trust him. This display of loyalty has allowed me to push through an early end to your probationary period.\nCongratulations, you are now full agents.”\nDestroy all of your restrictions.\nRaise your funding by 2.",
     "frontFlavor": "",
-    "backFlavor": "“I understand that you declined Sabik’s offer—yes, we were watching you, don’t be too surprised.\nYou made the correct choice; with his deteriorating mental state, only a fool would trust him. This display of loyalty has allowed me to push through an early end to your probationary period.\nCongratulations, you are now full agents.”"
+    "backFlavor": "“I understand that you declined Sabik’s offer—yes, we were watching you, don’t be too surprised.\nYou made the correct choice; with his deteriorating mental state, only a fool would trust him. This display of loyalty has allowed me to push through an early end to your probationary period.\nCongratulations, you are now full agents.”",
+    "edges": []
   },
   "legacy/11-03": {
     "id": "legacy/11-03",
@@ -1245,7 +3271,34 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n\n\"'Operation LION'S TOOTH.' This is what the Soviets call their MEDUSA deployment plan, and we need to know more. A Soviet spy posing as a businessman, last seen in Sydney, has this information. Find him.\n\nYour second objective is to dig deeper into PEARL compound; locate and sabotage the MEDUSA manufacturing equipment. Finally, Sabik is laying low, but many of his allies are parting ways with him. Find one.\"\n\nOpen the following doors:\nU 39 42 S",
     "back": "MISSION BRIEFING\n\n\"One more thing...\"\n\nIf the \"Help from Sabik\" card is in the Operations Area, read Debrief 231.",
     "frontFlavor": "\"'Operation LION'S TOOTH.' This is what the Soviets call their MEDUSA deployment plan, and we need to know more. A Soviet spy posing as a businessman, last seen in Sydney, has this information. Find him.\n\nYour second objective is to dig deeper into PEARL compound; locate and sabotage the MEDUSA manufacturing equipment. Finally, Sabik is laying low, but many of his allies are parting ways with him. Find one.\"",
-    "backFlavor": "\"One more thing...\""
+    "backFlavor": "\"One more thing...\"",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/39",
+        "label": "Open door 39"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/42",
+        "label": "Open door 42"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/S",
+        "label": "Open door S"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/U",
+        "label": "Open door U"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/231",
+        "label": "Debrief 231"
+      }
+    ]
   },
   "legacy/11-04": {
     "id": "legacy/11-04",
@@ -1254,7 +3307,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\n\nUse the PEARL Compound Infiltration site.\nTo set it up, mix all the Security tokens and place 1 facedown on each circle on the Infiltration site. Return the leftover Security tokens to the reserve without looking at them.\n\nFlip this card over and place it onto the board in the Operations area.",
     "back": "NOVEMBER OBJECTIVE 1\nSABOTAGE THE MANUFACTURING FACILITY\n\nInfiltration City: Novosibirsk\n\nWHILE IN THE MANUFACTURING FACILITY OF PEARL COMPOUND, SPEND AN ACTION AND DISCARD ANY 4 CITY CARDS\n\nCompleted: Read Debrief 102\nFailed: Read Debrief 235",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/102",
+        "label": "Debrief 102"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/235",
+        "label": "Debrief 235"
+      }
+    ]
   },
   "legacy/11-05": {
     "id": "legacy/11-05",
@@ -1263,7 +3328,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the 14 Allied City cards from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the remaining Allied cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "NOVEMBER OBJECTIVE 2\nBRIBE SABIK'S ALLY\n\nAcquire Target in:\n1 UNKNOWN ALLIED CITY\nYOU MAY NOT USE THE IDENTIFY TARGET CITY ACTION\n\nCompleted: Read Debrief 201\nFailed: Read Debrief 134",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/134",
+        "label": "Debrief 134"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/201",
+        "label": "Debrief 201"
+      }
+    ]
   },
   "legacy/11-06": {
     "id": "legacy/11-06",
@@ -1272,7 +3349,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a pursuit objective.\n\nTo set it up, place a Pursuit token in Sydney.\nThen, place this card onto the board in the Operations area and flip it over.",
     "back": "NOVEMBER OBJECTIVE 3\nLEARN ABOUT MEDUSA DEPLOYMENT PLAN\n\nRemove the last Pursuit token from the board\nSTARTING CITY: SYDNEY\nDESTINATION: ANY SOVIET CITY\n\nCompleted: Read Debrief 188\nFailed: Read Debrief 137",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/137",
+        "label": "Debrief 137"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/188",
+        "label": "Debrief 188"
+      }
+    ]
   },
   "legacy/11-07": {
     "id": "legacy/11-07",
@@ -1281,7 +3370,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in November.",
     "back": "RIGHT NOW\nOpen the following door:\n28\n\nTHEN, DESTROY\n0005\nwithout opening it.\n(Everything inside is recyclable paper.)",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "destroys",
+        "targetId": "box/0005",
+        "label": "DESTROY 0005"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/28",
+        "label": "Open door 28"
+      }
+    ]
   },
   "legacy/12-01": {
     "id": "legacy/12-01",
@@ -1290,7 +3391,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in December.",
     "back": "FOLLOWING UP\n\n\"We followed your leads on MEDUSA deployment. Here is what we discovered.\"\n\nTake your MEDUSA Deployment Report out of your Intelligence file.\nNote your answer, then read the appropriate debrief:\n\nJellyfish: Read Debrief 126\nAgent Sabik: Read Debrief 209\nPollen: Read Debrief 140\nWe Don't Know: Read Debrief 120",
     "frontFlavor": "",
-    "backFlavor": "\"We followed your leads on MEDUSA deployment. Here is what we discovered.\""
+    "backFlavor": "\"We followed your leads on MEDUSA deployment. Here is what we discovered.\"",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/120",
+        "label": "Debrief 120"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/126",
+        "label": "Debrief 126"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/140",
+        "label": "Debrief 140"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/209",
+        "label": "Debrief 209"
+      }
+    ]
   },
   "legacy/12-02": {
     "id": "legacy/12-02",
@@ -1299,7 +3422,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n\n\"The time has come. You must steal the MEDUSA genome from PEARL. Without it, they cannot create more of the plague.\n\nAdditionally, they are executing Operation LION'S TOOTH. One of their control centers is launching weather balloons containing pollen coated in the MEDUSA plague. Find out which control center it is, and stop it at all costs.\"",
     "back": "MISSION BRIEFING\n\n\"Agent Cooper is alive, held by Sabik in San Francisco for the past six months.\n\nSabik has depleted his resources, allies, and seemingly what little remained of his sanity.\n\nHe is now fleeing to Soviet territory, either to defect or to get beyond our reach. He's taking Agent Cooper with him as a hostage; you must bring Sabik in and rescue Cooper if you can.\n\nThere will be only one chance to succeed at this. Good luck.\"",
     "frontFlavor": "\"The time has come. You must steal the MEDUSA genome from PEARL. Without it, they cannot create more of the plague.\n\nAdditionally, they are executing Operation LION'S TOOTH. One of their control centers is launching weather balloons containing pollen coated in the MEDUSA plague. Find out which control center it is, and stop it at all costs.\"",
-    "backFlavor": "\"Agent Cooper is alive, held by Sabik in San Francisco for the past six months.\n\nSabik has depleted his resources, allies, and seemingly what little remained of his sanity.\n\nHe is now fleeing to Soviet territory, either to defect or to get beyond our reach. He's taking Agent Cooper with him as a hostage; you must bring Sabik in and rescue Cooper if you can.\n\nThere will be only one chance to succeed at this. Good luck.\""
+    "backFlavor": "\"Agent Cooper is alive, held by Sabik in San Francisco for the past six months.\n\nSabik has depleted his resources, allies, and seemingly what little remained of his sanity.\n\nHe is now fleeing to Soviet territory, either to defect or to get beyond our reach. He's taking Agent Cooper with him as a hostage; you must bring Sabik in and rescue Cooper if you can.\n\nThere will be only one chance to succeed at this. Good luck.\"",
+    "edges": []
   },
   "legacy/12-03": {
     "id": "legacy/12-03",
@@ -1308,7 +3432,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\n\nUse the PEARL Compound Infiltration site.\nTo set it up, mix all the Security tokens and place 1 facedown on each circle on the Infiltration site. Return the leftover Security tokens to the reserve without looking at them.\n\nFlip this card over and place it onto the board in the Operations area.",
     "back": "DECEMBER OBJECTIVE 1\nSTEAL THE MEDUSA GENOME\n\nInfiltration City: Novosibirsk\n\nWHILE IN THE LABORATORY OF PEARL COMPOUND, SPEND AN ACTION AND DISCARD ANY 5 CITY CARDS\n\nCompleted: Read Debrief 107\nFailed: Read Debrief 196",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/107",
+        "label": "Debrief 107"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/196",
+        "label": "Debrief 196"
+      }
+    ]
   },
   "legacy/12-04": {
     "id": "legacy/12-04",
@@ -1317,7 +3453,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a pursuit objective.\n\nTo set it up, place a Pursuit token in San Francisco.\nThen, place this card onto the board in the Operations area and flip it over.",
     "back": "DECEMBER OBJECTIVE 2\nCAPTURE SABIK\n\nRemove the last Pursuit token from the board\nSTARTING CITY: SAN FRANCISCO\nDESTINATION: ANY SOVIET CITY\n\nCompleted: Read Debrief 181\nFailed: Read Debrief 179",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/179",
+        "label": "Debrief 179"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/181",
+        "label": "Debrief 181"
+      }
+    ]
   },
   "legacy/12-05": {
     "id": "legacy/12-05",
@@ -1326,7 +3474,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the City cards matching cities with a Control Center sticker from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the other cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "DECEMBER OBJECTIVE 3\nSTOP OPERATION LION'S TOOTH\n\nAcquire Target in:\n1 UNKNOWN CITY WITH A CONTROL CENTER\nYOU MAY NOT USE THE IDENTIFY TARGET CITY ACTION\n\nCompleted: Read Debrief 155\nFailed: Read Debrief 117",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/117",
+        "label": "Debrief 117"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/155",
+        "label": "Debrief 155"
+      }
+    ]
   },
   "legacy/12-06": {
     "id": "legacy/12-06",
@@ -1335,7 +3495,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in December.",
     "back": "RIGHT NOW\n\nTHE CAMPAIGN IS OVER.\n\nEven if you received an evaluation of FAILING, do not play the second half of December.\n\nIT'S OVER.\n\nDo not spend budgetary units.\nContinue reading from the Legacy deck.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/12-07": {
     "id": "legacy/12-07",
@@ -1344,7 +3505,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "AT LAST\n\nIf you completed both Steal the MEDUSA Genome and Stop Operation LION'S TOOTH, read Debrief 243.\n\nIf you completed Steal the MEDUSA Genome but failed Stop Operation LION'S TOOTH, read Debrief 247.\n\nIf you failed Steal the MEDUSA Genome but completed Stop Operation LION'S TOOTH, read Debrief 245.\n\nIf you failed both Steal the MEDUSA Genome and Stop Operation LION'S TOOTH, read Debrief 252.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/243",
+        "label": "Debrief 243"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/245",
+        "label": "Debrief 245"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/247",
+        "label": "Debrief 247"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/252",
+        "label": "Debrief 252"
+      }
+    ]
   },
   "legacy/12-08": {
     "id": "legacy/12-08",
@@ -1353,7 +3536,34 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "Annual Review\nTally your score, then review your final evaluation on the back of this card.\n85 pts per SUCCEEDING evaluation\n55 pts per ADEQUATE evaluation\n-40 pts per FAILING evaluation (beginning of the month)\n0 pts per FAILING evaluation (end of the month)\n25 pts for stopping LION'S TOOTH\n25 pts for stealing the MEDUSA genome\n-10 pts per Exposed City\n-10 pts per Contaminated City\nTOTAL",
     "back": "FINAL EVALUATION\nTotal result is:\n800 or higher\nRead Debrief 236.\n650-799\nRead Debrief 237.\n450-649\nRead Debrief 238.\n300-449\nRead Debrief 239.\n299 or lower\nRead Debrief 240.\nKeep this card in your Personnel file. It will become part of your permanent record.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/236",
+        "label": "Debrief 236"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/237",
+        "label": "Debrief 237"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/238",
+        "label": "Debrief 238"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/239",
+        "label": "Debrief 239"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/240",
+        "label": "Debrief 240"
+      }
+    ]
   },
   "legacy/end-of-legacy-deck": {
     "id": "legacy/end-of-legacy-deck",
@@ -1362,7 +3572,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "WARNING!\nEND OF LEGACY DECK",
     "back": "WARNING!\nEND OF LEGACY DECK",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/end-of-part-1": {
     "id": "legacy/end-of-part-1",
@@ -1371,7 +3582,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "WARNING!\nEND OF PART 1",
     "back": "WARNING!\nEND OF PART 1",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/sealed-11-01": {
     "id": "legacy/sealed-11-01",
@@ -1380,7 +3592,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "RIGHT NOW\n1 Destroy the remaining cards in the Legacy Deck without looking at them.\n2 Immediately replace them with this new Legacy deck.\n3 You're allied with Sabik. Turn this card over and continue reading.\nPlay it cool.",
     "back": "UPDATE FROM CIA\n\"Congratulations are evidently in order. Someone higher in the organization has decided to end your probationary period. Frankly, I do not believe you are ready, but I was overruled.\nOne of our loyal agents caught up with Charles Sabik last night, and in the ensuing struggle, Sabik was killed. I would have liked to bring him in alive, but it cannot be helped.\"\nDestroy all the Restriction cards in the game.",
     "frontFlavor": "Play it cool.",
-    "backFlavor": "\"Congratulations are evidently in order. Someone higher in the organization has decided to end your probationary period. Frankly, I do not believe you are ready, but I was overruled.\nOne of our loyal agents caught up with Charles Sabik last night, and in the ensuing struggle, Sabik was killed. I would have liked to bring him in alive, but it cannot be helped.\""
+    "backFlavor": "\"Congratulations are evidently in order. Someone higher in the organization has decided to end your probationary period. Frankly, I do not believe you are ready, but I was overruled.\nOne of our loyal agents caught up with Charles Sabik last night, and in the ensuing struggle, Sabik was killed. I would have liked to bring him in alive, but it cannot be helped.\"",
+    "edges": []
   },
   "legacy/sealed-11-02": {
     "id": "legacy/sealed-11-02",
@@ -1389,7 +3602,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n\"With Sabik gone, our focus can shift entirely to MEDUSA and the Soviets. We are close to understanding how the plague will be dispersed; Soviets are calling it Operation LION'S TOOTH, but we need more than just a name. A Soviet spy posing as a businessman, last seen in Sydney, has this information.\nIn addition, you must dig deeper into PEARL compound; locate and sabotage the MEDUSA manufacturing equipment.\"\nOpen the following doors:\nU 39 42 S",
     "back": "",
     "frontFlavor": "\"With Sabik gone, our focus can shift entirely to MEDUSA and the Soviets. We are close to understanding how the plague will be dispersed; Soviets are calling it Operation LION'S TOOTH, but we need more than just a name. A Soviet spy posing as a businessman, last seen in Sydney, has this information.\nIn addition, you must dig deeper into PEARL compound; locate and sabotage the MEDUSA manufacturing equipment.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/39",
+        "label": "Open door 39"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/42",
+        "label": "Open door 42"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/S",
+        "label": "Open door S"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/U",
+        "label": "Open door U"
+      }
+    ]
   },
   "legacy/sealed-11-03": {
     "id": "legacy/sealed-11-03",
@@ -1398,7 +3633,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\nUse the PEARL Compound Infiltration site.\nTo set it up, mix all the Security tokens and put one facedown on each circle on the Infiltration site. Set aside the other Security tokens without looking at them.\nFlip this card over and place it onto the board in the Operations area.\n\"This is where I was held. I know the place.\"\nImmediately turn over any 4 Security tokens.",
     "back": "NOVEMBER OBJECTIVE 1\nSABOTAGE THE MANUFACTURING FACILITY\nInfiltration City: Novosibirsk\nWHILE IN THE MANUFACTURING FACILITY OF PEARL COMPOUND, SPEND AN ACTION AND DISCARD ANY 4 CITY CARDS\nCompleted: Read Debrief 102\nFailed: Read Debrief 235",
     "frontFlavor": "\"This is where I was held. I know the place.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/102",
+        "label": "Debrief 102"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/235",
+        "label": "Debrief 235"
+      }
+    ]
   },
   "legacy/sealed-11-04": {
     "id": "legacy/sealed-11-04",
@@ -1407,7 +3654,24 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is a pursuit objective.\nTo set it up, place a Pursuit token in Sydney.\nThen, place this card onto the board in the Operations area and flip it over.\n\"I've been tracking this Soviet agent since June. An old pal down under is already in position.\"\nImmediately place 1 Checkpoint token on the board.",
     "back": "NOVEMBER OBJECTIVE 2\nLEARN ABOUT MEDUSA DEPLOYMENT PLAN\nRemove the last Pursuit token from the board\nSTARTING CITY: SYDNEY\nDESTINATION: ANY SOVIET CITY\nCompleted: Read Debrief 188\nFailed: Read Debrief 137",
     "frontFlavor": "\"I've been tracking this Soviet agent since June. An old pal down under is already in position.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "places",
+        "targetId": "board",
+        "label": "On the board"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/137",
+        "label": "Debrief 137"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/188",
+        "label": "Debrief 188"
+      }
+    ]
   },
   "legacy/sealed-11-05": {
     "id": "legacy/sealed-11-05",
@@ -1416,7 +3680,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "SABIK'S BRIEFING\n\"Good, that little deception I created paid off, and they think I'm dead. Definitely handle Doc Morris's two objectives; I'm all about stopping MEDUSA and LION'S TOOTH.\nHere's what she didn't tell you. She sent another team into PEARL last month and stole a virus called COdA. It's another bioweapon; the Soviets used it to give me this pretty face. Well, the CIA plans to experiment with it, and we can't let that happen. You need to get into the Langley restricted section and steal it.\"",
     "back": "",
     "frontFlavor": "\"Good, that little deception I created paid off, and they think I'm dead. Definitely handle Doc Morris's two objectives; I'm all about stopping MEDUSA and LION'S TOOTH.\nHere's what she didn't tell you. She sent another team into PEARL last month and stole a virus called COdA. It's another bioweapon; the Soviets used it to give me this pretty face. Well, the CIA plans to experiment with it, and we can't let that happen. You need to get into the Langley restricted section and steal it.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   },
   "legacy/sealed-11-06": {
     "id": "legacy/sealed-11-06",
@@ -1425,7 +3690,34 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\nTo set it up, find cards 74 and 75 in the Operations deck and place them faceup next to each other to form the infiltration site Langley.\nMix all the remaining Security tokens and put one facedown on each circle on the Infiltration site. Return the leftover Security tokens to the reserve without looking at them.\nFlip this card over and place it onto the board in the Operations area.",
     "back": "NOVEMBER OBJECTIVE 3\nRECOVER THE COdA SAMPLE\nInfiltration City: Washington\nWHILE IN COLD STORAGE OF LANGLEY, SPEND AN ACTION AND DISCARD ANY 3 CITY CARDS\nCompleted: Read Debrief 226\nFailed (First half of month): Read Debrief 130\nFailed (Second half of month): Read Debrief 119",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i15",
+        "label": "cards 74 and 75 in the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i16",
+        "label": "cards 74 and 75 in the Operations deck"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/119",
+        "label": "Debrief 119"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/130",
+        "label": "Debrief 130"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/226",
+        "label": "Debrief 226"
+      }
+    ]
   },
   "legacy/sealed-11-07": {
     "id": "legacy/sealed-11-07",
@@ -1434,7 +3726,14 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in November.",
     "back": "RIGHT NOW\nOpen the following door:\n28",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/28",
+        "label": "Open door 28"
+      }
+    ]
   },
   "legacy/sealed-12-01": {
     "id": "legacy/sealed-12-01",
@@ -1443,7 +3742,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "STOP\nDraw this card just before you set up your first game in December.",
     "back": "FOLLOWING UP\n\"We followed your leads on Operation LION'S TOOTH. Here's what we discovered.\"\nTake your MEDUSA Deployment report out of your Intelligence file.\nNote your answer, then read the appropriate debrief:\nJellyfish: Read Debrief 126\nAgent Sabik: Read Debrief 109\nPollen: Read Debrief 140\nWe Don't Know: Read Debrief 120",
     "frontFlavor": "",
-    "backFlavor": "\"We followed your leads on Operation LION'S TOOTH. Here's what we discovered.\""
+    "backFlavor": "\"We followed your leads on Operation LION'S TOOTH. Here's what we discovered.\"",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/109",
+        "label": "Debrief 109"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/120",
+        "label": "Debrief 120"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/126",
+        "label": "Debrief 126"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/140",
+        "label": "Debrief 140"
+      }
+    ]
   },
   "legacy/sealed-12-02": {
     "id": "legacy/sealed-12-02",
@@ -1452,7 +3773,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "MISSION BRIEFING\n\"The time has come. You must steal the MEDUSA genome from PEARL. Without it, they cannot create more of the plague.\nAdditionally, Operation LION'S TOOTH is about to commence; one of their control centers is launching weather balloons containing pollen coated in the MEDUSA plague. Find out which control center it is, and stop it at all costs.\nThere will be only one chance to succeed at this.\"",
     "back": "SABIK'S BRIEFING\n\"Prioritize MEDUSA and LION'S TOOTH, no question, but if you can manage it, I have a favor to ask.\nYou saw what the Soviets did to me. John Cooper, your good buddy Coop, called off the extraction when I was caught. He let them turn me into a monster, and I just found out he's not dead.\nThe CIA has him in protective custody. Either they were worried that I might catch up with him, or they were trying to blame me for his death so that you wouldn't trust me.\nSo I'm asking: can you...can you bring him to me? I don't want to hurt him or anything, I just...I really need to see him. I need him to know what he did to me.\"",
     "frontFlavor": "\"The time has come. You must steal the MEDUSA genome from PEARL. Without it, they cannot create more of the plague.\nAdditionally, Operation LION'S TOOTH is about to commence; one of their control centers is launching weather balloons containing pollen coated in the MEDUSA plague. Find out which control center it is, and stop it at all costs.\nThere will be only one chance to succeed at this.\"",
-    "backFlavor": "\"Prioritize MEDUSA and LION'S TOOTH, no question, but if you can manage it, I have a favor to ask.\nYou saw what the Soviets did to me. John Cooper, your good buddy Coop, called off the extraction when I was caught. He let them turn me into a monster, and I just found out he's not dead.\nThe CIA has him in protective custody. Either they were worried that I might catch up with him, or they were trying to blame me for his death so that you wouldn't trust me.\nSo I'm asking: can you...can you bring him to me? I don't want to hurt him or anything, I just...I really need to see him. I need him to know what he did to me.\""
+    "backFlavor": "\"Prioritize MEDUSA and LION'S TOOTH, no question, but if you can manage it, I have a favor to ask.\nYou saw what the Soviets did to me. John Cooper, your good buddy Coop, called off the extraction when I was caught. He let them turn me into a monster, and I just found out he's not dead.\nThe CIA has him in protective custody. Either they were worried that I might catch up with him, or they were trying to blame me for his death so that you wouldn't trust me.\nSo I'm asking: can you...can you bring him to me? I don't want to hurt him or anything, I just...I really need to see him. I need him to know what he did to me.\"",
+    "edges": []
   },
   "legacy/sealed-12-03": {
     "id": "legacy/sealed-12-03",
@@ -1461,7 +3783,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This is an infiltration objective.\nUse the PEARL Compound Infiltration site.\nTo set it up, mix all the Security tokens and put one facedown on each circle on the Infiltration site. Set aside the other Security tokens without looking at them.\nFlip the card over and place it onto the board in the Operations area.\n\"The Laboratory is in the southeast corner of the compound.\"",
     "back": "DECEMBER OBJECTIVE 1\nSTEAL THE MEDUSA GENOME\nInfiltration City: Novosibirsk\nWHILE IN THE LABORATORY OF PEARL COMPOUND, SPEND AN ACTION AND DISCARD ANY 5 CITY CARDS\nCompleted: Read Debrief 107\nFailed: Read Debrief 196",
     "frontFlavor": "\"The Laboratory is in the southeast corner of the compound.\"",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/107",
+        "label": "Debrief 107"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/196",
+        "label": "Debrief 196"
+      }
+    ]
   },
   "legacy/sealed-12-04": {
     "id": "legacy/sealed-12-04",
@@ -1470,7 +3804,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has an unknown target city.\n\nTo set it up, separate the City cards matching cities with a Control Center sticker from the Player deck, shuffle them, and place 1 of them facedown into the Operations area.\n\nThen, shuffle the other cards back into the Player deck without looking at them.\n\nFinally, flip this card over and place it on top of the unknown City card.",
     "back": "DECEMBER OBJECTIVE 2\nSTOP OPERATION LION'S TOOTH\nAcquire Target in:\n1 UNKNOWN CITY WITH A CONTROL CENTER\nYOU MAY NOT USE THE IDENTIFY TARGET CITY ACTION\nCompleted: Read Debrief 155\nFailed: Read Debrief 117",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/117",
+        "label": "Debrief 117"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/155",
+        "label": "Debrief 155"
+      }
+    ]
   },
   "legacy/sealed-12-05": {
     "id": "legacy/sealed-12-05",
@@ -1479,7 +3825,19 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "This objective has a known target city.\n\nTwo active teams are required to complete it.\n\nFlip this card over and place it onto the board in the Operations area.",
     "back": "DECEMBER OBJECTIVE 3\nBRING COOPER TO SABIK\nAcquire Target in:\nSAN FRANCISCO, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 184\nFailed: Read Debrief 129",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/129",
+        "label": "Debrief 129"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/184",
+        "label": "Debrief 184"
+      }
+    ]
   },
   "legacy/sealed-12-06": {
     "id": "legacy/sealed-12-06",
@@ -1488,7 +3846,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "PAUSE\nDraw this card and read the back during step 3 at the end of the first game in December.",
     "back": "RIGHT NOW\nTHE CAMPAIGN IS OVER.\n\nEven if you received an evaluation of FAILING, you do not play the second half of December.\n\nIT'S OVER.\n\nDo not spend budgetary units.\nContinue reading from the Legacy deck.",
     "frontFlavor": "",
-    "backFlavor": "THE CAMPAIGN IS OVER. IT'S OVER."
+    "backFlavor": "THE CAMPAIGN IS OVER. IT'S OVER.",
+    "edges": []
   },
   "legacy/sealed-12-07": {
     "id": "legacy/sealed-12-07",
@@ -1497,7 +3856,29 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "AT LAST\n\nIf you completed both Steal the MEDUSA Genome and Stop Operation LION'S TOOTH, read Debrief 246.\n\nIf you completed Steal the MEDUSA Genome, but failed Stop Operation LION'S TOOTH, read Debrief 244.\n\nIf you failed Steal the MEDUSA Genome but completed Stop Operation LION'S TOOTH, read Debrief 248.\n\nIf you failed both Steal the MEDUSA Genome and Stop Operation LION'S TOOTH, read Debrief 250.",
     "back": "",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/244",
+        "label": "Debrief 244"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/246",
+        "label": "Debrief 246"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/248",
+        "label": "Debrief 248"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/250",
+        "label": "Debrief 250"
+      }
+    ]
   },
   "legacy/sealed-12-08": {
     "id": "legacy/sealed-12-08",
@@ -1506,7 +3887,34 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "Annual Review\nTally your score, then review your final evaluation on the back of this card.\n\n85 pts per SUCCEEDING evaluation\n55 pts per ADEQUATE evaluation\n-40 pts per FAILING evaluation (beginning of the month)\n0 pts per FAILING evaluation (end of the month)\n25 pts for stopping LION'S TOOTH\n25 pts for stealing the MEDUSA genome\n-10 pts per Exposed City\n-10 pts per Contaminated City\nTOTAL",
     "back": "FINAL EVALUATION\nTotal result is:\n\n800 or higher\nRead Debrief 236.\n\n650-799\nRead Debrief 237.\n\n450-649\nRead Debrief 238.\n\n300-449\nRead Debrief 239.\n\n299 or lower\nRead Debrief 240.\n\nKeep this card in your Personnel file. It will become part of your permanent record.",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/236",
+        "label": "Debrief 236"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/237",
+        "label": "Debrief 237"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/238",
+        "label": "Debrief 238"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/239",
+        "label": "Debrief 239"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/240",
+        "label": "Debrief 240"
+      }
+    ]
   },
   "legacy/sealed-end-of-legacy-deck": {
     "id": "legacy/sealed-end-of-legacy-deck",
@@ -1515,7 +3923,8 @@ export const LEGACY_ARCHIVE: Record<string, LegacyArchiveCard> = {
     "front": "END OF LEGACY DECK",
     "back": "END OF LEGACY DECK",
     "frontFlavor": "",
-    "backFlavor": ""
+    "backFlavor": "",
+    "edges": []
   }
 };
 
@@ -1524,919 +3933,1447 @@ export const DEBRIEF_ARCHIVE: Record<number, DebriefArchiveEntry> = {
     "number": 100,
     "flavor": "No trials were disrupted in Asia. MEDUSA is spreading, but you did manage to discover something interesting. The Soviets had been buying a considerable amount of a rare jellyfish called Diplulmaris Antarctica, but they stopped last fall, seemingly without reason.",
     "rules": "Create Infection cards for all four trial cities and place them in the game end area. Then move all three City cards under the Disrupt Trial objective to the Player discard pile.",
-    "fullText": "No trials were disrupted in Asia. MEDUSA is spreading, but you did manage to discover something interesting. The Soviets had been buying a considerable amount of a rare jellyfish called Diplulmaris Antarctica, but they stopped last fall, seemingly without reason.\n\nCreate Infection cards for all four trial cities and place them in the game end area. Then move all three City cards under the Disrupt Trial objective to the Player discard pile."
+    "fullText": "No trials were disrupted in Asia. MEDUSA is spreading, but you did manage to discover something interesting. The Soviets had been buying a considerable amount of a rare jellyfish called Diplulmaris Antarctica, but they stopped last fall, seemingly without reason.\n\nCreate Infection cards for all four trial cities and place them in the game end area. Then move all three City cards under the Disrupt Trial objective to the Player discard pile.",
+    "edges": []
   },
   "101": {
     "number": 101,
     "flavor": "The exporter proved cooperative once cornered: \"I'm not in trouble, am I? I'm just shipping ragweed pollen and seeds. I don't know why they want it, but it's not a crime, right? It's just a weed; it can't really hurt anyone. I'll tell you where the shipment is headed, but that's all I know. I swear.\"",
     "rules": "You may immediately turn up to 2 Security tokens faceup in the PEARL Compound. Remove all Checkpoint tokens from the board.",
-    "fullText": "The exporter proved cooperative once cornered: \"I'm not in trouble, am I? I'm just shipping ragweed pollen and seeds. I don't know why they want it, but it's not a crime, right? It's just a weed; it can't really hurt anyone. I'll tell you where the shipment is headed, but that's all I know. I swear.\"\n\nYou may immediately turn up to 2 Security tokens faceup in the PEARL Compound. Remove all Checkpoint tokens from the board."
+    "fullText": "The exporter proved cooperative once cornered: \"I'm not in trouble, am I? I'm just shipping ragweed pollen and seeds. I don't know why they want it, but it's not a crime, right? It's just a weed; it can't really hurt anyone. I'll tell you where the shipment is headed, but that's all I know. I swear.\"\n\nYou may immediately turn up to 2 Security tokens faceup in the PEARL Compound. Remove all Checkpoint tokens from the board.",
+    "edges": []
   },
   "102": {
     "number": 102,
     "flavor": "You discovered the manufacturing facility within PEARL Compound. Stacks of empty supply crates imply that the Soviets have already manufactured a large quantity of the plague. You render the sensitive equipment inoperable with a few subtle \"adjustments\" that should take months to locate and repair.",
     "rules": "Take 2 Action tokens and distribute them among the players as you like.",
-    "fullText": "You discovered the manufacturing facility within PEARL Compound. Stacks of empty supply crates imply that the Soviets have already manufactured a large quantity of the plague. You render the sensitive equipment inoperable with a few subtle \"adjustments\" that should take months to locate and repair.\n\nTake 2 Action tokens and distribute them among the players as you like."
+    "fullText": "You discovered the manufacturing facility within PEARL Compound. Stacks of empty supply crates imply that the Soviets have already manufactured a large quantity of the plague. You render the sensitive equipment inoperable with a few subtle \"adjustments\" that should take months to locate and repair.\n\nTake 2 Action tokens and distribute them among the players as you like.",
+    "edges": []
   },
   "103": {
     "number": 103,
     "flavor": "Teams were able to put a bug in the control center. They posed as cleaning staff to gain access.",
     "rules": "Place a Bug sticker on the corner of the Control Center sticker in the Pacific Rim to show that the teams bugged it.",
-    "fullText": "Teams were able to put a bug in the control center. They posed as cleaning staff to gain access.\n\nPlace a Bug sticker on the corner of the Control Center sticker in the Pacific Rim to show that the teams bugged it."
+    "fullText": "Teams were able to put a bug in the control center. They posed as cleaning staff to gain access.\n\nPlace a Bug sticker on the corner of the Control Center sticker in the Pacific Rim to show that the teams bugged it.",
+    "edges": []
   },
   "104": {
     "number": 104,
     "flavor": "Sabik is not present, but you find a wealth of information inside the safehouse. Documents, photographs, and papers lie scattered throughout the interior, mingling with forgery supplies, several currencies, and spoiled food.\n\nFrom what you can piece together, Sabik has been tracking the Soviet progress with MEDUSA. He has multiple half-sketched operations to prevent MEDUSA deployment, some of which feature shocking amounts of violence and collateral damage.",
     "rules": "Return the player pawn in Sabik's Safehouse to Mexico City. Find card 79 in the Operations deck. Place it in the Intelligence file. Anyone can look at it at any time.",
-    "fullText": "Sabik is not present, but you find a wealth of information inside the safehouse. Documents, photographs, and papers lie scattered throughout the interior, mingling with forgery supplies, several currencies, and spoiled food.\n\nFrom what you can piece together, Sabik has been tracking the Soviet progress with MEDUSA. He has multiple half-sketched operations to prevent MEDUSA deployment, some of which feature shocking amounts of violence and collateral damage.\n\nReturn the player pawn in Sabik's Safehouse to Mexico City. Find card 79 in the Operations deck. Place it in the Intelligence file. Anyone can look at it at any time."
+    "fullText": "Sabik is not present, but you find a wealth of information inside the safehouse. Documents, photographs, and papers lie scattered throughout the interior, mingling with forgery supplies, several currencies, and spoiled food.\n\nFrom what you can piece together, Sabik has been tracking the Soviet progress with MEDUSA. He has multiple half-sketched operations to prevent MEDUSA deployment, some of which feature shocking amounts of violence and collateral damage.\n\nReturn the player pawn in Sabik's Safehouse to Mexico City. Find card 79 in the Operations deck. Place it in the Intelligence file. Anyone can look at it at any time.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i11",
+        "label": "card 79 in the Operations deck"
+      }
+    ]
   },
   "105": {
     "number": 105,
     "flavor": "Sample of MEDUSA destroyed, but at great personal cost. You were exposed to the pathogen...",
     "rules": "Open Door 43 (if it hasn't been opened already). Place a Chronic Infection sticker on the front cover of your passport. Passports may have multiple Chronic Infection stickers. Chronic Infection stickers don't have any effect. For now.\n\nIf this is the third time you have visited the Loading Docks this game and there are no City cards under the Disrupt Trial Objective, mark that Objective as complete.",
-    "fullText": "Sample of MEDUSA destroyed, but at great personal cost. You were exposed to the pathogen...\n\nOpen Door 43 (if it hasn't been opened already). Place a Chronic Infection sticker on the front cover of your passport. Passports may have multiple Chronic Infection stickers. Chronic Infection stickers don't have any effect. For now.\n\nIf this is the third time you have visited the Loading Docks this game and there are no City cards under the Disrupt Trial Objective, mark that Objective as complete."
+    "fullText": "Sample of MEDUSA destroyed, but at great personal cost. You were exposed to the pathogen...\n\nOpen Door 43 (if it hasn't been opened already). Place a Chronic Infection sticker on the front cover of your passport. Passports may have multiple Chronic Infection stickers. Chronic Infection stickers don't have any effect. For now.\n\nIf this is the third time you have visited the Loading Docks this game and there are no City cards under the Disrupt Trial Objective, mark that Objective as complete.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/43",
+        "label": "Open door 43"
+      }
+    ]
   },
   "106": {
     "number": 106,
     "flavor": "The African control center had extra guards. The teams were unable to bug it.",
     "rules": "No further information.",
-    "fullText": "The African control center had extra guards. The teams were unable to bug it.\n\nNo further information."
+    "fullText": "The African control center had extra guards. The teams were unable to bug it.\n\nNo further information.",
+    "edges": []
   },
   "107": {
     "number": 107,
     "flavor": "You obtained the MEDUSA genome. This weaponized strain is deadly, contagious, and according to Soviet data, incurable. You'll be sending the genome to the CDC the first chance you get; the MEDUSA plague must be isolated in deep storage. You destroy everything else in the lab before leaving, putting an end to PROJEKT MEDUSA.",
     "rules": "Information on Operation LION'S TOOTH is in the records room! If the objective \"Stop Operation LION'S TOOTH\" is incomplete, open Door 41.\n\nReturn the player pawn in the PEARL Compound to Novosibirsk.",
-    "fullText": "You obtained the MEDUSA genome. This weaponized strain is deadly, contagious, and according to Soviet data, incurable. You'll be sending the genome to the CDC the first chance you get; the MEDUSA plague must be isolated in deep storage. You destroy everything else in the lab before leaving, putting an end to PROJEKT MEDUSA.\n\nInformation on Operation LION'S TOOTH is in the records room! If the objective \"Stop Operation LION'S TOOTH\" is incomplete, open Door 41.\n\nReturn the player pawn in the PEARL Compound to Novosibirsk."
+    "fullText": "You obtained the MEDUSA genome. This weaponized strain is deadly, contagious, and according to Soviet data, incurable. You'll be sending the genome to the CDC the first chance you get; the MEDUSA plague must be isolated in deep storage. You destroy everything else in the lab before leaving, putting an end to PROJEKT MEDUSA.\n\nInformation on Operation LION'S TOOTH is in the records room! If the objective \"Stop Operation LION'S TOOTH\" is incomplete, open Door 41.\n\nReturn the player pawn in the PEARL Compound to Novosibirsk.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/41",
+        "label": "Open door 41"
+      }
+    ]
   },
   "108": {
     "number": 108,
     "flavor": "\"The effort is appreciated, but you're falling short. Fix what you can.\"",
     "rules": "If you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 67 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
-    "fullText": "\"The effort is appreciated, but you're falling short. Fix what you can.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 67 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal)."
+    "fullText": "\"The effort is appreciated, but you're falling short. Fix what you can.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 67 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i23",
+        "label": "card 67 in the Operations deck"
+      }
+    ]
   },
   "109": {
     "number": 109,
     "flavor": "\"Your information put additional scrutiny upon Sabik, which allowed us to close in upon him. Unfortunately, there are no indications that Sabik was at all involved in MEDUSA or Soviet efforts to deploy it.\"",
     "rules": "No further information.",
-    "fullText": "\"Your information put additional scrutiny upon Sabik, which allowed us to close in upon him. Unfortunately, there are no indications that Sabik was at all involved in MEDUSA or Soviet efforts to deploy it.\"\n\nNo further information."
+    "fullText": "\"Your information put additional scrutiny upon Sabik, which allowed us to close in upon him. Unfortunately, there are no indications that Sabik was at all involved in MEDUSA or Soviet efforts to deploy it.\"\n\nNo further information.",
+    "edges": []
   },
   "110": {
     "number": 110,
     "flavor": "\"Passion can become extremism can become fanaticism. Do not allow yourselves or your teams to lose sight of humanity out in the field, or you'll become no better than former Agent Sabik.\"",
     "rules": "Find card 59 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"Passion can become extremism can become fanaticism. Do not allow yourselves or your teams to lose sight of humanity out in the field, or you'll become no better than former Agent Sabik.\"\n\nFind card 59 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"Passion can become extremism can become fanaticism. Do not allow yourselves or your teams to lose sight of humanity out in the field, or you'll become no better than former Agent Sabik.\"\n\nFind card 59 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i31",
+        "label": "card 59 from the Operations deck"
+      }
+    ]
   },
   "111": {
     "number": 111,
     "flavor": "The control center could not be bugged. Now operational, it will have high security.",
     "rules": "Place a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
-    "fullText": "The control center could not be bugged. Now operational, it will have high security.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile."
+    "fullText": "The control center could not be bugged. Now operational, it will have high security.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
+    "edges": []
   },
   "112": {
     "number": 112,
     "flavor": "The defector, a botanist who contracts with the CIA, escaped. Her colleagues indicated that she was troubled after accidentally receiving CIA documents. She took her research and ran, but you discover that her spouse was unable to flee with her. They're in hiding at the moment, but may surface again soon.",
     "rules": "Remove all Pursuit and Checkpoint tokens from the board.",
-    "fullText": "The defector, a botanist who contracts with the CIA, escaped. Her colleagues indicated that she was troubled after accidentally receiving CIA documents. She took her research and ran, but you discover that her spouse was unable to flee with her. They're in hiding at the moment, but may surface again soon.\n\nRemove all Pursuit and Checkpoint tokens from the board."
+    "fullText": "The defector, a botanist who contracts with the CIA, escaped. Her colleagues indicated that she was troubled after accidentally receiving CIA documents. She took her research and ran, but you discover that her spouse was unable to flee with her. They're in hiding at the moment, but may surface again soon.\n\nRemove all Pursuit and Checkpoint tokens from the board.",
+    "edges": []
   },
   "113": {
     "number": 113,
     "flavor": "The team was too late. Dozens of civilians witnessed a messy execution in broad daylight. After a lot of effort, your team cooled the ire of local authorities and claimed what was left of the body. During examination, a document was found in a hidden compartment in the Soviet agent's billfold.",
     "rules": "Find card 80 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time.",
-    "fullText": "The team was too late. Dozens of civilians witnessed a messy execution in broad daylight. After a lot of effort, your team cooled the ire of local authorities and claimed what was left of the body. During examination, a document was found in a hidden compartment in the Soviet agent's billfold.\n\nFind card 80 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time."
+    "fullText": "The team was too late. Dozens of civilians witnessed a messy execution in broad daylight. After a lot of effort, your team cooled the ire of local authorities and claimed what was left of the body. During examination, a document was found in a hidden compartment in the Soviet agent's billfold.\n\nFind card 80 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i10",
+        "label": "card 80 in the Operations deck"
+      }
+    ]
   },
   "114": {
     "number": 114,
     "flavor": "After cornering Sabik's operative on Charles Bridge at 3am, your team recovered sensitive CIA intel, including Coop's recent briefings and details on your new aliases. Sabik and his operative were also brokering in stolen Soviet data: a schematic for reconnaissance satellites and a July launch schedule.",
     "rules": "The player who completed this objective may remove one agent from the board.",
-    "fullText": "After cornering Sabik's operative on Charles Bridge at 3am, your team recovered sensitive CIA intel, including Coop's recent briefings and details on your new aliases. Sabik and his operative were also brokering in stolen Soviet data: a schematic for reconnaissance satellites and a July launch schedule.\n\nThe player who completed this objective may remove one agent from the board."
+    "fullText": "After cornering Sabik's operative on Charles Bridge at 3am, your team recovered sensitive CIA intel, including Coop's recent briefings and details on your new aliases. Sabik and his operative were also brokering in stolen Soviet data: a schematic for reconnaissance satellites and a July launch schedule.\n\nThe player who completed this objective may remove one agent from the board.",
+    "edges": []
   },
   "115": {
     "number": 115,
     "flavor": "The teams were unable to get into position. The disease is still active in all of the South American cities.",
     "rules": "No further information.",
-    "fullText": "The teams were unable to get into position. The disease is still active in all of the South American cities.\n\nNo further information."
+    "fullText": "The teams were unable to get into position. The disease is still active in all of the South American cities.\n\nNo further information.",
+    "edges": []
   },
   "116": {
     "number": 116,
     "flavor": "\"The work of a field agent is not easy. Use the remainder of the month to refocus.\"",
     "rules": "If you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 66 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\n\nIf you failed the objective \"Disrupt the Third Trial,\" destroy it and replace it with card 89 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
-    "fullText": "\"The work of a field agent is not easy. Use the remainder of the month to refocus.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 66 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\n\nIf you failed the objective \"Disrupt the Third Trial,\" destroy it and replace it with card 89 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal)."
+    "fullText": "\"The work of a field agent is not easy. Use the remainder of the month to refocus.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 66 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\n\nIf you failed the objective \"Disrupt the Third Trial,\" destroy it and replace it with card 89 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i24",
+        "label": "card 66 in the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/ops-89f",
+        "label": "card 89 in the Operations deck"
+      }
+    ]
   },
   "117": {
     "number": 117,
     "flavor": "The teams arrived too late. The Soviets launched the weather balloons containing the infected pollen. Soon, millions of spores laced with the deadly and virulent MEDUSA plague will fall upon an unsuspecting world. It has begun.",
     "rules": "No further information.",
-    "fullText": "The teams arrived too late. The Soviets launched the weather balloons containing the infected pollen. Soon, millions of spores laced with the deadly and virulent MEDUSA plague will fall upon an unsuspecting world. It has begun.\n\nNo further information."
+    "fullText": "The teams arrived too late. The Soviets launched the weather balloons containing the infected pollen. Soon, millions of spores laced with the deadly and virulent MEDUSA plague will fall upon an unsuspecting world. It has begun.\n\nNo further information.",
+    "edges": []
   },
   "118": {
     "number": 118,
     "flavor": "Soviet security was too tight to plant the bug; there won't be another opportunity for it.",
     "rules": "No further information.",
-    "fullText": "Soviet security was too tight to plant the bug; there won't be another opportunity for it.\n\nNo further information."
+    "fullText": "Soviet security was too tight to plant the bug; there won't be another opportunity for it.\n\nNo further information.",
+    "edges": []
   },
   "119": {
     "number": 119,
     "flavor": "Later, you get another message. \"I had to make a bit of a mess, but I got the COdA sample myself. I'll have more for you soon. Be ready.\"",
     "rules": "No further information.",
-    "fullText": "Later, you get another message. \"I had to make a bit of a mess, but I got the COdA sample myself. I'll have more for you soon. Be ready.\"\n\nNo further information."
+    "fullText": "Later, you get another message. \"I had to make a bit of a mess, but I got the COdA sample myself. I'll have more for you soon. Be ready.\"\n\nNo further information.",
+    "edges": []
   },
   "120": {
     "number": 120,
     "flavor": "\"Your honesty was appreciated, though you are full agents now. We will be expecting more from you.\"",
     "rules": "Lower your funding by 1.",
-    "fullText": "\"Your honesty was appreciated, though you are full agents now. We will be expecting more from you.\"\n\nLower your funding by 1."
+    "fullText": "\"Your honesty was appreciated, though you are full agents now. We will be expecting more from you.\"\n\nLower your funding by 1.",
+    "edges": []
   },
   "121": {
     "number": 121,
     "flavor": "\"The research division was unable to find any evidence that MEDUSA can be spread through animal contact. Precious time and resources were wasted. In the future, understand that no information is preferable to incorrect information.\"",
     "rules": "Lower your funding by 1.",
-    "fullText": "\"The research division was unable to find any evidence that MEDUSA can be spread through animal contact. Precious time and resources were wasted. In the future, understand that no information is preferable to incorrect information.\"\n\nLower your funding by 1."
+    "fullText": "\"The research division was unable to find any evidence that MEDUSA can be spread through animal contact. Precious time and resources were wasted. In the future, understand that no information is preferable to incorrect information.\"\n\nLower your funding by 1.",
+    "edges": []
   },
   "122": {
     "number": 122,
     "flavor": "\"Your answers have been reviewed, and I have a restriction to implement. Caution and observation are to be commended, but do not hesitate to seize opportunity. I look forward to seeing your progress.\"",
     "rules": "Find card 53 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"Your answers have been reviewed, and I have a restriction to implement. Caution and observation are to be commended, but do not hesitate to seize opportunity. I look forward to seeing your progress.\"\n\nFind card 53 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"Your answers have been reviewed, and I have a restriction to implement. Caution and observation are to be commended, but do not hesitate to seize opportunity. I look forward to seeing your progress.\"\n\nFind card 53 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i37",
+        "label": "card 53 from the Operations deck"
+      }
+    ]
   },
   "123": {
     "number": 123,
     "flavor": "In Sabik's HQ, you find a safe containing a CIA document. It reads, \"June 18, 1961. Top Secret. From John Cooper. Cancel retrieval of Agent Sabik from captivity in Siberia. Sabik is too valuable as an asset on the inside. He has a front-row seat to Soviet plans and is well-versed in counter-interrogation techniques. We can pull him out in the summer of '62. It's a risk he might not make it, but acceptable, given the time of great need.\"\n\nSabik enters the room, bundled completely in spite of the summer heat. He holds a pistol in a relaxed grip and keeps his distance. \"You understand now why I can't go back. Your buddy Coop left me for dead, expecting I'd still be on mission. I guess I still am: just not on their payroll.\"\n\nHe pauses, his arm shaking as a tremor passes through him. \"Do you get it now? The world needs saving, the CIA isn't any better than the damn Soviets, and you waste your time chasing me instead of fighting MEDUSA!\" He raises the pistol, clenching his gloved fist.\n\nAfter a moment he lowers it with a sigh.\"Look...I don't want to keep fighting you. As a sign of good faith, let me help; I know where they're studying and manufacturing MEDUSA. It's a place called PEARL Compound. It's where I was held captive.\" Keeping the pistol trained on you, he departs.",
     "rules": "Return the player pawn in Sabik's HQ to Leningrad.\n\nThen take cards 64 and 65 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one.",
-    "fullText": "In Sabik's HQ, you find a safe containing a CIA document. It reads, \"June 18, 1961. Top Secret. From John Cooper. Cancel retrieval of Agent Sabik from captivity in Siberia. Sabik is too valuable as an asset on the inside. He has a front-row seat to Soviet plans and is well-versed in counter-interrogation techniques. We can pull him out in the summer of '62. It's a risk he might not make it, but acceptable, given the time of great need.\"\n\nSabik enters the room, bundled completely in spite of the summer heat. He holds a pistol in a relaxed grip and keeps his distance. \"You understand now why I can't go back. Your buddy Coop left me for dead, expecting I'd still be on mission. I guess I still am: just not on their payroll.\"\n\nHe pauses, his arm shaking as a tremor passes through him. \"Do you get it now? The world needs saving, the CIA isn't any better than the damn Soviets, and you waste your time chasing me instead of fighting MEDUSA!\" He raises the pistol, clenching his gloved fist.\n\nAfter a moment he lowers it with a sigh.\"Look...I don't want to keep fighting you. As a sign of good faith, let me help; I know where they're studying and manufacturing MEDUSA. It's a place called PEARL Compound. It's where I was held captive.\" Keeping the pistol trained on you, he departs.\n\nReturn the player pawn in Sabik's HQ to Leningrad.\n\nThen take cards 64 and 65 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one."
+    "fullText": "In Sabik's HQ, you find a safe containing a CIA document. It reads, \"June 18, 1961. Top Secret. From John Cooper. Cancel retrieval of Agent Sabik from captivity in Siberia. Sabik is too valuable as an asset on the inside. He has a front-row seat to Soviet plans and is well-versed in counter-interrogation techniques. We can pull him out in the summer of '62. It's a risk he might not make it, but acceptable, given the time of great need.\"\n\nSabik enters the room, bundled completely in spite of the summer heat. He holds a pistol in a relaxed grip and keeps his distance. \"You understand now why I can't go back. Your buddy Coop left me for dead, expecting I'd still be on mission. I guess I still am: just not on their payroll.\"\n\nHe pauses, his arm shaking as a tremor passes through him. \"Do you get it now? The world needs saving, the CIA isn't any better than the damn Soviets, and you waste your time chasing me instead of fighting MEDUSA!\" He raises the pistol, clenching his gloved fist.\n\nAfter a moment he lowers it with a sigh.\"Look...I don't want to keep fighting you. As a sign of good faith, let me help; I know where they're studying and manufacturing MEDUSA. It's a place called PEARL Compound. It's where I was held captive.\" Keeping the pistol trained on you, he departs.\n\nReturn the player pawn in Sabik's HQ to Leningrad.\n\nThen take cards 64 and 65 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i25",
+        "label": "cards 64 and 65 from the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i26",
+        "label": "cards 64 and 65 from the Operations deck"
+      }
+    ]
   },
   "124": {
     "number": 124,
     "flavor": "Teams quarantined the population of the city to contain the problem.",
     "rules": "Destroy the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
-    "fullText": "Teams quarantined the population of the city to contain the problem.\n\nDestroy the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City."
+    "fullText": "Teams quarantined the population of the city to contain the problem.\n\nDestroy the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
+    "edges": []
   },
   "125": {
     "number": 125,
     "flavor": "Another control center completed without a bug; the satellite will be able to track your movements in Africa.",
     "rules": "Place a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
-    "fullText": "Another control center completed without a bug; the satellite will be able to track your movements in Africa.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile."
+    "fullText": "Another control center completed without a bug; the satellite will be able to track your movements in Africa.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
+    "edges": []
   },
   "126": {
     "number": 126,
     "flavor": "The Soviets used jellyfish for their abandoned COdA program. This was not helpful in the least.",
     "rules": "Lower your funding by 1.",
-    "fullText": "The Soviets used jellyfish for their abandoned COdA program. This was not helpful in the least.\n\nLower your funding by 1."
+    "fullText": "The Soviets used jellyfish for their abandoned COdA program. This was not helpful in the least.\n\nLower your funding by 1.",
+    "edges": []
   },
   "127": {
     "number": 127,
     "flavor": "\"Indeed, the evaluation contained a measure of deception. How do you cope with incomplete data? How will you make decisions when you don't have all the facts? Fickleness is a poor attribute for agents within this organization. We must be able to trust your instincts.\"",
     "rules": "Find card 57 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"Indeed, the evaluation contained a measure of deception. How do you cope with incomplete data? How will you make decisions when you don't have all the facts? Fickleness is a poor attribute for agents within this organization. We must be able to trust your instincts.\"\n\nFind card 57 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"Indeed, the evaluation contained a measure of deception. How do you cope with incomplete data? How will you make decisions when you don't have all the facts? Fickleness is a poor attribute for agents within this organization. We must be able to trust your instincts.\"\n\nFind card 57 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i33",
+        "label": "card 57 from the Operations deck"
+      }
+    ]
   },
   "128": {
     "number": 128,
     "flavor": "The teams were unable to locate the KGB officer. You learned nothing more about the control centers.",
     "rules": "No further information.",
-    "fullText": "The teams were unable to locate the KGB officer. You learned nothing more about the control centers.\n\nNo further information."
+    "fullText": "The teams were unable to locate the KGB officer. You learned nothing more about the control centers.\n\nNo further information.",
+    "edges": []
   },
   "129": {
     "number": 129,
     "flavor": "Cooper is dead. You know this for certain; Sabik sent photos. Unhappy with your failure, he took matters into his own hands. Perhaps you could have stopped him given the chance, but it's too late now. You've allied yourselves with him, for good or ill.",
     "rules": "No further information.",
-    "fullText": "Cooper is dead. You know this for certain; Sabik sent photos. Unhappy with your failure, he took matters into his own hands. Perhaps you could have stopped him given the chance, but it's too late now. You've allied yourselves with him, for good or ill.\n\nNo further information."
+    "fullText": "Cooper is dead. You know this for certain; Sabik sent photos. Unhappy with your failure, he took matters into his own hands. Perhaps you could have stopped him given the chance, but it's too late now. You've allied yourselves with him, for good or ill.\n\nNo further information.",
+    "edges": []
   },
   "130": {
     "number": 130,
     "flavor": "You receive a message from Sabik: \"I'm trusting you to get the job done. If you can't hack it, you better let me know right now. We can't afford many screw-ups. Consider this a lesson.\"",
     "rules": "Choose one contact on any alias and cross it out. That contact is dead and can no longer be used.",
-    "fullText": "You receive a message from Sabik: \"I'm trusting you to get the job done. If you can't hack it, you better let me know right now. We can't afford many screw-ups. Consider this a lesson.\"\n\nChoose one contact on any alias and cross it out. That contact is dead and can no longer be used."
+    "fullText": "You receive a message from Sabik: \"I'm trusting you to get the job done. If you can't hack it, you better let me know right now. We can't afford many screw-ups. Consider this a lesson.\"\n\nChoose one contact on any alias and cross it out. That contact is dead and can no longer be used.",
+    "edges": []
   },
   "131": {
     "number": 131,
     "flavor": "You were unable to gain further information on the MEDUSA plague. The scientists in São Paulo and Santiago escaped into the jungle before your teams could close in.",
     "rules": "No further information.",
-    "fullText": "You were unable to gain further information on the MEDUSA plague. The scientists in São Paulo and Santiago escaped into the jungle before your teams could close in.\n\nNo further information."
+    "fullText": "You were unable to gain further information on the MEDUSA plague. The scientists in São Paulo and Santiago escaped into the jungle before your teams could close in.\n\nNo further information.",
+    "edges": []
   },
   "132": {
     "number": 132,
     "flavor": "The teams quarantined the infected population of the city to contain the problem. If a cure is found, those quarantined should be easy to treat.",
     "rules": "DESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
-    "fullText": "The teams quarantined the infected population of the city to contain the problem. If a cure is found, those quarantined should be easy to treat.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City."
+    "fullText": "The teams quarantined the infected population of the city to contain the problem. If a cure is found, those quarantined should be easy to treat.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
+    "edges": []
   },
   "133": {
     "number": 133,
     "flavor": "\"Your answers have been reviewed, and I have a restriction to implement. Deceit and elusive cunning are critical tools for field agents, but remember that you must trust your superiors. I look forward to seeing your progress.\"",
     "rules": "Find card 54 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"Your answers have been reviewed, and I have a restriction to implement. Deceit and elusive cunning are critical tools for field agents, but remember that you must trust your superiors. I look forward to seeing your progress.\"\n\nFind card 54 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"Your answers have been reviewed, and I have a restriction to implement. Deceit and elusive cunning are critical tools for field agents, but remember that you must trust your superiors. I look forward to seeing your progress.\"\n\nFind card 54 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i36",
+        "label": "card 54 from the Operations deck"
+      }
+    ]
   },
   "134": {
     "number": 134,
     "flavor": "You could not find any allies of Sabik who were willing to talk. They all seem to be afraid of him.",
     "rules": "No further information.",
-    "fullText": "You could not find any allies of Sabik who were willing to talk. They all seem to be afraid of him.\n\nNo further information."
+    "fullText": "You could not find any allies of Sabik who were willing to talk. They all seem to be afraid of him.\n\nNo further information.",
+    "edges": []
   },
   "135": {
     "number": 135,
     "flavor": "\"The research division quickly concluded that saliva could not be a transmission point. Such a means would be slow to spread and easy to quarantine: ineffective as a bioweapon.\"",
     "rules": "Lower your funding by 1.",
-    "fullText": "\"The research division quickly concluded that saliva could not be a transmission point. Such a means would be slow to spread and easy to quarantine: ineffective as a bioweapon.\"\n\nLower your funding by 1."
+    "fullText": "\"The research division quickly concluded that saliva could not be a transmission point. Such a means would be slow to spread and easy to quarantine: ineffective as a bioweapon.\"\n\nLower your funding by 1.",
+    "edges": []
   },
   "136": {
     "number": 136,
     "flavor": "The bug could not be planted. For now, the control center will remain unmonitored.",
     "rules": "Place a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
-    "fullText": "The bug could not be planted. For now, the control center will remain unmonitored.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile."
+    "fullText": "The bug could not be planted. For now, the control center will remain unmonitored.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
+    "edges": []
   },
   "137": {
     "number": 137,
     "flavor": "The Soviet agent slipped through your net, and the information on LION'S TOOTH is gone with him. Your intel suggests that your pursuit caused him to depart Sydney before resolving his business there; the city will be closely watched in case he returns.",
     "rules": "Remove all Pursuit and Checkpoint tokens from the board.",
-    "fullText": "The Soviet agent slipped through your net, and the information on LION'S TOOTH is gone with him. Your intel suggests that your pursuit caused him to depart Sydney before resolving his business there; the city will be closely watched in case he returns.\n\nRemove all Pursuit and Checkpoint tokens from the board."
+    "fullText": "The Soviet agent slipped through your net, and the information on LION'S TOOTH is gone with him. Your intel suggests that your pursuit caused him to depart Sydney before resolving his business there; the city will be closely watched in case he returns.\n\nRemove all Pursuit and Checkpoint tokens from the board.",
+    "edges": []
   },
   "138": {
     "number": 138,
     "flavor": "You chose to leave rather than to observe the results, and you hear nothing further of what became of John Cooper.\n\nLater, Sabik sends a message: \"Right, so I know that wasn't exactly what I said I'd do. Things got a little raw, but it's done now. You did good, and I owe you one. I'll be in touch.\"",
     "rules": "Mark this objective as complete. No further information.",
-    "fullText": "You chose to leave rather than to observe the results, and you hear nothing further of what became of John Cooper.\n\nLater, Sabik sends a message: \"Right, so I know that wasn't exactly what I said I'd do. Things got a little raw, but it's done now. You did good, and I owe you one. I'll be in touch.\"\n\nMark this objective as complete. No further information."
+    "fullText": "You chose to leave rather than to observe the results, and you hear nothing further of what became of John Cooper.\n\nLater, Sabik sends a message: \"Right, so I know that wasn't exactly what I said I'd do. Things got a little raw, but it's done now. You did good, and I owe you one. I'll be in touch.\"\n\nMark this objective as complete. No further information.",
+    "edges": []
   },
   "139": {
     "number": 139,
     "flavor": "Sabik's teeth grind together behind closed lips, his ghoulish features flushing with anger. \"You...you're just like them. I swear you'll regret this.\"",
     "rules": "Choose one contact on any one alias and cross it out. That contact is dead and can no longer be used.\n\nDraw the Pause card in the Legacy deck and read the back of it.",
-    "fullText": "Sabik's teeth grind together behind closed lips, his ghoulish features flushing with anger. \"You...you're just like them. I swear you'll regret this.\"\n\nChoose one contact on any one alias and cross it out. That contact is dead and can no longer be used.\n\nDraw the Pause card in the Legacy deck and read the back of it."
+    "fullText": "Sabik's teeth grind together behind closed lips, his ghoulish features flushing with anger. \"You...you're just like them. I swear you'll regret this.\"\n\nChoose one contact on any one alias and cross it out. That contact is dead and can no longer be used.\n\nDraw the Pause card in the Legacy deck and read the back of it.",
+    "edges": []
   },
   "140": {
     "number": 140,
     "flavor": "\"You were correct; they are going to use pollen to disperse MEDUSA. Excellent work.\"",
     "rules": "Increase your funding by 2.",
-    "fullText": "\"You were correct; they are going to use pollen to disperse MEDUSA. Excellent work.\"\n\nIncrease your funding by 2."
+    "fullText": "\"You were correct; they are going to use pollen to disperse MEDUSA. Excellent work.\"\n\nIncrease your funding by 2.",
+    "edges": []
   },
   "141": {
     "number": 141,
     "flavor": "Your team cornered and interrogated the defector, a botanist who contracts with the CIA. It appears they stumbled across intel on the MEDUSA trials and mistakenly concluded that the CIA failed to stop them on purpose. The defector accepted money from Soviet sources to deliver data: something about an experiment involving pollen and orange groves.",
     "rules": "Remove all Checkpoint tokens from the board. Remove 2 agents from the board.",
-    "fullText": "Your team cornered and interrogated the defector, a botanist who contracts with the CIA. It appears they stumbled across intel on the MEDUSA trials and mistakenly concluded that the CIA failed to stop them on purpose. The defector accepted money from Soviet sources to deliver data: something about an experiment involving pollen and orange groves.\n\nRemove all Checkpoint tokens from the board. Remove 2 agents from the board."
+    "fullText": "Your team cornered and interrogated the defector, a botanist who contracts with the CIA. It appears they stumbled across intel on the MEDUSA trials and mistakenly concluded that the CIA failed to stop them on purpose. The defector accepted money from Soviet sources to deliver data: something about an experiment involving pollen and orange groves.\n\nRemove all Checkpoint tokens from the board. Remove 2 agents from the board.",
+    "edges": []
   },
   "142": {
     "number": 142,
     "flavor": "You were unable to infiltrate Sabik's safehouse.",
     "rules": "Put the Infiltration cards for Sabik's HQ into the reserve.",
-    "fullText": "You were unable to infiltrate Sabik's safehouse.\n\nPut the Infiltration cards for Sabik's HQ into the reserve."
+    "fullText": "You were unable to infiltrate Sabik's safehouse.\n\nPut the Infiltration cards for Sabik's HQ into the reserve.",
+    "edges": []
   },
   "143": {
     "number": 143,
     "flavor": "\"All right team, I went over your responses and have an initial evaluation. Your 'can-do' attitude is refreshing, all things considered, but remember that you're still new to this. For now, you gotta run some of your ops up the chain for approval. It's a pain, I know, but it ain't personal: pretty standard stuff for new agents.\"",
     "rules": "Find card 50 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"All right team, I went over your responses and have an initial evaluation. Your 'can-do' attitude is refreshing, all things considered, but remember that you're still new to this. For now, you gotta run some of your ops up the chain for approval. It's a pain, I know, but it ain't personal: pretty standard stuff for new agents.\"\n\nFind card 50 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"All right team, I went over your responses and have an initial evaluation. Your 'can-do' attitude is refreshing, all things considered, but remember that you're still new to this. For now, you gotta run some of your ops up the chain for approval. It's a pain, I know, but it ain't personal: pretty standard stuff for new agents.\"\n\nFind card 50 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i40",
+        "label": "card 50 from the Operations deck"
+      }
+    ]
   },
   "144": {
     "number": 144,
     "flavor": "You did what you had to, and Charles Sabik is no more. The brutality he suffered in Soviet hands left him unstable, filled with anger. Nothing could have brought him back from that. You return Cooper to the CIA for debriefing and medical attention. You're told that, physically, he should make a full recovery.",
     "rules": "Mark this objective as complete. No further information.",
-    "fullText": "You did what you had to, and Charles Sabik is no more. The brutality he suffered in Soviet hands left him unstable, filled with anger. Nothing could have brought him back from that. You return Cooper to the CIA for debriefing and medical attention. You're told that, physically, he should make a full recovery.\n\nMark this objective as complete. No further information."
+    "fullText": "You did what you had to, and Charles Sabik is no more. The brutality he suffered in Soviet hands left him unstable, filled with anger. Nothing could have brought him back from that. You return Cooper to the CIA for debriefing and medical attention. You're told that, physically, he should make a full recovery.\n\nMark this objective as complete. No further information.",
+    "edges": []
   },
   "145": {
     "number": 145,
     "flavor": "Your infiltration into the Records Room of the PEARL Compound failed.",
     "rules": "No further information.",
-    "fullText": "Your infiltration into the Records Room of the PEARL Compound failed.\n\nNo further information."
+    "fullText": "Your infiltration into the Records Room of the PEARL Compound failed.\n\nNo further information.",
+    "edges": []
   },
   "146": {
     "number": 146,
     "flavor": "The Soviets were transporting a large quantity of thin sheets of rubberized silk from Jade Manufacturing, and they were sparing no effort to keep it a secret. Still, you managed to tie up their delivery in customs and paperwork indefinitely.",
     "rules": "Return all Checkpoint tokens on the board to the supply.",
-    "fullText": "The Soviets were transporting a large quantity of thin sheets of rubberized silk from Jade Manufacturing, and they were sparing no effort to keep it a secret. Still, you managed to tie up their delivery in customs and paperwork indefinitely.\n\nReturn all Checkpoint tokens on the board to the supply."
+    "fullText": "The Soviets were transporting a large quantity of thin sheets of rubberized silk from Jade Manufacturing, and they were sparing no effort to keep it a secret. Still, you managed to tie up their delivery in customs and paperwork indefinitely.\n\nReturn all Checkpoint tokens on the board to the supply.",
+    "edges": [
+      {
+        "type": "places",
+        "targetId": "board",
+        "label": "On the board"
+      }
+    ]
   },
   "147": {
     "number": 147,
     "flavor": "After cornering the scientists, you learned that the plague is called MEDUSA due to its paralytic effect. The current MEDUSA strain is mild, but the Soviets are confident that they can develop a lethal and fully weaponized strain.",
     "rules": "No further information.",
-    "fullText": "After cornering the scientists, you learned that the plague is called MEDUSA due to its paralytic effect. The current MEDUSA strain is mild, but the Soviets are confident that they can develop a lethal and fully weaponized strain.\n\nNo further information."
+    "fullText": "After cornering the scientists, you learned that the plague is called MEDUSA due to its paralytic effect. The current MEDUSA strain is mild, but the Soviets are confident that they can develop a lethal and fully weaponized strain.\n\nNo further information.",
+    "edges": []
   },
   "148": {
     "number": 148,
     "flavor": "Even though there was a second shipment, you still did not intercept it.",
     "rules": "Return all Pursuit and Checkpoint tokens on the board to the supply.",
-    "fullText": "Even though there was a second shipment, you still did not intercept it.\n\nReturn all Pursuit and Checkpoint tokens on the board to the supply."
+    "fullText": "Even though there was a second shipment, you still did not intercept it.\n\nReturn all Pursuit and Checkpoint tokens on the board to the supply.",
+    "edges": [
+      {
+        "type": "places",
+        "targetId": "board",
+        "label": "On the board"
+      }
+    ]
   },
   "149": {
     "number": 149,
     "flavor": "Your teams were unable to catch up to the Soviet scientists, so nothing new was discovered.",
     "rules": "No further information.",
-    "fullText": "Your teams were unable to catch up to the Soviet scientists, so nothing new was discovered.\n\nNo further information."
+    "fullText": "Your teams were unable to catch up to the Soviet scientists, so nothing new was discovered.\n\nNo further information.",
+    "edges": []
   },
   "150": {
     "number": 150,
     "flavor": "Sabik's trail had gone cold, but your team discovered that Soviet agents were also in the area looking for him. It seems like they want their prisoner back.",
     "rules": "Sometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information.",
-    "fullText": "Sabik's trail had gone cold, but your team discovered that Soviet agents were also in the area looking for him. It seems like they want their prisoner back.\n\nSometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information."
+    "fullText": "Sabik's trail had gone cold, but your team discovered that Soviet agents were also in the area looking for him. It seems like they want their prisoner back.\n\nSometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information.",
+    "edges": []
   },
   "151": {
     "number": 151,
     "flavor": "The teams bugged the control center. While doing so, they found a fragment of blueprint to a location called PEARL Compound.",
     "rules": "Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective. Find Operations card 82 and add it to the Intelligence folder. Anyone may look at it at any time.",
-    "fullText": "The teams bugged the control center. While doing so, they found a fragment of blueprint to a location called PEARL Compound.\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective. Find Operations card 82 and add it to the Intelligence folder. Anyone may look at it at any time."
+    "fullText": "The teams bugged the control center. While doing so, they found a fragment of blueprint to a location called PEARL Compound.\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective. Find Operations card 82 and add it to the Intelligence folder. Anyone may look at it at any time.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i08",
+        "label": "Operations card 82"
+      }
+    ]
   },
   "152": {
     "number": 152,
     "flavor": "The teams were too late to help. MEDUSA spread too far, too fast. Quarantining would be useless now.",
     "rules": "No further information.",
-    "fullText": "The teams were too late to help. MEDUSA spread too far, too fast. Quarantining would be useless now.\n\nNo further information."
+    "fullText": "The teams were too late to help. MEDUSA spread too far, too fast. Quarantining would be useless now.\n\nNo further information.",
+    "edges": []
   },
   "153": {
     "number": 153,
     "flavor": "\"Indeed, the evaluation contained a measure of deception. How do you cope with incomplete data? How will you make decisions when you don't have all the facts? I want to ensure that you do not hesitate when the time comes. You cannot equivocate in the field.\"",
     "rules": "Find card 56 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"Indeed, the evaluation contained a measure of deception. How do you cope with incomplete data? How will you make decisions when you don't have all the facts? I want to ensure that you do not hesitate when the time comes. You cannot equivocate in the field.\"\n\nFind card 56 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"Indeed, the evaluation contained a measure of deception. How do you cope with incomplete data? How will you make decisions when you don't have all the facts? I want to ensure that you do not hesitate when the time comes. You cannot equivocate in the field.\"\n\nFind card 56 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i34",
+        "label": "card 56 from the Operations deck"
+      }
+    ]
   },
   "154": {
     "number": 154,
     "flavor": "\"Excellent. We confirmed that MEDUSA is transmitted by air. Your instincts let us get to this conclusion quickly. Continue to perform at this level, and you'll do well.\"",
     "rules": "Raise your funding by 1.",
-    "fullText": "\"Excellent. We confirmed that MEDUSA is transmitted by air. Your instincts let us get to this conclusion quickly. Continue to perform at this level, and you'll do well.\"\n\nRaise your funding by 1."
+    "fullText": "\"Excellent. We confirmed that MEDUSA is transmitted by air. Your instincts let us get to this conclusion quickly. Continue to perform at this level, and you'll do well.\"\n\nRaise your funding by 1.",
+    "edges": []
   },
   "155": {
     "number": 155,
     "flavor": "Crisis averted. The team infiltrated the control center just before launch and destroyed the balloons containing the MEDUSA-laced pollen. Operation LION'S TOOTH has been stopped.",
     "rules": "Stopping LION'S TOOTH has given you renewed purpose. If you have not completed all objectives, take 2 Action tokens and distribute them among the players as you like. Then, take the target City card under the objective and add it to the hand of the player who completed the objective.",
-    "fullText": "Crisis averted. The team infiltrated the control center just before launch and destroyed the balloons containing the MEDUSA-laced pollen. Operation LION'S TOOTH has been stopped.\n\nStopping LION'S TOOTH has given you renewed purpose. If you have not completed all objectives, take 2 Action tokens and distribute them among the players as you like. Then, take the target City card under the objective and add it to the hand of the player who completed the objective."
+    "fullText": "Crisis averted. The team infiltrated the control center just before launch and destroyed the balloons containing the MEDUSA-laced pollen. Operation LION'S TOOTH has been stopped.\n\nStopping LION'S TOOTH has given you renewed purpose. If you have not completed all objectives, take 2 Action tokens and distribute them among the players as you like. Then, take the target City card under the objective and add it to the hand of the player who completed the objective.",
+    "edges": []
   },
   "156": {
     "number": 156,
     "flavor": "The teams were unable to stop any of the trials. The MEDUSA plague is spreading.",
     "rules": "Create an Infection card for all three trial cities and place them in the Game End area. Then move all three City cards under the Disrupt Trial objective to the Player discard pile.",
-    "fullText": "The teams were unable to stop any of the trials. The MEDUSA plague is spreading.\n\nCreate an Infection card for all three trial cities and place them in the Game End area. Then move all three City cards under the Disrupt Trial objective to the Player discard pile."
+    "fullText": "The teams were unable to stop any of the trials. The MEDUSA plague is spreading.\n\nCreate an Infection card for all three trial cities and place them in the Game End area. Then move all three City cards under the Disrupt Trial objective to the Player discard pile.",
+    "edges": []
   },
   "157": {
     "number": 157,
     "flavor": "Fighting off the rabid wolverines, you somehow manage to make it back to Langley. \"My word,\" Coop says, his eyes going wide. \"You mean to tell me that the cure for the MEDUSA plague is rhubarb pie!? Why, that's the most remarkable pearl of knowledge I've ever encountered! It's nigh utopian!\"",
     "rules": "No further information. No information at all, really.",
-    "fullText": "Fighting off the rabid wolverines, you somehow manage to make it back to Langley. \"My word,\" Coop says, his eyes going wide. \"You mean to tell me that the cure for the MEDUSA plague is rhubarb pie!? Why, that's the most remarkable pearl of knowledge I've ever encountered! It's nigh utopian!\"\n\nNo further information. No information at all, really."
+    "fullText": "Fighting off the rabid wolverines, you somehow manage to make it back to Langley. \"My word,\" Coop says, his eyes going wide. \"You mean to tell me that the cure for the MEDUSA plague is rhubarb pie!? Why, that's the most remarkable pearl of knowledge I've ever encountered! It's nigh utopian!\"\n\nNo further information. No information at all, really.",
+    "edges": []
   },
   "158": {
     "number": 158,
     "flavor": "You did what you had to, and Charles Sabik is no more. The brutality he suffered at Soviet hands left him unstable, filled with rage. Focusing on vengeance made him lose sight of the big picture; nothing could be gained from injecting Cooper with COdA.\nLying to the CIA comes easy now; you claim that the COdA theft and pulling Coop out of protective custody gave you the exact chance you needed to stop Sabik, for real this time. Doctor Morris is initially suspicious, but you control Sabik's influence in the CIA. There is little she can do to you now.",
     "rules": "Mark this objective as complete. No further information.",
-    "fullText": "You did what you had to, and Charles Sabik is no more. The brutality he suffered at Soviet hands left him unstable, filled with rage. Focusing on vengeance made him lose sight of the big picture; nothing could be gained from injecting Cooper with COdA.\nLying to the CIA comes easy now; you claim that the COdA theft and pulling Coop out of protective custody gave you the exact chance you needed to stop Sabik, for real this time. Doctor Morris is initially suspicious, but you control Sabik's influence in the CIA. There is little she can do to you now.\n\nMark this objective as complete. No further information."
+    "fullText": "You did what you had to, and Charles Sabik is no more. The brutality he suffered at Soviet hands left him unstable, filled with rage. Focusing on vengeance made him lose sight of the big picture; nothing could be gained from injecting Cooper with COdA.\nLying to the CIA comes easy now; you claim that the COdA theft and pulling Coop out of protective custody gave you the exact chance you needed to stop Sabik, for real this time. Doctor Morris is initially suspicious, but you control Sabik's influence in the CIA. There is little she can do to you now.\n\nMark this objective as complete. No further information.",
+    "edges": []
   },
   "159": {
     "number": 159,
     "flavor": "You were unable to locate Sabik's operatives in time. Explosives detonated in several locations of both cities, killing a handful of Soviet scientists but almost a hundred civilians as well. A forensic sweep revealed that the explosives matched those taken by Sabik from the Langley armory earlier this month.",
     "rules": "No further information.",
-    "fullText": "You were unable to locate Sabik's operatives in time. Explosives detonated in several locations of both cities, killing a handful of Soviet scientists but almost a hundred civilians as well. A forensic sweep revealed that the explosives matched those taken by Sabik from the Langley armory earlier this month.\n\nNo further information."
+    "fullText": "You were unable to locate Sabik's operatives in time. Explosives detonated in several locations of both cities, killing a handful of Soviet scientists but almost a hundred civilians as well. A forensic sweep revealed that the explosives matched those taken by Sabik from the Langley armory earlier this month.\n\nNo further information.",
+    "edges": []
   },
   "160": {
     "number": 160,
     "flavor": "You intercepted the courier and secured the MEDUSA sample. Before your team could interrogate, the courier took a cyanide pill. Analysis of the MEDUSA sample revealed it's biological, but nothing you've seen before. Not COdA. Not Smallpox. Not Anthrax.",
     "rules": "Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "You intercepted the courier and secured the MEDUSA sample. Before your team could interrogate, the courier took a cyanide pill. Analysis of the MEDUSA sample revealed it's biological, but nothing you've seen before. Not COdA. Not Smallpox. Not Anthrax.\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "You intercepted the courier and secured the MEDUSA sample. Before your team could interrogate, the courier took a cyanide pill. Analysis of the MEDUSA sample revealed it's biological, but nothing you've seen before. Not COdA. Not Smallpox. Not Anthrax.\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": []
   },
   "161": {
     "number": 161,
     "flavor": "You're not certain what the Soviets were attempting to manufacture or how it might relate to MEDUSA.",
     "rules": "No further information. Move the target City card under the objective to the Player discard pile.",
-    "fullText": "You're not certain what the Soviets were attempting to manufacture or how it might relate to MEDUSA.\n\nNo further information. Move the target City card under the objective to the Player discard pile."
+    "fullText": "You're not certain what the Soviets were attempting to manufacture or how it might relate to MEDUSA.\n\nNo further information. Move the target City card under the objective to the Player discard pile.",
+    "edges": []
   },
   "162": {
     "number": 162,
     "flavor": "Despite best efforts, your teams were unable to quarantine those suffering from MEDUSA.",
     "rules": "No further information.",
-    "fullText": "Despite best efforts, your teams were unable to quarantine those suffering from MEDUSA.\n\nNo further information."
+    "fullText": "Despite best efforts, your teams were unable to quarantine those suffering from MEDUSA.\n\nNo further information.",
+    "edges": []
   },
   "163": {
     "number": 163,
     "flavor": "\"I know it ain't easy, but we're gonna send you out again. The trials are already done with, but maybe you can quietly, and I do mean quietly, quarantine some of the population to slow down the spread of this thing.\"",
     "rules": "Destroy the objective \"Disrupt the First Trial.\" Find card 85 in the Operations deck. Use this objective as your second objective for the second half of February.",
-    "fullText": "\"I know it ain't easy, but we're gonna send you out again. The trials are already done with, but maybe you can quietly, and I do mean quietly, quarantine some of the population to slow down the spread of this thing.\"\n\nDestroy the objective \"Disrupt the First Trial.\" Find card 85 in the Operations deck. Use this objective as your second objective for the second half of February."
+    "fullText": "\"I know it ain't easy, but we're gonna send you out again. The trials are already done with, but maybe you can quietly, and I do mean quietly, quarantine some of the population to slow down the spread of this thing.\"\n\nDestroy the objective \"Disrupt the First Trial.\" Find card 85 in the Operations deck. Use this objective as your second objective for the second half of February.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/ops-85f",
+        "label": "card 85 in the Operations deck"
+      }
+    ]
   },
   "164": {
     "number": 164,
     "flavor": "Sabik has done terrible things, but he deserves better than to be put down in a dark alley, so you talk to him. It's a near thing; more than once he comes close to proceeding with the injection. Finally, with a defeated bow of his head, Sabik puts down the syringe and releases Cooper.\nBefore he's taken away, he provides a few final pieces of information on PEARL Compound. Scarred as he is and understanding what he went through, perhaps the CIA will not be too harsh. Cooper himself is delivered back to the CIA for debriefing and medical attention. You're told that, physically, he should make a full recovery.",
     "rules": "Mark this objective as complete.\nIf the objective \"Steal the MEDUSA Genome\" is incomplete, flip up to 4 facedown Security tokens in PEARL Compound faceup. Remove all Pursuit and Checkpoint tokens from the board.",
-    "fullText": "Sabik has done terrible things, but he deserves better than to be put down in a dark alley, so you talk to him. It's a near thing; more than once he comes close to proceeding with the injection. Finally, with a defeated bow of his head, Sabik puts down the syringe and releases Cooper.\nBefore he's taken away, he provides a few final pieces of information on PEARL Compound. Scarred as he is and understanding what he went through, perhaps the CIA will not be too harsh. Cooper himself is delivered back to the CIA for debriefing and medical attention. You're told that, physically, he should make a full recovery.\n\nMark this objective as complete.\nIf the objective \"Steal the MEDUSA Genome\" is incomplete, flip up to 4 facedown Security tokens in PEARL Compound faceup. Remove all Pursuit and Checkpoint tokens from the board."
+    "fullText": "Sabik has done terrible things, but he deserves better than to be put down in a dark alley, so you talk to him. It's a near thing; more than once he comes close to proceeding with the injection. Finally, with a defeated bow of his head, Sabik puts down the syringe and releases Cooper.\nBefore he's taken away, he provides a few final pieces of information on PEARL Compound. Scarred as he is and understanding what he went through, perhaps the CIA will not be too harsh. Cooper himself is delivered back to the CIA for debriefing and medical attention. You're told that, physically, he should make a full recovery.\n\nMark this objective as complete.\nIf the objective \"Steal the MEDUSA Genome\" is incomplete, flip up to 4 facedown Security tokens in PEARL Compound faceup. Remove all Pursuit and Checkpoint tokens from the board.",
+    "edges": []
   },
   "165": {
     "number": 165,
     "flavor": "There was very little indication within the control center as to its purpose, but your team successfully planted the bug. Once it becomes operational, you'll likely receive more information.",
     "rules": "Open Door 44. Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Place the sticker sheets in the reserve. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "There was very little indication within the control center as to its purpose, but your team successfully planted the bug. Once it becomes operational, you'll likely receive more information.\n\nOpen Door 44. Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Place the sticker sheets in the reserve. Take the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "There was very little indication within the control center as to its purpose, but your team successfully planted the bug. Once it becomes operational, you'll likely receive more information.\n\nOpen Door 44. Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Place the sticker sheets in the reserve. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/44",
+        "label": "Open door 44"
+      }
+    ]
   },
   "166": {
     "number": 166,
     "flavor": "The courier escaped, and you were unable to gain more information on MEDUSA.",
     "rules": "Sometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information.",
-    "fullText": "The courier escaped, and you were unable to gain more information on MEDUSA.\n\nSometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information."
+    "fullText": "The courier escaped, and you were unable to gain more information on MEDUSA.\n\nSometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information.",
+    "edges": []
   },
   "167": {
     "number": 167,
     "flavor": "The bug picked up a hushed discussion between Soviet workers, who were recently at a compound in Siberia. They discussed secret rooms filled with vegetation, gardeners wearing chemical suits, and screams behind closed doors.",
     "rules": "Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "The bug picked up a hushed discussion between Soviet workers, who were recently at a compound in Siberia. They discussed secret rooms filled with vegetation, gardeners wearing chemical suits, and screams behind closed doors.\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "The bug picked up a hushed discussion between Soviet workers, who were recently at a compound in Siberia. They discussed secret rooms filled with vegetation, gardeners wearing chemical suits, and screams behind closed doors.\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": []
   },
   "168": {
     "number": 168,
     "flavor": "Constant surveillance prevented the bug from being planted. Satellites in the Pacific Rim are fully active.",
     "rules": "No further information.",
-    "fullText": "Constant surveillance prevented the bug from being planted. Satellites in the Pacific Rim are fully active.\n\nNo further information."
+    "fullText": "Constant surveillance prevented the bug from being planted. Satellites in the Pacific Rim are fully active.\n\nNo further information.",
+    "edges": []
   },
   "169": {
     "number": 169,
     "flavor": "None of the trials were disrupted, and all three cities are exposed to the pathogen. The MEDUSA symptoms are still mild, so fortunately the effect on the populace remains minimal.",
     "rules": "Open Door 46. Then open Door F and place that rule in the rulebook. Then draw the Pause card in the Legacy deck and read the back of it.",
-    "fullText": "None of the trials were disrupted, and all three cities are exposed to the pathogen. The MEDUSA symptoms are still mild, so fortunately the effect on the populace remains minimal.\n\nOpen Door 46. Then open Door F and place that rule in the rulebook. Then draw the Pause card in the Legacy deck and read the back of it."
+    "fullText": "None of the trials were disrupted, and all three cities are exposed to the pathogen. The MEDUSA symptoms are still mild, so fortunately the effect on the populace remains minimal.\n\nOpen Door 46. Then open Door F and place that rule in the rulebook. Then draw the Pause card in the Legacy deck and read the back of it.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/46",
+        "label": "Open door 46"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/F",
+        "label": "Open door F"
+      }
+    ]
   },
   "170": {
     "number": 170,
     "flavor": "The teams quarantined the population of the city to contain the problem.",
     "rules": "DESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
-    "fullText": "The teams quarantined the population of the city to contain the problem.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City."
+    "fullText": "The teams quarantined the population of the city to contain the problem.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
+    "edges": []
   },
   "171": {
     "number": 171,
     "flavor": "The teams posed as plumbers and planted a bug in the control center.",
     "rules": "Place a Bug sticker on the corner of the Control Center sticker in Africa to show that it was bugged.",
-    "fullText": "The teams posed as plumbers and planted a bug in the control center.\n\nPlace a Bug sticker on the corner of the Control Center sticker in Africa to show that it was bugged."
+    "fullText": "The teams posed as plumbers and planted a bug in the control center.\n\nPlace a Bug sticker on the corner of the Control Center sticker in Africa to show that it was bugged.",
+    "edges": []
   },
   "172": {
     "number": 172,
     "flavor": "The target slipped through the network, safely into Soviet territory. He is a gardening contractor that deals in plants, seeds, and so on. It is unclear what he was carrying, but it looks like he's sending another shipment this month.",
     "rules": "Remove all Pursuit and Checkpoint tokens from the board.",
-    "fullText": "The target slipped through the network, safely into Soviet territory. He is a gardening contractor that deals in plants, seeds, and so on. It is unclear what he was carrying, but it looks like he's sending another shipment this month.\n\nRemove all Pursuit and Checkpoint tokens from the board."
+    "fullText": "The target slipped through the network, safely into Soviet territory. He is a gardening contractor that deals in plants, seeds, and so on. It is unclear what he was carrying, but it looks like he's sending another shipment this month.\n\nRemove all Pursuit and Checkpoint tokens from the board.",
+    "edges": []
   },
   "173": {
     "number": 173,
     "flavor": "Despite your best efforts, your teams couldn't bug the control center.",
     "rules": "No further information.",
-    "fullText": "Despite your best efforts, your teams couldn't bug the control center.\n\nNo further information."
+    "fullText": "Despite your best efforts, your teams couldn't bug the control center.\n\nNo further information.",
+    "edges": []
   },
   "174": {
     "number": 174,
     "flavor": "The Soviets proved easy to locate, as if they weren't expecting opposition. Your teams made a quick sweep and prevented the experiment from taking place. Quick analysis suggests that the Soviets were holding the trials around city parks.",
     "rules": "Open Door 46. Then open Door F and place that rule in the rulebook. Then draw the Pause card in the Legacy deck and read the back of it.",
-    "fullText": "The Soviets proved easy to locate, as if they weren't expecting opposition. Your teams made a quick sweep and prevented the experiment from taking place. Quick analysis suggests that the Soviets were holding the trials around city parks.\n\nOpen Door 46. Then open Door F and place that rule in the rulebook. Then draw the Pause card in the Legacy deck and read the back of it."
+    "fullText": "The Soviets proved easy to locate, as if they weren't expecting opposition. Your teams made a quick sweep and prevented the experiment from taking place. Quick analysis suggests that the Soviets were holding the trials around city parks.\n\nOpen Door 46. Then open Door F and place that rule in the rulebook. Then draw the Pause card in the Legacy deck and read the back of it.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/46",
+        "label": "Open door 46"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/F",
+        "label": "Open door F"
+      }
+    ]
   },
   "175": {
     "number": 175,
     "flavor": "Your team quarantined the population of the city to contain the problem. The local government has created a plausible cover story that should buy time.",
     "rules": "DESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
-    "fullText": "Your team quarantined the population of the city to contain the problem. The local government has created a plausible cover story that should buy time.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City."
+    "fullText": "Your team quarantined the population of the city to contain the problem. The local government has created a plausible cover story that should buy time.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
+    "edges": []
   },
   "176": {
     "number": 176,
     "flavor": "The bug was successfully planted. So far, you've heard nondescript chatter about a Siberian compound, but nothing actionable.",
     "rules": "Place a Bug sticker on the corner of the Control Center sticker in South America to show that it was bugged.",
-    "fullText": "The bug was successfully planted. So far, you've heard nondescript chatter about a Siberian compound, but nothing actionable.\n\nPlace a Bug sticker on the corner of the Control Center sticker in South America to show that it was bugged."
+    "fullText": "The bug was successfully planted. So far, you've heard nondescript chatter about a Siberian compound, but nothing actionable.\n\nPlace a Bug sticker on the corner of the Control Center sticker in South America to show that it was bugged.",
+    "edges": []
   },
   "177": {
     "number": 177,
     "flavor": "\"We must do better than this. If we allow ourselves to fall too far behind the Soviets, we risk losing everything.\"",
     "rules": "If you failed the objective \"Bug the Control Center,\" destroy it and find card 88 in the Operations deck. Use this objective as your third objective for the second half of May. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
-    "fullText": "\"We must do better than this. If we allow ourselves to fall too far behind the Soviets, we risk losing everything.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and find card 88 in the Operations deck. Use this objective as your third objective for the second half of May. If you succeeded with that objective, mark it as complete at the start of the next game (as normal)."
+    "fullText": "\"We must do better than this. If we allow ourselves to fall too far behind the Soviets, we risk losing everything.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and find card 88 in the Operations deck. Use this objective as your third objective for the second half of May. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/ops-88f",
+        "label": "card 88 in the Operations deck"
+      }
+    ]
   },
   "178": {
     "number": 178,
     "flavor": "This MEDUSA strain is highly virulent. The cities are already having issues. The press has taken notice, and preventing outbreaks at home will be challenging.",
     "rules": "Turn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards in the Game End area and destroy any unused Infection cards. Then move all three City cards under the Disrupt Trial objective to the Player discard pile. Then draw the Pause card in the Legacy deck and read it.",
-    "fullText": "This MEDUSA strain is highly virulent. The cities are already having issues. The press has taken notice, and preventing outbreaks at home will be challenging.\n\nTurn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards in the Game End area and destroy any unused Infection cards. Then move all three City cards under the Disrupt Trial objective to the Player discard pile. Then draw the Pause card in the Legacy deck and read it."
+    "fullText": "This MEDUSA strain is highly virulent. The cities are already having issues. The press has taken notice, and preventing outbreaks at home will be challenging.\n\nTurn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards in the Game End area and destroy any unused Infection cards. Then move all three City cards under the Disrupt Trial objective to the Player discard pile. Then draw the Pause card in the Legacy deck and read it.",
+    "edges": []
   },
   "179": {
     "number": 179,
     "flavor": "Cooper is missing once again, and you suspect he won't be found. Of Sabik, there is no further news. He has disappeared into hiding, but you receive a message. It reads, \"I have a few other things to take care of, but don't worry. I haven't forgotten about you.\"",
     "rules": "Remove all Pursuit and Checkpoint tokens from the board.",
-    "fullText": "Cooper is missing once again, and you suspect he won't be found. Of Sabik, there is no further news. He has disappeared into hiding, but you receive a message. It reads, \"I have a few other things to take care of, but don't worry. I haven't forgotten about you.\"\n\nRemove all Pursuit and Checkpoint tokens from the board."
+    "fullText": "Cooper is missing once again, and you suspect he won't be found. Of Sabik, there is no further news. He has disappeared into hiding, but you receive a message. It reads, \"I have a few other things to take care of, but don't worry. I haven't forgotten about you.\"\n\nRemove all Pursuit and Checkpoint tokens from the board.",
+    "edges": []
   },
   "180": {
     "number": 180,
     "flavor": "There is no cure. All you find are records of empty promises from PEARL scientists to the Kremlin about viable treatment before December: no data, no samples, no progress.\n\nThe Soviets will not be able to insulate themselves from the plague. The scientists are hiding their failure while the world hangs in the balance. If the Soviets launch the fully-weaponized MEDUSA plague, there will be no cure. For anyone.",
     "rules": "If the objective \"Hunt Down Soviet Exporter\" is incomplete, you may immediately place 1 Checkpoint token on the board. Return the player pawn in the PEARL Compound to Novosibirsk. Players may still Infiltrate PEARL if they wish.",
-    "fullText": "There is no cure. All you find are records of empty promises from PEARL scientists to the Kremlin about viable treatment before December: no data, no samples, no progress.\n\nThe Soviets will not be able to insulate themselves from the plague. The scientists are hiding their failure while the world hangs in the balance. If the Soviets launch the fully-weaponized MEDUSA plague, there will be no cure. For anyone.\n\nIf the objective \"Hunt Down Soviet Exporter\" is incomplete, you may immediately place 1 Checkpoint token on the board. Return the player pawn in the PEARL Compound to Novosibirsk. Players may still Infiltrate PEARL if they wish."
+    "fullText": "There is no cure. All you find are records of empty promises from PEARL scientists to the Kremlin about viable treatment before December: no data, no samples, no progress.\n\nThe Soviets will not be able to insulate themselves from the plague. The scientists are hiding their failure while the world hangs in the balance. If the Soviets launch the fully-weaponized MEDUSA plague, there will be no cure. For anyone.\n\nIf the objective \"Hunt Down Soviet Exporter\" is incomplete, you may immediately place 1 Checkpoint token on the board. Return the player pawn in the PEARL Compound to Novosibirsk. Players may still Infiltrate PEARL if they wish.",
+    "edges": [
+      {
+        "type": "places",
+        "targetId": "board",
+        "label": "On the board"
+      }
+    ]
   },
   "181": {
     "number": 181,
     "flavor": "You arrive at the scene. Cooper is incoherent, drugged, and barely standing. Wounded in the pursuit, the cornered Sabik clutches a syringe in one hand and Cooper's collar in the other. His wild, ghastly eyes dart back and forth. \"You have to listen to me. I was set up! The CIA had him this whole time. They told you I killed him so that you wouldn't trust me! They betrayed me. They'll betray you too!\" He gestures wildly with the syringe. Blood pulses through veins along the translucent skin of his temples. \"Look at me! LOOK WHAT THEY DID TO ME!\" he screams, bringing the syringe towards Cooper's neck.",
     "rules": "If you attempt to forcefully stop Sabik, read entry 144.\n\nIf you attempt to talk Sabik out of killing Cooper, read entry 164.",
-    "fullText": "You arrive at the scene. Cooper is incoherent, drugged, and barely standing. Wounded in the pursuit, the cornered Sabik clutches a syringe in one hand and Cooper's collar in the other. His wild, ghastly eyes dart back and forth. \"You have to listen to me. I was set up! The CIA had him this whole time. They told you I killed him so that you wouldn't trust me! They betrayed me. They'll betray you too!\" He gestures wildly with the syringe. Blood pulses through veins along the translucent skin of his temples. \"Look at me! LOOK WHAT THEY DID TO ME!\" he screams, bringing the syringe towards Cooper's neck.\n\nIf you attempt to forcefully stop Sabik, read entry 144.\n\nIf you attempt to talk Sabik out of killing Cooper, read entry 164."
+    "fullText": "You arrive at the scene. Cooper is incoherent, drugged, and barely standing. Wounded in the pursuit, the cornered Sabik clutches a syringe in one hand and Cooper's collar in the other. His wild, ghastly eyes dart back and forth. \"You have to listen to me. I was set up! The CIA had him this whole time. They told you I killed him so that you wouldn't trust me! They betrayed me. They'll betray you too!\" He gestures wildly with the syringe. Blood pulses through veins along the translucent skin of his temples. \"Look at me! LOOK WHAT THEY DID TO ME!\" he screams, bringing the syringe towards Cooper's neck.\n\nIf you attempt to forcefully stop Sabik, read entry 144.\n\nIf you attempt to talk Sabik out of killing Cooper, read entry 164.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/144",
+        "label": "entry 144"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/164",
+        "label": "entry 164"
+      }
+    ]
   },
   "182": {
     "number": 182,
     "flavor": "August 10, 1961. Testing of Chuma 0 - Diplulmaris Antarctica (C0dA). Subject Alpha: Sabik. American. Early test of the Diplulmaris Antarctica collagen gene to evaluate weakening the vasculature in mammals: making the skin translucent.\n\nDay 1, trial 1. 45cc C0dA at 0300. Violent seizures. Slight transparentization of dermis from genome, as hoped, and severe fever. Note: Restrain subject in future trials.\n\nDay 10, trial 2. 75cc C0dA at 0430. Further seizures, but subject restrained. Additional transparentization, revealing viscera, muscular systems, and arteries, in particular near eyes, mouth, back of hands. Emotional extremes in subject, including periods of lethargy and violent outbursts. Note: C0dA virus must pass the blood-brain barrier to effect aggression and seizures.\n\nDay 30, trial 3. 200cc C0dA at 0415. Physical reaction led to cardiac arrest. Subject revived and stabilized. Near complete transparentization of dermis. Editorial note: Subject features the \"sufficiently horrific appearance\" requested by the KGB. A population suffering from its effects would surely experience significant unrest.\n\nDay 40, further trials suspended. C0dA ineffective at low dosage, and insufficient supply for the necessary higher dosage. Decades of testing and refinement will be required to weaponize it. Proceed with pathogen retrieved from Lake Baikal for PROJEKT MEDUSA.",
     "rules": "Return the player pawn in the PEARL Compound to Novosibirsk. Players may still infiltrate PEARL Compound.",
-    "fullText": "August 10, 1961. Testing of Chuma 0 - Diplulmaris Antarctica (C0dA). Subject Alpha: Sabik. American. Early test of the Diplulmaris Antarctica collagen gene to evaluate weakening the vasculature in mammals: making the skin translucent.\n\nDay 1, trial 1. 45cc C0dA at 0300. Violent seizures. Slight transparentization of dermis from genome, as hoped, and severe fever. Note: Restrain subject in future trials.\n\nDay 10, trial 2. 75cc C0dA at 0430. Further seizures, but subject restrained. Additional transparentization, revealing viscera, muscular systems, and arteries, in particular near eyes, mouth, back of hands. Emotional extremes in subject, including periods of lethargy and violent outbursts. Note: C0dA virus must pass the blood-brain barrier to effect aggression and seizures.\n\nDay 30, trial 3. 200cc C0dA at 0415. Physical reaction led to cardiac arrest. Subject revived and stabilized. Near complete transparentization of dermis. Editorial note: Subject features the \"sufficiently horrific appearance\" requested by the KGB. A population suffering from its effects would surely experience significant unrest.\n\nDay 40, further trials suspended. C0dA ineffective at low dosage, and insufficient supply for the necessary higher dosage. Decades of testing and refinement will be required to weaponize it. Proceed with pathogen retrieved from Lake Baikal for PROJEKT MEDUSA.\n\nReturn the player pawn in the PEARL Compound to Novosibirsk. Players may still infiltrate PEARL Compound."
+    "fullText": "August 10, 1961. Testing of Chuma 0 - Diplulmaris Antarctica (C0dA). Subject Alpha: Sabik. American. Early test of the Diplulmaris Antarctica collagen gene to evaluate weakening the vasculature in mammals: making the skin translucent.\n\nDay 1, trial 1. 45cc C0dA at 0300. Violent seizures. Slight transparentization of dermis from genome, as hoped, and severe fever. Note: Restrain subject in future trials.\n\nDay 10, trial 2. 75cc C0dA at 0430. Further seizures, but subject restrained. Additional transparentization, revealing viscera, muscular systems, and arteries, in particular near eyes, mouth, back of hands. Emotional extremes in subject, including periods of lethargy and violent outbursts. Note: C0dA virus must pass the blood-brain barrier to effect aggression and seizures.\n\nDay 30, trial 3. 200cc C0dA at 0415. Physical reaction led to cardiac arrest. Subject revived and stabilized. Near complete transparentization of dermis. Editorial note: Subject features the \"sufficiently horrific appearance\" requested by the KGB. A population suffering from its effects would surely experience significant unrest.\n\nDay 40, further trials suspended. C0dA ineffective at low dosage, and insufficient supply for the necessary higher dosage. Decades of testing and refinement will be required to weaponize it. Proceed with pathogen retrieved from Lake Baikal for PROJEKT MEDUSA.\n\nReturn the player pawn in the PEARL Compound to Novosibirsk. Players may still infiltrate PEARL Compound.",
+    "edges": []
   },
   "183": {
     "number": 183,
     "flavor": "Sabik or one of his loyal operatives noticed your monitoring. Photographs of your team were taped to the exterior windows with your real names written on them. A warning: he knows who you are.",
     "rules": "Put the Infiltration cards for Sabik's Safehouse into the reserve. No further information.",
-    "fullText": "Sabik or one of his loyal operatives noticed your monitoring. Photographs of your team were taped to the exterior windows with your real names written on them. A warning: he knows who you are.\n\nPut the Infiltration cards for Sabik's Safehouse into the reserve. No further information."
+    "fullText": "Sabik or one of his loyal operatives noticed your monitoring. Photographs of your team were taped to the exterior windows with your real names written on them. A warning: he knows who you are.\n\nPut the Infiltration cards for Sabik's Safehouse into the reserve. No further information.",
+    "edges": []
   },
   "184": {
     "number": 184,
     "flavor": "After your team extracts Cooper, you bring him to Sabik. \"Coop...I always wondered what I'd say to you if we crossed paths. What you did to me...it's unforgivable.\" Cooper pleads, terrified, as Sabik leans close, veins pulsing beneath translucent flesh.\n\nSabik frowns. \"You know what? It's not enough to see it, is it? You need to understand. You need to REALLY UNDERSTAND!\" Sabik walks to the nearby workbench, tearing open medical supplies. Moments later, he empties a vial into a large syringe. \"This is C0dA.\" His voice is calm now, his hand steady as he walks toward Cooper. \"This is what you did to me.\"",
     "rules": "If you allow him to proceed, read entry 138.\n\nIf you attempt to forcefully stop Sabik, read entry 158.",
-    "fullText": "After your team extracts Cooper, you bring him to Sabik. \"Coop...I always wondered what I'd say to you if we crossed paths. What you did to me...it's unforgivable.\" Cooper pleads, terrified, as Sabik leans close, veins pulsing beneath translucent flesh.\n\nSabik frowns. \"You know what? It's not enough to see it, is it? You need to understand. You need to REALLY UNDERSTAND!\" Sabik walks to the nearby workbench, tearing open medical supplies. Moments later, he empties a vial into a large syringe. \"This is C0dA.\" His voice is calm now, his hand steady as he walks toward Cooper. \"This is what you did to me.\"\n\nIf you allow him to proceed, read entry 138.\n\nIf you attempt to forcefully stop Sabik, read entry 158."
+    "fullText": "After your team extracts Cooper, you bring him to Sabik. \"Coop...I always wondered what I'd say to you if we crossed paths. What you did to me...it's unforgivable.\" Cooper pleads, terrified, as Sabik leans close, veins pulsing beneath translucent flesh.\n\nSabik frowns. \"You know what? It's not enough to see it, is it? You need to understand. You need to REALLY UNDERSTAND!\" Sabik walks to the nearby workbench, tearing open medical supplies. Moments later, he empties a vial into a large syringe. \"This is C0dA.\" His voice is calm now, his hand steady as he walks toward Cooper. \"This is what you did to me.\"\n\nIf you allow him to proceed, read entry 138.\n\nIf you attempt to forcefully stop Sabik, read entry 158.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/138",
+        "label": "entry 138"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/158",
+        "label": "entry 158"
+      }
+    ]
   },
   "185": {
     "number": 185,
     "flavor": "The teams could not quarantine the city.",
     "rules": "No further information.",
-    "fullText": "The teams could not quarantine the city.\n\nNo further information."
+    "fullText": "The teams could not quarantine the city.\n\nNo further information.",
+    "edges": []
   },
   "186": {
     "number": 186,
     "flavor": "While bugging the control center, the team found an encrypted note in the trash. \"?????? launched on schedule. Wind and ???? tracked. ???? gathered for Operation LION'S TOOTH.\"",
     "rules": "Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "While bugging the control center, the team found an encrypted note in the trash. \"?????? launched on schedule. Wind and ???? tracked. ???? gathered for Operation LION'S TOOTH.\"\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "While bugging the control center, the team found an encrypted note in the trash. \"?????? launched on schedule. Wind and ???? tracked. ???? gathered for Operation LION'S TOOTH.\"\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": []
   },
   "187": {
     "number": 187,
     "flavor": "Posing as electricians, your team infiltrated the control center and planted the bug. Monitoring data for the facility is already routing back to Langley.",
     "rules": "Place a Bug sticker on the corner of the Control Center sticker in Asia to show that it was bugged.",
-    "fullText": "Posing as electricians, your team infiltrated the control center and planted the bug. Monitoring data for the facility is already routing back to Langley.\n\nPlace a Bug sticker on the corner of the Control Center sticker in Asia to show that it was bugged."
+    "fullText": "Posing as electricians, your team infiltrated the control center and planted the bug. Monitoring data for the facility is already routing back to Langley.\n\nPlace a Bug sticker on the corner of the Control Center sticker in Asia to show that it was bugged.",
+    "edges": []
   },
   "188": {
     "number": 188,
     "flavor": "The Soviets have grafted the final, deadly strain of the MEDUSA plague onto ragweed pollen, inspired by the Japanese Fu-Go balloon bombs from World War II. Next month, they intend to launch Operation LION'S TOOTH, a series of weather balloons loaded with millions of grains of contaminated pollen. Once the balloons reach their targets, they will release the pollen, and there will be nowhere to hide.",
     "rules": "Take 1 Action token and give it to one player. Remove all Checkpoint tokens from the board.",
-    "fullText": "The Soviets have grafted the final, deadly strain of the MEDUSA plague onto ragweed pollen, inspired by the Japanese Fu-Go balloon bombs from World War II. Next month, they intend to launch Operation LION'S TOOTH, a series of weather balloons loaded with millions of grains of contaminated pollen. Once the balloons reach their targets, they will release the pollen, and there will be nowhere to hide.\n\nTake 1 Action token and give it to one player. Remove all Checkpoint tokens from the board."
+    "fullText": "The Soviets have grafted the final, deadly strain of the MEDUSA plague onto ragweed pollen, inspired by the Japanese Fu-Go balloon bombs from World War II. Next month, they intend to launch Operation LION'S TOOTH, a series of weather balloons loaded with millions of grains of contaminated pollen. Once the balloons reach their targets, they will release the pollen, and there will be nowhere to hide.\n\nTake 1 Action token and give it to one player. Remove all Checkpoint tokens from the board.",
+    "edges": []
   },
   "189": {
     "number": 189,
     "flavor": "\"Sabik was willing to sacrifice that many civilians? Collateral damage can be a regrettable necessity at times, but on this scale? Coupled with his raid upon this facility and the disappearance and death of CMO John Cooper, Sabik is growing more unstable. Thank you for this update.\"",
     "rules": "When you leave the office, you find a note on your desk. Find card 81 from the Operations deck. Follow its instructions.",
-    "fullText": "\"Sabik was willing to sacrifice that many civilians? Collateral damage can be a regrettable necessity at times, but on this scale? Coupled with his raid upon this facility and the disappearance and death of CMO John Cooper, Sabik is growing more unstable. Thank you for this update.\"\n\nWhen you leave the office, you find a note on your desk. Find card 81 from the Operations deck. Follow its instructions."
+    "fullText": "\"Sabik was willing to sacrifice that many civilians? Collateral damage can be a regrettable necessity at times, but on this scale? Coupled with his raid upon this facility and the disappearance and death of CMO John Cooper, Sabik is growing more unstable. Thank you for this update.\"\n\nWhen you leave the office, you find a note on your desk. Find card 81 from the Operations deck. Follow its instructions.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i09",
+        "label": "card 81 from the Operations deck"
+      }
+    ]
   },
   "190": {
     "number": 190,
     "flavor": "No trials were disrupted. The MEDUSA plague is now active in three new cities. The strain is confirmed to be much stronger.",
     "rules": "Open Doors 38, G, and C. Apply the rules stickers to the rulebook and read them. Draw the Pause card of the Legacy deck and read the back.\nThen, turn all four trial cities into Exposed Cities using the new Infection cards (following the rules for Marking Exposed Cities). Place these Infection cards in the Game End area. Move all three City cards under the Disrupt Trial objective to the Player discard pile.",
-    "fullText": "No trials were disrupted. The MEDUSA plague is now active in three new cities. The strain is confirmed to be much stronger.\n\nOpen Doors 38, G, and C. Apply the rules stickers to the rulebook and read them. Draw the Pause card of the Legacy deck and read the back.\nThen, turn all four trial cities into Exposed Cities using the new Infection cards (following the rules for Marking Exposed Cities). Place these Infection cards in the Game End area. Move all three City cards under the Disrupt Trial objective to the Player discard pile."
+    "fullText": "No trials were disrupted. The MEDUSA plague is now active in three new cities. The strain is confirmed to be much stronger.\n\nOpen Doors 38, G, and C. Apply the rules stickers to the rulebook and read them. Draw the Pause card of the Legacy deck and read the back.\nThen, turn all four trial cities into Exposed Cities using the new Infection cards (following the rules for Marking Exposed Cities). Place these Infection cards in the Game End area. Move all three City cards under the Disrupt Trial objective to the Player discard pile.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/38",
+        "label": "Open door 38"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/C",
+        "label": "Open door C"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/G",
+        "label": "Open door G"
+      }
+    ]
   },
   "191": {
     "number": 191,
     "flavor": "The Soviets were operating out of a cheap hotel, posing as Bulgarian tourists. While they were out, your team infiltrated and took photos of their notes. They're spending a lot of time in parks, hiking trails, and other outdoor areas: possibly scouting MEDUSA deployment sites?",
     "rules": "Take the target City card under the objective and add it to the hand of the player who completed this objective. Take card 77 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time.",
-    "fullText": "The Soviets were operating out of a cheap hotel, posing as Bulgarian tourists. While they were out, your team infiltrated and took photos of their notes. They're spending a lot of time in parks, hiking trails, and other outdoor areas: possibly scouting MEDUSA deployment sites?\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective. Take card 77 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time."
+    "fullText": "The Soviets were operating out of a cheap hotel, posing as Bulgarian tourists. While they were out, your team infiltrated and took photos of their notes. They're spending a lot of time in parks, hiking trails, and other outdoor areas: possibly scouting MEDUSA deployment sites?\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective. Take card 77 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i13",
+        "label": "card 77 in the Operations deck"
+      }
+    ]
   },
   "192": {
     "number": 192,
     "flavor": "You failed again to infiltrate Sabik's safehouse. In retribution, he has leaked some of your information to the Soviets.",
     "rules": "All characters in the current game scratch 1 cover from each alias in their passport.",
-    "fullText": "You failed again to infiltrate Sabik's safehouse. In retribution, he has leaked some of your information to the Soviets.\n\nAll characters in the current game scratch 1 cover from each alias in their passport."
+    "fullText": "You failed again to infiltrate Sabik's safehouse. In retribution, he has leaked some of your information to the Soviets.\n\nAll characters in the current game scratch 1 cover from each alias in their passport.",
+    "edges": []
   },
   "193": {
     "number": 193,
     "flavor": "The Soviets kept the location of the control center well-hidden during its construction. Unfortunately, it's now under heavy guard; bugging it will be difficult.",
     "rules": "Open Door 44. Place a Control Center sticker on the target city. Then place the sticker sheet in the reserve (do not put a bug on the center). Move the target City card under the objective to the Player discard pile.",
-    "fullText": "The Soviets kept the location of the control center well-hidden during its construction. Unfortunately, it's now under heavy guard; bugging it will be difficult.\n\nOpen Door 44. Place a Control Center sticker on the target city. Then place the sticker sheet in the reserve (do not put a bug on the center). Move the target City card under the objective to the Player discard pile."
+    "fullText": "The Soviets kept the location of the control center well-hidden during its construction. Unfortunately, it's now under heavy guard; bugging it will be difficult.\n\nOpen Door 44. Place a Control Center sticker on the target city. Then place the sticker sheet in the reserve (do not put a bug on the center). Move the target City card under the objective to the Player discard pile.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/44",
+        "label": "Open door 44"
+      }
+    ]
   },
   "194": {
     "number": 194,
     "flavor": "The Soviet security was too tight to plant the bug.",
     "rules": "No further information.",
-    "fullText": "The Soviet security was too tight to plant the bug.\n\nNo further information."
+    "fullText": "The Soviet security was too tight to plant the bug.\n\nNo further information.",
+    "edges": []
   },
   "195": {
     "number": 195,
     "flavor": "Your team was unable to locate Sabik, who is clearly avoiding contact. For now, you cannot ascertain what he knows, what his intentions are, or if he can be trusted.",
     "rules": "No further information. Move the target City card under the objective to the Player discard pile.",
-    "fullText": "Your team was unable to locate Sabik, who is clearly avoiding contact. For now, you cannot ascertain what he knows, what his intentions are, or if he can be trusted.\n\nNo further information. Move the target City card under the objective to the Player discard pile."
+    "fullText": "Your team was unable to locate Sabik, who is clearly avoiding contact. For now, you cannot ascertain what he knows, what his intentions are, or if he can be trusted.\n\nNo further information. Move the target City card under the objective to the Player discard pile.",
+    "edges": []
   },
   "196": {
     "number": 196,
     "flavor": "You failed to steal the MEDUSA genome, and the lab within PEARL remains intact. Even if you stop LION'S TOOTH, the Soviets will be able to continue their work with the plague.",
     "rules": "No further information.",
-    "fullText": "You failed to steal the MEDUSA genome, and the lab within PEARL remains intact. Even if you stop LION'S TOOTH, the Soviets will be able to continue their work with the plague.\n\nNo further information."
+    "fullText": "You failed to steal the MEDUSA genome, and the lab within PEARL remains intact. Even if you stop LION'S TOOTH, the Soviets will be able to continue their work with the plague.\n\nNo further information.",
+    "edges": []
   },
   "197": {
     "number": 197,
     "flavor": "\"I have reviewed your answers, and I have a restriction to implement. Confidence is a virtue but remember that you operate under a strict code of moral and professional conduct. I look forward to seeing your progress.\"",
     "rules": "Find card 55 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"I have reviewed your answers, and I have a restriction to implement. Confidence is a virtue but remember that you operate under a strict code of moral and professional conduct. I look forward to seeing your progress.\"\n\nFind card 55 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"I have reviewed your answers, and I have a restriction to implement. Confidence is a virtue but remember that you operate under a strict code of moral and professional conduct. I look forward to seeing your progress.\"\n\nFind card 55 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i35",
+        "label": "card 55 from the Operations deck"
+      }
+    ]
   },
   "198": {
     "number": 198,
     "flavor": "The teams covered both cities and stopped Sabik's target from stumbling into a messy public assassination. The Soviet had an attaché case with a hidden compartment containing something of potential use.",
     "rules": "Find card 80 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time.",
-    "fullText": "The teams covered both cities and stopped Sabik's target from stumbling into a messy public assassination. The Soviet had an attaché case with a hidden compartment containing something of potential use.\n\nFind card 80 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time."
+    "fullText": "The teams covered both cities and stopped Sabik's target from stumbling into a messy public assassination. The Soviet had an attaché case with a hidden compartment containing something of potential use.\n\nFind card 80 in the Operations deck and place it in the Intelligence file. Anyone can look at it at any time.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i10",
+        "label": "card 80 in the Operations deck"
+      }
+    ]
   },
   "199": {
     "number": 199,
     "flavor": "\"Sabik has compromised a number of dedicated agents, exploiting their desire to accomplish good. Your own optimism in the face of a growing threat is refreshing, but you must be cautious about who you trust on the outside, especially when sensitive intelligence is in play.\"",
     "rules": "Find card 58 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"Sabik has compromised a number of dedicated agents, exploiting their desire to accomplish good. Your own optimism in the face of a growing threat is refreshing, but you must be cautious about who you trust on the outside, especially when sensitive intelligence is in play.\"\n\nFind card 58 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"Sabik has compromised a number of dedicated agents, exploiting their desire to accomplish good. Your own optimism in the face of a growing threat is refreshing, but you must be cautious about who you trust on the outside, especially when sensitive intelligence is in play.\"\n\nFind card 58 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i32",
+        "label": "card 58 from the Operations deck"
+      }
+    ]
   },
   "200": {
     "number": 200,
     "flavor": "\"Your report last month on former agent Sabik has been extremely valuable. His attempted bombing of civilian targets indicates rising instability, and I assure you that he is not without involvement in CMO Cooper's death.\nYour integrity in this challenging operation is commendable. Our resources have been stretched to capacity, but you are displaying good judgment.\"",
     "rules": "Raise your funding by 1.",
-    "fullText": "\"Your report last month on former agent Sabik has been extremely valuable. His attempted bombing of civilian targets indicates rising instability, and I assure you that he is not without involvement in CMO Cooper's death.\nYour integrity in this challenging operation is commendable. Our resources have been stretched to capacity, but you are displaying good judgment.\"\n\nRaise your funding by 1."
+    "fullText": "\"Your report last month on former agent Sabik has been extremely valuable. His attempted bombing of civilian targets indicates rising instability, and I assure you that he is not without involvement in CMO Cooper's death.\nYour integrity in this challenging operation is commendable. Our resources have been stretched to capacity, but you are displaying good judgment.\"\n\nRaise your funding by 1.",
+    "edges": []
   },
   "201": {
     "number": 201,
     "flavor": "Sabik's former ally was ready to talk. \"Sabik tore apart our HQ after you rejected his offer, screaming about betrayal. He scrubbed everything we were planning against the Soviets and MEDUSA and headed to San Francisco. Something about some old comrade who has been there for a few months. Conner, or Cooney, I think? Don't know what he's going to do, but I doubt it'll be pretty.\"",
     "rules": "Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "Sabik's former ally was ready to talk. \"Sabik tore apart our HQ after you rejected his offer, screaming about betrayal. He scrubbed everything we were planning against the Soviets and MEDUSA and headed to San Francisco. Something about some old comrade who has been there for a few months. Conner, or Cooney, I think? Don't know what he's going to do, but I doubt it'll be pretty.\"\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "Sabik's former ally was ready to talk. \"Sabik tore apart our HQ after you rejected his offer, screaming about betrayal. He scrubbed everything we were planning against the Soviets and MEDUSA and headed to San Francisco. Something about some old comrade who has been there for a few months. Conner, or Cooney, I think? Don't know what he's going to do, but I doubt it'll be pretty.\"\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": []
   },
   "202": {
     "number": 202,
     "flavor": "The courier escaped your net, and the delivery made it into Soviet hands.",
     "rules": "Return all Pursuit and Checkpoint tokens on the board to the supply.",
-    "fullText": "The courier escaped your net, and the delivery made it into Soviet hands.\n\nReturn all Pursuit and Checkpoint tokens on the board to the supply."
+    "fullText": "The courier escaped your net, and the delivery made it into Soviet hands.\n\nReturn all Pursuit and Checkpoint tokens on the board to the supply.",
+    "edges": [
+      {
+        "type": "places",
+        "targetId": "board",
+        "label": "On the board"
+      }
+    ]
   },
   "203": {
     "number": 203,
     "flavor": "While disrupting the trials, your team came across some intel of potential interest. Until early autumn last year, the Soviets were buying large quantities of a rare jellyfish: Diplulmaris Antarctica. Seems unrelated to MEDUSA, but your team obtained a sample just in case.",
     "rules": "Turn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Then move all 4 City cards under the Disrupt Trial objective to the Player discard pile.",
-    "fullText": "While disrupting the trials, your team came across some intel of potential interest. Until early autumn last year, the Soviets were buying large quantities of a rare jellyfish: Diplulmaris Antarctica. Seems unrelated to MEDUSA, but your team obtained a sample just in case.\n\nTurn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Then move all 4 City cards under the Disrupt Trial objective to the Player discard pile."
+    "fullText": "While disrupting the trials, your team came across some intel of potential interest. Until early autumn last year, the Soviets were buying large quantities of a rare jellyfish: Diplulmaris Antarctica. Seems unrelated to MEDUSA, but your team obtained a sample just in case.\n\nTurn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Then move all 4 City cards under the Disrupt Trial objective to the Player discard pile.",
+    "edges": []
   },
   "204": {
     "number": 204,
     "flavor": "The control center had constant surveillance. Your team was unable to bug it.",
     "rules": "No further information.",
-    "fullText": "The control center had constant surveillance. Your team was unable to bug it.\n\nNo further information."
+    "fullText": "The control center had constant surveillance. Your team was unable to bug it.\n\nNo further information.",
+    "edges": []
   },
   "205": {
     "number": 205,
     "flavor": "The Soviets were investigating a hydrogen production facility in a remote harbor outside the city: a large building built after the war. It's unclear how this relates to either production or deployment of the MEDUSA plague, but the Soviets appear to need large quantities of hydrogen.",
     "rules": "Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "The Soviets were investigating a hydrogen production facility in a remote harbor outside the city: a large building built after the war. It's unclear how this relates to either production or deployment of the MEDUSA plague, but the Soviets appear to need large quantities of hydrogen.\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "The Soviets were investigating a hydrogen production facility in a remote harbor outside the city: a large building built after the war. It's unclear how this relates to either production or deployment of the MEDUSA plague, but the Soviets appear to need large quantities of hydrogen.\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": []
   },
   "206": {
     "number": 206,
     "flavor": "The trial was disrupted, and the teams picked up an infected Soviet soldier with a medical kit labeled \"PEARL Compound, Medical Ward: MEDUSA Treatment.\" Analysis of both soldier and kit should prove useful.",
     "rules": "One player may return one Symptom card to the supply.\nOpen Doors 38, G, and C. Apply the rules stickers to the rulebook and read them. Draw the Pause card of the Legacy deck and read the back.\nThen, turn each city where the trial was NOT disrupted into an Exposed City using the new Infection cards (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Move all three City cards under the Disrupt Trial objective to the Player discard pile.",
-    "fullText": "The trial was disrupted, and the teams picked up an infected Soviet soldier with a medical kit labeled \"PEARL Compound, Medical Ward: MEDUSA Treatment.\" Analysis of both soldier and kit should prove useful.\n\nOne player may return one Symptom card to the supply.\nOpen Doors 38, G, and C. Apply the rules stickers to the rulebook and read them. Draw the Pause card of the Legacy deck and read the back.\nThen, turn each city where the trial was NOT disrupted into an Exposed City using the new Infection cards (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Move all three City cards under the Disrupt Trial objective to the Player discard pile."
+    "fullText": "The trial was disrupted, and the teams picked up an infected Soviet soldier with a medical kit labeled \"PEARL Compound, Medical Ward: MEDUSA Treatment.\" Analysis of both soldier and kit should prove useful.\n\nOne player may return one Symptom card to the supply.\nOpen Doors 38, G, and C. Apply the rules stickers to the rulebook and read them. Draw the Pause card of the Legacy deck and read the back.\nThen, turn each city where the trial was NOT disrupted into an Exposed City using the new Infection cards (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Move all three City cards under the Disrupt Trial objective to the Player discard pile.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "door/38",
+        "label": "Open door 38"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/C",
+        "label": "Open door C"
+      },
+      {
+        "type": "opens",
+        "targetId": "door/G",
+        "label": "Open door G"
+      }
+    ]
   },
   "207": {
     "number": 207,
     "flavor": "\"All right team, I went over your responses and have an initial evaluation. Best I can figure is you're a little uncertain. It takes a while for new agents to find their footing, and this is more common than you'd think. So, we're gonna give you a little nudge, something to make sure you learn to work in the field, away from the nest.\"",
     "rules": "Find card 51 from the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"All right team, I went over your responses and have an initial evaluation. Best I can figure is you're a little uncertain. It takes a while for new agents to find their footing, and this is more common than you'd think. So, we're gonna give you a little nudge, something to make sure you learn to work in the field, away from the nest.\"\n\nFind card 51 from the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"All right team, I went over your responses and have an initial evaluation. Best I can figure is you're a little uncertain. It takes a while for new agents to find their footing, and this is more common than you'd think. So, we're gonna give you a little nudge, something to make sure you learn to work in the field, away from the nest.\"\n\nFind card 51 from the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i39",
+        "label": "card 51 from the Operations deck"
+      }
+    ]
   },
   "208": {
     "number": 208,
     "flavor": "The two teams worked together to infiltrate the control center. One posed as a delivery service, and the other planted the bug.",
     "rules": "Place a Bug sticker on the corner of the Control Center sticker in Europe to show that it was bugged.",
-    "fullText": "The two teams worked together to infiltrate the control center. One posed as a delivery service, and the other planted the bug.\n\nPlace a Bug sticker on the corner of the Control Center sticker in Europe to show that it was bugged."
+    "fullText": "The two teams worked together to infiltrate the control center. One posed as a delivery service, and the other planted the bug.\n\nPlace a Bug sticker on the corner of the Control Center sticker in Europe to show that it was bugged.",
+    "edges": []
   },
   "209": {
     "number": 209,
     "flavor": "\"There is no indication that Sabik is involved, except in his unauthorized attempts to prevent it.\"",
     "rules": "Lower your funding by 2.",
-    "fullText": "\"There is no indication that Sabik is involved, except in his unauthorized attempts to prevent it.\"\n\nLower your funding by 2."
+    "fullText": "\"There is no indication that Sabik is involved, except in his unauthorized attempts to prevent it.\"\n\nLower your funding by 2.",
+    "edges": []
   },
   "210": {
     "number": 210,
     "flavor": "Your team found Sabik in an unheated bunker, bundled up. He spoke with a manic edge and paused often to release a wet, wracking cough. \"Coop wants me to come in? Heh, I bet he does...\"\n\"Look, you're new to this, so here's some advice. Don't trust anyone. Not me, not the CIA, and definitely, definitely not your buddy Coop. If you're smart, you won't even tell them you found me; too much honesty can be dangerous in this line of work.\"",
     "rules": "Take the target City card under the objective and add it to the hand of the player who completed this objective. Then take cards 60 and 61 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one.",
-    "fullText": "Your team found Sabik in an unheated bunker, bundled up. He spoke with a manic edge and paused often to release a wet, wracking cough. \"Coop wants me to come in? Heh, I bet he does...\"\n\"Look, you're new to this, so here's some advice. Don't trust anyone. Not me, not the CIA, and definitely, definitely not your buddy Coop. If you're smart, you won't even tell them you found me; too much honesty can be dangerous in this line of work.\"\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective. Then take cards 60 and 61 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one."
+    "fullText": "Your team found Sabik in an unheated bunker, bundled up. He spoke with a manic edge and paused often to release a wet, wracking cough. \"Coop wants me to come in? Heh, I bet he does...\"\n\"Look, you're new to this, so here's some advice. Don't trust anyone. Not me, not the CIA, and definitely, definitely not your buddy Coop. If you're smart, you won't even tell them you found me; too much honesty can be dangerous in this line of work.\"\n\nTake the target City card under the objective and add it to the hand of the player who completed this objective. Then take cards 60 and 61 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i29",
+        "label": "cards 60 and 61 from the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i30",
+        "label": "cards 60 and 61 from the Operations deck"
+      }
+    ]
   },
   "211": {
     "number": 211,
     "flavor": "The teams were unable to quarantine any city. News outlets are starting to connect the dots; the word is getting out.",
     "rules": "No further information.",
-    "fullText": "The teams were unable to quarantine any city. News outlets are starting to connect the dots; the word is getting out.\n\nNo further information."
+    "fullText": "The teams were unable to quarantine any city. News outlets are starting to connect the dots; the word is getting out.\n\nNo further information.",
+    "edges": []
   },
   "212": {
     "number": 212,
     "flavor": "\"There is still time. Continue your efforts.\"",
     "rules": "If you failed the objective \"Disrupt the Fourth Trial,\" destroy it and replace it with card 68 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 69 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
-    "fullText": "\"There is still time. Continue your efforts.\"\n\nIf you failed the objective \"Disrupt the Fourth Trial,\" destroy it and replace it with card 68 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 69 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal)."
+    "fullText": "\"There is still time. Continue your efforts.\"\n\nIf you failed the objective \"Disrupt the Fourth Trial,\" destroy it and replace it with card 68 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 69 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i21",
+        "label": "card 69 in the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i22",
+        "label": "card 68 in the Operations deck"
+      }
+    ]
   },
   "213": {
     "number": 213,
     "flavor": "\"We investigated several parks where trials were held. We confirmed that water is not the transmission point, but your suggestion provided actionable direction: air is the likely vector for spreading MEDUSA.\"",
     "rules": "No further information.",
-    "fullText": "\"We investigated several parks where trials were held. We confirmed that water is not the transmission point, but your suggestion provided actionable direction: air is the likely vector for spreading MEDUSA.\"\n\nNo further information."
+    "fullText": "\"We investigated several parks where trials were held. We confirmed that water is not the transmission point, but your suggestion provided actionable direction: air is the likely vector for spreading MEDUSA.\"\n\nNo further information.",
+    "edges": []
   },
   "214": {
     "number": 214,
     "flavor": "You picked up traces of Sabik, but nothing definitive. A few locals indicated that they saw someone matching his description, but the individual was bundled up. You can't determine at the moment why he hasn't come in or made contact.",
     "rules": "Sometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information.",
-    "fullText": "You picked up traces of Sabik, but nothing definitive. A few locals indicated that they saw someone matching his description, but the individual was bundled up. You can't determine at the moment why he hasn't come in or made contact.\n\nSometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information."
+    "fullText": "You picked up traces of Sabik, but nothing definitive. A few locals indicated that they saw someone matching his description, but the individual was bundled up. You can't determine at the moment why he hasn't come in or made contact.\n\nSometimes there will be text at the end of the paragraph that gives further instructions. In this case, there is no further information.",
+    "edges": []
   },
   "215": {
     "number": 215,
     "flavor": "Your team could not infiltrate the control center. Soviet surveillance is active in North America.",
     "rules": "Place a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
-    "fullText": "Your team could not infiltrate the control center. Soviet surveillance is active in North America.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile."
+    "fullText": "Your team could not infiltrate the control center. Soviet surveillance is active in North America.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
+    "edges": []
   },
   "216": {
     "number": 216,
     "flavor": "Teams were able to put a bug in the control center, posing as traveling salespeople.",
     "rules": "Place a Bug sticker on the corner of the Control Center sticker in North America to show that it was bugged.",
-    "fullText": "Teams were able to put a bug in the control center, posing as traveling salespeople.\n\nPlace a Bug sticker on the corner of the Control Center sticker in North America to show that it was bugged."
+    "fullText": "Teams were able to put a bug in the control center, posing as traveling salespeople.\n\nPlace a Bug sticker on the corner of the Control Center sticker in North America to show that it was bugged.",
+    "edges": []
   },
   "217": {
     "number": 217,
     "flavor": "You were unable to recover any information on MEDUSA treatment.",
     "rules": "No further information.",
-    "fullText": "You were unable to recover any information on MEDUSA treatment.\n\nNo further information."
+    "fullText": "You were unable to recover any information on MEDUSA treatment.\n\nNo further information.",
+    "edges": []
   },
   "218": {
     "number": 218,
     "flavor": "The team could not bug the control center. The Soviets now have eyes in the Pacific Rim.",
     "rules": "Place a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
-    "fullText": "The team could not bug the control center. The Soviets now have eyes in the Pacific Rim.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile."
+    "fullText": "The team could not bug the control center. The Soviets now have eyes in the Pacific Rim.\n\nPlace a Control Center sticker on the target city (do not put a bug on the center). Then move the target City card under the objective to the Player discard pile.",
+    "edges": []
   },
   "219": {
     "number": 219,
     "flavor": "Sabik got to the target first, leaving the body in a gruesome state. Local authorities were not alerted this time, but Sabik may have other targets.",
     "rules": "No further information.",
-    "fullText": "Sabik got to the target first, leaving the body in a gruesome state. Local authorities were not alerted this time, but Sabik may have other targets.\n\nNo further information."
+    "fullText": "Sabik got to the target first, leaving the body in a gruesome state. Local authorities were not alerted this time, but Sabik may have other targets.\n\nNo further information.",
+    "edges": []
   },
   "220": {
     "number": 220,
     "flavor": "\"MEDUSA is spreading, Soviet satellites are watching us, and Sabik continues to cause chaos. Continue your work.\"",
     "rules": "If you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 84 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\nIf you failed the objective \"Disrupt or Prevent All Trials,\" destroy it and replace it with card 83 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
-    "fullText": "\"MEDUSA is spreading, Soviet satellites are watching us, and Sabik continues to cause chaos. Continue your work.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 84 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\nIf you failed the objective \"Disrupt or Prevent All Trials,\" destroy it and replace it with card 83 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal)."
+    "fullText": "\"MEDUSA is spreading, Soviet satellites are watching us, and Sabik continues to cause chaos. Continue your work.\"\n\nIf you failed the objective \"Bug the Control Center,\" destroy it and replace it with card 84 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).\nIf you failed the objective \"Disrupt or Prevent All Trials,\" destroy it and replace it with card 83 in the Operations deck for the second half of the month. If you succeeded with that objective, mark it as complete at the start of the next game (as normal).",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i06",
+        "label": "card 84 in the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i07",
+        "label": "card 83 in the Operations deck"
+      }
+    ]
   },
   "221": {
     "number": 221,
     "flavor": "\"Sabik is extremely dangerous. The death of John Cooper, the aggressive use of the stolen explosives, and the casual disregard for collateral damage point to a deteriorating mental state. Allowing him to continue unfettered places our operation at great risk.\"",
     "rules": "No further information.",
-    "fullText": "\"Sabik is extremely dangerous. The death of John Cooper, the aggressive use of the stolen explosives, and the casual disregard for collateral damage point to a deteriorating mental state. Allowing him to continue unfettered places our operation at great risk.\"\n\nNo further information."
+    "fullText": "\"Sabik is extremely dangerous. The death of John Cooper, the aggressive use of the stolen explosives, and the casual disregard for collateral damage point to a deteriorating mental state. Allowing him to continue unfettered places our operation at great risk.\"\n\nNo further information.",
+    "edges": []
   },
   "222": {
     "number": 222,
     "flavor": "The team interrogated the KGB officer. The man gloated, indicating that you failed to grasp the true purpose of the control centers: they are the cornerstone of the MEDUSA dispersal plan, an operation they call \"LION'S TOOTH.\"",
     "rules": "Take 1 Action token and give it to 1 player.",
-    "fullText": "The team interrogated the KGB officer. The man gloated, indicating that you failed to grasp the true purpose of the control centers: they are the cornerstone of the MEDUSA dispersal plan, an operation they call \"LION'S TOOTH.\"\n\nTake 1 Action token and give it to 1 player."
+    "fullText": "The team interrogated the KGB officer. The man gloated, indicating that you failed to grasp the true purpose of the control centers: they are the cornerstone of the MEDUSA dispersal plan, an operation they call \"LION'S TOOTH.\"\n\nTake 1 Action token and give it to 1 player.",
+    "edges": []
   },
   "223": {
     "number": 223,
     "flavor": "You prevented Sabik's operatives from placing explosives, stolen from the Langley armory, in public locations of both cities. Soviet scientists were the target, but civilian casualties would have been staggering.\nA few days later, you received a message from Sabik. \"Hey, great job messing with my operation. You know, I'm trying to stop MEDUSA here and prevent millions of deaths! So yes, I'll steal bombs from the CIA, and no, I won't lose sleep over collateral damage. I think it was your buddy Coop who once said, 'Acceptable, given the time of great need.' By the way, I didn't kill him: too busy for grudges right now. Coop probably asked too many questions or got caught misusing company funds. That was always his thing.\"",
     "rules": "Take 1 Action token and give it to one player. Then take cards 62 and 63 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one.",
-    "fullText": "You prevented Sabik's operatives from placing explosives, stolen from the Langley armory, in public locations of both cities. Soviet scientists were the target, but civilian casualties would have been staggering.\nA few days later, you received a message from Sabik. \"Hey, great job messing with my operation. You know, I'm trying to stop MEDUSA here and prevent millions of deaths! So yes, I'll steal bombs from the CIA, and no, I won't lose sleep over collateral damage. I think it was your buddy Coop who once said, 'Acceptable, given the time of great need.' By the way, I didn't kill him: too busy for grudges right now. Coop probably asked too many questions or got caught misusing company funds. That was always his thing.\"\n\nTake 1 Action token and give it to one player. Then take cards 62 and 63 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one."
+    "fullText": "You prevented Sabik's operatives from placing explosives, stolen from the Langley armory, in public locations of both cities. Soviet scientists were the target, but civilian casualties would have been staggering.\nA few days later, you received a message from Sabik. \"Hey, great job messing with my operation. You know, I'm trying to stop MEDUSA here and prevent millions of deaths! So yes, I'll steal bombs from the CIA, and no, I won't lose sleep over collateral damage. I think it was your buddy Coop who once said, 'Acceptable, given the time of great need.' By the way, I didn't kill him: too busy for grudges right now. Coop probably asked too many questions or got caught misusing company funds. That was always his thing.\"\n\nTake 1 Action token and give it to one player. Then take cards 62 and 63 from the Operations deck. Decide which report you wish to file with the CIA. Put that card in your Intelligence file. Destroy the other one.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i27",
+        "label": "cards 62 and 63 from the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/i28",
+        "label": "cards 62 and 63 from the Operations deck"
+      }
+    ]
   },
   "224": {
     "number": 224,
     "flavor": "While disrupting the trial, the team caught a talkative Soviet soldier. He mentioned that his unit picked up MEDUSA samples from a compound in Siberia. Their access was limited, and they were closely monitored from a nearby building. Even though the unit went no deeper than a courtyard, the soldier still noticed enough to provide a rough sketch.",
     "rules": "Take Operations card 78.\nTurn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Then move all three City cards under the Disrupt Trial objective to the Player discard pile.",
-    "fullText": "While disrupting the trial, the team caught a talkative Soviet soldier. He mentioned that his unit picked up MEDUSA samples from a compound in Siberia. Their access was limited, and they were closely monitored from a nearby building. Even though the unit went no deeper than a courtyard, the soldier still noticed enough to provide a rough sketch.\n\nTake Operations card 78.\nTurn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Then move all three City cards under the Disrupt Trial objective to the Player discard pile."
+    "fullText": "While disrupting the trial, the team caught a talkative Soviet soldier. He mentioned that his unit picked up MEDUSA samples from a compound in Siberia. Their access was limited, and they were closely monitored from a nearby building. Even though the unit went no deeper than a courtyard, the soldier still noticed enough to provide a rough sketch.\n\nTake Operations card 78.\nTurn each city where the trial was NOT disrupted into an Exposed City (following the rules for Marking Exposed Cities). Place these Infection cards into the Game End area and destroy any unused Infection cards. Then move all three City cards under the Disrupt Trial objective to the Player discard pile.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i12",
+        "label": "Operations card 78"
+      }
+    ]
   },
   "225": {
     "number": 225,
     "flavor": "Sabik's operative delivered the stolen CIA information to Soviet agents before your teams could close in on him. As a result, your aliases were partially compromised.",
     "rules": "All players scratch one cover from their current alias.",
-    "fullText": "Sabik's operative delivered the stolen CIA information to Soviet agents before your teams could close in on him. As a result, your aliases were partially compromised.\n\nAll players scratch one cover from their current alias."
+    "fullText": "Sabik's operative delivered the stolen CIA information to Soviet agents before your teams could close in on him. As a result, your aliases were partially compromised.\n\nAll players scratch one cover from their current alias.",
+    "edges": []
   },
   "226": {
     "number": 226,
     "flavor": "You recovered the COdA sample and put a convincing placebo in its place. The CIA won't be able to use it. No one will be harmed by COdA again.",
     "rules": "No further information.",
-    "fullText": "You recovered the COdA sample and put a convincing placebo in its place. The CIA won't be able to use it. No one will be harmed by COdA again.\n\nNo further information."
+    "fullText": "You recovered the COdA sample and put a convincing placebo in its place. The CIA won't be able to use it. No one will be harmed by COdA again.\n\nNo further information.",
+    "edges": []
   },
   "227": {
     "number": 227,
     "flavor": "\"Well, shoot, this one got away from us. It ain't gonna be easy, but there's still a chance to get back out and clean some of it up.\nNow, I don't want you to get nervous, but brass is gonna be keepin' a real close eye on this operation. Heck, I noticed someone tailin' me the other day. Nothin' to worry about, though; oversight like this comes with the territory.\"",
     "rules": "Destroy both objectives for this month. Find cards 86 and 87 in the Operations deck. Use these two new objectives for the second half of April.",
-    "fullText": "\"Well, shoot, this one got away from us. It ain't gonna be easy, but there's still a chance to get back out and clean some of it up.\nNow, I don't want you to get nervous, but brass is gonna be keepin' a real close eye on this operation. Heck, I noticed someone tailin' me the other day. Nothin' to worry about, though; oversight like this comes with the territory.\"\n\nDestroy both objectives for this month. Find cards 86 and 87 in the Operations deck. Use these two new objectives for the second half of April."
+    "fullText": "\"Well, shoot, this one got away from us. It ain't gonna be easy, but there's still a chance to get back out and clean some of it up.\nNow, I don't want you to get nervous, but brass is gonna be keepin' a real close eye on this operation. Heck, I noticed someone tailin' me the other day. Nothin' to worry about, though; oversight like this comes with the territory.\"\n\nDestroy both objectives for this month. Find cards 86 and 87 in the Operations deck. Use these two new objectives for the second half of April.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/ops-86f",
+        "label": "cards 86 and 87 in the Operations deck"
+      },
+      {
+        "type": "adds",
+        "targetId": "operations/ops-87f",
+        "label": "cards 86 and 87 in the Operations deck"
+      }
+    ]
   },
   "228": {
     "number": 228,
     "flavor": "\"All right team, I gotta say I'm impressed. Sabik fed you his propaganda and you passed it along to me at some risk. Thank you; you got a bright future. Now, it's standard procedure for new operatives to get some restrictions in their first year; something to keep you on track, maybe challenge your methodology. But hey, I pulled a few strings and got you something you can work around. No need to hinder your good efforts.\"",
     "rules": "Find card 52 in the Operations deck and place it faceup in the Operations area.",
-    "fullText": "\"All right team, I gotta say I'm impressed. Sabik fed you his propaganda and you passed it along to me at some risk. Thank you; you got a bright future. Now, it's standard procedure for new operatives to get some restrictions in their first year; something to keep you on track, maybe challenge your methodology. But hey, I pulled a few strings and got you something you can work around. No need to hinder your good efforts.\"\n\nFind card 52 in the Operations deck and place it faceup in the Operations area."
+    "fullText": "\"All right team, I gotta say I'm impressed. Sabik fed you his propaganda and you passed it along to me at some risk. Thank you; you got a bright future. Now, it's standard procedure for new operatives to get some restrictions in their first year; something to keep you on track, maybe challenge your methodology. But hey, I pulled a few strings and got you something you can work around. No need to hinder your good efforts.\"\n\nFind card 52 in the Operations deck and place it faceup in the Operations area.",
+    "edges": [
+      {
+        "type": "adds",
+        "targetId": "operations/i38",
+        "label": "card 52 in the Operations deck"
+      }
+    ]
   },
   "229": {
     "number": 229,
     "flavor": "The team discovered a room in the control center where the Soviets plan to retrieve and analyze satellite data. This points to an impending launch of spy satellites; these facilities are likely intended to control them.",
     "rules": "Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "The team discovered a room in the control center where the Soviets plan to retrieve and analyze satellite data. This points to an impending launch of spy satellites; these facilities are likely intended to control them.\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "The team discovered a room in the control center where the Soviets plan to retrieve and analyze satellite data. This points to an impending launch of spy satellites; these facilities are likely intended to control them.\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": []
   },
   "230": {
     "number": 230,
     "flavor": "All three cities were saved through substantial effort. By all indications, the MEDUSA trials are at an end. The Soviets will have everything they need to produce a fully lethal strain; it is only a matter of time before they use it.",
     "rules": "Move any City cards under the Disrupt Trial objective to the Player discard pile. Then draw the Pause card in the Legacy deck and read it.",
-    "fullText": "All three cities were saved through substantial effort. By all indications, the MEDUSA trials are at an end. The Soviets will have everything they need to produce a fully lethal strain; it is only a matter of time before they use it.\n\nMove any City cards under the Disrupt Trial objective to the Player discard pile. Then draw the Pause card in the Legacy deck and read it."
+    "fullText": "All three cities were saved through substantial effort. By all indications, the MEDUSA trials are at an end. The Soviets will have everything they need to produce a fully lethal strain; it is only a matter of time before they use it.\n\nMove any City cards under the Disrupt Trial objective to the Player discard pile. Then draw the Pause card in the Legacy deck and read it.",
+    "edges": []
   },
   "231": {
     "number": 231,
     "flavor": "\"Internal inquiry discovered your 'off-the-book' dealings with Sabik. It's a serious violation of CIA methodology, but...I understand. I know it seems absurd to dilly-dally in protocol when the world hangs in the balance, but there is a reason for all of it; not every agent is as trustworthy as you. I covered for you, but unfortunately not before the inquiry drew a great deal of attention to you.\"",
     "rules": "Scratch 1 cover from each alias in each passport.",
-    "fullText": "\"Internal inquiry discovered your 'off-the-book' dealings with Sabik. It's a serious violation of CIA methodology, but...I understand. I know it seems absurd to dilly-dally in protocol when the world hangs in the balance, but there is a reason for all of it; not every agent is as trustworthy as you. I covered for you, but unfortunately not before the inquiry drew a great deal of attention to you.\"\n\nScratch 1 cover from each alias in each passport."
+    "fullText": "\"Internal inquiry discovered your 'off-the-book' dealings with Sabik. It's a serious violation of CIA methodology, but...I understand. I know it seems absurd to dilly-dally in protocol when the world hangs in the balance, but there is a reason for all of it; not every agent is as trustworthy as you. I covered for you, but unfortunately not before the inquiry drew a great deal of attention to you.\"\n\nScratch 1 cover from each alias in each passport.",
+    "edges": []
   },
   "232": {
     "number": 232,
     "flavor": "The analyst’s spouse smuggled additional documents. Eluding capture, they made it to a Soviet haven.",
     "rules": "No further information.",
-    "fullText": "The analyst’s spouse smuggled additional documents. Eluding capture, they made it to a Soviet haven.\n\nNo further information."
+    "fullText": "The analyst’s spouse smuggled additional documents. Eluding capture, they made it to a Soviet haven.\n\nNo further information.",
+    "edges": []
   },
   "233": {
     "number": 233,
     "flavor": "Your teams quarantined those infected. They are contained for the time being.",
     "rules": "DESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
-    "fullText": "Your teams quarantined those infected. They are contained for the time being.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City."
+    "fullText": "Your teams quarantined those infected. They are contained for the time being.\n\nDESTROY the Infection card of the city where you quarantined the population. Remove (or cross out) the Exposed City sticker near that city. It is no longer an Exposed City.",
+    "edges": []
   },
   "234": {
     "number": 234,
     "flavor": "The team bugging the control center found a coded message: “Network complete. Working with Japanese scientists to complete preparation of MEDUSA deployment for December. Where the Japanese failed with Fu-Go, we will succeed with LION’S TOOTH.”",
     "rules": "Place a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
-    "fullText": "The team bugging the control center found a coded message: “Network complete. Working with Japanese scientists to complete preparation of MEDUSA deployment for December. Where the Japanese failed with Fu-Go, we will succeed with LION’S TOOTH.”\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective."
+    "fullText": "The team bugging the control center found a coded message: “Network complete. Working with Japanese scientists to complete preparation of MEDUSA deployment for December. Where the Japanese failed with Fu-Go, we will succeed with LION’S TOOTH.”\n\nPlace a Control Center sticker on the target city. Place a Bug sticker over the corner of the Control Center sticker to show that it was bugged. Take the target City card under the objective and add it to the hand of the player who completed this objective.",
+    "edges": []
   },
   "235": {
     "number": 235,
     "flavor": "You failed to sabotage the MEDUSA manufacturing center. The Soviets will be able to synthesize as much of the plague as they like.",
     "rules": "No further information.",
-    "fullText": "You failed to sabotage the MEDUSA manufacturing center. The Soviets will be able to synthesize as much of the plague as they like.\n\nNo further information."
+    "fullText": "You failed to sabotage the MEDUSA manufacturing center. The Soviets will be able to synthesize as much of the plague as they like.\n\nNo further information.",
+    "edges": []
   },
   "236": {
     "number": 236,
     "flavor": "CIA Evaluation (Dec. 1962). Exemplary. The team worked through numerous challenging objectives and succeeded in nearly every area. Dedicated service to the CIA and this country will not be forgotten.",
     "rules": "CIA Evaluation (Dec. 1962). Exemplary. The team worked through numerous challenging objectives and succeeded in nearly every area. Dedicated service to the CIA and this country will not be forgotten.",
-    "fullText": "CIA Evaluation (Dec. 1962). Exemplary. The team worked through numerous challenging objectives and succeeded in nearly every area. Dedicated service to the CIA and this country will not be forgotten."
+    "fullText": "CIA Evaluation (Dec. 1962). Exemplary. The team worked through numerous challenging objectives and succeeded in nearly every area. Dedicated service to the CIA and this country will not be forgotten.",
+    "edges": []
   },
   "237": {
     "number": 237,
     "flavor": "CIA Evaluation (Dec. 1962). Expectations exceeded. Encountered mild difficulty with certain objectives but overall a highly commendable performance. Recommendation: retain as field agents for high priority missions.",
     "rules": "CIA Evaluation (Dec. 1962). Expectations exceeded. Encountered mild difficulty with certain objectives but overall a highly commendable performance. Recommendation: retain as field agents for high priority missions.",
-    "fullText": "CIA Evaluation (Dec. 1962). Expectations exceeded. Encountered mild difficulty with certain objectives but overall a highly commendable performance. Recommendation: retain as field agents for high priority missions."
+    "fullText": "CIA Evaluation (Dec. 1962). Expectations exceeded. Encountered mild difficulty with certain objectives but overall a highly commendable performance. Recommendation: retain as field agents for high priority missions.",
+    "edges": []
   },
   "238": {
     "number": 238,
     "flavor": "CIA Evaluation (Dec. 1962). Adequate. Moderately efficient performance despite numerous failed objectives. Recommendation: Continue as field agents but reinstate restrictions. Additional time and training required.",
     "rules": "CIA Evaluation (Dec. 1962). Adequate. Moderately efficient performance despite numerous failed objectives. Recommendation: Continue as field agents but reinstate restrictions. Additional time and training required.",
-    "fullText": "CIA Evaluation (Dec. 1962). Adequate. Moderately efficient performance despite numerous failed objectives. Recommendation: Continue as field agents but reinstate restrictions. Additional time and training required."
+    "fullText": "CIA Evaluation (Dec. 1962). Adequate. Moderately efficient performance despite numerous failed objectives. Recommendation: Continue as field agents but reinstate restrictions. Additional time and training required.",
+    "edges": []
   },
   "239": {
     "number": 239,
     "flavor": "CIA Evaluation (Dec. 1962). Poor. Excessive number of failed objectives. Recommendation: Remove from active duty and place in developmental training. Determine if field work remains an appropriate option.",
     "rules": "CIA Evaluation (Dec. 1962). Poor. Excessive number of failed objectives. Recommendation: Remove from active duty and place in developmental training. Determine if field work remains an appropriate option.",
-    "fullText": "CIA Evaluation (Dec. 1962). Poor. Excessive number of failed objectives. Recommendation: Remove from active duty and place in developmental training. Determine if field work remains an appropriate option."
+    "fullText": "CIA Evaluation (Dec. 1962). Poor. Excessive number of failed objectives. Recommendation: Remove from active duty and place in developmental training. Determine if field work remains an appropriate option.",
+    "edges": []
   },
   "240": {
     "number": 240,
     "flavor": "CIA Evaluation (Dec. 1962). No evaluation. Agents assigned to the MEDUSA operation missing, presumed dead. Mark status as MIA and deactivate all associated clearances.",
     "rules": "CIA Evaluation (Dec. 1962). No evaluation. Agents assigned to the MEDUSA operation missing, presumed dead. Mark status as MIA and deactivate all associated clearances.",
-    "fullText": "CIA Evaluation (Dec. 1962). No evaluation. Agents assigned to the MEDUSA operation missing, presumed dead. Mark status as MIA and deactivate all associated clearances."
+    "fullText": "CIA Evaluation (Dec. 1962). No evaluation. Agents assigned to the MEDUSA operation missing, presumed dead. Mark status as MIA and deactivate all associated clearances.",
+    "edges": []
   },
   "241": {
     "number": 241,
     "flavor": "Another shipment went through, but you still did not manage to intercept it.",
     "rules": "No further information.",
-    "fullText": "Another shipment went through, but you still did not manage to intercept it.\n\nNo further information."
+    "fullText": "Another shipment went through, but you still did not manage to intercept it.\n\nNo further information.",
+    "edges": []
   },
   "242": {
     "number": 242,
     "flavor": "He releases a long, relieved sigh. “Good...good. I swear you won’t regret this. Let’s get to work.”",
     "rules": "Open Safe Deposit Box 0005 and read its contents.",
-    "fullText": "He releases a long, relieved sigh. “Good...good. I swear you won’t regret this. Let’s get to work.”\n\nOpen Safe Deposit Box 0005 and read its contents."
+    "fullText": "He releases a long, relieved sigh. “Good...good. I swear you won’t regret this. Let’s get to work.”\n\nOpen Safe Deposit Box 0005 and read its contents.",
+    "edges": [
+      {
+        "type": "opens",
+        "targetId": "box/0005",
+        "label": "Box 0005"
+      }
+    ]
   },
   "243": {
     "number": 243,
     "flavor": "The repercussions of 1962 will take a long time to settle. With the MEDUSA genome captured and LION’S TOOTH stopped, the world continued normally. The final, fatal MEDUSA sample lies in storage at the CDC, buried so deep that someone would have to blow up the entire building just to find it.\n\nVery few people know how close the world was to annihilation this past year: just as you and the CIA prefer it.",
     "rules": "Turn to entry 249.",
-    "fullText": "The repercussions of 1962 will take a long time to settle. With the MEDUSA genome captured and LION’S TOOTH stopped, the world continued normally. The final, fatal MEDUSA sample lies in storage at the CDC, buried so deep that someone would have to blow up the entire building just to find it.\n\nVery few people know how close the world was to annihilation this past year: just as you and the CIA prefer it.\n\nTurn to entry 249."
+    "fullText": "The repercussions of 1962 will take a long time to settle. With the MEDUSA genome captured and LION’S TOOTH stopped, the world continued normally. The final, fatal MEDUSA sample lies in storage at the CDC, buried so deep that someone would have to blow up the entire building just to find it.\n\nVery few people know how close the world was to annihilation this past year: just as you and the CIA prefer it.\n\nTurn to entry 249.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/249",
+        "label": "entry 249"
+      }
+    ]
   },
   "244": {
     "number": 244,
     "flavor": "The plague started slowly, spreading on the winds. Rural areas suffered first, then the cities. The contaminated pollen went everywhere; there were no safe havens. Fortunately, your efforts throughout the year ensured that LION’S TOOTH had only one launch site. In the end, the damage was severe, but the world recovered. With no genome to make another batch of MEDUSA, the Soviets abandoned the program.\n\nAdmitting that the plague was a failed attempt to destroy the West was worse than lying. Thus, the US framed the outbreak as a rare strain of the flu, and the Soviets did not dispute the lie. Millions died, but it could have been much worse.",
     "rules": "Turn to entry 251.",
-    "fullText": "The plague started slowly, spreading on the winds. Rural areas suffered first, then the cities. The contaminated pollen went everywhere; there were no safe havens. Fortunately, your efforts throughout the year ensured that LION’S TOOTH had only one launch site. In the end, the damage was severe, but the world recovered. With no genome to make another batch of MEDUSA, the Soviets abandoned the program.\n\nAdmitting that the plague was a failed attempt to destroy the West was worse than lying. Thus, the US framed the outbreak as a rare strain of the flu, and the Soviets did not dispute the lie. Millions died, but it could have been much worse.\n\nTurn to entry 251."
+    "fullText": "The plague started slowly, spreading on the winds. Rural areas suffered first, then the cities. The contaminated pollen went everywhere; there were no safe havens. Fortunately, your efforts throughout the year ensured that LION’S TOOTH had only one launch site. In the end, the damage was severe, but the world recovered. With no genome to make another batch of MEDUSA, the Soviets abandoned the program.\n\nAdmitting that the plague was a failed attempt to destroy the West was worse than lying. Thus, the US framed the outbreak as a rare strain of the flu, and the Soviets did not dispute the lie. Millions died, but it could have been much worse.\n\nTurn to entry 251.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/251",
+        "label": "entry 251"
+      }
+    ]
   },
   "245": {
     "number": 245,
     "flavor": "With LION’S TOOTH stopped, there was a brief lull as both sides reevaluated the situation. The Soviets had the lethal strain of the MEDUSA genome but knew the CIA would stop at nothing to get it. PEARL was abandoned and the project moved elsewhere. They may plan another attack sometime in the future, but the CIA will not rest until this deadly strain of MEDUSA is out of Soviet hands and safe in deep storage at the CDC.",
     "rules": "Turn to entry 249.",
-    "fullText": "With LION’S TOOTH stopped, there was a brief lull as both sides reevaluated the situation. The Soviets had the lethal strain of the MEDUSA genome but knew the CIA would stop at nothing to get it. PEARL was abandoned and the project moved elsewhere. They may plan another attack sometime in the future, but the CIA will not rest until this deadly strain of MEDUSA is out of Soviet hands and safe in deep storage at the CDC.\n\nTurn to entry 249."
+    "fullText": "With LION’S TOOTH stopped, there was a brief lull as both sides reevaluated the situation. The Soviets had the lethal strain of the MEDUSA genome but knew the CIA would stop at nothing to get it. PEARL was abandoned and the project moved elsewhere. They may plan another attack sometime in the future, but the CIA will not rest until this deadly strain of MEDUSA is out of Soviet hands and safe in deep storage at the CDC.\n\nTurn to entry 249.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/249",
+        "label": "entry 249"
+      }
+    ]
   },
   "246": {
     "number": 246,
     "flavor": "The repercussions of 1962 will take a long time to settle. With the MEDUSA genome captured and LION’S TOOTH stopped, the world continued as normal. The final, fatal MEDUSA sample lies in storage at the CDC, buried so deep that someone would have to blow up the entire building just to find it.\n\nVery few people know how close the world was to annihilation this past year: just as you and the CIA prefer it.",
     "rules": "Turn to entry 251.",
-    "fullText": "The repercussions of 1962 will take a long time to settle. With the MEDUSA genome captured and LION’S TOOTH stopped, the world continued as normal. The final, fatal MEDUSA sample lies in storage at the CDC, buried so deep that someone would have to blow up the entire building just to find it.\n\nVery few people know how close the world was to annihilation this past year: just as you and the CIA prefer it.\n\nTurn to entry 251."
+    "fullText": "The repercussions of 1962 will take a long time to settle. With the MEDUSA genome captured and LION’S TOOTH stopped, the world continued as normal. The final, fatal MEDUSA sample lies in storage at the CDC, buried so deep that someone would have to blow up the entire building just to find it.\n\nVery few people know how close the world was to annihilation this past year: just as you and the CIA prefer it.\n\nTurn to entry 251.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/251",
+        "label": "entry 251"
+      }
+    ]
   },
   "247": {
     "number": 247,
     "flavor": "The plague started slowly, spreading on the winds. Rural areas suffered first, then the cities. The contaminated pollen went everywhere; there were no safe havens. Fortunately, your efforts throughout the year ensured that LION’S TOOTH had only one launch site. In the end, the damage was severe, but the world recovered. With no genome to make another batch of MEDUSA, the Soviets abandoned the program.\n\nAdmitting that the plague was a failed attempt to destroy the West was worse than lying. Thus, the US framed the outbreak as a rare strain of the flu, and the Soviets kept the fiction. Millions died, but it could have been much worse.",
     "rules": "Turn to entry 249.",
-    "fullText": "The plague started slowly, spreading on the winds. Rural areas suffered first, then the cities. The contaminated pollen went everywhere; there were no safe havens. Fortunately, your efforts throughout the year ensured that LION’S TOOTH had only one launch site. In the end, the damage was severe, but the world recovered. With no genome to make another batch of MEDUSA, the Soviets abandoned the program.\n\nAdmitting that the plague was a failed attempt to destroy the West was worse than lying. Thus, the US framed the outbreak as a rare strain of the flu, and the Soviets kept the fiction. Millions died, but it could have been much worse.\n\nTurn to entry 249."
+    "fullText": "The plague started slowly, spreading on the winds. Rural areas suffered first, then the cities. The contaminated pollen went everywhere; there were no safe havens. Fortunately, your efforts throughout the year ensured that LION’S TOOTH had only one launch site. In the end, the damage was severe, but the world recovered. With no genome to make another batch of MEDUSA, the Soviets abandoned the program.\n\nAdmitting that the plague was a failed attempt to destroy the West was worse than lying. Thus, the US framed the outbreak as a rare strain of the flu, and the Soviets kept the fiction. Millions died, but it could have been much worse.\n\nTurn to entry 249.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/249",
+        "label": "entry 249"
+      }
+    ]
   },
   "248": {
     "number": 248,
     "flavor": "With LION’S TOOTH stopped, there was a brief lull as both sides reevaluated the situation. The Soviets had the lethal strain of the MEDUSA genome but knew the CIA would stop at nothing to get it. PEARL was abandoned and the project moved elsewhere. They may plan another attack sometime in the future, but the CIA will not rest until this deadly strain of MEDUSA is out of Soviet hands and safe in deep storage at the CDC.",
     "rules": "Turn to entry 251.",
-    "fullText": "With LION’S TOOTH stopped, there was a brief lull as both sides reevaluated the situation. The Soviets had the lethal strain of the MEDUSA genome but knew the CIA would stop at nothing to get it. PEARL was abandoned and the project moved elsewhere. They may plan another attack sometime in the future, but the CIA will not rest until this deadly strain of MEDUSA is out of Soviet hands and safe in deep storage at the CDC.\n\nTurn to entry 251."
+    "fullText": "With LION’S TOOTH stopped, there was a brief lull as both sides reevaluated the situation. The Soviets had the lethal strain of the MEDUSA genome but knew the CIA would stop at nothing to get it. PEARL was abandoned and the project moved elsewhere. They may plan another attack sometime in the future, but the CIA will not rest until this deadly strain of MEDUSA is out of Soviet hands and safe in deep storage at the CDC.\n\nTurn to entry 251.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/251",
+        "label": "entry 251"
+      }
+    ]
   },
   "249": {
     "number": 249,
     "flavor": "Long after the MEDUSA plague nearly destroyed the world, its impact lingers. The different strains from the many MEDUSA trials evolved into four distinct diseases throughout the globe. The CDC wishes to set up crisis teams to keep this new world from being overrun.\n\nWary of other potential sources of biological warfare, the CIA retrieved a sample of the Soviets’ other attempt at a bioweapon: COdA. It will be kept on lockdown at Langley and thoroughly researched. You will be ready if there are any attempts to weaponize it.",
     "rules": "No further information.",
-    "fullText": "Long after the MEDUSA plague nearly destroyed the world, its impact lingers. The different strains from the many MEDUSA trials evolved into four distinct diseases throughout the globe. The CDC wishes to set up crisis teams to keep this new world from being overrun.\n\nWary of other potential sources of biological warfare, the CIA retrieved a sample of the Soviets’ other attempt at a bioweapon: COdA. It will be kept on lockdown at Langley and thoroughly researched. You will be ready if there are any attempts to weaponize it.\n\nNo further information."
+    "fullText": "Long after the MEDUSA plague nearly destroyed the world, its impact lingers. The different strains from the many MEDUSA trials evolved into four distinct diseases throughout the globe. The CDC wishes to set up crisis teams to keep this new world from being overrun.\n\nWary of other potential sources of biological warfare, the CIA retrieved a sample of the Soviets’ other attempt at a bioweapon: COdA. It will be kept on lockdown at Langley and thoroughly researched. You will be ready if there are any attempts to weaponize it.\n\nNo further information.",
+    "edges": []
   },
   "250": {
     "number": 250,
     "flavor": "In 1963, the world fell apart. Pollen laced with MEDUSA covered the globe, and death followed. At first, governments tried to pass it off as a rare strain of the flu. Eager to capitalize on the chaos, the Soviets quickly released more and more MEDUSA as the vanguard to invasion and expansion of their territory.\n\nUnfortunately, the Soviets never found a treatment or cure for the final, deadly MEDUSA strain. The plague spread back into the Soviet Union itself, shattering their ambitions. Eventually, after a global death toll exceeding 70 million, the MEDUSA plague faded, and the world slowly recovered.",
     "rules": "Turn to entry 251.",
-    "fullText": "In 1963, the world fell apart. Pollen laced with MEDUSA covered the globe, and death followed. At first, governments tried to pass it off as a rare strain of the flu. Eager to capitalize on the chaos, the Soviets quickly released more and more MEDUSA as the vanguard to invasion and expansion of their territory.\n\nUnfortunately, the Soviets never found a treatment or cure for the final, deadly MEDUSA strain. The plague spread back into the Soviet Union itself, shattering their ambitions. Eventually, after a global death toll exceeding 70 million, the MEDUSA plague faded, and the world slowly recovered.\n\nTurn to entry 251."
+    "fullText": "In 1963, the world fell apart. Pollen laced with MEDUSA covered the globe, and death followed. At first, governments tried to pass it off as a rare strain of the flu. Eager to capitalize on the chaos, the Soviets quickly released more and more MEDUSA as the vanguard to invasion and expansion of their territory.\n\nUnfortunately, the Soviets never found a treatment or cure for the final, deadly MEDUSA strain. The plague spread back into the Soviet Union itself, shattering their ambitions. Eventually, after a global death toll exceeding 70 million, the MEDUSA plague faded, and the world slowly recovered.\n\nTurn to entry 251.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/251",
+        "label": "entry 251"
+      }
+    ]
   },
   "251": {
     "number": 251,
     "flavor": "Long after the MEDUSA plague nearly destroyed the world, its impact lingers. The different strains used within the MEDUSA trials have evolved. Four distinct diseases are appearing throughout the globe, and the CDC is setting up teams to keep this new world from being overrun completely.\n\nYou remained with the CIA. With all of Sabik’s back channels, contacts, and resources under your control, you gained a lot of freedom. These days you practically run the place. Your secret association thrives when working within and outside the system: whatever it takes to serve the greater good. Your group even has a name:\n\nZODIAC.",
     "rules": "No further information.",
-    "fullText": "Long after the MEDUSA plague nearly destroyed the world, its impact lingers. The different strains used within the MEDUSA trials have evolved. Four distinct diseases are appearing throughout the globe, and the CDC is setting up teams to keep this new world from being overrun completely.\n\nYou remained with the CIA. With all of Sabik’s back channels, contacts, and resources under your control, you gained a lot of freedom. These days you practically run the place. Your secret association thrives when working within and outside the system: whatever it takes to serve the greater good. Your group even has a name:\n\nZODIAC.\n\nNo further information."
+    "fullText": "Long after the MEDUSA plague nearly destroyed the world, its impact lingers. The different strains used within the MEDUSA trials have evolved. Four distinct diseases are appearing throughout the globe, and the CDC is setting up teams to keep this new world from being overrun completely.\n\nYou remained with the CIA. With all of Sabik’s back channels, contacts, and resources under your control, you gained a lot of freedom. These days you practically run the place. Your secret association thrives when working within and outside the system: whatever it takes to serve the greater good. Your group even has a name:\n\nZODIAC.\n\nNo further information.",
+    "edges": []
   },
   "252": {
     "number": 252,
     "flavor": "In 1963, the world fell apart. Pollen laced with MEDUSA covered the globe, and death followed. At first, governments tried to pass it off as a rare strain of the flu. Eager to capitalize on the chaos, the Soviets quickly released more and more MEDUSA as the vanguard to invasion and expansion of their territory.\n\nUnfortunately, the Soviets never found a treatment or cure for the final, deadly MEDUSA strain. The plague spread back into the Soviet Union itself, shattering their ambitions. Eventually, after a global death toll exceeding 70 million, the MEDUSA plague faded, and the world slowly recovered.",
     "rules": "Turn to entry 249.",
-    "fullText": "In 1963, the world fell apart. Pollen laced with MEDUSA covered the globe, and death followed. At first, governments tried to pass it off as a rare strain of the flu. Eager to capitalize on the chaos, the Soviets quickly released more and more MEDUSA as the vanguard to invasion and expansion of their territory.\n\nUnfortunately, the Soviets never found a treatment or cure for the final, deadly MEDUSA strain. The plague spread back into the Soviet Union itself, shattering their ambitions. Eventually, after a global death toll exceeding 70 million, the MEDUSA plague faded, and the world slowly recovered.\n\nTurn to entry 249."
+    "fullText": "In 1963, the world fell apart. Pollen laced with MEDUSA covered the globe, and death followed. At first, governments tried to pass it off as a rare strain of the flu. Eager to capitalize on the chaos, the Soviets quickly released more and more MEDUSA as the vanguard to invasion and expansion of their territory.\n\nUnfortunately, the Soviets never found a treatment or cure for the final, deadly MEDUSA strain. The plague spread back into the Soviet Union itself, shattering their ambitions. Eventually, after a global death toll exceeding 70 million, the MEDUSA plague faded, and the world slowly recovered.\n\nTurn to entry 249.",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/249",
+        "label": "entry 249"
+      }
+    ]
   }
 };
 
@@ -2445,241 +5382,449 @@ export const OPERATIONS_ARCHIVE: Record<number, OperationsArchiveCard> = {
     "number": 50,
     "id": "operations/i40",
     "text": "EVALUATION: OVERSIGHT REQUIRED You must be in Washington to do the Acquire Targets action. Washington Only RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "51": {
     "number": 51,
     "id": "operations/i39",
     "text": "EVALUATION: ERRATIC You may not Share Intel in Washington. Washington RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "52": {
     "number": 52,
     "id": "operations/i38",
     "text": "EVALUATION: TOO CAUTIOUS You may not Assemble Teams in Washington. Washington RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "53": {
     "number": 53,
     "id": "operations/i37",
     "text": "EVALUATION: PASSIVE You must discard an additional City card (of any affiliation) when you do the Build Safehouse action. RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "54": {
     "number": 54,
     "id": "operations/i36",
     "text": "EVALUATION: EVASIVE You must discard an additional City card (of any affiliation) when you do the Identify Target City action. RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "55": {
     "number": 55,
     "id": "operations/i35",
     "text": "EVALUATION: ARROGANT You must discard an additional City card (of any affiliation) to do the Assemble Teams action. RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "56": {
     "number": 56,
     "id": "operations/i34",
     "text": "EVALUATION: HESITANT You must discard an additional card (of any affiliation) to do the Commercial Flight action to a neutral city. RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "57": {
     "number": 57,
     "id": "operations/i33",
     "text": "EVALUATION: UNPREDICTABLE You must discard the matching Allied card to do the Commercial Flight action to an Allied city. RESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "58": {
     "number": 58,
     "id": "operations/i32",
     "text": "EVALUATION: SOFT\nYou must discard a City card to do the Share Intel action.\nRESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "59": {
     "number": 59,
     "id": "operations/i31",
     "text": "EVALUATION: CALLOUS\nYou may not do the Drive/Ferry Team action unless you are in a safehouse.\nWhile in a safehouse only\nRESTRICTION",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "60": {
     "number": 60,
     "id": "operations/i30",
     "text": "FIELD REPORT\nJANUARY, 1962\n\nEncountered Sabik.\n\nHe was difficult, refused to come in. He didn't say why. Unsure if Soviets turned him or he's gone rogue.\n\nHe said nothing else.",
-    "flavor": "Encountered Sabik.\n\nHe was difficult, refused to come in. He didn't say why. Unsure if Soviets turned him or he's gone rogue.\n\nHe said nothing else."
+    "flavor": "Encountered Sabik.\n\nHe was difficult, refused to come in. He didn't say why. Unsure if Soviets turned him or he's gone rogue.\n\nHe said nothing else.",
+    "edges": []
   },
   "61": {
     "number": 61,
     "id": "operations/i29",
     "text": "FIELD REPORT\nJANUARY, 1962\n\nEncountered Sabik.\n\nHe was difficult, refused to come in. He didn't say why. Unsure if Soviets turned him or he's gone rogue.\n\nTold us the CIA had used him and would use us as well. Said not to trust anyone, especially not the CIA.\n\nTold us not to tell you we found him.",
-    "flavor": "Encountered Sabik.\n\nHe was difficult, refused to come in. He didn't say why. Unsure if Soviets turned him or he's gone rogue.\n\nTold us the CIA had used him and would use us as well. Said not to trust anyone, especially not the CIA.\n\nTold us not to tell you we found him."
+    "flavor": "Encountered Sabik.\n\nHe was difficult, refused to come in. He didn't say why. Unsure if Soviets turned him or he's gone rogue.\n\nTold us the CIA had used him and would use us as well. Said not to trust anyone, especially not the CIA.\n\nTold us not to tell you we found him.",
+    "edges": []
   },
   "62": {
     "number": 62,
     "id": "operations/i28",
     "text": "FIELD REPORT\nMAY, 1962\n\nSabik's operatives were planning assassination of Soviet operatives. Civilian casualties were \"acceptable, given the time of great need.\" He insists he's trying to stop the plague, but without help from anyone.",
-    "flavor": "Sabik's operatives were planning assassination of Soviet operatives. Civilian casualties were \"acceptable, given the time of great need.\" He insists he's trying to stop the plague, but without help from anyone."
+    "flavor": "Sabik's operatives were planning assassination of Soviet operatives. Civilian casualties were \"acceptable, given the time of great need.\" He insists he's trying to stop the plague, but without help from anyone.",
+    "edges": []
   },
   "63": {
     "number": 63,
     "id": "operations/i27",
     "text": "FIELD REPORT\nMAY, 1962\n\nSabik's operatives were planning assassination of Soviet operatives. Civilian casualties were \"acceptable, given the time of great need.\"\n\nHe insists he did not harm or abduct Cooper but blamed the CIA for making Cooper disappear. Said Cooper might have asked too many questions, or been caught misusing agency funds.",
-    "flavor": "Sabik's operatives were planning assassination of Soviet operatives. Civilian casualties were \"acceptable, given the time of great need.\"\n\nHe insists he did not harm or abduct Cooper but blamed the CIA for making Cooper disappear. Said Cooper might have asked too many questions, or been caught misusing agency funds."
+    "flavor": "Sabik's operatives were planning assassination of Soviet operatives. Civilian casualties were \"acceptable, given the time of great need.\"\n\nHe insists he did not harm or abduct Cooper but blamed the CIA for making Cooper disappear. Said Cooper might have asked too many questions, or been caught misusing agency funds.",
+    "edges": []
   },
   "64": {
     "number": 64,
     "id": "operations/i26",
     "text": "FIELD REPORT\nAUGUST, 1962\n\nSabik's HQ infiltrated. Found the heart of MEDUSA research and production. It's in the PEARL Compound. Siberia. Where Sabik was kept. It's not just a prison, it's a research lab.",
-    "flavor": "Sabik's HQ infiltrated. Found the heart of MEDUSA research and production. It's in the PEARL Compound. Siberia. Where Sabik was kept. It's not just a prison, it's a research lab."
+    "flavor": "Sabik's HQ infiltrated. Found the heart of MEDUSA research and production. It's in the PEARL Compound. Siberia. Where Sabik was kept. It's not just a prison, it's a research lab.",
+    "edges": []
   },
   "65": {
     "number": 65,
     "id": "operations/i25",
     "text": "FIELD REPORT\nAUGUST, 1962\n\nSabik's HQ infiltrated. Found the heart of MEDUSA research and production. It's in the PEARL Compound. Siberia. Where Sabik was kept. It's not just a prison, it's a research lab.\n\nThere was a folder containing a brief from John Cooper. Cooper had let Sabik stay a captive in PEARL in order to possibly glean more intel about the Soviets. This explains Sabik's reluctance to come in and possibly Cooper's disappearance.",
-    "flavor": "Sabik's HQ infiltrated. Found the heart of MEDUSA research and production. It's in the PEARL Compound. Siberia. Where Sabik was kept. It's not just a prison, it's a research lab.\n\nThere was a folder containing a brief from John Cooper. Cooper had let Sabik stay a captive in PEARL in order to possibly glean more intel about the Soviets. This explains Sabik's reluctance to come in and possibly Cooper's disappearance."
+    "flavor": "Sabik's HQ infiltrated. Found the heart of MEDUSA research and production. It's in the PEARL Compound. Siberia. Where Sabik was kept. It's not just a prison, it's a research lab.\n\nThere was a folder containing a brief from John Cooper. Cooper had let Sabik stay a captive in PEARL in order to possibly glean more intel about the Soviets. This explains Sabik's reluctance to come in and possibly Cooper's disappearance.",
+    "edges": []
   },
   "66": {
     "number": 66,
     "id": "operations/i24",
     "text": "JUNE OBJECTIVE 3A\nBUG COMPLETED CONTROL CENTER IN ASIA\nAcquire Target in:\nTHE CITY IN ASIA CONTAINING A CONTROL CENTER, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 187\nFailed: Read Debrief 204",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/187",
+        "label": "Debrief 187"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/204",
+        "label": "Debrief 204"
+      }
+    ]
   },
   "67": {
     "number": 67,
     "id": "operations/i23",
     "text": "JULY OBJECTIVE 3A\nBUG COMPLETED CONTROL CENTER IN AFRICA\nAcquire Target in:\nTHE CITY IN AFRICA CONTAINING A CONTROL CENTER, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 171\nFailed: Read Debrief 106",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/106",
+        "label": "Debrief 106"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/171",
+        "label": "Debrief 171"
+      }
+    ]
   },
   "68": {
     "number": 68,
     "id": "operations/i22",
     "text": "AUGUST OBJECTIVE 1A\nQUARANTINE AN EXPOSED CITY IN ASIA\nAcquire Target in:\n1 EXPOSED CITY IN ASIA, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 233\nFailed: Read Debrief 185",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/185",
+        "label": "Debrief 185"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/233",
+        "label": "Debrief 233"
+      }
+    ]
   },
   "69": {
     "number": 69,
     "id": "operations/i21",
     "text": "AUGUST OBJECTIVE 3A\nBUG COMPLETED CONTROL CENTER IN NORTH AMERICA\nAcquire Target in:\nTHE CITY IN NORTH AMERICA CONTAINING A CONTROL CENTER, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 216\nFailed: Read Debrief 173",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/173",
+        "label": "Debrief 173"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/216",
+        "label": "Debrief 216"
+      }
+    ]
   },
   "70": {
     "number": 70,
     "id": "operations/i20",
     "text": "INFILTRATION SITE:\nSABIK'S SAFEHOUSE\nMEXICO CITY\nENTRANCE\nA Neutral alias is required to enter this infiltration site.\nDestroy these 2 cards at the beginning of July.",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "71": {
     "number": 71,
     "id": "operations/i19",
     "text": "FRONT ROOM\nIf you are in this room during the Mop Up step, scratch 1 cover.\nBASEMENT",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "72": {
     "number": 72,
     "id": "operations/i18",
     "text": "INFILTRATION SITE:\nSABIK'S HQ\nLENINGRAD\nENTRANCE\nA Soviet alias is required to enter this infiltration site.\nOFFICE\nWhen you enter this room, take 1 Action token.",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "73": {
     "number": 73,
     "id": "operations/i17",
     "text": "Destroy these 2 cards at the beginning of September.\nSECURITY\nWhen you enter this room, scratch 1 cover.\nSECRET ANNEX",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "74": {
     "number": 74,
     "id": "operations/i16",
     "text": "INFILTRATION SITE:\nLANGLEY\nWASHINGTON\nENTRANCE\nAn Allied alias is required to enter this infiltration site.\nBRIEFING ROOM\nWhen you enter this room, you may scratch 2 cover to add an Event card of your choice from the reserve to your hand.",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "75": {
     "number": 75,
     "id": "operations/i15",
     "text": "Destroy these 2 cards at the beginning of December.\nARMORY\nWhen you enter this room, you may add 1 Asset sticker to your Allied alias for free.\nCOLD STORAGE",
-    "flavor": ""
+    "flavor": "",
+    "edges": []
   },
   "76": {
     "number": 76,
     "id": "operations/i14",
     "text": "AN OFFER\nSabik has uncovered his face. His appearance is horrific, his skin translucent. You watch as blood pulses through the visible veins throughout his face. He notices your stare and gives a ghastly smile.\n\"This? Just a memento of my time in Soviet hands.\"\nThe smile fades.\n\"Look...I'm not your enemy. We all want to stop MEDUSA, so let's work together. You can stop chasing me, I can get you clear of the bureaucrats, and we can focus on what matters: saving the world. We won't always follow the rules, but we'll get the job done.\"\nIf you decline Sabik's offer, read Debrief 139.\nIf you accept Sabik's offer, read Debrief 242.",
-    "flavor": "Sabik has uncovered his face. His appearance is horrific, his skin translucent. You watch as blood pulses through the visible veins throughout his face. He notices your stare and gives a ghastly smile.\n\"This? Just a memento of my time in Soviet hands.\"\nThe smile fades.\n\"Look...I'm not your enemy. We all want to stop MEDUSA, so let's work together. You can stop chasing me, I can get you clear of the bureaucrats, and we can focus on what matters: saving the world. We won't always follow the rules, but we'll get the job done.\""
+    "flavor": "Sabik has uncovered his face. His appearance is horrific, his skin translucent. You watch as blood pulses through the visible veins throughout his face. He notices your stare and gives a ghastly smile.\n\"This? Just a memento of my time in Soviet hands.\"\nThe smile fades.\n\"Look...I'm not your enemy. We all want to stop MEDUSA, so let's work together. You can stop chasing me, I can get you clear of the bureaucrats, and we can focus on what matters: saving the world. We won't always follow the rules, but we'll get the job done.\"",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/139",
+        "label": "Debrief 139"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/242",
+        "label": "Debrief 242"
+      }
+    ]
   },
   "77": {
     "number": 77,
     "id": "operations/i13",
     "text": "1. DEBRIEF NUMBER\n191\n2. DATE\nFEBRUARY, 1962\nKeep this in the intelligence file.",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/191",
+        "label": "DEBRIEF NUMBER 191"
+      }
+    ]
   },
   "78": {
     "number": 78,
     "id": "operations/i12",
     "text": "1. DEBRIEF NUMBER\n224\n2. DATE\nAPRIL, 1962\nKeep this in the Intelligence file.",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/224",
+        "label": "DEBRIEF NUMBER 224"
+      }
+    ]
   },
   "79": {
     "number": 79,
     "id": "operations/i11",
     "text": "Keep this in the Intelligence file.\n1. DEBRIEF NUMBER\n104\n2. DESTINATION\nLeningrad\n3. DATE\nJUNE, 1962\n4. BOAT NO.\n5. CHARGES\nPREPAID\n5. DESCRIPTION OF GOODS\nSpores, Ragweed\nORIGINAL FREIGHT BILL\nOriginal Freight Bill must accompany claim for overcharge, loss, or damage.\nACTION REQUESTED:\nNone required\nRECEIVED\nJUNE, 1962",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/104",
+        "label": "DEBRIEF NUMBER 104"
+      }
+    ]
   },
   "80": {
     "number": 80,
     "id": "operations/i10",
     "text": "1. DEBRIEF NUMBER\n113\n2. DATE\nJULY, 1962\nKeep this in the intelligence file.",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/113",
+        "label": "DEBRIEF NUMBER 113"
+      }
+    ]
   },
   "81": {
     "number": 81,
     "id": "operations/i09",
     "text": "HELP FROM SABIK\n\"My eyes and ears at Langley told me you edited your report. Very smart: I'm glad you're looking after yourselves. I like you, and I like what you're doing. If you need a hand sidestepping the bureaucrats, just let me know. No strings attached.\"\nPut this card into the Operations area now and at the start of each game. Check a box to ignore 1 Restriction card for the current player's turn:\nWhen all 3 boxes are checked, destroy this card.",
-    "flavor": "\"My eyes and ears at Langley told me you edited your report. Very smart: I'm glad you're looking after yourselves. I like you, and I like what you're doing. If you need a hand sidestepping the bureaucrats, just let me know. No strings attached.\""
+    "flavor": "\"My eyes and ears at Langley told me you edited your report. Very smart: I'm glad you're looking after yourselves. I like you, and I like what you're doing. If you need a hand sidestepping the bureaucrats, just let me know. No strings attached.\"",
+    "edges": [
+      {
+        "type": "destroys",
+        "targetId": "operations/i09",
+        "label": "Destroy this card"
+      }
+    ]
   },
   "82": {
     "number": 82,
     "id": "operations/i08",
     "text": "1. DEBRIEF NUMBER\n151\n2. DATE\nAUGUST, 1962\nKeep this in the intelligence file.",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/151",
+        "label": "DEBRIEF NUMBER 151"
+      }
+    ]
   },
   "83": {
     "number": 83,
     "id": "operations/i07",
     "text": "SEPTEMBER OBJECTIVE 1A\nQUARANTINE AN EXPOSED CITY IN NORTH AMERICA\nAcquire Target in:\n1 EXPOSED CITY IN NORTH AMERICA, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 124\nFailed: Read Debrief 152",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/124",
+        "label": "Debrief 124"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/152",
+        "label": "Debrief 152"
+      }
+    ]
   },
   "84": {
     "number": 84,
     "id": "operations/i06",
     "text": "SEPTEMBER OBJECTIVE 3A\nBUG COMPLETED CONTROL CENTER IN THE PACIFIC RIM\nAcquire Target in:\nTHE CITY IN THE PACIFIC RIM CONTAINING A CONTROL CENTER, USING 2 ACTIVE TEAMS AT THE SAME TIME\nCompleted: Read Debrief 103\nFailed: Read Debrief 168",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/103",
+        "label": "Debrief 103"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/168",
+        "label": "Debrief 168"
+      }
+    ]
   },
   "85": {
     "number": 85,
     "id": "operations/ops-85f",
     "text": "FEBRUARY OBJECTIVE 1A QUARANTINE AN EXPOSED CITY IN AFRICA Acquire Target in: 1 EXPOSED CITY IN AFRICA, USING 2 ACTIVE TEAMS AT THE SAME TIME Completed: Read Debrief 175 Failed: Read Debrief 162",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/162",
+        "label": "Debrief 162"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/175",
+        "label": "Debrief 175"
+      }
+    ]
   },
   "86": {
     "number": 86,
     "id": "operations/ops-86f",
     "text": "APRIL OBJECTIVE 1A QUARANTINE AN EXPOSED CITY IN SOUTH AMERICA Acquire Target in: 1 EXPOSED CITY IN SOUTH AMERICA, USING 2 ACTIVE TEAMS AT THE SAME TIME Completed: Read Debrief 170 Failed: Read Debrief 115",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/115",
+        "label": "Debrief 115"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/170",
+        "label": "Debrief 170"
+      }
+    ]
   },
   "87": {
     "number": 87,
     "id": "operations/ops-87f",
     "text": "APRIL OBJECTIVE 2A BUG COMPLETED CONTROL CENTER IN EUROPE Acquire Target in: THE CITY IN EUROPE CONTAINING A CONTROL CENTER, USING 2 ACTIVE TEAMS AT THE SAME TIME Completed: Read Debrief 208 Failed: Read Debrief 194",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/194",
+        "label": "Debrief 194"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/208",
+        "label": "Debrief 208"
+      }
+    ]
   },
   "88": {
     "number": 88,
     "id": "operations/ops-88f",
     "text": "MAY OBJECTIVE 3A BUG COMPLETED CONTROL CENTER IN SOUTH AMERICA Acquire Target in: THE CITY IN SOUTH AMERICA CONTAINING A CONTROL CENTER, USING 2 ACTIVE TEAMS AT THE SAME TIME Completed: Read Debrief 176 Failed: Read Debrief 118",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/118",
+        "label": "Debrief 118"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/176",
+        "label": "Debrief 176"
+      }
+    ]
   },
   "89": {
     "number": 89,
     "id": "operations/ops-89f",
     "text": "JUNE OBJECTIVE 1A QUARANTINE AN EXPOSED CITY IN EUROPE Acquire Target in: 1 EXPOSED CITY IN EUROPE, USING 2 ACTIVE TEAMS AT THE SAME TIME Completed: Read Debrief 132 Failed: Read Debrief 211",
-    "flavor": ""
+    "flavor": "",
+    "edges": [
+      {
+        "type": "reads",
+        "targetId": "debrief/132",
+        "label": "Debrief 132"
+      },
+      {
+        "type": "reads",
+        "targetId": "debrief/211",
+        "label": "Debrief 211"
+      }
+    ]
   }
 };
 
@@ -2738,7 +5883,9 @@ export const BOX_ARCHIVE: Record<string, readonly string[]> = {
     "REMOVING PURSUIT TOKENS\nRULE K\nWhen an active team enters (or is built in) a city with a Pursuit token, remove the Pursuit token.\nNote: Pursuit tokens are removed in this way whenever an active team enters their city (even if the team was moved by some other card or ability).",
     "CREATE CHECKPOINT Discard a City card matching your city’s affiliation to add a Checkpoint token between your city and an adjacent city."
   ],
-  "0005": [],
+  "0005": [
+    "SAFE DEPOSIT BOX 0005\nContains the 16 sealed Legacy cards for November and December (Sabik's counter-operation, replacing the CIA Legacy deck)."
+  ],
   "0006": [
     "ENTER/EXIT INFILTRATION SITE Move between an Infiltration city and the ENTRANCE room of its Infiltration site. Your alias must match the city’s affiliation.",
     "INFILTRATE While in a room at an Infiltration site, reveal the cards required to move to an adjacent room, then move there.",
@@ -2792,7 +5939,7 @@ export const DOOR_ARCHIVE: Record<string, readonly string[]> = {
   ],
   "15": [
     "ASSETS\nDOOR 15\n2\n2",
-    "CODE BOOK\nYou need 1 fewer card to do the Identify Target City action.\n[unreadable]",
+    "CODE BOOK\nYou need 1 fewer card to do the Identify Target City action.",
     "DR. ROBERT If you start your turn in this city, take 2 Action tokens. The city must be a Soviet city.\nCITY:"
   ],
   "16": [
@@ -2805,20 +5952,18 @@ export const DOOR_ARCHIVE: Record<string, readonly string[]> = {
   "17": [
     "ARMY DOCTOR\nIf you enter the Army Doctor’s city, return all your Symptom cards to the supply.\nCITY:",
     "ASSETS\nDOOR 17\n1\n1",
-    "FORGED PAPERS\nYou can fly to Soviet cities using the Commercial Flight action if you discard the matching City card.\n[unreadable]"
+    "FORGED PAPERS\nYou can fly to Soviet cities using the Commercial Flight action if you discard the matching City card."
   ],
   "18": [
-    "VISA\nAs an action, you may move to the city named on this visa.\nCITY:\n[unreadable]\n15 [unreadable] 1962\n[unreadable]",
-    "ASSETS\nDOOR 18\n1\n1",
-    "VISA\nAs an action, you may move to the city named on this visa.\nCITY:\n[unreadable]\n-3. [unreadable] 1962\n[unreadable]"
+    "VISA\nAs an action, you may move to the city named on this visa.\nCITY: ____",
+    "ASSETS\nDOOR 18\n1\n1"
   ],
   "19": [
     "DOOR 19\nYou open the briefcase.\nInside you find stacks of New Zealand pounds and a bag of valuable opals.\nAt the end of this game, you have 6 additional budgetary units to spend.\nDestroy this card after the Spend Budget step."
   ],
   "20": [
-    "VISA\nAs an action, you may move to the city named on this visa.\nCITY:\n[unreadable]\nF[unreadable] 3-9, 196\n[unreadable]",
-    "ASSETS\nDOOR 20\n1\n1",
-    "VISA\nAs an action, you may move to the city named on this visa.\nCITY:\nEMBASSY\nFEB 11, 196\nSECTION"
+    "VISA\nAs an action, you may move to the city named on this visa.\nCITY: ____",
+    "ASSETS\nDOOR 20\n1\n1"
   ],
   "21": [
     "AIRPORTS ALERTED: You may not do the Unrecorded Flight action from an Allied city.",
@@ -2902,7 +6047,9 @@ export const DOOR_ARCHIVE: Record<string, readonly string[]> = {
   "46": [
     "EXPOSED CITY STICKERS\nDOOR 46\nKeep these stickers in the reserve."
   ],
-  "47": [],
+  "47": [
+    "INFILTRATION SITE\nPEARL COMPOUND\nNOVOSIBIRSK\n\nENTRANCE\nA Soviet alias is required to enter this Infiltration site.\n\nN"
+  ],
   "A": [
     "PUT OUT RESTRICTIONS\nRULE A\nPut all of the Restriction cards you have received into the Operations area of the board.\nEVALUATION: CURIOUS\nThis \"restriction\" was in fact an elaborate test to determine if you were too curious for your own good. You have failed.\nRESTRICTION"
   ],
@@ -2916,10 +6063,10 @@ export const DOOR_ARCHIVE: Record<string, readonly string[]> = {
     "RULE G\n1\n2\n3\nWhen you put an Exposed City sticker on a city, use an Exposed City sticker with a number matching the Infection card's starting intensity."
   ],
   "H": [
-    "DISEASE CUBES\nRULE H\nSYMPTOM\n[unreadable]\nWhen you enter a city containing one or more Disease cubes, take 1 Symptom card into your hand.\n-1\n(After the game, during step 6, return all Symptom cards to the reserve.)"
+    "DISEASE CUBES\nRULE H\nWhen you enter a city containing one or more Disease cubes, take 1 Symptom card into your hand.\n(After the game, during step 6, return all Symptom cards to the reserve.)"
   ],
   "J": [
-    "CONTAMINATION STICKERS\nRULE J\nSYMPTOM\n[unreadable]\nWhen you enter a city with a Contamination sticker, take 1 Symptom card, in addition to the Symptom card you take due to any Disease cubes in that city."
+    "CONTAMINATION STICKERS\nRULE J\nWhen you enter a city with a Contamination sticker, take 1 Symptom card, in addition to the Symptom card you take due to any Disease cubes in that city."
   ],
   "L": [
     "DISRUPT TRIAL\nRULE L\nWhen you do this action, disrupt the trial in each city that has an active team.\nYou must have an active team in at least 1 trial city to do this action."
@@ -3389,4 +6536,250 @@ export const SYMPTOM_NAMES: readonly string[] = [
   "Weakness",
   "Persistent Headache",
   "Radiating Back Pain"
+];
+
+export const SATELLITE_ARCHIVE: readonly SatelliteArchiveCard[] = [
+  {
+    "id": "player/1800",
+    "region": "pacific-rim",
+    "text": "SATELLITE LAUNCH\nOVER THE PACIFIC RIM\n\nAdd a Satellite token to the Pacific Rim.\nEvery city in the Pacific Rim: + surveillance"
+  },
+  {
+    "id": "player/1801",
+    "region": "asia",
+    "text": "SATELLITE LAUNCH\nOVER ASIA\n\nAdd a Satellite token to Asia.\nEvery city in Asia: + surveillance"
+  },
+  {
+    "id": "player/1802",
+    "region": "africa",
+    "text": "SATELLITE LAUNCH\nOVER AFRICA\n\nAdd a Satellite token to Africa.\nEvery city in Africa: + surveillance"
+  },
+  {
+    "id": "player/1803",
+    "region": "europe",
+    "text": "SATELLITE LAUNCH\nOVER EUROPE\n\nAdd a Satellite token to Europe.\nEvery city in Europe: + surveillance"
+  },
+  {
+    "id": "player/1804",
+    "region": "south-america",
+    "text": "SATELLITE LAUNCH\nOVER SOUTH AMERICA\n\nAdd a Satellite token to South America.\nEvery city in South America: + surveillance"
+  },
+  {
+    "id": "player/1805",
+    "region": "north-america",
+    "text": "SATELLITE LAUNCH\nOVER NORTH AMERICA\n\nAdd a Satellite token to North America.\nEvery city in North America: + surveillance"
+  }
+];
+
+export const PEARL_DOOR_ARCHIVE: Record<number, PearlDoorArchive> = {
+  "1": {
+    "door": 1,
+    "recordId": "pearl/1-800bd2",
+    "text": "INFILTRATION SITE\nPEARL COMPOUND\nNOVOSIBIRSK\n\nENTRANCE\nA Soviet alias is required to enter this Infiltration site.\n\nN",
+    "image": "media/original/db61ed0f9a7dda3b39a5da90e27d9a3d3772bd62.png"
+  },
+  "2": {
+    "door": 2,
+    "recordId": "pearl/2-b938d7",
+    "text": "GATEHOUSE\nIf you are in this room during the Mop Up step, scratch 1 cover.",
+    "image": "media/original/fde95b8eb0544bb12f7a31131323f29036bdcfb5.png"
+  },
+  "3": {
+    "door": 3,
+    "recordId": "pearl/3-e4bda8",
+    "text": "LOADING DOCK\nWhen you enter this room, you may take 1 card from under a Disrupt Trial objective and add it to your hand.\n(You prevent the trial in that city.)\nIf you do, read Debrief 105.",
+    "image": "media/original/a0530bad8f5b56c2149365f6da7b4b2cfd066f8f.png"
+  },
+  "4": {
+    "door": 4,
+    "recordId": "pearl/4-694a38",
+    "text": "BARRACKS\nIf you are in this room during the Mop Up step, scratch 1 cover.",
+    "image": "media/original/b37b20787c21113e58dd287eb5c240c1654f681c.png"
+  },
+  "5": {
+    "door": 5,
+    "recordId": "pearl/5-1fdf01",
+    "text": "CONTROL ROOM\nWhen you enter this room, you may discard a City card matching the region of a Satellite token. If you do, remove the Satellite token in that region and destroy the Satellite card for that region.",
+    "image": "media/original/e0f8ffacf6ffb24a865198c86d2369590fa9bd24.png"
+  },
+  "6": {
+    "door": 6,
+    "recordId": "pearl/6-84e5d1",
+    "text": "COURTYARD\nWhen you enter this room, you may scratch 1 cover to take 2 Action tokens.",
+    "image": "media/original/f2af915e6b2038fa4cf9bfbd57de03233bab7583.png"
+  },
+  "7": {
+    "door": 7,
+    "recordId": "pearl/7-a40847",
+    "text": "MONITORING ROOM\nWhen you enter this room, turn any 2 unrevealed Security tokens face up.",
+    "image": "media/original/160b708abcd65d2b3d9756ea7c9df1fdddf5d29c.png"
+  },
+  "8": {
+    "door": 8,
+    "recordId": "pearl/8-ba32bf",
+    "text": "RECORDS ROOM\nWhen you enter this room, take 1 Action token.\nARCHIVES\nWhen you enter this room, take 1 City card from the Player discard pile.",
+    "image": "media/original/569a66f81777bbcc18f6b0bf1cf57903f1389109.png"
+  },
+  "9": {
+    "door": 9,
+    "recordId": "pearl/9-595792",
+    "text": "HOLDING CELLS\nWhen you enter this room, scratch 3 cover.",
+    "image": "media/original/6545b7301980aabfe5dff8ee949bb05930c1064f.png"
+  },
+  "10": {
+    "door": 10,
+    "recordId": "pearl/10-07228e",
+    "text": "MEDICAL WARD\n\nDIRECTOR'S OFFICE\nWhen you enter this room, you may scratch 1 cover to draw 2 City cards from the Player discard pile.",
+    "image": "media/original/a66938ef7e15d56855fbae5e6441ea122183e7d1.png"
+  },
+  "11": {
+    "door": 11,
+    "recordId": "pearl/11-d2762a",
+    "text": "ACCESS PANEL\nWhen you enter this room, you may swap 2 faceup Security tokens.\n\nMANUFACTURING FACILITY\nWhen you enter this room, take 1 Action token.",
+    "image": "media/original/2ef3c3989c43629683d4001bf6b46bcd3f824a3a.png"
+  },
+  "12": {
+    "door": 12,
+    "recordId": "pearl/12-0e2ff7",
+    "text": "CLINICAL TRIAL ROOM",
+    "image": "media/original/cf9fbf1314fd132aa6821a919d48c68b7400c976.png"
+  },
+  "13": {
+    "door": 13,
+    "recordId": "pearl/13-a39c19",
+    "text": "GREENHOUSE\nIf you are in this room during the Mop Up step, scratch 2 cover.",
+    "image": "media/original/45b52975c2d509722fae0f44b21dfebc578f753b.png"
+  },
+  "14": {
+    "door": 14,
+    "recordId": "pearl/14-b55856",
+    "text": "LABORATORY",
+    "image": "media/original/9c2344ac64f1585d0dc7fd7843ec0df28712633e.png"
+  }
+};
+
+export const BOX_0006_ARCHIVE_TOKENS: readonly ArchiveSecuritySymbol[] = [
+  {
+    "kind": "keypad",
+    "value": 1
+  },
+  {
+    "kind": "keypad",
+    "value": 2
+  },
+  {
+    "kind": "keypad",
+    "value": 3
+  },
+  {
+    "kind": "keypad",
+    "value": 4
+  },
+  {
+    "kind": "keypad",
+    "value": 5
+  },
+  {
+    "kind": "keypad",
+    "value": 6
+  },
+  {
+    "kind": "keypad",
+    "value": 7
+  },
+  {
+    "kind": "keypad",
+    "value": 8
+  },
+  {
+    "kind": "keypad",
+    "value": 9
+  }
+];
+
+export const BOX_0003_ARCHIVE_TOKENS: readonly ArchiveSecuritySymbol[] = [
+  {
+    "kind": "region",
+    "region": "north-america"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "soviet"
+  },
+  {
+    "kind": "region",
+    "region": "asia"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "soviet"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "neutral"
+  },
+  {
+    "kind": "region",
+    "region": "africa"
+  },
+  {
+    "kind": "region",
+    "region": "asia"
+  },
+  {
+    "kind": "region",
+    "region": "africa"
+  },
+  {
+    "kind": "region",
+    "region": "asia"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "soviet"
+  },
+  {
+    "kind": "region",
+    "region": "north-america"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "allied"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "allied"
+  },
+  {
+    "kind": "region",
+    "region": "europe"
+  },
+  {
+    "kind": "region",
+    "region": "europe"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "neutral"
+  },
+  {
+    "kind": "region",
+    "region": "south-america"
+  },
+  {
+    "kind": "region",
+    "region": "pacific-rim"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "neutral"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "neutral"
+  },
+  {
+    "kind": "affiliation",
+    "affiliation": "allied"
+  }
 ];

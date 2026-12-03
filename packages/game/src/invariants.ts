@@ -110,9 +110,10 @@ export function violations(world: World): string[] {
     }
   }
   if (hasRule(c, "D")) {
-    if (game.satellites.length + game.supplies.satellites !== pack.supplies.satellites) {
+    const removedSat = game.removedSatellites ?? 0;
+    if (game.satellites.length + game.supplies.satellites + removedSat !== pack.supplies.satellites) {
       errs.push(
-        `Satellite conservation failed: board(${game.satellites.length}) + supply(${game.supplies.satellites}) !== ${pack.supplies.satellites}`,
+        `Satellite conservation failed: board(${game.satellites.length}) + supply(${game.supplies.satellites}) + removed(${removedSat}) !== ${pack.supplies.satellites}`,
       );
     }
   }

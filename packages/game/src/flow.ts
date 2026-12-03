@@ -396,7 +396,7 @@ export function createGame(world: World, seating: SeatingInput[]): void {
     turn: 1,
     actionsLeft: 4,
     coverOfDarknessActive: false,
-    ignoredRestrictionThisTurn: null,
+    ignoredRestrictionsThisTurn: [],
     openingThreatsLeft: 9,
     threatsLeft: 0,
     threatsDrawnThisTurn: 0,
@@ -407,6 +407,7 @@ export function createGame(world: World, seating: SeatingInput[]): void {
     teams,
     checkpoints: [],
     satellites: [],
+    removedSatellites: 0,
     supplies: {
       agents: pack.supplies.agents,
       incidentOutbreakTokens: pack.supplies.incidentOutbreakTokens,
@@ -552,7 +553,12 @@ export function prepareThreatAndBoardSetup(world: World): void {
   // Infiltration sites: build shared shuffled Security token pool (9 from Box 0006 + 21 from Box 0003)
   const activeSites: InfiltrationSiteId[] = [];
   for (const obj of game.objectives) {
-    if (obj.kind === "infiltration" && obj.infiltrationSite && !activeSites.includes(obj.infiltrationSite)) {
+    if (
+      obj.status === "active" &&
+      obj.kind === "infiltration" &&
+      obj.infiltrationSite &&
+      !activeSites.includes(obj.infiltrationSite)
+    ) {
       activeSites.push(obj.infiltrationSite);
     }
   }
@@ -587,10 +593,9 @@ export function prepareThreatAndBoardSetup(world: World): void {
     }
   }
 
-  // Sabik branch November special setup bonuses:
+  // Sabik branch November special setup bonuses (apply whenever objective is active, including Attempt 2):
   // sealed-11-03: immediately turn over 4 Security tokens in PEARL
   if (
-    c.attempt === 1 &&
     game.objectives.some((o) => o.cardCode === "sealed-11-03" && o.status === "active") &&
     game.infiltrationSites.pearl
   ) {
@@ -602,10 +607,7 @@ export function prepareThreatAndBoardSetup(world: World): void {
     });
   }
   // sealed-11-04: immediately place 1 Checkpoint token on the board
-  if (
-    c.attempt === 1 &&
-    game.objectives.some((o) => o.cardCode === "sealed-11-04" && o.status === "active")
-  ) {
+  if (game.objectives.some((o) => o.cardCode === "sealed-11-04" && o.status === "active")) {
     pushDecision(world, {
       t: "place-free-checkpoint",
       seat: game.seats[0]!,
@@ -747,7 +749,8 @@ export function setupPlayerDeck(world: World): void {
   let relapseDealt = false;
 
   for (const seat of game.seats) {
-    for (let i = 0; i < handSize; i++) {
+    let dealt = 0;
+    while (dealt < handSize && shuffled.length > 0) {
       const cardId = shuffled.shift()!;
       const card = game.playerCards[cardId]!;
       if (card.kind === "relapse") {
@@ -756,6 +759,7 @@ export function setupPlayerDeck(world: World): void {
       } else {
         game.players[seat].hand.push(cardId);
         if (card.kind === "city") markUnknownElimination(world, card.city);
+        dealt += 1;
       }
     }
   }
@@ -1334,7 +1338,7 @@ export function finishTurn(world: World): void {
   game.turn += 1;
   game.actionsLeft = 4;
   game.coverOfDarknessActive = false;
-  game.ignoredRestrictionThisTurn = null;
+  game.ignoredRestrictionsThisTurn = [];
   game.threatsDrawnThisTurn = 0;
   game.skipThreat = false;
   game.players[game.active].usedThisTurn = [];
@@ -1480,7 +1484,7 @@ export function enterInfiltrationRoom(
       break;
     }
     case "pearl-courtyard": {
-      if (game.supplies.actionTokens > 0) {
+      if (game.supplies.actionTokens >= 2) {
         pushDecision(world, { t: "room-choice", seat, room: "pearl-courtyard" });
       }
       break;
@@ -1493,8 +1497,8 @@ export function enterInfiltrationRoom(
       break;
     }
     case "pearl-directors-office": {
-      const hasCityDiscard = game.playerDiscard.some((id) => game.playerCards[id]?.kind === "city");
-      if (hasCityDiscard) {
+      const discardCityCount = game.playerDiscard.filter((id) => game.playerCards[id]?.kind === "city").length;
+      if (discardCityCount >= 2) {
         pushDecision(world, { t: "room-choice", seat, room: "pearl-directors-office" });
       }
       break;

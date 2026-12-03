@@ -53,6 +53,7 @@ import {
   checkDecide,
   checkPlay,
   resolveIgnoredDoor14,
+  resolveRoomReward,
 } from "./plays";
 import type { StackSession, StackStepResult, StackTransition } from "./stack";
 import { createStackEngine, hasFrame, popFrame, pushSequence, stackFromSequence } from "./stack";
@@ -413,8 +414,8 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (top?.t !== "wait-events") return "Resolve the pending setup choice first";
       const disc = game.discretionaryCheckedThisGame;
       const expected = maxPickableEvents(world, disc);
-      if (game.pickedEvents.length > expected) {
-        return `Selected too many events (${game.pickedEvents.length}/${expected})`;
+      if (game.pickedEvents.length !== expected) {
+        return `Must select exactly ${expected} Event card(s) (currently ${game.pickedEvents.length})`;
       }
       return null;
     }
@@ -578,6 +579,9 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
       break;
     case "scratch-cover":
       resolveOneCoverScratch(world, frame.seat, frame.source, frame.more);
+      break;
+    case "grant-room-reward":
+      resolveRoomReward(world, frame.seat, frame.reward);
       break;
     case "check-objectives-resolved":
       evaluateObjectivesResolved(world);
@@ -817,13 +821,14 @@ export const gameEngine = createStackEngine<
     if (cmd.type === "ACTION") {
       const reveals = actionReveals(before.world, cmd.action);
       const prevLogLen = before.world.game?.log.length ?? 0;
-      const drewSymptom =
+      const revealedByEffect =
         after.world.game?.log
           .slice(prevLogLen)
-          .some((e) => e.t === "symptom" && e.action === "gained") ?? false;
+          .some((e) => (e.t === "symptom" && e.action === "gained") || e.t === "cover" || e.t === "reading") ??
+        false;
       return {
         world: after.world,
-        undo: reveals || drewSymptom ? [] : [...before.undo, before.world],
+        undo: reveals || revealedByEffect ? [] : [...before.undo, before.world],
       };
     }
     if (
@@ -881,6 +886,21 @@ export function toSave(source: GameSession | EngineState | World): Save {
   };
 }
 
+function normalizeSavedWorld(world: Record<string, unknown>): World {
+  const game = world.game as Record<string, unknown> | null | undefined;
+  if (game && typeof game === "object") {
+    if (!Array.isArray(game.ignoredRestrictionsThisTurn)) {
+      const legacy = game.ignoredRestrictionThisTurn;
+      game.ignoredRestrictionsThisTurn = typeof legacy === "string" ? [legacy] : [];
+      delete game.ignoredRestrictionThisTurn;
+    }
+    if (typeof game.removedSatellites !== "number") {
+      game.removedSatellites = 0;
+    }
+  }
+  return world as unknown as World;
+}
+
 /** Parses v2 saves natively and upgrades legacy v1 saves into the Effect Stack format. */
 export function parseSave(raw: unknown): Save {
   if (!raw || typeof raw !== "object") throw new Error("Invalid save: expected object");
@@ -890,7 +910,7 @@ export function parseSave(raw: unknown): Save {
     const world = obj.world as Record<string, unknown> | undefined;
     if (!world || typeof world !== "object") throw new Error("Invalid save: missing world");
     if (!Array.isArray(world.stack)) throw new Error("Invalid save: missing world.stack");
-    return obj as Save;
+    return { version: 2, world: normalizeSavedWorld(structuredClone(world)) };
   }
 
   if (obj.version === 1) {
@@ -945,7 +965,7 @@ export function parseSave(raw: unknown): Save {
 
     if (extraFrames.length > 0) pushSequence(baseStack, extraFrames);
     cloned.stack = baseStack;
-    return { version: 2, world: cloned as unknown as World };
+    return { version: 2, world: normalizeSavedWorld(cloned) };
   }
 
   throw new Error(`Unsupported save version: ${String(obj.version)}`);

@@ -126,7 +126,7 @@ export type PlayerView = {
     threatsLeft: number;
     skipThreat: boolean;
     coverOfDarknessActive: boolean;
-    ignoredRestrictionThisTurn: Campaign["restrictions"][number] | null;
+    ignoredRestrictionsThisTurn: Campaign["restrictions"];
     activeRestrictions: Campaign["restrictions"];
     playerDeckCount: number;
     playerDiscard: { id: string; card: PlayerCard }[];
@@ -249,7 +249,7 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
           threatsLeft: g.threatsLeft,
           skipThreat: g.skipThreat,
           coverOfDarknessActive: g.coverOfDarknessActive,
-          ignoredRestrictionThisTurn: g.ignoredRestrictionThisTurn,
+          ignoredRestrictionsThisTurn: g.ignoredRestrictionsThisTurn,
           activeRestrictions: g.activeRestrictions,
           playerDeckCount: g.playerDeck.length,
           playerDiscard: g.playerDiscard.map((id) => ({ id, card: g.playerCards[id]! })),
