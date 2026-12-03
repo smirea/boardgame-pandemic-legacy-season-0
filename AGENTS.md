@@ -5,6 +5,9 @@
 - Use the Season 2 repo as a high-level reference when tackling new problems or architectural decisions—it is mostly polished and shows how similar patterns were solved. However, treat it as a reference rather than gospel: this is both a newer iteration and a different game with its own rules and context, so don't hesitate to improve or redesign systems where it makes sense.
 - **Design language (`DESIGN.md`, `docs/CAMPAIGN-BEATS.md` & `docs/CHARACTERS.md`):** Before building or changing any UI, interaction, or animation, first search `apps/ui/` for prior art (existing components, display patterns, interactions, and visual effects) to maintain a single cohesive UX where appropriate, then consult `DESIGN.md` (plus `docs/CAMPAIGN-BEATS.md` for campaign reveals, boxes, doors, and story beats, and `docs/CHARACTERS.md` before generating portraits, voices, or flavor text for any recurring character). Always use semantic design tokens from `apps/ui/src/routes/theme.css` and `apps/ui/src/lib/design/tokens.ts`—never hardcode raw colors, font names, or z-index values. Keep `DESIGN.md` up to date as the vision evolves, and **push back explicitly** if a request conflicts with stated design guidelines so we either adhere to them or intentionally update `DESIGN.md` and refactor for consistency.
 
+- **Laptop screen only:** The table is designed for one laptop screen. The reference viewport is 1440×900, and the table must hold at 1280×720 with no page scroll. Phones, tablets, and narrow windows are out of scope (`DESIGN.md` §1 and §10): don't build, test, or review layouts for them. This overrides any general instruction to check web UI at phone widths.
+- **Design review:** A change to what a player sees or does is done only when `bun run lint:design` passes and a fresh critic agent returns PASS. Follow the `design-critic` skill (`.agents/skills/design-critic/SKILL.md`): look at your own screens with its `capture.ts`, then hand the review to an agent that did not write the change. Green tests, a clean type check, and a quiet console say nothing about design.
+
 # Stack
 
 - Tooling: Bun + TypeScript
@@ -41,8 +44,9 @@
 
 # Checks and tests
 
-- `bun run lint`, `bun run typecheck`, and `bun run test` each finish in seconds. The pre-commit hook runs all three in parallel: lint fixes on the staged files, then the type check and the whole test suite. CI runs them again with `build`, one parallel job each. `.github/CI.md` has the details.
+- `bun run lint`, `bun run lint:design`, `bun run typecheck`, and `bun run test` each finish in seconds. The pre-commit hook runs all four in parallel: lint fixes on the staged files, the design lint on the staged UI sources, then the type check and the whole test suite. CI runs them again with `build`, one parallel job each. `.github/CI.md` has the details.
 - Read the `tests` skill before adding, changing, or fixing a test. Tests are `*.test.ts` files beside the code they cover and run in-process under `bun test`, with no browser, server, or network. Logic worth testing lives in a plain module that imports no framework, so a test can call it directly.
+- `bun run lint:design` fails on the `DESIGN.md` rules a regex can check in `apps/ui/src`: native `<select>` and `title` tooltips, inner scrollboxes, truncation, and raw colors, fonts, z-index layers, and easing curves. `scripts/lint-design.baseline.json` counts the violations that predate the lint, and a count only goes down: after fixing one, run `bun run lint:design --lower-baseline` and stage the file. Never raise a count or add an entry by hand.
 - A new check is a package script first. Add it to the hook only if it finishes in seconds, and to CI as its own entry in the `task` matrix.
 
 # README

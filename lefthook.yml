@@ -10,6 +10,9 @@ pre-commit:
             glob: "*.{js,mjs,mts,ts,tsx,jsx,svelte}"
             run: bunx oxlint --fix --no-error-on-unmatched-pattern {staged_files}
             stage_fixed: true
+          - name: design
+            glob: ["apps/ui/src/**/*.{svelte,css,ts}", "scripts/lint-design.*"]
+            run: bun run lint:design --staged
           - name: typecheck
             glob: "*.{js,mjs,mts,ts,tsx,svelte,json,jsonc}"
             run: bun run typecheck

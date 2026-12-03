@@ -1,0 +1,34 @@
+{
+  "apps/ui/src/lib/cards/PlayerCard.svelte": {
+    "raw-z-index": 3,
+    "truncation": 1
+  },
+  "apps/ui/src/lib/hud/DecisionOverlay.svelte": {
+    "native-select": 3,
+    "scrollbox": 1
+  },
+  "apps/ui/src/lib/hud/FoldersModal.svelte": {
+    "scrollbox": 1
+  },
+  "apps/ui/src/lib/hud/LobbyDesk.svelte": {
+    "scrollbox": 1
+  },
+  "apps/ui/src/lib/hud/PassportModal.svelte": {
+    "scrollbox": 1
+  },
+  "apps/ui/src/lib/hud/ReadingOverlay.svelte": {
+    "scrollbox": 1
+  },
+  "apps/ui/src/lib/hud/SituationRoom.svelte": {
+    "scrollbox": 7
+  },
+  "apps/ui/src/lib/hud/UpkeepDesk.svelte": {
+    "scrollbox": 1
+  },
+  "apps/ui/src/lib/rituals/GameBoxRitual.svelte": {
+    "scrollbox": 1
+  },
+  "apps/ui/src/lib/story/StoryArchive.svelte": {
+    "scrollbox": 1
+  }
+}

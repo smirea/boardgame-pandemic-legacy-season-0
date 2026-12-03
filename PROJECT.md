@@ -11,6 +11,7 @@ Build the playable 1962 Cold War tabletop client for Pandemic Legacy: Season 0 o
 3. All generated visual assets pass style-anchor visual inspection and resolve in `apps/ui/src/lib/assets/manifest.generated.ts`.
 4. All campaign story beats map cleanly to `docs/CAMPAIGN-BEATS.md` and `docs/CHARACTERS.md`, with synthesized Gemini voices verified on disk.
 5. The adaptive 1962 soundtrack responds smoothly to Threat Level, MEDUSA era, infiltration stealth, character themes, crisis stingers, and December finale, verified both via offline audio audit and interactive `/debug/audio` controls.
+6. `bun run lint:design` exits 0, and every screen has a `design-critic` PASS (`.agents/skills/design-critic/SKILL.md`) at 1440×900 and 1280×720. Items 1 and 2 say nothing about design: the first build met them and failed this one.
 
 ---
 
