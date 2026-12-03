@@ -11,6 +11,9 @@ export default defineConfig({
       adapter: adapter({
         fallback: "index.html",
       }),
+      alias: {
+        $lib: "src/lib",
+      },
       compilerOptions: {
         warningFilter: (warning) => !warning.code.startsWith("a11y_"),
       },
