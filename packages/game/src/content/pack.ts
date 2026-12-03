@@ -15,6 +15,7 @@ import type {
   SpecializationId,
 } from "../ids";
 import {
+  type ArchiveClarification,
   BOX_0003_ARCHIVE_TOKENS,
   BOX_0006_ARCHIVE_TOKENS,
   BOX_ARCHIVE,
@@ -26,6 +27,7 @@ import {
   PARSED_CITIES,
   PASSPORT_TRACKS,
   PEARL_DOOR_ARCHIVE,
+  RECORD_CLARIFICATIONS,
   RULE_STICKER_ARCHIVE,
   SATELLITE_ARCHIVE,
   SEALED_LEGACY_ORDER,
@@ -58,6 +60,7 @@ export type OccupationDef = {
   name: string;
   affiliation: Affiliation;
   text: string;
+  clarifications?: readonly ArchiveClarification[];
 };
 
 export type SpecializationDef = {
@@ -65,6 +68,7 @@ export type SpecializationDef = {
   name: string;
   affiliation: Affiliation;
   text: string;
+  clarifications?: readonly ArchiveClarification[];
 };
 
 export type AssetCategory = "contact" | "visa" | "gear";
@@ -79,6 +83,7 @@ export type AssetDef = {
   sovietOnly?: boolean;
   maxBoxes?: number;
   unlockedBy: "start" | DoorId;
+  clarifications?: readonly ArchiveClarification[];
 };
 
 export type LiabilityDef = {
@@ -87,6 +92,7 @@ export type LiabilityDef = {
   text: string;
   needsRegion: boolean;
   unlockedBy: "start" | DoorId;
+  clarifications?: readonly ArchiveClarification[];
 };
 
 export type EventDef = {
@@ -95,6 +101,7 @@ export type EventDef = {
   text: string;
   actionsOnly?: boolean;
   unlockedBy: "start" | string;
+  clarifications?: readonly ArchiveClarification[];
 };
 
 export type RestrictionDef = {
@@ -102,6 +109,7 @@ export type RestrictionDef = {
   opsNumber: number;
   name: string;
   text: string;
+  clarifications?: readonly ArchiveClarification[];
 };
 
 export type InfiltrationEdgeDef = {
@@ -220,6 +228,7 @@ export const OCCUPATIONS: readonly OccupationDef[] = [
     name: "Medical Conference Coordinator",
     affiliation: "allied",
     text: "As an action, you may move a team or a different player's pawn up to 3 cities away from its current city. (The team/pawn does not enter any cities in between.)",
+    clarifications: RECORD_CLARIFICATIONS["alias/temporary-2"],
   },
   {
     id: "hospital-administrator",
@@ -264,6 +273,7 @@ export const OCCUPATIONS: readonly OccupationDef[] = [
     name: "Red Army Doctor",
     affiliation: "soviet",
     text: "When you enter a Soviet city, return all of your Symptom cards to the supply.",
+    clarifications: RECORD_CLARIFICATIONS["tile/a1a9f2"],
   },
   {
     id: "first-assistant",
@@ -518,6 +528,7 @@ export const ASSETS: readonly AssetDef[] = [
     text: "You may do the Identify Target City action from any safehouse (regardless of region).",
     needsCity: false,
     unlockedBy: "25",
+    clarifications: RECORD_CLARIFICATIONS["tile/db6091"],
   },
   {
     id: "cobbler",
@@ -795,6 +806,7 @@ export const EVENTS: readonly EventDef[] = [
     name: "Encoded Messages",
     text: "Choose 2 players. They select 1 card from their hands and swap them. Play any time. Not an action.",
     unlockedBy: "legacy/01-08",
+    clarifications: RECORD_CLARIFICATIONS["legacy/01-08"],
   },
   {
     id: "weekend-rendezvous",
@@ -892,6 +904,7 @@ export const RESTRICTIONS: readonly RestrictionDef[] = [
     opsNumber: 54,
     name: "Evaluation: Evasive",
     text: "You must discard an additional City card (of any affiliation) when you do the Identify Target City action.",
+    clarifications: RECORD_CLARIFICATIONS["operations/i36"],
   },
   {
     id: "arrogant",
@@ -1246,6 +1259,7 @@ export const pack = {
   boxArchive: BOX_ARCHIVE,
   doorArchive: DOOR_ARCHIVE,
   ruleByLetter: RULE_STICKER_ARCHIVE,
+  recordClarifications: RECORD_CLARIFICATIONS,
   satellites: SATELLITE_ARCHIVE,
   pearlDoors: PEARL_DOOR_ARCHIVE,
   passportTracks: PASSPORT_TRACKS,

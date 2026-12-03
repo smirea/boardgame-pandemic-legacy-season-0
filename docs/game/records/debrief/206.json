@@ -43,5 +43,13 @@
   ],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "verified-print-typo",
+      "attribution": "BGG community, verified against docs/game archive",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "Same copy-paste typo as Debrief 190: printed text says \"Move all three City cards\" when there are four trial City cards under the June objective. Move all four."
+    }
+  ]
 }

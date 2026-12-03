@@ -50,6 +50,7 @@ Frozen before bulk extraction. Every item in the archive is one JSON object with
 - `marker` is `STOP`, `PAUSE`, `continue`, or null. Legacy cards must set it. Other records use null.
 - `unreferenced` is true when no rulebook line and no edge names this record. Those records stay in the archive.
 - `mesh` is `{ "file": "media/original/<hash>.obj", "diffuse": "media/original/<hash>.jpg" | null }` when the object has a custom mesh. Null when it does not. Both files must exist when set.
+- `clarifications` (optional) is an array of attributed post-release errata, designer rulings, or community clarifications for this component, keeping `faces[].transcription` and `faces[].flavor` verbatim to the printed piece. Each entry has `{ "authority", "attribution", "source", "text" }`, where `authority` is one of `official-errata`, `designer-ruling`, `relayed-designer-ruling`, `verified-print-typo`, `community-consensus`, or `unresolved-edge-case`, and `attribution`, `source` (URL), and `text` are non-empty strings. Mirrored under `## Clarifications` in the companion `.md` file.
 
 ## Deck order
 

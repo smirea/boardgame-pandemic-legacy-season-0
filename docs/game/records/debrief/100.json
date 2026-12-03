@@ -27,5 +27,19 @@
   "edges": [],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "verified-print-typo",
+      "attribution": "BGG community, verified against docs/game archive",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "Printed text says \"Move all three City cards\" instead of \"all four City cards\" (August Objective 1 has 4 trial cities; completed Debrief 203 correctly says 4)."
+    },
+    {
+      "authority": "community-consensus",
+      "attribution": "BGG community",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "Printed text omits explicit mention of Exposed City stickers; apply full Rules F and G by placing Starting Intensity 2 Exposed City stickers on all four failed trial cities in addition to creating their Infection cards."
+    }
+  ]
 }

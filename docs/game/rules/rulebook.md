@@ -2,6 +2,8 @@
 
 Department of Sabotage Field Manual No. N4245.3, with every rule sticker in its slot. Page images of the unstickered book are `page-01.png` through `page-16.png`. Headings follow the book. Each sticker keeps the letter printed in its corner. There is no sticker I. An HTML comment before a sticker says which card unlocks it. Stickers that belong on the board, a passport, or a reference card are not in this file.
 
+Printed rules text is verbatim from the field manual and stickers. Inline `> **Clarification — ...**` and `> **Open Edge Case — ...**` blockquotes record attributed post-release official errata, designer rulings, community consensus, and unresolved edge cases from BoardGameGeek's Season 0 forums (see [../SOURCES.md](../SOURCES.md) for scraping coverage and authority tags). Component-specific errata and card rulings live in each component's record under [../records/](../records/).
+
 Designers: Matt Leacock and Rob Daviau. Story: Rob Daviau and Justin Kemppainen. The game calendar printed on the back of the Debrief Book is included below, because the rulebook tells you to use it and the manual's own funding rules match that sheet.
 
 ## Rules from the stickers
@@ -214,11 +216,15 @@ The Personnel File contains information related to your conduct and performance 
 
 Both files start the campaign empty, and during the campaign, you can examine their contents at any time.
 
+> **Clarification — Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): Answers recorded on cards placed in the Personnel File or Intelligence File (such as guessing MEDUSA's deployment method) are permanent and cannot be retroactively edited in a later month after learning new information.
+
 ### Game calendar and funding
 
 Use the game calendar (located on the back of the Debrief Book) to record your progress, your group's evaluation, players involved, and your current funding level (how many Event cards you include in your Player deck).
 
 Your funding level is "5" at the start of January, but it goes up and down from game to game. The minimum funding level is "1" and the maximum is "10." At the end of a game, if your funding would go above "10" for the first time, open Door 14.
+
+> **Clarification — Community Consensus** ([BGG #2610440](https://boardgamegeek.com/thread/2610440/no-spoilers-regarding-funding-and-new-events), [BGG #2467330](https://boardgamegeek.com/thread/2467330/link-to-rules)): Newly unlocked Event cards are always added to the selectable **pool** of Event cards—never straight into the Player deck for free. At Setup Step 7, choose Event cards from that pool equal to your current funding level (minimum 1, maximum 10).
 
 The calendar sheet itself:
 
@@ -330,11 +336,15 @@ At the end of each game, you can purchase assets for aliases. Assets include gad
 
 Contacts are people that know you by one of your aliases and will do favors for you. You can use a contact while you are in any city on the board (unless otherwise specified).
 
+> **Clarification — Community Consensus** ([BGG #2815383](https://boardgamegeek.com/thread/2815383/where-is-contacts-defined)): Late-campaign instructions referencing a **"Contact"** apply to Assets originally grouped under the `"Contacts"` header on the sticker sheets (assets depicting a person assigned to a chosen city). Individual stickers do not repeat the word "Contact" once peeled onto a passport.
+
 ### Losing cover
 
 An alias is a precious thing. As you go about the world, your cover could get blown. Each time you lose cover, scratch off the leftmost space on the cover track of your current alias.
 
 Though many game effects can cause you to lose cover, you most often lose cover due to surveillance.
+
+> **Clarification — Official Errata & Community Consensus** (Matt Leacock `@mleacock`, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0); [BGG #2541438](https://boardgamegeek.com/thread/2541438/can-cover-be-blank-or-faulty), [BGG #2537291](https://boardgamegeek.com/thread/2537291/burned-cover-not-scratching-off-spoiler-picture-wh)): First-printing foil circles are difficult to scratch cleanly without tearing the grey paper underneath (blank circles match the foil color closely). All copies share identical deterministic cover tracks per pawn color × affiliation (archived in `docs/game/records/passport/`).
 
 ### Surveillance
 
@@ -343,6 +353,8 @@ Surveillance represents how closely the Soviets are monitoring a city and is rep
 At the start of your turn, you lose one cover for each surveillance icon in your city unless there is a safehouse in your city.
 
 Surveillance example. Samuel (Bridget's Allied alias) begins his turn in Cairo, which has 1 surveillance. He scratches 1 cover from the Allied alias and reveals a liability icon. The passport in the example is filled in as Samuel Hale, Medical Conference Coordinator: as an action, you may move a team or a different player's pawn up to 3 cities away from its current city. (The team's pawn does not enter any cities in between.) He chooses a liability from those available and puts it on an empty space on his Allied alias. The liability shown is MONITORED: If you draw 2 Soviet City cards at the end of your turn, lose 1 cover.
+
+> **Clarification — Designer Ruling** (Matt Leacock `@mleacock`, 2020-11-30, [BGG #2549749](https://boardgamegeek.com/thread/2549749/question-about-medical-conference-coordinator); [BGG #2623323](https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish)): **Medical Conference Coordinator** ([`alias/temporary-2`](../records/alias/temporary-2.md)) is not limited to once per turn—you may spend multiple actions on the same turn to move the same team or pawn repeatedly (cannot target yourself). Because the moved piece teleports without entering intermediate cities, it skips intermediate Disease cubes / Contamination Symptoms and does not clear Pursuit tokens in skipped cities.
 
 ### Liabilities and getting burned
 
@@ -353,6 +365,8 @@ Each time you lose cover, if there is an icon under the scratched-off space, res
 - Your alias has been fully burned and cannot be used in any game for the rest of the campaign. Place a BURNED sticker over the name and photo of the alias. Discard all the cards you have, lose any actions you have remaining, then move your pawn to Washington. Return your passport to the reserve.
 
 When you start your next turn, choose a temporary alias. Use that temporary alias for the rest of that game.
+
+> **Clarification — Official Errata** (Matt Leacock `@mleacock`, 2020-11-17, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): The sentence *"When you start your next turn, choose a temporary alias. Use that temporary alias for the rest of that game."* should have been indented as part of the **burned (flame icon)** bullet only—it does not apply to the discard-card or liability icons.
 
 When choosing characters at the start of a game, if all the active aliases of a character are burned, you must use either a different character or a temporary alias instead.
 
@@ -395,6 +409,10 @@ Shuffle the Threat cards and flip over 3 of them. Place 3 agents into each city 
 ### 5. Infection cards (B)
 
 Add all Infection cards with city names written on them faceup into the Threat discard pile.
+
+> **Clarification — Official Errata** (Matt Leacock `@mleacock`, 2020-11-17, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0); [BGG #2542052](https://boardgamegeek.com/thread/2542052/failed-first-half-of-february-question-about-new-r), [BGG #2531246](https://boardgamegeek.com/thread/2531246/question-about-failing-february-spoilers)): If you fail Early February after creating First Trial Infection cards, leave those Infection cards in the Game End area (or reserve) for Late February—they do not enter play until Rule B is revealed in Early March.
+>
+> **Clarification — Community Consensus** ([BGG #2702882](https://boardgamegeek.com/thread/2702882/rule-b-setup-question-spoiler), [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0), [BGG #2761263](https://boardgamegeek.com/thread/2761263/spoilers-for-februarymarch-remove-cards), [BGG #2572691](https://boardgamegeek.com/thread/2572691/clarification-feb-through-april-spoilers)): Named Infection cards are placed faceup straight into the Threat discard pile *after* Step 4's initial 9 Threat draws (never shuffled into the Threat deck before Step 4), so they enter play after the first Escalation. Creating an Infection card does **not** remove that city's regular Threat card; both remain in the deck.
 
 <!-- /sticker B -->
 
@@ -498,6 +516,8 @@ During your turn, follow these 5 steps in order:
 
 After you have done all of these steps, the next player in clockwise order takes their turn.
 
+> **Clarification — Community Consensus** ([BGG #2567557](https://boardgamegeek.com/thread/2567557/player-turn-order-fixed)): Turn order is fixed clockwise after randomizing the starting player at Setup Step 11. There is no concept of "rounds" or choosing a new turn order between turns.
+
 Players should freely give each other advice. Let everyone offer opinions and ideas. However, the player whose turn it is decides what to do.
 
 Your hand can have City and Event cards in it. City cards are used in some actions and Event cards can be played without using an action and even on other players' turns.
@@ -510,6 +530,8 @@ For each Action token you spend, you may do 1 additional action during the Do Ac
 
 At the end of the Mop Up step on your turn, if you have more than 3 Action tokens, discard down to 3.
 
+> **Clarification — Community Consensus** ([BGG #2536543](https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers)): When first introduced in April (Box 0007), only specific Neutral cover occupations generate Action tokens; later Events, Assets, and PEARL rooms also grant them.
+
 <!-- /sticker E -->
 
 <!-- sticker F: Debrief 174, or debrief 169 if that is the entry you are given, says to open door 46, then open door F and place that rule in the rulebook. -->
@@ -520,6 +542,10 @@ For each city that becomes exposed:
 
 1. Write the name of the exposed city on a blank Infection card and put it into the Game End area.
 2. Put an Exposed City sticker on the city.
+
+> **Clarification — Community Consensus** ([BGG #2798069](https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work), [BGG #2660566](https://boardgamegeek.com/thread/2660566/confirming-i-understand-april-spoilers-mechanic-co), [BGG #2876597](https://boardgamegeek.com/thread/2876597/end-of-februarystart-of-march-questions-spoilers-c), [BGG #2536543](https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers), [BGG #2775904](https://boardgamegeek.com/thread/2775904/pandemic-legacy-season-0-february-objectives-spoil)): Only undisrupted MEDUSA trials make a city **Exposed**—Outbreaks spreading Disease cubes to adjacent cities do **not** make those neighbors Exposed or create Infection cards for them. Destroy unused blank Infection cards as instructed each month (later trials supply fresh cards with higher starting intensities); if all early trials are disrupted, having 0 Exposed cities and dormant disease rules through March–May is normal.
+>
+> **Clarification — Verified Print Typo & Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0), [BGG #2539309](https://boardgamegeek.com/thread/2539309/failed-april-questions-spoilers), [BGG #2680148](https://boardgamegeek.com/thread/2680148/april-spoilers-failed-objective-1)): Failed-trial debriefs [`debrief/156`](../records/debrief/156.md) (April) and [`debrief/100`](../records/debrief/100.md) (August) omit explicit mention of Exposed City stickers; still apply both steps of Rule F (and Rule G) to all failed trial cities.
 
 <!-- /sticker F -->
 
@@ -538,6 +564,12 @@ When you put an Exposed City sticker on a city, use an Exposed City sticker with
 When you enter a city containing one or more Disease cubes, take 1 Symptom card into your hand.
 
 (After the game, during step 6, return all Symptom cards to the reserve.)
+
+> **Clarification — Official Errata** (Matt Leacock `@mleacock`, 2020-11-17, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0); [BGG #2550957](https://boardgamegeek.com/thread/2550957/question-about-an-interaction-august-spoilers)): With the **Red Army Doctor** occupation, when you enter a Soviet city containing Disease cubes and/or a Contamination sticker, you **do not take any Symptom cards** and you return all of your Symptom cards to the supply. (Changing alias in a Soviet safehouse or exiting an Infiltration site does not count as entering.)
+>
+> **Clarification — Community Consensus** ([BGG #2596934](https://boardgamegeek.com/thread/2596934/spolier-question), [BGG #2798069](https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work), [BGG #2660566](https://boardgamegeek.com/thread/2660566/confirming-i-understand-april-spoilers-mechanic-co)): Entering an Exposed city with **0** Disease cubes and no Contamination sticker gives **0** Symptom cards; entering a city with both Disease cubes and a Contamination sticker gives **2** Symptom cards (Rules H + J). Being moved into a city by another player's ability or an Event card still counts as entering and triggers Symptoms (except explicit exemptions: Rule P exiting an Infiltration site and Medical Conference Coordinator's skipped intermediate cities).
+>
+> **Open Edge Case — Unresolved** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): No official designer ruling addresses (1) exhausting the Symptom card supply (Rule AA only lists Outbreak tokens and Disease cubes), (2) whether a cover-scratch "discard a Player card" icon can discard a Symptom card (Symptom cards are not Player cards), or (3) entering a cube city while already holding 7 Symptom cards.
 
 <!-- /sticker H -->
 
@@ -577,6 +609,8 @@ This action varies as follows:
 - Discard a Neutral City card to move to the matching city.
 - You cannot move to a Soviet city using the Commercial Flight action.
 
+> **Clarification — Community Consensus** ([BGG #2467330](https://boardgamegeek.com/thread/2467330/link-to-rules)): Holding a single Allied City card lets you reach any city on the board in 2 actions—use Commercial Flight (reveal without discarding) to fly to that Allied city, then Unrecorded Flight (discard that same card) to fly anywhere, including Soviet cities.
+
 #### Unrecorded flight
 
 Discard the City card matching your city to move to any city on the board (including a Soviet city).
@@ -596,6 +630,8 @@ If there is another player in your city and you both agree to it, you can do one
 
 If the player who gets the card now has more than their hand limit (usually 7 cards), that player must immediately discard a card or play an Event card.
 
+> **Clarification — Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): You may both **give** and **take** the matching City card; the *Overlooked Rules* reminder on p. 15 highlighting that you can take a card does not restrict Share Intel to taking only.
+
 #### Build a safehouse
 
 Discard a card matching your city to place a safehouse in your city. It will last for the rest of the game. If all safehouse pieces are in use, you can relocate a safehouse from another city on the board to your city. Each city can have only one safehouse.
@@ -607,6 +643,10 @@ Unlike Pandemic, there is no "Shuttle Flight" action (you cannot move directly f
 While at a safehouse, discard 3 City cards matching your region to reveal an unknown target city of that region under an Objective card (see "Unknown Target Cities").
 
 For example, while in a safehouse in Africa, you may discard 3 Africa City cards to identify an unknown target city in Africa. This objective now has a known city. You must still complete the objective using the "Acquire Targets" action.
+
+> **Clarification — Official Errata & Designer Ruling** (Matt Leacock `@mleacock`, 2020-11-10 & 2020-11-17, [BGG #2537497](https://boardgamegeek.com/thread/2537497/operations-card-54-clarification), [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): Under Restriction *Evaluation: Evasive* (Operations Card 54 / [`operations/i36`](../records/operations/i36.md)), the additional City card discarded may be **(from any region)**—the printed `(of any affiliation)` is a confirmed typo.
+>
+> **Clarification — Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): With the **Shortwave Radio** asset ([`tile/db6091`](../records/tile/db6091.md)), you may perform this action from any safehouse regardless of region, but you must still discard **3 City cards matching the unknown target's region**.
 
 #### Assemble a team
 
@@ -626,11 +666,15 @@ When an active team enters (or is built in) a city with a Pursuit token, remove 
 
 Pursuit tokens are removed in this way whenever an active team enters their city, even if the team was moved by some other card or ability.
 
+> **Clarification — Community Consensus** ([BGG #2623323](https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish)): Removal happens immediately on entry (not during Mop Up), so an active team can clear multiple Pursuit tokens across multiple cities in a single turn. Intermediate cities skipped by Medical Conference Coordinator's teleport are not entered and keep their Pursuit tokens.
+
 <!-- /sticker K -->
 
 #### Acquire targets
 
 Complete an objective with a known or unknown target city. Remember to read the matching debrief entry.
+
+> **Clarification — Community Consensus** ([BGG #2697812](https://boardgamegeek.com/thread/2697812/no-spoilers-acquire-targets-question-prologue-poin), [BGG #2682777](https://boardgamegeek.com/thread/2682777/march-debrief-question-spoilers)): Each **Acquire Targets** action resolves exactly **one** objective (you cannot combine two objectives in a single action). Read the matching Completed or Failed debrief **immediately** when an objective resolves during play, not at game end, so mid-game rewards take effect right away.
 
 Known target cities. To acquire targets in a known city, you must position an active team in the city shown on the card. Do the Acquire Targets action, mark the objective with a "Complete" token, and read its debrief entry.
 
@@ -667,6 +711,10 @@ Unknown target city example. Players have narrowed the possible target cities in
 When you do this action, disrupt the trial in each city that has an active team.
 
 You must have an active team in at least 1 trial city to do this action.
+
+> **Clarification — Community Consensus** ([BGG #2551482](https://boardgamegeek.com/thread/2551482/understanding-disrupt-action-minor-spoiler), [BGG #2534728](https://boardgamegeek.com/thread/2534728/february-objective-question-mild-spoiler), [BGG #3428668](https://boardgamegeek.com/thread/3428668/clarification-on-new-february-disrupt-trial-action), [BGG #2568971](https://boardgamegeek.com/thread/2568971/spoiler-june-objective-question)): In February, April, June, and August, **Disrupt Trial** is resolved in a single action and immediately completes the objective (you cannot disrupt cities piecemeal over multiple turns); every trial city without an active team at that moment becomes an Exposed City.
+>
+> **Clarification — Relayed Designer Ruling & Official Errata** (Rob Daviau via email, quoted 2021-01-10, [BGG #2536236](https://boardgamegeek.com/thread/2536236/september-objective-question-spoilers); Matt Leacock `@mleacock`, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): In **September** ([`legacy/09-03`](../records/legacy/09-03.md)), Disrupt Trial is **all-or-nothing**—you must disrupt all remaining North American trial cities simultaneously (or prevent them via PEARL's Loading Dock) and cannot partially disrupt 1 or 2 cities.
 
 <!-- /sticker L -->
 
@@ -708,6 +756,8 @@ Whenever you enter a room, reveal all facedown Security tokens adjacent to it.
 
 If you exit an Infiltration site to a city with Disease cubes and/or a Contamination sticker, do not take any Symptom cards.
 
+> **Clarification — Community Consensus** ([BGG #2659493](https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil)): To exit manually during your Do Actions step, your pawn must be in the `ENTRANCE` room and you must spend 1 action.
+
 <!-- /sticker P -->
 
 <!-- sticker Q: Opened with sticker P. Safe deposit box 0006, from legacy card 06-02. This is slot Q. -->
@@ -721,6 +771,10 @@ Whenever you enter a room, reveal all facedown Security tokens adjacent to it.
 While at an Infiltration site, you may do only the Infiltrate and Enter/Exit Infiltration Site actions, and are not considered to be in any city.
 
 Security tokens are not removed during the game, but are reset at the start of each game with an Infiltration objective.
+
+> **Clarification — Designer Ruling** (Matt Leacock `@mleacock`, 2020-11-13, [BGG #2540432](https://boardgamegeek.com/thread/2540432/june-rule-question-spoilers); [BGG #2750144](https://boardgamegeek.com/thread/2750144/june-question-spoiler-in-june), [BGG #2547090](https://boardgamegeek.com/thread/2547090/rules-about-a-mission-in-june-spoilers)): You must reveal card(s) matching **all** Security tokens on the crossing into an adjacent room (not just 1). Revealed cards stay in your hand (not discarded).
+>
+> **Clarification — Community Consensus** ([BGG #2659493](https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil), [BGG #2647487](https://boardgamegeek.com/thread/2647487/spoilers-for-august-rule-question), [BGG #2570907](https://boardgamegeek.com/thread/2570907/reset-shield-tokens-in-pearl)): Stepping into each room costs 1 action even if the room and its Security tokens were already revealed on an earlier turn. General alias *"as an action"* powers (such as retrieving a Soviet card from discard) cannot be used while inside an Infiltration site—only `Infiltrate`, `Enter/Exit Infiltration Site`, objective-specific room actions, and (once unlocked) `Unlock Hatchway`. All Security tokens reset facedown at the start of each new game.
 
 <!-- /sticker Q -->
 
@@ -740,6 +794,8 @@ Some areas in PEARL have more than 1 room under a single Dossier door. These roo
 
 Hatchways in PEARL Compound may not be bypassed with the Infiltrate action.
 
+> **Clarification — Community Consensus** ([BGG #3765892](https://boardgamegeek.com/thread/3765892/september-objective-1-a-how-do-we-determine-the-ta)): September's PEARL infiltration objective targets the **Records Room** (located under the same dossier tile as the Archive) and is reachable in September without vent/tunnel rules (Rule U).
+
 <!-- /sticker R -->
 
 <!-- sticker S: Legacy card 11-03 says to open doors U, 39, 42, and S. Door S holds this sticker. -->
@@ -749,6 +805,8 @@ Hatchways in PEARL Compound may not be bypassed with the Infiltrate action.
 You may now use the Infiltrate action to pass through a hatchway that has a Tunnel sticker adjacent to it.
 
 To do the Infiltrate action through a tunnel, reveal any 1 City card to move into the adjacent room.
+
+> **Clarification — Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): *"Reveal any 1 City card"* means **any single City card** in your hand—not specifically a card with keypad number `1`.
 
 <!-- /sticker S -->
 
@@ -766,6 +824,8 @@ If in a city with a Control Center that contains a Bug sticker, return that regi
 
 Choose a hatchway in your room. Then, discard City cards whose keypad numbers total 10 or more to place a Tunnel sticker adjacent to that hatchway. Put the sticker on the dossier between the two rooms.
 
+> **Clarification — Community Consensus** ([BGG #2615278](https://boardgamegeek.com/thread/2615278/november-rules-question-rule-u-spoilers)): You only need to see the hatchway in your current room to place a Tunnel sticker—the room on the other side does not need to be revealed first.
+
 <!-- /sticker U -->
 
 <!-- page: 13 -->
@@ -781,6 +841,8 @@ Remove all agents in each city with an active team.
 ### Get out! (V)
 
 At the end of the Mop Up step, if your pawn is at an Infiltration site, you must shift it back to its Infiltration city.
+
+> **Clarification — Community Consensus** ([BGG #2809334](https://boardgamegeek.com/thread/2809334/rule-v-question-with-spoilers)): Applies if your pawn is **anywhere** inside the Infiltration site (not only the `ENTRANCE` room); you cannot stay deeper inside PEARL between turns.
 
 <!-- /sticker V -->
 
@@ -827,6 +889,10 @@ You fail a pursuit objective if:
 - You add a Pursuit token to a Soviet city, or
 - You need to place a Pursuit token but there are no more left in the supply.
 
+> **Clarification — Designer Ruling** (Rob Daviau `@RobDaviau`, 2020-10-30, [BGG #2531607](https://boardgamegeek.com/thread/2531607/start-of-may-spoilers-rules-question)): Maximum **1 Pursuit token per city**—cities that already have a Pursuit token do not receive additional tokens.
+>
+> **Clarification — Community Consensus** ([BGG #2623323](https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish)): An active team in an adjacent city blocks a Pursuit token from being placed there during Escalation Step 4.
+
 <!-- /sticker X -->
 
 Remember: When resolving an Escalation card, draw from the bottom of the Threat deck and shuffle only the cards in the Threat discard pile, placing them on top of the existing Threat deck.
@@ -834,6 +900,8 @@ Remember: When resolving an Escalation card, draw from the bottom of the Threat 
 It is rare but possible to draw 2 Escalation cards at once. In this case, do all the steps above once and then again.
 
 After resolving any Escalation cards, discard them.
+
+> **Open Edge Case — Unresolved** ([BGG #2567095](https://boardgamegeek.com/thread/2567095/escalation-card-place-3-agents), [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): If Step 2 draws a city from the bottom of the Threat deck that already has 1+ agents (possible via `Followed` liabilities or moving an Incident token followed by *Sleeper Cells Activate*), the Season 0 rulebook omits Pandemic / Season 1's cap-at-3-and-trigger-1-incident clause and no official designer ruling has been posted. Community players commonly follow Season 1 (add agents up to 3 total and trigger 1 Incident).
 
 ### 5. Draw Threat cards
 
@@ -860,6 +928,14 @@ Some incident effects require you to place agents. If you would place a fourth a
 Place an Incident token into each of the affected cities (players in those cities lose cover as normal). Draw another Threat card from the bottom of the Threat deck and apply its incident effect. You draw only one Threat card, even if the previous incident effect placed multiple Incident tokens.
 
 If you must place an Incident token and there are none left in the supply, the game immediately ends. See "Game End" to the right.
+
+> **Clarification — Designer Ruling** (Matt Leacock `@mleacock`, 2020-10-25, [BGG #2528005](https://boardgamegeek.com/thread/2528005/how-many-times-do-incidents-chain); [BGG #2567922](https://boardgamegeek.com/thread/2567922/confirming-we-understand-incident-chaining-rules)): Unlike disease Outbreaks (Rule Z), Incidents have **no per-city limit** within a chain—a single city can be hit by multiple Incidents in one chain of Incident effects. Incidents never advance the Threat Level track.
+>
+> **Clarification — Designer Ruling** (Matt Leacock `@mleacock`, 2021-01-06, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): On *RECOGNIZED* Incident cards (*"Players in [Region X] or [Region Y] (that are not in a safehouse) each lose 1 cover"*), **"or"** is inclusive (not a choice between regions)—every player in Region X **and** every player in Region Y loses 1 cover, while players in a safehouse are immune.
+>
+> **Clarification — Designer Ruling** (Rob Daviau `@RobDaviau`, 2020-10-29, [BGG #2530672](https://boardgamegeek.com/thread/2530672/teams-compromised-incident-ability)): On *TEAMS COMPROMISED* Incident cards (*"Shift each team in a city with surveillance (that is not in a safehouse) to Washington"*), affected teams move **directly to Washington** regardless of distance.
+>
+> **Clarification — Community Consensus** ([BGG #2563236](https://boardgamegeek.com/thread/2563236/permanent-safehouses-plus-incidents)): *SAFEHOUSE COMPROMISED* removes permanent safehouses (including Washington) for the rest of the current game; they are placed back during Setup Step 2 of the next game.
 
 <!-- sticker Y: Opened with sticker B. Safe deposit box 0001, from legacy card 03-01. The Trials says to add the enclosed stickers to the rulebook. This is slot Y. -->
 
@@ -904,6 +980,8 @@ The game ends when any of the following occurs:
 
 The game ends immediately, even if it is the middle of a player's turn. You cannot finish your turn, even if you would like to.
 
+> **Open Edge Case — Unresolved** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): When the game ends immediately under Rule AA because the Outbreak token supply is empty during an Outbreak, the rulebook does not specify whether cubes from that triggering outbreak finish spreading (Rule BB adds Contamination only where Outbreak tokens are placed).
+
 After the game ends, proceed to "After the Game" on page 16.
 
 <!-- page: 15 -->
@@ -916,6 +994,8 @@ If you ever have more than your hand limit (after first resolving any Escalation
 
 During any turn, any player can play an Event card. Playing an Event card is not an action, and the player who plays it decides how it is used. Event cards can be played at any time, except in between drawing and resolving a card. For example, you cannot draw a Threat card, see that you don't like it, and then choose to play an Event card to prevent its effect. After playing an Event card, discard it to the Player discard pile.
 
+> **Clarification — Designer Ruling** (Matt Leacock `@mleacock`, 2021-09-02, [BGG #2714718](https://boardgamegeek.com/thread/2714718/january-spoilers-event-card-question); superseding [BGG #2660439](https://boardgamegeek.com/thread/2660439/april-spoilers-card-interaction-question)): *Encoded Messages* ([`legacy/01-08`](../records/legacy/01-08.md)) swaps 1 card from each chosen player's hand simultaneously (City or Event cards are legal), **but you cannot swap Symptom cards**.
+
 ## Using effects
 
 You must be able to resolve all of an effect or card in order to use it, whether it is a character or card effect. For example, if you had a card that let you move a team on the board, and there were no teams on the board, you could not play that card just to be able to discard it.
@@ -925,7 +1005,7 @@ You must be able to resolve all of an effect or card in order to use it, whether
 - Teams are active only while in a city of their affiliation.
 - You always draw exactly 2 cards from the Player deck at the end of your turn. Do not draw replacement cards for cards you do not keep, such as Escalation cards.
 - For objectives with unknown target cities, you can increase your odds of finding the correct city by positioning active teams in multiple cities. As long as the correct city has an active team, you complete the objective.
-- During your turn, the Share Intel action allows you to take a card from another player if you are both in the matching city.
+- During your turn, the Share Intel action allows you to take a card from another player if you are both in the matching city. *(Clarification — Community Consensus, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0): emphasis reminder only; you may still both give and take per p. 11.)*
 - Your hand limit applies at all times.
 - If you repeat a month, any objective you completed in your first try starts COMPLETED for your second try (May onward).
 
@@ -991,11 +1071,17 @@ If this was your second attempt at the month, proceed to the next month. Destroy
 
 One failed month is replayed once. The second failure advances the campaign. Legacy cards are not returned to the deck for the replay.
 
+> **Clarification — Community Consensus** ([BGG #2540734](https://boardgamegeek.com/thread/2540734/at-what-point-do-i-consider-an-incomplete-objectiv), [BGG #2697805](https://boardgamegeek.com/thread/2697805/july-objective-help-spoilers)): Incomplete objectives are marked Failed and their Failed debrief entries are read during Step 1 **even on the first attempt of a month**—you cannot leave objectives incomplete on Attempt 1 to avoid Failed debrief consequences.
+>
+> **Clarification — Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0), [BGG #2467330](https://boardgamegeek.com/thread/2467330/link-to-rules), [BGG #2697805](https://boardgamegeek.com/thread/2697805/july-objective-help-spoilers), [BGG #2680148](https://boardgamegeek.com/thread/2680148/april-spoilers-failed-objective-1), [BGG #2539309](https://boardgamegeek.com/thread/2539309/failed-april-questions-spoilers)): When repeating a month (Attempt 2 after FAILING), objectives completed on Attempt 1 start marked `COMPLETE` (May onward), are **not** re-set-up with City cards under them, and do **not** re-trigger their Completed debrief bonus. Failed unknown-target objectives that remain active for Attempt 2 are set up fresh with a newly randomized target City card; failed Disrupt Trial and Bug Control Center objectives are replaced via their Debrief / PAUSE instructions.
+
 ### 2. Check cities
 
 Add a Surveillance sticker to cities that contain one or more Incident tokens. Add only one sticker regardless of how many Incident tokens are in the city. Do not skip this step, even if you plan to spend budgetary units on counter surveillance to offset the new surveillance stickers.
 
 Each city can have up to 3 surveillance. If a city already has 3, do not add any more, even if there are Incident tokens in that city at game end.
+
+> **Clarification — Designer Ruling** (Rob Daviau `@RobDaviau`, 2020-10-21, [BGG #2525823](https://boardgamegeek.com/thread/2525823/rules-question-no-spoilers-can-surveillance-cover); [BGG #2552914](https://boardgamegeek.com/thread/2552914/can-you-place-a-surveillance-sticker-over-top-a-co)): A Surveillance sticker **can cover a Counter-Surveillance sticker**. Counter-Surveillance lowers the city's surveillance by 1 without permanently locking that slot, allowing surveillance to increase again up to the cap of 3 active surveillance icons.
 
 ### 3. Check Legacy deck
 
@@ -1010,6 +1096,8 @@ If there are any Threat cards in this area, place them into the Threat discard p
 Regardless of your group's evaluation, you choose upgrades at the end of each game. You receive budgetary units equal to the number of players who just played the game plus an additional +1 unit if you completed every objective.
 
 Costs are shown next to each upgrade, and unused units are lost and do not roll over from game to game.
+
+> **Clarification — Community Consensus** ([BGG #2531320](https://boardgamegeek.com/thread/2531320/game-end-step-5-spend-budget)): Budgetary units form a **single communal pool** for the group (not per player). Multi-handed play counts characters played (for example, 2 humans playing 2 characters each receive a 4-player budget).
 
 #### Assets
 

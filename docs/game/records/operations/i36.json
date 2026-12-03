@@ -39,5 +39,13 @@
   "edges": [],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "official-errata",
+      "attribution": "Matt Leacock (@mleacock), 2020-11-10 & 2020-11-17",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "Printed text reads \"(of any affiliation)\" by typo; verified with Rob Daviau to mean \"(from any region)\"—any extra City card is valid. Also confirmed in BGG #2537497."
+    }
+  ]
 }

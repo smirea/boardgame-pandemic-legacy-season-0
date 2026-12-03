@@ -624,30 +624,40 @@ export function renderFiles(view: PlayerView): string {
   return lines.join("\n");
 }
 
+function formatClarifications(
+  clarifications?: readonly { authority: string; attribution: string; source: string; text: string }[],
+): string {
+  if (!clarifications?.length) return "";
+  return (
+    "\nClarifications:\n" +
+    clarifications.map((c) => `- [${c.authority}] (${c.attribution}, ${c.source}): ${c.text}`).join("\n")
+  );
+}
+
 export function renderInfo(id: string): string {
   if (id in pack.eventById) {
     const e = pack.eventById[id as EventId];
-    return `EVENT ${e.id} — ${e.name}\n${e.text}`;
+    return `EVENT ${e.id} — ${e.name}\n${e.text}${formatClarifications(e.clarifications)}`;
   }
   if (id in pack.assetById) {
     const a = pack.assetById[id as AssetId];
-    return `ASSET ${a.id} (${a.category}, cost ${a.cost}) — ${a.name}\n${a.text}`;
+    return `ASSET ${a.id} (${a.category}, cost ${a.cost}) — ${a.name}\n${a.text}${formatClarifications(a.clarifications)}`;
   }
   if (id in pack.liabilityById) {
     const l = pack.liabilityById[id as LiabilityId];
-    return `LIABILITY ${l.id} — ${l.name}\n${l.text}`;
+    return `LIABILITY ${l.id} — ${l.name}\n${l.text}${formatClarifications(l.clarifications)}`;
   }
   if (id in pack.occupationById) {
     const o = pack.occupationById[id as OccupationId];
-    return `OCCUPATION ${o.id} (${o.affiliation}) — ${o.name}\n${o.text}`;
+    return `OCCUPATION ${o.id} (${o.affiliation}) — ${o.name}\n${o.text}${formatClarifications(o.clarifications)}`;
   }
   if (id in pack.specializationById) {
     const s = pack.specializationById[id as SpecializationId];
-    return `SPECIALIZATION ${s.id} (${s.affiliation}) — ${s.name}\n${s.text}`;
+    return `SPECIALIZATION ${s.id} (${s.affiliation}) — ${s.name}\n${s.text}${formatClarifications(s.clarifications)}`;
   }
   if (id in pack.restrictionById) {
     const r = pack.restrictionById[id as RestrictionId];
-    return `RESTRICTION ${r.id} (Ops ${r.opsNumber}) — ${r.name}\n${r.text}`;
+    return `RESTRICTION ${r.id} (Ops ${r.opsNumber}) — ${r.name}\n${r.text}${formatClarifications(r.clarifications)}`;
   }
   if (id in pack.cityById) {
     const ct = pack.cityById[id as CityId];

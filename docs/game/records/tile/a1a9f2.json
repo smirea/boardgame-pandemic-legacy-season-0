@@ -29,5 +29,19 @@
   "edges": [],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "official-errata",
+      "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "When entering a Soviet city containing Disease cubes and/or a Contamination sticker, you do not take any Symptom cards and you return all of your Symptom cards to the supply."
+    },
+    {
+      "authority": "community-consensus",
+      "attribution": "BGG community",
+      "source": "https://boardgamegeek.com/thread/2550957/question-about-an-interaction-august-spoilers",
+      "text": "Using Change Alias in a Soviet safehouse to switch to the Red Army Doctor does not count as entering that city, nor does exiting an Infiltration site."
+    }
+  ]
 }

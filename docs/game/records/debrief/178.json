@@ -27,5 +27,19 @@
   "edges": [],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "official-errata",
+      "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "Printed first sentence (\"Turn each city where the trial was NOT disrupted...\") is a copy-paste error; it should read \"Turn each trial city into an Exposed City (following the rules for Marking Exposed Cities).\""
+    },
+    {
+      "authority": "relayed-designer-ruling",
+      "attribution": "Rob Daviau via email, quoted 2021-01-10",
+      "source": "https://boardgamegeek.com/thread/2536236/september-objective-question-spoilers",
+      "text": "Unlike earlier months, September Objective 1 is all-or-nothing—it is not possible to partially disrupt only some of the trials."
+    }
+  ]
 }

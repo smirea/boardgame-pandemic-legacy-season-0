@@ -2,9 +2,7 @@
 
 The extracted Pandemic Legacy: Season 0 game lives in [docs/game](docs/game/README.md): every workshop component, the rulebook, the images, and the meshes, one record per piece. That README is the map.
 
-[docs/game/rules/rulebook.md](docs/game/rules/rulebook.md) is the field manual with every rule sticker in its slot. An HTML comment before each sticker says which card unlocks it.
-
-[docs/RULE-CLARIFICATIONS.md](docs/RULE-CLARIFICATIONS.md) compiles official errata, designer rulings, and community clarifications from BoardGameGeek's Season 0 Rules forum.
+[docs/game/rules/rulebook.md](docs/game/rules/rulebook.md) is the canonical field manual with every rule sticker in its slot and attributed inline BGG official errata, designer rulings, and community clarifications (component-specific errata live on each record in `docs/game/records/`, with BGG scraping provenance in [docs/game/SOURCES.md](docs/game/SOURCES.md)). An HTML comment before each sticker says which card unlocks it.
 
 Created on 2026-11-25 with [setup-new-app](https://github.com/smirea/stefan-utils/tree/master/scripts/setup-new-app) (`--type client-server`). `.github/CI.md` describes the CI checks.
 

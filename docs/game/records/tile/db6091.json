@@ -29,5 +29,13 @@
   "edges": [],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "community-consensus",
+      "attribution": "BGG community",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "Only removes the requirement to be in a safehouse inside the unknown target’s region; you must still discard 3 City cards matching the unknown target’s region."
+    }
+  ]
 }

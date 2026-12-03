@@ -37,5 +37,13 @@
   "edges": [],
   "marker": "continue",
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "community-consensus",
+      "attribution": "BGG community",
+      "source": "https://boardgamegeek.com/thread/2609603/spoiler-question-card-09-11a-end-of-september",
+      "text": "Chronic Infection stickers are only acquired if players sabotage MEDUSA delivery inside PEARL during September. If no passport has Chronic Infection stickers, Relapse is still drawn/discarded with 0 Symptom cards taken."
+    }
+  ]
 }

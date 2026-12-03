@@ -33,6 +33,14 @@ export const PUBLISHER_KEYS = [
 const TEXT_ROLES = new Set(["rules", "flavor", "both"]);
 const EDGE_TYPES = new Set(["opens", "destroys", "adds", "places", "reads"]);
 const MARKERS = new Set(["STOP", "PAUSE", "continue"]);
+const CLARIFICATION_AUTHORITIES = new Set([
+  "official-errata",
+  "designer-ruling",
+  "relayed-designer-ruling",
+  "verified-print-typo",
+  "community-consensus",
+  "unresolved-edge-case",
+]);
 const KINDS = new Set([
   "card",
   "door",
@@ -81,6 +89,13 @@ type Edge = { type?: string; targetId?: string; label?: string };
 
 type Mesh = { file?: string; diffuse?: string | null } | null;
 
+type Clarification = {
+  authority?: string;
+  attribution?: string;
+  source?: string;
+  text?: string;
+};
+
 type ArchiveRecord = {
   id?: string;
   kind?: string;
@@ -97,6 +112,7 @@ type ArchiveRecord = {
   edges?: Edge[];
   marker?: string | null;
   mesh?: Mesh;
+  clarifications?: Clarification[];
 };
 
 type Census = {
@@ -279,6 +295,22 @@ export function checkArchive(archiveDir: string): CheckReport {
       if (!mesh.file || !fileExists(archiveDir, mesh.file)) report.missingMeshes += 1;
       if (mesh.diffuse != null && mesh.diffuse !== "" && !fileExists(archiveDir, mesh.diffuse)) {
         report.missingMeshes += 1;
+      }
+    }
+    if (record.clarifications != null) {
+      if (!Array.isArray(record.clarifications)) {
+        report.structuralErrors += 1;
+      } else {
+        for (const c of record.clarifications) {
+          if (
+            !CLARIFICATION_AUTHORITIES.has(c.authority ?? "") ||
+            (c.attribution ?? "").trim() === "" ||
+            (c.source ?? "").trim() === "" ||
+            (c.text ?? "").trim() === ""
+          ) {
+            report.structuralErrors += 1;
+          }
+        }
       }
     }
   }

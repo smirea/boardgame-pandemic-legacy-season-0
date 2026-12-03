@@ -39,5 +39,13 @@
   "edges": [],
   "marker": "continue",
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "designer-ruling",
+      "attribution": "Matt Leacock (@mleacock), 2021-09-02",
+      "source": "https://boardgamegeek.com/thread/2714718/january-spoilers-event-card-question",
+      "text": "Each of the two chosen players selects 1 card from their hand and swaps simultaneously (City or Event cards are legal), but you cannot swap Symptom cards."
+    }
+  ]
 }

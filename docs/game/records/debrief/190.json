@@ -43,5 +43,13 @@
   ],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "official-errata",
+      "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+      "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "text": "Four cities are affected, not three: flavor text should read \"...now active in four new cities.\" and rules text should read \"Move all four City cards...\""
+    }
+  ]
 }

@@ -25,3 +25,7 @@ When playing with a temporary alias, for every cover you would scratch, discard 
 ## back
 
 ![](media/original/62183f0c2660404a987c109637a6b8b53fa5998b.jpg)
+
+## Clarifications
+
+- **Designer Ruling** (Matt Leacock (@mleacock), 2020-11-30, [BGG #2549749](https://boardgamegeek.com/thread/2549749/question-about-medical-conference-coordinator)): Not limited to once per turn: you may spend multiple actions in one turn to move the same team or another player’s pawn repeatedly (cannot target yourself). Because the moved piece teleports without entering intermediate cities, it skips intermediate Disease cubes / Contamination Symptoms and does not clear Pursuit tokens in skipped cities (BGG #2623323).

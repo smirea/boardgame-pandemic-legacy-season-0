@@ -27,5 +27,13 @@
   "edges": [],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "community-consensus",
+      "attribution": "BGG community",
+      "source": "https://boardgamegeek.com/thread/2536236/september-objective-question-spoilers",
+      "text": "Does not explicitly instruct you to destroy the three unused Starting Intensity 3 Infection cards when all North American trials are stopped/prevented; no further trials occur, so they remain unused and can be destroyed."
+    }
+  ]
 }

@@ -27,5 +27,13 @@
   "edges": [],
   "marker": null,
   "unreferenced": false,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "verified-print-typo",
+      "attribution": "BGG community, verified against docs/game archive",
+      "source": "https://boardgamegeek.com/thread/2539309/failed-april-questions-spoilers",
+      "text": "Printed text omits explicit mention of Exposed City stickers; follow full Rule F (Marking Exposed Cities) and place Exposed City stickers on all three failed trial cities in addition to creating their Infection cards, matching the completed-trial debrief."
+    }
+  ]
 }

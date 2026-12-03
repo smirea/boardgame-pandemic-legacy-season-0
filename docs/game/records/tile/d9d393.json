@@ -29,5 +29,13 @@
   "edges": [],
   "marker": null,
   "unreferenced": true,
-  "mesh": null
+  "mesh": null,
+  "clarifications": [
+    {
+      "authority": "designer-ruling",
+      "attribution": "Matt Leacock (@mleacock), 2020-11-30",
+      "source": "https://boardgamegeek.com/thread/2549749/question-about-medical-conference-coordinator",
+      "text": "Not limited to once per turn: you may spend multiple actions in one turn to move the same team or another player’s pawn repeatedly (cannot target yourself). Because the moved piece teleports without entering intermediate cities, it skips intermediate Disease cubes / Contamination Symptoms and does not clear Pursuit tokens in skipped cities (BGG #2623323)."
+    }
+  ]
 }
