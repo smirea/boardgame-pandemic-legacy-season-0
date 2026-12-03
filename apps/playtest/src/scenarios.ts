@@ -464,8 +464,6 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       const c = w.campaign;
       c.funding = 8;
       unlockEvent(w, "decryption-book");
-      c.relapseInDeck = true;
-      c.passports.black.chronicInfections = 1;
       c.cities.novosibirsk.permanentSafehouse = true;
       c.cities.novosibirsk.surveillance = 0;
       c.cities.moscow.exposedIntensity = 2;
@@ -542,6 +540,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       const w = createSeatedAtMonth(seed, players, 11);
       const c = w.campaign;
       c.funding = 8;
+      // Arm Relapse from prior September Chronic Infection so November can draw & resolve Relapse!
+      c.relapseInDeck = true;
+      c.passports.black.chronicInfections = 1;
       // Stage Door 14 in 'ignored' state so players can test RESOLVE_DOOR_14!
       c.door14State = "ignored";
       if (!c.openedDoors.includes("14")) c.openedDoors.push("14");

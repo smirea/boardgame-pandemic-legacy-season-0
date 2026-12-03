@@ -35,7 +35,7 @@ import type { GameSession } from "./engine";
 import { prepareThreatAndBoardSetup, setupPlayerDeck } from "./flow";
 import { scratchAliasCoverDirect } from "./helpers";
 import type { SecuritySymbol } from "./ids";
-import { exposeCity, openBox } from "./legacy";
+import { exposeCity, openBox, readLegacyPause } from "./legacy";
 
 function send(session: GameSession, cmd: Parameters<GameSession["dispatch"]>[0]) {
   const res = session.dispatch(cmd);
@@ -1555,5 +1555,23 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(w.campaign.cities.lima.exposedIntensity).toBe(3);
     expect(w.campaign.infectionCards.filter((c) => c.city === "lima").length).toBe(1);
     expect(w.campaign.infectionCards.find((c) => c.city === "lima")?.startingIntensity).toBe(3);
+  });
+
+  test("legacy/09-10 does not duplicate relapse-09-11 when Relapse is already in the Player deck", () => {
+    const w = structuredClone(startPlayingGame(117, 3).state.world);
+    const g = w.game!;
+    w.campaign.passports.black.chronicInfections = 1;
+    w.campaign.relapseInDeck = true;
+    g.playerCards["relapse-09-11"] = { id: "relapse-09-11", kind: "relapse" };
+    g.playerDeck.push("relapse-09-11");
+    const idx = w.campaign.legacyOrder.indexOf("legacy/09-10");
+    w.campaign.legacyIndex = idx;
+    w.campaign.legacyPause = "legacy/09-10";
+
+    readLegacyPause(w, "legacy/09-10");
+
+    expect(g.playerDeck.includes("relapse-09-11")).toBe(true);
+    expect(g.playerDiscard.includes("relapse-09-11")).toBe(false);
+    expect(violations(w)).toEqual([]);
   });
 });

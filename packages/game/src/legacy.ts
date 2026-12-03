@@ -2538,12 +2538,18 @@ function applyLegacyCard(world: World, cardId: string): boolean {
         c.relapseInDeck = true;
         if (game) {
           const relapseId = "relapse-09-11";
-          game.playerCards[relapseId] = { id: relapseId, kind: "relapse" };
-          game.playerDiscard.push(relapseId);
-          log(game, {
-            t: "note",
-            text: "Relapse (09-11) added to Player discard pile (and Player deck for all future games)",
-          });
+          const alreadyInGame =
+            relapseId in game.playerCards ||
+            game.playerDeck.includes(relapseId) ||
+            game.playerDiscard.includes(relapseId);
+          if (!alreadyInGame) {
+            game.playerCards[relapseId] = { id: relapseId, kind: "relapse" };
+            game.playerDiscard.push(relapseId);
+            log(game, {
+              t: "note",
+              text: "Relapse (09-11) added to Player discard pile (and Player deck for all future games)",
+            });
+          }
         }
       } else {
         if (c.legacyOrder[c.legacyIndex] === "legacy/09-11") {

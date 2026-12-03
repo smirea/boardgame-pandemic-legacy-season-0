@@ -33,11 +33,12 @@ Play thoughtfully to WIN every objective, be curious — actively experiment wit
 
 HOW TO WIN SEASON 0 (CORE MECHANICS):
 - Objectives usually require TEAMS, not just neutralizing agents! To assemble a Team: stand at a Safehouse whose city matches the affiliation you want (Allied/Neutral/Soviet Safehouse -> matching Team) and discard 5 City cards of that affiliation (4 if Hospital Administrator) with 'assemble-team:...'.
-- Move assembled Teams along city connections via 'drive-team:<team>:<city>' (1 action per hop from anywhere on the board, or via Coordinator/Airlift/Transport Crew). A Team is ACTIVE (*) when in a city matching its affiliation.
+- Move assembled Teams along city connections via 'drive-team:<team>:<city>' (1 action per hop from anywhere on the board, or via Coordinator/Airlift/Transport Crew; team IDs are allied-1/allied-2, neutral-1/neutral-2, soviet-1/soviet-2). A Team is ACTIVE (*) when in a city matching its affiliation.
 - Once an active Team reaches an objective's target city, spend 1 action ('acquire-targets') to acquire that target! For multi-city objectives ("with the same action"), have an active Team in EACH required target city simultaneously, then spend 1 action on 'acquire:<objId>' — teams are NOT consumed when acquiring!
 - For Unknown-city objectives: narrow candidates from drawn cards OR spend 1 action at a Safehouse in that region ('identify:...') discarding 3 City cards of that region (2 with Code Book; any safehouse with Shortwave Radio) to reveal the hidden target city!
 - Coordinate 'share-give' / 'share-take' (both pawns in the city matching the card, unless giver is Research Assistant) so one player builds matching-affiliation cards to assemble a Team.
 - CORE FLIGHT & BUILD RULES: Commercial Flight to an ALLIED city REVEALS & KEEPS the matching City card (unless Restriction Unpredictable); Commercial Flight to a NEUTRAL city DISCARDS the matching City card; Commercial Flight to a SOVIET city requires Forged Papers (discards card). Unrecorded Flight discards the card matching your CURRENT city to fly anywhere. Build Safehouse discards the card matching your CURRENT city (free for Clinic Planner).
+- PURSUIT & INFILTRATION QUICK REF: Pursuit tokens are ONLY removed when an ACTIVE TEAM enters or is assembled in that city (pawns cannot remove Pursuit); Checkpoints and active Teams block Pursuit spread during Escalation. To enter an Infiltration Site, stand in its host city with the required alias affiliation and run 'enter-infiltration:<site>'; inside, reveal matching City cards (not discarded!) to 'infiltrate:<room>', complete objectives with 'complete-infiltration:<objId>', and note 'exit-infiltration' is ONLY legal from the site's Entrance room.
 - Balance neutralizing 3-agent Incident hotspots (and watching the 36-agent supply!) with building Teams & completing objectives BEFORE the Player Deck runs out!
 
 RESPONSE FORMAT (strict JSON — STAY FAST AND BATCH YOUR FULL TURN!):
@@ -610,8 +611,11 @@ export class GameOrchestrator {
         const executedList: string[] = [];
         let lastError: string | null = null;
         let lastExpr = "";
+        let pauseReason: string | null = null;
+        let stoppedIdx = resp.commands.length;
 
-        for (const expr of resp.commands) {
+        for (let idx = 0; idx < resp.commands.length; idx++) {
+          const expr = resp.commands[idx]!;
           const prevActive = this.host.world.game?.active ?? null;
           const prevPending = topDecision(this.host.world)?.t ?? null;
 
@@ -636,23 +640,30 @@ export class GameOrchestrator {
 
           if (res.newReadingsCount > 0) {
             this.logFn(`📜 ${res.newReadingsCount} new verbatim reading(s) revealed — pausing batch so players read it`);
+            pauseReason = `${res.newReadingsCount} new verbatim reading(s) revealed`;
+            stoppedIdx = idx + 1;
             break;
           }
           if (res.sessionGameFinished || phaseOf(this.host.world) === "finished") {
+            stoppedIdx = idx + 1;
             break;
           }
           const nextPending = res.pendingTop?.t ?? null;
           if (nextPending !== null && nextPending !== prevPending) {
+            pauseReason = `new decision '${nextPending}' opened`;
+            stoppedIdx = idx + 1;
             break;
           }
           const nextActive = this.host.world.game?.active ?? null;
           if (prevActive !== null && nextActive !== prevActive) {
+            stoppedIdx = idx + 1;
             break;
           }
           if (
             res.phaseAfter !== res.phaseBefore &&
             (res.phaseAfter === "upkeep" || res.phaseAfter === "over" || res.phaseAfter === "postgame")
           ) {
+            stoppedIdx = idx + 1;
             break;
           }
         }
@@ -665,7 +676,13 @@ export class GameOrchestrator {
           };
           consecutiveNoProgress = executedAny ? 0 : consecutiveNoProgress + 1;
         } else {
-          if (executedList.includes("undo") && !this.host.isGameFinished) {
+          const skipped = resp.commands.slice(stoppedIdx);
+          if (pauseReason && skipped.length > 0 && !this.host.isGameFinished) {
+            pendingFeedback = {
+              player: actor.id,
+              text: `Executed [${executedList.join(", ")}] then paused because ${pauseReason}; skipped remaining queued commands [${skipped.join(", ")}] so you can react.`,
+            };
+          } else if (executedList.includes("undo") && !this.host.isGameFinished) {
             pendingFeedback = {
               player: actor.id,
               text: `Executed batch [${executedList.join(", ")}] (UNDO rolled back the previous action and its log entry).`,
