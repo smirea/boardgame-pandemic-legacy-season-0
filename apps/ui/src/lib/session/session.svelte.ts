@@ -410,6 +410,7 @@ export class TableSession {
     const next = createMilestoneScenario(milestone, { playerCount, seed });
     this.engineSession = next;
     this.cosmetics = createDefaultCosmetics();
+    this.strokes = [];
     this.version += 1;
     this.lastCues = [];
     this.lastError = null;

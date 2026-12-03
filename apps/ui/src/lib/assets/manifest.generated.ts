@@ -129,7 +129,7 @@ export const ASSETS = {
       "src": "/disguises/glasses.webp",
       "width": 900,
       "height": 1200,
-      "hash": "376f3540558078cd383b9a10d59ea119c9bb451be59b4e36c09dc49e2ef2eb87",
+      "hash": "3d86e39b6cda265d67e9966532530f716025c46e284a9ee01a0e6975fbaf47a0",
       "category": "disguise",
       "label": "Browline glasses"
     },

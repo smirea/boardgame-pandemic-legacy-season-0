@@ -317,6 +317,9 @@ export function createMilestoneScenario(
     "december-sabik": 12,
   };
   const targetMonth = targetMonthMap[milestone];
+  if (targetMonth === undefined) {
+    throw new Error(`Unknown milestone scenario: ${String(milestone)}`);
+  }
   const sabikChoice: "accept" | "decline" = milestone === "december-sabik" ? "accept" : "decline";
 
   if (targetMonth >= 1 && session.state.world.campaign.month === 0) {
