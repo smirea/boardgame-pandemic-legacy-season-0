@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { pack } from "@repo/game";
   import type {
     BoxId,
     CityId,
+    DoorId,
     InfiltrationSiteId,
     OptionItem,
     PassportColor,
@@ -11,17 +13,29 @@
   } from "@repo/game";
   import type { CursorTool } from "@stefan.inc/boardgame-engine";
   import { Announcements } from "@stefan.inc/boardgame-engine/svelte";
+  import { AudioMenu, GameAudio, audioSettings, playFoley, playStinger } from "$lib/audio";
   import WorldBoard from "$lib/board/WorldBoard.svelte";
   import ObjectiveCard from "$lib/cards/ObjectiveCard.svelte";
   import PlayerCard from "$lib/cards/PlayerCard.svelte";
   import ScanPeek from "$lib/cards/ScanPeek.svelte";
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import ThreatCard from "$lib/cards/ThreatCard.svelte";
+  import type { BarkTrigger, RadioBark, SpeakerId } from "$lib/contracts";
   import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
   import BlueprintView from "$lib/infiltration/BlueprintView.svelte";
+  import CoverScratchRitual from "$lib/rituals/CoverScratchRitual.svelte";
+  import DossierDoorRitual from "$lib/rituals/DossierDoorRitual.svelte";
   import GameBoxRitual from "$lib/rituals/GameBoxRitual.svelte";
   import { hoverTip } from "$lib/session/hover.svelte";
   import type { TableSession } from "$lib/session/session.svelte";
+  import {
+    RadioLine,
+    StoryArchive,
+    StoryStage,
+    pickBark,
+    sceneForReading,
+    voicePlayer,
+  } from "$lib/story";
   import DecisionOverlay from "./DecisionOverlay.svelte";
   import FoldersModal from "./FoldersModal.svelte";
   import HoverDossier from "./HoverDossier.svelte";
@@ -35,31 +49,101 @@
 
   let { session }: Props = $props();
 
+  const gameAudio = new GameAudio();
+
   let boardRef = $state<WorldBoard>();
   let selectedCity = $state<CityId | null>(null);
   let selectedCardId = $state<string | null>(null);
   let tool = $state<CursorTool | null>(null);
   let openPassport = $state<PassportColor | null>(null);
   let openFolderTab = $state<"intel" | "personnel" | "rules" | "readings" | null>(null);
+  let openStoryArchive = $state(false);
   let openInfiltrationSite = $state<InfiltrationSiteId | null>(null);
   let openDiscardModal = $state<"player" | "threat" | null>(null);
   let showPlayerDeckOdds = $state(false);
   let openGameBox = $state(false);
   let highlightBox = $state<BoxId | null>(null);
+  let pendingDoorRitual = $state<{ door: DoorId; title: string; body: string } | null>(null);
+  let pendingCoverRitual = $state<{
+    aliasName: string;
+    source: string;
+    pipsRemainingBefore: number;
+    result: string;
+  } | null>(null);
+  let activeBark = $state<RadioBark | null>(null);
+  let recentBarkIds: string[] = [];
+  let storySpeaker = $state<SpeakerId | null>(null);
+  let dramaticSilence = $state(false);
   let scanPeek = $state<{ refId: string; label: string } | null>(null);
   let showActionDrawer = $state(false);
   let revealedThreat = $state<{ card: ThreatCardModel; effect: string } | null>(null);
   let threatTimer: ReturnType<typeof setTimeout> | null = null;
+  let barkTimer: ReturnType<typeof setTimeout> | null = null;
 
   const view = $derived(session.view);
   const campaign = $derived(view.campaign);
   const game = $derived(view.game);
   const phase = $derived(view.phase);
   const options = $derived(session.options);
+  const currentReading = $derived(session.readingQueue[0] ?? null);
+  const currentStoryScene = $derived(currentReading ? sceneForReading(currentReading.ref) : null);
 
-  // React to engine cues for visible Threat flips and Box unlocks!
+  function triggerBark(trigger: BarkTrigger, month: number, branch: "cia" | "sabik") {
+    if (currentStoryScene) return;
+    const bark = pickBark(trigger, { month, branch }, recentBarkIds);
+    if (!bark) return;
+    recentBarkIds = [bark.id, ...recentBarkIds].slice(0, 8);
+    activeBark = bark;
+    if (barkTimer) clearTimeout(barkTimer);
+    voicePlayer.play(bark.id, {
+      onEnd: () => {
+        barkTimer = setTimeout(() => {
+          if (activeBark?.id === bark.id) activeBark = null;
+        }, 1200);
+      },
+    });
+    barkTimer = setTimeout(() => {
+      if (activeBark?.id === bark.id) activeBark = null;
+    }, 9500);
+  }
+
+  // Sync audio mixer settings with Gemini voice player and music voice-ducking
   $effect(() => {
-    const off = session.onCues((cues, nextView) => {
+    voicePlayer.muted = audioSettings.muted;
+    voicePlayer.volume = Math.max(0, Math.min(1, audioSettings.master * audioSettings.voice));
+  });
+
+  $effect(() => {
+    const offDuck = voicePlayer.onDuckingChange((active) => {
+      gameAudio.setVoiceDucking(active);
+    });
+    return () => offDuck();
+  });
+
+  // Drive the 5-stem 1962 film score live from board state & active story speaker
+  $effect(() => {
+    gameAudio.observe(view, phase, [], false, {
+      storySpeaker: currentStoryScene ? storySpeaker : null,
+      dramaticSilence: currentStoryScene ? dramaticSilence : false,
+    });
+  });
+
+  onDestroy(() => {
+    if (threatTimer) clearTimeout(threatTimer);
+    if (barkTimer) clearTimeout(barkTimer);
+    voicePlayer.stop();
+    gameAudio.stop();
+  });
+
+  // React to live engine cues for foley, stingers, threat reveals, rituals, and reactive radio barks
+  $effect(() => {
+    const off = session.onCues((cues, nextView, live) => {
+      gameAudio.observe(nextView, nextView.phase, cues, live, {
+        storySpeaker: currentStoryScene ? storySpeaker : null,
+        dramaticSilence: currentStoryScene ? dramaticSilence : false,
+      });
+      if (!live) return;
+
       for (const cue of cues) {
         if (cue.cue === "threat-drawn" && nextView.game) {
           const matching =
@@ -76,13 +160,52 @@
         } else if (cue.cue === "box-opened") {
           highlightBox = cue.box;
           openGameBox = true;
+        } else if (cue.cue === "door-opened") {
+          const items = pack.doorArchive[cue.door] ?? [];
+          pendingDoorRitual = {
+            door: cue.door,
+            title: `Dossier Door ${cue.door} Unlocked`,
+            body:
+              items.length > 0
+                ? `Unlocked ${items.length} dossier component${items.length === 1 ? "" : "s"} from Door ${cue.door}.`
+                : `Door ${cue.door} peeled open and filed into campaign records.`,
+          };
+        } else if (cue.cue === "cover-scratch" && nextView.game) {
+          const ps = nextView.game.players[cue.seat];
+          const pColor = ps?.passport;
+          const aff = ps?.activeAlias;
+          const alias = pColor && aff ? nextView.campaign.passports[pColor].aliases[aff] : null;
+          const pipsLeft = alias ? alias.coverTrackLength - alias.coverScratched : 1;
+          pendingCoverRitual = {
+            aliasName: alias?.name || cue.seat.toUpperCase(),
+            source: cue.source,
+            pipsRemainingBefore: pipsLeft + 1,
+            result: cue.result,
+          };
+          if (pipsLeft <= 2) {
+            triggerBark("cover-low", nextView.campaign.month, nextView.campaign.branch);
+          }
+        } else if (cue.cue === "incident") {
+          triggerBark("incident", nextView.campaign.month, nextView.campaign.branch);
+        } else if (cue.cue === "outbreak") {
+          triggerBark("outbreak", nextView.campaign.month, nextView.campaign.branch);
+        } else if (cue.cue === "escalation") {
+          triggerBark("escalation", nextView.campaign.month, nextView.campaign.branch);
+        } else if (cue.cue === "alias-burned") {
+          triggerBark("alias-burned", nextView.campaign.month, nextView.campaign.branch);
+        } else if (cue.cue === "satellite" && cue.action === "launched") {
+          triggerBark("satellite", nextView.campaign.month, nextView.campaign.branch);
+        } else if (cue.cue === "infiltration-step") {
+          triggerBark("infiltration-enter", nextView.campaign.month, nextView.campaign.branch);
+        } else if (cue.cue === "objective-resolved" && cue.status === "completed") {
+          triggerBark("objective-complete", nextView.campaign.month, nextView.campaign.branch);
+        } else if (cue.cue === "game-ended" && nextView.game?.outcome) {
+          const won = nextView.game.outcome.evaluation === "SUCCEEDING" || nextView.game.outcome.evaluation === "ADEQUATE";
+          triggerBark(won ? "month-win" : "month-loss", nextView.campaign.month, nextView.campaign.branch);
         }
       }
     });
-    return () => {
-      off();
-      if (threatTimer) clearTimeout(threatTimer);
-    };
+    return () => off();
   });
 
   const seatColors = $derived.by(() => {
@@ -379,6 +502,15 @@
       <button
         type="button"
         class="tool-btn"
+        onclick={() => (openStoryArchive = true)}
+        onpointerenter={(e) => hoverTip.show({ title: "Story Archive", body: "Replay unlocked voiced campaign scenes and briefings." }, e)}
+        onpointerleave={() => hoverTip.hide()}
+      >
+        Story
+      </button>
+      <button
+        type="button"
+        class="tool-btn"
         onclick={() => (openFolderTab = "intel")}
         onpointerenter={(e) => hoverTip.show({ title: "Folders & Archive", body: "Inspect Intelligence Folder, Personnel Folder, Unlocked Rules, and Debrief Archive." }, e)}
         onpointerleave={() => hoverTip.hide()}
@@ -416,6 +548,7 @@
       >
         Fit
       </button>
+      <AudioMenu />
       <a href="/debug" class="tool-btn">Debug</a>
     </div>
   </header>
@@ -860,6 +993,8 @@
     <GameBoxRitual
       {view}
       {highlightBox}
+      onSound={playFoley}
+      onStinger={playStinger}
       onInspectPearl={() => {
         if (game?.infiltrationSites.pearl) openInfiltrationSite = "pearl";
       }}
@@ -874,9 +1009,48 @@
     />
   {/if}
 
-  {#if session.readingQueue.length > 0}
+  {#if pendingCoverRitual}
+    <CoverScratchRitual
+      aliasName={pendingCoverRitual.aliasName}
+      source={pendingCoverRitual.source}
+      pipsRemainingBefore={pendingCoverRitual.pipsRemainingBefore}
+      result={pendingCoverRitual.result}
+      onSound={playFoley}
+      onStinger={playStinger}
+      onDone={() => (pendingCoverRitual = null)}
+    />
+  {:else if pendingDoorRitual}
+    <DossierDoorRitual
+      doorCode={pendingDoorRitual.door}
+      title={pendingDoorRitual.title}
+      body={pendingDoorRitual.body}
+      onSound={playFoley}
+      onComplete={() => (pendingDoorRitual = null)}
+    />
+  {:else if currentStoryScene}
+    <StoryStage
+      scene={currentStoryScene}
+      finishLabel={session.readingQueue.length > 1 ? `Next Dispatch (${session.readingQueue.length - 1} left)` : "Acknowledge & File"}
+      onPeekScan={(ref) => openScan(ref, currentStoryScene.title)}
+      onDuckingChange={(active) => gameAudio.setVoiceDucking(active)}
+      onCueChange={(cue) => {
+        storySpeaker = cue.speaker;
+        dramaticSilence = cue.dramaticSilence;
+      }}
+      ondone={() => {
+        storySpeaker = null;
+        dramaticSilence = false;
+        session.dismissCurrentReading();
+      }}
+      onclose={() => {
+        storySpeaker = null;
+        dramaticSilence = false;
+        session.dismissCurrentReading();
+      }}
+    />
+  {:else if currentReading}
     <ReadingOverlay
-      reading={session.readingQueue[0]!}
+      reading={currentReading}
       remainingCount={session.readingQueue.length}
       month={campaign.month}
       onnext={() => session.dismissCurrentReading()}
@@ -886,6 +1060,36 @@
   {:else}
     <DecisionOverlay {session} {view} />
     <UpkeepDesk {session} {view} />
+  {/if}
+
+  {#if activeBark && !currentStoryScene}
+    <div class="radio-bark-dock">
+      <RadioLine
+        bark={activeBark}
+        unmaskedSabik={campaign.month >= 11}
+        ondismiss={() => {
+          voicePlayer.stop();
+          activeBark = null;
+        }}
+      />
+    </div>
+  {/if}
+
+  {#if openStoryArchive}
+    <StoryArchive
+      readings={campaign.readings}
+      onPeekScan={(ref) => openScan(ref, ref)}
+      onDuckingChange={(active) => gameAudio.setVoiceDucking(active)}
+      onCueChange={(cue) => {
+        storySpeaker = cue.speaker;
+        dramaticSilence = cue.dramaticSilence;
+      }}
+      onclose={() => {
+        storySpeaker = null;
+        dramaticSilence = false;
+        openStoryArchive = false;
+      }}
+    />
   {/if}
 
   {#if openPassport}
@@ -1600,5 +1804,13 @@
   .empty-spread {
     font-family: var(--font-typewriter);
     color: var(--ink-muted);
+  }
+
+  .radio-bark-dock {
+    position: fixed;
+    right: 0.9rem;
+    bottom: 10.4rem;
+    z-index: var(--z-show);
+    max-width: 24rem;
   }
 </style>

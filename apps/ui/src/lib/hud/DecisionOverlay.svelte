@@ -1,6 +1,7 @@
 <script lang="ts">
   import { PASSPORT_COLORS, pack } from "@repo/game";
   import type { Affiliation, OccupationId, OptionItem, PassportColor, PlayerView } from "@repo/game";
+  import { playFoley } from "$lib/audio";
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import type { AgentPortraitId, DisguiseId } from "$lib/contracts";
   import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
@@ -163,6 +164,7 @@
       subtitle="FILE ONE REPORT · RIP THE REJECTED REPORT"
       body={`Operations Card ${pendingTearReport.chosen} has been filed into the Intelligence Folder. Tear Operations Card ${pendingTearReport.rejected} in half to destroy it permanently.`}
       mode="card"
+      onSound={playFoley}
       onCancel={() => (pendingTearReport = null)}
       onComplete={() => {
         const chosen = pendingTearReport!.chosen;
@@ -172,6 +174,7 @@
     />
   {:else if decision.t === "door14-briefcase" && !peekingBoard}
     <BriefcaseRitual
+      onSound={playFoley}
       onChoose={(choice) =>
         session.dispatch({ type: "DECIDE", player: lead, answer: { t: "door14-briefcase", choice } })}
     />

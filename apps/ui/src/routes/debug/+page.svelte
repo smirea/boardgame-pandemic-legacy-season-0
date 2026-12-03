@@ -80,6 +80,8 @@
         Seed
         <input type="number" bind:value={seed} min="1" max="99999" />
       </label>
+      <a href="/debug/audio" class="nav-link">Audio Director</a>
+      <a href="/debug/story" class="nav-link">Story &amp; Voices</a>
       <a href="/" class="primary-link">Return to Live Table</a>
     </div>
   </header>
@@ -245,6 +247,21 @@
     color: var(--ink-primary);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
+  }
+
+  .nav-link {
+    padding: 0.45rem 0.78rem;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-chrome);
+    color: var(--ink-primary);
+    font-family: var(--font-typewriter);
+    font-size: 0.76rem;
+    text-decoration: none;
+  }
+
+  .nav-link:hover {
+    border-color: var(--signal-attention);
+    color: var(--signal-attention);
   }
 
   .primary-link {
