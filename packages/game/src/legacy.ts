@@ -400,8 +400,10 @@ export function addRestriction(world: World, opsNumber: number): void {
 export function addIntelCard(world: World, opsNumber: number): void {
   const card = pack.operationsArchive[opsNumber];
   if (!card) throw new Error(`Missing operations card ${opsNumber}`);
-  readOperationsCard(world, opsNumber);
   const id = `operations/${opsNumber}`;
+  if (!world.campaign.readings.some((r) => r.ref === id)) {
+    readOperationsCard(world, opsNumber);
+  }
   if (!world.campaign.intelFile.some((item) => item.id === id)) {
     world.campaign.intelFile.push({
       id,

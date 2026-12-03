@@ -414,7 +414,7 @@ export function renderCompactState(
           .map((a) => `${a.id}${a.city ? `@${a.city}` : ""}${a.id === "suitcase-full-of-money" ? `(${a.boxesChecked}/3)` : ""}`)
           .join(",");
         const libs = al.liabilities.map((l) => `${l.id}${l.region ? `@${l.region}` : ""}`).join(",");
-        alias = `${p.passport}/${p.activeAlias} "${al.name}" [${occ}${spec}] cov:${cov}${assets ? ` A:[${assets}]` : ""}${libs ? ` L:[${libs}]` : ""}`;
+        alias = `${p.passport}/${p.activeAlias} "${al.name}" [${occ}${spec}] covLeft:${cov}${assets ? ` A:[${assets}]` : ""}${libs ? ` L:[${libs}]` : ""}`;
       } else if (p.needsTempAlias) {
         alias = "BURNED";
       }
@@ -465,7 +465,7 @@ export function renderCompactState(
       if (st.controlCenter) tags.push(st.bugged ? "CC*" : "CC");
       hotspots.push(tags.length > 0 ? `${ct.id}[${ct.affiliation[0]!.toUpperCase()}](${tags.join(",")})` : `${ct.id}[${ct.affiliation[0]!.toUpperCase()}]`);
     }
-    out.push(`Board(${hotspots.length}): ${hotspots.join(" | ")}`);
+    out.push(`ActiveCities(${hotspots.length}/48; unlisted cities are clear): ${hotspots.join(" | ")}`);
 
     const siteIds = Object.keys(g.infiltrationSites) as InfiltrationSiteId[];
     if (siteIds.length > 0) {
