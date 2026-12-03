@@ -244,10 +244,10 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       }
       // Restriction 56 (Hesitant): must discard an additional City card to Commercial Flight to a neutral city
       if (targetDef.affiliation === "neutral" && isRestrictionActive(game, "hesitant")) {
-        if (!action.extraCard) return "Restriction Hesitant requires discarding an additional card";
+        if (!action.extraCard) return "Restriction Hesitant requires discarding an additional City card";
         if (action.extraCard === action.card) return "Extra card must be distinct";
-        if (!player.hand.includes(action.extraCard) || isSymptomCard(game, action.extraCard)) {
-          return "Extra card must be a non-Symptom card in your hand";
+        if (!player.hand.includes(action.extraCard) || !cityOfCard(game, action.extraCard)) {
+          return "Extra card for Hesitant must be a City card in your hand";
         }
       } else if (action.extraCard) {
         return "No extra card required for this flight";

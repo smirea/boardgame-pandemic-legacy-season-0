@@ -1574,4 +1574,52 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(g.playerDiscard.includes("relapse-09-11")).toBe(false);
     expect(violations(w)).toEqual([]);
   });
+
+  test("Restriction Hesitant requires an additional City card and rejects Event cards", () => {
+    const session = startPlayingGame(118, 2);
+    const activePlayer = session.state.world.table.seats.find(
+      (s) => s.seat === session.state.world.game!.active,
+    )!.player!;
+    send(session, { type: "BEGIN_TURN", player: activePlayer });
+    const w = structuredClone(session.state.world);
+    const g = w.game!;
+    const active = g.active;
+    const player = activePlayer;
+    g.activeRestrictions = ["hesitant"];
+    const tokyoId = Object.keys(g.playerCards).find((id) => {
+      const card = g.playerCards[id];
+      return card?.kind === "city" && card.city === "tokyo";
+    })!;
+    const parisId = Object.keys(g.playerCards).find((id) => {
+      const card = g.playerCards[id];
+      return card?.kind === "city" && card.city === "paris";
+    })!;
+    const evId = "event:airlift";
+    g.playerCards[evId] = { id: evId, kind: "event", event: "airlift" };
+    for (const id of [tokyoId, parisId, evId]) {
+      const di = g.playerDeck.indexOf(id);
+      if (di !== -1) g.playerDeck.splice(di, 1);
+      for (const s of g.seats) {
+        const hi = g.players[s].hand.indexOf(id);
+        if (hi !== -1) g.players[s].hand.splice(hi, 1);
+      }
+    }
+    g.players[active].hand.push(tokyoId, parisId, evId);
+
+    expect(
+      reject(w, {
+        type: "ACTION",
+        player,
+        action: { a: "commercial-flight", card: tokyoId, extraCard: evId },
+      }),
+    ).toContain("City card");
+
+    expect(
+      reject(w, {
+        type: "ACTION",
+        player,
+        action: { a: "commercial-flight", card: tokyoId, extraCard: parisId },
+      }),
+    ).toBeNull();
+  });
 });

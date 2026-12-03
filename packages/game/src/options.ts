@@ -1127,7 +1127,7 @@ function addActionOptions(
           const cards = matching.slice(0, need);
           pushAct(
             `complete-infiltration:${obj.id}`,
-            `Complete ${obj.title} (discard ${cards.map((id) => cityCardShort(world, id)).join("+")})`,
+            `Complete ${obj.title} (discard ${cards.map((id) => cityCardShort(world, id)).join("+")}; or 'complete-infiltration:${obj.id}:<c1>,<c2>,...')`,
             { a: "complete-infiltration-objective", objective: obj.id, cards },
           );
         }
@@ -1169,7 +1169,7 @@ function addActionOptions(
           : "Soviet/Forged Papers: discards card";
     const extraNeeded = destAff === "neutral" && isRestrictionActive(game, "hesitant");
     const extraCard = extraNeeded
-      ? p.hand.find((cid) => cid !== id && !isSymptomCard(game, cid))
+      ? handCityCards.find((cid) => cid !== id)
       : undefined;
     const hesitantNote = extraCard
       ? `; Hesitant also discards ${cityCardShort(world, extraCard)} or 'fly:${dest} extra:<card>'`
