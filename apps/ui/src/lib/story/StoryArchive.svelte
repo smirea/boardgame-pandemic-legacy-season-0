@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ReadingEntry } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CloseButton, useCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { cubicOut } from "svelte/easing";
   import { fade, fly } from "svelte/transition";
@@ -134,7 +135,12 @@
     class="archive-overlay"
     class:peeking={peekingBoard}
     aria-label="Unlocked Intelligence Archive"
+    aria-modal={peekingBoard ? undefined : "true"}
     data-testid="story-archive"
+    {@attach feedback("Story Archive", () => ({
+      unlockedScenes: totalUnlockedScenes,
+      readingsCount: readings.length,
+    }))}
   >
     {#if peekingBoard}
       <div class="peek-pill" in:fly={{ y: 12, duration: 180, easing: cubicOut }}>

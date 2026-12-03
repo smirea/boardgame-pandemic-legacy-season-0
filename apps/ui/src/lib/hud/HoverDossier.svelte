@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { hoverTip } from "$lib/session/hover.svelte";
+  import { hoverTip } from "#lib/session/hover.svelte";
 
   const tip = $derived(hoverTip.current);
   const pos = $derived.by(() => {

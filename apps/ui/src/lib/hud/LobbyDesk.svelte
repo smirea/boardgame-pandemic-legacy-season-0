@@ -1,10 +1,12 @@
 <script lang="ts">
   import { PASSPORT_COLORS } from "@repo/game";
   import type { PassportColor, SeatId } from "@repo/game";
-  import { scenePlate } from "$lib/assets";
-  import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
-  import { SEAT_TOKENS, cssVar } from "$lib/design/tokens";
-  import type { TableSession } from "$lib/session/session.svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { scenePlate } from "#lib/assets/index.ts";
+  import SymbolIcon from "#lib/cards/SymbolIcon.svelte";
+  import { SEAT_TOKENS, cssVar } from "#lib/design/tokens.ts";
+  import { presentFeedback } from "#lib/feedback.ts";
+  import type { TableSession } from "#lib/session/session.svelte";
 
   type Props = {
     session: TableSession;
@@ -60,7 +62,14 @@
   );
 </script>
 
-<main class="lobby-desk">
+<main
+  class="lobby-desk"
+  {@attach feedback("Lobby Desk", () => ({
+    month: campaign.month,
+    seats: seats.length,
+    sandbox: session.activeSandbox,
+  }))}
+>
   <img
     class="lobby-backdrop"
     src={scenePlate("langley-1962").src}
@@ -68,6 +77,14 @@
     aria-hidden="true"
   />
   <div class="dossier-sheet">
+    {#if session.activeSandbox}
+      <div class="sandbox-banner" role="status">
+        <span>DEBUG SANDBOX ACTIVE ({session.activeSandbox}) — your persisted campaign save is untouched.</span>
+        <button type="button" class="sandbox-exit" onclick={() => session.exitSandbox()}>
+          Exit Sandbox
+        </button>
+      </div>
+    {/if}
     <header class="dossier-head">
       <div>
         <p class="eyebrow">DEPARTMENT OF SABOTAGE · FIELD MANUAL N4245.3 · 1962</p>
@@ -214,6 +231,9 @@
           <button type="button" class="ghost-btn" onclick={() => session.resetCampaign(3)}>
             New Campaign
           </button>
+          <button type="button" class="ghost-btn" onclick={() => void presentFeedback()}>
+            Feedback
+          </button>
           <a href="/debug" class="ghost-btn">Debug Scenarios</a>
         </div>
       </section>
@@ -265,6 +285,32 @@
     gap: 1rem;
     border-bottom: 2px solid var(--ink-paper);
     padding-bottom: 0.9rem;
+  }
+
+  .sandbox-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1.5px solid var(--signal-attention);
+    background: color-mix(in srgb, var(--signal-attention) 16%, var(--surface-desk));
+    color: var(--ink-primary);
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .sandbox-exit {
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--signal-attention);
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+    font-family: var(--font-typewriter);
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 
   .eyebrow {

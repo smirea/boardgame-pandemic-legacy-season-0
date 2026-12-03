@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
   import type { RadioBark } from "../contracts.ts";
@@ -31,6 +32,7 @@
   data-testid="radio-line"
   data-bark={bark.id}
   data-speaker={bark.speaker}
+  {@attach feedback(`Radio Line: ${speaker.callsign}`, () => ({ barkId: bark.id, speaker: bark.speaker }))}
   in:fly={{ x: 18, duration: 220, easing: cubicOut }}
   out:fly={{ x: 14, duration: 200, easing: cubicOut }}
 >

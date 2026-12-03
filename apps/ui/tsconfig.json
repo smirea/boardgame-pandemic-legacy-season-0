@@ -4,11 +4,7 @@
     "allowImportingTsExtensions": true,
     "moduleResolution": "bundler",
     "skipLibCheck": true,
-    "strict": true,
-    "paths": {
-      "$lib": ["./src/lib"],
-      "$lib/*": ["./src/lib/*"]
-    }
+    "strict": true
   },
   "include": ["src", "*"],
   "exclude": ["src/service-worker", "src/**/*.test.ts"]

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { agentPortrait, disguiseArt } from "$lib/assets";
-  import type { AgentPortraitId, DisguiseId } from "$lib/contracts";
+  import { agentPortrait, disguiseArt } from "#lib/assets/index.ts";
+  import type { AgentPortraitId, DisguiseId } from "#lib/contracts.ts";
 
   type Props = {
     portraitId: AgentPortraitId;

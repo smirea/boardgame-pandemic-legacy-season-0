@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { AudioDirectorDebug, AudioMenu } from "$lib/audio";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { AudioDirectorDebug, AudioMenu } from "#lib/audio/index.ts";
 </script>
 
 <svelte:head>
   <title>Audio Score Director — Pandemic Legacy: Season 0</title>
 </svelte:head>
 
-<main class="audio-debug-page">
+<main class="audio-debug-page" {@attach feedback("Audio Score Director Workbench", () => undefined)}>
   <header class="page-head">
     <div>
       <p class="eyebrow">1962 CINEMATIC ADAPTIVE FILM SCORE STUDIO</p>

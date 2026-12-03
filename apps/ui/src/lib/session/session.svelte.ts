@@ -25,12 +25,9 @@ import type {
 import { decodeStrokes, encodeStrokes } from "@stefan.inc/boardgame-engine";
 import type { EncodedStrokeSet, Stroke } from "@stefan.inc/boardgame-engine";
 import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
-import { createAnnouncements } from "@stefan.inc/boardgame-engine/svelte";
-import type { AgentPortraitId, DisguiseId, ForgedPassportLook, TravelStamp } from "$lib/contracts";
-
-const SAVE_KEY = "pls0:campaign-save:v2";
-const COSMETICS_KEY = "pls0:table-cosmetics:v1";
-const READ_SEEN_KEY = "pls0:seen-reading-id:v1";
+import { createAnnouncements, SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
+import type { AgentPortraitId, DisguiseId, ForgedPassportLook, TravelStamp } from "#lib/contracts.ts";
+import { browserSessionStorage, type SessionStorage, type StorageSlot } from "./storage.ts";
 
 const DEFAULT_PORTRAITS: Record<PassportColor, AgentPortraitId> = {
   black: "agent-01",
@@ -63,11 +60,9 @@ function createDefaultCosmetics(): TableCosmetics {
   };
 }
 
-function loadCosmetics(): TableCosmetics {
-  if (typeof window === "undefined") return createDefaultCosmetics();
+function parseCosmetics(raw: string | null): TableCosmetics {
+  if (!raw) return createDefaultCosmetics();
   try {
-    const raw = window.localStorage.getItem(COSMETICS_KEY);
-    if (!raw) return createDefaultCosmetics();
     const parsed = JSON.parse(raw) as Partial<TableCosmetics>;
     const base = createDefaultCosmetics();
     return {
@@ -81,9 +76,12 @@ function loadCosmetics(): TableCosmetics {
 }
 
 export class TableSession {
+  private readonly storage: SessionStorage;
   private engineSession: GameSession;
   private version = $state(0);
 
+  /** Active debug milestone sandbox (`null` when playing the primary persisted campaign). */
+  activeSandbox = $state<MilestoneId | null>(null);
   /** Active perspective player ID in solo multi-hand play. */
   viewer = $state<PlayerId>("p1");
   /** Last transition cues for reactive animation, story, and audio hooks. */
@@ -93,9 +91,9 @@ export class TableSession {
   /** Highest reading ID already acknowledged by the table. */
   seenReadingId = $state(0);
   /** Persisted social/cosmetic state (separate from undoable rules history). */
-  cosmetics = $state<TableCosmetics>(loadCosmetics());
-  /** Decoded map strokes for SketchOverlay2D. */
-  strokes = $state<Stroke[]>([]);
+  cosmetics = $state<TableCosmetics>(createDefaultCosmetics());
+  /** Shared live drawing, map ping, and UI ping store from boardgame-engine. */
+  readonly sketch: SvelteSketch;
   /** Active error feedback banner when a command is rejected. */
   lastError = $state<string | null>(null);
   /** Shared announcement toasts & banners from boardgame-engine. */
@@ -103,24 +101,56 @@ export class TableSession {
 
   private cueListeners = new Set<(cues: AnimationCue[], view: PlayerView, live: boolean) => void>();
 
-  constructor() {
-    this.engineSession = this.restoreOrCreate();
-    this.syncSeenReadingsOnInit();
-    this.strokes = this.cosmetics.drawings ? decodeStrokes(this.cosmetics.drawings) : [];
+  constructor(storage: SessionStorage = browserSessionStorage()) {
+    this.storage = storage;
+    this.activeSandbox = storage.readActiveSandbox();
+    const slot = this.slot;
+    this.engineSession = this.restoreOrCreate(slot);
+    this.cosmetics = parseCosmetics(storage.readSlot(slot).cosmeticsRaw);
+    this.sketch = new SvelteSketch({
+      self: "table",
+      send: () => {},
+      onDrawingsChange: () => this.persistSketchDrawings(),
+    });
+    this.restoreSketchFromCosmetics();
+    this.syncSeenReadingsFromSlot(slot);
     this.autoFollowViewer();
   }
 
-  private restoreOrCreate(): GameSession {
-    if (typeof window !== "undefined") {
+  private restoreSketchFromCosmetics() {
+    const decoded = this.cosmetics.drawings ? decodeStrokes(this.cosmetics.drawings) : [];
+    this.sketch.restore(decoded.length > 0 ? { table: decoded } : {});
+  }
+
+  private persistSketchDrawings() {
+    const strokes = this.sketch.drawings["table"] ?? [];
+    this.cosmetics = {
+      ...this.cosmetics,
+      drawings: strokes.length > 0 ? encodeStrokes(strokes) : null,
+    };
+    this.persistCosmetics();
+  }
+
+  get strokes(): readonly Stroke[] {
+    return this.sketch.drawings["table"] ?? [];
+  }
+
+  private get slot(): StorageSlot {
+    return this.activeSandbox ? "sandbox" : "campaign";
+  }
+
+  private restoreOrCreate(slot: StorageSlot): GameSession {
+    const raw = this.storage.readSlot(slot).saveRaw;
+    if (raw) {
       try {
-        const raw = window.localStorage.getItem(SAVE_KEY);
-        if (raw) {
-          const save = parseSave(JSON.parse(raw));
-          return createGameSession({ world: save.world });
-        }
+        const save = parseSave(JSON.parse(raw));
+        return createGameSession({ world: save.world });
       } catch {
-        window.localStorage.removeItem(SAVE_KEY);
+        this.storage.removeSave(slot);
       }
+    }
+    if (slot === "sandbox" && this.activeSandbox) {
+      return createMilestoneScenario(this.activeSandbox, { playerCount: 3, seed: 42 });
     }
     const fresh = createGameSession({ seed: Math.floor(Date.now() % 1_000_000) || 1 });
     fresh.dispatch({ type: "JOIN", player: "p1", name: "Agent Vance" });
@@ -129,46 +159,30 @@ export class TableSession {
     return fresh;
   }
 
-  private syncSeenReadingsOnInit() {
+  private syncSeenReadingsFromSlot(slot: StorageSlot) {
     const allReadings = this.engineSession.state.world.campaign.readings;
     const latestId = allReadings.at(-1)?.id ?? 0;
-    if (typeof window !== "undefined") {
-      const stored = Number(window.localStorage.getItem(READ_SEEN_KEY) ?? "NaN");
-      if (Number.isFinite(stored) && stored <= latestId) {
-        this.seenReadingId = stored;
-        this.readingQueue = allReadings.filter((r) => r.id > stored && r.kind !== "system");
-        return;
-      }
+    const storedRaw = this.storage.readSlot(slot).seenReadingRaw;
+    const stored = Number(storedRaw ?? "NaN");
+    if (Number.isFinite(stored) && stored <= latestId) {
+      this.seenReadingId = stored;
+      this.readingQueue = allReadings.filter((r) => r.id > stored && r.kind !== "system");
+      return;
     }
     this.seenReadingId = latestId;
     this.persistSeenReadingId();
   }
 
   private persistSave() {
-    if (typeof window === "undefined") return;
-    try {
-      window.localStorage.setItem(SAVE_KEY, JSON.stringify(toSave(this.engineSession.state.world)));
-    } catch {
-      // Ignore quota failures in restricted preview environments.
-    }
+    this.storage.writeSave(this.slot, JSON.stringify(toSave(this.engineSession.state.world)));
   }
 
   private persistCosmetics() {
-    if (typeof window === "undefined") return;
-    try {
-      window.localStorage.setItem(COSMETICS_KEY, JSON.stringify(this.cosmetics));
-    } catch {
-      // Ignore storage errors.
-    }
+    this.storage.writeCosmetics(this.slot, JSON.stringify(this.cosmetics));
   }
 
   private persistSeenReadingId() {
-    if (typeof window === "undefined") return;
-    try {
-      window.localStorage.setItem(READ_SEEN_KEY, String(this.seenReadingId));
-    } catch {
-      // Ignore storage errors.
-    }
+    this.storage.writeSeenReading(this.slot, this.seenReadingId);
   }
 
   get world() {
@@ -372,12 +386,11 @@ export class TableSession {
   }
 
   updateStrokes(next: Stroke[]) {
-    this.strokes = next;
-    this.cosmetics = {
-      ...this.cosmetics,
-      drawings: next.length > 0 ? encodeStrokes(next) : null,
-    };
-    this.persistCosmetics();
+    this.sketch.redraw("table", next);
+  }
+
+  clearDrawings() {
+    this.sketch.clearAll();
   }
 
   undo(): boolean {
@@ -387,6 +400,8 @@ export class TableSession {
   }
 
   resetCampaign(playerCount: 2 | 3 | 4 = 3, seed = Math.floor(Date.now() % 1_000_000) || 1) {
+    this.storage.clearSandbox();
+    this.activeSandbox = null;
     const fresh = createGameSession({ seed });
     const names = ["Agent Vance", "Agent Mercer", "Agent Sterling", "Agent Caldwell"];
     for (let i = 1; i <= playerCount; i++) {
@@ -399,7 +414,7 @@ export class TableSession {
     this.seenReadingId = fresh.state.world.campaign.readings.at(-1)?.id ?? 0;
     this.readingQueue = [];
     this.cosmetics = createDefaultCosmetics();
-    this.strokes = [];
+    this.sketch.restore({});
     this.autoFollowViewer();
     this.persistSave();
     this.persistCosmetics();
@@ -408,19 +423,39 @@ export class TableSession {
 
   loadMilestone(milestone: MilestoneId, playerCount: 2 | 3 | 4 = 3, seed = 42) {
     const next = createMilestoneScenario(milestone, { playerCount, seed });
+    const cosmetics = createDefaultCosmetics();
+    const seenReadingId = next.state.world.campaign.readings.at(-1)?.id ?? 0;
+    this.activeSandbox = milestone;
     this.engineSession = next;
-    this.cosmetics = createDefaultCosmetics();
-    this.strokes = [];
+    this.cosmetics = cosmetics;
+    this.sketch.restore({});
     this.version += 1;
     this.lastCues = [];
     this.lastError = null;
-    this.seenReadingId = next.state.world.campaign.readings.at(-1)?.id ?? 0;
+    this.seenReadingId = seenReadingId;
     this.readingQueue = [];
     this.autoFollowViewer();
-    this.persistSave();
-    this.persistCosmetics();
-    this.persistSeenReadingId();
-    this.announcements.toast(`Loaded scenario: ${milestone}`, "info", 2600);
+    this.storage.enterSandbox(milestone, {
+      saveJson: JSON.stringify(toSave(next.state.world)),
+      cosmeticsJson: JSON.stringify(cosmetics),
+      seenReadingId,
+    });
+    this.announcements.toast(`Sandbox loaded: ${milestone} (saved campaign untouched)`, "info", 3000);
+  }
+
+  exitSandbox() {
+    if (!this.activeSandbox) return;
+    this.storage.clearSandbox();
+    this.activeSandbox = null;
+    this.engineSession = this.restoreOrCreate("campaign");
+    this.cosmetics = parseCosmetics(this.storage.readSlot("campaign").cosmeticsRaw);
+    this.restoreSketchFromCosmetics();
+    this.version += 1;
+    this.lastCues = [];
+    this.lastError = null;
+    this.syncSeenReadingsFromSlot("campaign");
+    this.autoFollowViewer();
+    this.announcements.toast("Returned to saved campaign", "positive", 2600);
   }
 
   exportSave() {
@@ -433,6 +468,8 @@ export class TableSession {
       const parsed = await readJsonFile(file);
       const save = parseSave(parsed);
       const world = save.world;
+      this.storage.clearSandbox();
+      this.activeSandbox = null;
       this.engineSession = createGameSession({ world });
       this.version += 1;
       this.lastCues = [];
@@ -472,9 +509,12 @@ export class TableSession {
       view: () => this.view,
       phase: () => this.phase,
       options: () => this.options,
+      activeSandbox: () => this.activeSandbox,
+      getSave: () => toSave(this.world),
       dispatch: (cmd: Command) => this.dispatch(cmd),
       loadMilestone: (id: MilestoneId, players?: 2 | 3 | 4, seed?: number) =>
         this.loadMilestone(id, players, seed),
+      exitSandbox: () => this.exitSandbox(),
       reset: (players?: 2 | 3 | 4, seed?: number) => this.resetCampaign(players, seed),
     };
   }

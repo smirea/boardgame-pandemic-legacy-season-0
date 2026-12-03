@@ -1,8 +1,11 @@
 <script lang="ts">
-  import type { FoleyId } from "$lib/contracts";
+  import type { DoorId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { FoleyId } from "#lib/contracts.ts";
+  import { originals, scanForDoor } from "#lib/scans.svelte.ts";
 
   type Props = {
-    doorCode: string;
+    doorCode: DoorId;
     title: string;
     body: string;
     onSound?: (id: FoleyId, intensity?: number) => void;
@@ -13,6 +16,8 @@
 
   let peel = $state(0);
   let opened = $state(false);
+  const originalScan = $derived(scanForDoor(doorCode));
+  const showingOriginal = $derived(originals.held && Boolean(originalScan));
 
   function pull(amount: number) {
     if (opened) return;
@@ -24,7 +29,14 @@
   }
 </script>
 
-<div class="door-backdrop" role="dialog" aria-label={`Dossier Door ${doorCode}`}>
+<div
+  class="door-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-label={`Dossier Door ${doorCode}`}
+  data-original-active={showingOriginal ? "true" : undefined}
+  {@attach feedback(`Dossier Door ${doorCode}`, () => ({ doorCode, title, opened }))}
+>
   <section class="dossier-flap-card">
     <header>
       <span class="eyebrow">PERFORATED DOSSIER FOLIO · DOOR {doorCode}</span>
@@ -43,19 +55,27 @@
         }
       }}
     >
-      <div class="revealed-interior">
-        <strong>{title}</strong>
-        <p>{body}</p>
-      </div>
+      {#if showingOriginal && originalScan}
+        <img
+          src={originalScan.front}
+          alt={`Original scan of Dossier Door ${doorCode}`}
+          class="original-door-img"
+        />
+      {:else}
+        <div class="revealed-interior">
+          <strong>{title}</strong>
+          <p>{body}</p>
+        </div>
 
-      <div
-        class="perforated-flap"
-        style:transform={`perspective(800px) rotateY(${-peel * 125}deg)`}
-        style:opacity={opened ? 0 : 1}
-      >
-        <span class="door-stamp">{doorCode}</span>
-        <span class="pull-tab">PULL TAB ▸</span>
-      </div>
+        <div
+          class="perforated-flap"
+          style:transform={`perspective(800px) rotateY(${-peel * 125}deg)`}
+          style:opacity={opened ? 0 : 1}
+        >
+          <span class="door-stamp">{doorCode}</span>
+          <span class="pull-tab">PULL TAB ▸</span>
+        </div>
+      {/if}
     </div>
 
     <footer>
@@ -186,5 +206,12 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
+  }
+  .original-door-img {
+    display: block;
+    width: 100%;
+    max-height: 18rem;
+    object-fit: contain;
+    background: var(--surface-desk);
   }
 </style>

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { PlayerCard } from "@repo/game";
-  import { AFFILIATION_TOKENS, REGION_TOKENS, cssVar } from "$lib/design/tokens";
-  import { hoverTip } from "$lib/session/hover.svelte";
+  import { pingable } from "@stefan.inc/boardgame-engine/svelte";
+  import { AFFILIATION_TOKENS, REGION_TOKENS, cssVar } from "#lib/design/tokens.ts";
+  import { originals, scanForPlayerCard } from "#lib/scans.svelte.ts";
+  import { hoverTip } from "#lib/session/hover.svelte";
   import RegionPatternDefs from "./RegionPatternDefs.svelte";
   import SymbolIcon from "./SymbolIcon.svelte";
 
@@ -27,6 +29,16 @@
         : null,
   );
   const uid = $derived(`card-${card.id.replace(/[^a-z0-9_-]/gi, "")}`);
+  const originalScan = $derived(scanForPlayerCard(card));
+  const showingOriginal = $derived(originals.held && Boolean(originalScan));
+  const cardLabel = $derived.by(() => {
+    if (card.kind === "city" && city) return `${city.name} (${city.country})`;
+    if (card.kind === "event" && eventDef) return `Event: ${eventDef.name}`;
+    if (card.kind === "symptom") return `Symptom: ${card.name}`;
+    if (card.kind === "escalation") return "Escalation";
+    if (card.kind === "satellite" && regionToken) return `Satellite: ${regionToken.label}`;
+    return "Relapse";
+  });
 
   function onEnter(event: PointerEvent) {
     if (card.kind === "city" && city) {
@@ -98,18 +110,34 @@
   class:selected
   class:playable
   class:compact
+  class:showing-original={showingOriginal}
   class:is-event={card.kind === "event"}
   class:is-symptom={card.kind === "symptom"}
   class:is-escalation={card.kind === "escalation"}
   class:is-satellite={card.kind === "satellite"}
   class:is-relapse={card.kind === "relapse"}
+  data-original-active={showingOriginal ? "true" : undefined}
   style:--card-accent={regionToken ? cssVar(regionToken.colorToken) : "var(--signal-classified)"}
+  {@attach pingable(`card:${card.id}`, cardLabel, () => ({
+    id: card.id,
+    kind: card.kind,
+    label: cardLabel,
+    selected,
+    playable,
+  }))}
   onclick={onclick}
   onpointerenter={onEnter}
   onpointermove={(e) => hoverTip.move(e)}
   onpointerleave={() => hoverTip.hide()}
 >
-  {#if card.kind === "city" && city && regionToken}
+  {#if showingOriginal && originalScan}
+    <img
+      src={originalScan.front}
+      alt={`Original scan: ${cardLabel}`}
+      class="original-scan-face"
+      draggable="false"
+    />
+  {:else if card.kind === "city" && city && regionToken}
     <div class="city-band">
       <svg class="band-svg" viewBox="0 0 120 46" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -132,19 +160,19 @@
   {:else if card.kind === "event" && eventDef}
     <div class="special-head event-head">
       <span class="kind-tag">EVENT</span>
-      {#if onpeek}
+      {#if onpeek && originalScan}
         <span
           class="peek-chip"
           role="button"
           tabindex="0"
           onclick={(e) => {
             e.stopPropagation();
-            onpeek(`event/${card.event}`, eventDef.name);
+            onpeek(originalScan.id, eventDef.name);
           }}
           onkeydown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.stopPropagation();
-              onpeek(`event/${card.event}`, eventDef.name);
+              onpeek(originalScan.id, eventDef.name);
             }
           }}
         >
@@ -398,5 +426,25 @@
   .peek-chip:hover {
     border-color: var(--signal-attention);
     color: var(--signal-attention);
+  }
+
+  .player-card.showing-original {
+    background: var(--surface-desk);
+    padding: 0;
+  }
+
+  .player-card.compact.showing-original {
+    width: 6.2rem;
+    height: 8.6rem;
+    transform: translateY(-2.1rem);
+    z-index: 8;
+  }
+
+  .original-scan-face {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
   }
 </style>

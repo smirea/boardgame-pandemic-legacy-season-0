@@ -2,10 +2,10 @@ import type { AnimationCue, Phase, PlayerView, ReadingEntry, World } from "@repo
 
 /**
  * Shared frontend contracts connecting the parallel workstreams:
- * - Asset Studio (`$lib/assets`)
- * - Narrative & Voice Studio (`$lib/story`)
- * - Cinematic Adaptive Soundtrack & Foley Studio (`$lib/audio`)
- * - Core Tabletop UI (`$lib/{session,board,cards,hud,rituals,infiltration,debug}`)
+ * - Asset Studio (`#lib/assets`)
+ * - Narrative & Voice Studio (`#lib/story`)
+ * - Cinematic Adaptive Soundtrack & Foley Studio (`#lib/audio`)
+ * - Core Tabletop UI (`#lib/{session,board,cards,hud,rituals,infiltration,debug}`)
  */
 
 export type CastPortraitId = "cooper" | "morris" | "sabik-shadow" | "sabik-unmasked";

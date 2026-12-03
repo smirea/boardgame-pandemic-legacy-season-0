@@ -11,24 +11,36 @@
     SeatId,
     ThreatCard as ThreatCardModel,
   } from "@repo/game";
-  import type { CursorTool } from "@stefan.inc/boardgame-engine";
-  import { Announcements, useCovers } from "@stefan.inc/boardgame-engine/svelte";
-  import { AudioMenu, GameAudio, audioSettings, playFoley, playStinger } from "$lib/audio";
-  import WorldBoard from "$lib/board/WorldBoard.svelte";
-  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
-  import ObjectiveCard from "$lib/cards/ObjectiveCard.svelte";
-  import PlayerCard from "$lib/cards/PlayerCard.svelte";
-  import ScanPeek from "$lib/cards/ScanPeek.svelte";
-  import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
-  import ThreatCard from "$lib/cards/ThreatCard.svelte";
-  import type { BarkTrigger, RadioBark, SpeakerId } from "$lib/contracts";
-  import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
-  import BlueprintView from "$lib/infiltration/BlueprintView.svelte";
-  import CoverScratchRitual from "$lib/rituals/CoverScratchRitual.svelte";
-  import DossierDoorRitual from "$lib/rituals/DossierDoorRitual.svelte";
-  import GameBoxRitual from "$lib/rituals/GameBoxRitual.svelte";
-  import { hoverTip } from "$lib/session/hover.svelte";
-  import type { TableSession } from "$lib/session/session.svelte";
+  import type { DrawingLayer, MapPingView } from "@stefan.inc/boardgame-engine";
+  import { createTabletopKeyHandler, isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
+  import type { UiPingView } from "@stefan.inc/boardgame-engine/browser";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import {
+    Announcements,
+    MapTools,
+    Scrim,
+    UiPings,
+    pingable,
+    useCovers,
+  } from "@stefan.inc/boardgame-engine/svelte";
+  import { AudioMenu, GameAudio, audioSettings, playFoley, playStinger } from "#lib/audio/index.ts";
+  import WorldBoard from "#lib/board/WorldBoard.svelte";
+  import AgentPortrait from "#lib/cards/AgentPortrait.svelte";
+  import ObjectiveCard from "#lib/cards/ObjectiveCard.svelte";
+  import PlayerCard from "#lib/cards/PlayerCard.svelte";
+  import ScanPeek from "#lib/cards/ScanPeek.svelte";
+  import SymbolIcon from "#lib/cards/SymbolIcon.svelte";
+  import ThreatCard from "#lib/cards/ThreatCard.svelte";
+  import type { BarkTrigger, RadioBark, SpeakerId } from "#lib/contracts.ts";
+  import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "#lib/design/tokens.ts";
+  import { presentFeedback } from "#lib/feedback.ts";
+  import BlueprintView from "#lib/infiltration/BlueprintView.svelte";
+  import CoverScratchRitual from "#lib/rituals/CoverScratchRitual.svelte";
+  import DossierDoorRitual from "#lib/rituals/DossierDoorRitual.svelte";
+  import GameBoxRitual from "#lib/rituals/GameBoxRitual.svelte";
+  import { originals } from "#lib/scans.svelte.ts";
+  import { hoverTip } from "#lib/session/hover.svelte";
+  import type { TableSession } from "#lib/session/session.svelte";
   import {
     RadioLine,
     StoryArchive,
@@ -36,9 +48,10 @@
     pickBark,
     sceneForReading,
     voicePlayer,
-  } from "$lib/story";
+  } from "#lib/story/index.ts";
   import DecisionOverlay from "./DecisionOverlay.svelte";
   import FoldersModal from "./FoldersModal.svelte";
+  import Hotkeys from "./Hotkeys.svelte";
   import HoverDossier from "./HoverDossier.svelte";
   import PassportModal from "./PassportModal.svelte";
   import ReadingOverlay from "./ReadingOverlay.svelte";
@@ -55,7 +68,8 @@
   let boardRef = $state<WorldBoard>();
   let selectedCity = $state<CityId | null>(null);
   let selectedCardId = $state<string | null>(null);
-  let tool = $state<CursorTool | null>(null);
+  let stickyPen = $state(false);
+  let openHotkeys = $state(false);
   let openPassport = $state<PassportColor | null>(null);
   let openFolderTab = $state<"intel" | "personnel" | "rules" | "readings" | null>(null);
   let openStoryArchive = $state(false);
@@ -141,13 +155,6 @@
     if (!covers || !showActionDrawer) return;
     return covers.add(() => {
       showActionDrawer = false;
-    });
-  });
-
-  $effect(() => {
-    if (!covers || !openDiscardModal) return;
-    return covers.add(() => {
-      openDiscardModal = null;
     });
   });
 
@@ -246,6 +253,264 @@
   const viewerName = $derived(
     view.table.seats.find((s) => s.seat === activeSeatId)?.name ?? activeSeatId.toUpperCase(),
   );
+
+  function resolveTokenColor(token: `--${string}`): string {
+    if (typeof document === "undefined") return "currentColor";
+    return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || "currentColor";
+  }
+
+  const activeSeatHex = $derived.by(() => {
+    const token =
+      activeSeatColor === "black"
+        ? (SEAT_TOKENS.black.rimToken ?? SEAT_TOKENS.black.colorToken)
+        : SEAT_TOKENS[activeSeatColor].colorToken;
+    return resolveTokenColor(token);
+  });
+
+  const mapTools = new MapTools({
+    sink: () => ({
+      selfId: "table",
+      get drawings() {
+        return session.sketch.drawings;
+      },
+      pointer: () => {},
+      stroke: (id, point) => session.sketch.stroke(id, point),
+      redraw: (owner, strokes) => session.sketch.redraw(owner, strokes),
+      clearMyDrawings: () => session.sketch.clearMine(),
+      ping: (point) => {
+        playFoley("radar-ping", 0.65);
+        session.sketch.ping(point);
+      },
+      pingUi: (targets) => {
+        playFoley("radar-ping", 0.65);
+        session.sketch.pingUi(targets);
+      },
+    }),
+    enabled: () => true,
+    pointerToBoard: (client) => boardRef?.pointerToBoard(client) ?? null,
+    penStep: 4,
+    minEraseFragment: 6,
+  });
+
+  function toggleStickyPen() {
+    if (stickyPen) {
+      stickyPen = false;
+      mapTools.releasePen();
+    } else {
+      stickyPen = true;
+      mapTools.holdPen();
+    }
+  }
+
+  function toggleEraserTool() {
+    if (!mapTools.hasDrawings) {
+      session.announcements.toast("No map drawings to erase", "info", 2000);
+      return;
+    }
+    stickyPen = false;
+    mapTools.releasePen();
+    mapTools.toggleEraser();
+  }
+
+  function cancelActiveToolsOrSelection(): boolean {
+    if (stickyPen) {
+      stickyPen = false;
+      mapTools.releasePen();
+      return true;
+    }
+    if (mapTools.dropEraser()) return true;
+    if (selectedCity) {
+      selectedCity = null;
+      return true;
+    }
+    if (selectedCardId) {
+      selectedCardId = null;
+      return true;
+    }
+    return false;
+  }
+
+  const drawingLayers = $derived<DrawingLayer[]>(
+    Object.entries(session.sketch.drawings)
+      .filter(([, strokes]) => strokes.length > 0)
+      .map(([id, strokes]) => ({
+        id,
+        color: activeSeatHex,
+        strokes,
+      })),
+  );
+
+  const mapPingViews = $derived<MapPingView[]>(
+    session.sketch.pings.map((p) => ({
+      id: p.id,
+      x: p.x,
+      y: p.y,
+      color: activeSeatHex,
+      name: viewerName,
+      createdAt: p.createdAt,
+      duration: p.duration,
+    })),
+  );
+
+  const uiPingViews = $derived<UiPingView[]>(
+    session.sketch.uiPings.map((p) => ({
+      id: p.id,
+      targets: p.targets,
+      color: activeSeatHex,
+      name: viewerName,
+      createdAt: p.createdAt,
+      duration: p.duration,
+    })),
+  );
+
+  const tabletopKeys = createTabletopKeyHandler({
+    tools: {
+      get hasDrawings() {
+        return mapTools.hasDrawings;
+      },
+      holdPen: () => mapTools.holdPen(),
+      releasePen: () => {
+        if (!stickyPen) mapTools.releasePen();
+      },
+      toggleEraser: () => {
+        stickyPen = false;
+        mapTools.releasePen();
+        mapTools.toggleEraser();
+      },
+      pingTarget: () => mapTools.pingTarget(),
+      ping: (hit) => mapTools.ping(hit),
+      letGo: () => {
+        stickyPen = false;
+        mapTools.letGo();
+      },
+    },
+    escapes: [
+      () => {
+        if (openHotkeys) {
+          openHotkeys = false;
+          return true;
+        }
+        return false;
+      },
+      () => {
+        if (stickyPen) {
+          stickyPen = false;
+          mapTools.releasePen();
+          return true;
+        }
+        return mapTools.dropEraser();
+      },
+    ],
+    onCancel: () => {
+      selectedCity = null;
+      selectedCardId = null;
+    },
+    onToggleHotkeys: () => {
+      openHotkeys = !openHotkeys;
+    },
+    onFitMap: () => {
+      boardRef?.resetView();
+    },
+    onUndo: () => {
+      if (session.undoDepth === 0) return false;
+      return session.undo();
+    },
+    onAdvance: () => {
+      const primary = primaryPhaseOptions[0];
+      if (!primary) return false;
+      if (phase === "playing.actions" && game && game.actionsLeft > 0) {
+        session.announcements.toast(
+          `${game.actionsLeft} action${game.actionsLeft === 1 ? "" : "s"} left. Click End Actions to finish early.`,
+          "info",
+          2600,
+        );
+        return true;
+      }
+      executeOption(primary);
+      return true;
+    },
+    onKey: (event) => {
+      const key = event.key.toLowerCase();
+      if (key === "m") {
+        audioSettings.muted = !audioSettings.muted;
+        session.announcements.toast(audioSettings.muted ? "Table audio muted" : "Table audio unmuted", "info", 1800);
+        return true;
+      }
+      if (key >= "1" && key <= "4") {
+        const idx = Number(key) - 1;
+        const target = view.table.seats[idx];
+        if (target) {
+          session.setViewer(target.player);
+          return true;
+        }
+      }
+      return false;
+    },
+  });
+
+  const PAN_KEYS = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
+  const heldPanKeys = new Set<string>();
+  let panRaf: number | null = null;
+  let lastPanTime = 0;
+
+  function stepPan(now: number) {
+    if (heldPanKeys.size === 0 || isModalOpen()) {
+      heldPanKeys.clear();
+      panRaf = null;
+      return;
+    }
+    const dt = lastPanTime ? Math.min(0.05, (now - lastPanTime) / 1000) : 0.016;
+    lastPanTime = now;
+    const speed = 560;
+    let dx = 0;
+    let dy = 0;
+    if (heldPanKeys.has("a") || heldPanKeys.has("arrowleft")) dx += speed * dt;
+    if (heldPanKeys.has("d") || heldPanKeys.has("arrowright")) dx -= speed * dt;
+    if (heldPanKeys.has("w") || heldPanKeys.has("arrowup")) dy += speed * dt;
+    if (heldPanKeys.has("s") || heldPanKeys.has("arrowdown")) dy -= speed * dt;
+    if (dx !== 0 || dy !== 0) boardRef?.panBy(dx, dy);
+    panRaf = requestAnimationFrame(stepPan);
+  }
+
+  function stopPanLoop() {
+    heldPanKeys.clear();
+    if (panRaf !== null) {
+      cancelAnimationFrame(panRaf);
+      panRaf = null;
+    }
+  }
+
+  function onTableKeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented) return;
+    tabletopKeys.onkeydown(event);
+    if (event.defaultPrevented || isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (PAN_KEYS.has(key) && !isModalOpen()) {
+      event.preventDefault();
+      heldPanKeys.add(key);
+      if (panRaf === null) {
+        lastPanTime = performance.now();
+        panRaf = requestAnimationFrame(stepPan);
+      }
+    }
+  }
+
+  function onTableKeyup(event: KeyboardEvent) {
+    tabletopKeys.onkeyup(event);
+    const key = event.key.toLowerCase();
+    if (heldPanKeys.delete(key) && heldPanKeys.size === 0) {
+      stopPanLoop();
+    }
+  }
+
+  function onTableBlur() {
+    tabletopKeys.onblur();
+    stopPanLoop();
+  }
+
+  onDestroy(() => {
+    stopPanLoop();
+  });
 
   function targetCityOfOption(opt: OptionItem): CityId | null {
     const cmd = opt.command;
@@ -410,14 +675,35 @@
   const MONTH_CODES = ["PRO", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 </script>
 
+<svelte:window
+  onkeydown={onTableKeydown}
+  onkeyup={onTableKeyup}
+  onblur={onTableBlur}
+  onpointermove={mapTools.trackPointer}
+/>
+
 <div
   class="situation-room"
   class:is-finale={campaign.month === 12}
   class:is-medusa={campaign.openedBoxes.includes("0001")}
+  {@attach feedback("Situation Room", () => ({
+    month: campaign.month,
+    phase,
+    sandbox: session.activeSandbox,
+    tool: mapTools.tool,
+  }))}
 >
   <!-- Top Bar: Calendar | Threat Track & Supplies | Desk Utility Controls (zero overlap!) -->
-  <header class="top-bar">
-    <div class="calendar-strip" aria-label="1962 Campaign Calendar">
+  <header class="top-bar" data-ping-always-reachable>
+    <div
+      class="calendar-strip"
+      aria-label="1962 Campaign Calendar"
+      {@attach pingable("calendar", "1962 Campaign Calendar", () => ({
+        month: campaign.month,
+        monthName: campaign.monthName,
+        attempt: campaign.attempt,
+      }))}
+    >
       {#each MONTH_CODES as code, mIdx (code)}
         {@const done = campaign.results.some((r) => r.month === mIdx)}
         <span
@@ -448,9 +734,32 @@
 
     <div class="bar-spacer"></div>
 
+    {#if session.activeSandbox}
+      <div
+        class="sandbox-pill"
+        role="status"
+        {@attach feedback("Sandbox Banner", () => ({ sandbox: session.activeSandbox }))}
+      >
+        <span>SANDBOX · {session.activeSandbox}</span>
+        <button type="button" class="sandbox-exit-btn" onclick={() => session.exitSandbox()}>
+          Exit
+        </button>
+      </div>
+    {/if}
+
+    {#if originals.held}
+      <div class="originals-pill" role="status">ORIGINALS · O</div>
+    {/if}
+
     {#if game}
       <div
         class="threat-track"
+        {@attach pingable("threat-track", "Threat Track & Supplies", () => ({
+          threatLevel: game.threatLevel,
+          agents: game.supplies.agents,
+          incidentsLeft: game.supplies.incidentOutbreakTokens,
+          diseaseCubes: game.supplies.diseaseCubes,
+        }))}
         onpointerenter={(e) =>
           hoverTip.show(
             {
@@ -505,9 +814,9 @@
       <button
         type="button"
         class="tool-btn"
-        class:active={tool === "pen"}
-        onclick={() => (tool = tool === "pen" ? null : "pen")}
-        onpointerenter={(e) => hoverTip.show({ title: "Map Pen", body: "Draw persistent tactical markings directly on the 1962 map." }, e)}
+        class:active={mapTools.tool === "pen"}
+        onclick={toggleStickyPen}
+        onpointerenter={(e) => hoverTip.show({ title: "Map Pen (Hold F + Drag)", body: "Hold F and drag to sketch live on the map, or toggle Pen mode here." }, e)}
         onpointerleave={() => hoverTip.hide()}
       >
         Pen
@@ -515,13 +824,25 @@
       <button
         type="button"
         class="tool-btn"
-        class:active={tool === "eraser"}
-        onclick={() => (tool = tool === "eraser" ? null : "eraser")}
-        onpointerenter={(e) => hoverTip.show({ title: "Map Eraser", body: "Erase your own map strokes." }, e)}
+        class:active={mapTools.tool === "eraser"}
+        disabled={!mapTools.hasDrawings}
+        onclick={toggleEraserTool}
+        onpointerenter={(e) => hoverTip.show({ title: "Map Eraser (E)", body: "Erase strokes on the map. Press Esc or right-click to exit." }, e)}
         onpointerleave={() => hoverTip.hide()}
       >
         Erase
       </button>
+      {#if mapTools.hasDrawings}
+        <button
+          type="button"
+          class="tool-btn"
+          onclick={() => mapTools.clear()}
+          onpointerenter={(e) => hoverTip.show({ title: "Clear Drawings", body: "Clear all drawn notes on the map." }, e)}
+          onpointerleave={() => hoverTip.hide()}
+        >
+          Clear
+        </button>
+      {/if}
       <button
         type="button"
         class="tool-btn"
@@ -557,7 +878,7 @@
         class="tool-btn"
         disabled={session.undoDepth === 0}
         onclick={() => session.undo()}
-        onpointerenter={(e) => hoverTip.show({ title: "Undo", body: `Undo last move (${session.undoDepth} reversible step${session.undoDepth === 1 ? "" : "s"}).` }, e)}
+        onpointerenter={(e) => hoverTip.show({ title: "Undo (Z)", body: `Undo last move (${session.undoDepth} reversible step${session.undoDepth === 1 ? "" : "s"}).` }, e)}
         onpointerleave={() => hoverTip.hide()}
       >
         Undo
@@ -566,12 +887,31 @@
         type="button"
         class="tool-btn"
         onclick={() => boardRef?.resetView()}
-        onpointerenter={(e) => hoverTip.show({ title: "Reset Map View", body: "Re-center and reset map zoom (or double-click map)." }, e)}
+        onpointerenter={(e) => hoverTip.show({ title: "Reset Map View (R)", body: "Re-center and reset map zoom (or double-click map)." }, e)}
         onpointerleave={() => hoverTip.hide()}
       >
         Fit
       </button>
+      <button
+        type="button"
+        class="tool-btn"
+        class:active={openHotkeys}
+        onclick={() => (openHotkeys = !openHotkeys)}
+        onpointerenter={(e) => hoverTip.show({ title: "Keyboard Shortcuts (?)", body: "View map, drawing, ping, original scans (Hold O), and turn hotkeys." }, e)}
+        onpointerleave={() => hoverTip.hide()}
+      >
+        ?
+      </button>
       <AudioMenu />
+      <button
+        type="button"
+        class="tool-btn"
+        onclick={() => void presentFeedback()}
+        onpointerenter={(e) => hoverTip.show({ title: "Send Feedback (⌥⌘ Click)", body: "Annotate any element and send feedback with your current save." }, e)}
+        onpointerleave={() => hoverTip.hide()}
+      >
+        Feedback
+      </button>
       <a href="/debug" class="tool-btn">Debug</a>
     </div>
   </header>
@@ -585,14 +925,21 @@
       {highlightedCities}
       {selectedCity}
       {cityActions}
-      {tool}
-      strokes={session.strokes}
-      drawColor={cssVar(SEAT_TOKENS[activeSeatColor].colorToken)}
+      tool={mapTools.tool}
+      drawings={drawingLayers}
+      mapPings={mapPingViews}
       onSelectCity={handleSelectCity}
       onClearCity={() => (selectedCity = null)}
       onExecuteOption={executeOption}
       onOpenInfiltration={(site) => (openInfiltrationSite = site)}
-      onStrokesChange={(next) => session.updateStrokes(next)}
+      onDrawStart={mapTools.drawStart}
+      onDrawMove={mapTools.drawMove}
+      onDrawEnd={mapTools.drawEnd}
+      onEraseStart={mapTools.eraseStart}
+      onEraseMove={mapTools.eraseMove}
+      onEraseEnd={mapTools.eraseEnd}
+      onPointerBoard={(pt) => mapTools.pointer(pt)}
+      onCancelTool={cancelActiveToolsOrSelection}
     />
 
     <!-- Floating Operations Zone (top-left/center above North America, just like the physical board!) -->
@@ -646,6 +993,13 @@
             style:--seat-col={cssVar(sTok.colorToken)}
             role="button"
             tabindex="0"
+            {@attach pingable(`seat:${ts.seat}`, `Operative: ${alias?.name || ts.name}`, () => ({
+              seat: ts.seat,
+              passport: pColor,
+              location: ps.location,
+              handSize: ps.hand.length,
+              activeAlias: activeAff,
+            }))}
             onclick={() => session.setViewer(ts.player)}
             onkeydown={(e) => {
               if (e.key === "Enter" || e.key === " ") session.setViewer(ts.player);
@@ -808,6 +1162,11 @@
         <button
           type="button"
           class="deck-tile player-deck"
+          {@attach pingable("deck:player", "Player Deck", () => ({
+            count: game.playerDeckCount,
+            turnsLeft: deckTelemetry.turnsLeft,
+            escalationPct: deckTelemetry.escalationPct,
+          }))}
           onclick={() => (showPlayerDeckOdds = !showPlayerDeckOdds)}
           onpointerenter={(e) =>
             hoverTip.show(
@@ -836,6 +1195,9 @@
         <button
           type="button"
           class="deck-tile discard-tile"
+          {@attach pingable("discard:player", "Player Discard", () => ({
+            count: game.playerDiscard.length,
+          }))}
           onclick={() => (openDiscardModal = "player")}
           onpointerenter={(e) =>
             hoverTip.show(
@@ -856,7 +1218,14 @@
 
       <div class="center-console">
         <div class="phase-action-bar">
-          <div class="phase-pill">
+          <div
+            class="phase-pill"
+            {@attach pingable("phase", `Phase: ${phaseLabel}`, () => ({
+              phase,
+              viewer: viewerName,
+              actionsLeft: game.actionsLeft,
+            }))}
+          >
             <span class="phase-dot"></span>
             <strong>{phaseLabel}</strong>
             <span class="who-tag">{viewerName}</span>
@@ -922,6 +1291,10 @@
         <button
           type="button"
           class="deck-tile threat-deck"
+          {@attach pingable("deck:threat", "Threat Deck", () => ({
+            count: game.threatDeckCount,
+            threatLevel: game.threatLevel,
+          }))}
           onclick={() => (openDiscardModal = "threat")}
           onpointerenter={(e) =>
             hoverTip.show(
@@ -956,6 +1329,10 @@
         <button
           type="button"
           class="deck-tile threat-discard"
+          {@attach pingable("discard:threat", "Threat Discard", () => ({
+            count: game.threatDiscard.length,
+            gameEndArea: game.gameEndArea.length,
+          }))}
           onclick={() => (openDiscardModal = "threat")}
           onpointerenter={(e) =>
             hoverTip.show(
@@ -985,8 +1362,23 @@
 
   <!-- Tabletop Spread Modal for Player / Threat Discard -->
   {#if openDiscardModal && game}
-    <div class="spread-layer">
-      <div class="spread-panel" role="dialog" aria-label="Card Discard Spread">
+    <Scrim
+      label={openDiscardModal === "player" ? "Player Discard Spread" : "Threat Discard Spread"}
+      kind="cover"
+      onclose={() => (openDiscardModal = null)}
+      clickaway
+    >
+      <div
+        class="spread-panel"
+        role="dialog"
+        aria-label="Card Discard Spread"
+        {@attach feedback(openDiscardModal === "player" ? "Player Discard Spread" : "Threat Discard Spread", () => ({
+          kind: openDiscardModal,
+          playerDiscard: game.playerDiscard.length,
+          threatDiscard: game.threatDiscard.length,
+          gameEndArea: game.gameEndArea.length,
+        }))}
+      >
         <header class="box-head">
           <div>
             <span class="eyebrow">TABLETOP SPREAD</span>
@@ -1021,7 +1413,7 @@
           {/if}
         </div>
       </div>
-    </div>
+    </Scrim>
   {/if}
 
   {#if openGameBox}
@@ -1151,6 +1543,12 @@
     />
   {/if}
 
+  {#if openHotkeys}
+    <Scrim label="Keyboard Shortcuts" kind="cover" onclose={() => (openHotkeys = false)} clickaway>
+      <Hotkeys onclose={() => (openHotkeys = false)} />
+    </Scrim>
+  {/if}
+
   <ScanPeek
     refId={scanPeek?.refId ?? null}
     label={scanPeek?.label}
@@ -1158,6 +1556,7 @@
   />
 
   <HoverDossier />
+  <UiPings pings={uiPingViews} />
   <Announcements
     toasts={session.announcements.toasts}
     banner={session.announcements.banner}
@@ -1224,6 +1623,44 @@
 
   .bar-spacer {
     flex: 1;
+    min-width: 0.25rem;
+  }
+
+  .sandbox-pill,
+  .originals-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.16rem 0.45rem;
+    border: 1px solid var(--signal-attention);
+    background: color-mix(in srgb, var(--signal-attention) 16%, var(--surface-desk));
+    color: var(--signal-attention);
+    font-family: var(--font-typewriter);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .originals-pill {
+    border-color: var(--signal-positive);
+    background: color-mix(in srgb, var(--signal-positive) 18%, var(--surface-desk));
+    color: var(--signal-positive);
+  }
+
+  .sandbox-exit-btn {
+    padding: 0.08rem 0.35rem;
+    border: 1px solid var(--signal-attention);
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+    font-family: var(--font-typewriter);
+    font-size: 0.62rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sandbox-exit-btn:hover {
+    filter: brightness(1.08);
   }
 
   .threat-track {
@@ -1820,17 +2257,9 @@
     cursor: pointer;
   }
 
-  .spread-layer {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-cover);
-    display: grid;
-    place-items: center;
-    background: color-mix(in srgb, var(--surface-desk) 72%, transparent);
-    padding: 1.5rem;
-  }
-
   .spread-panel {
+    position: relative;
+    z-index: 1;
     width: min(92vw, 64rem);
     max-height: 82dvh;
     padding: 1rem 1.25rem;

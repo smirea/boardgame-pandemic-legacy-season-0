@@ -2,17 +2,19 @@
   import { goto } from "$app/navigation";
   import { MILESTONES, pack } from "@repo/game";
   import type { MilestoneId } from "@repo/game";
-  import { ASSETS } from "$lib/assets";
-  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
-  import ObjectiveCard from "$lib/cards/ObjectiveCard.svelte";
-  import PlayerCard from "$lib/cards/PlayerCard.svelte";
-  import ScanPeek from "$lib/cards/ScanPeek.svelte";
-  import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
-  import type { SymbolKind } from "$lib/cards/SymbolIcon.svelte";
-  import ThreatCard from "$lib/cards/ThreatCard.svelte";
-  import type { AgentPortraitId, DisguiseId } from "$lib/contracts";
-  import HoverDossier from "$lib/hud/HoverDossier.svelte";
-  import { getTableSession } from "$lib/session/session.svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { ASSETS } from "#lib/assets/index.ts";
+  import AgentPortrait from "#lib/cards/AgentPortrait.svelte";
+  import ObjectiveCard from "#lib/cards/ObjectiveCard.svelte";
+  import PlayerCard from "#lib/cards/PlayerCard.svelte";
+  import ScanPeek from "#lib/cards/ScanPeek.svelte";
+  import SymbolIcon from "#lib/cards/SymbolIcon.svelte";
+  import type { SymbolKind } from "#lib/cards/SymbolIcon.svelte";
+  import ThreatCard from "#lib/cards/ThreatCard.svelte";
+  import type { AgentPortraitId, DisguiseId } from "#lib/contracts.ts";
+  import { presentFeedback } from "#lib/feedback.ts";
+  import HoverDossier from "#lib/hud/HoverDossier.svelte";
+  import { getTableSession } from "#lib/session/session.svelte";
 
   const session = getTableSession();
   let playerCount = $state<2 | 3 | 4>(3);
@@ -71,7 +73,14 @@
   <title>Debug Workbench — Pandemic Legacy: Season 0</title>
 </svelte:head>
 
-<main class="debug-page">
+<main
+  class="debug-page"
+  {@attach feedback("Debug Workbench", () => ({
+    activeSandbox: session.activeSandbox,
+    playerCount,
+    seed,
+  }))}
+>
   <header class="debug-head">
     <div>
       <p class="eyebrow">VISUAL OBSERVABILITY & DETERMINISTIC CHECKPOINTS</p>
@@ -90,16 +99,35 @@
         Seed
         <input type="number" bind:value={seed} min="1" max="99999" />
       </label>
+      <button type="button" class="nav-link" onclick={() => void presentFeedback()}>Feedback</button>
       <a href="/debug/audio" class="nav-link">Audio Director</a>
       <a href="/debug/story" class="nav-link">Story &amp; Voices</a>
       <a href="/" class="primary-link">Return to Live Table</a>
     </div>
   </header>
 
+  {#if session.activeSandbox}
+    <div class="sandbox-bar" role="status">
+      <span>
+        ACTIVE SANDBOX: <strong>{session.activeSandbox}</strong> — running in isolated session storage; your persisted campaign save is untouched.
+      </span>
+      <button
+        type="button"
+        class="sandbox-exit"
+        onclick={() => {
+          session.exitSandbox();
+          void goto("/");
+        }}
+      >
+        Exit Sandbox &amp; Resume Campaign
+      </button>
+    </div>
+  {/if}
+
   <section class="panel">
     <h2>16-Milestone Campaign Scenario Launcher</h2>
     <p class="hint">
-      Jump directly into any rule-valid campaign state (Prologue through December CIA & Sabik branches) to inspect visuals and playtest interactions.
+      Jump directly into any rule-valid campaign state (Prologue through December CIA & Sabik branches). Scenarios run in an isolated session sandbox and never overwrite your saved campaign.
     </p>
     <div class="milestone-grid">
       {#each MILESTONES as m (m.id)}
@@ -352,6 +380,30 @@
   .nav-link:hover {
     border-color: var(--signal-attention);
     color: var(--signal-attention);
+  }
+
+  .sandbox-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 1rem;
+    border: 1.5px solid var(--signal-attention);
+    background: color-mix(in srgb, var(--signal-attention) 14%, var(--surface-chrome));
+    font-family: var(--font-typewriter);
+    font-size: 0.76rem;
+  }
+
+  .sandbox-exit {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--signal-attention);
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 
   .primary-link {

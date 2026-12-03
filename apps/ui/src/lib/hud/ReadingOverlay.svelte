@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { ReadingEntry } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { scanForRef } from "$lib/scans.generated";
+  import { originals, scanForRef } from "#lib/scans.svelte.ts";
 
   type Props = {
     reading: ReadingEntry;
@@ -15,7 +16,9 @@
   let { reading, remainingCount, month, onnext, onskipAll, onpeek }: Props = $props();
   let peekingBoard = $state(false);
 
-  const hasScan = $derived(scanForRef(reading.ref) !== null);
+  const scan = $derived(scanForRef(reading.ref));
+  const hasScan = $derived(scan !== null);
+  const showingOriginal = $derived(originals.held && Boolean(scan));
   const stationery = $derived.by(() => {
     if (reading.ref.includes("76") || reading.ref.includes("11-01") || reading.ref.includes("sealed")) {
       return "sabik";
@@ -35,6 +38,13 @@
       class={`dossier-card tone-${stationery}`}
       role="dialog"
       aria-label={reading.title}
+      data-original-active={showingOriginal ? "true" : undefined}
+      {@attach feedback(`Briefing: ${reading.title}`, () => ({
+        ref: reading.ref,
+        kind: reading.kind,
+        month,
+        remainingCount,
+      }))}
     >
       <header class="card-head">
         <div>
@@ -54,9 +64,17 @@
       </header>
 
       <div class="card-text">
-        {#each reading.text.split("\n\n") as para, idx (idx)}
-          <p>{para}</p>
-        {/each}
+        {#if showingOriginal && scan}
+          <img
+            src={scan.front}
+            alt={`Original printed scan: ${reading.title}`}
+            class="original-reading-img"
+          />
+        {:else}
+          {#each reading.text.split("\n\n") as para, idx (idx)}
+            <p>{para}</p>
+          {/each}
+        {/if}
       </div>
 
       <footer class="card-foot">
@@ -227,5 +245,14 @@
     text-transform: uppercase;
     box-shadow: var(--shadow-lifted);
     cursor: pointer;
+  }
+  .original-reading-img {
+    display: block;
+    max-width: 100%;
+    max-height: 54dvh;
+    margin: 0 auto;
+    object-fit: contain;
+    background: var(--surface-desk);
+    border: 1px solid var(--border-strong);
   }
 </style>

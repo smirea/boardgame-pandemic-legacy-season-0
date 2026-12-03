@@ -1,8 +1,10 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { ObjectiveView } from "@repo/game";
-  import { AFFILIATION_TOKENS, REGION_TOKENS } from "$lib/design/tokens";
-  import { hoverTip } from "$lib/session/hover.svelte";
+  import { pingable } from "@stefan.inc/boardgame-engine/svelte";
+  import { AFFILIATION_TOKENS, REGION_TOKENS } from "#lib/design/tokens.ts";
+  import { originals, scanForObjective } from "#lib/scans.svelte.ts";
+  import { hoverTip } from "#lib/session/hover.svelte";
   import SymbolIcon from "./SymbolIcon.svelte";
 
   type Props = {
@@ -13,6 +15,9 @@
   };
 
   let { objective, compact = false, onclick, onpeek }: Props = $props();
+
+  const originalScan = $derived(scanForObjective(objective.cardCode));
+  const showingOriginal = $derived(originals.held && Boolean(originalScan));
 
   const targetSummary = $derived.by(() => {
     if (objective.kind === "known-cities" && objective.targetCities) {
@@ -82,47 +87,65 @@
   type="button"
   class="objective-tab"
   class:compact
+  class:showing-original={showingOriginal}
   class:completed={objective.status === "completed"}
   class:failed={objective.status === "failed"}
+  data-original-active={showingOriginal ? "true" : undefined}
+  {@attach pingable(`objective:${objective.id}`, `Objective: ${objective.title}`, () => ({
+    id: objective.id,
+    cardCode: objective.cardCode,
+    title: objective.title,
+    status: objective.status,
+    target: targetSummary,
+  }))}
   onclick={onclick}
   onpointerenter={onEnter}
   onpointermove={(e) => hoverTip.move(e)}
   onpointerleave={() => hoverTip.hide()}
 >
-  <span class="status-icon">
-    {#if objective.kind === "infiltration"}
-      <SymbolIcon kind="infiltration" size={16} />
-    {:else}
-      <SymbolIcon kind="target" size={16} />
+  {#if showingOriginal && originalScan}
+    <img
+      src={originalScan.front}
+      alt={`Original objective scan: ${objective.title}`}
+      class="original-scan-face"
+      draggable="false"
+    />
+  {:else}
+    <span class="status-icon">
+      {#if objective.kind === "infiltration"}
+        <SymbolIcon kind="infiltration" size={16} />
+      {:else}
+        <SymbolIcon kind="target" size={16} />
+      {/if}
+    </span>
+    <span class="obj-copy">
+      <span class="obj-title">{objective.title}</span>
+      <span class="obj-target">{targetSummary}</span>
+    </span>
+    {#if objective.status !== "active"}
+      <span class="stamp" class:is-fail={objective.status === "failed"}>
+        {objective.status === "completed" ? "DONE" : "FAIL"}
+      </span>
     {/if}
-  </span>
-  <span class="obj-copy">
-    <span class="obj-title">{objective.title}</span>
-    <span class="obj-target">{targetSummary}</span>
-  </span>
-  {#if objective.status !== "active"}
-    <span class="stamp" class:is-fail={objective.status === "failed"}>
-      {objective.status === "completed" ? "DONE" : "FAIL"}
-    </span>
-  {/if}
-  {#if !compact && onpeek}
-    <span
-      class="scan-btn"
-      role="button"
-      tabindex="0"
-      onclick={(e) => {
-        e.stopPropagation();
-        onpeek(`operations/${objective.cardCode.replace(/^ops-/, "")}`, objective.title);
-      }}
-      onkeydown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+    {#if !compact && onpeek && originalScan}
+      <span
+        class="scan-btn"
+        role="button"
+        tabindex="0"
+        onclick={(e) => {
           e.stopPropagation();
-          onpeek(`operations/${objective.cardCode.replace(/^ops-/, "")}`, objective.title);
-        }
-      }}
-    >
-      SCAN
-    </span>
+          onpeek(originalScan.id, objective.title);
+        }}
+        onkeydown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.stopPropagation();
+            onpeek(originalScan.id, objective.title);
+          }
+        }}
+      >
+        SCAN
+      </span>
+    {/if}
   {/if}
 </button>
 
@@ -204,5 +227,22 @@
     font-family: var(--font-typewriter);
     font-size: 0.58rem;
     color: var(--ink-paper-muted);
+  }
+
+  .objective-tab.showing-original {
+    padding: 0;
+    width: 14.5rem;
+    max-width: 14.5rem;
+    aspect-ratio: 7 / 5;
+    background: var(--surface-desk);
+    overflow: hidden;
+  }
+
+  .original-scan-face {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
   }
 </style>

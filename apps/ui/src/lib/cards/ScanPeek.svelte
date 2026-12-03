@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { scanForRef } from "$lib/scans.generated";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { scanForRef } from "#lib/scans.generated.ts";
   import { Scrim, CloseButton } from "@stefan.inc/boardgame-engine/svelte";
 
   type Props = {
@@ -29,7 +30,14 @@
 
 {#if refId && scan}
   <Scrim label={label ?? scan.id} kind="top" onclose={onclose} clickaway>
-    <div class="scan-frame">
+    <div
+      class="scan-frame"
+      {@attach feedback(`Original Scan: ${label ?? scan.id}`, () => ({
+        id: scan.id,
+        code: scan.code,
+        side: showBack ? "back" : "front",
+      }))}
+    >
       <header class="scan-head">
         <div>
           <span class="scan-code">{scan.code ?? scan.id}</span>

@@ -1,15 +1,16 @@
 <script lang="ts">
   import { PASSPORT_COLORS, pack } from "@repo/game";
   import type { Affiliation, OccupationId, OptionItem, PassportColor, PlayerView } from "@repo/game";
-  import { playFoley } from "$lib/audio";
-  import { castPortrait, scenePlate } from "$lib/assets";
-  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
-  import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
-  import type { AgentPortraitId, DisguiseId } from "$lib/contracts";
-  import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
-  import BriefcaseRitual from "$lib/rituals/BriefcaseRitual.svelte";
-  import CardTearRitual from "$lib/rituals/CardTearRitual.svelte";
-  import type { TableSession } from "$lib/session/session.svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { playFoley } from "#lib/audio/index.ts";
+  import { castPortrait, scenePlate } from "#lib/assets/index.ts";
+  import AgentPortrait from "#lib/cards/AgentPortrait.svelte";
+  import SymbolIcon from "#lib/cards/SymbolIcon.svelte";
+  import type { AgentPortraitId, DisguiseId } from "#lib/contracts.ts";
+  import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "#lib/design/tokens.ts";
+  import BriefcaseRitual from "#lib/rituals/BriefcaseRitual.svelte";
+  import CardTearRitual from "#lib/rituals/CardTearRitual.svelte";
+  import type { TableSession } from "#lib/session/session.svelte";
 
   type Props = {
     session: TableSession;
@@ -190,7 +191,12 @@
         class="decision-panel"
         class:is-crisis={decision.t === "escalation" || decision.t === "cover-mitigation" || decision.t === "sabik-offer" || decision.t === "december-choice"}
         role="dialog"
+        aria-modal="true"
         aria-label={decisionTitle}
+        {@attach feedback(`Decision: ${decisionTitle}`, () => ({
+          decisionType: decision.t,
+          optionCount: decisionOptions.length,
+        }))}
       >
         <header class="dec-head">
           <div>

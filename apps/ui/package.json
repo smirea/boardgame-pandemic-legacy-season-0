@@ -2,6 +2,9 @@
   "name": "@repo/ui",
   "private": true,
   "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
   "scripts": {
     "build": "bun --env-file=.env.local --bun vite build",
     "check": "bun --env-file=.env.local svelte-kit sync && bun --env-file=.env.local svelte-check-native --tsconfig ./tsconfig.json",
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@google/genai": "^3.7.0",
+    "@stefan.inc/feedback-engine": "^1.13.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/d3-geo": "^3.1.1",
     "@types/topojson-client": "^3.1.5",

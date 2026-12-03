@@ -1,8 +1,9 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CloseButton, Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { scanForRef } from "$lib/scans.generated";
+  import { scanForRef } from "#lib/scans.generated.ts";
 
   type Props = {
     view: PlayerView;
@@ -34,7 +35,18 @@
 </script>
 
 <Scrim label="Campaign Folders and Archives" kind="cover" onclose={onclose} clickaway>
-  <section class="folder-modal" role="dialog" aria-label="Campaign Folders and Archives">
+  <section
+    class="folder-modal"
+    role="dialog"
+    aria-label="Campaign Folders and Archives"
+    {@attach feedback("Campaign Folders", () => ({
+      tab,
+      intelCount: c.intelFile.length,
+      personnelCount: c.personnelFile.length,
+      rulesCount: c.rules.length,
+      readingsCount: c.readings.length,
+    }))}
+  >
     <header class="folder-tabs">
       <button type="button" class:active={tab === "intel"} onclick={() => (tab = "intel")}>
         Intelligence Folder ({c.intelFile.length})

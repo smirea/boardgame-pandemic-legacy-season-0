@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Affiliation, RegionId } from "@repo/game";
-  import { AFFILIATION_TOKENS, REGION_TOKENS, cssVar } from "$lib/design/tokens";
+  import { AFFILIATION_TOKENS, REGION_TOKENS, cssVar } from "#lib/design/tokens.ts";
 
   export type SymbolKind =
     | Affiliation

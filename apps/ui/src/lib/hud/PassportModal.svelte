@@ -1,11 +1,13 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { Affiliation, PassportColor, PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CloseButton, Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
-  import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
-  import type { ForgedPassportLook } from "$lib/contracts";
-  import { AFFILIATION_TOKENS, REGION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
+  import AgentPortrait from "#lib/cards/AgentPortrait.svelte";
+  import SymbolIcon from "#lib/cards/SymbolIcon.svelte";
+  import type { ForgedPassportLook } from "#lib/contracts.ts";
+  import { AFFILIATION_TOKENS, REGION_TOKENS, SEAT_TOKENS, cssVar } from "#lib/design/tokens.ts";
+  import { originals, scanForPassport } from "#lib/scans.svelte.ts";
 
   type Props = {
     view: PlayerView;
@@ -45,10 +47,25 @@
   const seatToken = $derived(SEAT_TOKENS[passportColor]);
   const occDef = $derived(alias.occupation ? pack.occupationById[alias.occupation] : null);
   const specDef = $derived(alias.specialization ? pack.specializationById[alias.specialization] : null);
+  const originalScan = $derived(scanForPassport(passportColor, selectedAff));
+  const showingOriginal = $derived(originals.held && Boolean(originalScan));
 </script>
 
 <Scrim label={`${seatToken.label} Passport`} kind="cover" onclose={onclose} clickaway>
-  <div class="booklet-shell" role="dialog" aria-label={`${seatToken.label} Passport`}>
+  <div
+    class="booklet-shell"
+    role="dialog"
+    aria-label={`${seatToken.label} Passport`}
+    data-original-active={showingOriginal ? "true" : undefined}
+    {@attach feedback(`${seatToken.label} Passport (${affToken.label})`, () => ({
+      passportColor,
+      affiliation: selectedAff,
+      alias: alias.name,
+      burned: alias.burned,
+      coverLeft: alias.coverTrackLength - alias.coverScratched,
+      tab,
+    }))}
+  >
     <!-- Separate Passport Stack Tabs (only unlocked passports appear!) -->
     {#if unlockedAffiliations.length > 1}
       <nav class="passport-stack" aria-label="Unlocked Passports">
@@ -121,7 +138,15 @@
           <CloseButton label="Close passport" onclick={onclose} />
         </header>
 
-        {#if tab === "identity"}
+        {#if showingOriginal && originalScan}
+          <div class="original-passport-view">
+            <img
+              src={originalScan.front}
+              alt={`Original printed ${seatToken.label} ${affToken.label} passport`}
+              class="original-passport-img"
+            />
+          </div>
+        {:else if tab === "identity"}
           <div class="identity-grid">
             <div class="portrait-box">
               <AgentPortrait
@@ -624,5 +649,19 @@
     .cover-track {
       grid-template-columns: repeat(5, 1fr);
     }
+  }
+  .original-passport-view {
+    display: grid;
+    place-items: center;
+    padding: 0.35rem;
+    background: var(--surface-desk);
+    border: 1px solid var(--border-strong);
+  }
+
+  .original-passport-img {
+    max-width: 100%;
+    max-height: 24rem;
+    object-fit: contain;
+    display: block;
   }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { audioSettings, type VolumeChannel } from "./settings.svelte.ts";
 
   let open = $state(false);
@@ -22,7 +23,17 @@
 
 <svelte:window onpointerdown={onWindowPointer} onkeydown={onKey} />
 
-<div class="audio-menu" bind:this={root}>
+<div
+  class="audio-menu"
+  bind:this={root}
+  {@attach feedback("Audio Menu", () => ({
+    muted: audioSettings.muted,
+    master: audioSettings.master,
+    music: audioSettings.music,
+    sfx: audioSettings.sfx,
+    voice: audioSettings.voice,
+  }))}
+>
   <button
     type="button"
     class="toggle"

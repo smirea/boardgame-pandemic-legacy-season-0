@@ -1,9 +1,10 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { BoxId, PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CloseButton, Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { propArt } from "$lib/assets";
-  import type { FoleyId, StingerId } from "$lib/contracts";
+  import { propArt } from "#lib/assets/index.ts";
+  import type { FoleyId, StingerId } from "#lib/contracts.ts";
 
   type Props = {
     view: PlayerView;
@@ -81,7 +82,18 @@
 </script>
 
 <Scrim label="Persistent Game Box" kind="cover" onclose={onclose} clickaway>
-  <section class="box-modal" role="dialog" aria-label="1962 Field Kit Game Box">
+  <section
+    class="box-modal"
+    role="dialog"
+    aria-label="1962 Field Kit Game Box"
+    {@attach feedback("Game Box", () => ({
+      lidOpen,
+      trayLifted,
+      falseBottomPried,
+      openedBoxes: c.openedBoxes,
+      highlightBox,
+    }))}
+  >
     <header class="box-head">
       <div>
         <span class="eyebrow">DEPARTMENT OF SABOTAGE · FIELD KIT</span>

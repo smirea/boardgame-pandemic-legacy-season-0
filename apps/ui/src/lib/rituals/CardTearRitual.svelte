@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { FoleyId } from "$lib/contracts";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { FoleyId } from "#lib/contracts.ts";
 
   type Props = {
     title: string;
@@ -94,7 +95,13 @@
   const splitRotate = $derived(torn ? 14 : progress * 5.5);
 </script>
 
-<div class="tear-backdrop" role="dialog" aria-label={`Destroy ${title}`}>
+<div
+  class="tear-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-label={`Destroy ${title}`}
+  {@attach feedback(`Card Tear: ${title}`, () => ({ title, mode, progress, torn }))}
+>
   <div class="tear-stage">
     <header class="tear-head">
       <span class="eyebrow">{subtitle}</span>

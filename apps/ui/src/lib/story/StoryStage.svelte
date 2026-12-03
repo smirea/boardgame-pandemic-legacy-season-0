@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { useCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { onDestroy, untrack } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade, fly } from "svelte/transition";
   import type { SpeakerId, StoryLine, StoryScene } from "../contracts.ts";
-  import { scanForRef } from "../scans.generated.ts";
+  import { originals, scanForRef } from "../scans.svelte.ts";
   import { monthLabel } from "./beats.ts";
   import { CAST, portraitForSpeaker } from "./cast.ts";
   import { voicePlayer } from "./voice.svelte.ts";
@@ -64,6 +65,7 @@
   const portraitVisible = $derived(Boolean(portraitSrc && !failedPortraits[portraitSrc]));
   const isLast = $derived(index >= scene.lines.length - 1);
   const scan = $derived(scanForRef(scene.triggerRef));
+  const showingScan = $derived((showInlineScan || originals.held) && Boolean(scan));
   const resolvedPlate = $derived(
     scenePlateSrc !== undefined
       ? scenePlateSrc
@@ -295,7 +297,16 @@
   data-scene={scene.id}
   data-stationery={scene.stationery}
   data-speaker={speaker.id}
+  data-original-active={showingScan ? "true" : undefined}
   aria-label={`Story briefing: ${scene.title}`}
+  aria-modal={peekingBoard ? undefined : "true"}
+  {@attach feedback(`Story: ${scene.title}`, () => ({
+    sceneId: scene.id,
+    triggerRef: scene.triggerRef,
+    month: scene.month,
+    speaker: speaker.id,
+    lineIndex: index,
+  }))}
 >
   {#if peekingBoard}
     <div class="peek-dock" in:fly={{ y: 12, duration: 180, easing: cubicOut }}>
@@ -369,7 +380,7 @@
         </div>
       </div>
 
-      <div class="dossier-layout" class:with-scan={showInlineScan && Boolean(scan)}>
+      <div class="dossier-layout" class:with-scan={showingScan}>
         <article
           class="sheet kind-{scene.stationery}"
           class:unmasked={Boolean(scene.unmaskedSabik)}
@@ -577,7 +588,7 @@
           </div>
         </article>
 
-        {#if showInlineScan && scan}
+        {#if showingScan && scan}
           <aside class="scan-sheet" in:fly={{ x: 18, duration: 220, easing: cubicOut }}>
             <header class="scan-head">
               <span>ORIGINAL PRINT // {scan.code ?? scan.id}</span>

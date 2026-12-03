@@ -48,3 +48,12 @@
 # README
 
 - `README.md` starts as the scaffold's placeholder. Once the project takes shape, rewrite it for this project and keep it short.
+
+<!-- feedback-engine:start -->
+## Feedback
+
+This app uses [Feedback](https://github.com/smirea/feedback-engine/tree/master/packages/web) (`@stefan.inc/feedback-engine`) to collect feedback on its screens. In the running app, Alt+Meta+click anything to open the editor on it. An export someone hands you, `feedback.png`, `feedback.json`, or a ZIP of both, names the component or element of each note and its `file:line`. [The report format](https://github.com/smirea/feedback-engine/blob/master/spec/report.md) describes the JSON.
+
+- When you build or change a Svelte screen, row, card, or chart, follow the `feedback-accessibility` skill: `.agents/skills/feedback-accessibility/SKILL.md`.
+- To see a screen as Feedback reads it, open it in a browser and run `await page.evaluate(() => __feedbackEngine.capture())`. It returns the JSON export without opening the editor. Save it as `feedback.json`, and `bun .agents/skills/feedback-accessibility/scripts/taps.js feedback.json` replays every tap on it.
+<!-- feedback-engine:end -->

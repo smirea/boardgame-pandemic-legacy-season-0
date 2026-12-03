@@ -3,7 +3,7 @@ import type { CityId, RegionId } from "@repo/game";
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
-import landTopology from "world-atlas/land-50m.json";
+import landTopology from "world-atlas/land-110m.json";
 
 export const BOARD_W = 1600;
 export const BOARD_H = 940;
@@ -132,7 +132,8 @@ export const WORLD_LAND_PATH: string = (() => {
       ],
       { type: "Sphere" },
     );
-  return geoPath(proj)(geo) ?? "";
+  const raw = geoPath(proj)(geo) ?? "";
+  return raw.replace(/\d+\.\d+/g, (m) => Number(m).toFixed(1).replace(/\.0$/, ""));
 })();
 
 export function canonicalEdgeKey(a: CityId, b: CityId): string {

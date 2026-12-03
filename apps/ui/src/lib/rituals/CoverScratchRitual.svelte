@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { FoleyId, StingerId } from "$lib/contracts";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { FoleyId, StingerId } from "#lib/contracts.ts";
 
   type Props = {
     aliasName: string;
@@ -50,7 +51,13 @@
   }
 </script>
 
-<div class="scratch-backdrop" role="dialog" aria-label={`Scratch Cover for ${aliasName}`}>
+<div
+  class="scratch-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-label={`Scratch Cover for ${aliasName}`}
+  {@attach feedback(`Cover Scratch: ${aliasName}`, () => ({ aliasName, source, result, revealed }))}
+>
   <section class="scratch-card" class:is-low={isLowCover} class:is-burned={stampedBurn}>
     <header class="scratch-head">
       <span class="eyebrow">COVER COMPROMISED · {source.toUpperCase()}</span>

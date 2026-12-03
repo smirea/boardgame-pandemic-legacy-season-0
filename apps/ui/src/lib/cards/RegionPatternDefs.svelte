@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { REGION_TOKENS } from "$lib/design/tokens";
+  import { REGION_TOKENS } from "#lib/design/tokens.ts";
 
   type Props = {
     prefix?: string;

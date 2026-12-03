@@ -1,10 +1,11 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { InfiltrationSiteId, OptionItem, PlayerView, RoomId, SeatId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CloseButton, useCovers } from "@stefan.inc/boardgame-engine/svelte";
-  import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
-  import { SEAT_TOKENS, cssVar } from "$lib/design/tokens";
-  import { hoverTip } from "$lib/session/hover.svelte";
+  import SymbolIcon from "#lib/cards/SymbolIcon.svelte";
+  import { SEAT_TOKENS, cssVar } from "#lib/design/tokens.ts";
+  import { hoverTip } from "#lib/session/hover.svelte";
 
   type Props = {
     view: PlayerView;
@@ -143,7 +144,17 @@
     Return to {siteDef.name} Blueprint
   </button>
 {:else}
-  <div class="blueprint-overlay">
+  <div
+    class="blueprint-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label={`${siteDef.name} Blueprint`}
+    {@attach feedback(`Blueprint: ${siteDef.name}`, () => ({
+      siteId,
+      city: siteDef.city,
+      requiredAffiliation: siteDef.requiredAffiliation,
+    }))}
+  >
     <header class="bp-head">
       <div class="bp-title">
         <SymbolIcon kind="infiltration" size={22} />

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { AudioMenu, GameAudio } from "$lib/audio";
-  import type { RadioBark, StoryScene } from "$lib/contracts";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { AudioMenu, GameAudio } from "#lib/audio/index.ts";
+  import type { RadioBark, StoryScene } from "#lib/contracts.ts";
   import {
     CAST_LIST,
     RADIO_BARKS,
@@ -9,7 +10,7 @@
     StoryStage,
     monthLabel,
     voicePlayer,
-  } from "$lib/story";
+  } from "#lib/story/index.ts";
   import { onDestroy } from "svelte";
 
   const audio = new GameAudio();
@@ -44,7 +45,13 @@
   <title>Story & Voice Audition — Pandemic Legacy: Season 0</title>
 </svelte:head>
 
-<main class="story-debug-page">
+<main
+  class="story-debug-page"
+  {@attach feedback("Story & Voice Audition Workbench", () => ({
+    selectedMonth,
+    activeScene: activeScene?.id ?? null,
+  }))}
+>
   <header class="page-head">
     <div>
       <p class="eyebrow">1962 CAMPAIGN NARRATIVE &amp; GEMINI 3.8 VOICE STUDIO</p>

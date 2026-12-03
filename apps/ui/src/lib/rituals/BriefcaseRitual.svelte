@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { propArt } from "$lib/assets";
-  import type { FoleyId } from "$lib/contracts";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { propArt } from "#lib/assets/index.ts";
+  import type { FoleyId } from "#lib/contracts.ts";
 
   type Props = {
     onSound?: (id: FoleyId, intensity?: number) => void;
@@ -18,7 +19,13 @@
   });
 </script>
 
-<div class="briefcase-backdrop" role="dialog" aria-label="Door 14 — New Zealand Briefcase">
+<div
+  class="briefcase-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Door 14 — New Zealand Briefcase"
+  {@attach feedback("New Zealand Briefcase (Door 14)", () => ({ knocked }))}
+>
   <section class="briefcase-card">
     <header>
       <span class="eyebrow">UNANNOUNCED KNOCK AT THE DOOR · DOOR 14</span>

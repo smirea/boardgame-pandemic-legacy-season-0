@@ -1,9 +1,9 @@
 <script lang="ts">
   import { toSave } from "@repo/game";
   import { CrashScreen } from "@stefan.inc/boardgame-engine/svelte";
-  import LobbyDesk from "$lib/hud/LobbyDesk.svelte";
-  import SituationRoom from "$lib/hud/SituationRoom.svelte";
-  import { getTableSession } from "$lib/session/session.svelte";
+  import LobbyDesk from "#lib/hud/LobbyDesk.svelte";
+  import SituationRoom from "#lib/hud/SituationRoom.svelte";
+  import { getTableSession } from "#lib/session/session.svelte";
 
   const session = getTableSession();
 

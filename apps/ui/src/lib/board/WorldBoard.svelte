@@ -1,12 +1,13 @@
 <script lang="ts">
   import { pack } from "@repo/game";
-  import type { CityId, InfiltrationSiteId, OptionItem, PlayerView, RegionId, SeatId } from "@repo/game";
+  import type { CityId, InfiltrationSiteId, OptionItem, PlayerView, SeatId } from "@repo/game";
+  import type { CursorTool, DrawingLayer, MapPingView, Point2D } from "@stefan.inc/boardgame-engine";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { SketchOverlay2D } from "@stefan.inc/boardgame-engine/svelte";
-  import type { CursorTool, Stroke } from "@stefan.inc/boardgame-engine";
-  import RegionPatternDefs from "$lib/cards/RegionPatternDefs.svelte";
-  import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
-  import { AFFILIATION_TOKENS, REGION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
-  import { hoverTip } from "$lib/session/hover.svelte";
+  import RegionPatternDefs from "#lib/cards/RegionPatternDefs.svelte";
+  import SymbolIcon from "#lib/cards/SymbolIcon.svelte";
+  import { AFFILIATION_TOKENS, REGION_TOKENS, SEAT_TOKENS, cssVar } from "#lib/design/tokens.ts";
+  import { hoverTip } from "#lib/session/hover.svelte";
   import {
     BOARD_EDGES,
     BOARD_H,
@@ -25,13 +26,20 @@
     selectedCity: CityId | null;
     cityActions: readonly OptionItem[];
     tool: CursorTool | null;
-    strokes: readonly Stroke[];
-    drawColor: string;
+    drawings: readonly DrawingLayer[];
+    mapPings: readonly MapPingView[];
     onSelectCity: (city: CityId) => void;
     onClearCity: () => void;
     onExecuteOption: (opt: OptionItem) => void;
     onOpenInfiltration?: (site: InfiltrationSiteId) => void;
-    onStrokesChange?: (strokes: Stroke[]) => void;
+    onDrawStart?: (pt: Point2D) => void;
+    onDrawMove?: (pt: Point2D) => void;
+    onDrawEnd?: () => void;
+    onEraseStart?: (pt: Point2D, radius: number) => void;
+    onEraseMove?: (pt: Point2D, radius: number) => void;
+    onEraseEnd?: () => void;
+    onPointerBoard?: (pt: Point2D | null) => void;
+    onCancelTool?: () => void;
   };
 
   let {
@@ -41,26 +49,64 @@
     selectedCity,
     cityActions,
     tool,
-    strokes,
-    drawColor,
+    drawings,
+    mapPings,
     onSelectCity,
     onClearCity,
     onExecuteOption,
     onOpenInfiltration,
-    onStrokesChange,
+    onDrawStart,
+    onDrawMove,
+    onDrawEnd,
+    onEraseStart,
+    onEraseMove,
+    onEraseEnd,
+    onPointerBoard,
+    onCancelTool,
   }: Props = $props();
 
   let container = $state<HTMLDivElement>();
+  let mapSvg = $state<SVGSVGElement>();
   let zoom = $state(1);
   let pan = $state({ x: 0, y: 0 });
   let panning = $state(false);
+  let drawingActive = $state(false);
+  let erasingActive = $state(false);
+  let eraserPoint = $state<Point2D | null>(null);
+  let lastClient: { x: number; y: number } | null = null;
   let panOrigin = { x: 0, y: 0, px: 0, py: 0 };
 
-  let activeStroke = $state<{ x: number; y: number }[] | null>(null);
+  const eraserRadius = $derived(Math.round(28 / Math.max(0.85, zoom)));
 
   export function resetView() {
     zoom = 1;
     pan = { x: 0, y: 0 };
+  }
+
+  export function panBy(dx: number, dy: number) {
+    pan = { x: pan.x + dx, y: pan.y + dy };
+  }
+
+  export function pointerToBoard(client?: { x: number; y: number } | null): Point2D | null {
+    const target = client ?? lastClient;
+    if (!target || !mapSvg) return null;
+    const ctm = mapSvg.getScreenCTM();
+    if (ctm) {
+      const pt = mapSvg.createSVGPoint();
+      pt.x = target.x;
+      pt.y = target.y;
+      const mapped = pt.matrixTransform(ctm.inverse());
+      if (mapped.x >= 0 && mapped.x <= BOARD_W && mapped.y >= 0 && mapped.y <= BOARD_H) {
+        return { x: mapped.x, y: mapped.y };
+      }
+      return null;
+    }
+    const rect = mapSvg.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    return {
+      x: ((target.x - rect.left) / rect.width) * BOARD_W,
+      y: ((target.y - rect.top) / rect.height) * BOARD_H,
+    };
   }
 
   const game = $derived(view.game);
@@ -126,18 +172,6 @@
     game && !game.players[game.active]?.infiltration ? game.players[game.active]?.location ?? null : null,
   );
 
-  function boardCoordsFromPointer(event: PointerEvent): { x: number; y: number } | null {
-    if (!container) return null;
-    const svg = container.querySelector<SVGSVGElement>("svg.map-svg");
-    if (!svg) return null;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return null;
-    return {
-      x: ((event.clientX - rect.left) / rect.width) * BOARD_W,
-      y: ((event.clientY - rect.top) / rect.height) * BOARD_H,
-    };
-  }
-
   function onWheel(event: WheelEvent) {
     event.preventDefault();
     const factor = event.deltaY < 0 ? 1.12 : 0.89;
@@ -149,15 +183,23 @@
   }
 
   function onPointerDown(event: PointerEvent) {
+    lastClient = { x: event.clientX, y: event.clientY };
+    if (event.button === 2) {
+      onCancelTool?.();
+      return;
+    }
     if (event.button !== 0) return;
     if (tool === "pen" || tool === "eraser") {
-      const pt = boardCoordsFromPointer(event);
+      const pt = pointerToBoard(lastClient);
       if (!pt) return;
       (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
       if (tool === "pen") {
-        activeStroke = [pt];
+        drawingActive = true;
+        onDrawStart?.(pt);
       } else {
-        eraseNear(pt);
+        erasingActive = true;
+        eraserPoint = pt;
+        onEraseStart?.(pt, eraserRadius);
       }
       return;
     }
@@ -168,14 +210,17 @@
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (tool === "pen" && activeStroke) {
-      const pt = boardCoordsFromPointer(event);
-      if (pt) activeStroke = [...activeStroke, pt];
+    lastClient = { x: event.clientX, y: event.clientY };
+    const pt = pointerToBoard(lastClient);
+    onPointerBoard?.(pt);
+    eraserPoint = tool === "eraser" ? pt : null;
+
+    if (tool === "pen" && drawingActive && pt) {
+      onDrawMove?.(pt);
       return;
     }
-    if (tool === "eraser" && (event.buttons & 1) === 1) {
-      const pt = boardCoordsFromPointer(event);
-      if (pt) eraseNear(pt);
+    if (tool === "eraser" && erasingActive && pt) {
+      onEraseMove?.(pt, eraserRadius);
       return;
     }
     if (!panning) return;
@@ -186,15 +231,14 @@
   }
 
   function onPointerUp(event: PointerEvent) {
-    if (tool === "pen" && activeStroke) {
-      if (activeStroke.length >= 2 && onStrokesChange) {
-        const next: Stroke = {
-          id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          points: activeStroke,
-        };
-        onStrokesChange([...strokes, next]);
-      }
-      activeStroke = null;
+    if (drawingActive) {
+      drawingActive = false;
+      onDrawEnd?.();
+      return;
+    }
+    if (erasingActive) {
+      erasingActive = false;
+      onEraseEnd?.();
       return;
     }
     if (panning) {
@@ -204,15 +248,23 @@
     }
   }
 
-  function eraseNear(pt: { x: number; y: number }) {
-    if (!onStrokesChange) return;
-    const radius = 26;
-    const filtered = strokes.filter(
-      (s) => !s.points.some((p) => Math.hypot(p.x - pt.x, p.y - pt.y) <= radius),
-    );
-    if (filtered.length !== strokes.length) {
-      onStrokesChange(filtered);
+  function onPointerLeave() {
+    lastClient = null;
+    eraserPoint = null;
+    onPointerBoard?.(null);
+    if (drawingActive) {
+      drawingActive = false;
+      onDrawEnd?.();
     }
+    if (erasingActive) {
+      erasingActive = false;
+      onEraseEnd?.();
+    }
+  }
+
+  function onContextMenu(event: MouseEvent) {
+    event.preventDefault();
+    onCancelTool?.();
   }
 
   function hoverCity(cityId: CityId, event: PointerEvent) {
@@ -271,19 +323,11 @@
     );
   }
 
-  const drawingLayers = $derived(
-    strokes.length > 0 || activeStroke
-      ? [
-          {
-            id: "local-table-notes",
-            color: drawColor,
-            strokes: [
-              ...strokes,
-              ...(activeStroke ? [{ id: "live-stroke", points: activeStroke }] : []),
-            ],
-          },
-        ]
-      : [],
+  const eraserPreview = $derived(
+    tool === "eraser" && eraserPoint ? { x: eraserPoint.x, y: eraserPoint.y, radius: eraserRadius } : null,
+  );
+  const showSketchLayer = $derived(
+    drawings.length > 0 || mapPings.length > 0 || eraserPreview !== null,
   );
 
   const selectedPos = $derived(selectedCity ? CITY_POS[selectedCity] : null);
@@ -294,11 +338,20 @@
   class:is-panning={panning}
   class:is-drawing={tool === "pen"}
   class:is-erasing={tool === "eraser"}
+  data-board
   bind:this={container}
+  {@attach feedback("World Map", () => ({
+    zoom: Number(zoom.toFixed(2)),
+    selectedCity,
+    tool,
+    strokeCount: drawings.reduce((sum, layer) => sum + layer.strokes.length, 0),
+  }))}
   onwheel={onWheel}
   onpointerdown={onPointerDown}
   onpointermove={onPointerMove}
   onpointerup={onPointerUp}
+  onpointerleave={onPointerLeave}
+  oncontextmenu={onContextMenu}
   ondblclick={resetView}
 >
   <div
@@ -306,6 +359,7 @@
     style:transform={`translate(${pan.x}px, ${pan.y}px) scale(${zoom})`}
   >
     <svg
+      bind:this={mapSvg}
       class="map-svg"
       viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
       preserveAspectRatio="xMidYMid meet"
@@ -491,6 +545,15 @@
           role="button"
           tabindex="0"
           aria-label={city.name}
+          {@attach feedback(`City: ${city.name}`, () => ({
+            id: city.id,
+            region: city.region,
+            affiliation: city.affiliation,
+            agents: live?.agents ?? 0,
+            surveillance: live?.effectiveSurveillance ?? city.startingSurveillance,
+            diseaseCubes: live?.diseaseCubes ?? 0,
+            safehouse: Boolean(live?.safehouse),
+          }))}
           onclick={(e) => {
             e.stopPropagation();
             if (!tool) onSelectCity(city.id);
@@ -787,10 +850,17 @@
       {/each}
     </svg>
 
-    <!-- Persisted Player Map Drawings (boardgame-engine SketchOverlay2D) -->
-    {#if drawingLayers.length > 0}
+    <!-- Persisted Player Map Drawings, Map Pings & Live Eraser Preview (boardgame-engine SketchOverlay2D) -->
+    {#if showSketchLayer}
       <div class="sketch-layer">
-        <SketchOverlay2D viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} drawings={drawingLayers} />
+        <SketchOverlay2D
+          viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
+          {drawings}
+          pings={mapPings}
+          {eraserPreview}
+          strokeWidth={4}
+          outlineWidth={6.5}
+        />
       </div>
     {/if}
 
@@ -803,10 +873,15 @@
         class="city-popover"
         class:flip-left={leftPct > 72}
         class:flip-up={topPct > 68}
+        data-no-board-ping
         style:left={`${leftPct}%`}
         style:top={`${topPct}%`}
         role="menu"
         aria-label={`Actions in ${cityDef.name}`}
+        {@attach feedback(`City Actions: ${cityDef.name}`, () => ({
+          city: cityDef.id,
+          actions: cityActions.map((o) => o.label),
+        }))}
       >
         <header class="pop-head">
           <SymbolIcon kind={cityDef.affiliation} size={16} />

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type { OptionItem, PlayerView } from "@repo/game";
-  import type { TableSession } from "$lib/session/session.svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { TableSession } from "#lib/session/session.svelte";
 
   type Props = {
     session: TableSession;
@@ -40,7 +41,18 @@
   </button>
 {:else if game && (phase === "over" || phase === "upkeep" || phase === "finished")}
   <div class="upkeep-layer">
-    <section class="upkeep-sheet" role="dialog" aria-label="Mission Evaluation and Upkeep">
+    <section
+      class="upkeep-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mission Evaluation and Upkeep"
+      {@attach feedback(`Mission ${phase}`, () => ({
+        phase,
+        month: view.campaign.month,
+        evaluation: game.outcome?.evaluation ?? null,
+        budgetLeft: upkeep ? upkeep.budget - upkeep.spent : null,
+      }))}
+    >
       <header class="upkeep-head">
         <div>
           <span class="eyebrow">
