@@ -76,15 +76,6 @@
 {/if}
 
 <style>
-  .reading-layer {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-show);
-    display: grid;
-    place-items: center;
-    padding: 1.5rem;
-  }
-
   .dossier-card {
     position: relative;
     z-index: 1;

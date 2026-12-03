@@ -225,12 +225,12 @@
   }
 
   .player-card.compact {
-    width: 6.2rem;
-    height: 7.8rem;
+    width: 6rem;
+    height: 6.45rem;
   }
 
   .player-card:hover {
-    transform: translateY(-0.55rem);
+    transform: translateY(-0.45rem);
     box-shadow: var(--shadow-lifted);
     z-index: 4;
   }
@@ -259,7 +259,7 @@
   }
 
   .compact .city-band {
-    height: 2.5rem;
+    height: 2.15rem;
   }
 
   .band-svg {
@@ -274,19 +274,19 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    padding: 0.3rem 0.35rem;
+    padding: 0.25rem 0.3rem;
   }
 
   .keypad {
     display: grid;
     place-items: center;
-    min-width: 1.35rem;
-    height: 1.35rem;
-    padding: 0 0.25rem;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.2rem;
     background: var(--ink-paper);
     color: var(--surface-manila);
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 700;
     border-radius: 2px;
   }
@@ -295,13 +295,13 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.45rem 0.5rem;
+    gap: 0.12rem;
+    padding: 0.36rem 0.45rem;
   }
 
   .card-title {
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: 0.96rem;
     font-weight: 800;
     line-height: 1.02;
     letter-spacing: 0.02em;
@@ -309,7 +309,7 @@
   }
 
   .compact .card-title {
-    font-size: 0.88rem;
+    font-size: 0.8rem;
   }
 
   .card-sub {

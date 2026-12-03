@@ -276,17 +276,20 @@
   .milestone-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+    grid-auto-rows: 1fr;
     gap: 0.55rem;
   }
 
   .milestone-card {
     padding: 0.65rem 0.75rem;
+    min-height: 5.4rem;
     border: 1px solid var(--border-strong);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     text-align: left;
     display: flex;
     flex-direction: column;
+    justify-content: flex-start;
     gap: 0.2rem;
     cursor: pointer;
   }

@@ -123,27 +123,13 @@
         {#if tab === "identity"}
           <div class="identity-grid">
             <div class="portrait-box">
-              <img
-                src={`/agents/${look.portraitId}.webp`}
-                alt={alias.name || "Agent Portrait"}
-                onerror={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.display = "none";
-                }}
-              />
               <div class="portrait-fallback">
-                <SymbolIcon kind={selectedAff} size={30} />
+                <SymbolIcon kind={selectedAff} size={32} />
                 <span>{alias.name ? alias.name.slice(0, 2).toUpperCase() : "ID"}</span>
+                {#if look.disguises[selectedAff]}
+                  <small class="disguise-tag">{look.disguises[selectedAff]}</small>
+                {/if}
               </div>
-              {#if look.disguises[selectedAff]}
-                <img
-                  class="disguise-overlay"
-                  src={`/disguises/${look.disguises[selectedAff]}.webp`}
-                  alt="Disguise"
-                  onerror={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              {/if}
             </div>
 
             <div class="fields">
@@ -241,15 +227,6 @@
 </Scrim>
 
 <style>
-  .passport-layer {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-cover);
-    display: grid;
-    place-items: center;
-    padding: 1.5rem;
-  }
-
   .booklet-shell {
     position: relative;
     z-index: 1;
@@ -439,19 +416,6 @@
     place-items: center;
   }
 
-  .portrait-box img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .disguise-overlay {
-    object-fit: contain !important;
-    pointer-events: none;
-  }
-
   .portrait-fallback {
     display: flex;
     flex-direction: column;
@@ -460,6 +424,14 @@
     font-family: var(--font-typewriter);
     font-weight: 700;
     color: var(--ink-paper-muted);
+  }
+
+  .disguise-tag {
+    padding: 0.08rem 0.35rem;
+    border: 1px solid var(--border-paper);
+    background: var(--surface-manila);
+    font-size: 0.6rem;
+    text-transform: uppercase;
   }
 
   .fields {

@@ -29,7 +29,7 @@
 
 {#if refId && scan}
   <Scrim label={label ?? scan.id} kind="top" onclose={onclose} clickaway>
-    <div class="scan-frame" role="dialog" aria-label={label ?? scan.id}>
+    <div class="scan-frame">
       <header class="scan-head">
         <div>
           <span class="scan-code">{scan.code ?? scan.id}</span>
@@ -56,15 +56,6 @@
 {/if}
 
 <style>
-  .scan-layer {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-host);
-    display: grid;
-    place-items: center;
-    padding: 1.5rem;
-  }
-
   .scan-frame {
     position: relative;
     z-index: 1;

@@ -1,11 +1,13 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import type {
+    BoxId,
     CityId,
     InfiltrationSiteId,
     OptionItem,
     PassportColor,
     SeatId,
+    ThreatCard as ThreatCardModel,
   } from "@repo/game";
   import type { CursorTool } from "@stefan.inc/boardgame-engine";
   import { Announcements } from "@stefan.inc/boardgame-engine/svelte";
@@ -17,6 +19,7 @@
   import ThreatCard from "$lib/cards/ThreatCard.svelte";
   import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
   import BlueprintView from "$lib/infiltration/BlueprintView.svelte";
+  import GameBoxRitual from "$lib/rituals/GameBoxRitual.svelte";
   import { hoverTip } from "$lib/session/hover.svelte";
   import type { TableSession } from "$lib/session/session.svelte";
   import DecisionOverlay from "./DecisionOverlay.svelte";
@@ -40,15 +43,47 @@
   let openFolderTab = $state<"intel" | "personnel" | "rules" | "readings" | null>(null);
   let openInfiltrationSite = $state<InfiltrationSiteId | null>(null);
   let openDiscardModal = $state<"player" | "threat" | null>(null);
+  let showPlayerDeckOdds = $state(false);
   let openGameBox = $state(false);
+  let highlightBox = $state<BoxId | null>(null);
   let scanPeek = $state<{ refId: string; label: string } | null>(null);
   let showActionDrawer = $state(false);
+  let revealedThreat = $state<{ card: ThreatCardModel; effect: string } | null>(null);
+  let threatTimer: ReturnType<typeof setTimeout> | null = null;
 
   const view = $derived(session.view);
   const campaign = $derived(view.campaign);
   const game = $derived(view.game);
   const phase = $derived(view.phase);
   const options = $derived(session.options);
+
+  // React to engine cues for visible Threat flips and Box unlocks!
+  $effect(() => {
+    const off = session.onCues((cues, nextView) => {
+      for (const cue of cues) {
+        if (cue.cue === "threat-drawn" && nextView.game) {
+          const matching =
+            [...nextView.game.threatDiscard].reverse().find((c) => c.city === cue.city) ?? {
+              id: `reveal-${cue.city}-${Date.now()}`,
+              kind: "city" as const,
+              city: cue.city,
+            };
+          revealedThreat = { card: matching, effect: cue.effect };
+          if (threatTimer) clearTimeout(threatTimer);
+          threatTimer = setTimeout(() => {
+            revealedThreat = null;
+          }, 3400);
+        } else if (cue.cue === "box-opened") {
+          highlightBox = cue.box;
+          openGameBox = true;
+        }
+      }
+    });
+    return () => {
+      off();
+      if (threatTimer) clearTimeout(threatTimer);
+    };
+  });
 
   const seatColors = $derived.by(() => {
     const out = {} as Record<SeatId, PassportColor>;
@@ -66,7 +101,6 @@
     view.table.seats.find((s) => s.seat === activeSeatId)?.name ?? activeSeatId.toUpperCase(),
   );
 
-  // Extract city targets from legal options so legal destinations glow with unified --signal-attention reticle
   function targetCityOfOption(opt: OptionItem): CityId | null {
     const cmd = opt.command;
     if (cmd.type === "ACTION") {
@@ -100,8 +134,7 @@
     const set = new Set<CityId>();
     for (const opt of options) {
       if (selectedCardId && opt.command.type === "ACTION") {
-        const json = JSON.stringify(opt.command.action);
-        if (!json.includes(selectedCardId)) continue;
+        if (!JSON.stringify(opt.command.action).includes(selectedCardId)) continue;
       }
       const c = targetCityOfOption(opt);
       if (c) set.add(c);
@@ -119,14 +152,12 @@
     });
   });
 
-  // Primary turn/setup progression CTA options (always one click away!)
   const primaryPhaseOptions = $derived(
     options.filter((o) => o.category === "setup" || o.category === "turn"),
   );
   const actionOptions = $derived(options.filter((o) => o.category === "action"));
   const eventOptions = $derived(options.filter((o) => o.category === "event"));
 
-  // Quick local-city actions for the active pawn
   const quickActionOptions = $derived.by(() => {
     const priority = new Set([
       "neutralize-agent",
@@ -147,19 +178,19 @@
     );
   });
 
-  // Player deck escalation odds & Threat deck known-top memory
   const deckTelemetry = $derived.by(() => {
-    if (!game) return { escalationPct: 0, turnsLeft: 0 };
+    if (!game) return { escalationPct: 0, turnsLeft: 0, escalationsRemaining: 0 };
     const cardsLeft = game.playerDeckCount;
     const turnsLeft = Math.floor(cardsLeft / 2);
-    const totalEscalations = 5;
     const escalationsSeen = game.playerDiscard.filter((c) => c.card.kind === "escalation").length;
-    const estLeft = Math.max(0, totalEscalations - escalationsSeen);
-    const pct = cardsLeft > 0 ? Math.min(100, Math.round((1 - Math.pow(1 - estLeft / Math.max(1, cardsLeft), 2)) * 100)) : 0;
-    return { escalationPct: pct, turnsLeft };
+    const estLeft = Math.max(0, 5 - escalationsSeen);
+    const pct =
+      cardsLeft > 0
+        ? Math.min(100, Math.round((1 - Math.pow(1 - estLeft / Math.max(1, cardsLeft), 2)) * 100))
+        : 0;
+    return { escalationPct: pct, turnsLeft, escalationsRemaining: estLeft };
   });
 
-  // Auto-open blueprint view if active pawn is inside an infiltration site
   const activePawnSite = $derived(activeSeatState?.infiltration?.site ?? null);
 
   function executeOption(opt: OptionItem) {
@@ -179,7 +210,6 @@
       return targetCityOfOption(opt) === city;
     });
     if (matching.length === 1 && matching[0]!.command.type === "ACTION" && matching[0]!.command.action.a === "drive") {
-      // Zero friction on unambiguous single-click Drive!
       executeOption(matching[0]!);
       selectedCity = null;
       return;
@@ -188,7 +218,6 @@
   }
 
   function toggleCard(cardId: string) {
-    // If this card is a playable Event with exactly one option, execute or open drawer
     const matchingEvents = eventOptions.filter((o) => o.key.includes(cardId));
     if (matchingEvents.length === 1) {
       executeOption(matchingEvents[0]!);
@@ -233,7 +262,6 @@
   });
 
   const MONTH_CODES = ["PRO", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-  const SAFE_BOXES = ["0001", "0002", "0004", "0005", "0006", "0007", "0008"] as const;
 </script>
 
 <div
@@ -241,7 +269,7 @@
   class:is-finale={campaign.month === 12}
   class:is-medusa={campaign.openedBoxes.includes("0001")}
 >
-  <!-- Top Operations Strip -->
+  <!-- Top Bar: Calendar | Threat Track & Supplies | Desk Utility Controls (zero overlap!) -->
   <header class="top-bar">
     <div class="calendar-strip" aria-label="1962 Campaign Calendar">
       {#each MONTH_CODES as code, mIdx (code)}
@@ -272,29 +300,8 @@
       {/each}
     </div>
 
-    <!-- Active Objectives Strip -->
-    {#if game && game.objectives.length > 0}
-      <div class="objectives-strip">
-        {#each game.objectives as obj (obj.id)}
-          <ObjectiveCard
-            objective={obj}
-            compact
-            onpeek={openScan}
-            onclick={() => {
-              if (obj.infiltrationSite) {
-                openInfiltrationSite = obj.infiltrationSite;
-              } else if (obj.targetCities?.[0]) {
-                selectedCity = obj.targetCities[0];
-              } else if (obj.revealedTargetCity) {
-                selectedCity = obj.revealedTargetCity;
-              }
-            }}
-          />
-        {/each}
-      </div>
-    {/if}
+    <div class="bar-spacer"></div>
 
-    <!-- Threat Level & Supplies -->
     {#if game}
       <div
         class="threat-track"
@@ -306,10 +313,20 @@
               body: `Draw ${game.threatLevel} Threat cards at the end of every turn. Escalations advance this track.`,
               meta: [
                 { label: "Agents Supply", value: String(game.supplies.agents) },
-                { label: "Incidents Left", value: String(game.supplies.incidentOutbreakTokens), tone: game.supplies.incidentOutbreakTokens <= 2 ? "espionage" : "neutral" },
+                {
+                  label: "Incidents Left",
+                  value: String(game.supplies.incidentOutbreakTokens),
+                  tone: game.supplies.incidentOutbreakTokens <= 2 ? "espionage" : "neutral",
+                },
                 { label: "Safehouses", value: String(game.supplies.safehouses) },
                 ...(campaign.diseaseCubeSupplyMax > 0
-                  ? [{ label: "MEDUSA Cubes", value: `${game.supplies.diseaseCubes}/${campaign.diseaseCubeSupplyMax}`, tone: "medusa" as const }]
+                  ? [
+                      {
+                        label: "MEDUSA Cubes",
+                        value: `${game.supplies.diseaseCubes}/${campaign.diseaseCubeSupplyMax}`,
+                        tone: "medusa" as const,
+                      },
+                    ]
                   : []),
               ],
             },
@@ -338,7 +355,6 @@
       </div>
     {/if}
 
-    <!-- Situation Room Desk Utility Tools -->
     <div class="desk-tools">
       <button
         type="button"
@@ -372,8 +388,11 @@
       <button
         type="button"
         class="tool-btn"
-        onclick={() => (openGameBox = !openGameBox)}
-        onpointerenter={(e) => hoverTip.show({ title: "Game Box", body: "Open the physical Game Box tray to inspect sealed Safe Deposit Boxes." }, e)}
+        onclick={() => {
+          highlightBox = null;
+          openGameBox = true;
+        }}
+        onpointerenter={(e) => hoverTip.show({ title: "Game Box", body: "Lift the physical Game Box lid to inspect sealed Safe Deposit Boxes." }, e)}
         onpointerleave={() => hoverTip.hide()}
       >
         Box ({campaign.openedBoxes.length}/8)
@@ -420,7 +439,38 @@
       onStrokesChange={(next) => session.updateStrokes(next)}
     />
 
-    <!-- Corner Passport Seat Slips (Floating cleanly over map margins) -->
+    <!-- Floating Operations Zone (top-left/center above North America, just like the physical board!) -->
+    {#if game && game.objectives.length > 0}
+      <div class="operations-zone" aria-label="Active Operations">
+        {#each game.objectives as obj (obj.id)}
+          <ObjectiveCard
+            objective={obj}
+            compact
+            onpeek={openScan}
+            onclick={() => {
+              if (obj.infiltrationSite) {
+                openInfiltrationSite = obj.infiltrationSite;
+              } else if (obj.targetCities?.[0]) {
+                selectedCity = obj.targetCities[0];
+              } else if (obj.revealedTargetCity) {
+                selectedCity = obj.revealedTargetCity;
+              }
+            }}
+          />
+        {/each}
+      </div>
+    {/if}
+
+    <!-- Live Threat Card Flip Reveal (top-right ocean edge, non-blocking) -->
+    {#if revealedThreat}
+      <div class="threat-reveal-toast" role="status">
+        <span class="reveal-tag">THREAT REVEALED</span>
+        <ThreatCard card={revealedThreat.card} />
+        <small>{revealedThreat.effect}</small>
+      </div>
+    {/if}
+
+    <!-- Compact Seat Passport Rail anchored in open bottom-left Pacific Ocean (zero city overlap!) -->
     {#if game}
       <aside class="seat-rail" aria-label="Operative Seats">
         {#each view.table.seats as ts (ts.seat)}
@@ -453,12 +503,21 @@
                     : tempOcc
                       ? `Temp: ${tempOcc.name} · ${pack.cityById[ps.location].name}`
                       : pack.cityById[ps.location].name,
-                  body: "Click to view hand & act as this seat. Click Passport button to inspect booklet & travel stamps.",
+                  body: "Click to view hand & act as this seat. Click Passport to open booklet & travel stamps.",
                   meta: [
                     { label: "Hand", value: `${ps.hand.length} / ${ps.handLimit}` },
-                    { label: "Location", value: ps.infiltration ? `Infiltrating ${ps.infiltration.site}` : pack.cityById[ps.location].name },
+                    {
+                      label: "Location",
+                      value: ps.infiltration ? `Infiltrating ${ps.infiltration.site}` : pack.cityById[ps.location].name,
+                    },
                     ...(alias
-                      ? [{ label: "Cover Left", value: `${alias.coverTrackLength - alias.coverScratched} / ${alias.coverTrackLength}`, tone: alias.coverTrackLength - alias.coverScratched <= 2 ? ("espionage" as const) : ("neutral" as const) }]
+                      ? [
+                          {
+                            label: "Cover Left",
+                            value: `${alias.coverTrackLength - alias.coverScratched} / ${alias.coverTrackLength}`,
+                            tone: alias.coverTrackLength - alias.coverScratched <= 2 ? ("espionage" as const) : ("neutral" as const),
+                          },
+                        ]
                       : []),
                   ],
                 },
@@ -471,7 +530,7 @@
               <span class="seat-swatch"></span>
               <strong class="slip-name">{alias?.name || ts.name}</strong>
               {#if activeAff}
-                <SymbolIcon kind={activeAff} size={15} />
+                <SymbolIcon kind={activeAff} size={14} />
               {/if}
               {#if isTurn}
                 <span class="turn-tag">TURN</span>
@@ -479,20 +538,9 @@
             </div>
             <div class="slip-mid">
               <span class="slip-city">{pack.cityById[ps.location].name}</span>
-              <span class="slip-hand">{ps.hand.length}/{ps.handLimit} cards</span>
+              <span class="slip-hand">{ps.hand.length}/{ps.handLimit}</span>
               {#if ps.actionTokens > 0}
-                <span class="tok-chip"><SymbolIcon kind="action-token" size={12} /> {ps.actionTokens}</span>
-              {/if}
-            </div>
-            <div class="slip-foot">
-              {#if alias}
-                <div class="mini-cover" aria-label="Cover track">
-                  {#each Array.from({ length: alias.coverTrackLength }) as _, idx}
-                    <span class="mini-pip" class:gone={idx < alias.coverScratched}></span>
-                  {/each}
-                </div>
-              {:else if tempOcc}
-                <span class="temp-tag">{tempOcc.name}</span>
+                <span class="tok-chip"><SymbolIcon kind="action-token" size={11} />{ps.actionTokens}</span>
               {/if}
               <button
                 type="button"
@@ -505,56 +553,19 @@
                 Passport
               </button>
             </div>
+            {#if alias}
+              <div class="mini-cover" aria-label="Cover track">
+                {#each Array.from({ length: alias.coverTrackLength }) as _, idx}
+                  <span class="mini-pip" class:gone={idx < alias.coverScratched}></span>
+                {/each}
+              </div>
+            {/if}
           </div>
         {/each}
       </aside>
     {/if}
 
-    <!-- Persistent Physical Game Box Tray Drawer (Desk Edge) -->
-    {#if openGameBox}
-      <aside class="game-box-drawer" role="dialog" aria-label="Persistent Game Box">
-        <header class="box-head">
-          <div>
-            <span class="eyebrow">PERSISTENT DESK KIT</span>
-            <h3>GAME BOX TRAY</h3>
-          </div>
-          <button type="button" class="close-x" onclick={() => (openGameBox = false)}>×</button>
-        </header>
-        <div class="box-grid">
-          {#each SAFE_BOXES as boxId (boxId)}
-            {@const isOpen = campaign.openedBoxes.includes(boxId)}
-            {@const isDestroyed = boxId === "0005" && campaign.destroyedBox0005}
-            <div class="safe-slot" class:opened={isOpen} class:destroyed={isDestroyed}>
-              <span class="box-num">{boxId}</span>
-              <small>{isDestroyed ? "DESTROYED" : isOpen ? "OPENED" : "SEALED"}</small>
-            </div>
-          {/each}
-          <div class="safe-slot mystery" class:opened={campaign.openedBoxes.includes("0003")}>
-            <span class="box-num">{campaign.openedBoxes.includes("0003") ? "0003" : "????"}</span>
-            <small>{campaign.openedBoxes.includes("0003") ? "FALSE BOTTOM" : "EMPTY SLOT"}</small>
-          </div>
-        </div>
-        {#if campaign.door14State === "ignored"}
-          <div class="door14-reminder">
-            <span>New Zealand Briefcase (Door 14) still waiting:</span>
-            <button
-              type="button"
-              onclick={() => session.dispatch({ type: "RESOLVE_DOOR_14", player: session.viewer, choice: "open" })}
-            >
-              Open
-            </button>
-            <button
-              type="button"
-              onclick={() => session.dispatch({ type: "RESOLVE_DOOR_14", player: session.viewer, choice: "blow-up" })}
-            >
-              Blow Up
-            </button>
-          </div>
-        {/if}
-      </aside>
-    {/if}
-
-    <!-- Blueprint Compound View (opens on click or button when infiltrating) -->
+    <!-- Blueprint Compound View -->
     {#if openInfiltrationSite && game?.infiltrationSites[openInfiltrationSite]}
       <BlueprintView
         {view}
@@ -565,26 +576,83 @@
         onclose={() => (openInfiltrationSite = null)}
       />
     {/if}
+
+    <!-- Player Deck Live Odds Popover (separate from Discard spread) -->
+    {#if showPlayerDeckOdds && game}
+      <aside class="deck-odds-popover" role="dialog" aria-label="Player Deck Odds">
+        <header class="box-head">
+          <div>
+            <span class="eyebrow">INTELLIGENCE ESTIMATE</span>
+            <h3>PLAYER DECK ({game.playerDeckCount})</h3>
+          </div>
+          <button type="button" class="close-x" onclick={() => (showPlayerDeckOdds = false)}>×</button>
+        </header>
+        <dl class="odds-list">
+          <div><dt>Turns Left</dt><dd>~{deckTelemetry.turnsLeft}</dd></div>
+          <div><dt>Escalations Remaining</dt><dd>{deckTelemetry.escalationsRemaining} / 5</dd></div>
+          <div><dt>Next 2-Card Escalation Odds</dt><dd>{deckTelemetry.escalationPct}%</dd></div>
+          <div><dt>Relapse in Deck</dt><dd>{campaign.relapseInDeck ? "ACTIVE" : "None"}</dd></div>
+        </dl>
+      </aside>
+    {/if}
+
+    <!-- Horizontal Field Operations Strip (replaces cramped vertical drawer over east map) -->
+    {#if showActionDrawer && (actionOptions.length > 0 || eventOptions.length > 0)}
+      <aside class="field-ops-tray" role="dialog" aria-label="Field Operations">
+        <header class="ops-tray-head">
+          <strong>FIELD OPERATIONS ({actionOptions.length + eventOptions.length})</strong>
+          <button type="button" class="close-x" onclick={() => (showActionDrawer = false)}>×</button>
+        </header>
+        <div class="ops-chip-grid">
+          {#each eventOptions as opt (opt.key)}
+            <button
+              type="button"
+              class="op-chip is-event"
+              onclick={() => {
+                executeOption(opt);
+                showActionDrawer = false;
+              }}
+            >
+              {opt.label}
+            </button>
+          {/each}
+          {#each actionOptions.slice(0, 24) as opt (opt.key)}
+            <button
+              type="button"
+              class="op-chip"
+              onclick={() => {
+                executeOption(opt);
+                showActionDrawer = false;
+              }}
+            >
+              {opt.label}
+            </button>
+          {/each}
+        </div>
+      </aside>
+    {/if}
   </main>
 
-  <!-- Bottom Tabletop Dock: Player Deck | Active Hand & Anchored Action Bar | Threat Deck -->
+  <!-- Bottom Tabletop Dock: Sized cleanly to fit zero-clipping at 1440x900 -->
   {#if game}
     <footer class="bottom-dock">
-      <!-- Left: Player Deck & Discard -->
       <div class="deck-cluster">
         <button
           type="button"
           class="deck-tile player-deck"
-          onclick={() => (openDiscardModal = "player")}
+          onclick={() => (showPlayerDeckOdds = !showPlayerDeckOdds)}
           onpointerenter={(e) =>
             hoverTip.show(
               {
                 title: "Player Deck",
-                subtitle: `${game.playerDeckCount} cards remaining (~${deckTelemetry.turnsLeft} turns)`,
-                body: "Click to inspect Player Discard pile.",
+                subtitle: `${game.playerDeckCount} cards (~${deckTelemetry.turnsLeft} turns)`,
+                body: "Click to toggle live Escalation odds breakdown.",
                 meta: [
-                  { label: "Est. Escalation Odds", value: `${deckTelemetry.escalationPct}%`, tone: deckTelemetry.escalationPct >= 40 ? "espionage" : "attention" },
-                  { label: "Discard Pile", value: `${game.playerDiscard.length} cards` },
+                  {
+                    label: "Est. Escalation Odds",
+                    value: `${deckTelemetry.escalationPct}%`,
+                    tone: deckTelemetry.escalationPct >= 40 ? "espionage" : "attention",
+                  },
                 ],
               },
               e,
@@ -618,7 +686,6 @@
         </button>
       </div>
 
-      <!-- Center: Anchored Turn Controls + Active Agent Hand -->
       <div class="center-console">
         <div class="phase-action-bar">
           <div class="phase-pill">
@@ -628,14 +695,12 @@
           </div>
 
           <div class="action-buttons">
-            <!-- Primary Setup / Turn Progression Controls -->
             {#each primaryPhaseOptions as opt (opt.key)}
               <button type="button" class="cta-btn" onclick={() => executeOption(opt)}>
                 {opt.label}
               </button>
             {/each}
 
-            <!-- If currently inside a compound, offer immediate Blueprint jump -->
             {#if activePawnSite}
               <button
                 type="button"
@@ -643,11 +708,10 @@
                 onclick={() => (openInfiltrationSite = activePawnSite)}
               >
                 <SymbolIcon kind="infiltration" size={14} />
-                View {pack.sites[activePawnSite].name} Blueprint
+                {pack.sites[activePawnSite].name} Blueprint
               </button>
             {/if}
 
-            <!-- Quick local actions -->
             {#each quickActionOptions.slice(0, 4) as opt (opt.key)}
               <button type="button" class="act-btn" onclick={() => executeOption(opt)}>
                 {opt.label}
@@ -667,7 +731,6 @@
           </div>
         </div>
 
-        <!-- Active Seat Hand Fan -->
         <div class="hand-tray" aria-label={`${viewerName} Hand`}>
           {#if activeSeatState && activeSeatState.hand.length > 0}
             {#each activeSeatState.hand as item (item.id)}
@@ -687,7 +750,6 @@
         </div>
       </div>
 
-      <!-- Right: Threat Deck & Threat Discard -->
       <div class="deck-cluster">
         <button
           type="button"
@@ -703,7 +765,13 @@
                   { label: "Threat Discard", value: `${game.threatDiscard.length} cards`, tone: "espionage" },
                   { label: "Game End Area", value: `${game.gameEndArea.length} cards` },
                   ...(game.peekedThreatCards.length > 0
-                    ? [{ label: "Tracked Top", value: game.peekedThreatCards.map((t) => pack.cityById[t.city].name).join(" → "), tone: "attention" as const }]
+                    ? [
+                        {
+                          label: "Tracked Top",
+                          value: game.peekedThreatCards.map((t) => pack.cityById[t.city].name).join(" → "),
+                          tone: "attention" as const,
+                        },
+                      ]
                     : []),
                 ],
               },
@@ -725,7 +793,7 @@
             hoverTip.show(
               {
                 title: "Threat Discard Memory",
-                subtitle: `${game.threatDiscard.length} exposed/intensified threats`,
+                subtitle: `${game.threatDiscard.length} revealed threats`,
                 body:
                   game.threatDiscard.length > 0
                     ? game.threatDiscard
@@ -733,7 +801,7 @@
                         .reverse()
                         .map((c) => pack.cityById[c.city].name)
                         .join(", ")
-                    : "No Threat cards discarded yet.",
+                    : "No Threat cards revealed yet.",
               },
               e,
             )}
@@ -747,50 +815,7 @@
     </footer>
   {/if}
 
-  <!-- Expandable All Legal Moves Drawer (strictly engine-derived options) -->
-  {#if showActionDrawer && (actionOptions.length > 0 || eventOptions.length > 0)}
-    <aside class="moves-drawer" role="dialog" aria-label="All Legal Moves">
-      <header class="box-head">
-        <div>
-          <span class="eyebrow">SINGLE LEGALITY ORACLE</span>
-          <h3>ALL LEGAL MOVES ({actionOptions.length + eventOptions.length})</h3>
-        </div>
-        <button type="button" class="close-x" onclick={() => (showActionDrawer = false)}>×</button>
-      </header>
-      <div class="moves-list">
-        {#if eventOptions.length > 0}
-          <span class="group-lbl">EVENTS</span>
-          {#each eventOptions as opt (opt.key)}
-            <button
-              type="button"
-              class="move-row event-row"
-              onclick={() => {
-                executeOption(opt);
-                showActionDrawer = false;
-              }}
-            >
-              {opt.label}
-            </button>
-          {/each}
-        {/if}
-        <span class="group-lbl">ACTIONS</span>
-        {#each actionOptions as opt (opt.key)}
-          <button
-            type="button"
-            class="move-row"
-            onclick={() => {
-              executeOption(opt);
-              showActionDrawer = false;
-            }}
-          >
-            {opt.label}
-          </button>
-        {/each}
-      </div>
-    </aside>
-  {/if}
-
-  <!-- Tabletop Spread Modal for Player / Threat Discard Inspection -->
+  <!-- Tabletop Spread Modal for Player / Threat Discard -->
   {#if openDiscardModal && game}
     <div class="spread-layer">
       <div class="spread-panel" role="dialog" aria-label="Card Discard Spread">
@@ -831,7 +856,24 @@
     </div>
   {/if}
 
-  <!-- Campaign Readings Queue (takes priority over decisions so players read briefings first) -->
+  {#if openGameBox}
+    <GameBoxRitual
+      {view}
+      {highlightBox}
+      onInspectPearl={() => {
+        if (game?.infiltrationSites.pearl) openInfiltrationSite = "pearl";
+      }}
+      onResolveDoor14={(choice) => {
+        session.dispatch({ type: "RESOLVE_DOOR_14", player: session.viewer, choice });
+        openGameBox = false;
+      }}
+      onclose={() => {
+        openGameBox = false;
+        highlightBox = null;
+      }}
+    />
+  {/if}
+
   {#if session.readingQueue.length > 0}
     <ReadingOverlay
       reading={session.readingQueue[0]!}
@@ -891,7 +933,7 @@
     height: 100dvh;
     overflow: hidden;
     display: grid;
-    grid-template-rows: 3.1rem 1fr 9.2rem;
+    grid-template-rows: 2.8rem 1fr 9.75rem;
     background: var(--surface-desk);
     color: var(--ink-primary);
   }
@@ -900,14 +942,14 @@
     box-shadow: inset 0 0 90px color-mix(in srgb, var(--signal-espionage-deep) 24%, transparent);
   }
 
-  /* Top Operations Strip */
+  /* Top Bar: strictly Calendar | Spacer | Threat Track | Desk Tools (zero overlap!) */
   .top-bar {
     position: relative;
     z-index: var(--z-bar);
     display: flex;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0 0.75rem;
+    gap: 0.65rem;
+    padding: 0 0.7rem;
     background: var(--surface-chrome);
     border-bottom: 1px solid var(--border-strong);
     overflow: hidden;
@@ -915,12 +957,12 @@
 
   .calendar-strip {
     display: flex;
-    gap: 0.16rem;
+    gap: 0.14rem;
     flex-shrink: 0;
   }
 
   .cal-cell {
-    padding: 0.2rem 0.34rem;
+    padding: 0.18rem 0.32rem;
     font-family: var(--font-typewriter);
     font-size: 0.62rem;
     font-weight: 700;
@@ -941,20 +983,15 @@
     border-color: var(--signal-attention);
   }
 
-  .objectives-strip {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
+  .bar-spacer {
     flex: 1;
-    min-width: 0;
-    overflow: hidden;
   }
 
   .threat-track {
     display: flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.22rem 0.5rem;
+    gap: 0.24rem;
+    padding: 0.2rem 0.48rem;
     background: var(--surface-desk);
     border: 1px solid var(--border-subtle);
     flex-shrink: 0;
@@ -962,20 +999,20 @@
 
   .track-lbl {
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     font-weight: 700;
     color: var(--ink-muted);
-    margin-right: 0.15rem;
+    margin-right: 0.12rem;
   }
 
   .threat-pip {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.2rem;
+    height: 1.2rem;
     border-radius: 50%;
     display: grid;
     place-items: center;
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 700;
     border: 1px solid var(--border-strong);
     color: var(--ink-muted);
@@ -995,10 +1032,10 @@
   .supply-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
-    margin-left: 0.3rem;
+    gap: 0.18rem;
+    margin-left: 0.28rem;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
   }
 
@@ -1013,17 +1050,17 @@
   .desk-tools {
     display: flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.28rem;
     flex-shrink: 0;
   }
 
   .tool-btn {
-    padding: 0.26rem 0.52rem;
+    padding: 0.22rem 0.48rem;
     border: 1px solid var(--border-strong);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
@@ -1052,21 +1089,71 @@
     overflow: hidden;
   }
 
+  /* Floating Operations Zone (top-left/center ocean margin — zero overlap with Threat Track or cities!) */
+  .operations-zone {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.7rem;
+    z-index: var(--z-hud);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    max-width: 56rem;
+    pointer-events: none;
+  }
+
+  .operations-zone > :global(*) {
+    pointer-events: auto;
+  }
+
+  .threat-reveal-toast {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.75rem;
+    z-index: var(--z-show);
+    padding: 0.45rem 0.55rem;
+    background: var(--surface-panel);
+    border: 1.5px solid var(--signal-espionage);
+    box-shadow: var(--shadow-lifted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .reveal-tag {
+    font-family: var(--font-typewriter);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--signal-espionage);
+  }
+
+  .threat-reveal-toast small {
+    font-family: var(--font-typewriter);
+    font-size: 0.66rem;
+    color: var(--ink-muted);
+    max-width: 11rem;
+    text-align: center;
+  }
+
+  /* Compact Seat Rail anchored cleanly in bottom-left open Pacific Ocean (zero overlap with San Francisco!) */
   .seat-rail {
     position: absolute;
-    top: 0.6rem;
+    bottom: 0.5rem;
     left: 0.65rem;
     z-index: var(--z-hud);
     display: flex;
     flex-direction: column;
-    gap: 0.42rem;
+    gap: 0.32rem;
     pointer-events: none;
   }
 
   .seat-slip {
     pointer-events: auto;
-    width: 12.6rem;
-    padding: 0.42rem 0.55rem;
+    width: 11.8rem;
+    padding: 0.32rem 0.48rem;
     background: var(--surface-panel);
     border: 1px solid var(--border-strong);
     border-left: 4px solid var(--seat-col);
@@ -1075,7 +1162,7 @@
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    gap: 0.24rem;
+    gap: 0.18rem;
     transition: border-color var(--duration-fast) var(--ease-mechanical);
   }
 
@@ -1090,16 +1177,15 @@
   }
 
   .slip-top,
-  .slip-mid,
-  .slip-foot {
+  .slip-mid {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
   }
 
   .seat-swatch {
-    width: 0.65rem;
-    height: 0.65rem;
+    width: 0.6rem;
+    height: 0.6rem;
     border-radius: 50%;
     background: var(--seat-col);
     border: 1px solid var(--ink-primary);
@@ -1108,7 +1194,7 @@
 
   .slip-name {
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: 0.84rem;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     margin-right: auto;
@@ -1116,31 +1202,30 @@
   }
 
   .turn-tag {
-    padding: 0.06rem 0.26rem;
+    padding: 0.04rem 0.24rem;
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.58rem;
+    font-size: 0.56rem;
     font-weight: 700;
   }
 
   .slip-mid {
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: 0.64rem;
     color: var(--ink-muted);
-    justify-content: space-between;
+  }
+
+  .slip-city {
+    margin-right: auto;
   }
 
   .tok-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.15rem;
+    gap: 0.1rem;
     color: var(--signal-attention);
     font-weight: 700;
-  }
-
-  .slip-foot {
-    justify-content: space-between;
   }
 
   .mini-cover {
@@ -1150,7 +1235,7 @@
 
   .mini-pip {
     width: 6px;
-    height: 8px;
+    height: 6px;
     background: var(--surface-cover-foil);
     border-radius: 1px;
   }
@@ -1160,19 +1245,13 @@
     border: 1px solid var(--signal-espionage);
   }
 
-  .temp-tag {
-    font-family: var(--font-typewriter);
-    font-size: 0.62rem;
-    color: var(--ink-muted);
-  }
-
   .open-pp-btn {
-    padding: 0.12rem 0.38rem;
+    padding: 0.08rem 0.32rem;
     border: 1px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.58rem;
     cursor: pointer;
   }
 
@@ -1181,15 +1260,15 @@
     color: var(--signal-attention);
   }
 
-  /* Bottom Tabletop Dock */
+  /* Bottom Tabletop Dock: zero bottom overflow at 1440x900 */
   .bottom-dock {
     position: relative;
     z-index: var(--z-dock);
     display: grid;
     grid-template-columns: auto 1fr auto;
-    align-items: stretch;
-    gap: 0.7rem;
-    padding: 0.45rem 0.75rem;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.35rem 0.7rem;
     background: var(--surface-chrome);
     border-top: 1px solid var(--border-strong);
     overflow: hidden;
@@ -1198,13 +1277,13 @@
   .deck-cluster {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 
   .deck-tile {
-    width: 5.1rem;
-    height: 7.4rem;
-    padding: 0.45rem;
+    width: 4.8rem;
+    height: 6.45rem;
+    padding: 0.38rem;
     border: 1.5px solid var(--border-strong);
     border-radius: 4px;
     background: var(--surface-panel-solid);
@@ -1228,7 +1307,7 @@
 
   .deck-lbl {
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-muted);
@@ -1236,75 +1315,77 @@
 
   .deck-tile strong {
     font-family: var(--font-display);
-    font-size: 2rem;
+    font-size: 1.85rem;
     line-height: 1;
   }
 
   .deck-tile small {
     font-family: var(--font-typewriter);
-    font-size: 0.6rem;
+    font-size: 0.56rem;
     color: var(--signal-attention);
   }
 
   .center-console {
     min-width: 0;
+    height: 100%;
     display: grid;
     grid-template-rows: auto 1fr;
-    gap: 0.35rem;
+    gap: 0.28rem;
+    align-items: center;
   }
 
   .phase-action-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.55rem;
+    gap: 0.5rem;
     min-width: 0;
   }
 
   .phase-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.22rem 0.6rem;
+    gap: 0.35rem;
+    padding: 0.18rem 0.55rem;
     background: var(--surface-desk);
     border: 1px solid var(--border-strong);
     flex-shrink: 0;
   }
 
   .phase-dot {
-    width: 0.5rem;
-    height: 0.5rem;
+    width: 0.45rem;
+    height: 0.45rem;
     border-radius: 50%;
     background: var(--signal-attention);
   }
 
   .phase-pill strong {
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: 0.84rem;
     letter-spacing: 0.05em;
   }
 
   .who-tag {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     color: var(--ink-muted);
   }
 
   .action-buttons {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.32rem;
     overflow: hidden;
     flex-wrap: nowrap;
   }
 
   .cta-btn {
-    padding: 0.3rem 0.72rem;
+    padding: 0.24rem 0.68rem;
     border: 1.5px solid var(--signal-attention);
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1315,11 +1396,11 @@
   .act-btn,
   .more-btn,
   .bp-jump-btn {
-    padding: 0.26rem 0.58rem;
+    padding: 0.22rem 0.52rem;
     border: 1px solid var(--border-strong);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -1328,7 +1409,7 @@
   .bp-jump-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.28rem;
     border-color: var(--signal-blueprint);
     background: var(--surface-blueprint-deep);
     color: var(--ink-blueprint);
@@ -1347,46 +1428,110 @@
 
   .hand-tray {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
-    gap: 0.38rem;
+    gap: 0.36rem;
     min-height: 0;
-    padding-top: 0.15rem;
   }
 
   .empty-hand {
     margin: auto;
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--ink-muted);
   }
 
-  /* Floating Drawers */
-  .game-box-drawer,
-  .moves-drawer {
+  /* Deck Odds Popover */
+  .deck-odds-popover {
     position: absolute;
-    right: 0.85rem;
+    left: 0.7rem;
+    bottom: 0.65rem;
     z-index: var(--z-menu);
-    width: 22rem;
-    max-height: calc(100% - 1.6rem);
-    padding: 0.85rem;
+    width: 17.5rem;
+    padding: 0.75rem 0.85rem;
     background: var(--surface-panel);
-    border: 1.5px solid var(--border-strong);
+    border: 1.5px solid var(--signal-attention);
+    box-shadow: var(--shadow-lifted);
+    backdrop-filter: blur(8px);
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .odds-list {
+    margin: 0;
+    display: grid;
+    gap: 0.28rem;
+  }
+
+  .odds-list div {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+  }
+
+  .odds-list dt {
+    color: var(--ink-muted);
+  }
+
+  .odds-list dd {
+    margin: 0;
+    font-weight: 700;
+    color: var(--signal-attention);
+  }
+
+  /* Horizontal Field Operations Tray (docked cleanly above bottom dock, zero vertical scrollbox) */
+  .field-ops-tray {
+    position: absolute;
+    left: 13.2rem;
+    right: 0.75rem;
+    bottom: 0.55rem;
+    z-index: var(--z-menu);
+    padding: 0.6rem 0.8rem;
+    background: var(--surface-panel);
+    border: 1.5px solid var(--signal-attention);
     box-shadow: var(--shadow-document);
     backdrop-filter: blur(8px);
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .ops-tray-head {
     display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 0.3rem;
   }
 
-  .game-box-drawer {
-    top: 0.85rem;
+  .ops-tray-head strong {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
   }
 
-  .moves-drawer {
-    bottom: 9.8rem;
-    position: fixed;
-    max-height: 24rem;
+  .ops-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .op-chip {
+    padding: 0.28rem 0.55rem;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-chrome);
+    color: var(--ink-primary);
+    font-size: 0.74rem;
+    cursor: pointer;
+  }
+
+  .op-chip:hover {
+    border-color: var(--signal-attention);
+    color: var(--signal-attention);
+  }
+
+  .op-chip.is-event {
+    border-left: 3px solid var(--signal-classified);
   }
 
   .box-head {
@@ -1408,7 +1553,7 @@
   h3 {
     margin: 0.1rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     letter-spacing: 0.04em;
   }
 
@@ -1419,101 +1564,6 @@
     font-size: 1.3rem;
     line-height: 1;
     cursor: pointer;
-  }
-
-  .box-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.4rem;
-  }
-
-  .safe-slot {
-    padding: 0.55rem 0.35rem;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-chrome);
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-  }
-
-  .safe-slot.opened {
-    border-color: var(--signal-positive);
-    background: color-mix(in srgb, var(--signal-positive) 16%, var(--surface-chrome));
-  }
-
-  .safe-slot.destroyed {
-    border-color: var(--signal-espionage);
-    opacity: 0.55;
-    text-decoration: line-through;
-  }
-
-  .safe-slot.mystery {
-    border-style: dashed;
-  }
-
-  .box-num {
-    font-family: var(--font-typewriter);
-    font-size: 0.85rem;
-    font-weight: 700;
-  }
-
-  .safe-slot small {
-    font-family: var(--font-typewriter);
-    font-size: 0.54rem;
-    color: var(--ink-muted);
-  }
-
-  .door14-reminder {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-    padding-top: 0.45rem;
-    border-top: 1px dashed var(--border-subtle);
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-  }
-
-  .door14-reminder button {
-    padding: 0.2rem 0.5rem;
-    border: 1px solid var(--signal-attention);
-    background: transparent;
-    color: var(--signal-attention);
-    cursor: pointer;
-  }
-
-  .moves-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    overflow-y: auto;
-  }
-
-  .group-lbl {
-    font-family: var(--font-typewriter);
-    font-size: 0.64rem;
-    color: var(--ink-muted);
-    margin-top: 0.25rem;
-  }
-
-  .move-row {
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border-subtle);
-    background: var(--surface-chrome);
-    color: var(--ink-primary);
-    text-align: left;
-    font-size: 0.78rem;
-    cursor: pointer;
-  }
-
-  .move-row:hover {
-    border-color: var(--signal-attention);
-    color: var(--signal-attention);
-  }
-
-  .event-row {
-    border-left: 3px solid var(--signal-classified);
   }
 
   .spread-layer {

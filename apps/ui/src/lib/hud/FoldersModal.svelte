@@ -135,15 +135,6 @@
 </Scrim>
 
 <style>
-  .folder-layer {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-cover);
-    display: grid;
-    place-items: center;
-    padding: 1.5rem;
-  }
-
   .folder-modal {
     position: relative;
     z-index: 1;

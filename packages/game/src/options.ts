@@ -1415,13 +1415,25 @@ function addActionOptions(
   }
 
   // Occupation actions
+function seatDisplayName(world: World, seat: SeatId): string {
+  const g = world.game;
+  if (g) {
+    const ps = g.players[seat];
+    if (ps?.passport && ps.activeAlias) {
+      const aliasName = world.campaign.passports[ps.passport].aliases[ps.activeAlias].name;
+      if (aliasName) return aliasName;
+    }
+  }
+  return world.table.seats.find((s) => s.seat === seat)?.name ?? seat;
+}
+
   if (currentOccupation(world, seat) === "medical-conference-coordinator") {
     for (const team of Object.values(game.teams)) {
       if (!team.city) continue;
       for (const dest of citiesWithin(team.city, 3)) {
         pushAct(
           `coord-team:${team.id}:${dest}`,
-          `Coordinator: move ${team.id} to ${cityDef(dest).name}`,
+          `Coordinator: move ${team.affiliation} team to ${cityDef(dest).name}`,
           { a: "coordinator-move", target: { kind: "team", team: team.id }, to: dest },
         );
       }
@@ -1431,7 +1443,7 @@ function addActionOptions(
       for (const dest of citiesWithin(game.players[otherSeat].location, 3)) {
         pushAct(
           `coord-pawn:${otherSeat}:${dest}`,
-          `Coordinator: move ${otherSeat} to ${cityDef(dest).name}`,
+          `Coordinator: move ${seatDisplayName(world, otherSeat)} to ${cityDef(dest).name}`,
           { a: "coordinator-move", target: { kind: "pawn", seat: otherSeat }, to: dest },
         );
       }
@@ -1803,9 +1815,13 @@ export function optionsFor(
       const c = world.campaign;
       const g = world.game!;
       addDecisionOptions(out, world, player, seat, undoDepth);
+      const eventNames = g.pickedEvents.map((id) => pack.eventById[id]?.name ?? id);
       addIfLegal(out, world, undoDepth, {
         key: "confirm-events",
-        label: `Confirm ${g.pickedEvents.length} Event card(s): ${g.pickedEvents.join(", ") || "none"}`,
+        label:
+          eventNames.length > 0
+            ? `Confirm ${eventNames.length} Event${eventNames.length === 1 ? "" : "s"} (${eventNames.slice(0, 2).join(", ")}${eventNames.length > 2 ? ` +${eventNames.length - 2}` : ""})`
+            : "Confirm 0 Events",
         category: "setup",
         command: { type: "CONFIRM_EVENTS", player },
       });

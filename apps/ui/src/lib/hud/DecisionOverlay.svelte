@@ -4,6 +4,8 @@
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import type { AgentPortraitId, DisguiseId } from "$lib/contracts";
   import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
+  import BriefcaseRitual from "$lib/rituals/BriefcaseRitual.svelte";
+  import CardTearRitual from "$lib/rituals/CardTearRitual.svelte";
   import type { TableSession } from "$lib/session/session.svelte";
 
   type Props = {
@@ -13,6 +15,7 @@
 
   let { session, view }: Props = $props();
   let peekingBoard = $state(false);
+  let pendingTearReport = $state<{ chosen: number; rejected: number } | null>(null);
 
   const game = $derived(view.game);
   const decision = $derived(game?.pendingTop ?? null);
@@ -93,6 +96,14 @@
     }
   });
 
+  const seatOwnerByPassport = $derived.by(() => {
+    const map = new Map<PassportColor, string>();
+    for (const ts of view.table.seats) {
+      map.set(session.seatColor(ts.seat), ts.name);
+    }
+    return map;
+  });
+
   function submitAliases(affiliation: Affiliation) {
     session.dispatch({
       type: "DECIDE",
@@ -146,7 +157,25 @@
 </script>
 
 {#if decision}
-  {#if peekingBoard}
+  {#if pendingTearReport}
+    <CardTearRitual
+      title={`Operations Card ${pendingTearReport.rejected}`}
+      subtitle="FILE ONE REPORT · RIP THE REJECTED REPORT"
+      body={`Operations Card ${pendingTearReport.chosen} has been filed into the Intelligence Folder. Tear Operations Card ${pendingTearReport.rejected} in half to destroy it permanently.`}
+      mode="card"
+      onCancel={() => (pendingTearReport = null)}
+      onComplete={() => {
+        const chosen = pendingTearReport!.chosen;
+        pendingTearReport = null;
+        session.dispatch({ type: "DECIDE", player: lead, answer: { t: "file-report", chosen } });
+      }}
+    />
+  {:else if decision.t === "door14-briefcase" && !peekingBoard}
+    <BriefcaseRitual
+      onChoose={(choice) =>
+        session.dispatch({ type: "DECIDE", player: lead, answer: { t: "door14-briefcase", choice } })}
+    />
+  {:else if peekingBoard}
     <button type="button" class="return-pill" onclick={() => (peekingBoard = false)}>
       Return to Decision: {decisionTitle}
     </button>
@@ -173,16 +202,20 @@
             {@const aff = decision.affiliation}
             {@const affOccs = pack.occupations.filter((o) => o.affiliation === aff)}
             <p class="lead-copy">
-              Issue a distinct {AFFILIATION_TOKENS[aff].label} diplomatic passport for each seat. Choose unique Cover Occupations, portraits, and disguises.
+              Forge all four {AFFILIATION_TOKENS[aff].label} diplomatic passports (active seats plus reserve booklets). Each passport holds a unique Cover Occupation, portrait, and disguise.
             </p>
             <div class="forge-grid">
               {#each PASSPORT_COLORS as color (color)}
                 {@const look = session.cosmetics.passports[color]}
                 {@const tok = SEAT_TOKENS[color]}
+                {@const owner = seatOwnerByPassport.get(color)}
                 <div class="forge-card" style:--cover-tint={cssVar(AFFILIATION_TOKENS[aff].passportCoverToken)}>
                   <div class="forge-card-head">
                     <span class="seat-dot" style:background={cssVar(tok.colorToken)}></span>
                     <strong>{tok.label} Passport</strong>
+                    <span class="owner-pill" class:is-reserve={!owner}>
+                      {owner ?? "Reserve"}
+                    </span>
                     <SymbolIcon kind={aff} size={18} />
                   </div>
 
@@ -280,18 +313,57 @@
                 File Psych Evaluation
               </button>
             </footer>
+          {:else if decision.t === "sabik-offer"}
+            <div class="sabik-schism">
+              <p class="sabik-note">
+                "Please meet me. I'd like to talk." — Sabik lowers his collar, revealing the translucent skin left behind by Soviet COdA experiments. This table decision permanently splits the rest of 1962.
+              </p>
+              <div class="schism-grid">
+                <button
+                  type="button"
+                  class="schism-card accept-card"
+                  onclick={() =>
+                    session.dispatch({ type: "DECIDE", player: lead, answer: { t: "sabik-offer", choice: "accept" } })}
+                >
+                  <span class="schism-tag">JOIN AGENT SABIK</span>
+                  <strong>Accept His Offer &amp; Open Box 0005</strong>
+                  <p>
+                    Break with Langley, rip up the remaining CIA Legacy Deck unread, and infiltrate CIA Headquarters to take COdA before anyone else can weaponize it.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  class="schism-card decline-card"
+                  onclick={() =>
+                    session.dispatch({ type: "DECIDE", player: lead, answer: { t: "sabik-offer", choice: "decline" } })}
+                >
+                  <span class="schism-tag">STAND WITH LANGLEY</span>
+                  <strong>Refuse Sabik &amp; Seal Box 0005</strong>
+                  <p>
+                    Remain under Dr. Helen Morris's command, end probation, and destroy Safe Deposit Box 0005 unopened at month's end.
+                  </p>
+                </button>
+              </div>
+            </div>
+          {:else if decision.t === "file-report"}
+            <p class="lead-copy">{decision.prompt}</p>
+            <div class="schism-grid">
+              {#each decision.options as opsNum (opsNum)}
+                {@const otherNum = decision.options.find((n) => n !== opsNum)!}
+                {@const opsArchive = pack.operationsArchive[opsNum]}
+                <button
+                  type="button"
+                  class="schism-card"
+                  onclick={() => (pendingTearReport = { chosen: opsNum, rejected: otherNum })}
+                >
+                  <span class="schism-tag">FILE OPERATIONS {opsNum}</span>
+                  <strong>{opsArchive?.text?.split("\n")[0] || `Field Report ${opsNum}`}</strong>
+                  <p>{opsArchive?.text?.slice(0, 180) ?? "File into Intelligence Folder and rip the alternate report."}</p>
+                </button>
+              {/each}
+            </div>
           {:else}
-            {#if decision.t === "file-report"}
-              <p class="lead-copy">{decision.prompt}</p>
-            {:else if decision.t === "sabik-offer"}
-              <p class="lead-copy">
-                Sabik lowers his scarf, revealing translucent scarred skin from Soviet COdA trials. Accept his offer to open Safe Deposit Box 0005 and destroy the CIA Legacy Deck, or decline to stand with Langley.
-              </p>
-            {:else if decision.t === "door14-briefcase"}
-              <p class="lead-copy">
-                A knock at the door. Outside sits a black leather briefcase bearing a New Zealand flag sticker. Decide as a table: open it, blow it up, or leave it for later.
-              </p>
-            {:else if decision.t === "escalation"}
+            {#if decision.t === "escalation"}
               <p class="lead-copy">
                 Escalation step: <strong>{decision.step.toUpperCase()}</strong>
                 {#if decision.drawnBottomCity}
@@ -430,6 +502,100 @@
     height: 0.85rem;
     border-radius: 50%;
     border: 1.5px solid var(--ink-paper);
+  }
+
+  .owner-pill {
+    padding: 0.1rem 0.38rem;
+    background: var(--ink-paper);
+    color: var(--surface-manila);
+    font-family: var(--font-typewriter);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .owner-pill.is-reserve {
+    background: transparent;
+    color: var(--ink-paper-muted);
+    border: 1px dashed var(--border-paper);
+  }
+
+  .sabik-schism {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .sabik-note {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    background: var(--surface-security-paper);
+    border-left: 4px solid var(--signal-espionage-deep);
+    font-family: var(--font-typewriter);
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .schism-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+  }
+
+  .schism-card {
+    padding: 1rem 1.1rem;
+    border: 2px solid var(--ink-paper);
+    background: var(--surface-security-paper);
+    color: var(--ink-paper);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-slip);
+    transition:
+      transform var(--duration-fast) var(--ease-mechanical),
+      border-color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .schism-card:hover {
+    transform: translateY(-2px);
+    background: var(--ink-paper);
+    color: var(--surface-manila);
+  }
+
+  .schism-card.accept-card {
+    border-top: 5px solid var(--signal-espionage);
+  }
+
+  .schism-card.decline-card {
+    border-top: 5px solid var(--surface-passport-allied);
+  }
+
+  .schism-tag {
+    font-family: var(--font-typewriter);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--signal-classified-deep);
+  }
+
+  .schism-card:hover .schism-tag {
+    color: var(--signal-attention);
+  }
+
+  .schism-card strong {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    text-transform: uppercase;
+  }
+
+  .schism-card p {
+    margin: 0;
+    font-family: var(--font-typewriter);
+    font-size: 0.76rem;
+    line-height: 1.45;
+    opacity: 0.88;
   }
 
   .field-lbl {

@@ -662,15 +662,15 @@
           {/if}
 
           <!-- Exposed / Contaminated indicator -->
-          {#if live?.contaminated || live?.exposedIntensity !== null && live?.exposedIntensity !== undefined}
-            <g transform="translate(32, 8)">
+          {#if live?.contaminated || (live?.exposedIntensity !== null && live?.exposedIntensity !== undefined)}
+            <g transform="translate(33, 8)">
               <circle
-                r="7.5"
+                r="9.2"
                 fill={live.contaminated ? "var(--signal-medusa)" : "var(--surface-chrome)"}
                 stroke="var(--signal-medusa)"
-                stroke-width="1.4"
+                stroke-width="1.6"
               />
-              <text y="3" text-anchor="middle" class="mini-badge" fill={live.contaminated ? "var(--ink-paper)" : "var(--signal-medusa)"}>
+              <text y="3.5" text-anchor="middle" class="mini-badge" fill={live.contaminated ? "var(--ink-paper)" : "var(--signal-medusa)"}>
                 {live.contaminated ? "C" : `E${live.exposedIntensity}`}
               </text>
             </g>
