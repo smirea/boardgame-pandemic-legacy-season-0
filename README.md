@@ -4,6 +4,8 @@ The extracted Pandemic Legacy: Season 0 game lives in [docs/game](docs/game/READ
 
 [docs/game/rules/rulebook.md](docs/game/rules/rulebook.md) is the field manual with every rule sticker in its slot. An HTML comment before each sticker says which card unlocks it.
 
+[docs/RULE-CLARIFICATIONS.md](docs/RULE-CLARIFICATIONS.md) compiles official errata, designer rulings, and community clarifications from BoardGameGeek's Season 0 Rules forum.
+
 Created on 2026-11-25 with [setup-new-app](https://github.com/smirea/stefan-utils/tree/master/scripts/setup-new-app) (`--type client-server`). `.github/CI.md` describes the CI checks.
 
 SvelteKit UI, Bun API, and shared TypeScript contracts in a Bun workspace.
