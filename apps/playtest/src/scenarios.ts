@@ -394,12 +394,16 @@ function configureAlias(
   if (cfg.coverTrack) al.coverTrack = [...cfg.coverTrack];
   al.coverScratched = cfg.coverScratched ?? 0;
   if (cfg.assets) {
-    al.assets = cfg.assets.map((a) => ({
-      id: a.id,
-      city: a.city ?? null,
-      dead: false,
-      boxesChecked: 0,
-    }));
+    al.assets = cfg.assets.map((a) => {
+      const idx = world.campaign.availableAssets.indexOf(a.id);
+      if (idx !== -1) world.campaign.availableAssets.splice(idx, 1);
+      return {
+        id: a.id,
+        city: a.city ?? null,
+        dead: false,
+        boxesChecked: 0,
+      };
+    });
   }
   if (cfg.liabilities) {
     al.liabilities = cfg.liabilities.map((l) => ({
@@ -1299,21 +1303,23 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
 
   "lab-liabilities-passive": {
     id: "lab-liabilities-passive",
-    title: "Lab 3 — Gain & Trigger All 11 Passive/Active Liabilities",
-    description: "Staged with liability-pip cover tracks and stacked draws/threats to gain 9 missing liabilities and trigger followed (S/N/A), hassled (S/N/A), monitored (S/N/A), recognized-region, and incautious.",
+    title: "Lab 3 — Trigger All 11 Passive/Active Liabilities & Door 14 Briefcase",
+    description: "Staged with stacked player/threat decks to cleanly trigger followed (S/N/A), hassled (S/N/A), monitored (S/N/A), recognized-region, incautious, and door14-briefcase.",
     missionBrief:
-      "MECHANICS LAB 3 (Passive & Active Liabilities — 2 turns then acquire `lab-win`!):\n" +
-      "- EACH PLAYER starts with a surveillance city + liability cover pips so on Turn 1/2 `choose-liability` opens!\n" +
-      "  * When `choose-liability` opens, pick the EXACT target liabilities assigned below:\n" +
-      "    - MAYA (Soviet in Moscow, 0 agents, no safehouse): pick `followed-soviet`, then `hassled-soviet`! (On Turn 1 Maya already has `monitored-soviet` + `incautious` on Soviet? No — Maya ALREADY starts with `followed-soviet` + `hassled-soviet` on Soviet, and `monitored-soviet` + `incautious` on Allied? Let's make it super simple:)\n" +
-      "  * FOLLOW THIS EXACT 2-ROUND PLAN:\n" +
-      "    ROUND 1 (Trigger ALL 6 end-of-turn Followed/Hassled + ALL 3 Monitored + Recognized + Incautious!):\n" +
-      "    - MAYA (seat-1, Soviet in Moscow: has `followed-soviet` + `hassled-soviet` — wait, swap to Neutral/Allied on Round 2!): On Turn 1, run `disrupt-trial:lab-trial`? No, check your active alias's exact liabilities in STATUS!\n" +
-      "      * Turn 1 MAYA (Soviet in Moscow, 0 agents, no safehouse, holds `followed-soviet` + `hassled-soviet`): just `end-actions`! End of turn triggers BOTH `followed-soviet` (+1 agent) AND `hassled-soviet` (discard 1 card)! Top 2 Player Deck cards are Soviet -> Wait: top Threat card is `new-york` (3 agents, North America) -> triggers Incident -> triggers SORA's `recognized-region@north-america`!\n" +
-      "      * Turn 2 DEVON (Neutral in Cairo, 0 agents, no safehouse, holds `followed-neutral` + `hassled-neutral`): just `end-actions`! Triggers BOTH `followed-neutral` AND `hassled-neutral`!\n" +
-      "      * Turn 3 SORA (Allied in Washington -> drive to `new-york` [0 agents, no safehouse] AFTER clearing or drive to `toronto` [0 agents, no safehouse] with `followed-allied` + `hassled-allied`): first run `disrupt-trial:lab-trial` (wait: check who holds `incautious` — SORA's Allied alias has `incautious` + `recognized-region@north-america`! Wait: only 2 liability slots per alias, so use `change-alias` for Round 2!).\n" +
-      "    CHECK YOUR EXACT LIABILITIES IN STATUS EACH TURN! Every player also has `liability` pips on their cover tracks: when prompted for `choose-liability`, pick ANY liability from this list that hasn't been picked yet: `followed-soviet`, `followed-neutral`, `followed-allied`, `hassled-soviet`, `hassled-neutral`, `hassled-allied`, `monitored-allied`, `recognized-region`, `authorities-watching`!\n" +
-      "    ROUND 2 (Switch aliases at a safehouse OR stay to trigger `monitored-soviet`, `monitored-neutral`, `monitored-allied`, `followed-allied`, `hassled-allied`, `incautious`, then acquire `lab-win` in Washington to end cleanly!):",
+      "MECHANICS LAB 3 (All 11 Passive/Active Liabilities + Door 14 — exact 6-turn script!):\n" +
+      "- TURN 1 (MAYA — Soviet in Moscow, 0 agents, no safehouse, holds `followed-soviet` + `hassled-soviet`):\n" +
+      "  * Run `end-actions`! Triggers `followed-soviet` (+1 agent in Moscow) and `hassled-soviet` (discard 1 card — KEEP `washington`!).\n" +
+      "- TURN 2 (DEVON — Neutral in Cairo, 0 agents, no safehouse, holds `followed-neutral` + `hassled-neutral`):\n" +
+      "  * Run `end-actions`! Triggers `followed-neutral` (+1 agent in Cairo) and `hassled-neutral` (discard 1 card — KEEP `washington`!).\n" +
+      "- TURN 3 (SORA — Allied in Toronto, 0 agents, no safehouse, holds `followed-allied` + `hassled-allied`):\n" +
+      "  * Run `end-actions`! Triggers `followed-allied` (+1 agent in Toronto) and `hassled-allied` (discard 1 card — KEEP `washington`!).\n" +
+      "- TURN 4 (MAYA — fly to Washington via `fly:washington`, run `change-alias:allied` [`monitored-soviet` + `recognized-region@north-america`], then `end-actions`!):\n" +
+      "  * Draws 2 Soviet cards -> triggers **`monitored-soviet`**! Threat Draw hits `new-york` (3 agents, North America) -> Incident -> triggers **`recognized-region`** while Maya is in Washington (North America)!\n" +
+      "- TURN 5 (DEVON — fly to Washington via `fly:washington`, run `change-alias:allied` [`monitored-neutral` + `incautious`], run **`disrupt-trial:lab-trial`** [Atlanta already has active `allied-2` -> triggers **`incautious`** +2 Symptoms! AND Debrief 154 raises funding 10+1 -> opens **Door 14** -> pick **`door14:open`**!], then `end-actions`!):\n" +
+      "  * Draws 2 Neutral cards -> triggers **`monitored-neutral`**!\n" +
+      "- TURN 6 (SORA — fly to Washington via `fly:washington`, run `change-alias:soviet` [`monitored-allied`], then `end-actions`!):\n" +
+      "  * Draws 2 Allied cards -> triggers **`monitored-allied`**!\n" +
+      "- TURN 7 (MAYA — once ALL 11 liabilities + `door14-briefcase` have fired, run **`acquire:lab-win`** in Washington to end cleanly!):",
     focusTargets: [
       "followed-soviet",
       "followed-neutral",
@@ -1326,6 +1332,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       "monitored-allied",
       "recognized-region",
       "incautious",
+      "door14-briefcase",
     ],
     build: (seed, players) => {
       const base = createSeatedAtMonth(seed, players, 9);
@@ -1336,6 +1343,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       });
       const c = w.campaign;
       const g = w.game!;
+      c.funding = 10;
+      c.door14State = "unopened";
+      c.openedDoors = c.openedDoors.filter((d) => d !== "14" && d !== "19" && d !== "24");
       c.cities.moscow.surveillance = 2;
       c.cities.cairo.surveillance = 2;
       c.cities.toronto.surveillance = 2;
@@ -1495,7 +1505,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       "- DEVON (seat-2, starts Allied in Washington with 2 Symptom cards + `washington`/`moscow`/`cairo` cards!):\n" +
       "  * On Allied (`symptomatic` + `suspected-identify`): probe `neutralize` (rejected by Symptomatic with 2 Symptoms!), then probe `identify:lab-obj-uk` (rejected by Suspected Identify!).\n" +
       "  * Switch `change-alias:neutral` (`watch-list` + `suspected-allied-team`): probe `fly:london` (rejected by Watch List in Incident city Washington!), then probe `drive-team:allied-1:atlanta` (rejected by Suspected Allied Team!).\n" +
-      "  * Switch `change-alias:soviet` (`marginalized` + `airports-alerted-soviet`): probe `checkpoint:atlanta` (rejected by Marginalized!), then fly/drive to `moscow` (Soviet, holding `moscow` card) and probe `unrecorded:london` (rejected by Airports Alerted Soviet!).\n" +
+      "  * Switch `change-alias:soviet` (`marginalized` + `airports-alerted-soviet` + `visa-1@moscow`): probe `checkpoint:atlanta` (rejected by Marginalized!), then run `visa:visa-1` to Moscow (holding `moscow` card) and probe `unrecorded:london` (rejected by Airports Alerted Soviet!).\n" +
       "- SORA (seat-3, starts Neutral in Cairo with `cairo` card; `airports-alerted-neutral`!):\n" +
       "  * On Neutral (`airports-alerted-neutral`): probe `unrecorded:london` (rejected by Airports Alerted Neutral!).\n" +
       "  * Also note: `atlanta` has surv=2 and all 3 players' extra aliases have `liability` cover pips if you need to gain remaining liabilities via `choose-liability` (pick any missing ones from: `cipher-decoded`, `tracked`, `airports-alerted-neutral`, `watch-list`, `airports-alerted-allied`, `careless`, `bad-cover-story`, `marginalized`, `followed-soviet`, `authorities-watching`, `hassled-soviet`, `recognized-region`, `followed-neutral`, `hassled-neutral`, `followed-allied`, `hassled-allied`, `monitored-allied`)!\n" +
@@ -1550,6 +1560,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
       });
       configureAlias(w, "green", "soviet", {
+        assets: [{ id: "visa-1", city: "moscow" }],
         liabilities: [{ id: "marginalized" }, { id: "airports-alerted-soviet" }],
         coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
       });
@@ -1622,22 +1633,145 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
     },
   },
 
+  "lab-liabilities-gain": {
+    id: "lab-liabilities-gain",
+    title: "Lab 4b — Gain All 17 Missing Liabilities via choose-liability",
+    description: "Staged with 9 empty aliases whose first 2 cover pips are liability slots and Atlanta at surveillance=2 so 3 players gain all 17 remaining missing liabilities cleanly via choose-liability.",
+    missionBrief:
+      "MECHANICS LAB 4b (Gain ALL 17 Missing Liabilities via `choose-liability` — 3 rounds then `acquire:lab-win`!):\n" +
+      "Every player's Allied, Neutral, and Soviet aliases each have 0 liabilities and TWO `liability` pips at the start of their cover track!\n" +
+      "Atlanta has `surv=2` (and NO safehouse), and Washington (1 hop away) has a Safehouse for `change-alias`!\n" +
+      "Each player simply starts their turn in Atlanta (taking 2 `choose-liability` picks!), drives to Washington, runs `change-alias` to their next unused affiliation, drives back to Atlanta, and ends actions!\n" +
+      "PICK THESE EXACT 17 LIABILITIES (do NOT repeat any!):\n" +
+      "- MAYA (6 picks across 3 aliases):\n" +
+      "  * Round 1 (already in Atlanta on Turn 1 -> drive to Washington, `change-alias:neutral`, drive to Atlanta, end-actions -> Turn 4 scratches 2 on Neutral! Wait: on Turn 1 you are ALREADY past surveillance, so start by driving `washington` -> `change-alias:neutral` -> `atlanta` -> `end-actions`, or simply stay in Atlanta on Turn 1 so Turn 4 scratches 2 on Allied!):\n" +
+      "  * Pick: `followed-soviet`, `authorities-watching`, `hassled-soviet`, `cipher-decoded` (any region), `tracked` (any region), `recognized-region` (any region)!\n" +
+      "- DEVON (6 picks across 3 aliases — Turn 2 starts in Atlanta and scratches 2 on Allied IMMEDIATELY!):\n" +
+      "  * Pick: `followed-neutral`, `hassled-neutral`, `airports-alerted-neutral`, `watch-list`, `airports-alerted-allied`, `followed-allied`!\n" +
+      "- SORA (6 picks across 3 aliases — Turn 3 starts in Atlanta and scratches 2 on Allied IMMEDIATELY!):\n" +
+      "  * Pick: `hassled-allied`, `monitored-allied`, `careless`, `bad-cover-story`, `marginalized` (plus any 1 leftover from Maya's list if needed)!\n" +
+      "- FINISH: As soon as all 17 liabilities above have been chosen via `choose-liability`, run `acquire:lab-win` in Washington (where `allied-1` is waiting)!",
+    focusTargets: [
+      "followed-soviet",
+      "authorities-watching",
+      "hassled-soviet",
+      "cipher-decoded",
+      "tracked",
+      "recognized-region",
+      "followed-neutral",
+      "hassled-neutral",
+      "airports-alerted-neutral",
+      "watch-list",
+      "airports-alerted-allied",
+      "followed-allied",
+      "hassled-allied",
+      "monitored-allied",
+      "careless",
+      "bad-cover-story",
+      "marginalized",
+    ],
+    build: (seed, players) => {
+      const base = createSeatedAtMonth(seed, players, 11);
+      const w = advanceToPlayingActions(base, players, {
+        "seat-1": "allied",
+        "seat-2": "allied",
+        "seat-3": "allied",
+      });
+      const c = w.campaign;
+      const g = w.game!;
+      c.cities.atlanta.surveillance = 2;
+      c.cities.atlanta.permanentSafehouse = false;
+      c.availableLiabilities = pack.liabilities.map((l) => l.id);
+
+      for (const color of ["black", "green", "pink"] as PassportColor[]) {
+        for (const aff of ["allied", "neutral", "soviet"] as Affiliation[]) {
+          configureAlias(w, color, aff, {
+            occupation: "research-assistant",
+            specialization: "treat",
+            assets: [],
+            liabilities: [],
+            coverTrack: [
+              "liability",
+              "liability",
+              "empty",
+              "empty",
+              "empty",
+              "empty",
+              "empty",
+              "empty",
+              "empty",
+              "empty",
+            ],
+          });
+        }
+      }
+
+      g.players["seat-1"].location = "atlanta";
+      g.players["seat-2"].location = "atlanta";
+      g.players["seat-3"].location = "atlanta";
+      setBoardSafehouses(w, ["washington"]);
+      setBoardAgents(w, {});
+      setBoardCubes(w, {});
+      setBoardIncidents(w, {});
+      setBoardSatellites(w, []);
+      setBoardPursuit(w, []);
+      placeTeam(w, "allied-1", "washington");
+
+      for (const obj of g.objectives) {
+        if (obj.hiddenCardId) {
+          g.playerDeck.push(obj.hiddenCardId);
+          obj.hiddenCardId = null;
+        }
+        for (const tid of obj.trialCardIds) g.playerDeck.push(tid);
+        obj.trialCardIds = [];
+      }
+      g.objectives = [
+        {
+          id: "lab-win",
+          cardCode: "01-05",
+          title: "Acquire Washington Lab Target",
+          description: "Acquire in Washington once all 17 target liabilities have been gained via choose-liability.",
+          kind: "known-cities",
+          status: "active",
+          targetCities: ["washington"],
+          hiddenCardId: null,
+          targetRevealed: true,
+          trialCardIds: [],
+          eliminatedCities: [],
+          debriefComplete: 154,
+          debriefFail: 202,
+        },
+      ];
+
+      setSeatHand(w, "seat-1", ["washington", "london", "madrid"]);
+      setSeatHand(w, "seat-2", ["washington", "tokyo", "osaka"]);
+      setSeatHand(w, "seat-3", ["washington", "cairo", "lima"]);
+
+      return assertClean("lab-liabilities-gain", w);
+    },
+  },
+
   "lab-disasters-and-edges": {
     id: "lab-disasters-and-edges",
-    title: "Lab 5 — Chain Outbreak, Contamination, Pursuit Spread/Fail, Temp Alias Discard, Remove Safehouse & Door 14",
-    description: "Staged right before stacked Escalation + Disease Chain Outbreak + NA Safehouse Compromised Incident + Temp Alias cover discard + Funding>10 Door 14 briefcase.",
+    title: "Lab 5 — Tunnels p-h1/p-h4/p-h5, Chain Outbreak, Contamination, Pursuit Fail, Temp Alias Discard, Remove Safehouse & Door 14",
+    description: "Month 11 staged for Maya to unlock remaining PEARL hatchways (p-h1, p-h4, p-h5), then trigger deterministic Escalation Pursuit Fail + NA Safehouse Compromised (remove-safehouse) + Disease Chain Outbreak + Contamination + Temp Alias cover discard + Funding>10 Door 14 briefcase.",
     missionBrief:
-      "MECHANICS LAB 5 (Disasters & Tricky Edge Cases — ~2 turns!):\n" +
-      "Everything is staged right at the top of the decks! Simply follow this clean sequence:\n" +
-      "1. MAYA (seat-1, using a Temporary Alias in `atlanta` which has surv=1 and no safehouse, OR ends turn after drawing):\n" +
-      "   - End actions (`end-actions`) so Maya draws the Escalation card stacked at the top of the Player Deck!\n" +
-      "   - That Escalation triggers Pursuit spread from `paris`: `london` has active `allied-1` (**`pursuit:blocked-team`**!), while adjacent `east-berlin` is Soviet (**`pursuit:failed-soviet`** -> fails `lab-pursuit`!).\n" +
-      "   - Then the Threat Draw step draws:\n" +
-      "     * `inf-lima` (Lima has 3 cubes, adjacent Bogota has 3 cubes -> **CHAIN OUTBREAK** -> **`disease:chain-outbreak`** + Contamination sticker at end of game -> **`disease:contamination`**!)\n" +
-      "     * `agent-toronto` (Toronto has 3 agents -> Incident! Bottom Threat card is `peking` = Safehouse Compromised North America, and North America has 2 safehouses [`washington` & `new-york`] -> pushes **`remove-safehouse`**!)\n" +
-      "2. DEVON (seat-2, already burned -> picks Temporary Alias -> stands in `atlanta` with surv=1 and no safehouse -> triggers **`cover:temp-alias-discard`**!).\n" +
-      "3. SORA (seat-3, in `washington` with `allied-1` or `allied-2`): finish `lab-win` (or let game evaluate ADEQUATE with `funding=10` and Door 14 unopened -> `10 + 1 > 10` opens Door 14 -> pushes **`door14-briefcase`**! Choose `door14:open` to verify Door 19 +6 budget!).",
+      "MECHANICS LAB 5 (Remaining Hatchway Tunnels + Disasters & Tricky Edge Cases — 3 turns!):\n" +
+      "Follow this exact 3-turn script:\n" +
+      "1. MAYA (seat-1, Soviet in Novosibirsk with 3 Action tokens + Infrared Goggles + Extended Time + 7 high-keypad Soviet cards):\n" +
+      "   - Play `play:extended-time` (+2 Action tokens), `enter-infiltration:pearl` (+2 Action tokens from Goggles!), then unlock ALL THREE remaining PEARL hatchways in ONE turn:\n" +
+      "     * `infiltrate:pearl-gatehouse` -> **`unlock-hatchway:p-h1:...`** (uses 2 cards)\n" +
+      "     * `infiltrate:pearl-loading-dock` -> `infiltrate:pearl-barracks` -> `infiltrate:pearl-control-room` -> `infiltrate:pearl-medical-ward` -> **`unlock-hatchway:p-h4:...`** (uses 2 cards)\n" +
+      "     * `infiltrate:pearl-laboratory` -> **`unlock-hatchway:p-h5:...`** (uses 2 cards, keeping 1 Soviet card!)\n" +
+      "   - Then `end-actions`! Maya draws the stacked Escalation card:\n" +
+      "     * Pursuit spreads from `paris`: blocked by `allied-1` in `london`, fails on Soviet `east-berlin` (**`pursuit:failed-soviet`**!).\n" +
+      "     * Threat draws trigger Incident in `osaka` (bottom card `peking` = Safehouse Compromised NA with 2 NA safehouses -> **`remove-safehouse`**! Remove `new-york` and KEEP `washington`!) AND `inf-lima` (Lima 3 cubes + Bogota 3 cubes -> **`disease:chain-outbreak`**!).\n" +
+      "2. DEVON (seat-2, burned in Atlanta `surv=1` no safehouse): pick ANY Temporary Alias -> surveillance cover scratch triggers **`cover:temp-alias-discard`** (discard 1 card!) -> `end-actions`.\n" +
+      "3. SORA (seat-3, in Washington with active `allied-2`): run `acquire:lab-win`! Game finishes ADEQUATE (1/2) -> Rule BB adds Contamination stickers (**`disease:contamination`**!) AND `funding=10 + 1 > 10` opens Door 14 -> pushes **`door14-briefcase`**! Choose `door14:open` to complete cleanly!",
     focusTargets: [
+      "p-h1",
+      "p-h4",
+      "p-h5",
       "disease:chain-outbreak",
       "disease:contamination",
       "pursuit:blocked-team",
@@ -1647,33 +1781,45 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       "door14-briefcase",
     ],
     build: (seed, players) => {
-      const base = createSeatedAtMonth(seed, players, 9);
-      base.campaign.funding = 10;
-      base.campaign.door14State = "unopened";
-      base.campaign.openedDoors = base.campaign.openedDoors.filter(
-        (d) => d !== "14" && d !== "19" && d !== "24",
-      );
+      const base = createSeatedAtMonth(seed, players, 11, { sabikChoice: "decline" });
+      base.campaign.pearlOpenedDoors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+      base.campaign.pearlTunnels = ["p-h2", "p-h3"];
+      base.campaign.availableTunnels = 3;
       base.campaign.cities.atlanta.surveillance = 1;
+      base.campaign.cities.atlanta.permanentSafehouse = false;
+      base.campaign.cities.novosibirsk.permanentSafehouse = true;
+      base.campaign.cities.novosibirsk.surveillance = 0;
       base.campaign.cities.lima.contaminated = false;
       base.campaign.cities.bogota.contaminated = false;
       base.campaign.availableContaminationStickers = 6;
       const w = advanceToPlayingActions(base, players, {
-        "seat-1": "allied",
+        "seat-1": "soviet",
         "seat-2": "allied",
         "seat-3": "allied",
       });
       const c = w.campaign;
       const g = w.game!;
+      c.funding = 10;
+      c.door14State = "unopened";
+      c.openedDoors = c.openedDoors.filter((d) => d !== "14" && d !== "19" && d !== "24");
 
+      configureAlias(w, "black", "soviet", {
+        occupation: "street-cleaner",
+        specialization: "deep-cover",
+        assets: [{ id: "infrared-goggles" }],
+        liabilities: [],
+        coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
+      });
       // Burn seat-2 so Devon picks a Temporary Alias on Turn 2 and takes a cover scratch in Atlanta -> cover:temp-alias-discard!
       c.passports.green.aliases.allied.burned = true;
       g.players["seat-2"].needsTempAlias = true;
       g.players["seat-2"].location = "atlanta";
-      g.players["seat-1"].location = "washington";
+      g.players["seat-1"].location = "novosibirsk";
       g.players["seat-3"].location = "washington";
+      setSeatActionTokens(w, { "seat-1": 3, "seat-2": 0, "seat-3": 0 });
 
-      setBoardSafehouses(w, ["washington", "new-york"]);
-      setBoardAgents(w, { toronto: 3 });
+      setBoardSafehouses(w, ["washington", "new-york", "novosibirsk"]);
+      setBoardAgents(w, {});
       setBoardCubes(w, { lima: 3, bogota: 3 });
       setBoardIncidents(w, {});
       setBoardSatellites(w, []);
@@ -1683,6 +1829,8 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       placeTeam(w, "allied-2", "washington");
       placeTeam(w, "neutral-1", null);
       placeTeam(w, "soviet-1", null);
+
+      g.infiltrationSites.pearl = buildUniformSite("pearl", { kind: "affiliation", affiliation: "soviet" });
 
       for (const obj of g.objectives) {
         if (obj.hiddenCardId) {
@@ -1724,7 +1872,13 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         },
       ];
 
-      setSeatHand(w, "seat-1", ["washington", "london", "madrid"]);
+      // 7 Soviet cards (6 high-keypad cards for 3 hatchways >=10 each + 1 leftover Soviet card for security tokens!) + extended-time!
+      setSeatHand(
+        w,
+        "seat-1",
+        ["moscow", "warsaw", "peking", "shanghai", "east-berlin", "novosibirsk", "leningrad"],
+        ["extended-time"],
+      );
       setSeatHand(w, "seat-2", ["atlanta", "toronto", "rome"]);
       setSeatHand(w, "seat-3", ["new-york", "tokyo", "cairo"]);
 
@@ -1732,25 +1886,15 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       const escId = g.playerDeck.find((id) => g.playerCards[id]?.kind === "escalation");
       if (escId) stackPlayerDeckTop(w, [escId]);
 
-      // Ensure `inf-lima` exists in threatDeck and stack [inf-lima, agent-toronto] on TOP, and `peking` (Safehouse Compromised NA) on BOTTOM!
-      const putThreatTop = (pred: (t: (typeof g.threatDeck)[number]) => boolean) => {
-        let idx = g.threatDeck.findIndex(pred);
-        if (idx === -1) {
-          const dIdx = g.threatDiscard.findIndex(pred);
-          if (dIdx !== -1) {
-            const [card] = g.threatDiscard.splice(dIdx, 1);
-            g.threatDeck.unshift(card!);
-            return true;
-          }
-          return false;
-        }
-        const [card] = g.threatDeck.splice(idx, 1);
-        g.threatDeck.unshift(card!);
-        return true;
-      };
-      if (!g.threatDeck.some((t) => t.kind === "infection" && t.city === "lima") &&
-          !g.threatDiscard.some((t) => t.kind === "infection" && t.city === "lima") &&
-          !g.gameEndArea.some((t) => t.kind === "infection" && t.city === "lima")) {
+      // Deterministic Threat Deck math:
+      // 1. Move all threatDiscard cards back into threatDeck so Intensify ONLY shuffles the 1 bottom card drawn by add-agents!
+      g.threatDeck.push(...g.threatDiscard);
+      g.threatDiscard = [];
+      // 2. Ensure `inf-lima` exists, place `inf-lima` at index 0, `peking` (Safehouse Compromised NA) at length-2, `osaka` at length-1!
+      if (
+        !g.threatDeck.some((t) => t.kind === "infection" && t.city === "lima") &&
+        !g.gameEndArea.some((t) => t.kind === "infection" && t.city === "lima")
+      ) {
         g.threatDeck.unshift({
           id: "inf-lima-lab",
           kind: "infection",
@@ -1759,25 +1903,19 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
           startingIntensity: 3,
         });
       }
-      // Put `peking` at the VERY BOTTOM of threatDeck (drawn by Escalation add-agents AND Incident bottom-card!)
-      // Wait: Escalation draws 1 bottom card first, then Incident draws the NEXT bottom card! So put `peking` at second-from-bottom!
-      const moveThreatBottom = (city: CityId, offsetFromEnd: number) => {
-        let idx = g.threatDeck.findIndex((t) => t.kind === "city" && t.city === city);
-        let card: (typeof g.threatDeck)[number] | undefined;
-        if (idx !== -1) {
-          [card] = g.threatDeck.splice(idx, 1);
-        } else {
-          const dIdx = g.threatDiscard.findIndex((t) => t.kind === "city" && t.city === city);
-          if (dIdx !== -1) [card] = g.threatDiscard.splice(dIdx, 1);
-        }
-        if (card) {
-          const pos = Math.max(0, g.threatDeck.length - offsetFromEnd);
-          g.threatDeck.splice(pos, 0, card);
-        }
+      const extractThreat = (pred: (t: (typeof g.threatDeck)[number]) => boolean) => {
+        const idx = g.threatDeck.findIndex(pred);
+        return idx !== -1 ? g.threatDeck.splice(idx, 1)[0]! : null;
       };
-      putThreatTop((t) => t.kind === "city" && t.city === "toronto");
-      putThreatTop((t) => t.kind === "infection" && t.city === "lima");
-      moveThreatBottom("peking", 1);
+      const infLima = extractThreat((t) => t.kind === "infection" && t.city === "lima");
+      const pekingCard = extractThreat((t) => t.kind === "city" && t.city === "peking");
+      const osakaCard = extractThreat((t) => t.kind === "city" && t.city === "osaka");
+      if (infLima) g.threatDeck.unshift(infLima);
+      if (pekingCard) g.threatDeck.push(pekingCard);
+      if (osakaCard) g.threatDeck.push(osakaCard);
+      // Result: add-agents draws osaka (+3 agents, into discard) -> Intensify puts osaka on top ->
+      // Threat draw 1 draws osaka (4th agent -> Incident -> bottom card peking -> remove-safehouse!) ->
+      // Threat draw 2 draws inf-lima (Lima 3 + Bogota 3 -> chain outbreak!)
 
       return assertClean("lab-disasters-and-edges", w);
     },

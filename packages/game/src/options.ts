@@ -90,18 +90,30 @@ function findSatisfyingCardSubset(
   return null;
 }
 
-/** Finds a minimal subset of `handCityCards` whose keypad numbers sum to >= 10. */
+/** Finds a minimal-card subset of `handCityCards` whose keypad numbers sum to >= 10, minimizing wasted keypad value. */
 function findHatchwayCards(world: World, handCityCards: CardId[]): CardId[] | null {
   const game = world.game!;
-  const sorted = [...handCityCards].sort(
-    (a, b) => cityDef(cityOfCard(game, b)!).keypad - cityDef(cityOfCard(game, a)!).keypad,
-  );
-  const chosen: CardId[] = [];
-  let sum = 0;
-  for (const id of sorted) {
-    chosen.push(id);
-    sum += cityDef(cityOfCard(game, id)!).keypad;
-    if (sum >= 10) return chosen;
+  const items = handCityCards.map((id) => ({ id, kp: cityDef(cityOfCard(game, id)!).keypad }));
+  for (let size = 2; size <= items.length; size++) {
+    let best: CardId[] | null = null;
+    let bestSum = Infinity;
+    const chosen: CardId[] = [];
+    const search = (start: number, sum: number) => {
+      if (chosen.length === size) {
+        if (sum >= 10 && sum < bestSum) {
+          bestSum = sum;
+          best = [...chosen];
+        }
+        return;
+      }
+      for (let i = start; i <= items.length - (size - chosen.length); i++) {
+        chosen.push(items[i]!.id);
+        search(i + 1, sum + items[i]!.kp);
+        chosen.pop();
+      }
+    };
+    search(0, 0);
+    if (best) return best;
   }
   return null;
 }
@@ -992,11 +1004,11 @@ function addEventOptions(
             cubeCities.push(ct.id);
           }
         }
-        if (cubeCities.length > 0) {
+        if (cubeCities.length >= 2) {
           const pick = cubeCities.slice(0, 2);
           pushPlay(
             `play:trial-vaccine:${pick.join("+")}`,
-            `Play Trial Vaccine (remove cubes: ${pick.map((c) => cityDef(c).name).join(", ")})`,
+            `Play Trial Vaccine (remove cubes: ${pick.map((c) => cityDef(c).name).join(", ")}; or 'play:trial-vaccine:<c1>,<c2>' for any 2 cubes)`,
             { e: "trial-vaccine", targets: pick },
           );
         }
@@ -1310,7 +1322,7 @@ function addActionOptions(
             )?.id;
         pushAct(
           `assemble-team:${locDef.affiliation}`,
-          `Assemble ${locDef.affiliation} Team in ${locDef.name} (${picked.map((id) => cityCardShort(world, id)).join("+")})`,
+          `Assemble ${locDef.affiliation} Team in ${locDef.name} (${picked.map((id) => cityCardShort(world, id)).join("+")}${arrogant ? "; or 'assemble-team:<c1>,<c2>,...' to pick exact cards" : ""})`,
           { a: "assemble-team", cards: picked, relocateTeam: relTeam },
         );
       }
