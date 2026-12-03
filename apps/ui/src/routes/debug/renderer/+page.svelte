@@ -32,7 +32,7 @@
   onMount(async () => {
     const read = readPalette();
     // Everything the desk shows is in hand before the desk is: a cup that arrived late would be a pop-in.
-    const [loaded] = await Promise.all([loadDeskModels(), loadPaintFonts(read)]);
+    const [loaded] = await Promise.all([loadDeskModels(read), loadPaintFonts(read)]);
     models = loaded;
     palette = read;
   });

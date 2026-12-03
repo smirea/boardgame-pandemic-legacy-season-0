@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, Vector3 } from "three";
+import { Box3, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import type { Material, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import ashtrayUrl from "./models/cigar-ashtray.glb?url";
@@ -48,9 +48,20 @@ function setDown(root: Object3D, measure: Object3D, across: number): Group {
 
 const point = (vector: Vector3): Point => [vector.x, vector.y, vector.z];
 
-export async function loadDeskModels(): Promise<DeskModels> {
+/** What the scene needs from its own palette to finish a model. */
+export type ModelColors = { cigarBand: string };
+
+export async function loadDeskModels(colors: ModelColors): Promise<DeskModels> {
   const loader = new GLTFLoader();
   const [cupFile, ashtrayFile] = await Promise.all([loader.loadAsync(cupUrl), loader.loadAsync(ashtrayUrl)]);
+
+  // The file's materials were converted from another shading model and came out as polished metal. China and
+  // coffee are neither, so each keeps its painted colour and gets a plain glaze.
+  for (const mesh of meshes(cupFile.scene)) {
+    const painted = mesh.material as MeshStandardMaterial;
+    mesh.material = new MeshStandardMaterial({ name: painted.name, map: painted.map, metalness: 0, roughness: made(mesh, "Coffee_Baked") ? 0.08 : 0.24 });
+    painted.dispose();
+  }
 
   const saucer = need(
     meshes(cupFile.scene).find((mesh) => made(mesh, "Plate_Baked")),
@@ -65,6 +76,12 @@ export async function loadDeskModels(): Promise<DeskModels> {
   );
   const surface = coffee.getCenter(new Vector3());
   surface.y = coffee.max.y;
+
+  // The cigar bands carry a real country's coat of arms. Ours are plain.
+  const band = new MeshStandardMaterial({ color: colors.cigarBand, roughness: 0.45 });
+  for (const mesh of meshes(ashtrayFile.scene)) {
+    if (mesh.name.startsWith("Label") || mesh.parent?.name.startsWith("Label")) mesh.material = band;
+  }
 
   const dish = need(ashtrayFile.scene.getObjectByName("Ashtray_Ashtray1_0"), "dish");
   const ashtray = setDown(ashtrayFile.scene, dish, 0.14);
