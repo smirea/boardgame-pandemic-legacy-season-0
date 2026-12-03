@@ -615,7 +615,24 @@ export class AgentThread {
     };
   }
 
-  async sendTurn(prompt: string, timeoutMs = 120_000): Promise<HarnessTurnResult> {
+  async sendTurn(prompt: string, timeoutMs = 180_000, maxRetries = 1): Promise<HarnessTurnResult> {
+    let lastErr: unknown;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        return await this.sendTurnOnce(prompt, timeoutMs);
+      } catch (err) {
+        lastErr = err;
+        if (attempt < maxRetries) {
+          console.warn(
+            `⚠️  [${this.spec.name}/${this.spec.harness}] attempt ${attempt + 1} failed (${err instanceof Error ? err.message : String(err)}); retrying...`,
+          );
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  private async sendTurnOnce(prompt: string, timeoutMs: number): Promise<HarnessTurnResult> {
     const plannedUuid = this.sessionId ?? randomUUID();
     const cmdSpec = buildHarnessCommand({
       harness: this.spec.harness,

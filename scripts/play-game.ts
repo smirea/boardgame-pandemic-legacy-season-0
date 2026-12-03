@@ -160,14 +160,14 @@ function parseCli(argv: string[]): ParsedCli | null {
       i += 1;
     } else if (arg === "--scenario") {
       if (!next || next.startsWith("--")) throw new Error("--scenario requires a scenario id");
-      if (mode) throw new Error(`Cannot combine --scenario with --${mode}`);
-      mode = "scenario";
+      if (mode && mode !== "save") throw new Error(`Cannot combine --scenario with --${mode}`);
+      mode = mode ?? "scenario";
       scenarioId = next;
       i += 1;
     } else if (arg === "--save") {
       if (!next || next.startsWith("--")) throw new Error("--save requires a file path");
-      if (mode && mode !== "campaign") throw new Error(`Cannot combine --save with --${mode}`);
-      mode = mode ?? "save";
+      if (mode && mode !== "campaign" && mode !== "scenario") throw new Error(`Cannot combine --save with --${mode}`);
+      mode = mode === "campaign" ? "campaign" : "save";
       savePath = next;
       i += 1;
     } else if (arg === "--campaign") {

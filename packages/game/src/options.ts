@@ -1146,15 +1146,23 @@ function addActionOptions(
   for (const id of handCityCards) {
     const dest = cityOfCard(game, id)!;
     if (dest === loc) continue;
-    const extraNeeded =
-      cityDef(dest).affiliation === "neutral" && isRestrictionActive(game, "hesitant");
+    const destAff = cityDef(dest).affiliation;
+    const cardCostNote =
+      destAff === "allied"
+        ? isRestrictionActive(game, "unpredictable")
+          ? "Allied/Unpredictable: discards card"
+          : "Allied: reveals & keeps card"
+        : destAff === "neutral"
+          ? "Neutral: discards card"
+          : "Soviet/Forged Papers: discards card";
+    const extraNeeded = destAff === "neutral" && isRestrictionActive(game, "hesitant");
     const extraCard = extraNeeded
       ? p.hand.find((cid) => cid !== id && !isSymptomCard(game, cid))
       : undefined;
     const hesitantNote = extraCard
-      ? ` (Hesitant: also discards ${cityCardShort(world, extraCard)}; or 'fly:${dest} extra:<card>')`
+      ? `; Hesitant also discards ${cityCardShort(world, extraCard)} or 'fly:${dest} extra:<card>'`
       : "";
-    pushAct(`fly:${dest}`, `Commercial Flight to ${cityDef(dest).name}${hesitantNote}`, {
+    pushAct(`fly:${dest}`, `Commercial Flight to ${cityDef(dest).name} (${cardCostNote}${hesitantNote})`, {
       a: "commercial-flight",
       card: id,
       extraCard,
@@ -1162,7 +1170,7 @@ function addActionOptions(
     if (carryAll && carryAll.length > 0) {
       pushAct(
         `fly-carry:${dest}`,
-        `Commercial Flight to ${cityDef(dest).name} carrying ${carryAll.join("+")}${hesitantNote}`,
+        `Commercial Flight to ${cityDef(dest).name} carrying ${carryAll.join("+")} (${cardCostNote}${hesitantNote})`,
         { a: "commercial-flight", card: id, extraCard, carryTeams: carryAll },
       );
     }

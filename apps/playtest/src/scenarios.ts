@@ -144,7 +144,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
     missionBrief:
       "CURIOSITY MISSION (January): Be curious and exercise EVERY core mechanic while playing to win!\n" +
       "- Create Allied aliases covering Medical Conference Coordinator, Hospital Administrator, Clinic Planner, and Research Assistant — USE each active player's occupation ability at least once (Coordinator 3-hop move, Hospital Admin 4-card team, Clinic Planner free safehouse + clinic-fly, Research Assistant give non-matching card)!\n" +
-      "- Pick and PLAY diverse Events (Airlift, A Holdover from the War, Counter-Intelligence right before Escalation Intensify, Cover of Darkness + drive to remove agents, Forecast, Bureaucratic Entanglements, Encoded Messages, Weekend Rendezvous, Scramble Teams).\n" +
+      "- Pick and PLAY the 5 starting Events (Airlift, A Holdover from the War, Counter-Intelligence right before Escalation Intensify, Cover of Darkness + drive to remove agents, Forecast).\n" +
       "- Test UNDO once during Do Actions (before a revealing action).\n" +
       "- During Upkeep (Spend Budget), buy a Permanent Safehouse, Counter-Surveillance, and an Asset, test REFUND once, then finalize your real upgrades!",
     focusTargets: [

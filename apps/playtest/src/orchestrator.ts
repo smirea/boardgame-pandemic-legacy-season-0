@@ -34,15 +34,16 @@ Play thoughtfully to WIN every objective, be curious — actively experiment wit
 HOW TO WIN SEASON 0 (CORE MECHANICS):
 - Objectives usually require TEAMS, not just neutralizing agents! To assemble a Team: stand at a Safehouse whose city matches the affiliation you want (Allied/Neutral/Soviet Safehouse -> matching Team) and discard 5 City cards of that affiliation (4 if Hospital Administrator) with 'assemble-team:...'.
 - Move assembled Teams along city connections via 'drive-team:<team>:<city>' (1 action per hop from anywhere on the board, or via Coordinator/Airlift/Transport Crew). A Team is ACTIVE (*) when in a city matching its affiliation.
-- Once an active Team reaches an objective's target city, spend 1 action ('acquire-targets') to acquire that target!
+- Once an active Team reaches an objective's target city, spend 1 action ('acquire-targets') to acquire that target! For multi-city objectives ("with the same action"), have an active Team in EACH required target city simultaneously, then spend 1 action on 'acquire:<objId>' — teams are NOT consumed when acquiring!
 - For Unknown-city objectives: narrow candidates from drawn cards OR spend 1 action at a Safehouse in that region ('identify:...') discarding 3 City cards of that region (2 with Code Book; any safehouse with Shortwave Radio) to reveal the hidden target city!
 - Coordinate 'share-give' / 'share-take' (both pawns in the city matching the card, unless giver is Research Assistant) so one player builds matching-affiliation cards to assemble a Team.
+- CORE FLIGHT & BUILD RULES: Commercial Flight to an ALLIED city REVEALS & KEEPS the matching City card (unless Restriction Unpredictable); Commercial Flight to a NEUTRAL city DISCARDS the matching City card; Commercial Flight to a SOVIET city requires Forged Papers (discards card). Unrecorded Flight discards the card matching your CURRENT city to fly anywhere. Build Safehouse discards the card matching your CURRENT city (free for Clinic Planner).
 - Balance neutralizing 3-agent Incident hotspots (and watching the 36-agent supply!) with building Teams & completing objectives BEFORE the Player Deck runs out!
 
-RESPONSE FORMAT (strict JSON — STAY FAST AND BATCH YOUR TURN!):
+RESPONSE FORMAT (strict JSON — STAY FAST AND BATCH YOUR FULL TURN!):
 - say: concise message to teammates ONLY when coordinating a plan, asking a question, or flagging a major event (otherwise null). To ask teammates for input BEFORE acting, include @name, @all, or ? and set commands: [].
-- commands: array of 0+ exact command strings from ACTIONS to execute sequentially in ONE wake (e.g. ["drive:london", "neutralize", "build-safehouse", "end-actions"]). Batch your full turn's planned actions together!
-- inspect: almost ALWAYS [] — the full 48-city map is below in your prompt, and your active kit, hand events, and any active Infiltration Sites are ALREADY inline every turn! Only inspect "files" or "info:<id>" if genuinely missing.
+- commands: array of 0+ exact command strings from ACTIONS to execute sequentially in ONE wake (e.g. ["drive:london", "neutralize", "build-safehouse", "end-actions"]). ALWAYS batch ALL planned actions for your turn in ONE wake unless an action reveals hidden info (like identify or forecast) — NEVER spend 4 wakes doing 1 action each!
+- inspect: ALWAYS leave as []! The full 48-city map, core rules, your active kit, hand events, and any active Infiltration Sites are ALREADY in your prompt — NEVER spend an inspect-only wake!
 - why: concise tactical & experimental reasoning (recorded in the action log for review!).
 - strategy: updated shared team strategy.md only when the plan changes meaningfully (otherwise null).
 - memory: updated personal memory only when learning key clues or at debrief (otherwise null).
@@ -593,10 +594,10 @@ export class GameOrchestrator {
         }
         this.logFn(`🔍 ${this.tagPrefix()} ${actor.name} inspected [${resp.inspect.join(", ")}]`);
         pendingInspect = { player: actor.id, items: results };
-        if (consecutiveInspectOnly >= 2) {
+        if (consecutiveInspectOnly >= 1) {
           pendingNotice = {
             player: actor.id,
-            text: "Inspection results attached above. Now execute at least one legal command from ACTIONS.",
+            text: "Inspection results attached above. Now execute your planned commands from ACTIONS in a single batch.",
           };
         }
         continue;
@@ -606,6 +607,7 @@ export class GameOrchestrator {
       // Execute command batch sequentially, interrupting on surprises or rejections
       if (resp.commands.length > 0) {
         let executedAny = false;
+        const executedList: string[] = [];
         let lastError: string | null = null;
         let lastExpr = "";
 
@@ -625,6 +627,7 @@ export class GameOrchestrator {
           }
 
           executedAny = true;
+          executedList.push(expr);
           this.logFn(`▶ ${this.tagPrefix()} ${actor.name} -> ${expr}${resp.why ? `  (${resp.why})` : ""}`);
 
           if (res.violations.length > 0) {
@@ -655,12 +658,19 @@ export class GameOrchestrator {
         }
 
         if (lastError) {
+          const prefix = executedList.length > 0 ? `Executed [${executedList.join(", ")}] then ` : "";
           pendingFeedback = {
             player: actor.id,
-            text: `REJECTED '${lastExpr}': ${lastError}. Check exact legal keys under ACTIONS and try again.`,
+            text: `${prefix}REJECTED '${lastExpr}': ${lastError}. Check exact legal keys under ACTIONS and try again.`,
           };
           consecutiveNoProgress = executedAny ? 0 : consecutiveNoProgress + 1;
         } else {
+          if (executedList.includes("undo") && !this.host.isGameFinished) {
+            pendingFeedback = {
+              player: actor.id,
+              text: `Executed batch [${executedList.join(", ")}] (UNDO rolled back the previous action and its log entry).`,
+            };
+          }
           consecutiveNoProgress = 0;
         }
 

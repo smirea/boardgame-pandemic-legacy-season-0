@@ -234,14 +234,6 @@ export class GameHost {
       for (const p of this.players) {
         this.cursors.reading[p.id] = existingMax;
       }
-    } else if (options.scenario) {
-      const builtWorld = options.scenario.build(options.seed ?? 1962, options.players);
-      this.rebindSaveSeats(builtWorld);
-      this.session = createGameSession({ world: builtWorld });
-      const existingMax = this.session.state.world.campaign.readings.at(-1)?.id ?? 0;
-      for (const p of this.players) {
-        this.cursors.reading[p.id] = existingMax;
-      }
     } else if (options.savePath) {
       const fullSavePath = resolve(options.savePath);
       if (!existsSync(fullSavePath)) {
@@ -253,6 +245,14 @@ export class GameHost {
       if (this.session.state.world.table.seats.length === 0) {
         this.seatAllPlayers();
       }
+      const existingMax = this.session.state.world.campaign.readings.at(-1)?.id ?? 0;
+      for (const p of this.players) {
+        this.cursors.reading[p.id] = existingMax;
+      }
+    } else if (options.scenario) {
+      const builtWorld = options.scenario.build(options.seed ?? 1962, options.players);
+      this.rebindSaveSeats(builtWorld);
+      this.session = createGameSession({ world: builtWorld });
       const existingMax = this.session.state.world.campaign.readings.at(-1)?.id ?? 0;
       for (const p of this.players) {
         this.cursors.reading[p.id] = existingMax;
@@ -515,10 +515,15 @@ export class GameHost {
       const list = readingsSince(this.world, after);
       return list.length > 0 ? renderReadings(list) : `No readings after #${after}.`;
     }
-    if (q.startsWith("info:")) {
-      return renderInfo(q.slice(5).trim());
+    const lookupId = q.startsWith("info:") ? q.slice(5).trim() : q;
+    const ruleKey = lookupId.replace(/^rule:/i, "").toUpperCase();
+    if (
+      ruleKey in pack.ruleByLetter &&
+      !this.world.campaign.rules.includes(ruleKey as import("@repo/game").RuleId)
+    ) {
+      return `Rule ${ruleKey} is not unlocked yet (locked in Dossier/Boxes).`;
     }
-    return renderInfo(q);
+    return renderInfo(lookupId);
   }
 
   postChat(player: PlayerId, text: string): ChatMessage {

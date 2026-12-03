@@ -180,21 +180,11 @@ export function recordCommandAudit(
     for (const res of world.game.activeRestrictions) {
       if (!audit.restrictionsSeen[res]) audit.restrictionsSeen[res] = 1;
     }
-    for (const s of world.game.seats) {
-      const p = world.game.players[s];
-      if (p.tempAlias) {
-        if (!audit.occupationsUsed[p.tempAlias]) audit.occupationsUsed[p.tempAlias] = 1;
-      } else if (p.passport && p.activeAlias) {
-        const al = c.passports[p.passport].aliases[p.activeAlias];
-        if (al.occupation && !audit.occupationsUsed[al.occupation]) {
-          audit.occupationsUsed[al.occupation] = 1;
-        }
-        if (al.specialization === "deep-cover" && cmd.type === "ACTION" && cmd.action.a === "neutralize-agent") {
-          bump(audit.specializationsUsed, "deep-cover");
-        }
-        for (const a of al.assets) {
-          if (!a.dead && !audit.assetsUsed[a.id]) audit.assetsUsed[a.id] = 1;
-        }
+    if (cmd.type === "ACTION" && cmd.action.a === "neutralize-agent") {
+      const seat = world.table.seats.find((ts) => ts.player === cmd.player)?.seat;
+      const p = seat ? world.game.players[seat] : undefined;
+      if (p?.passport && p.activeAlias && c.passports[p.passport].aliases[p.activeAlias].specialization === "deep-cover") {
+        bump(audit.specializationsUsed, "deep-cover");
       }
     }
   }
