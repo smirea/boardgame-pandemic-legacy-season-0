@@ -2,6 +2,7 @@
   import { pack } from "@repo/game";
   import type { Affiliation, PassportColor, PlayerView } from "@repo/game";
   import { CloseButton, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import type { ForgedPassportLook } from "$lib/contracts";
   import { AFFILIATION_TOKENS, REGION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
@@ -123,13 +124,15 @@
         {#if tab === "identity"}
           <div class="identity-grid">
             <div class="portrait-box">
-              <div class="portrait-fallback">
-                <SymbolIcon kind={selectedAff} size={32} />
-                <span>{alias.name ? alias.name.slice(0, 2).toUpperCase() : "ID"}</span>
-                {#if look.disguises[selectedAff]}
-                  <small class="disguise-tag">{look.disguises[selectedAff]}</small>
-                {/if}
-              </div>
+              <AgentPortrait
+                portraitId={look.portraitId}
+                disguise={look.disguises[selectedAff] ?? null}
+                alt={alias.name || `${seatToken.label} operative portrait`}
+                burned={alias.burned}
+              />
+              {#if look.disguises[selectedAff]}
+                <small class="disguise-tag">{look.disguises[selectedAff]}</small>
+              {/if}
             </div>
 
             <div class="fields">
@@ -408,29 +411,23 @@
   .portrait-box {
     position: relative;
     width: 7.5rem;
-    height: 9.5rem;
-    background: var(--surface-manila-deep);
+    height: 10rem;
+    background: var(--surface-desk);
     border: 1.5px solid var(--border-paper);
     overflow: hidden;
-    display: grid;
-    place-items: center;
-  }
-
-  .portrait-fallback {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    font-family: var(--font-typewriter);
-    font-weight: 700;
-    color: var(--ink-paper-muted);
   }
 
   .disguise-tag {
+    position: absolute;
+    left: 0.25rem;
+    bottom: 0.25rem;
     padding: 0.08rem 0.35rem;
     border: 1px solid var(--border-paper);
-    background: var(--surface-manila);
-    font-size: 0.6rem;
+    background: color-mix(in srgb, var(--surface-manila) 90%, transparent);
+    color: var(--ink-paper);
+    font-family: var(--font-typewriter);
+    font-size: 0.58rem;
+    font-weight: 700;
     text-transform: uppercase;
   }
 

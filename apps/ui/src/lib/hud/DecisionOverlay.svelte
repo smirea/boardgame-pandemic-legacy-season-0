@@ -2,6 +2,8 @@
   import { PASSPORT_COLORS, pack } from "@repo/game";
   import type { Affiliation, OccupationId, OptionItem, PassportColor, PlayerView } from "@repo/game";
   import { playFoley } from "$lib/audio";
+  import { castPortrait, scenePlate } from "$lib/assets";
+  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import type { AgentPortraitId, DisguiseId } from "$lib/contracts";
   import { AFFILIATION_TOKENS, SEAT_TOKENS, cssVar } from "$lib/design/tokens";
@@ -222,50 +224,61 @@
                     <SymbolIcon kind={aff} size={18} />
                   </div>
 
-                  <label class="field-lbl">
-                    <span>Codename</span>
-                    <input type="text" bind:value={aliasDraft[color].name} autocomplete="off" />
-                  </label>
+                  <div class="forge-card-body">
+                    <div class="forge-photo">
+                      <AgentPortrait
+                        portraitId={look.portraitId}
+                        disguise={look.disguises[aff] ?? null}
+                        alt={aliasDraft[color].name || `${tok.label} Operative`}
+                      />
+                    </div>
+                    <div class="forge-fields">
+                      <label class="field-lbl">
+                        <span>Codename</span>
+                        <input type="text" bind:value={aliasDraft[color].name} autocomplete="off" />
+                      </label>
 
-                  <label class="field-lbl">
-                    <span>Cover Occupation</span>
-                    <select bind:value={aliasDraft[color].occupation}>
-                      {#each affOccs as occ (occ.id)}
-                        <option value={occ.id}>{occ.name}</option>
-                      {/each}
-                    </select>
-                  </label>
+                      <label class="field-lbl">
+                        <span>Cover Occupation</span>
+                        <select bind:value={aliasDraft[color].occupation}>
+                          {#each affOccs as occ (occ.id)}
+                            <option value={occ.id}>{occ.name}</option>
+                          {/each}
+                        </select>
+                      </label>
 
-                  <div class="cosmetic-row">
-                    <label class="field-lbl">
-                      <span>Portrait</span>
-                      <select
-                        value={look.portraitId}
-                        onchange={(e) =>
-                          session.setPassportPortrait(
-                            color,
-                            (e.currentTarget as HTMLSelectElement).value as AgentPortraitId,
-                          )}
-                      >
-                        {#each PORTRAIT_IDS as pid, idx (pid)}
-                          <option value={pid}>Operative #{idx + 1}</option>
-                        {/each}
-                      </select>
-                    </label>
-                    <label class="field-lbl">
-                      <span>Disguise</span>
-                      <select
-                        value={look.disguises[aff] ?? ""}
-                        onchange={(e) => {
-                          const v = (e.currentTarget as HTMLSelectElement).value;
-                          session.setPassportDisguise(color, aff, v ? (v as DisguiseId) : null);
-                        }}
-                      >
-                        {#each DISGUISE_IDS as did (did ?? "none")}
-                          <option value={did ?? ""}>{did ? did.toUpperCase() : "None"}</option>
-                        {/each}
-                      </select>
-                    </label>
+                      <div class="cosmetic-row">
+                        <label class="field-lbl">
+                          <span>Portrait</span>
+                          <select
+                            value={look.portraitId}
+                            onchange={(e) =>
+                              session.setPassportPortrait(
+                                color,
+                                (e.currentTarget as HTMLSelectElement).value as AgentPortraitId,
+                              )}
+                          >
+                            {#each PORTRAIT_IDS as pid, idx (pid)}
+                              <option value={pid}>Operative #{idx + 1}</option>
+                            {/each}
+                          </select>
+                        </label>
+                        <label class="field-lbl">
+                          <span>Disguise</span>
+                          <select
+                            value={look.disguises[aff] ?? ""}
+                            onchange={(e) => {
+                              const v = (e.currentTarget as HTMLSelectElement).value;
+                              session.setPassportDisguise(color, aff, v ? (v as DisguiseId) : null);
+                            }}
+                          >
+                            {#each DISGUISE_IDS as did (did ?? "none")}
+                              <option value={did ?? ""}>{did ? did.toUpperCase() : "None"}</option>
+                            {/each}
+                          </select>
+                        </label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               {/each}
@@ -318,9 +331,22 @@
             </footer>
           {:else if decision.t === "sabik-offer"}
             <div class="sabik-schism">
-              <p class="sabik-note">
-                "Please meet me. I'd like to talk." — Sabik lowers his collar, revealing the translucent skin left behind by Soviet COdA experiments. This table decision permanently splits the rest of 1962.
-              </p>
+              <div class="schism-hero">
+                <img
+                  class="schism-backdrop"
+                  src={scenePlate("november-offer").src}
+                  alt=""
+                  aria-hidden="true"
+                />
+                <img
+                  class="schism-portrait"
+                  src={castPortrait("sabik-unmasked").src}
+                  alt="Charles Sabik unmasked"
+                />
+                <p class="sabik-note">
+                  "Please meet me. I'd like to talk." — Sabik lowers his collar, revealing the translucent skin left behind by Soviet COdA experiments. This table decision permanently splits the rest of 1962.
+                </p>
+              </div>
               <div class="schism-grid">
                 <button
                   type="button"
@@ -344,6 +370,60 @@
                   <strong>Refuse Sabik &amp; Seal Box 0005</strong>
                   <p>
                     Remain under Dr. Helen Morris's command, end probation, and destroy Safe Deposit Box 0005 unopened at month's end.
+                  </p>
+                </button>
+              </div>
+            </div>
+          {:else if decision.t === "december-choice"}
+            {@const isCia = decision.variant === "cia-sabik"}
+            <div class="sabik-schism">
+              <div class="schism-hero">
+                <img
+                  class="schism-backdrop"
+                  src={scenePlate("december-standoff").src}
+                  alt=""
+                  aria-hidden="true"
+                />
+                <img
+                  class="schism-portrait"
+                  src={castPortrait(isCia ? "sabik-unmasked" : "cooper").src}
+                  alt={isCia ? "Charles Sabik in San Francisco" : "John Cooper in San Francisco"}
+                />
+                <p class="sabik-note">
+                  {#if isCia}
+                    San Francisco fog hangs past the window. Sabik raises the steel COdA syringe — one breath separates restraint from a shot in the dark.
+                  {:else}
+                    John Cooper stands across the dim San Francisco apartment with the COdA vial still warm in his coat pocket. Sabik waits downstairs.
+                  {/if}
+                </p>
+              </div>
+              <div class="schism-grid">
+                <button
+                  type="button"
+                  class="schism-card accept-card"
+                  onclick={() =>
+                    session.dispatch({ type: "DECIDE", player: lead, answer: { t: "december-choice", choice: "a" } })}
+                >
+                  <span class="schism-tag">{isCia ? "FORCE · DEBRIEF 144" : "HAND OVER · DEBRIEF 138"}</span>
+                  <strong>{isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik"}</strong>
+                  <p>
+                    {isCia
+                      ? "Move in hard and take the syringe by force before Sabik can act."
+                      : "Keep faith with Sabik's bargain and bring Cooper down to him."}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  class="schism-card decline-card"
+                  onclick={() =>
+                    session.dispatch({ type: "DECIDE", player: lead, answer: { t: "december-choice", choice: "b" } })}
+                >
+                  <span class="schism-tag">{isCia ? "MERCY · DEBRIEF 164" : "RELEASE · DEBRIEF 158"}</span>
+                  <strong>{isCia ? "Talk Sabik Down" : "Let Cooper Go"}</strong>
+                  <p>
+                    {isCia
+                      ? "Lower your weapon and reach the human being behind the COdA scar."
+                      : "Step aside at the door and let your old handler vanish into the fog."}
                   </p>
                 </button>
               </div>
@@ -524,19 +604,73 @@
     border: 1px dashed var(--border-paper);
   }
 
+  .forge-card-body {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    gap: 0.65rem;
+    align-items: start;
+  }
+
+  .forge-photo {
+    width: 5.5rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-desk);
+    box-shadow: var(--shadow-slip);
+  }
+
+  .forge-fields {
+    display: grid;
+    gap: 0.42rem;
+  }
+
   .sabik-schism {
     display: grid;
     gap: 0.9rem;
   }
 
+  .schism-hero {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 6.4rem 1fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.95rem 1.05rem;
+    background: var(--surface-desk);
+    border: 1.5px solid var(--ink-paper);
+  }
+
+  .schism-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.36;
+    pointer-events: none;
+  }
+
+  .schism-portrait {
+    position: relative;
+    z-index: 1;
+    width: 6.4rem;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 2px solid var(--surface-manila);
+    box-shadow: var(--shadow-lifted);
+  }
+
   .sabik-note {
+    position: relative;
+    z-index: 1;
     margin: 0;
-    padding: 0.85rem 1rem;
-    background: var(--surface-security-paper);
+    padding: 0.75rem 0.95rem;
+    background: color-mix(in srgb, var(--surface-security-paper) 92%, transparent);
     border-left: 4px solid var(--signal-espionage-deep);
+    color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.88rem;
-    line-height: 1.55;
+    font-size: 0.85rem;
+    line-height: 1.52;
   }
 
   .schism-grid {

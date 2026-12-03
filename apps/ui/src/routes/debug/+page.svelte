@@ -2,12 +2,15 @@
   import { goto } from "$app/navigation";
   import { MILESTONES, pack } from "@repo/game";
   import type { MilestoneId } from "@repo/game";
+  import { ASSETS } from "$lib/assets";
+  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
   import ObjectiveCard from "$lib/cards/ObjectiveCard.svelte";
   import PlayerCard from "$lib/cards/PlayerCard.svelte";
   import ScanPeek from "$lib/cards/ScanPeek.svelte";
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import type { SymbolKind } from "$lib/cards/SymbolIcon.svelte";
   import ThreatCard from "$lib/cards/ThreatCard.svelte";
+  import type { AgentPortraitId, DisguiseId } from "$lib/contracts";
   import HoverDossier from "$lib/hud/HoverDossier.svelte";
   import { getTableSession } from "$lib/session/session.svelte";
 
@@ -15,6 +18,13 @@
   let playerCount = $state<2 | 3 | 4>(3);
   let seed = $state(42);
   let scanPeek = $state<{ refId: string; label: string } | null>(null);
+  let previewDisguise = $state<DisguiseId | null>("glasses");
+
+  const AGENT_IDS = Object.keys(ASSETS.agents) as AgentPortraitId[];
+  const DISGUISE_LIST = Object.keys(ASSETS.disguises) as DisguiseId[];
+  const CAST_ENTRIES = Object.entries(ASSETS.cast);
+  const PROP_ENTRIES = Object.entries(ASSETS.props);
+  const SCENE_ENTRIES = Object.entries(ASSETS.scenes);
 
   const ALL_SYMBOLS: readonly SymbolKind[] = [
     "allied",
@@ -159,6 +169,86 @@
           eliminatedCities: ["london", "madrid"],
         }}
       />
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="gallery-head">
+      <div>
+        <h2>1962 Digital Art Library (33 Grok Plates)</h2>
+        <p class="hint">
+          Style anchor, 4 cast portraits, 8 field operatives with live transparent disguise overlays, 4 physical props, and 8 narrative scene plates.
+        </p>
+      </div>
+      <label class="disguise-picker">
+        Try Disguise
+        <select
+          value={previewDisguise ?? ""}
+          onchange={(e) => {
+            const v = (e.currentTarget as HTMLSelectElement).value;
+            previewDisguise = v ? (v as DisguiseId) : null;
+          }}
+        >
+          <option value="">None (bare portrait)</option>
+          {#each DISGUISE_LIST as did (did)}
+            <option value={did}>{did.toUpperCase()}</option>
+          {/each}
+        </select>
+      </label>
+    </div>
+
+    <div class="art-subhead">CAST PORTRAITS &amp; STYLE ANCHOR</div>
+    <div class="art-row portrait-row">
+      <figure class="art-tile anchor-tile">
+        <img src={ASSETS.styleAnchor.src} alt={ASSETS.styleAnchor.label} />
+        <figcaption>style-anchor</figcaption>
+      </figure>
+      {#each CAST_ENTRIES as [id, item] (id)}
+        <figure class="art-tile">
+          <img src={item.src} alt={item.label} />
+          <figcaption>{id}</figcaption>
+        </figure>
+      {/each}
+    </div>
+
+    <div class="art-subhead">FIELD OPERATIVES (LIVE DISGUISE REGISTRATION)</div>
+    <div class="art-row agent-row">
+      {#each AGENT_IDS as aid (aid)}
+        <figure class="art-tile">
+          <AgentPortrait portraitId={aid} disguise={previewDisguise} alt={aid} />
+          <figcaption>{aid}{previewDisguise ? ` + ${previewDisguise}` : ""}</figcaption>
+        </figure>
+      {/each}
+    </div>
+
+    <div class="art-subhead">TRANSPARENT DISGUISE OVERLAYS</div>
+    <div class="art-row agent-row">
+      {#each DISGUISE_LIST as did (did)}
+        <figure class="art-tile checker-bg">
+          <img src={ASSETS.disguises[did].src} alt={ASSETS.disguises[did].label} />
+          <figcaption>{did}</figcaption>
+        </figure>
+      {/each}
+    </div>
+
+    <div class="art-subhead">TABLETOP RITUAL PROPS</div>
+    <div class="art-row prop-row">
+      {#each PROP_ENTRIES as [id, item] (id)}
+        <figure class="art-tile wide">
+          <img src={item.src} alt={item.label} />
+          <figcaption>{id}</figcaption>
+        </figure>
+      {/each}
+    </div>
+
+    <div class="art-subhead">NARRATIVE SCENE PLATES (16:9)</div>
+    <div class="art-row scene-row">
+      {#each SCENE_ENTRIES as [id, item] (id)}
+        <figure class="art-tile wide">
+          <img src={item.src} alt={item.label} />
+          <figcaption>{id}</figcaption>
+        </figure>
+      {/each}
     </div>
   </section>
 
@@ -362,6 +452,95 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.65rem;
+  }
+
+  .gallery-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .disguise-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  .disguise-picker select {
+    padding: 0.35rem 0.55rem;
+    background: var(--surface-desk);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-typewriter);
+  }
+
+  .art-subhead {
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--signal-attention);
+    border-top: 1px dashed var(--border-subtle);
+    padding-top: 0.65rem;
+  }
+
+  .art-row {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .portrait-row {
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+  }
+
+  .agent-row {
+    grid-template-columns: repeat(8, 1fr);
+  }
+
+  .prop-row,
+  .scene-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .art-tile {
+    margin: 0;
+    background: var(--surface-desk);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .art-tile img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+  }
+
+  .art-tile.anchor-tile img {
+    height: 100%;
+  }
+
+  .art-tile.checker-bg {
+    background: repeating-conic-gradient(
+      var(--surface-chrome) 0% 25%,
+      var(--surface-desk) 0% 50%
+    ) 50% / 14px 14px;
+  }
+
+  .art-tile figcaption {
+    padding: 0.25rem 0.4rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.64rem;
+    color: var(--ink-muted);
+    background: var(--surface-panel-solid);
+    border-top: 1px solid var(--border-subtle);
+    text-transform: uppercase;
   }
 
   .telemetry-grid {

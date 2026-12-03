@@ -2,6 +2,7 @@
   import { pack } from "@repo/game";
   import type { BoxId, PlayerView } from "@repo/game";
   import { CloseButton, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { propArt } from "$lib/assets";
   import type { FoleyId, StingerId } from "$lib/contracts";
 
   type Props = {
@@ -92,12 +93,9 @@
     {#if !lidOpen}
       <button type="button" class="box-lid-hero" onclick={openLid}>
         <img
-          src="/props/game-box-lid.webp"
+          src={propArt("game-box-lid").src}
           alt="Game Box Lid"
           class="lid-art"
-          onerror={(e) => {
-            (e.currentTarget as HTMLImageElement).style.display = "none";
-          }}
         />
         <div class="lid-overlay">
           <span class="lid-code">N4245.3 // 1962</span>
@@ -126,27 +124,35 @@
           </div>
         {:else}
           <div class="pearl-reveal">
-            <span class="bp-eyebrow">HIDDEN DOSSIER UNCOVERED · BOX 0003</span>
-            <h3>PEARL COMPOUND — SIBERIA</h3>
-            <p>
-              A massive 14-door, 17-room architectural blueprint unfolds across the Situation Room desk.
-            </p>
-            <div class="reveal-actions">
-              {#if onInspectPearl}
-                <button
-                  type="button"
-                  class="blueprint-btn"
-                  onclick={() => {
-                    onclose();
-                    onInspectPearl();
-                  }}
-                >
-                  Unfold PEARL Blueprint Across Desk
+            <img
+              class="pearl-prop-art"
+              src={propArt("pearl-dossier").src}
+              alt=""
+              aria-hidden="true"
+            />
+            <div class="pearl-reveal-inner">
+              <span class="bp-eyebrow">HIDDEN DOSSIER UNCOVERED · BOX 0003</span>
+              <h3>PEARL COMPOUND — SIBERIA</h3>
+              <p>
+                A massive 14-door, 17-room architectural blueprint unfolds across the Situation Room desk.
+              </p>
+              <div class="reveal-actions">
+                {#if onInspectPearl}
+                  <button
+                    type="button"
+                    class="blueprint-btn"
+                    onclick={() => {
+                      onclose();
+                      onInspectPearl();
+                    }}
+                  >
+                    Unfold PEARL Blueprint Across Desk
+                  </button>
+                {/if}
+                <button type="button" class="ghost-btn" onclick={() => (trayLifted = false)}>
+                  Return to Tray
                 </button>
-              {/if}
-              <button type="button" class="ghost-btn" onclick={() => (trayLifted = false)}>
-                Return to Tray
-              </button>
+              </div>
             </div>
           </div>
         {/if}
@@ -199,6 +205,11 @@
             {@const info = BOX_STORY[inspectedBox]}
             {@const isOpen = c.openedBoxes.includes(inspectedBox)}
             {@const archiveItems = pack.boxArchive[inspectedBox] ?? []}
+            <img
+              class="box-prop-thumb"
+              src={propArt("safe-deposit-box").src}
+              alt={`Safe Deposit Box ${inspectedBox}`}
+            />
             <span class="eyebrow">{isOpen ? "UNBOXED CONTENTS" : "SEALED COMPARTMENT"}</span>
             <h3>{info.title}</h3>
             {#if isOpen || highlightBox === inspectedBox}
@@ -294,7 +305,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0.45;
+    opacity: 0.78;
   }
 
   .lid-overlay {
@@ -406,6 +417,14 @@
     gap: 0.6rem;
   }
 
+  .box-prop-thumb {
+    width: 100%;
+    height: 6.5rem;
+    object-fit: cover;
+    border: 1px solid var(--border-strong);
+    display: block;
+  }
+
   .inspector-pane p {
     margin: 0;
     font-family: var(--font-typewriter);
@@ -444,15 +463,32 @@
   }
 
   .pearl-reveal {
+    position: relative;
+    overflow: hidden;
     max-width: 38rem;
     padding: 1.75rem;
     background: var(--surface-blueprint);
     color: var(--ink-blueprint);
     border: 2px solid var(--ink-blueprint);
     text-align: center;
+    box-shadow: var(--shadow-document);
+  }
+
+  .pearl-prop-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.24;
+    pointer-events: none;
+  }
+
+  .pearl-reveal-inner {
+    position: relative;
+    z-index: 1;
     display: grid;
     gap: 0.85rem;
-    box-shadow: var(--shadow-document);
   }
 
   .bp-eyebrow {

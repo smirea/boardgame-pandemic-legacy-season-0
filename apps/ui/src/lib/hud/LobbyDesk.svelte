@@ -1,6 +1,7 @@
 <script lang="ts">
   import { PASSPORT_COLORS } from "@repo/game";
   import type { PassportColor, SeatId } from "@repo/game";
+  import { scenePlate } from "$lib/assets";
   import SymbolIcon from "$lib/cards/SymbolIcon.svelte";
   import { SEAT_TOKENS, cssVar } from "$lib/design/tokens";
   import type { TableSession } from "$lib/session/session.svelte";
@@ -60,6 +61,12 @@
 </script>
 
 <main class="lobby-desk">
+  <img
+    class="lobby-backdrop"
+    src={scenePlate("langley-1962").src}
+    alt=""
+    aria-hidden="true"
+  />
   <div class="dossier-sheet">
     <header class="dossier-head">
       <div>
@@ -216,6 +223,7 @@
 
 <style>
   .lobby-desk {
+    position: relative;
     width: 100vw;
     height: 100dvh;
     overflow: hidden;
@@ -227,7 +235,19 @@
       var(--surface-desk);
   }
 
+  .lobby-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
   .dossier-sheet {
+    position: relative;
+    z-index: 1;
     width: min(100%, 60rem);
     padding: 1.75rem 2rem;
     background: var(--surface-manila);

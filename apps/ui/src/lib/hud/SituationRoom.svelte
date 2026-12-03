@@ -15,6 +15,7 @@
   import { Announcements } from "@stefan.inc/boardgame-engine/svelte";
   import { AudioMenu, GameAudio, audioSettings, playFoley, playStinger } from "$lib/audio";
   import WorldBoard from "$lib/board/WorldBoard.svelte";
+  import AgentPortrait from "$lib/cards/AgentPortrait.svelte";
   import ObjectiveCard from "$lib/cards/ObjectiveCard.svelte";
   import PlayerCard from "$lib/cards/PlayerCard.svelte";
   import ScanPeek from "$lib/cards/ScanPeek.svelte";
@@ -659,40 +660,50 @@
             onpointermove={(e) => hoverTip.move(e)}
             onpointerleave={() => hoverTip.hide()}
           >
-            <div class="slip-top">
-              <span class="seat-swatch"></span>
-              <strong class="slip-name">{alias?.name || ts.name}</strong>
-              {#if activeAff}
-                <SymbolIcon kind={activeAff} size={14} />
-              {/if}
-              {#if isTurn}
-                <span class="turn-tag">TURN</span>
-              {/if}
+            <div class="slip-avatar">
+              <AgentPortrait
+                portraitId={session.cosmetics.passports[pColor].portraitId}
+                disguise={activeAff ? (session.cosmetics.passports[pColor].disguises[activeAff] ?? null) : null}
+                alt={alias?.name || ts.name}
+                burned={Boolean(alias?.burned)}
+              />
             </div>
-            <div class="slip-mid">
-              <span class="slip-city">{pack.cityById[ps.location].name}</span>
-              <span class="slip-hand">{ps.hand.length}/{ps.handLimit}</span>
-              {#if ps.actionTokens > 0}
-                <span class="tok-chip"><SymbolIcon kind="action-token" size={11} />{ps.actionTokens}</span>
-              {/if}
-              <button
-                type="button"
-                class="open-pp-btn"
-                onclick={(e) => {
-                  e.stopPropagation();
-                  openPassport = pColor;
-                }}
-              >
-                Passport
-              </button>
-            </div>
-            {#if alias}
-              <div class="mini-cover" aria-label="Cover track">
-                {#each Array.from({ length: alias.coverTrackLength }) as _, idx}
-                  <span class="mini-pip" class:gone={idx < alias.coverScratched}></span>
-                {/each}
+            <div class="slip-body">
+              <div class="slip-top">
+                <span class="seat-swatch"></span>
+                <strong class="slip-name">{alias?.name || ts.name}</strong>
+                {#if activeAff}
+                  <SymbolIcon kind={activeAff} size={14} />
+                {/if}
+                {#if isTurn}
+                  <span class="turn-tag">TURN</span>
+                {/if}
               </div>
-            {/if}
+              <div class="slip-mid">
+                <span class="slip-city">{pack.cityById[ps.location].name}</span>
+                <span class="slip-hand">{ps.hand.length}/{ps.handLimit}</span>
+                {#if ps.actionTokens > 0}
+                  <span class="tok-chip"><SymbolIcon kind="action-token" size={11} />{ps.actionTokens}</span>
+                {/if}
+                <button
+                  type="button"
+                  class="open-pp-btn"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    openPassport = pColor;
+                  }}
+                >
+                  Passport
+                </button>
+              </div>
+              {#if alias}
+                <div class="mini-cover" aria-label="Cover track">
+                  {#each Array.from({ length: alias.coverTrackLength }) as _, idx}
+                    <span class="mini-pip" class:gone={idx < alias.coverScratched}></span>
+                  {/each}
+                </div>
+              {/if}
+            </div>
           </div>
         {/each}
       </aside>
@@ -1356,18 +1367,33 @@
 
   .seat-slip {
     pointer-events: auto;
-    width: 11.8rem;
-    padding: 0.32rem 0.48rem;
+    width: 13.4rem;
+    padding: 0.28rem 0.45rem;
     background: var(--surface-panel);
     border: 1px solid var(--border-strong);
     border-left: 4px solid var(--seat-col);
     box-shadow: var(--shadow-slip);
     backdrop-filter: blur(6px);
     cursor: pointer;
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.4rem;
+    transition: border-color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .slip-avatar {
+    width: 1.75rem;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-desk);
+    overflow: hidden;
+  }
+
+  .slip-body {
     display: flex;
     flex-direction: column;
-    gap: 0.18rem;
-    transition: border-color var(--duration-fast) var(--ease-mechanical);
+    gap: 0.16rem;
+    min-width: 0;
   }
 
   .seat-slip.is-viewing {

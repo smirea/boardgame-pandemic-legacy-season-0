@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { propArt } from "$lib/assets";
   import type { FoleyId } from "$lib/contracts";
 
   type Props = {
@@ -26,11 +27,8 @@
 
     <div class="case-visual">
       <img
-        src="/props/nz-briefcase.webp"
-        alt="Black leather briefcase with New Zealand flag sticker"
-        onerror={(e) => {
-          (e.currentTarget as HTMLImageElement).style.display = "none";
-        }}
+        src={propArt("nz-briefcase").src}
+        alt="Black leather briefcase with New Zealand flag scarf"
       />
       <div class="case-fallback">
         <span class="nz-tag">NZ // UNMARKED COURIER</span>
@@ -114,12 +112,13 @@
 
   .case-visual {
     position: relative;
-    min-height: 11rem;
+    min-height: 13.5rem;
     background: var(--surface-desk);
     border: 1px solid var(--border-strong);
     overflow: hidden;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
   }
 
   .case-visual img {
@@ -128,14 +127,20 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0.42;
+    opacity: 0.74;
   }
 
   .case-fallback {
     position: relative;
     z-index: 1;
-    max-width: 30rem;
-    padding: 1.1rem;
+    width: 100%;
+    padding: 0.9rem 1.25rem;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--surface-desk) 92%, transparent) 0%,
+      color-mix(in srgb, var(--surface-desk) 62%, transparent) 72%,
+      transparent 100%
+    );
     text-align: center;
   }
 
