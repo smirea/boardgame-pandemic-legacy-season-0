@@ -738,7 +738,6 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 0.85fr);
   }
 
-  /* ---- Four 1962 Character Stationeries ---- */
   .sheet {
     position: relative;
     overflow: hidden;
@@ -1175,7 +1174,6 @@
     font-size: 0.68rem;
   }
 
-  /* ---- Inline Printed Scan Sheet ---- */
   .scan-sheet {
     display: flex;
     flex-direction: column;
@@ -1210,7 +1208,6 @@
     background: var(--surface-desk);
   }
 
-  /* ---- Collapsed Peek Board Pill ---- */
   .peek-dock {
     pointer-events: auto;
     display: flex;

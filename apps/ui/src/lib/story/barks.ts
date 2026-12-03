@@ -7,9 +7,6 @@ export function activeHandlerFor(month: number, branch: "cia" | "sabik"): Speake
 }
 
 export const RADIO_BARKS: readonly RadioBark[] = [
-  /* ------------------------------------------------------------------------ */
-  /* JOHN COOPER ("COOP") — Prologue through April (Months 0–4)               */
-  /* ------------------------------------------------------------------------ */
   {
     id: "bark_coop_turn_01",
     trigger: "turn-start",
@@ -137,9 +134,6 @@ export const RADIO_BARKS: readonly RadioBark[] = [
     delivery: "steady supportive pragmatism, brisk encouraging tone",
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* DR. HELEN MORRIS — May through December, CIA Branch (Months 5–12)        */
-  /* ------------------------------------------------------------------------ */
   {
     id: "bark_morris_turn_01",
     trigger: "turn-start",
@@ -303,9 +297,6 @@ export const RADIO_BARKS: readonly RadioBark[] = [
     delivery: "stern icy urgency without shouting, clipped brisk tempo",
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* AGENT CHARLES SABIK — November & December, Sabik Branch (Months 11–12)   */
-  /* ------------------------------------------------------------------------ */
   {
     id: "bark_sabik_turn_01",
     trigger: "turn-start",

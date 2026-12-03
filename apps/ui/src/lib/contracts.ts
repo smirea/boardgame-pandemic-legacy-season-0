@@ -8,10 +8,6 @@ import type { AnimationCue, Phase, PlayerView, ReadingEntry, World } from "@repo
  * - Core Tabletop UI (`$lib/{session,board,cards,hud,rituals,infiltration,debug}`)
  */
 
-/* -------------------------------------------------------------------------- */
-/* 1. Digital Asset Studio Contract (`$lib/assets`)                           */
-/* -------------------------------------------------------------------------- */
-
 export type CastPortraitId = "cooper" | "morris" | "sabik-shadow" | "sabik-unmasked";
 
 export type AgentPortraitId =
@@ -69,10 +65,6 @@ export type AssetCatalog = {
   scenes: Partial<Record<ScenePlateId, GeneratedAssetEntry>>;
 };
 
-/* -------------------------------------------------------------------------- */
-/* 2. Narrative, Story Beats & Voice Contract (`$lib/story`)                  */
-/* -------------------------------------------------------------------------- */
-
 export type SpeakerId = "cooper" | "morris" | "sabik" | "narrator";
 
 export type StationeryKind = "cooper-manila" | "morris-update" | "sabik-note" | "debrief-tape";
@@ -127,10 +119,6 @@ export type RadioBark = {
   text: string;
   delivery: string;
 };
-
-/* -------------------------------------------------------------------------- */
-/* 3. Cinematic Adaptive Soundtrack & Foley Contract (`$lib/audio`)           */
-/* -------------------------------------------------------------------------- */
 
 export type CampaignAct = "act1-espionage" | "act2-medusa" | "act2-morris" | "act3-pearl" | "act3-finale";
 
@@ -215,10 +203,6 @@ export type AudioBridge = {
   playStinger(id: StingerId): void;
   setVoiceDucking(active: boolean): void;
 };
-
-/* -------------------------------------------------------------------------- */
-/* 4. Table Cosmetics & Persisted Social State (Separate from Rules Undo)     */
-/* -------------------------------------------------------------------------- */
 
 export type TravelStamp = {
   cityId: string;

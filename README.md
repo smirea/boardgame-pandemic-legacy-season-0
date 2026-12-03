@@ -12,8 +12,8 @@ SvelteKit UI, Bun API, and shared TypeScript contracts in a Bun workspace.
 - `packages/archive/`: Extracted Season 0 archive verifier
 - `packages/shared/`: types and helpers shared across UI and server
 - `apps/playtest/`: Multi-agent playtest daemon, CLI, verbatim reading delivery, and rules coverage auditor
-- `apps/ui/`: SvelteKit 5 SPA with TanStack Query and Tailwind CSS v4
-- `apps/server/`: Bun API that also serves the built UI
+- `apps/ui/`: Playable 1962 Cold War SvelteKit 5 tabletop client (folded paper world map, 4 infiltration blueprints, physical rituals, 33 Grok art plates, 191 Gemini 3.8 voice clips, 5-stem reactive Web Audio score, and `/debug`, `/debug/audio`, `/debug/story` workbenches)
+- `apps/server/`: Bun API serving the built UI and `/api/scans/*` original archive scans
 
 ```sh
 bun install            # also installs the git hooks

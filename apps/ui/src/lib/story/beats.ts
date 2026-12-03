@@ -22,9 +22,6 @@ export function monthLabel(month: number): string {
 }
 
 export const STORY_SCENES: readonly StoryScene[] = [
-  /* ------------------------------------------------------------------------ */
-  /* PROLOGUE (Month 0)                                                       */
-  /* ------------------------------------------------------------------------ */
   {
     id: "prologue_briefing",
     triggerRef: "legacy/00-01",
@@ -111,9 +108,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* JANUARY (Month 1)                                                        */
-  /* ------------------------------------------------------------------------ */
   {
     id: "jan_first_passport",
     triggerRef: "legacy/01-01",
@@ -200,9 +194,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* FEBRUARY (Month 2)                                                       */
-  /* ------------------------------------------------------------------------ */
   {
     id: "feb_trials_begin",
     triggerRef: "legacy/02-01",
@@ -257,9 +248,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* MARCH (Month 3)                                                          */
-  /* ------------------------------------------------------------------------ */
   {
     id: "mar_briefing",
     triggerRef: "legacy/03-01",
@@ -363,9 +351,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* APRIL (Month 4)                                                          */
-  /* ------------------------------------------------------------------------ */
   {
     id: "apr_transmission_report",
     triggerRef: "legacy/04-01",
@@ -446,9 +431,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* ANYTIME — NEW ZEALAND BRIEFCASE (Month -1)                               */
-  /* ------------------------------------------------------------------------ */
   {
     id: "anytime_door_14",
     triggerRef: "door/14",
@@ -520,9 +502,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* MAY (Month 5) — DR. MORRIS TONAL SNAP                                    */
-  /* ------------------------------------------------------------------------ */
   {
     id: "may_morris_snap",
     triggerRef: "legacy/05-01",
@@ -616,9 +595,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* JUNE (Month 6)                                                           */
-  /* ------------------------------------------------------------------------ */
   {
     id: "jun_morris_review",
     triggerRef: "legacy/06-01",
@@ -740,9 +716,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* JULY (Month 7)                                                           */
-  /* ------------------------------------------------------------------------ */
   {
     id: "jul_legacy_part2",
     triggerRef: "legacy/07-01",
@@ -798,9 +771,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* AUGUST (Month 8)                                                         */
-  /* ------------------------------------------------------------------------ */
   {
     id: "aug_box_0002",
     triggerRef: "box/0002",
@@ -894,9 +864,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* SEPTEMBER (Month 9) — THE FALSE BOTTOM & COdA                            */
-  /* ------------------------------------------------------------------------ */
   {
     id: "sep_pearl_false_bottom",
     triggerRef: "box/0003",
@@ -985,9 +952,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* OCTOBER (Month 10)                                                       */
-  /* ------------------------------------------------------------------------ */
   {
     id: "oct_cuba_distraction",
     triggerRef: "legacy/10-01",
@@ -1074,9 +1038,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* NOVEMBER (Month 11) — THE GREAT SCHISM                                   */
-  /* ------------------------------------------------------------------------ */
   {
     id: "nov_bare_desk_note",
     triggerRef: "legacy/11-01",
@@ -1231,9 +1192,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* DECEMBER (Month 12) — ONE CHANCE ONLY & CLIMAX                           */
-  /* ------------------------------------------------------------------------ */
   {
     id: "dec_cia_finale",
     triggerRef: "legacy/12-01",
@@ -1531,9 +1489,6 @@ export const STORY_SCENES: readonly StoryScene[] = [
     ],
   },
 
-  /* ------------------------------------------------------------------------ */
-  /* EPILOGUES (Debrief 243–252)                                              */
-  /* ------------------------------------------------------------------------ */
   {
     id: "epilogue_world_saved",
     triggerRef: "debrief/243",
