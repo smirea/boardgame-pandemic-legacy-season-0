@@ -449,22 +449,22 @@ export function enterCity(
 
   const loc = game.locations[to];
   const cCity = world.campaign.cities[to];
-
-  if (hasRule(world.campaign, "H") && loc.diseaseCubes > 0) {
-    giveSymptomCard(world, seat);
-  }
-  if (hasRule(world.campaign, "J") && cCity.contaminated) {
-    giveSymptomCard(world, seat);
-  }
-
-  // Red Army Doctor: when entering a Soviet city, return all Symptom cards
-  if (currentOccupation(world, seat) === "red-army-doctor" && cityDef(to).affiliation === "soviet") {
-    returnAllSymptoms(game, seat);
-  }
-  // Army Doctor contact: when entering Army Doctor's city, return all Symptom cards
+  const isRedArmyDoctorInSoviet =
+    currentOccupation(world, seat) === "red-army-doctor" && cityDef(to).affiliation === "soviet";
   const armyDoc = findAsset(world, seat, "army-doctor");
-  if (armyDoc && armyDoc.city === to) {
+  const isArmyDoctorCity = Boolean(armyDoc && armyDoc.city === to);
+
+  // Official Errata (BGG #2543098): Red Army Doctor entering a Soviet city (and Army Doctor contact)
+  // takes no Symptom cards from Disease cubes / Contamination and returns all existing Symptoms.
+  if (isRedArmyDoctorInSoviet || isArmyDoctorCity) {
     returnAllSymptoms(game, seat);
+  } else {
+    if (hasRule(world.campaign, "H") && loc.diseaseCubes > 0) {
+      giveSymptomCard(world, seat);
+    }
+    if (hasRule(world.campaign, "J") && cCity.contaminated) {
+      giveSymptomCard(world, seat);
+    }
   }
   // Street Cleaner: when entering a Soviet city, remove all agents from that city
   if (currentOccupation(world, seat) === "street-cleaner" && cityDef(to).affiliation === "soviet") {

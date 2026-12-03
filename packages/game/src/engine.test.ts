@@ -1185,6 +1185,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     g.supplies.symptoms = ["Mild Paralysis", "Difficulty Breathing"];
     const passport = "pink";
     g.players[seat].passport = passport;
+    g.players[seat].tempAlias = null;
     w.campaign.passports[passport].aliases.soviet = {
       affiliation: "soviet",
       created: true,
@@ -1621,5 +1622,47 @@ describe("Pandemic Legacy: Season 0 rules", () => {
         action: { a: "commercial-flight", card: tokyoId, extraCard: parisId },
       }),
     ).toBeNull();
+  });
+
+  test("Red Army Doctor entering a Soviet city with Disease cubes and Contamination takes no Symptom cards and preserves undo", () => {
+    const session = startPlayingGame(119, 2);
+    const w = stagePhase(session.state.world, "playing.actions");
+    const g = w.game!;
+    const seat = g.active;
+    const player = w.table.seats.find((s) => s.seat === seat)!.player!;
+    w.campaign.rules.push("H", "J");
+    g.supplies.symptoms = ["Mild Paralysis", "Difficulty Breathing", "Blurred Vision", "Fever"];
+    const passport = "pink";
+    g.players[seat].passport = passport;
+    g.players[seat].tempAlias = null;
+    w.campaign.passports[passport].aliases.soviet = {
+      affiliation: "soviet",
+      created: true,
+      name: "Pavel",
+      occupation: "red-army-doctor",
+      specialization: "deep-cover",
+      coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
+      coverScratched: 0,
+      burned: false,
+      assets: [],
+      liabilities: [],
+    };
+    g.players[seat].activeAlias = "soviet";
+    g.players[seat].location = "kiev";
+    g.locations.moscow.diseaseCubes = 2;
+    g.supplies.diseaseCubes = Math.max(0, w.campaign.diseaseCubeSupplyMax - 2);
+    w.campaign.cities.moscow.contaminated = true;
+    // Give 1 pre-existing Symptom card ("Mild Paralysis") to verify it is returned while remaining supply is untouched
+    giveSymptomCard(w, seat);
+    const remainingSupplyBefore = [...g.supplies.symptoms];
+
+    const s2 = createGameSession({ world: w });
+    send(s2, { type: "ACTION", player, action: { a: "drive", to: "moscow" } });
+
+    const gAfter = s2.state.world.game!;
+    expect(gAfter.players[seat].location).toBe("moscow");
+    expect(gAfter.players[seat].hand.some((id) => gAfter.playerCards[id]?.kind === "symptom")).toBe(false);
+    expect(gAfter.supplies.symptoms).toEqual([...remainingSupplyBefore, "Mild Paralysis"]);
+    expect(s2.state.undo.length).toBe(1);
   });
 });
