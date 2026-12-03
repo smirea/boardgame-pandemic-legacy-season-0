@@ -1251,7 +1251,9 @@ function addActionOptions(
   const passiveCard = isRestrictionActive(game, "passive")
     ? handCityCards.find((id) => id !== ownCityCard)
     : undefined;
-  const passiveNote = passiveCard ? ` (Passive: also discards ${cityCardShort(world, passiveCard)})` : "";
+  const passiveNote = passiveCard
+    ? ` (Passive: also discards ${cityCardShort(world, passiveCard)}; or 'build-safehouse extra:<card>')`
+    : "";
   pushAct("build-safehouse", `Build Safehouse in ${locDef.name}${passiveNote}`, {
     a: "build-safehouse",
     card: currentOccupation(world, seat) === "clinic-planner" ? undefined : ownCityCard,

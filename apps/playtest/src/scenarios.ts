@@ -235,12 +235,12 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       attachAssetSafe(w, "black", "allied", "visa-1", "sao-paulo");
       attachAssetSafe(w, "green", "allied", "code-book", null);
       attachAssetSafe(w, "pink", "allied", "shortwave-radio", null);
-      // Seed 1 exposed city with intensity 2 so Disease cubes, Symptoms, and Outbreaks appear naturally!
+      // Seed 1 exposed city outside South America with intensity 2 so Disease cubes, Symptoms, and Outbreaks appear naturally!
       if (!Object.values(c.cities).some((ct) => ct.exposedIntensity !== null && ct.exposedIntensity >= 2)) {
-        c.cities.lima.exposedIntensity = 2;
-        c.infectionCards.push({ id: "inf-lima-scenario", city: "lima", startingIntensity: 2 });
+        c.cities.lagos.exposedIntensity = 2;
+        c.infectionCards.push({ id: "inf-lagos-scenario", city: "lagos", startingIntensity: 2 });
       }
-      c.cities.bogota.contaminated = true;
+      c.cities.cairo.contaminated = true;
       return assertClean("april-neutral-disease", w);
     },
   },

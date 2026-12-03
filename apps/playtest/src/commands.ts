@@ -15,7 +15,7 @@ import type {
   TeamId,
   World,
 } from "@repo/game";
-import { cityOfCard, optionsFor, pack, PASSPORT_COLORS, seatOfPlayer } from "@repo/game";
+import { cityOfCard, currentOccupation, optionsFor, pack, PASSPORT_COLORS, seatOfPlayer } from "@repo/game";
 
 export type ParsedDo =
   | { kind: "single"; command: Command }
@@ -215,7 +215,28 @@ export function parseDoCommand(
     return { kind: "single", command: { type: "ACTION", player, action: { a: "neutralize-agent" } } };
   }
   if (head === "build-safehouse") {
-    return { kind: "single", command: { type: "ACTION", player, action: { a: "build-safehouse" } } };
+    const loc = g.players[seat].location;
+    const ownCard =
+      currentOccupation(world, seat) === "clinic-planner"
+        ? undefined
+        : (findCityCardInHand(world, seat, loc) ?? undefined);
+    const extraTok = args.find((a) => a.startsWith("extra:"));
+    const extraCard = extraTok ? (findCityCardInHand(world, seat, extraTok.slice(6)) ?? undefined) : undefined;
+    const relTok = args.find((a) => a.startsWith("relocate:"));
+    const relocateFrom = relTok
+      ? (relTok.slice(9) as CityId)
+      : g.supplies.safehouses <= 0
+        ? (pack.cities.find((ct) => g.locations[ct.id].safehouse && !world.campaign.cities[ct.id].permanentSafehouse)?.id ??
+          pack.cities.find((ct) => g.locations[ct.id].safehouse)?.id)
+        : undefined;
+    return {
+      kind: "single",
+      command: {
+        type: "ACTION",
+        player,
+        action: { a: "build-safehouse", card: ownCard, extraCard, relocateFrom },
+      },
+    };
   }
   if (head === "treat") {
     return { kind: "single", command: { type: "ACTION", player, action: { a: "treat" } } };

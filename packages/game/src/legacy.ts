@@ -574,6 +574,14 @@ function opsObjectiveTemplate(num: number): ActiveObjectiveTemplate {
 export function exposeCity(world: World, city: CityId, intensity: number): void {
   const c = world.campaign;
   const cc = c.cities[city];
+  if (cc.exposedIntensity !== null) {
+    if (intensity > cc.exposedIntensity) {
+      cc.exposedIntensity = intensity;
+      const existing = c.infectionCards.find((card) => card.city === city);
+      if (existing) existing.startingIntensity = intensity;
+    }
+    return;
+  }
   cc.exposedIntensity = intensity;
   const infId = `inf-${city}-${c.infectionCards.length + 1}`;
   c.infectionCards.push({ id: infId, city, startingIntensity: intensity });

@@ -35,7 +35,7 @@ import type { GameSession } from "./engine";
 import { prepareThreatAndBoardSetup, setupPlayerDeck } from "./flow";
 import { scratchAliasCoverDirect } from "./helpers";
 import type { SecuritySymbol } from "./ids";
-import { openBox } from "./legacy";
+import { exposeCity, openBox } from "./legacy";
 
 function send(session: GameSession, cmd: Parameters<GameSession["dispatch"]>[0]) {
   const res = session.dispatch(cmd);
@@ -1539,5 +1539,21 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(wSabik.game!.infiltrationSites.langley).toBeUndefined();
     expect(wSabik.game!.infiltrationSites.pearl).toBeDefined();
     expect(pendingDecisions(wSabik).some((d) => d.t === "reveal-pearl-tokens" && d.remaining === 4)).toBe(true);
+  });
+
+  test("exposeCity never downgrades an already-exposed city intensity or creates a duplicate Infection card", () => {
+    const w = structuredClone(startPlayingGame(116, 3).state.world);
+    exposeCity(w, "lima", 2);
+    expect(w.campaign.cities.lima.exposedIntensity).toBe(2);
+    expect(w.campaign.infectionCards.filter((c) => c.city === "lima").length).toBe(1);
+
+    exposeCity(w, "lima", 0);
+    expect(w.campaign.cities.lima.exposedIntensity).toBe(2);
+    expect(w.campaign.infectionCards.filter((c) => c.city === "lima").length).toBe(1);
+
+    exposeCity(w, "lima", 3);
+    expect(w.campaign.cities.lima.exposedIntensity).toBe(3);
+    expect(w.campaign.infectionCards.filter((c) => c.city === "lima").length).toBe(1);
+    expect(w.campaign.infectionCards.find((c) => c.city === "lima")?.startingIntensity).toBe(3);
   });
 });

@@ -578,26 +578,26 @@ export class GameOrchestrator {
         continue;
       }
 
-      // Inspect-only turn
+      // Inspect-only turn (capped to 2 queries to prevent context bloat)
       if (resp.inspect.length > 0 && resp.commands.length === 0) {
         consecutiveInspectOnly += 1;
         const results: { query: string; content: string }[] = [];
-        for (const q of resp.inspect.slice(0, 4)) {
+        for (const q of resp.inspect.slice(0, 2)) {
           if (q === "board") {
             if (inspectedBoardByPlayer.has(actor.id)) {
-              results.push({ query: q, content: "(Static 48-city connections are already in your thread above; live city agents/safehouses are shown under Board(...) each turn.)" });
+              results.push({ query: q, content: "(Static 48-city connections are already in your system prompt; live city statuses are shown under Board(...) each turn.)" });
               continue;
             }
             inspectedBoardByPlayer.add(actor.id);
           }
           results.push({ query: q, content: this.host.inspect(actor.id, q) });
         }
-        this.logFn(`🔍 ${this.tagPrefix()} ${actor.name} inspected [${resp.inspect.join(", ")}]`);
+        this.logFn(`🔍 ${this.tagPrefix()} ${actor.name} inspected [${resp.inspect.slice(0, 2).join(", ")}]`);
         pendingInspect = { player: actor.id, items: results };
         if (consecutiveInspectOnly >= 1) {
           pendingNotice = {
             player: actor.id,
-            text: "Inspection results attached above. Now execute your planned commands from ACTIONS in a single batch.",
+            text: "Inspection results attached above (max 2 queries). Now execute your planned commands from ACTIONS in a single batch — do not inspect again.",
           };
         }
         continue;

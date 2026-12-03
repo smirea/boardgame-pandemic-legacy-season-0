@@ -296,13 +296,6 @@ export function formatAuditSummary(audit: AuditState, world: World): string {
   lines.push(`Invariant violations: ${audit.invariantViolations.length} | Rejected commands: ${audit.rejections.length}`);
   lines.push(`Phases hit (${Object.keys(audit.phases).length}/13): ${Object.keys(audit.phases).sort().join(", ")}`);
   lines.push(`Commands hit (${Object.keys(audit.commands).length}/23): ${Object.keys(audit.commands).sort().join(", ")}`);
-  lines.push(`Actions hit (${Object.keys(audit.actions).length}/42): ${Object.keys(audit.actions).sort().join(", ")}`);
-  lines.push(`Events played (${Object.keys(audit.events).length}/${c.unlockedEvents.length} unlocked / 17 total): ${Object.keys(audit.events).sort().join(", ") || "none"}`);
-  lines.push(`Decisions resolved (${Object.keys(audit.decisions).length}/26): ${Object.keys(audit.decisions).sort().join(", ") || "none"}`);
-  lines.push(`Occupations used (${Object.keys(audit.occupationsUsed).length}/12): ${Object.keys(audit.occupationsUsed).sort().join(", ") || "none"}`);
-  lines.push(`Specializations used (${Object.keys(audit.specializationsUsed).length}/3): ${Object.keys(audit.specializationsUsed).sort().join(", ") || "none"}`);
-  lines.push(`Assets used (${Object.keys(audit.assetsUsed).length}/${pack.assets.length}): ${Object.keys(audit.assetsUsed).sort().join(", ") || "none"}`);
-  lines.push(`Liabilities gained (${Object.keys(audit.liabilitiesGained).length}/24): ${Object.keys(audit.liabilitiesGained).sort().join(", ") || "none"}`);
   lines.push(`Boxes opened (${audit.boxesOpened.length}/8): ${audit.boxesOpened.join(", ") || "none"}`);
   lines.push(`Doors opened (${audit.doorsOpened.length}/43): ${audit.doorsOpened.join(", ") || "none"}`);
   lines.push(`Rules unlocked (${audit.rulesUnlocked.length}/27): ${audit.rulesUnlocked.join(", ") || "none"}`);

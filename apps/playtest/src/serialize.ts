@@ -301,10 +301,12 @@ export function renderCompactState(
     );
 
     const effects: string[] = [];
-    if (g.coverOfDarknessActive) effects.push("CoverOfDarkness");
-    if (g.skipThreat) effects.push("OneQuietNight(skipThreat)");
-    if (g.ignoredRestrictionsThisTurn.length > 0) {
-      effects.push(`Ignoring:${g.ignoredRestrictionsThisTurn.join("+")}`);
+    if (view.phase.startsWith("playing.")) {
+      if (g.coverOfDarknessActive) effects.push("CoverOfDarkness");
+      if (g.skipThreat) effects.push("OneQuietNight(skipThreat)");
+      if (g.ignoredRestrictionsThisTurn.length > 0) {
+        effects.push(`Ignoring:${g.ignoredRestrictionsThisTurn.join("+")}`);
+      }
     }
     if (effects.length > 0) out.push(`Effects: ${effects.join(", ")}`);
     if (g.peekedThreatCards.length > 0) {
