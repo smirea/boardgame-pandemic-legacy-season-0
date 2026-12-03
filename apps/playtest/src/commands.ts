@@ -305,6 +305,15 @@ export function parseDoCommand(
     const to = head.slice("drive:".length) as CityId;
     return { kind: "single", command: { type: "ACTION", player, action: { a: "drive", to } } };
   }
+  if (head.startsWith("drive-team:")) {
+    const [, team, to] = head.split(":");
+    if (team && to) {
+      return {
+        kind: "single",
+        command: { type: "ACTION", player, action: { a: "drive-team", team: team as TeamId, to: to as CityId } },
+      };
+    }
+  }
   const parseCarry = (teamsRaw?: string): TeamId[] => {
     if (teamsRaw && teamsRaw.trim().length > 0) {
       return teamsRaw

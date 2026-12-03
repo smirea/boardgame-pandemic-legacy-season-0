@@ -40,6 +40,12 @@ export function violations(world: World): string[] {
       if (al.assets.length > 3) {
         errs.push(`More than 3 assets on ${color}/${aff}: ${al.assets.length}`);
       }
+      for (const a of al.assets) {
+        const def = pack.assetById[a.id];
+        if (def.sovietOnly && a.city && pack.cityById[a.city].affiliation !== "soviet") {
+          errs.push(`${def.name} on ${color}/${aff} must be in a Soviet city (got ${a.city})`);
+        }
+      }
       if (al.liabilities.length > 2) {
         errs.push(`More than 2 liabilities on ${color}/${aff}: ${al.liabilities.length}`);
       }

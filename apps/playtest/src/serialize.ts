@@ -320,7 +320,7 @@ export function renderCompactState(
     if (c.diseaseCubeSupplyMax > 0) supParts.push(`cubes:${sup.diseaseCubes}/${c.diseaseCubeSupplyMax}`);
     if (c.rules.includes("E")) supParts.push(`actTok:${sup.actionTokens}/12`);
     if (c.rules.includes("K")) supParts.push(`pursuit:${sup.pursuitTokens}/12`);
-    if (c.rules.includes("N")) supParts.push(`cp:${sup.checkpointTokens}/12`);
+    if (c.rules.includes("N")) supParts.push(`cpLeft:${sup.checkpointTokens}/12`);
     if (c.rules.includes("D")) supParts.push(`sat:${sup.satellites}/5[${g.satellites.join(",")}]`);
     if (c.rules.includes("H")) supParts.push(`symp:${sup.symptoms.length}/12`);
     out.push(`Sup: ${supParts.join(" | ")}`);

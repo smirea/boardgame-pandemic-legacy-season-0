@@ -618,6 +618,7 @@ export class GameOrchestrator {
           const expr = resp.commands[idx]!;
           const prevActive = this.host.world.game?.active ?? null;
           const prevPending = topDecision(this.host.world)?.t ?? null;
+          const prevOwner = decisionOwner(this.host.world);
           const prevBurned = this.host.world.game?.players[actor.seat]?.needsTempAlias ?? false;
 
           const res = this.host.executeExpression(actor.id, {
@@ -658,6 +659,11 @@ export class GameOrchestrator {
           const nextPending = res.pendingTop?.t ?? null;
           if (nextPending !== null && nextPending !== prevPending) {
             pauseReason = `new decision '${nextPending}' opened`;
+            stoppedIdx = idx + 1;
+            break;
+          }
+          const nextOwner = decisionOwner(this.host.world);
+          if (prevOwner !== null && nextOwner !== prevOwner) {
             stoppedIdx = idx + 1;
             break;
           }

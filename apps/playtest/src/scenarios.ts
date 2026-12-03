@@ -70,7 +70,9 @@ function createSeatedAtMonth(
     if (++safety > 30) throw new Error(`Scenario could not advance to month ${targetMonth}`);
     advanceThroughMonth(session, { sabikChoice: options.sabikChoice ?? "decline" });
   }
-  return structuredClone(session.state.world);
+  const out = structuredClone(session.state.world);
+  if (out.game) out.game.active = "seat-1";
+  return out;
 }
 
 function attachAssetSafe(
@@ -189,7 +191,9 @@ function advanceToPlayingActions(
       throw new Error(`Lab stalled during setup at phase ${ph} (top=${top?.t ?? "none"})`);
     }
   }
-  return structuredClone(session.state.world);
+  const out = structuredClone(session.state.world);
+  if (out.game) out.game.active = "seat-1";
+  return out;
 }
 
 function removeCardFromAllPiles(world: World, cardId: CardId): boolean {
@@ -1046,7 +1050,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         occupation: "plastics-technician",
         specialization: "treat",
         assets: [
-          { id: "dr-robert", city: "washington" },
+          { id: "dr-robert", city: "moscow" },
           { id: "auth-715" },
           { id: "test-pilot", city: "washington" },
         ],
@@ -1177,7 +1181,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       "- DEVON (seat-2, Soviet in Novosibirsk, 3 Action tokens + Extended Time):\n" +
       "  1. Enter PEARL (`enter-infiltration:pearl`) -> `pearl-gatehouse` -> `pearl-loading-dock` -> `pearl-records-room` (AFTER Maya completes `dec-1`, entering Records Room triggers **DOOR 41 OVERRIDE** revealing LION'S TOOTH!) -> `pearl-monitoring-room` -> `pearl-archives` (via `p-h3` tunnel — pick 1 card from discard!) -> `pearl-clinical-trial-room` (Door 12!) -> `pearl-manufacturing-facility` (+1 Action token!) -> back to `pearl-clinical-trial-room` -> `pearl-greenhouse` (Door 13!) -> **`unlock-hatchway:p-h5:...`** -> `pearl-holding-cells` (Door 9!) -> `pearl-directors-office` (Door 10! Scratch 1 cover to draw 2 cards from discard!) -> back to `pearl-greenhouse` and run **`end-actions`** while inside Greenhouse (triggers **`infiltration:mop-up-exit`** Mop Up 2-cover scratch!).\n" +
       "- SORA (seat-3, starts Allied in Washington -> Neutral Mexico City -> Soviet/Neutral Istanbul, 3 Action tokens):\n" +
-      "  1. In Washington (Allied): `enter-infiltration:langley` -> `lg-armory` (take a free Asset!) -> `lg-entrance` -> `exit-infiltration`.\n" +
+      "  1. In Washington (Allied, bugged Control Center with North America Satellite active!): FIRST run **`disable-satellite`** (disables NA Satellite!), THEN `enter-infiltration:langley` -> `lg-armory` (take a free Asset!) -> `lg-entrance` -> `exit-infiltration`.\n" +
       "  2. Run `change-alias:neutral` -> `visa:visa-1` (Mexico City) -> `enter-infiltration:sabik-safehouse` (`ss-entrance`) -> `ss-front-room` -> `ss-basement` -> back to `ss-entrance` -> `exit-infiltration`.\n" +
       "  3. Run `visa:visa-2` (Istanbul) -> `enter-infiltration:sabik-hq` -> `hq-office` -> `hq-entrance` -> `exit-infiltration`.\n" +
       "- ENDGAME: After ALL 14 rooms, Doors 5/9/10/12/13/14, and Tunnels p-h1/p-h2/p-h4/p-h5 are visited, finish December's remaining objectives (`dec-2` Stop LION'S TOOTH by moving the team to its revealed target city & acquiring, and `dec-3` Capture Sabik by removing the 1 Pursuit token in New York with `allied-1` -> triggers `december-choice`!) to complete the CIA Ending & Annual Review!",
@@ -1212,6 +1216,8 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       base.campaign.pearlDoor41Placed = false;
       base.campaign.cities.novosibirsk.permanentSafehouse = true;
       base.campaign.cities.novosibirsk.surveillance = 0;
+      base.campaign.cities.washington.controlCenter = true;
+      base.campaign.cities.washington.bugged = true;
       const w = advanceToPlayingActions(base, players, {
         "seat-1": "soviet",
         "seat-2": "soviet",
@@ -1258,7 +1264,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       setBoardSafehouses(w, ["washington", "novosibirsk", "mexico-city", "istanbul"]);
       setBoardAgents(w, {});
       setBoardCubes(w, {});
-      setBoardSatellites(w, ["europe"]);
+      setBoardSatellites(w, ["north-america", "europe"]);
       setBoardIncidents(w, {});
       setBoardPursuit(w, ["new-york"]);
       placeTeam(w, "allied-1", "washington");
