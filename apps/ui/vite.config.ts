@@ -44,6 +44,16 @@ export default defineConfig({
               test: /@stefan\.inc\/boardgame-engine/,
               priority: 20,
             },
+            {
+              name: "three",
+              test: /node_modules\/(three|@threlte)\//,
+              priority: 20,
+            },
+            {
+              name: "world-map-data",
+              test: /world-atlas|d3-geo|topojson-client/,
+              priority: 20,
+            },
           ],
         },
       },

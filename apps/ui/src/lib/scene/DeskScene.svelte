@@ -1,0 +1,214 @@
+<script lang="ts">
+  import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
+  import { T, useTask, useThrelte } from "@threlte/core";
+  import { interactivity } from "@threlte/extras";
+  import { onDestroy, onMount } from "svelte";
+  import { PMREMGenerator, RepeatWrapping } from "three";
+  import type { Object3D, PerspectiveCamera, SpotLight } from "three";
+  import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+  import { paintMap } from "#lib/board/mapTexture.ts";
+  import { paintBlinds, paintCardBack, paintCityCard, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintWood, TRIAL_IDENTITIES } from "./art.ts";
+  import { ASHTRAY, CAMERA, CUP, DESK, PENCIL, SEATS } from "./layout.ts";
+  import type { Palette } from "./palette.ts";
+  import Ashtray from "./parts/Ashtray.svelte";
+  import Card from "./parts/Card.svelte";
+  import CoffeeCup from "./parts/CoffeeCup.svelte";
+  import FoldedMap from "./parts/FoldedMap.svelte";
+  import GreasePencil from "./parts/GreasePencil.svelte";
+  import HoverRing from "./parts/HoverRing.svelte";
+  import Passport from "./parts/Passport.svelte";
+  import Pawn from "./parts/Pawn.svelte";
+  import { TRIAL_CARDS } from "./table.svelte.ts";
+  import type { Table } from "./table.svelte.ts";
+  import { printed } from "./three.ts";
+
+  type Props = {
+    table: Table;
+    palette: Palette;
+    /** Whether the smoke, the steam and the ember move. Off, an untouched desk draws nothing at all. */
+    ambient: boolean;
+    onhot: (hot: boolean) => void;
+  };
+  let { table, palette, ambient, onhot }: Props = $props();
+
+  const MAP_RESOLUTION = 2.5;
+
+  const { renderer, scene, size, dpr, invalidate } = useThrelte();
+  onDestroy(restWhenStill(renderer));
+  interactivity();
+
+  // svelte-ignore state_referenced_locally
+  const stage = table.stage;
+  const poses = stage.poses;
+
+  // Nothing but the pieces casts a moving shadow, so the shadow maps are redrawn only on frames where a piece moved.
+  renderer.shadowMap.autoUpdate = false;
+  const moved = () => {
+    renderer.shadowMap.needsUpdate = true;
+    invalidate();
+  };
+  stage.onwake = moved;
+  onDestroy(() => {
+    stage.onwake = null;
+    renderer.shadowMap.autoUpdate = true;
+  });
+  useTask(
+    (delta) => {
+      if (stage.tick(delta * 1000)) moved();
+    },
+    { autoInvalidate: false },
+  );
+  $effect(() => {
+    void $size;
+    void $dpr;
+    moved();
+  });
+
+  // Painted once, when the desk is laid: a closure, because the palette is read here and never again.
+  const { sheet, wood, blinds, cardBack, cardFaces, passports } = (() => {
+    const anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
+    const wood = print(paintWood(palette));
+    wood.wrapS = wood.wrapT = RepeatWrapping;
+    return {
+      sheet: print(paintMap(palette, MAP_RESOLUTION)),
+      wood,
+      blinds: print(paintBlinds()),
+      cardBack: print(paintCardBack(palette)),
+      cardFaces: TRIAL_CARDS.map((city) => print(paintCityCard(palette, city))),
+      passports: SEATS.map((seat) => {
+        const affiliation = TRIAL_IDENTITIES[seat].affiliation;
+        return {
+          seat,
+          leather: palette.affiliation[affiliation].cover,
+          cover: print(paintPassportCover(palette, affiliation)),
+          bearer: print(paintPassportBearer(palette, seat)),
+          identity: print(paintPassportIdentity(palette, seat)),
+        };
+      }),
+    };
+  })();
+
+  const pmrem = new PMREMGenerator(renderer);
+  const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  pmrem.dispose();
+  scene.environment = room.texture;
+  scene.environmentIntensity = 0.07;
+
+  onDestroy(() => {
+    scene.environment = null;
+    room.dispose();
+    for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces]) texture.dispose();
+    for (const passport of passports) {
+      passport.cover.dispose();
+      passport.bearer.dispose();
+      passport.identity.dispose();
+    }
+  });
+
+  let lens = $state<PerspectiveCamera>();
+  $effect(() => {
+    const pose = poses.camera!;
+    if (!lens) return;
+    lens.position.set(pose.x!, pose.y!, pose.z!);
+    lens.lookAt(pose.tx!, pose.ty!, pose.tz!);
+    invalidate();
+  });
+
+  const aim = (light: SpotLight, target: Object3D | undefined) => {
+    if (target) light.target = target;
+  };
+  let lampTarget = $state<Object3D>();
+  let windowTarget = $state<Object3D>();
+
+  onMount(() => {
+    let frames = renderer.info.render.frame;
+    let at = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      const drawn = renderer.info.render.frame - frames;
+      table.stats = {
+        fps: Math.round((drawn * 1000) / (now - at)),
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+      };
+      frames = renderer.info.render.frame;
+      at = now;
+    }, 500);
+    return () => clearInterval(timer);
+  });
+</script>
+
+<T.PerspectiveCamera bind:ref={lens} makeDefault fov={CAMERA.fov} near={0.05} far={12} />
+
+<T.HemisphereLight args={[palette.window, palette.room, 0.3]} />
+
+<T.Object3D bind:ref={lampTarget} position={[0.04, 0, 0.02]} />
+{#if lampTarget}
+  <T.SpotLight
+    position={[-0.62, 1.2, 0.34]}
+    color={palette.lamp}
+    intensity={17}
+    angle={0.6}
+    penumbra={1}
+    castShadow
+    shadow.mapSize={[2048, 2048]}
+    shadow.bias={-0.0004}
+    shadow.normalBias={0.004}
+    shadow.camera.near={0.4}
+    shadow.camera.far={3}
+    oncreate={(light) => aim(light, lampTarget)}
+  />
+{/if}
+
+<T.Object3D bind:ref={windowTarget} position={[0.1, 0, -0.1]} />
+{#if windowTarget}
+  <!-- three only shines a spot light through a texture when the light also casts shadows. -->
+  <T.SpotLight
+    position={[2.1, 1.3, -1.1]}
+    color={palette.window}
+    intensity={21}
+    angle={0.36}
+    penumbra={0.25}
+    map={blinds}
+    castShadow
+    shadow.mapSize={[1024, 1024]}
+    shadow.bias={-0.0006}
+    shadow.camera.near={0.6}
+    shadow.camera.far={5}
+    oncreate={(light) => aim(light, windowTarget)}
+  />
+{/if}
+
+<T.Mesh rotation.x={-Math.PI / 2} receiveShadow>
+  <T.PlaneGeometry args={[DESK.width, DESK.depth]} />
+  <T.MeshStandardMaterial map={wood} roughness={0.5} />
+</T.Mesh>
+
+<FoldedMap {sheet} onhover={(city) => table.hover(city)} oncity={(city) => table.clickCity(city)} />
+<HoverRing pose={poses.ring!} color={palette.attention} />
+
+<CoffeeCup position={[CUP.x, 0, CUP.z]} {palette} {ambient} />
+<Ashtray position={[ASHTRAY.x, 0, ASHTRAY.z]} {palette} {ambient} />
+<GreasePencil position={[PENCIL.x, 0, PENCIL.z]} turn={-16} wax={palette.stamp} paper={palette.margin} />
+
+{#each SEATS as seat (seat)}
+  <Pawn pose={poses[`pawn-${seat}`]!} color={palette.seat[seat].color} felt={palette.medallion} onpick={() => table.pickPawn(seat)} {onhot} />
+{/each}
+
+{#each passports as passport (passport.seat)}
+  <Passport
+    pose={poses[`passport-${passport.seat}`]!}
+    leather={passport.leather}
+    paper={palette.securityPaper}
+    cover={passport.cover}
+    bearer={passport.bearer}
+    identity={passport.identity}
+    onopen={() => table.togglePassport(passport.seat)}
+    {onhot}
+  />
+{/each}
+
+{#each cardFaces as face, index (index)}
+  <Card pose={poses[`card-${index}`]!} {face} back={cardBack} edge={palette.margin} glow={palette.lamp} onpick={() => table.clickCard(index)} {onhot} />
+{/each}

@@ -1,0 +1,263 @@
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { onMount } from "svelte";
+  import { CITY_NAME_SIZE } from "#lib/board/mapTexture.ts";
+  import { findPage } from "#lib/debug/catalog.ts";
+  import Desk from "#lib/scene/Desk.svelte";
+  import { CAMERA, SHEET_SCALE } from "#lib/scene/layout.ts";
+  import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import { Table } from "#lib/scene/table.svelte.ts";
+
+  const { entry, group } = findPage("renderer")!;
+  const table = new Table();
+  const ASPECT = 16 / 10;
+  const FULL_WIDTH = 1440;
+
+  let palette = $state<Palette>();
+  let ambient = $state<"auto" | "on" | "off">("auto");
+  let moving = $state(false);
+  let width = $state(0);
+
+  // A handle for whoever cannot watch: `__desk.stage.poses` can be sampled every frame to prove nothing jumped.
+  onMount(() => {
+    const host = window as typeof window & { __desk?: Table };
+    host.__desk = table;
+    return () => delete host.__desk;
+  });
+
+  onMount(async () => {
+    const read = readPalette();
+    await loadPaintFonts(read);
+    palette = read;
+  });
+
+  // How many screen pixels a city name is tall at the middle of the map, from the camera's own numbers.
+  const home = CAMERA.home;
+  const distance = Math.hypot(home.tx - home.x, home.ty - home.y, home.tz - home.z);
+  const metresAcross = 2 * distance * Math.tan((CAMERA.fov * Math.PI) / 360) * ASPECT;
+  const namePx = (canvasWidth: number) => ((CITY_NAME_SIZE * SHEET_SCALE * canvasWidth) / metresAcross).toFixed(1);
+
+  const seatLabel = $derived(`${table.inHand[0]!.toUpperCase()}${table.inHand.slice(1)}`);
+</script>
+
+<svelte:head>
+  <title>Season 0: {entry.title}</title>
+</svelte:head>
+
+<svelte:window
+  onkeydown={(event) => {
+    if (event.key === "z" && !event.metaKey && !event.ctrlKey) table.undo();
+  }}
+/>
+
+<main {@attach feedback("RendererTrial", () => ({ ambient, moving, stats: table.stats, log: table.stage.log }))}>
+  <header>
+    <p class="group">{group.title}</p>
+    <h1>{entry.title}</h1>
+  </header>
+
+  <div class="frame" bind:clientWidth={width}>
+    {#if palette}
+      <Desk {table} {palette} {ambient} onambient={(next) => (moving = next)} />
+    {/if}
+  </div>
+
+  <div class="readouts">
+    <section>
+      <h2>Try</h2>
+      <ul class="try">
+        <li>Click a city: the {seatLabel} agent hops there. Click a pawn to take that one in hand.</li>
+        <li>Click a passport on the near edge: it is thrown open and the camera leans in. Click it again to put it away.</li>
+        <li>Click the deck to draw a card to reading distance, the card to discard it, the empty deck to restack.</li>
+        <li>Start a second move before the first lands. Nothing waits and nothing jumps.</li>
+      </ul>
+      <button type="button" disabled={!table.stage.canUndo} onclick={() => table.undo()}>Undo, played backwards <kbd>Z</kbd></button>
+    </section>
+
+    <section class="log">
+      <h2>What just moved, written by the sequence itself</h2>
+      {#each table.stage.log as item (item.id)}
+        <ol>
+          {#each item.lines as line, index (index)}
+            <li class:title={index === 0}>{line}</li>
+          {/each}
+        </ol>
+      {:else}
+        <p class="quiet">Nothing yet. Every motion describes itself here as it starts.</p>
+      {/each}
+    </section>
+
+    <section>
+      <h2>Renderer</h2>
+      <dl>
+        <dt>Drawing</dt>
+        <dd>{table.stats.fps === 0 ? "At rest, 0 frames a second" : `${table.stats.fps} frames a second`}</dd>
+        <dt>Per frame</dt>
+        <dd>{table.stats.calls} draw calls, {table.stats.triangles.toLocaleString()} triangles</dd>
+        <dt>City names</dt>
+        <dd>{namePx(width)} px tall here, {namePx(FULL_WIDTH)} px on a full {FULL_WIDTH} px table</dd>
+        <dt>Smoke and steam</dt>
+        <dd>{moving ? "Moving, at half the display rate" : "Still"}</dd>
+      </dl>
+      <div class="choice" role="group" aria-label="Smoke and steam">
+        {#each ["auto", "on", "off"] as const as mode (mode)}
+          <button type="button" aria-pressed={ambient === mode} onclick={() => (ambient = mode)}>{mode}</button>
+        {/each}
+      </div>
+      <p class="quiet">Auto moves them only while this window is focused, visible, and not asking for reduced motion.</p>
+    </section>
+  </div>
+</main>
+
+<style>
+  main {
+    padding: 1.25rem 1.5rem 3rem;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .group,
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  h1 {
+    order: -1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .frame {
+    aspect-ratio: 16 / 10;
+    max-height: calc(100vh - 5rem);
+    margin: 0 auto;
+    background: var(--surface-desk-wood-grain);
+  }
+
+  .readouts {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 4fr);
+    gap: 2rem;
+    margin-top: 1.25rem;
+  }
+
+  h2 {
+    margin-bottom: 0.6rem;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .try li {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  button {
+    margin-top: 0.9rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--border-strong);
+    background: var(--wash-subtle);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    cursor: pointer;
+  }
+
+  button:hover:not(:disabled) {
+    border-color: var(--signal-attention);
+    color: var(--signal-attention);
+  }
+
+  button:disabled {
+    color: var(--ink-muted);
+    cursor: default;
+  }
+
+  kbd {
+    margin-left: 0.4rem;
+    padding: 0 0.35rem;
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-typewriter);
+    font-size: 0.875rem;
+  }
+
+  .log ol {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-typewriter);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .log ol:first-of-type {
+    color: var(--ink-primary);
+  }
+
+  .log .title {
+    font-weight: 700;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.4rem 1rem;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  dt {
+    color: var(--ink-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .choice {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .choice button {
+    text-transform: capitalize;
+  }
+
+  .choice button[aria-pressed="true"] {
+    border-color: var(--signal-attention);
+    color: var(--signal-attention);
+  }
+
+  .quiet {
+    margin: 0.6rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+</style>

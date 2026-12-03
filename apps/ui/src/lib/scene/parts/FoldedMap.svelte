@@ -1,0 +1,66 @@
+<script lang="ts">
+  import type { CityId } from "@repo/game";
+  import { T } from "@threlte/core";
+  import { onDestroy } from "svelte";
+  import { BufferGeometry, Float32BufferAttribute } from "three";
+  import type { Texture } from "three";
+  import { nearestCity, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+  import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
+  import { rad } from "../three.ts";
+
+  type Props = {
+    sheet: Texture;
+    onhover: (city: CityId | null) => void;
+    oncity: (city: CityId) => void;
+  };
+
+  let { sheet, onhover, oncity }: Props = $props();
+
+  // Multiples of four and two, so a row of vertices lies exactly along every fold.
+  const COLUMNS = 96;
+  const ROWS = 32;
+  const REACH = 48;
+
+  const geometry = new BufferGeometry();
+  {
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    for (let row = 0; row <= ROWS; row++) {
+      for (let column = 0; column <= COLUMNS; column++) {
+        const x = (column / COLUMNS) * SHEET_W;
+        const y = (row / ROWS) * SHEET_H;
+        positions.push((x - SHEET_W / 2) * SHEET_SCALE, foldHeight({ x, y }), (y - SHEET_H / 2) * SHEET_SCALE);
+        uvs.push(column / COLUMNS, 1 - row / ROWS);
+        if (row === ROWS || column === COLUMNS) continue;
+        const a = row * (COLUMNS + 1) + column;
+        const below = a + COLUMNS + 1;
+        indices.push(a, below, a + 1, a + 1, below, below + 1);
+      }
+    }
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+  }
+  onDestroy(() => geometry.dispose());
+
+  const cityAt = (uv: { x: number; y: number } | undefined) =>
+    uv ? nearestCity({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, REACH) : null;
+</script>
+
+<T.Mesh
+  rotation.y={rad(MAP_YAW)}
+  castShadow
+  receiveShadow
+  onpointermove={(event) => onhover(cityAt(event.uv))}
+  onpointerleave={() => onhover(null)}
+  onclick={(event) => {
+    const city = cityAt(event.uv);
+    if (city) oncity(city);
+  }}
+>
+  <T is={geometry} dispose={false} />
+  <!-- Flat shading keeps each panel between two folds a plane, so the folds read as creases and not as a soft wave. -->
+  <T.MeshStandardMaterial map={sheet} roughness={0.94} flatShading />
+</T.Mesh>

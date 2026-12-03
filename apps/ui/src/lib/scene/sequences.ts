@@ -1,0 +1,158 @@
+import type { Channels, Sequence, Step } from "#lib/motion/sequence.ts";
+import type { Spot } from "./layout.ts";
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/**
+ * Every motion on the desk is one of these: plain data built from where things are and where they are going.
+ * Common input stays under about half a second; only the camera and anything thrown takes longer.
+ */
+
+export type Shuffle = { actor: string; to: Spot; why: string };
+
+export function pawnHop(actor: string, who: string, from: Spot, to: Spot, city: string, shuffles: Shuffle[]): Sequence {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const distance = Math.hypot(dx, dz);
+  const ms = Math.round(clamp(240 + distance * 460, 280, 560));
+  const lean = Math.round(clamp(distance * 70, 7, 17));
+  const along = distance === 0 ? { x: 0, z: 0 } : { x: dx / distance, z: dz / distance };
+  return {
+    name: `${who} moves to ${city}`,
+    steps: [
+      {
+        together: [
+          {
+            inOrder: [
+              { move: actor, to: { x: to.x, y: to.y, z: to.z }, ms, ease: "glide", arc: clamp(0.03 + distance * 0.14, 0.03, 0.09), place: city },
+              { mark: "pawn lands" },
+            ],
+          },
+          {
+            inOrder: [
+              { move: actor, to: { rz: -lean * along.x, rx: lean * along.z }, ms: Math.round(ms * 0.45), ease: "snap", as: `leans ${lean}° into the move` },
+              { move: actor, to: { rz: 0, rx: 0 }, ms: Math.round(ms * 0.55) + 260, ease: "settle", as: "rocks back upright" },
+            ],
+          },
+          ...shuffles.map((other): Step => ({ move: other.actor, to: { x: other.to.x, y: other.to.y, z: other.to.z }, ms: 240, ease: "glide", as: other.why })),
+        ],
+      },
+    ],
+  };
+}
+
+export function pawnPicked(actor: string, who: string, at: Spot): Sequence {
+  return {
+    name: `${who} is taken in hand`,
+    steps: [
+      {
+        together: [
+          { move: actor, to: { y: at.y }, ms: 300, ease: "glide", arc: 0.022, as: "bobs 2 cm off the map and back" },
+          {
+            inOrder: [
+              { move: actor, to: { rz: 9 }, ms: 110, ease: "snap", as: "tips 9°" },
+              { move: actor, to: { rz: 0 }, ms: 380, ease: "settle", as: "rocks back upright" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function ringTo(spot: Spot | null, city: string | null): Sequence {
+  const steps: Step[] = [{ move: "ring", to: { drawn: 0 }, ms: 90, ease: "linear", as: "is rubbed out" }];
+  if (spot && city) {
+    steps.push(
+      { move: "ring", to: { x: spot.x, y: spot.y, z: spot.z }, ms: 0, as: `is put down, undrawn, at ${city}` },
+      { move: "ring", to: { drawn: 1 }, ms: 210, ease: "glide", as: `draws itself once round ${city}` },
+    );
+  }
+  return { name: city ? `Highlight ${city}` : "Highlight cleared", steps };
+}
+
+export type PassportMove = { actor: string; who: string; rest: Channels; open: Channels };
+
+/** Thrown from the edge of the desk, opening in the air, while the camera leans in to read it. */
+export function passportOpen(passport: PassportMove, lean: Channels, closing: PassportMove | null): Sequence {
+  const steps: Step[] = [
+    { move: passport.actor, to: { x: passport.open.x!, y: passport.open.y!, z: passport.open.z!, ry: passport.open.ry! }, ms: 460, ease: "toss", arc: 0.07, place: "the open desk in front of the seat" },
+    {
+      inOrder: [
+        { wait: 150, why: "the passport is in the air before its cover moves" },
+        { move: passport.actor, to: { open: 1 }, ms: 520, ease: "settle", as: "cover swings open and slaps flat" },
+        { mark: "passport lands open" },
+      ],
+    },
+    { move: "camera", to: lean, ms: 640, ease: "glide", as: "leans in over the open passport" },
+  ];
+  if (closing) steps.push(...putAway(closing));
+  return { name: `${passport.who} throws their passport open`, steps: [{ together: steps }] };
+}
+
+function putAway(passport: PassportMove): Step[] {
+  return [
+    { move: passport.actor, to: { open: 0 }, ms: 260, ease: "snap", as: "cover snaps shut" },
+    {
+      inOrder: [
+        { wait: 120, why: "it closes before it is slid away" },
+        { move: passport.actor, to: { x: passport.rest.x!, y: passport.rest.y!, z: passport.rest.z!, ry: passport.rest.ry! }, ms: 380, ease: "glide", place: "its place on the edge of the desk" },
+      ],
+    },
+  ];
+}
+
+export function passportClose(passport: PassportMove, home: Channels): Sequence {
+  return {
+    name: `${passport.who} puts their passport away`,
+    steps: [{ together: [...putAway(passport), { move: "camera", to: home, ms: 520, ease: "glide", as: "sits back to see the whole map" }] }],
+  };
+}
+
+export type CardMove = { actor: string; name: string };
+
+export function cardDrawn(card: CardMove, deckTop: number, reading: Channels, held: { card: CardMove; pile: Channels } | null): Sequence {
+  const steps: Step[] = [
+    {
+      inOrder: [
+        { move: card.actor, to: { y: deckTop + 0.03 }, ms: 110, ease: "snap", as: "peels 3 cm off the deck" },
+        { move: card.actor, to: reading, ms: 430, ease: "glide", arc: 0.025, place: "reading distance, square to the lens" },
+        { mark: "card readable" },
+      ],
+    },
+  ];
+  if (held) steps.push(...discard(held.card, held.pile));
+  return { name: `Draw ${card.name}`, steps: [{ together: steps }] };
+}
+
+function discard(card: CardMove, pile: Channels): Step[] {
+  return [
+    {
+      inOrder: [
+        { move: card.actor, to: pile, ms: 420, ease: "toss", arc: 0.04, place: "the discard pile" },
+        { mark: "card lands" },
+      ],
+    },
+  ];
+}
+
+export function cardDiscarded(card: CardMove, pile: Channels): Sequence {
+  return { name: `Discard ${card.name}`, steps: discard(card, pile) };
+}
+
+/** The discard pile goes back on the deck one card at a time, each a beat behind the last. */
+export function cardsRestacked(cards: { card: CardMove; deck: Channels }[]): Sequence {
+  return {
+    name: "Discards go back on the deck",
+    steps: [
+      {
+        together: cards.map(({ card, deck }, index) => ({
+          inOrder: [
+            ...(index === 0 ? [] : [{ wait: index * 90, why: "one card behind the last" }]),
+            { move: card.actor, to: deck, ms: 380, ease: "glide", arc: 0.05, place: "the deck, face down" },
+          ] satisfies Step[],
+        })),
+      },
+    ],
+  };
+}

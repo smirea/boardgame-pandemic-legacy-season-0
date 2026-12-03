@@ -27,10 +27,10 @@ html[data-theme] {
   --wash-subtle: rgb(226 220 200 / 0.05);
 
   /* Folded paper map */
-  --surface-map-ocean: #6d8e95;
-  --surface-map-land: #b4bcb6;
-  --surface-map-margin: #dcd8cb;
-  --line-map-crease: rgb(220 216 203 / 0.42);
+  --surface-map-ocean: #2f7388;
+  --surface-map-land: #d8cfae;
+  --surface-map-margin: #ece4cb;
+  --line-map-crease: rgb(236 228 203 / 0.5);
 
   /* Manila dossiers, newsprint manuals, luggage tags & security paper */
   --surface-manila: #e2dcc8;
@@ -43,11 +43,11 @@ html[data-theme] {
   --border-paper: rgb(28 25 21 / 0.22);
 
   /* Diplomatic passport covers (one distinct booklet per affiliation) & scratch-off foil */
-  --surface-passport-allied: #0c331c;
-  --surface-passport-neutral: #1b2a38;
-  --surface-passport-soviet: #4a1418;
+  --surface-passport-allied: #0e4a2a;
+  --surface-passport-neutral: #1c3350;
+  --surface-passport-soviet: #6a1519;
   --surface-passport-cover: var(--surface-passport-allied);
-  --ink-passport-foil: #c7a944;
+  --ink-passport-foil: #d9b443;
   --surface-cover-foil: #a7aeb5;
 
   /* Infiltration compound architectural blueprints */
@@ -57,44 +57,60 @@ html[data-theme] {
   --border-blueprint: rgb(240 246 251 / 0.65);
 
   /* Six regions (always paired with their signature geometric pattern in tokens.ts) */
-  --region-north-america: #b598b3;
-  --region-north-america-tint: #e8dfe6;
-  --region-south-america: #86bdd4;
-  --region-south-america-tint: #e2eff4;
-  --region-europe: #c99c18;
-  --region-europe-tint: #efe6c4;
-  --region-africa: #a3bc74;
-  --region-africa-tint: #e4ecd2;
-  --region-asia: #c4ae86;
-  --region-asia-tint: #ece5d3;
-  --region-pacific-rim: #e48664;
-  --region-pacific-rim-tint: #f5dfd4;
+  --region-north-america: #9a6bbd;
+  --region-north-america-tint: #e6d8f0;
+  --region-south-america: #3aa0dc;
+  --region-south-america-tint: #d6ecf8;
+  --region-europe: #eeb417;
+  --region-europe-tint: #f8e7ae;
+  --region-africa: #63b04f;
+  --region-africa-tint: #dbeecf;
+  --region-asia: #cf8f52;
+  --region-asia-tint: #f1dfc6;
+  --region-pacific-rim: #e8523f;
+  --region-pacific-rim-tint: #f8d5cc;
 
   /* Three affiliations (dark medallion + high-contrast emblem) */
   --affiliation-medallion: #1d201c;
-  --affiliation-allied: #4eb3e0;
-  --affiliation-neutral: #a3a69e;
-  --affiliation-soviet: #dc621e;
+  --affiliation-allied: #2ea6e8;
+  --affiliation-neutral: #b3b6ad;
+  --affiliation-soviet: #ea5420;
 
   /* Four passport / pawn seat identities */
-  --seat-black: #252926;
-  --seat-black-rim: #b4bcb6;
-  --seat-green: #7dc7a6;
-  --seat-pink: #e57c85;
-  --seat-white: #e8e4d8;
+  --seat-black: #25292b;
+  --seat-black-rim: #c9cfc8;
+  --seat-green: #3fcf94;
+  --seat-pink: #f0647f;
+  --seat-white: #f2eedf;
   --seat-white-rim: #6b737a;
 
   /* Semantic signals & campaign accents */
-  --signal-espionage: #c93b27;
-  --signal-espionage-deep: #a63406;
-  --signal-classified: #d55e11;
-  --signal-classified-deep: #954617;
-  --signal-medusa: #8aa224;
-  --signal-blueprint: #5a8bb8;
-  --signal-attention: #f5dfa0;
+  --signal-espionage: #dc3222;
+  --signal-espionage-deep: #a82113;
+  --signal-classified: #f07d1a;
+  --signal-classified-deep: #b3540d;
+  --signal-medusa: #9cc41e;
+  --signal-blueprint: #4f93d1;
+  --signal-attention: #ffd84d;
   --signal-attention-halo: rgb(17 21 24 / 0.9);
-  --signal-positive: #7dc7a6;
-  --signal-warning: #d8a94e;
+  --signal-positive: #5fd0a0;
+  --signal-warning: #f0b23c;
+
+  /* The back-room set: desk, props and light for the 3D scene */
+  --surface-desk-wood: #3a2417;
+  --surface-desk-wood-grain: #1f120a;
+  --surface-ceramic: #ece5d2;
+  --surface-coffee: #2a160c;
+  --surface-ashtray: #7d5a2a;
+  --surface-cigar: #6b4526;
+  --surface-cigar-band: #c9302a;
+  --surface-ash: #b9b6ae;
+  --surface-vapor: #f3efe6;
+  --ink-pencil: #2b2b30;
+  --light-lamp: #ffe3ba;
+  --light-window: #8fb4d9;
+  --light-room: #2a3340;
+  --light-ember: #ff7a2a;
 
   /* Physical elevation shadows */
   --shadow-slip: 0 2px 4px rgb(0 0 0 / 0.35), 0 8px 20px rgb(0 0 0 / 0.4);

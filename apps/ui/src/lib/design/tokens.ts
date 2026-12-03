@@ -69,6 +69,23 @@ export const SIGNAL_TOKENS = {
   warning: "--signal-warning",
 } as const;
 
+export const SCENE_TOKENS = {
+  deskWood: "--surface-desk-wood",
+  deskWoodGrain: "--surface-desk-wood-grain",
+  ceramic: "--surface-ceramic",
+  coffee: "--surface-coffee",
+  ashtray: "--surface-ashtray",
+  cigar: "--surface-cigar",
+  cigarBand: "--surface-cigar-band",
+  ash: "--surface-ash",
+  vapor: "--surface-vapor",
+  pencil: "--ink-pencil",
+  lamp: "--light-lamp",
+  window: "--light-window",
+  room: "--light-room",
+  ember: "--light-ember",
+} as const;
+
 export const MOTION_TOKENS = {
   fast: "--duration-fast",
   standard: "--duration-standard",
@@ -98,6 +115,7 @@ export const THEME_TOKENS = createCssTokenBridge({
   surface: SURFACE_TOKENS,
   ink: INK_TOKENS,
   signal: SIGNAL_TOKENS,
+  scene: SCENE_TOKENS,
   motion: MOTION_TOKENS,
   z: Z_TOKENS,
 });

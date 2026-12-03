@@ -1,0 +1,196 @@
+import { pack } from "@repo/game";
+import type { CityId, PassportColor } from "@repo/game";
+import { CITY_POS } from "#lib/board/mapData.ts";
+import type { Channels, Sequence } from "#lib/motion/sequence.ts";
+import { Stage } from "#lib/motion/stage.svelte.ts";
+import { CAMERA, DECK, MAP_D, passportRest, READING_DISTANCE, SEATS, sheetToDesk, standingSpot } from "./layout.ts";
+import { cardDiscarded, cardDrawn, cardsRestacked, passportClose, passportOpen, pawnHop, pawnPicked, ringTo } from "./sequences.ts";
+import type { CardMove, PassportMove, Shuffle } from "./sequences.ts";
+
+const cityName = (id: CityId) => pack.cities.find((city) => city.id === id)!.name;
+const seatName = (seat: PassportColor) => `${seat[0]!.toUpperCase()}${seat.slice(1)} agent`;
+
+export const TRIAL_CARDS: readonly CityId[] = ["london", "havana", "moscow", "cairo", "tokyo"];
+
+/** Thicker than card stock, so a five-card deck still reads as a stack from the seat. */
+export const CARD_THICKNESS = 0.0016;
+const PILE_OFFSET = 0.085;
+const TURNS = [3, -4, 2, -2, 5];
+
+// Clear of the passports still lying on the edge and of the deck, so nothing sits between the lens and the open pages.
+const PASSPORT_OPEN: Channels = { x: 0.175, y: 0.0005, z: MAP_D / 2 + 0.1, ry: -3 };
+const CAMERA_LEAN: Channels = { x: 0.175, y: 0.6, z: PASSPORT_OPEN.z! + 0.39, tx: 0.175, ty: 0, tz: PASSPORT_OPEN.z! - 0.012 };
+
+/**
+ * Where something is held to be read: a fixed distance down the lens of the camera at home and square to it,
+ * low and to the right so the middle of the map stays in view behind it.
+ */
+function readingPose(): Channels {
+  const { x, y, z, tx, ty, tz } = CAMERA.home;
+  const length = Math.hypot(tx - x, ty - y, tz - z);
+  const forward = { x: (tx - x) / length, y: (ty - y) / length, z: (tz - z) / length };
+  const pitch = Math.asin(-forward.y);
+  const up = { y: Math.cos(pitch), z: -Math.sin(pitch) };
+  const aside = 0.092;
+  const below = -0.036;
+  return {
+    x: x + forward.x * READING_DISTANCE + aside,
+    y: y + forward.y * READING_DISTANCE + up.y * below,
+    z: z + forward.z * READING_DISTANCE + up.z * below,
+    rx: 90 - (pitch * 180) / Math.PI,
+    ry: 0,
+    rz: 0,
+  };
+}
+
+type Snapshot = { at: Record<PassportColor, CityId>; inHand: PassportColor; open: PassportColor | null; deck: number[]; pile: number[]; held: number | null };
+
+/**
+ * The trial's stand-in for a game: who is where, which passport is open, where each card is. Every change goes
+ * out as a sequence, and each one remembers the state before it so undo can put both the pieces and the facts back.
+ */
+export class Table {
+  stage = new Stage();
+  at = $state<Record<PassportColor, CityId>>({ black: "moscow", green: "washington", pink: "paris", white: "cairo" });
+  inHand = $state<PassportColor>("green");
+  open = $state<PassportColor | null>(null);
+  hovered = $state<CityId | null>(null);
+  deck = $state<number[]>(TRIAL_CARDS.map((_, index) => index));
+  pile = $state<number[]>([]);
+  held = $state<number | null>(null);
+  stats = $state({ fps: 0, calls: 0, triangles: 0 });
+
+  #before: Snapshot[] = [];
+
+  constructor() {
+    this.stage.add("camera", { ...CAMERA.home });
+    this.stage.add("ring", { x: 0, y: 0, z: 0, drawn: 0 });
+    for (const seat of SEATS) {
+      this.stage.add(`pawn-${seat}`, { ...this.#standing(seat, this.at), rx: 0, rz: 0 });
+      this.stage.add(`passport-${seat}`, this.#passport(seat).rest);
+    }
+    TRIAL_CARDS.forEach((_, index) => this.stage.add(`card-${index}`, this.#onDeck(index)));
+  }
+
+  #standing(seat: PassportColor, at: Record<PassportColor, CityId>) {
+    const sharing = SEATS.filter((other) => at[other] === at[seat]);
+    return standingSpot(at[seat], sharing.indexOf(seat), sharing.length);
+  }
+
+  #passport(seat: PassportColor): PassportMove {
+    const { ry, ...spot } = passportRest(SEATS.indexOf(seat));
+    return { actor: `passport-${seat}`, who: seatName(seat), rest: { ...spot, ry, open: 0 }, open: PASSPORT_OPEN };
+  }
+
+  #card(index: number): CardMove {
+    return { actor: `card-${index}`, name: `the ${cityName(TRIAL_CARDS[index]!)} card` };
+  }
+
+  #onDeck(position: number): Channels {
+    return { x: DECK.x, y: 0.0008 + position * CARD_THICKNESS, z: DECK.z, rx: 0, ry: TURNS[position % TURNS.length]!, rz: 180 };
+  }
+
+  #onPile(position: number): Channels {
+    return { x: DECK.x + PILE_OFFSET, y: 0.0008 + position * CARD_THICKNESS, z: DECK.z + 0.004, rx: 0, ry: -TURNS[position % TURNS.length]! * 2.5, rz: 0 };
+  }
+
+  #act(sequence: Sequence, change: () => void) {
+    this.#before.push($state.snapshot({ at: this.at, inHand: this.inHand, open: this.open, deck: this.deck, pile: this.pile, held: this.held }));
+    this.stage.play(sequence);
+    change();
+  }
+
+  undo() {
+    const before = this.#before.pop();
+    if (!before || !this.stage.undo()) return;
+    this.at = before.at;
+    this.inHand = before.inHand;
+    this.open = before.open;
+    this.deck = before.deck;
+    this.pile = before.pile;
+    this.held = before.held;
+  }
+
+  hover(city: CityId | null) {
+    if (city === this.hovered) return;
+    this.hovered = city;
+    const at = city && CITY_POS[city];
+    this.stage.play(ringTo(at ? sheetToDesk({ x: at.x, y: at.y + 9 }) : null, city && cityName(city)), "passing");
+  }
+
+  clickCity(city: CityId) {
+    if (this.open) return this.closePassport();
+    const seat = this.inHand;
+    const actor = `pawn-${seat}`;
+    if (this.at[seat] === city) {
+      this.stage.play(pawnPicked(actor, seatName(seat), this.#standing(seat, this.at)), "passing");
+      return;
+    }
+    const here = this.stage.poses[actor]!;
+    const after = { ...this.at, [seat]: city };
+    // Whoever shared the city it left closes up, and whoever is already in the city it enters makes room.
+    const shuffles: Shuffle[] = SEATS.filter((other) => other !== seat && (this.at[other] === this.at[seat] || this.at[other] === city)).map(
+      (other) => ({
+        actor: `pawn-${other}`,
+        to: this.#standing(other, after),
+        why: this.at[other] === city ? `slides over to make room in ${cityName(city)}` : `takes the space left in ${cityName(this.at[other])}`,
+      }),
+    );
+    this.#act(pawnHop(actor, seatName(seat), { x: here.x!, y: here.y!, z: here.z! }, this.#standing(seat, after), cityName(city), shuffles), () => {
+      this.at[seat] = city;
+    });
+  }
+
+  pickPawn(seat: PassportColor) {
+    if (this.open) return this.closePassport();
+    this.inHand = seat;
+    this.stage.play(pawnPicked(`pawn-${seat}`, seatName(seat), this.#standing(seat, this.at)), "passing");
+  }
+
+  togglePassport(seat: PassportColor) {
+    if (this.open === seat) return this.closePassport();
+    const closing = this.open ? this.#passport(this.open) : null;
+    this.#act(passportOpen(this.#passport(seat), CAMERA_LEAN, closing), () => {
+      this.open = seat;
+    });
+  }
+
+  closePassport() {
+    if (!this.open) return;
+    this.#act(passportClose(this.#passport(this.open), { ...CAMERA.home }), () => {
+      this.open = null;
+    });
+  }
+
+  clickDeck() {
+    const top = this.deck.at(-1);
+    if (top === undefined) return this.#restack();
+    const held = this.held === null ? null : { card: this.#card(this.held), pile: this.#onPile(this.pile.length) };
+    this.#act(cardDrawn(this.#card(top), this.#onDeck(this.deck.length - 1).y!, readingPose(), held), () => {
+      if (this.held !== null) this.pile.push(this.held);
+      this.deck.pop();
+      this.held = top;
+    });
+  }
+
+  clickCard(index: number) {
+    if (index === this.held) {
+      this.#act(cardDiscarded(this.#card(index), this.#onPile(this.pile.length)), () => {
+        this.pile.push(index);
+        this.held = null;
+      });
+    } else if (this.deck.includes(index) || this.deck.length === 0) {
+      this.clickDeck();
+    }
+  }
+
+  #restack() {
+    const returning = [...(this.held === null ? [] : [this.held]), ...this.pile.toReversed()];
+    if (returning.length === 0) return;
+    this.#act(cardsRestacked(returning.map((index, position) => ({ card: this.#card(index), deck: this.#onDeck(position) }))), () => {
+      this.deck = returning;
+      this.pile = [];
+      this.held = null;
+    });
+  }
+}
