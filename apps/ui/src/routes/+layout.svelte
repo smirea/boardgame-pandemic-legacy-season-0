@@ -2,6 +2,7 @@
   import { bindWindowActivity, blockAutofill } from "@stefan.inc/boardgame-engine/browser";
   import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
   import { onMount } from "svelte";
+  import { startFeedback } from "#lib/feedback.ts";
   import "./layout.css";
 
   let { children } = $props();
@@ -17,6 +18,7 @@
 
   onMount(bindWindowActivity);
   onMount(blockAutofill);
+  onMount(startFeedback);
 </script>
 
 <QueryClientProvider client={queryClient}>
