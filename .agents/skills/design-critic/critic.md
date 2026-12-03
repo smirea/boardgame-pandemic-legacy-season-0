@@ -20,20 +20,22 @@ You are reviewing a change to this game's UI that someone else wrote. Your job i
 - `docs/CAMPAIGN-BEATS.md` when the change touches a box, a door, a reveal or a story beat.
 - `docs/CHARACTERS.md` when a character appears, speaks or is portrayed.
 - Every image in `docs/design/reference/`, if the folder exists. Those are screens the user approved, and they outrank your own taste.
-- The printed originals of the components on the screens under review. `docs/game/board.md` and `docs/game/CATALOG.md` index them, the scans are in `docs/game/media/original/`, and the board is `docs/game/media/original/42ce80cb4888fe575b0abb59db92936e6bbb296f.jpg`.
+- The printed originals of the components on the screens under review. Each component has a record at `docs/game/records/<kind>/<id>.md` that embeds its scan, and the board is `docs/game/media/original/42ce80cb4888fe575b0abb59db92936e6bbb296f.jpg`. Some scans are texture sheets or shared card backs. Say in the report which originals you looked at.
 
 ### 2. Run the lint
 
 `bun run lint:design`. Record what it prints.
 
+A pass means only that nothing new was added. `scripts/lint-design.baseline.json` lists the older violations per file. When a screen under review is a new build or a rebuild, every baseline entry in the files that draw it is a violation.
+
 ### 3. Capture the screens
 
 ```sh
-./.agents/skills/design-critic/scripts/capture.ts <milestone ids from the request>
-./.agents/skills/design-critic/scripts/capture.ts <the same ids> --size 1280x720
+./.agents/skills/design-critic/scripts/capture.ts <milestone ids from the request> --url <App from the request>
+./.agents/skills/design-critic/scripts/capture.ts <the same ids> --url <App from the request> --size 1280x720
 ```
 
-Open every PNG it prints. If the request names no milestones, capture all of them by passing no ids.
+Open every PNG it prints. If the request names no milestones, capture all of them by passing no ids. `--out <dir>` chooses where the PNGs go. Keep them out of the repo.
 
 ### 4. First look
 
@@ -57,9 +59,12 @@ These are what "web app" looked like in the first build. They are examples to ca
 
 ### 5. Use it
 
-Open the app in a browser at 1440×900 and do everything the change touches: hover, click, drag, play a card, open the box, run the ritual, step aside to look at the board. In T3 Code, use the `preview_*` tools in a tab of your own, and close it when you finish.
+Open the app in a browser at 1440×900 and do everything the change touches: hover, click, drag, play a card, open the box, run the ritual, step aside to look at the board. Open each overlay at 1280×720 as well. In T3 Code, use the `preview_*` tools in a tab of your own, and close it when you finish.
 
-A screenshot cannot show motion, so watch for these and take a screenshot mid-flow as evidence:
+- Anything visible on the table is part of the screen, developer controls included.
+- Follow each control on a screen under review one level: open what it opens, and judge that too.
+
+A screenshot cannot show motion. Take one frame 100 to 150 ms after each act and one when it settles, or sample the element's position on every animation frame. A scratch script modelled on `capture.ts` is fine for this, kept out of the repo. That shows whether a thing travels. It does not show how the motion feels, so list the feel of the motion (§8) under "Not reviewed" unless you watched it play. Check these:
 
 - Does each thing travel from where it was to where it ends up, or does it appear and vanish (§2, §8)?
 - Does the player perform an irreversible act with their own hand, or click a confirm button (§3)?
@@ -114,6 +119,9 @@ First look
 
 Violations
 1. <screen>, <where on it>: <what is wrong>. DESIGN.md §<n>, "<the rule in a few words>". Evidence: <png path>. Fix: <one line on the direction>.
+
+Held
+- <a rule you checked that the change meets, one line each, so the next change doesn't break it>
 
 Existing
 DESIGN.md conflicts

@@ -31,7 +31,7 @@ This skill is the check that was missing. If you are the reviewer, your instruct
    ./.agents/skills/design-critic/scripts/capture.ts prologue-play january-forge
    ```
 
-   With no arguments it captures all sixteen `/debug` milestones at 1440×900. `--help` lists the options. It prints one PNG path per screen and writes them outside the repo.
+   With no arguments it captures all sixteen `/debug` milestones at 1440×900. `--help` lists the options. It prints one PNG path per screen and writes them outside the repo. Run it from the repo root, or pass `--url <origin>`: it reads `UI_PORT` from the root `.env`.
 3. For anything a still image can't show (a hover, a ritual, a card moving between piles), do it in the browser and watch it.
 4. Fix what you can see yourself. Don't send the critic a screen you have not looked at.
 
@@ -56,6 +56,7 @@ Leave out your opinion of the result, your own checklist, and anything you would
 - **You disagree with a finding, or think `DESIGN.md` is wrong:** take it to the user with the screenshot. Don't ship past it.
 - **Three FAILs in a row on one change:** stop and show the user the screenshots and the open findings. The approach is probably wrong, not the details.
 - **PASS:** quote the verdict line and the list of screens reviewed in your final message.
+- **Expect it to take a while.** The first review of two screens and their overlays took fifteen minutes and found 47 violations. Ask for the screens you changed, not the whole game.
 - **Existing** findings are outside your change. List them in your final message.
 - **Suggestions** are optional.
 
