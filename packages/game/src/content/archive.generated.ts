@@ -8,6 +8,8 @@ export type ClarificationAuthority = "official-errata" | "designer-ruling" | "re
 
 export type ArchiveClarification = { authority: ClarificationAuthority; attribution: string; source: string; text: string };
 
+export type RulebookClarification = ArchiveClarification & { id: string; page: number; section: string; sticker?: string; sources: readonly string[] };
+
 export type ArchiveRegion = "north-america" | "south-america" | "europe" | "africa" | "asia" | "pacific-rim";
 
 export type ArchiveAffiliation = "allied" | "neutral" | "soviet";
@@ -16,7 +18,7 @@ export type ArchiveIncidentEffect = { kind: "sleeper-cells"; region: ArchiveRegi
 
 export type ParsedCityArchive = { id: string; name: string; country: string; region: ArchiveRegion; affiliation: ArchiveAffiliation; connections: readonly string[]; keypad: number; printedSafehouse: boolean; startingSurveillance: number; incidentTitle: string; incidentText: string; incidentEffect: ArchiveIncidentEffect };
 
-export type RuleStickerArchive = { letter: string; title: string; page: number; unlockedBy: string; text: string };
+export type RuleStickerArchive = { letter: string; title: string; page: number; unlockedBy: string; text: string; clarifications?: readonly ArchiveClarification[] };
 
 export type LegacyArchiveCard = { id: string; code: string; marker: "STOP" | "PAUSE" | "continue"; front: string; back: string; frontFlavor: string; backFlavor: string; edges: readonly ArchiveEdge[]; clarifications?: readonly ArchiveClarification[] };
 
@@ -1100,7 +1102,21 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "5. Infection cards",
     "page": 8,
     "unlockedBy": "Legacy card 03-01 says STOP, and to draw it just before the first game in March. Its back says to open safe deposit box 0001. The card inside, The Trials, says to add the enclosed stickers to the rulebook. This is slot B.",
-    "text": "Add all Infection cards with city names written on them faceup into the Threat discard pile.\n\n> **Clarification — Official Errata** (Matt Leacock `@mleacock`, 2020-11-17, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0); [BGG #2542052](https://boardgamegeek.com/thread/2542052/failed-first-half-of-february-question-about-new-r), [BGG #2531246](https://boardgamegeek.com/thread/2531246/question-about-failing-february-spoilers)): If you fail Early February after creating First Trial Infection cards, leave those Infection cards in the Game End area (or reserve) for Late February—they do not enter play until Rule B is revealed in Early March.\n>\n> **Clarification — Community Consensus** ([BGG #2702882](https://boardgamegeek.com/thread/2702882/rule-b-setup-question-spoiler), [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0), [BGG #2761263](https://boardgamegeek.com/thread/2761263/spoilers-for-februarymarch-remove-cards), [BGG #2572691](https://boardgamegeek.com/thread/2572691/clarification-feb-through-april-spoilers)): Named Infection cards are placed faceup straight into the Threat discard pile *after* Step 4's initial 9 Threat draws (never shuffled into the Threat deck before Step 4), so they enter play after the first Escalation. Creating an Infection card does **not** remove that city's regular Threat card; both remain in the deck."
+    "text": "Add all Infection cards with city names written on them faceup into the Threat discard pile.",
+    "clarifications": [
+      {
+        "authority": "official-errata",
+        "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+        "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+        "text": "If you fail Early February after creating First Trial Infection cards, leave those Infection cards in the Game End area (or reserve) for Late February—they do not enter play until Rule B is revealed in Early March."
+      },
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2702882/rule-b-setup-question-spoiler",
+        "text": "Named Infection cards are placed faceup straight into the Threat discard pile *after* Step 4's initial 9 Threat draws (never shuffled into the Threat deck before Step 4), so they enter play after the first Escalation. Creating an Infection card does **not** remove that city's regular Threat card; both remain in the deck."
+      }
+    ]
   },
   "C": {
     "letter": "C",
@@ -1121,14 +1137,36 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "Action tokens",
     "page": 10,
     "unlockedBy": "Legacy card 04-02 says to open safe deposit box 0007. The card inside, A Second Alias, says to add the new stickers to the rules and the reference cards. This is slot E.",
-    "text": "For each Action token you spend, you may do 1 additional action during the Do Actions step of your turn.\n\nAt the end of the Mop Up step on your turn, if you have more than 3 Action tokens, discard down to 3.\n\n> **Clarification — Community Consensus** ([BGG #2536543](https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers)): When first introduced in April (Box 0007), only specific Neutral cover occupations generate Action tokens; later Events, Assets, and PEARL rooms also grant them."
+    "text": "For each Action token you spend, you may do 1 additional action during the Do Actions step of your turn.\n\nAt the end of the Mop Up step on your turn, if you have more than 3 Action tokens, discard down to 3.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers",
+        "text": "When first introduced in April (Box 0007), only specific Neutral cover occupations generate Action tokens; later Events, Assets, and PEARL rooms also grant them."
+      }
+    ]
   },
   "F": {
     "letter": "F",
     "title": "Marking exposed cities",
     "page": 10,
     "unlockedBy": "Debrief 174, or debrief 169 if that is the entry you are given, says to open door 46, then open door F and place that rule in the rulebook.",
-    "text": "For each city that becomes exposed:\n\n1. Write the name of the exposed city on a blank Infection card and put it into the Game End area.\n2. Put an Exposed City sticker on the city.\n\n> **Clarification — Community Consensus** ([BGG #2798069](https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work), [BGG #2660566](https://boardgamegeek.com/thread/2660566/confirming-i-understand-april-spoilers-mechanic-co), [BGG #2876597](https://boardgamegeek.com/thread/2876597/end-of-februarystart-of-march-questions-spoilers-c), [BGG #2536543](https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers), [BGG #2775904](https://boardgamegeek.com/thread/2775904/pandemic-legacy-season-0-february-objectives-spoil)): Only undisrupted MEDUSA trials make a city **Exposed**—Outbreaks spreading Disease cubes to adjacent cities do **not** make those neighbors Exposed or create Infection cards for them. Destroy unused blank Infection cards as instructed each month (later trials supply fresh cards with higher starting intensities); if all early trials are disrupted, having 0 Exposed cities and dormant disease rules through March–May is normal.\n>\n> **Clarification — Verified Print Typo & Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0), [BGG #2539309](https://boardgamegeek.com/thread/2539309/failed-april-questions-spoilers), [BGG #2680148](https://boardgamegeek.com/thread/2680148/april-spoilers-failed-objective-1)): Failed-trial debriefs [`debrief/156`](../records/debrief/156.md) (April) and [`debrief/100`](../records/debrief/100.md) (August) omit explicit mention of Exposed City stickers; still apply both steps of Rule F (and Rule G) to all failed trial cities."
+    "text": "For each city that becomes exposed:\n\n1. Write the name of the exposed city on a blank Infection card and put it into the Game End area.\n2. Put an Exposed City sticker on the city.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work",
+        "text": "Only undisrupted MEDUSA trials make a city **Exposed**—Outbreaks spreading Disease cubes to adjacent cities do **not** make those neighbors Exposed or create Infection cards for them. Destroy unused blank Infection cards as instructed each month (later trials supply fresh cards with higher starting intensities); if all early trials are disrupted, having 0 Exposed cities and dormant disease rules through March–May is normal."
+      },
+      {
+        "authority": "verified-print-typo",
+        "attribution": "BGG community, verified against docs/game archive",
+        "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+        "text": "Failed-trial debriefs [`debrief/156`](../records/debrief/156.md) (April) and [`debrief/100`](../records/debrief/100.md) (August) omit explicit mention of Exposed City stickers; still apply both steps of Rule F (and Rule G) to all failed trial cities."
+      }
+    ]
   },
   "G": {
     "letter": "G",
@@ -1142,7 +1180,27 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "Disease cubes",
     "page": 10,
     "unlockedBy": "Legacy card 04-03 says to open doors H, 29, J, and 40. Door H holds this sticker.",
-    "text": "When you enter a city containing one or more Disease cubes, take 1 Symptom card into your hand.\n\n(After the game, during step 6, return all Symptom cards to the reserve.)\n\n> **Clarification — Official Errata** (Matt Leacock `@mleacock`, 2020-11-17, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0); [BGG #2550957](https://boardgamegeek.com/thread/2550957/question-about-an-interaction-august-spoilers)): With the **Red Army Doctor** occupation, when you enter a Soviet city containing Disease cubes and/or a Contamination sticker, you **do not take any Symptom cards** and you return all of your Symptom cards to the supply. (Changing alias in a Soviet safehouse or exiting an Infiltration site does not count as entering.)\n>\n> **Clarification — Community Consensus** ([BGG #2596934](https://boardgamegeek.com/thread/2596934/spolier-question), [BGG #2798069](https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work), [BGG #2660566](https://boardgamegeek.com/thread/2660566/confirming-i-understand-april-spoilers-mechanic-co)): Entering an Exposed city with **0** Disease cubes and no Contamination sticker gives **0** Symptom cards; entering a city with both Disease cubes and a Contamination sticker gives **2** Symptom cards (Rules H + J). Being moved into a city by another player's ability or an Event card still counts as entering and triggers Symptoms (except explicit exemptions: Rule P exiting an Infiltration site and Medical Conference Coordinator's skipped intermediate cities).\n>\n> **Open Edge Case — Unresolved** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): No official designer ruling addresses (1) exhausting the Symptom card supply (Rule AA only lists Outbreak tokens and Disease cubes), (2) whether a cover-scratch \"discard a Player card\" icon can discard a Symptom card (Symptom cards are not Player cards), or (3) entering a cube city while already holding 7 Symptom cards."
+    "text": "When you enter a city containing one or more Disease cubes, take 1 Symptom card into your hand.\n\n(After the game, during step 6, return all Symptom cards to the reserve.)",
+    "clarifications": [
+      {
+        "authority": "official-errata",
+        "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+        "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+        "text": "With the **Red Army Doctor** occupation, when you enter a Soviet city containing Disease cubes and/or a Contamination sticker, you **do not take any Symptom cards** and you return all of your Symptom cards to the supply. (Changing alias in a Soviet safehouse or exiting an Infiltration site does not count as entering.)"
+      },
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2596934/spolier-question",
+        "text": "Entering an Exposed city with **0** Disease cubes and no Contamination sticker gives **0** Symptom cards; entering a city with both Disease cubes and a Contamination sticker gives **2** Symptom cards (Rules H + J). Being moved into a city by another player's ability or an Event card still counts as entering and triggers Symptoms (except explicit exemptions: Rule P exiting an Infiltration site and Medical Conference Coordinator's skipped intermediate cities)."
+      },
+      {
+        "authority": "unresolved-edge-case",
+        "attribution": "BGG community (no official designer ruling)",
+        "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+        "text": "No official designer ruling addresses (1) exhausting the Symptom card supply (Rule AA only lists Outbreak tokens and Disease cubes), (2) whether a cover-scratch \"discard a Player card\" icon can discard a Symptom card (Symptom cards are not Player cards), or (3) entering a cube city while already holding 7 Symptom cards."
+      }
+    ]
   },
   "J": {
     "letter": "J",
@@ -1156,14 +1214,36 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "Removing pursuit tokens",
     "page": 11,
     "unlockedBy": "Legacy card 05-02 says to open safe deposit box 0004. The card inside, On the Run, says to add the enclosed stickers to the board, the rulebook, and the reference cards. This is slot K.",
-    "text": "When an active team enters (or is built in) a city with a Pursuit token, remove the Pursuit token.\n\nPursuit tokens are removed in this way whenever an active team enters their city, even if the team was moved by some other card or ability.\n\n> **Clarification — Community Consensus** ([BGG #2623323](https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish)): Removal happens immediately on entry (not during Mop Up), so an active team can clear multiple Pursuit tokens across multiple cities in a single turn. Intermediate cities skipped by Medical Conference Coordinator's teleport are not entered and keep their Pursuit tokens."
+    "text": "When an active team enters (or is built in) a city with a Pursuit token, remove the Pursuit token.\n\nPursuit tokens are removed in this way whenever an active team enters their city, even if the team was moved by some other card or ability.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish",
+        "text": "Removal happens immediately on entry (not during Mop Up), so an active team can clear multiple Pursuit tokens across multiple cities in a single turn. Intermediate cities skipped by Medical Conference Coordinator's teleport are not entered and keep their Pursuit tokens."
+      }
+    ]
   },
   "L": {
     "letter": "L",
     "title": "Disrupt trial",
     "page": 12,
     "unlockedBy": "Legacy card 02-02 says to open doors L and 35, and to add the Disrupt Trial action to each reference sheet. Door L holds this sticker.",
-    "text": "When you do this action, disrupt the trial in each city that has an active team.\n\nYou must have an active team in at least 1 trial city to do this action.\n\n> **Clarification — Community Consensus** ([BGG #2551482](https://boardgamegeek.com/thread/2551482/understanding-disrupt-action-minor-spoiler), [BGG #2534728](https://boardgamegeek.com/thread/2534728/february-objective-question-mild-spoiler), [BGG #3428668](https://boardgamegeek.com/thread/3428668/clarification-on-new-february-disrupt-trial-action), [BGG #2568971](https://boardgamegeek.com/thread/2568971/spoiler-june-objective-question)): In February, April, June, and August, **Disrupt Trial** is resolved in a single action and immediately completes the objective (you cannot disrupt cities piecemeal over multiple turns); every trial city without an active team at that moment becomes an Exposed City.\n>\n> **Clarification — Relayed Designer Ruling & Official Errata** (Rob Daviau via email, quoted 2021-01-10, [BGG #2536236](https://boardgamegeek.com/thread/2536236/september-objective-question-spoilers); Matt Leacock `@mleacock`, [BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): In **September** ([`legacy/09-03`](../records/legacy/09-03.md)), Disrupt Trial is **all-or-nothing**—you must disrupt all remaining North American trial cities simultaneously (or prevent them via PEARL's Loading Dock) and cannot partially disrupt 1 or 2 cities."
+    "text": "When you do this action, disrupt the trial in each city that has an active team.\n\nYou must have an active team in at least 1 trial city to do this action.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2551482/understanding-disrupt-action-minor-spoiler",
+        "text": "In February, April, June, and August, **Disrupt Trial** is resolved in a single action and immediately completes the objective (you cannot disrupt cities piecemeal over multiple turns); every trial city without an active team at that moment becomes an Exposed City."
+      },
+      {
+        "authority": "relayed-designer-ruling",
+        "attribution": "Rob Daviau via email, quoted 2021-01-10; Matt Leacock (@mleacock)",
+        "source": "https://boardgamegeek.com/thread/2536236/september-objective-question-spoilers",
+        "text": "In **September** ([`legacy/09-03`](../records/legacy/09-03.md)), Disrupt Trial is **all-or-nothing**—you must disrupt all remaining North American trial cities simultaneously (or prevent them via PEARL's Loading Dock) and cannot partially disrupt 1 or 2 cities."
+      }
+    ]
   },
   "M": {
     "letter": "M",
@@ -1191,28 +1271,66 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "Enter / exit infiltration site",
     "page": 12,
     "unlockedBy": "Legacy card 06-02 says to open safe deposit box 0006. The card inside, Infiltration, says to add the enclosed stickers to the rulebook and the reference cards. This is slot P.",
-    "text": "Move your pawn between an Infiltration city and the ENTRANCE room of its Infiltration site.\n\nYou must use an alias that matches the affiliation of the Infiltration city to do this action.\n\nWhenever you enter a room, reveal all facedown Security tokens adjacent to it.\n\nIf you exit an Infiltration site to a city with Disease cubes and/or a Contamination sticker, do not take any Symptom cards.\n\n> **Clarification — Community Consensus** ([BGG #2659493](https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil)): To exit manually during your Do Actions step, your pawn must be in the `ENTRANCE` room and you must spend 1 action."
+    "text": "Move your pawn between an Infiltration city and the ENTRANCE room of its Infiltration site.\n\nYou must use an alias that matches the affiliation of the Infiltration city to do this action.\n\nWhenever you enter a room, reveal all facedown Security tokens adjacent to it.\n\nIf you exit an Infiltration site to a city with Disease cubes and/or a Contamination sticker, do not take any Symptom cards.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil",
+        "text": "To exit manually during your Do Actions step, your pawn must be in the `ENTRANCE` room and you must spend 1 action."
+      }
+    ]
   },
   "Q": {
     "letter": "Q",
     "title": "Infiltrate",
     "page": 12,
     "unlockedBy": "Opened with sticker P. Safe deposit box 0006, from legacy card 06-02. This is slot Q.",
-    "text": "While at an Infiltration site, reveal cards from your hand matching the symbols on Security tokens for an adjacent room to move your pawn to that adjacent room. You must cross a Security token in order to move to an adjacent room.\n\nWhenever you enter a room, reveal all facedown Security tokens adjacent to it.\n\nWhile at an Infiltration site, you may do only the Infiltrate and Enter/Exit Infiltration Site actions, and are not considered to be in any city.\n\nSecurity tokens are not removed during the game, but are reset at the start of each game with an Infiltration objective.\n\n> **Clarification — Designer Ruling** (Matt Leacock `@mleacock`, 2020-11-13, [BGG #2540432](https://boardgamegeek.com/thread/2540432/june-rule-question-spoilers); [BGG #2750144](https://boardgamegeek.com/thread/2750144/june-question-spoiler-in-june), [BGG #2547090](https://boardgamegeek.com/thread/2547090/rules-about-a-mission-in-june-spoilers)): You must reveal card(s) matching **all** Security tokens on the crossing into an adjacent room (not just 1). Revealed cards stay in your hand (not discarded).\n>\n> **Clarification — Community Consensus** ([BGG #2659493](https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil), [BGG #2647487](https://boardgamegeek.com/thread/2647487/spoilers-for-august-rule-question), [BGG #2570907](https://boardgamegeek.com/thread/2570907/reset-shield-tokens-in-pearl)): Stepping into each room costs 1 action even if the room and its Security tokens were already revealed on an earlier turn. General alias *\"as an action\"* powers (such as retrieving a Soviet card from discard) cannot be used while inside an Infiltration site—only `Infiltrate`, `Enter/Exit Infiltration Site`, objective-specific room actions, and (once unlocked) `Unlock Hatchway`. All Security tokens reset facedown at the start of each new game."
+    "text": "While at an Infiltration site, reveal cards from your hand matching the symbols on Security tokens for an adjacent room to move your pawn to that adjacent room. You must cross a Security token in order to move to an adjacent room.\n\nWhenever you enter a room, reveal all facedown Security tokens adjacent to it.\n\nWhile at an Infiltration site, you may do only the Infiltrate and Enter/Exit Infiltration Site actions, and are not considered to be in any city.\n\nSecurity tokens are not removed during the game, but are reset at the start of each game with an Infiltration objective.",
+    "clarifications": [
+      {
+        "authority": "designer-ruling",
+        "attribution": "Matt Leacock (@mleacock), 2020-11-13",
+        "source": "https://boardgamegeek.com/thread/2540432/june-rule-question-spoilers",
+        "text": "You must reveal card(s) matching **all** Security tokens on the crossing into an adjacent room (not just 1). Revealed cards stay in your hand (not discarded)."
+      },
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil",
+        "text": "Stepping into each room costs 1 action even if the room and its Security tokens were already revealed on an earlier turn. General alias *\"as an action\"* powers (such as retrieving a Soviet card from discard) cannot be used while inside an Infiltration site—only `Infiltrate`, `Enter/Exit Infiltration Site`, objective-specific room actions, and (once unlocked) `Unlock Hatchway`. All Security tokens reset facedown at the start of each new game."
+      }
+    ]
   },
   "R": {
     "letter": "R",
     "title": "Infiltrate with several symbols",
     "page": 12,
     "unlockedBy": "Legacy card 09-01 says STOP, and to draw it just before the first game in September. Its back says to open safe deposit box 0003. The card inside says to add the enclosed sticker to the rulebook. This is that sticker, slot R.",
-    "text": "When Infiltrating, you may use multiple symbols (region, affiliation, keypad number) on the same Player card at the same time.\n\n##### Discovering new areas of PEARL\n\nWhen you move into a new area in PEARL, open the Dossier door for the new area and place your pawn in the connected room. Turn Security tokens adjacent to your room faceup, then read any text in the room.\n\nSome areas in PEARL have more than 1 room under a single Dossier door. These rooms are not connected to each other.\n\n##### Hatchways\n\nHatchways in PEARL Compound may not be bypassed with the Infiltrate action.\n\n> **Clarification — Community Consensus** ([BGG #3765892](https://boardgamegeek.com/thread/3765892/september-objective-1-a-how-do-we-determine-the-ta)): September's PEARL infiltration objective targets the **Records Room** (located under the same dossier tile as the Archive) and is reachable in September without vent/tunnel rules (Rule U)."
+    "text": "When Infiltrating, you may use multiple symbols (region, affiliation, keypad number) on the same Player card at the same time.\n\n##### Discovering new areas of PEARL\n\nWhen you move into a new area in PEARL, open the Dossier door for the new area and place your pawn in the connected room. Turn Security tokens adjacent to your room faceup, then read any text in the room.\n\nSome areas in PEARL have more than 1 room under a single Dossier door. These rooms are not connected to each other.\n\n##### Hatchways\n\nHatchways in PEARL Compound may not be bypassed with the Infiltrate action.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/3765892/september-objective-1-a-how-do-we-determine-the-ta",
+        "text": "September's PEARL infiltration objective targets the **Records Room** (located under the same dossier tile as the Archive) and is reachable in September without vent/tunnel rules (Rule U)."
+      }
+    ]
   },
   "S": {
     "letter": "S",
     "title": "Infiltration update",
     "page": 12,
     "unlockedBy": "Legacy card 11-03 says to open doors U, 39, 42, and S. Door S holds this sticker.",
-    "text": "You may now use the Infiltrate action to pass through a hatchway that has a Tunnel sticker adjacent to it.\n\nTo do the Infiltrate action through a tunnel, reveal any 1 City card to move into the adjacent room.\n\n> **Clarification — Community Consensus** ([BGG #2543098](https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0)): *\"Reveal any 1 City card\"* means **any single City card** in your hand—not specifically a card with keypad number `1`."
+    "text": "You may now use the Infiltrate action to pass through a hatchway that has a Tunnel sticker adjacent to it.\n\nTo do the Infiltrate action through a tunnel, reveal any 1 City card to move into the adjacent room.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+        "text": "*\"Reveal any 1 City card\"* means **any single City card** in your hand—not specifically a card with keypad number `1`."
+      }
+    ]
   },
   "T": {
     "letter": "T",
@@ -1226,14 +1344,30 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "Unlock hatchway",
     "page": 12,
     "unlockedBy": "Opened with sticker S. Legacy card 11-03 says to open doors U, 39, 42, and S. Door U holds this sticker.",
-    "text": "Choose a hatchway in your room. Then, discard City cards whose keypad numbers total 10 or more to place a Tunnel sticker adjacent to that hatchway. Put the sticker on the dossier between the two rooms.\n\n> **Clarification — Community Consensus** ([BGG #2615278](https://boardgamegeek.com/thread/2615278/november-rules-question-rule-u-spoilers)): You only need to see the hatchway in your current room to place a Tunnel sticker—the room on the other side does not need to be revealed first."
+    "text": "Choose a hatchway in your room. Then, discard City cards whose keypad numbers total 10 or more to place a Tunnel sticker adjacent to that hatchway. Put the sticker on the dossier between the two rooms.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2615278/november-rules-question-rule-u-spoilers",
+        "text": "You only need to see the hatchway in your current room to place a Tunnel sticker—the room on the other side does not need to be revealed first."
+      }
+    ]
   },
   "V": {
     "letter": "V",
     "title": "Get out!",
     "page": 13,
     "unlockedBy": "Opened with sticker P. Safe deposit box 0006, from legacy card 06-02. This is slot V.",
-    "text": "At the end of the Mop Up step, if your pawn is at an Infiltration site, you must shift it back to its Infiltration city.\n\n> **Clarification — Community Consensus** ([BGG #2809334](https://boardgamegeek.com/thread/2809334/rule-v-question-with-spoilers)): Applies if your pawn is **anywhere** inside the Infiltration site (not only the `ENTRANCE` room); you cannot stay deeper inside PEARL between turns."
+    "text": "At the end of the Mop Up step, if your pawn is at an Infiltration site, you must shift it back to its Infiltration city.",
+    "clarifications": [
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2809334/rule-v-question-with-spoilers",
+        "text": "Applies if your pawn is **anywhere** inside the Infiltration site (not only the `ENTRANCE` room); you cannot stay deeper inside PEARL between turns."
+      }
+    ]
   },
   "W": {
     "letter": "W",
@@ -1247,7 +1381,21 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "Pursuit (Escalation Step 4)",
     "page": 13,
     "unlockedBy": "Opened with sticker K. Safe deposit box 0004, from legacy card 05-02. On the Run says to add the enclosed stickers to the rulebook. This is escalation step 4.",
-    "text": "4. Add a Pursuit token to every city adjacent to a city already containing a Pursuit token. (X)\n\nDo not place a Pursuit token when:\n\n- The route is blocked by a Checkpoint token, or\n- The adjacent city contains an active team.\n\nYou fail a pursuit objective if:\n\n- You add a Pursuit token to a Soviet city, or\n- You need to place a Pursuit token but there are no more left in the supply.\n\n> **Clarification — Designer Ruling** (Rob Daviau `@RobDaviau`, 2020-10-30, [BGG #2531607](https://boardgamegeek.com/thread/2531607/start-of-may-spoilers-rules-question)): Maximum **1 Pursuit token per city**—cities that already have a Pursuit token do not receive additional tokens.\n>\n> **Clarification — Community Consensus** ([BGG #2623323](https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish)): An active team in an adjacent city blocks a Pursuit token from being placed there during Escalation Step 4."
+    "text": "4. Add a Pursuit token to every city adjacent to a city already containing a Pursuit token. (X)\n\nDo not place a Pursuit token when:\n\n- The route is blocked by a Checkpoint token, or\n- The adjacent city contains an active team.\n\nYou fail a pursuit objective if:\n\n- You add a Pursuit token to a Soviet city, or\n- You need to place a Pursuit token but there are no more left in the supply.",
+    "clarifications": [
+      {
+        "authority": "designer-ruling",
+        "attribution": "Rob Daviau (@RobDaviau), 2020-10-30",
+        "source": "https://boardgamegeek.com/thread/2531607/start-of-may-spoilers-rules-question",
+        "text": "Maximum **1 Pursuit token per city**—cities that already have a Pursuit token do not receive additional tokens."
+      },
+      {
+        "authority": "community-consensus",
+        "attribution": "BGG community",
+        "source": "https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish",
+        "text": "An active team in an adjacent city blocks a Pursuit token from being placed there during Escalation Step 4."
+      }
+    ]
   },
   "Y": {
     "letter": "Y",
@@ -1268,7 +1416,15 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "title": "Disease & Outbreak Game End",
     "page": 14,
     "unlockedBy": "Opened with sticker B. Safe deposit box 0001, from legacy card 03-01. These two lines are sticker AA, added to the ways the game can end.",
-    "text": "- You need to add an Outbreak token but there aren't any in the supply. (AA)\n- You need to add a Disease cube to the board but there aren't any in the supply. (AA)"
+    "text": "- You need to add an Outbreak token but there aren't any in the supply. (AA)\n- You need to add a Disease cube to the board but there aren't any in the supply. (AA)",
+    "clarifications": [
+      {
+        "authority": "unresolved-edge-case",
+        "attribution": "BGG community (no official designer ruling)",
+        "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+        "text": "When the game ends immediately under Rule AA because the Outbreak token supply is empty during an Outbreak, the rulebook does not specify whether cubes from that triggering outbreak finish spreading (Rule BB adds Contamination only where Outbreak tokens are placed)."
+      }
+    ]
   },
   "BB": {
     "letter": "BB",
@@ -1278,6 +1434,595 @@ export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = {
     "text": "Add a Contamination sticker to cities that contain one or more Outbreak tokens. Add only 1 sticker regardless of how many Outbreak tokens are in the city. Each city can have at most 1 Contamination sticker. Do not add additional Contamination stickers to cities that already have 1, even if there are Outbreak tokens on them. If there are no Contamination stickers left in the supply, do not add any more."
   }
 };
+
+export const RULEBOOK_CLARIFICATIONS: readonly RulebookClarification[] = [
+  {
+    "id": "file-answers-permanent",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "Answers recorded on cards placed in the Personnel File or Intelligence File (such as guessing MEDUSA's deployment method) are permanent and cannot be retroactively edited in a later month after learning new information.",
+    "page": 5,
+    "section": "Personnel and intelligence files"
+  },
+  {
+    "id": "unlocked-events-pool",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2610440/no-spoilers-regarding-funding-and-new-events",
+    "sources": [
+      "https://boardgamegeek.com/thread/2610440/no-spoilers-regarding-funding-and-new-events",
+      "https://boardgamegeek.com/thread/2467330/link-to-rules"
+    ],
+    "text": "Newly unlocked Event cards are always added to the selectable **pool** of Event cards—never straight into the Player deck for free. At Setup Step 7, choose Event cards from that pool equal to your current funding level (minimum 1, maximum 10).",
+    "page": 5,
+    "section": "Game calendar and funding"
+  },
+  {
+    "id": "contacts-definition",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2815383/where-is-contacts-defined",
+    "sources": [
+      "https://boardgamegeek.com/thread/2815383/where-is-contacts-defined"
+    ],
+    "text": "Late-campaign instructions referencing a **\"Contact\"** apply to Assets originally grouped under the `\"Contacts\"` header on the sticker sheets (assets depicting a person assigned to a chosen city). Individual stickers do not repeat the word \"Contact\" once peeled onto a passport.",
+    "page": 7,
+    "section": "Gaining assets"
+  },
+  {
+    "id": "cover-foil-tracks",
+    "authority": "official-errata",
+    "attribution": "Matt Leacock (@mleacock)",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "https://boardgamegeek.com/thread/2541438/can-cover-be-blank-or-faulty",
+      "https://boardgamegeek.com/thread/2537291/burned-cover-not-scratching-off-spoiler-picture-wh"
+    ],
+    "text": "First-printing foil circles are difficult to scratch cleanly without tearing the grey paper underneath (blank circles match the foil color closely). All copies share identical deterministic cover tracks per pawn color × affiliation (archived in `docs/game/records/passport/`).",
+    "page": 7,
+    "section": "Losing cover"
+  },
+  {
+    "id": "medical-conference-coordinator",
+    "authority": "designer-ruling",
+    "attribution": "Matt Leacock (@mleacock), 2020-11-30",
+    "source": "https://boardgamegeek.com/thread/2549749/question-about-medical-conference-coordinator",
+    "sources": [
+      "https://boardgamegeek.com/thread/2549749/question-about-medical-conference-coordinator",
+      "https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish"
+    ],
+    "text": "**Medical Conference Coordinator** ([`alias/temporary-2`](../records/alias/temporary-2.md)) is not limited to once per turn—you may spend multiple actions on the same turn to move the same team or pawn repeatedly (cannot target yourself). Because the moved piece teleports without entering intermediate cities, it skips intermediate Disease cubes / Contamination Symptoms and does not clear Pursuit tokens in skipped cities.",
+    "page": 7,
+    "section": "Surveillance"
+  },
+  {
+    "id": "burned-alias-temp-alias-scope",
+    "authority": "official-errata",
+    "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "The sentence *\"When you start your next turn, choose a temporary alias. Use that temporary alias for the rest of that game.\"* should have been indented as part of the **burned (flame icon)** bullet only—it does not apply to the discard-card or liability icons.",
+    "page": 7,
+    "section": "Liabilities and getting burned"
+  },
+  {
+    "id": "rule-b-late-february-delay",
+    "authority": "official-errata",
+    "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "https://boardgamegeek.com/thread/2542052/failed-first-half-of-february-question-about-new-r",
+      "https://boardgamegeek.com/thread/2531246/question-about-failing-february-spoilers"
+    ],
+    "text": "If you fail Early February after creating First Trial Infection cards, leave those Infection cards in the Game End area (or reserve) for Late February—they do not enter play until Rule B is revealed in Early March.",
+    "page": 8,
+    "section": "5. Infection cards (B)",
+    "sticker": "B"
+  },
+  {
+    "id": "rule-b-threat-discard-order",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2702882/rule-b-setup-question-spoiler",
+    "sources": [
+      "https://boardgamegeek.com/thread/2702882/rule-b-setup-question-spoiler",
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "https://boardgamegeek.com/thread/2761263/spoilers-for-februarymarch-remove-cards",
+      "https://boardgamegeek.com/thread/2572691/clarification-feb-through-april-spoilers"
+    ],
+    "text": "Named Infection cards are placed faceup straight into the Threat discard pile *after* Step 4's initial 9 Threat draws (never shuffled into the Threat deck before Step 4), so they enter play after the first Escalation. Creating an Infection card does **not** remove that city's regular Threat card; both remain in the deck.",
+    "page": 8,
+    "section": "5. Infection cards (B)",
+    "sticker": "B"
+  },
+  {
+    "id": "turn-order-fixed-clockwise",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2567557/player-turn-order-fixed",
+    "sources": [
+      "https://boardgamegeek.com/thread/2567557/player-turn-order-fixed"
+    ],
+    "text": "Turn order is fixed clockwise after randomizing the starting player at Setup Step 11. There is no concept of \"rounds\" or choosing a new turn order between turns.",
+    "page": 10,
+    "section": "Player turns"
+  },
+  {
+    "id": "rule-e-action-token-sources",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers",
+    "sources": [
+      "https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers"
+    ],
+    "text": "When first introduced in April (Box 0007), only specific Neutral cover occupations generate Action tokens; later Events, Assets, and PEARL rooms also grant them.",
+    "page": 10,
+    "section": "Action tokens (E)",
+    "sticker": "E"
+  },
+  {
+    "id": "rule-f-exposed-trials-only",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work",
+    "sources": [
+      "https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work",
+      "https://boardgamegeek.com/thread/2660566/confirming-i-understand-april-spoilers-mechanic-co",
+      "https://boardgamegeek.com/thread/2876597/end-of-februarystart-of-march-questions-spoilers-c",
+      "https://boardgamegeek.com/thread/2536543/start-of-april-have-we-missed-something-spoilers",
+      "https://boardgamegeek.com/thread/2775904/pandemic-legacy-season-0-february-objectives-spoil"
+    ],
+    "text": "Only undisrupted MEDUSA trials make a city **Exposed**—Outbreaks spreading Disease cubes to adjacent cities do **not** make those neighbors Exposed or create Infection cards for them. Destroy unused blank Infection cards as instructed each month (later trials supply fresh cards with higher starting intensities); if all early trials are disrupted, having 0 Exposed cities and dormant disease rules through March–May is normal.",
+    "page": 10,
+    "section": "Marking exposed cities (F)",
+    "sticker": "F"
+  },
+  {
+    "id": "rule-f-failed-debrief-stickers",
+    "authority": "verified-print-typo",
+    "attribution": "BGG community, verified against docs/game archive",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "https://boardgamegeek.com/thread/2539309/failed-april-questions-spoilers",
+      "https://boardgamegeek.com/thread/2680148/april-spoilers-failed-objective-1"
+    ],
+    "text": "Failed-trial debriefs [`debrief/156`](../records/debrief/156.md) (April) and [`debrief/100`](../records/debrief/100.md) (August) omit explicit mention of Exposed City stickers; still apply both steps of Rule F (and Rule G) to all failed trial cities.",
+    "page": 10,
+    "section": "Marking exposed cities (F)",
+    "sticker": "F"
+  },
+  {
+    "id": "rule-h-red-army-doctor",
+    "authority": "official-errata",
+    "attribution": "Matt Leacock (@mleacock), 2020-11-17",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "https://boardgamegeek.com/thread/2550957/question-about-an-interaction-august-spoilers"
+    ],
+    "text": "With the **Red Army Doctor** occupation, when you enter a Soviet city containing Disease cubes and/or a Contamination sticker, you **do not take any Symptom cards** and you return all of your Symptom cards to the supply. (Changing alias in a Soviet safehouse or exiting an Infiltration site does not count as entering.)",
+    "page": 10,
+    "section": "Disease cubes (H)",
+    "sticker": "H"
+  },
+  {
+    "id": "rule-h-symptom-triggers",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2596934/spolier-question",
+    "sources": [
+      "https://boardgamegeek.com/thread/2596934/spolier-question",
+      "https://boardgamegeek.com/thread/2798069/how-does-infection-exposure-contamination-etc-work",
+      "https://boardgamegeek.com/thread/2660566/confirming-i-understand-april-spoilers-mechanic-co"
+    ],
+    "text": "Entering an Exposed city with **0** Disease cubes and no Contamination sticker gives **0** Symptom cards; entering a city with both Disease cubes and a Contamination sticker gives **2** Symptom cards (Rules H + J). Being moved into a city by another player's ability or an Event card still counts as entering and triggers Symptoms (except explicit exemptions: Rule P exiting an Infiltration site and Medical Conference Coordinator's skipped intermediate cities).",
+    "page": 10,
+    "section": "Disease cubes (H)",
+    "sticker": "H"
+  },
+  {
+    "id": "rule-h-symptom-edge-cases",
+    "authority": "unresolved-edge-case",
+    "attribution": "BGG community (no official designer ruling)",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "No official designer ruling addresses (1) exhausting the Symptom card supply (Rule AA only lists Outbreak tokens and Disease cubes), (2) whether a cover-scratch \"discard a Player card\" icon can discard a Symptom card (Symptom cards are not Player cards), or (3) entering a cube city while already holding 7 Symptom cards.",
+    "page": 10,
+    "section": "Disease cubes (H)",
+    "sticker": "H"
+  },
+  {
+    "id": "commercial-then-unrecorded-flight",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2467330/link-to-rules",
+    "sources": [
+      "https://boardgamegeek.com/thread/2467330/link-to-rules"
+    ],
+    "text": "Holding a single Allied City card lets you reach any city on the board in 2 actions—use Commercial Flight (reveal without discarding) to fly to that Allied city, then Unrecorded Flight (discard that same card) to fly anywhere, including Soviet cities.",
+    "page": 10,
+    "section": "Commercial flight"
+  },
+  {
+    "id": "share-intel-give-and-take",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "You may both **give** and **take** the matching City card; the *Overlooked Rules* reminder on p. 15 highlighting that you can take a card does not restrict Share Intel to taking only.",
+    "page": 11,
+    "section": "Share intel"
+  },
+  {
+    "id": "identify-target-evasive-errata",
+    "authority": "official-errata",
+    "attribution": "Matt Leacock (@mleacock), 2020-11-10 & 2020-11-17",
+    "source": "https://boardgamegeek.com/thread/2537497/operations-card-54-clarification",
+    "sources": [
+      "https://boardgamegeek.com/thread/2537497/operations-card-54-clarification",
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "Under Restriction *Evaluation: Evasive* (Operations Card 54 / [`operations/i36`](../records/operations/i36.md)), the additional City card discarded may be **(from any region)**—the printed `(of any affiliation)` is a confirmed typo.",
+    "page": 11,
+    "section": "Identify target city"
+  },
+  {
+    "id": "identify-target-shortwave-radio",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "With the **Shortwave Radio** asset ([`tile/db6091`](../records/tile/db6091.md)), you may perform this action from any safehouse regardless of region, but you must still discard **3 City cards matching the unknown target's region**.",
+    "page": 11,
+    "section": "Identify target city"
+  },
+  {
+    "id": "rule-k-pursuit-immediate-entry",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish",
+    "sources": [
+      "https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish"
+    ],
+    "text": "Removal happens immediately on entry (not during Mop Up), so an active team can clear multiple Pursuit tokens across multiple cities in a single turn. Intermediate cities skipped by Medical Conference Coordinator's teleport are not entered and keep their Pursuit tokens.",
+    "page": 11,
+    "section": "Removing pursuit tokens (K)",
+    "sticker": "K"
+  },
+  {
+    "id": "acquire-targets-single-objective-immediate-debrief",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2697812/no-spoilers-acquire-targets-question-prologue-poin",
+    "sources": [
+      "https://boardgamegeek.com/thread/2697812/no-spoilers-acquire-targets-question-prologue-poin",
+      "https://boardgamegeek.com/thread/2682777/march-debrief-question-spoilers"
+    ],
+    "text": "Each **Acquire Targets** action resolves exactly **one** objective (you cannot combine two objectives in a single action). Read the matching Completed or Failed debrief **immediately** when an objective resolves during play, not at game end, so mid-game rewards take effect right away.",
+    "page": 11,
+    "section": "Acquire targets"
+  },
+  {
+    "id": "rule-l-disrupt-trial-single-action",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2551482/understanding-disrupt-action-minor-spoiler",
+    "sources": [
+      "https://boardgamegeek.com/thread/2551482/understanding-disrupt-action-minor-spoiler",
+      "https://boardgamegeek.com/thread/2534728/february-objective-question-mild-spoiler",
+      "https://boardgamegeek.com/thread/3428668/clarification-on-new-february-disrupt-trial-action",
+      "https://boardgamegeek.com/thread/2568971/spoiler-june-objective-question"
+    ],
+    "text": "In February, April, June, and August, **Disrupt Trial** is resolved in a single action and immediately completes the objective (you cannot disrupt cities piecemeal over multiple turns); every trial city without an active team at that moment becomes an Exposed City.",
+    "page": 12,
+    "section": "Disrupt trial (L)",
+    "sticker": "L"
+  },
+  {
+    "id": "rule-l-september-all-or-nothing",
+    "authority": "relayed-designer-ruling",
+    "attribution": "Rob Daviau via email, quoted 2021-01-10; Matt Leacock (@mleacock)",
+    "source": "https://boardgamegeek.com/thread/2536236/september-objective-question-spoilers",
+    "sources": [
+      "https://boardgamegeek.com/thread/2536236/september-objective-question-spoilers",
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "In **September** ([`legacy/09-03`](../records/legacy/09-03.md)), Disrupt Trial is **all-or-nothing**—you must disrupt all remaining North American trial cities simultaneously (or prevent them via PEARL's Loading Dock) and cannot partially disrupt 1 or 2 cities.",
+    "page": 12,
+    "section": "Disrupt trial (L)",
+    "sticker": "L"
+  },
+  {
+    "id": "rule-p-manual-exit-from-entrance",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil",
+    "sources": [
+      "https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil"
+    ],
+    "text": "To exit manually during your Do Actions step, your pawn must be in the `ENTRANCE` room and you must spend 1 action.",
+    "page": 12,
+    "section": "Enter / exit infiltration site (P)",
+    "sticker": "P"
+  },
+  {
+    "id": "rule-q-match-all-security-tokens",
+    "authority": "designer-ruling",
+    "attribution": "Matt Leacock (@mleacock), 2020-11-13",
+    "source": "https://boardgamegeek.com/thread/2540432/june-rule-question-spoilers",
+    "sources": [
+      "https://boardgamegeek.com/thread/2540432/june-rule-question-spoilers",
+      "https://boardgamegeek.com/thread/2750144/june-question-spoiler-in-june",
+      "https://boardgamegeek.com/thread/2547090/rules-about-a-mission-in-june-spoilers"
+    ],
+    "text": "You must reveal card(s) matching **all** Security tokens on the crossing into an adjacent room (not just 1). Revealed cards stay in your hand (not discarded).",
+    "page": 12,
+    "section": "Infiltrate (Q)",
+    "sticker": "Q"
+  },
+  {
+    "id": "rule-q-infiltration-actions-and-reset",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil",
+    "sources": [
+      "https://boardgamegeek.com/thread/2659493/questions-about-rules-p-q-and-v-september-spoil",
+      "https://boardgamegeek.com/thread/2647487/spoilers-for-august-rule-question",
+      "https://boardgamegeek.com/thread/2570907/reset-shield-tokens-in-pearl"
+    ],
+    "text": "Stepping into each room costs 1 action even if the room and its Security tokens were already revealed on an earlier turn. General alias *\"as an action\"* powers (such as retrieving a Soviet card from discard) cannot be used while inside an Infiltration site—only `Infiltrate`, `Enter/Exit Infiltration Site`, objective-specific room actions, and (once unlocked) `Unlock Hatchway`. All Security tokens reset facedown at the start of each new game.",
+    "page": 12,
+    "section": "Infiltrate (Q)",
+    "sticker": "Q"
+  },
+  {
+    "id": "rule-r-september-pearl-records-room",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/3765892/september-objective-1-a-how-do-we-determine-the-ta",
+    "sources": [
+      "https://boardgamegeek.com/thread/3765892/september-objective-1-a-how-do-we-determine-the-ta"
+    ],
+    "text": "September's PEARL infiltration objective targets the **Records Room** (located under the same dossier tile as the Archive) and is reachable in September without vent/tunnel rules (Rule U).",
+    "page": 12,
+    "section": "Infiltrate with several symbols (R)",
+    "sticker": "R"
+  },
+  {
+    "id": "rule-s-reveal-any-single-city-card",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "*\"Reveal any 1 City card\"* means **any single City card** in your hand—not specifically a card with keypad number `1`.",
+    "page": 12,
+    "section": "Infiltration update (S)",
+    "sticker": "S"
+  },
+  {
+    "id": "rule-u-unlock-hatchway-unrevealed-room",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2615278/november-rules-question-rule-u-spoilers",
+    "sources": [
+      "https://boardgamegeek.com/thread/2615278/november-rules-question-rule-u-spoilers"
+    ],
+    "text": "You only need to see the hatchway in your current room to place a Tunnel sticker—the room on the other side does not need to be revealed first.",
+    "page": 12,
+    "section": "Unlock hatchway (U)",
+    "sticker": "U"
+  },
+  {
+    "id": "rule-v-get-out-from-any-room",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2809334/rule-v-question-with-spoilers",
+    "sources": [
+      "https://boardgamegeek.com/thread/2809334/rule-v-question-with-spoilers"
+    ],
+    "text": "Applies if your pawn is **anywhere** inside the Infiltration site (not only the `ENTRANCE` room); you cannot stay deeper inside PEARL between turns.",
+    "page": 13,
+    "section": "Get out! (V)",
+    "sticker": "V"
+  },
+  {
+    "id": "rule-x-max-one-pursuit-per-city",
+    "authority": "designer-ruling",
+    "attribution": "Rob Daviau (@RobDaviau), 2020-10-30",
+    "source": "https://boardgamegeek.com/thread/2531607/start-of-may-spoilers-rules-question",
+    "sources": [
+      "https://boardgamegeek.com/thread/2531607/start-of-may-spoilers-rules-question"
+    ],
+    "text": "Maximum **1 Pursuit token per city**—cities that already have a Pursuit token do not receive additional tokens.",
+    "page": 13,
+    "section": "Escalation cards",
+    "sticker": "X"
+  },
+  {
+    "id": "rule-x-active-team-blocks-pursuit",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish",
+    "sources": [
+      "https://boardgamegeek.com/thread/2623323/rule-k-spoilersmay-ish"
+    ],
+    "text": "An active team in an adjacent city blocks a Pursuit token from being placed there during Escalation Step 4.",
+    "page": 13,
+    "section": "Escalation cards",
+    "sticker": "X"
+  },
+  {
+    "id": "escalation-step-2-existing-agents",
+    "authority": "unresolved-edge-case",
+    "attribution": "BGG community (no official designer ruling)",
+    "source": "https://boardgamegeek.com/thread/2567095/escalation-card-place-3-agents",
+    "sources": [
+      "https://boardgamegeek.com/thread/2567095/escalation-card-place-3-agents",
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "If Step 2 draws a city from the bottom of the Threat deck that already has 1+ agents (possible via `Followed` liabilities or moving an Incident token followed by *Sleeper Cells Activate*), the Season 0 rulebook omits Pandemic / Season 1's cap-at-3-and-trigger-1-incident clause and no official designer ruling has been posted. Community players commonly follow Season 1 (add agents up to 3 total and trigger 1 Incident).",
+    "page": 13,
+    "section": "Escalation cards"
+  },
+  {
+    "id": "incidents-unlimited-chaining",
+    "authority": "designer-ruling",
+    "attribution": "Matt Leacock (@mleacock), 2020-10-25",
+    "source": "https://boardgamegeek.com/thread/2528005/how-many-times-do-incidents-chain",
+    "sources": [
+      "https://boardgamegeek.com/thread/2528005/how-many-times-do-incidents-chain",
+      "https://boardgamegeek.com/thread/2567922/confirming-we-understand-incident-chaining-rules"
+    ],
+    "text": "Unlike disease Outbreaks (Rule Z), Incidents have **no per-city limit** within a chain—a single city can be hit by multiple Incidents in one chain of Incident effects. Incidents never advance the Threat Level track.",
+    "page": 14,
+    "section": "Incidents"
+  },
+  {
+    "id": "incidents-recognized-inclusive-or",
+    "authority": "designer-ruling",
+    "attribution": "Matt Leacock (@mleacock), 2021-01-06",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "On *RECOGNIZED* Incident cards (*\"Players in [Region X] or [Region Y] (that are not in a safehouse) each lose 1 cover\"*), **\"or\"** is inclusive (not a choice between regions)—every player in Region X **and** every player in Region Y loses 1 cover, while players in a safehouse are immune.",
+    "page": 14,
+    "section": "Incidents"
+  },
+  {
+    "id": "incidents-teams-compromised-washington",
+    "authority": "designer-ruling",
+    "attribution": "Rob Daviau (@RobDaviau), 2020-10-29",
+    "source": "https://boardgamegeek.com/thread/2530672/teams-compromised-incident-ability",
+    "sources": [
+      "https://boardgamegeek.com/thread/2530672/teams-compromised-incident-ability"
+    ],
+    "text": "On *TEAMS COMPROMISED* Incident cards (*\"Shift each team in a city with surveillance (that is not in a safehouse) to Washington\"*), affected teams move **directly to Washington** regardless of distance.",
+    "page": 14,
+    "section": "Incidents"
+  },
+  {
+    "id": "incidents-safehouse-compromised-permanent",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2563236/permanent-safehouses-plus-incidents",
+    "sources": [
+      "https://boardgamegeek.com/thread/2563236/permanent-safehouses-plus-incidents"
+    ],
+    "text": "*SAFEHOUSE COMPROMISED* removes permanent safehouses (including Washington) for the rest of the current game; they are placed back during Setup Step 2 of the next game.",
+    "page": 14,
+    "section": "Incidents"
+  },
+  {
+    "id": "rule-aa-outbreak-supply-exhaustion",
+    "authority": "unresolved-edge-case",
+    "attribution": "BGG community (no official designer ruling)",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "When the game ends immediately under Rule AA because the Outbreak token supply is empty during an Outbreak, the rulebook does not specify whether cubes from that triggering outbreak finish spreading (Rule BB adds Contamination only where Outbreak tokens are placed).",
+    "page": 14,
+    "section": "Game end",
+    "sticker": "AA"
+  },
+  {
+    "id": "events-encoded-messages-no-symptoms",
+    "authority": "designer-ruling",
+    "attribution": "Matt Leacock (@mleacock), 2021-09-02",
+    "source": "https://boardgamegeek.com/thread/2714718/january-spoilers-event-card-question",
+    "sources": [
+      "https://boardgamegeek.com/thread/2714718/january-spoilers-event-card-question",
+      "https://boardgamegeek.com/thread/2660439/april-spoilers-card-interaction-question"
+    ],
+    "text": "*Encoded Messages* ([`legacy/01-08`](../records/legacy/01-08.md)) swaps 1 card from each chosen player's hand simultaneously (City or Event cards are legal), **but you cannot swap Symptom cards**.",
+    "page": 15,
+    "section": "Event cards"
+  },
+  {
+    "id": "overlooked-rules-share-intel-reminder",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0"
+    ],
+    "text": "This *Overlooked Rules* bullet is an emphasis reminder only; Share Intel still allows both giving and taking per p. 11.",
+    "page": 15,
+    "section": "Overlooked rules"
+  },
+  {
+    "id": "step-1-incomplete-objectives-fail-attempt-1",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2540734/at-what-point-do-i-consider-an-incomplete-objectiv",
+    "sources": [
+      "https://boardgamegeek.com/thread/2540734/at-what-point-do-i-consider-an-incomplete-objectiv",
+      "https://boardgamegeek.com/thread/2697805/july-objective-help-spoilers"
+    ],
+    "text": "Incomplete objectives are marked Failed and their Failed debrief entries are read during Step 1 **even on the first attempt of a month**—you cannot leave objectives incomplete on Attempt 1 to avoid Failed debrief consequences.",
+    "page": 16,
+    "section": "1. Check objectives"
+  },
+  {
+    "id": "step-1-attempt-2-objective-setup",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+    "sources": [
+      "https://boardgamegeek.com/thread/2543098/official-errata-for-pandemic-legacy-season-0",
+      "https://boardgamegeek.com/thread/2467330/link-to-rules",
+      "https://boardgamegeek.com/thread/2697805/july-objective-help-spoilers",
+      "https://boardgamegeek.com/thread/2680148/april-spoilers-failed-objective-1",
+      "https://boardgamegeek.com/thread/2539309/failed-april-questions-spoilers"
+    ],
+    "text": "When repeating a month (Attempt 2 after FAILING), objectives completed on Attempt 1 start marked `COMPLETE` (May onward), are **not** re-set-up with City cards under them, and do **not** re-trigger their Completed debrief bonus. Failed unknown-target objectives that remain active for Attempt 2 are set up fresh with a newly randomized target City card; failed Disrupt Trial and Bug Control Center objectives are replaced via their Debrief / PAUSE instructions.",
+    "page": 16,
+    "section": "1. Check objectives"
+  },
+  {
+    "id": "step-2-surveillance-over-counter-surveillance",
+    "authority": "designer-ruling",
+    "attribution": "Rob Daviau (@RobDaviau), 2020-10-21",
+    "source": "https://boardgamegeek.com/thread/2525823/rules-question-no-spoilers-can-surveillance-cover",
+    "sources": [
+      "https://boardgamegeek.com/thread/2525823/rules-question-no-spoilers-can-surveillance-cover",
+      "https://boardgamegeek.com/thread/2552914/can-you-place-a-surveillance-sticker-over-top-a-co"
+    ],
+    "text": "A Surveillance sticker **can cover a Counter-Surveillance sticker**. Counter-Surveillance lowers the city's surveillance by 1 without permanently locking that slot, allowing surveillance to increase again up to the cap of 3 active surveillance icons.",
+    "page": 16,
+    "section": "2. Check cities"
+  },
+  {
+    "id": "step-5-communal-budget-pool",
+    "authority": "community-consensus",
+    "attribution": "BGG community",
+    "source": "https://boardgamegeek.com/thread/2531320/game-end-step-5-spend-budget",
+    "sources": [
+      "https://boardgamegeek.com/thread/2531320/game-end-step-5-spend-budget"
+    ],
+    "text": "Budgetary units form a **single communal pool** for the group (not per player). Multi-handed play counts characters played (for example, 2 humans playing 2 characters each receive a 4-player budget).",
+    "page": 16,
+    "section": "5. Spend budget"
+  }
+];
 
 export const RECORD_CLARIFICATIONS: Record<string, readonly ArchiveClarification[]> = {
   "alias/temporary-2": [

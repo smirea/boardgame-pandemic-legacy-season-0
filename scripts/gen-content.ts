@@ -11,6 +11,11 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import {
+  type ArchiveClarification,
+  parseRulebookClarifications,
+  stripClarificationBlocks,
+} from "../packages/archive/src/clarifications.ts";
 
 const repoRoot = dirname(dirname(import.meta.path));
 const archiveRoot = join(repoRoot, "docs/game");
@@ -26,21 +31,6 @@ type Face = {
 };
 
 type Edge = { type: string; targetId: string; label: string };
-
-type ClarificationAuthority =
-  | "official-errata"
-  | "designer-ruling"
-  | "relayed-designer-ruling"
-  | "verified-print-typo"
-  | "community-consensus"
-  | "unresolved-edge-case";
-
-type ArchiveClarification = {
-  authority: ClarificationAuthority;
-  attribution: string;
-  source: string;
-  text: string;
-};
 
 type RecordJson = {
   id: string;
@@ -280,13 +270,35 @@ if (parsedCities.length !== 48) {
   throw new Error(`Expected 48 cities from board.md, got ${parsedCities.length}`);
 }
 
-// 2. Parse all 27 Rule Stickers from docs/game/rules/rulebook.md
+// 2. Parse all Rulebook Clarifications and 27 Rule Stickers from docs/game/rules/rulebook.md
+const { clarifications: rulebookClarifications, errors: rulebookClarificationErrors } =
+  parseRulebookClarifications(rulebookMd);
+if (rulebookClarificationErrors.length > 0) {
+  throw new Error(
+    `Invalid rulebook clarification markers in docs/game/rules/rulebook.md:\n${rulebookClarificationErrors.join("\n")}`,
+  );
+}
+
+const clarificationsBySticker = new Map<string, ArchiveClarification[]>();
+for (const c of rulebookClarifications) {
+  if (!c.sticker) continue;
+  const list = clarificationsBySticker.get(c.sticker) ?? [];
+  list.push({
+    authority: c.authority,
+    attribution: c.attribution,
+    source: c.source,
+    text: c.text,
+  });
+  clarificationsBySticker.set(c.sticker, list);
+}
+
 type RuleStickerArchive = {
   letter: string;
   title: string;
   page: number;
   unlockedBy: string;
   text: string;
+  clarifications?: ArchiveClarification[];
 };
 
 const ruleStickers: Record<string, RuleStickerArchive> = {};
@@ -310,7 +322,7 @@ const ruleStickers: Record<string, RuleStickerArchive> = {};
   while ((sm = stickerRx.exec(rulebookMd)) !== null) {
     const letter = sm[1]!;
     const unlockedBy = sm[2]!.trim();
-    const body = sm[3]!.trim();
+    const body = stripClarificationBlocks(sm[3]!);
     const lines = body.split("\n");
     const first = lines[0]!.trim();
     let title: string;
@@ -325,12 +337,14 @@ const ruleStickers: Record<string, RuleStickerArchive> = {};
       title = letter === "X" ? "Pursuit (Escalation Step 4)" : letter === "AA" ? "Disease & Outbreak Game End" : `Rule ${letter}`;
       text = body;
     }
+    const stickerClarifications = clarificationsBySticker.get(letter);
     ruleStickers[letter] = {
       letter,
       title,
       page: pageAt(sm.index),
       unlockedBy,
       text,
+      ...(stickerClarifications?.length ? { clarifications: stickerClarifications } : {}),
     };
   }
 }
@@ -679,11 +693,12 @@ const body = [
   `export type ArchiveEdge = { type: string; targetId: string; label: string };`,
   `export type ClarificationAuthority = "official-errata" | "designer-ruling" | "relayed-designer-ruling" | "verified-print-typo" | "community-consensus" | "unresolved-edge-case";`,
   `export type ArchiveClarification = { authority: ClarificationAuthority; attribution: string; source: string; text: string };`,
+  `export type RulebookClarification = ArchiveClarification & { id: string; page: number; section: string; sticker?: string; sources: readonly string[] };`,
   `export type ArchiveRegion = "north-america" | "south-america" | "europe" | "africa" | "asia" | "pacific-rim";`,
   `export type ArchiveAffiliation = "allied" | "neutral" | "soviet";`,
   `export type ArchiveIncidentEffect = { kind: "sleeper-cells"; region: ArchiveRegion } | { kind: "safehouse-compromised"; region: ArchiveRegion } | { kind: "recognized"; regions: readonly [ArchiveRegion, ArchiveRegion] } | { kind: "teams-compromised" };`,
   `export type ParsedCityArchive = { id: string; name: string; country: string; region: ArchiveRegion; affiliation: ArchiveAffiliation; connections: readonly string[]; keypad: number; printedSafehouse: boolean; startingSurveillance: number; incidentTitle: string; incidentText: string; incidentEffect: ArchiveIncidentEffect };`,
-  `export type RuleStickerArchive = { letter: string; title: string; page: number; unlockedBy: string; text: string };`,
+  `export type RuleStickerArchive = { letter: string; title: string; page: number; unlockedBy: string; text: string; clarifications?: readonly ArchiveClarification[] };`,
   `export type LegacyArchiveCard = { id: string; code: string; marker: "STOP" | "PAUSE" | "continue"; front: string; back: string; frontFlavor: string; backFlavor: string; edges: readonly ArchiveEdge[]; clarifications?: readonly ArchiveClarification[] };`,
   `export type DebriefArchiveEntry = { number: number; flavor: string; rules: string; fullText: string; edges: readonly ArchiveEdge[]; clarifications?: readonly ArchiveClarification[] };`,
   `export type OperationsArchiveCard = { number: number; id: string; text: string; flavor: string; edges: readonly ArchiveEdge[]; clarifications?: readonly ArchiveClarification[] };`,
@@ -693,6 +708,7 @@ const body = [
   `export type ArchiveSecuritySymbol = { kind: "keypad"; value: number } | { kind: "region"; region: ArchiveRegion } | { kind: "affiliation"; affiliation: ArchiveAffiliation };`,
   `export const PARSED_CITIES: readonly ParsedCityArchive[] = ${JSON.stringify(parsedCities, null, 2)};`,
   `export const RULE_STICKER_ARCHIVE: Record<string, RuleStickerArchive> = ${JSON.stringify(ruleStickers, null, 2)};`,
+  `export const RULEBOOK_CLARIFICATIONS: readonly RulebookClarification[] = ${JSON.stringify(rulebookClarifications, null, 2)};`,
   `export const RECORD_CLARIFICATIONS: Record<string, readonly ArchiveClarification[]> = ${JSON.stringify(recordClarifications, null, 2)};`,
   `export const LEGACY_DRAW_ORDER: readonly string[] = ${JSON.stringify(deckOrder.drawOrder, null, 2)};`,
   `export const SEALED_LEGACY_ORDER: readonly string[] = ${JSON.stringify(sealedLegacyOrder, null, 2)};`,
@@ -721,6 +737,8 @@ const parsedBundle = {
   counts: {
     cities: parsedCities.length,
     rules: Object.keys(ruleStickers).length,
+    rulebookClarifications: rulebookClarifications.length,
+    recordClarifications: Object.keys(recordClarifications).length,
     legacyCards: Object.keys(legacyCards).length,
     legacyDrawOrder: deckOrder.drawOrder.length,
     sealedLegacyOrder: sealedLegacyOrder.length,
@@ -749,6 +767,7 @@ const parsedBundle = {
   monthNames: pack.monthNames,
   cities: parsedCities,
   rules: ruleStickers,
+  rulebookClarifications,
   recordClarifications,
   occupations: pack.occupations,
   specializations: pack.specializations,
@@ -778,5 +797,5 @@ const parsedBundle = {
 
 writeFileSync(parsedJsonPath, JSON.stringify(parsedBundle, null, 2) + "\n");
 console.log(
-  `Generated ${parsedJsonPath} and ${outTsPath}: ${parsedCities.length} cities, ${Object.keys(ruleStickers).length} rule stickers, ${Object.keys(legacyCards).length} legacy cards, ${Object.keys(debriefs).length} debriefs, ${Object.keys(operationsCards).length} ops cards, ${Object.keys(boxes).length} boxes, ${Object.keys(doors).length} doors, ${Object.keys(passportTracks).length} passport tracks, ${symptomNames.length} symptoms, ${satelliteCards.length} satellites, ${Object.keys(pearlDoors).length} PEARL doors, ${box0006Tokens.length + box0003Tokens.length} security tokens, ${pack.occupations.length} occupations, ${pack.assets.length} assets, ${pack.liabilities.length} liabilities, ${pack.events.length} events, ${pack.restrictions.length} restrictions, ${Object.keys(pack.roomById).length} infiltration rooms.`,
+  `Generated ${parsedJsonPath} and ${outTsPath}: ${parsedCities.length} cities, ${Object.keys(ruleStickers).length} rule stickers, ${rulebookClarifications.length} rulebook clarifications, ${Object.keys(recordClarifications).length} clarified records, ${Object.keys(legacyCards).length} legacy cards, ${Object.keys(debriefs).length} debriefs, ${Object.keys(operationsCards).length} ops cards, ${Object.keys(boxes).length} boxes, ${Object.keys(doors).length} doors, ${Object.keys(passportTracks).length} passport tracks, ${symptomNames.length} symptoms, ${satelliteCards.length} satellites, ${Object.keys(pearlDoors).length} PEARL doors, ${box0006Tokens.length + box0003Tokens.length} security tokens, ${pack.occupations.length} occupations, ${pack.assets.length} assets, ${pack.liabilities.length} liabilities, ${pack.events.length} events, ${pack.restrictions.length} restrictions, ${Object.keys(pack.roomById).length} infiltration rooms.`,
 );

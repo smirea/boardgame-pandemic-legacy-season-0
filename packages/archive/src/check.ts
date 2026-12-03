@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize, sep } from "node:path";
+import { CLARIFICATION_AUTHORITY_SET, parseRulebookClarifications } from "./clarifications.ts";
 
 /** Publisher lines the census must name. Counts live in the archive, not here. */
 export const PUBLISHER_KEYS = [
@@ -33,14 +34,6 @@ export const PUBLISHER_KEYS = [
 const TEXT_ROLES = new Set(["rules", "flavor", "both"]);
 const EDGE_TYPES = new Set(["opens", "destroys", "adds", "places", "reads"]);
 const MARKERS = new Set(["STOP", "PAUSE", "continue"]);
-const CLARIFICATION_AUTHORITIES = new Set([
-  "official-errata",
-  "designer-ruling",
-  "relayed-designer-ruling",
-  "verified-print-typo",
-  "community-consensus",
-  "unresolved-edge-case",
-]);
 const KINDS = new Set([
   "card",
   "door",
@@ -70,6 +63,7 @@ export type CheckReport = {
   missingImages: number;
   missingMeshes: number;
   emptyTranscriptions: number;
+  rulebookClarifications: number;
   censusTotalsEqualIndex: boolean;
   structuralErrors: number;
   lines: string[];
@@ -137,6 +131,7 @@ function emptyReport(): CheckReport {
     missingImages: 0,
     missingMeshes: 0,
     emptyTranscriptions: 0,
+    rulebookClarifications: 0,
     censusTotalsEqualIndex: false,
     structuralErrors: 1,
     lines: [],
@@ -159,6 +154,7 @@ function finish(report: CheckReport): CheckReport {
     `missing-images: ${report.missingImages}`,
     `missing-meshes: ${report.missingMeshes}`,
     `empty-transcriptions: ${report.emptyTranscriptions}`,
+    `rulebook-clarifications: ${report.rulebookClarifications}`,
     `census-totals-equal-index: ${report.censusTotalsEqualIndex ? "yes" : "no"}`,
     `structural-errors: ${report.structuralErrors}`,
   ];
@@ -303,9 +299,9 @@ export function checkArchive(archiveDir: string): CheckReport {
       } else {
         for (const c of record.clarifications) {
           if (
-            !CLARIFICATION_AUTHORITIES.has(c.authority ?? "") ||
+            !CLARIFICATION_AUTHORITY_SET.has(c.authority ?? "") ||
             (c.attribution ?? "").trim() === "" ||
-            (c.source ?? "").trim() === "" ||
+            !(c.source ?? "").trim().startsWith("https://") ||
             (c.text ?? "").trim() === ""
           ) {
             report.structuralErrors += 1;
@@ -348,6 +344,13 @@ export function checkArchive(archiveDir: string): CheckReport {
     if (guidSet.has(guid)) report.structuralErrors += 1;
     guidSet.add(guid);
     if (!claimed.has(guid)) report.structuralErrors += 1;
+  }
+
+  const rulebookPath = join(archiveDir, "rules", "rulebook.md");
+  if (existsSync(rulebookPath)) {
+    const parsed = parseRulebookClarifications(readFileSync(rulebookPath, "utf8"));
+    report.rulebookClarifications = parsed.clarifications.length;
+    report.structuralErrors += parsed.errors.length;
   }
 
   return finish(report);

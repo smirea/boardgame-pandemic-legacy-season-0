@@ -19,6 +19,7 @@ import {
   BOX_0003_ARCHIVE_TOKENS,
   BOX_0006_ARCHIVE_TOKENS,
   BOX_ARCHIVE,
+  type ClarificationAuthority,
   DEBRIEF_ARCHIVE,
   DOOR_ARCHIVE,
   LEGACY_ARCHIVE,
@@ -29,10 +30,14 @@ import {
   PEARL_DOOR_ARCHIVE,
   RECORD_CLARIFICATIONS,
   RULE_STICKER_ARCHIVE,
+  RULEBOOK_CLARIFICATIONS,
+  type RulebookClarification,
   SATELLITE_ARCHIVE,
   SEALED_LEGACY_ORDER,
   SYMPTOM_NAMES,
 } from "./archive.generated";
+
+export type { ArchiveClarification, ClarificationAuthority, RulebookClarification };
 
 export type IncidentEffect =
   | { kind: "sleeper-cells"; region: RegionId }
@@ -1259,6 +1264,7 @@ export const pack = {
   boxArchive: BOX_ARCHIVE,
   doorArchive: DOOR_ARCHIVE,
   ruleByLetter: RULE_STICKER_ARCHIVE,
+  rulebookClarifications: RULEBOOK_CLARIFICATIONS,
   recordClarifications: RECORD_CLARIFICATIONS,
   satellites: SATELLITE_ARCHIVE,
   pearlDoors: PEARL_DOOR_ARCHIVE,

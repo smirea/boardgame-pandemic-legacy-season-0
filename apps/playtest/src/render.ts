@@ -666,7 +666,7 @@ export function renderInfo(id: string): string {
   const ruleKey = id.replace(/^rule:/i, "").toUpperCase();
   if (ruleKey in pack.ruleByLetter) {
     const rule = pack.ruleByLetter[ruleKey as import("@repo/game").RuleId]!;
-    return `RULE ${rule.letter} — ${rule.title} (p.${rule.page}, ${rule.unlockedBy})\n${rule.text}`;
+    return `RULE ${rule.letter} — ${rule.title} (p.${rule.page}, ${rule.unlockedBy})\n${rule.text}${formatClarifications(rule.clarifications)}`;
   }
   if (id in pack.doorArchive) {
     return `DOOR ${id}:\n${pack.doorArchive[id]!.join("\n\n")}`;

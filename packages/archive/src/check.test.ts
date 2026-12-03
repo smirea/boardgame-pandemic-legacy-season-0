@@ -12,6 +12,7 @@ test("Every legacy, door, and box reference in the archive resolves, every text 
   expect(first.missingImages).toBe(0);
   expect(first.missingMeshes).toBe(0);
   expect(first.emptyTranscriptions).toBe(0);
+  expect(first.rulebookClarifications).toBeGreaterThan(0);
   expect(first.censusTotalsEqualIndex).toBe(true);
   expect(first.ok).toBe(true);
 });
