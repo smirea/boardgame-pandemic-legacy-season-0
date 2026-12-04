@@ -262,7 +262,8 @@ export const CATALOG: readonly CatalogGroup[] = [
         title: "Folded map",
         summary: "The world map as a folded sheet lying slanted on the desk: 48 cities, six regions and their routes.",
         scope: [
-          "The sheet: sea, land, margins and header, drawn by code so every printed element belongs to it",
+          "The sheet: sea, land and margin, drawn by code and laid out from the printed board as measured in `lib/board/board-layout.json`",
+          "The panels at their printed places: tracks, card spaces, reminders, legend and Protocol plates",
           "The folds: where they fall, how high they stand, and the cities and routes that cross one",
           "48 city spaces with their region pattern and affiliation",
           "Drive and ferry routes, and flight arcs",

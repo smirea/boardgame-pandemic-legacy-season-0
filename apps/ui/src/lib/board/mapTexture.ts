@@ -1,16 +1,29 @@
 import { pack } from "@repo/game";
 import type { CityId, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
-import { CITY_POS, drawGraticule, drawLand, MAP_FRAME, REGION_LABELS, ROUTE_LINES, SHEET_H, SHEET_W } from "./mapData.ts";
+import {
+  CITY_POS,
+  CITY_TILES,
+  drawGraticule,
+  drawLand,
+  EDGE_SIGNS,
+  REGION_BORDERS,
+  REGION_LABELS,
+  ROUTE_LINES,
+  SHEET_H,
+  SHEET_W,
+  SLOT_RADIUS,
+} from "./mapData.ts";
 import { makeCanvas, medallion, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
+import { paintZones } from "./zones.ts";
 
-export const CITY_TILE = { width: 62, height: 42, radius: 8 };
-export const CITY_NAME_SIZE = 22;
-
-const frame = MAP_FRAME;
-const frameWidth = frame.right - frame.left;
-const frameHeight = frame.bottom - frame.top;
+/**
+ * The printed name plate is a 15-unit band inside the tile, which sets a name about 7 px tall from the seat.
+ * Ours starts where the printed one does and runs lower and wider than the tile, so the name can be this size.
+ */
+export const CITY_NAME_SIZE = 20;
+const PLATE_HEIGHT = CITY_NAME_SIZE + 3;
 
 export type Area = { x: number; y: number; width: number; height: number };
 
@@ -74,28 +87,165 @@ export function paintTerrain(paint: Paint, palette: Palette, area: Area, seaTint
   paint.restore();
 }
 
+function regionBorders(paint: Paint, palette: Palette) {
+  paint.save();
+  paint.lineCap = "round";
+  paint.lineJoin = "round";
+  paint.strokeStyle = palette.ink;
+  paint.globalAlpha = 0.26;
+  paint.lineWidth = 6;
+  for (const border of REGION_BORDERS) {
+    paint.beginPath();
+    border.forEach((point, index) => (index === 0 ? paint.moveTo(point.x, point.y) : paint.lineTo(point.x, point.y)));
+    paint.stroke();
+  }
+  paint.restore();
+}
+
 function regionNames(paint: Paint, palette: Palette) {
   paint.save();
-  paint.font = `800 30px ${palette.font.display}`;
-  spaced(paint, 9);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  for (const [id, label] of Object.entries(REGION_LABELS) as [RegionId, (typeof REGION_LABELS)[RegionId]][]) {
+  paint.textBaseline = "alphabetic";
+  paint.font = `800 100px ${palette.font.display}`;
+  const capRatio = paint.measureText("H").actualBoundingBoxAscent / 100;
+  for (const label of REGION_LABELS) {
+    const size = label.capHeight / capRatio;
+    paint.font = `800 ${size}px ${palette.font.display}`;
+    spaced(paint, size * 0.05);
+    const leading = label.lines.length > 1 ? (label.box.height - label.capHeight) / (label.lines.length - 1) : 0;
     label.lines.forEach((line, index) => {
-      const y = label.y + index * 32;
+      // The printed labels step each line to the right of the one above it.
+      const last = index === label.lines.length - 1 && index > 0;
+      paint.textAlign = last ? "right" : "left";
+      const x = last ? label.box.x + label.box.width : label.box.x;
+      const y = label.box.y + label.capHeight + index * leading;
       paint.globalAlpha = 0.5;
-      paint.lineWidth = 5;
+      paint.lineWidth = 4;
       paint.strokeStyle = palette.margin;
-      paint.strokeText(line, label.x, y);
+      paint.strokeText(line, x, y);
       paint.globalAlpha = 0.9;
-      paint.fillStyle = palette.region[id].color;
-      paint.fillText(line, label.x, y);
-      paint.globalAlpha = 0.35;
+      paint.fillStyle = palette.region[label.id].color;
+      paint.fillText(line, x, y);
+      paint.globalAlpha = 0.42;
       paint.fillStyle = palette.ink;
-      paint.fillText(line, label.x, y);
+      paint.fillText(line, x, y);
     });
   }
   paint.restore();
+}
+
+function edgeSigns(paint: Paint, palette: Palette) {
+  paint.save();
+  paint.font = `700 13px ${palette.font.display}`;
+  spaced(paint, 1);
+  paint.textAlign = "center";
+  paint.textBaseline = "middle";
+  for (const sign of EDGE_SIGNS) {
+    paint.save();
+    paint.translate(sign.at.x, sign.at.y);
+    paint.rotate((sign.angle * Math.PI) / 180);
+    paint.lineWidth = 3;
+    paint.globalAlpha = 0.6;
+    paint.strokeStyle = palette.margin;
+    paint.strokeText(sign.text, 0, 0);
+    paint.globalAlpha = 1;
+    paint.fillStyle = palette.ink;
+    paint.fillText(sign.text, 0, 0);
+    paint.restore();
+  }
+  paint.restore();
+}
+
+function eye(paint: Paint, palette: Palette, x: number, y: number, radius: number) {
+  paint.save();
+  paint.strokeStyle = palette.stamp;
+  paint.fillStyle = palette.stamp;
+  paint.lineWidth = 1.8;
+  paint.beginPath();
+  paint.arc(x, y, radius - 0.9, 0, Math.PI * 2);
+  paint.stroke();
+  paint.lineWidth = 1.5;
+  paint.beginPath();
+  paint.moveTo(x - radius * 0.66, y);
+  paint.quadraticCurveTo(x, y - radius * 0.72, x + radius * 0.66, y);
+  paint.quadraticCurveTo(x, y + radius * 0.72, x - radius * 0.66, y);
+  paint.stroke();
+  paint.beginPath();
+  paint.arc(x, y, radius * 0.24, 0, Math.PI * 2);
+  paint.fill();
+  paint.restore();
+}
+
+function safehouse(paint: Paint, palette: Palette, x: number, y: number) {
+  paint.save();
+  paint.fillStyle = palette.margin;
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 1.6;
+  paint.fillRect(x, y, 20, 26);
+  paint.strokeRect(x, y, 20, 26);
+  paint.fillStyle = palette.ink;
+  for (let row = 0; row < 3; row++) {
+    for (let column = 0; column < 2; column++) paint.fillRect(x + 4 + column * 7.5, y + 4 + row * 6.5, 4.5, 3.6);
+  }
+  paint.fillRect(x + 7.5, y + 21, 5, 5);
+  paint.restore();
+}
+
+function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<RegionId, CanvasPattern>) {
+  const def = pack.cities.find((entry) => entry.id === id)!;
+  const tile = CITY_TILES[id];
+  const { x, y, width, height } = tile.box;
+  const radius = 7;
+
+  paint.save();
+  paint.globalAlpha = 0.3;
+  paint.fillStyle = palette.ink;
+  roundedRect(paint, x + 1.5, y + 2.5, width, height, radius);
+  paint.fill();
+  paint.restore();
+
+  roundedRect(paint, x, y, width, height, radius);
+  paint.fillStyle = patterns[def.region];
+  paint.fill();
+  paint.lineWidth = 2.4;
+  paint.strokeStyle = palette.ink;
+  paint.stroke();
+
+  tile.slots.forEach((at, index) => {
+    paint.beginPath();
+    paint.arc(at.x, at.y, SLOT_RADIUS, 0, Math.PI * 2);
+    paint.fillStyle = palette.margin;
+    paint.globalAlpha = 0.94;
+    paint.fill();
+    paint.globalAlpha = 0.5;
+    paint.lineWidth = 1;
+    paint.stroke();
+    paint.globalAlpha = 1;
+    if (index < def.startingSurveillance) eye(paint, palette, at.x, at.y, SLOT_RADIUS);
+  });
+
+  const name = def.name.toUpperCase();
+  paint.font = `800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
+  spaced(paint, 0.5);
+  paint.textAlign = "center";
+  paint.textBaseline = "middle";
+  const centre = x + width / 2;
+  const plateWidth = Math.max(width + 6, paint.measureText(name).width + 12);
+  const plateTop = tile.plateTop;
+  roundedRect(paint, centre - plateWidth / 2, plateTop, plateWidth, PLATE_HEIGHT, 4);
+  paint.fillStyle = palette.margin;
+  paint.fill();
+  paint.lineWidth = 1.8;
+  paint.stroke();
+  paint.fillStyle = palette.ink;
+  paint.fillText(name, centre + 0.25, plateTop + PLATE_HEIGHT / 2 + 1.5);
+
+  const affiliation = palette.affiliation[def.affiliation];
+  medallion(paint, affiliation.icon, tile.badge.x, tile.badge.y, 11, {
+    disc: palette.medallion,
+    glyph: affiliation.color,
+    rim: palette.margin,
+  });
+  if (def.printedSafehouse) safehouse(paint, palette, x + width + 5, y + 2);
 }
 
 /** `only` narrows the drawing to the routes of one city, for a card that wants those heavier than the rest. */
@@ -119,154 +269,33 @@ export function paintRoutes(paint: Paint, palette: Palette, weight: number, only
   paint.restore();
 }
 
-function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<RegionId, CanvasPattern>) {
-  const def = pack.cities.find((entry) => entry.id === id)!;
-  const at = CITY_POS[id];
-  const { width, height, radius } = CITY_TILE;
-  const left = at.x - width / 2;
-  const top = at.y - height / 2;
-
-  paint.save();
-  paint.globalAlpha = 0.28;
-  paint.fillStyle = palette.ink;
-  roundedRect(paint, left + 1.5, top + 2.5, width, height, radius);
-  paint.fill();
-  paint.restore();
-
-  roundedRect(paint, left, top, width, height, radius);
-  paint.fillStyle = patterns[def.region];
-  paint.fill();
-  paint.lineWidth = 2.6;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
-
-  const name = def.name.toUpperCase();
-  paint.font = `800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
-  spaced(paint, 0.6);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  const plateWidth = Math.max(width - 8, paint.measureText(name).width + 14);
-  const plateHeight = CITY_NAME_SIZE + 5;
-  const plateTop = top + height - 3;
-  roundedRect(paint, at.x - plateWidth / 2, plateTop, plateWidth, plateHeight, 4);
-  paint.fillStyle = palette.margin;
-  paint.fill();
-  paint.lineWidth = 1.8;
-  paint.stroke();
-  paint.fillStyle = palette.ink;
-  paint.fillText(name, at.x, plateTop + plateHeight / 2 + 1.5);
-
-  const affiliation = palette.affiliation[def.affiliation];
-  medallion(paint, affiliation.icon, left + 4, top + 4, 11, {
-    disc: palette.medallion,
-    glyph: affiliation.color,
-    rim: palette.margin,
-  });
-}
-
-function header(paint: Paint, palette: Palette) {
-  paint.save();
-  paint.fillStyle = palette.ink;
-  paint.textBaseline = "alphabetic";
-
-  paint.font = `800 44px ${palette.font.display}`;
-  spaced(paint, 5);
-  paint.textAlign = "left";
-  paint.fillText("WORLD THEATRE", 236, 62);
-  const titleEnd = 236 + paint.measureText("WORLD THEATRE").width;
-
-  paint.font = `700 19px ${palette.font.typewriter}`;
-  spaced(paint, 1);
-  paint.fillText("OPERATIONS SHEET 1 OF 1 · SPRING 1962", titleEnd + 30, 44);
-  paint.globalAlpha = 0.7;
-  paint.fillText("NOT TO LEAVE THIS ROOM", titleEnd + 30, 68);
-  paint.globalAlpha = 1;
-
-  paint.lineWidth = 2.4;
-  paint.strokeStyle = palette.ink;
-  paint.strokeRect(frame.left, frame.top, frameWidth, frameHeight);
-  paint.lineWidth = 1;
-  paint.strokeRect(frame.left - 5, frame.top - 5, frameWidth + 10, frameHeight + 10);
-
-  paint.translate(1240, 50);
-  paint.rotate(-0.07);
-  paint.globalAlpha = 0.82;
-  paint.strokeStyle = palette.stamp;
-  paint.fillStyle = palette.stamp;
-  paint.lineWidth = 3.4;
-  roundedRect(paint, -112, -24, 224, 48, 5);
-  paint.stroke();
-  paint.font = `800 34px ${palette.font.display}`;
-  spaced(paint, 7);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText("EYES ONLY", 3, 2);
-  paint.restore();
-}
-
-function legend(paint: Paint, palette: Palette) {
-  const left = 58;
-  const top = 668;
-  paint.save();
-  roundedRect(paint, left, top, 206, 214, 5);
-  paint.fillStyle = palette.margin;
-  paint.fill();
-  paint.lineWidth = 2;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
-  paint.lineWidth = 1;
-  paint.strokeRect(left + 6, top + 6, 194, 202);
-
-  paint.fillStyle = palette.ink;
-  paint.textBaseline = "middle";
-  paint.textAlign = "left";
-  paint.font = `800 24px ${palette.font.display}`;
-  spaced(paint, 4);
-  paint.fillText("ALLEGIANCE", left + 22, top + 34);
-
-  paint.font = `700 22px ${palette.font.display}`;
-  spaced(paint, 2);
-  (["allied", "neutral", "soviet"] as const).forEach((id, index) => {
-    const affiliation = palette.affiliation[id];
-    const y = top + 82 + index * 44;
-    medallion(paint, affiliation.icon, left + 40, y, 16, {
-      disc: palette.medallion,
-      glyph: affiliation.color,
-      rim: palette.ink,
-    });
-    paint.fillStyle = palette.ink;
-    paint.fillText(affiliation.label.toUpperCase(), left + 70, y + 1);
-  });
-  paint.restore();
-}
-
 /** What the planners left on the sheet: grease pencil, and a cup that was put down where it should not have been. */
 function markings(paint: Paint, palette: Palette) {
   const red = { color: palette.stamp, width: 5.5 };
   const istanbul = CITY_POS.istanbul;
-  pencilLoop(paint, istanbul.x, istanbul.y + 10, 58, 44, { ...red, seed: 11 });
+  pencilLoop(paint, istanbul.x, istanbul.y + 2, 54, 46, { ...red, seed: 11 });
 
   const havana = CITY_POS.havana;
-  pencilLine(paint, [[havana.x - 40, havana.y + 50], [havana.x + 42, havana.y + 47]], { ...red, seed: 23 });
-  pencilLine(paint, [[havana.x - 36, havana.y + 58], [havana.x + 38, havana.y + 56]], { ...red, seed: 29 });
+  pencilLine(paint, [[havana.x - 40, havana.y + 40], [havana.x + 42, havana.y + 37]], { ...red, seed: 23 });
+  pencilLine(paint, [[havana.x - 36, havana.y + 48], [havana.x + 38, havana.y + 46]], { ...red, seed: 29 });
 
-  const cross = { x: 566, y: 520 };
+  const madrid = CITY_POS.madrid;
+  const cross = { x: madrid.x - 74, y: madrid.y + 128 };
   pencilLine(paint, [[cross.x - 15, cross.y - 15], [cross.x + 15, cross.y + 15]], { ...red, seed: 31 });
   pencilLine(paint, [[cross.x + 15, cross.y - 15], [cross.x - 15, cross.y + 15]], { ...red, seed: 37 });
 
-  const madrid = CITY_POS.madrid;
   const arc: [number, number][] = [];
   for (let i = 0; i <= 14; i++) {
     const p = i / 14;
     const x = cross.x + 22 + (madrid.x - 46 - cross.x - 22) * p;
-    const y = cross.y - 12 + (madrid.y + 46 - cross.y + 12) * p - Math.sin(p * Math.PI) * 26;
+    const y = cross.y - 12 + (madrid.y + 40 - cross.y + 12) * p - Math.sin(p * Math.PI) * 26;
     arc.push([x, y]);
   }
   for (let i = 0; i < arc.length - 1; i += 3) {
     pencilLine(paint, arc.slice(i, i + 3), { ...red, width: 4.5, seed: 41 + i });
   }
 
-  const ring = { x: 1186, y: 778, radius: 60 };
+  const ring = { x: COFFEE_RING.x, y: COFFEE_RING.y, radius: 60 };
   paint.save();
   paint.strokeStyle = palette.coffee;
   paint.lineCap = "round";
@@ -313,23 +342,18 @@ function creases(paint: Paint, palette: Palette) {
   fold(0, SHEET_H / 2, SHEET_W, SHEET_H / 2);
 }
 
-/** The whole map sheet, drawn by code from the theme tokens and the engine's city list. */
+/** Where a cup was put down on the open water south of India, clear of every city and panel. */
+const COFFEE_RING = { x: 1090, y: 800 };
+
+/** The whole map sheet, drawn by code from the theme tokens, the engine's city list and the measured board. */
 export function paintMap(palette: Palette, resolution: number): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
-  paint.fillStyle = palette.margin;
-  paint.fillRect(0, 0, SHEET_W, SHEET_H);
-
-  paint.save();
-  paint.beginPath();
-  paint.rect(frame.left, frame.top, frameWidth, frameHeight);
-  paint.clip();
-  paintTerrain(paint, palette, { x: frame.left, y: frame.top, width: frameWidth, height: frameHeight });
+  paintTerrain(paint, palette, { x: 0, y: 0, width: SHEET_W, height: SHEET_H });
+  regionBorders(paint, palette);
   regionNames(paint, palette);
   paintRoutes(paint, palette, 1);
-  paint.restore();
-
-  header(paint, palette);
-  legend(paint, palette);
+  edgeSigns(paint, palette);
+  paintZones(paint, palette);
 
   const patterns = Object.fromEntries(
     (Object.keys(palette.region) as RegionId[]).map((id) => {

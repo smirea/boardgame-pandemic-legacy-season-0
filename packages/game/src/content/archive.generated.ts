@@ -42,7 +42,6 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "north-america",
     "affiliation": "allied",
     "connections": [
-      "havana",
       "los-angeles",
       "mexico-city",
       "toronto",
@@ -65,7 +64,6 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "north-america",
     "affiliation": "soviet",
     "connections": [
-      "atlanta",
       "bogota",
       "mexico-city"
     ],
@@ -111,6 +109,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
       "atlanta",
       "bogota",
       "havana",
+      "lima",
       "los-angeles"
     ],
     "keypad": 5,
@@ -219,6 +218,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "south-america",
     "affiliation": "neutral",
     "connections": [
+      "buenos-aires",
       "havana",
       "lima",
       "mexico-city",
@@ -241,6 +241,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "south-america",
     "affiliation": "neutral",
     "connections": [
+      "bogota",
       "lima",
       "sao-paulo"
     ],
@@ -266,8 +267,8 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "connections": [
       "bogota",
       "buenos-aires",
-      "santiago",
-      "sao-paulo"
+      "mexico-city",
+      "santiago"
     ],
     "keypad": 7,
     "printedSafehouse": false,
@@ -286,8 +287,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "south-america",
     "affiliation": "neutral",
     "connections": [
-      "lima",
-      "sao-paulo"
+      "lima"
     ],
     "keypad": 5,
     "printedSafehouse": false,
@@ -309,9 +309,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
       "bogota",
       "buenos-aires",
       "lagos",
-      "lima",
-      "madrid",
-      "santiago"
+      "madrid"
     ],
     "keypad": 9,
     "printedSafehouse": false,
@@ -352,6 +350,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "connections": [
       "baghdad",
       "cairo",
+      "kiev",
       "prague",
       "rome"
     ],
@@ -372,6 +371,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "europe",
     "affiliation": "soviet",
     "connections": [
+      "istanbul",
       "leningrad",
       "moscow",
       "warsaw"
@@ -413,6 +413,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "europe",
     "affiliation": "allied",
     "connections": [
+      "madrid",
       "new-york",
       "paris"
     ],
@@ -434,6 +435,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "affiliation": "neutral",
     "connections": [
       "algiers",
+      "london",
       "new-york",
       "paris",
       "sao-paulo"
@@ -455,6 +457,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "europe",
     "affiliation": "soviet",
     "connections": [
+      "baghdad",
       "kiev",
       "leningrad",
       "novosibirsk"
@@ -482,6 +485,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
       "east-berlin",
       "london",
       "madrid",
+      "prague",
       "rome"
     ],
     "keypad": 5,
@@ -503,6 +507,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "connections": [
       "east-berlin",
       "istanbul",
+      "paris",
       "warsaw"
     ],
     "keypad": 1,
@@ -700,6 +705,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
       "cairo",
       "istanbul",
       "karachi",
+      "moscow",
       "riyadh"
     ],
     "keypad": 5,
@@ -788,7 +794,6 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "connections": [
       "bombay",
       "calcutta",
-      "hanoi",
       "karachi"
     ],
     "keypad": 4,
@@ -810,8 +815,9 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "connections": [
       "bangkok",
       "calcutta",
-      "delhi",
-      "saigon"
+      "manila",
+      "saigon",
+      "shanghai"
     ],
     "keypad": 1,
     "printedSafehouse": false,
@@ -893,9 +899,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "asia",
     "affiliation": "soviet",
     "connections": [
-      "peking",
-      "shanghai",
-      "tokyo"
+      "peking"
     ],
     "keypad": 8,
     "printedSafehouse": false,
@@ -938,7 +942,6 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "connections": [
       "hanoi",
       "manila",
-      "osaka",
       "san-francisco",
       "shanghai"
     ],
@@ -962,9 +965,9 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "asia",
     "affiliation": "soviet",
     "connections": [
+      "hanoi",
       "osaka",
       "peking",
-      "pyongyang",
       "saigon",
       "tokyo"
     ],
@@ -1007,6 +1010,7 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "affiliation": "neutral",
     "connections": [
       "bangkok",
+      "hanoi",
       "jakarta",
       "saigon",
       "sydney"
@@ -1028,7 +1032,6 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "region": "pacific-rim",
     "affiliation": "neutral",
     "connections": [
-      "saigon",
       "shanghai",
       "tokyo"
     ],
@@ -1073,7 +1076,6 @@ export const PARSED_CITIES: readonly ParsedCityArchive[] = [
     "affiliation": "neutral",
     "connections": [
       "osaka",
-      "pyongyang",
       "san-francisco",
       "shanghai"
     ],

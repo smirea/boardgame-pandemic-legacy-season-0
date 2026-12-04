@@ -3,7 +3,7 @@ import type { CityId, PassportColor } from "@repo/game";
 import { CITY_POS } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
-import { CAMERA, DECK, MAP_D, passportRest, READING_DISTANCE, SEATS, sheetToDesk, standingSpot } from "./layout.ts";
+import { CAMERA, DECK, MAP_D, passportRest, PILE, READING_DISTANCE, SEATS, sheetToDesk, standingSpot } from "./layout.ts";
 import { cardDiscarded, cardDrawn, cardsRestacked, passportClose, passportOpen, pawnHop, pawnPicked, ringTo } from "./sequences.ts";
 import type { CardMove, PassportMove, Shuffle } from "./sequences.ts";
 
@@ -14,7 +14,6 @@ export const TRIAL_CARDS: readonly CityId[] = ["london", "havana", "moscow", "ca
 
 /** Thicker than card stock, so a five-card deck still reads as a stack from the seat. */
 export const CARD_THICKNESS = 0.0016;
-const PILE_OFFSET = 0.085;
 const TURNS = [3, -4, 2, -2, 5];
 
 // Clear of the passports still lying on the edge and of the deck, so nothing sits between the lens and the open pages.
@@ -87,11 +86,11 @@ export class Table {
   }
 
   #onDeck(position: number): Channels {
-    return { x: DECK.x, y: 0.0008 + position * CARD_THICKNESS, z: DECK.z, rx: 0, ry: TURNS[position % TURNS.length]!, rz: 180 };
+    return { x: DECK.x, y: DECK.y + 0.0008 + position * CARD_THICKNESS, z: DECK.z, rx: 0, ry: DECK.ry + TURNS[position % TURNS.length]!, rz: 180 };
   }
 
   #onPile(position: number): Channels {
-    return { x: DECK.x + PILE_OFFSET, y: 0.0008 + position * CARD_THICKNESS, z: DECK.z + 0.004, rx: 0, ry: -TURNS[position % TURNS.length]! * 2.5, rz: 0 };
+    return { x: PILE.x, y: PILE.y + 0.0008 + position * CARD_THICKNESS, z: PILE.z, rx: 0, ry: PILE.ry - TURNS[position % TURNS.length]! * 2.5, rz: 0 };
   }
 
   #act(sequence: Sequence, change: () => void) {
@@ -115,7 +114,7 @@ export class Table {
     if (city === this.hovered) return;
     this.hovered = city;
     const at = city && CITY_POS[city];
-    this.stage.play(ringTo(at ? sheetToDesk({ x: at.x, y: at.y + 9 }) : null, city && cityName(city)), "passing");
+    this.stage.play(ringTo(at ? sheetToDesk({ x: at.x, y: at.y + 3 }) : null, city && cityName(city)), "passing");
   }
 
   clickCity(city: CityId) {

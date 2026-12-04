@@ -2,6 +2,7 @@
   import { T } from "@threlte/core";
   import type { Texture } from "three";
   import type { Channels } from "#lib/motion/sequence.ts";
+  import { CARD_SIZE } from "../layout.ts";
   import { rad } from "../three.ts";
 
   type Props = {
@@ -15,8 +16,7 @@
   };
   let { pose, face, back, edge, glow, onpick, onhot }: Props = $props();
 
-  const WIDTH = 0.063;
-  const HEIGHT = 0.088;
+  const { width: WIDTH, height: HEIGHT } = CARD_SIZE;
   const STOCK = 0.0012;
   const flat = -Math.PI / 2;
 

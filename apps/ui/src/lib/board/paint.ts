@@ -154,7 +154,7 @@ export function regionPattern(paint: Paint, kind: RegionPatternKind, color: stri
   return pattern;
 }
 
-function star(paint: Paint, cx: number, cy: number, points: number, outer: number, inner: number) {
+export function star(paint: Paint, cx: number, cy: number, points: number, outer: number, inner: number) {
   paint.beginPath();
   for (let i = 0; i < points * 2; i++) {
     const radius = i % 2 === 0 ? outer : inner;

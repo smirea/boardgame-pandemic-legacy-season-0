@@ -627,9 +627,9 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const g = staged.game!;
     g.active = "seat-1";
     g.supplies.pursuitTokens = 11;
-    g.supplies.checkpointTokens = 11;
+    g.supplies.checkpointTokens = 10;
     g.locations.paris.pursuit = true;
-    g.checkpoints.push(["east-berlin", "paris"]);
+    g.checkpoints.push(["east-berlin", "paris"], ["paris", "prague"]);
     g.teams["allied-1"]!.city = "london";
     g.objectives = [
       {
@@ -659,7 +659,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(afterSpread.objectives[0]!.status).toBe("active");
     expect(violations(s1.state.world)).toEqual([]);
 
-    // Remove the East Berlin checkpoint and run another pursuit spread -> fails & clears tokens (Debrief 172)!
+    // Remove the checkpoints on Paris's Soviet neighbours and run another pursuit spread -> fails & clears tokens (Debrief 172)!
     const failStaged = stagePhase(s1.state.world, "playing.draw", [
       { t: "escalation", step: "pursuit", escalationsLeft: 1 },
     ]);

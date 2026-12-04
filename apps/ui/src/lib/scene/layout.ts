@@ -1,6 +1,6 @@
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
-import type { SheetPoint } from "#lib/board/mapData.ts";
+import { CITY_POS, SHEET_H, SHEET_W, zone } from "#lib/board/mapData.ts";
+import type { Box, SheetPoint, ZoneId } from "#lib/board/mapData.ts";
 
 /**
  * The desk in metres: x runs right, y up, z toward the seat. The map's centre is the origin.
@@ -81,10 +81,26 @@ export const READING_DISTANCE = 0.42;
 
 export const DESK = { width: 3.2, depth: 2.2 };
 
-export const CUP = { ...sheetToDesk({ x: SHEET_W - 6, y: 34 }), turn: 2.2 };
-export const ASHTRAY = sheetToDesk({ x: 14, y: 30 });
+// The cup and the ashtray stand on the desk at the two ends of the sheet, their rims just over its edge, where
+// the printed board keeps its own clutter and nothing is drawn underneath.
+export const CUP = { ...sheetToDesk({ x: SHEET_W + 96, y: 250 }), turn: 2.2 };
+export const ASHTRAY = sheetToDesk({ x: -92, y: 310 });
 export const PENCIL = sheetToDesk({ x: 560, y: SHEET_H + 34 });
-export const DECK: Spot = { x: 0.37, y: 0, z: MAP_D / 2 + 0.085 };
+
+export const CARD_SIZE = { width: 0.07, height: 0.098 };
+
+/** A flat thing lying on the folded sheet rests on the highest paper under it and is squared to the sheet. */
+function lyingOn(box: Box): Spot & { ry: number } {
+  const corners = [0, 1].flatMap((u) => [0, 1].map((v) => ({ x: box.x + box.width * u, y: box.y + box.height * v })));
+  const middle = sheetToDesk({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  return { ...middle, y: Math.max(middle.y, ...corners.map(foldHeight)), ry: MAP_YAW };
+}
+
+const cardSpace = (id: ZoneId) => lyingOn(zone(id).box);
+
+/** The Player deck and its discard lie on the two spaces the board prints for them. */
+export const DECK = cardSpace("cardSpaceBottomLeft");
+export const PILE = cardSpace("cardSpaceBottomRight");
 
 export const PASSPORT = { width: 0.105, height: 0.148 };
 

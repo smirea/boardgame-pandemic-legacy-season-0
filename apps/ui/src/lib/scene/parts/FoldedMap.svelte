@@ -4,7 +4,7 @@
   import { onDestroy } from "svelte";
   import { BufferGeometry, Float32BufferAttribute } from "three";
   import type { Texture } from "three";
-  import { nearestCity, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+  import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
   import { rad } from "../three.ts";
 
@@ -19,7 +19,7 @@
   // Multiples of four and two, so a row of vertices lies exactly along every fold.
   const COLUMNS = 96;
   const ROWS = 32;
-  const REACH = 48;
+  const SLACK = 5;
 
   const geometry = new BufferGeometry();
   {
@@ -45,18 +45,18 @@
   }
   onDestroy(() => geometry.dispose());
 
-  const cityAt = (uv: { x: number; y: number } | undefined) =>
-    uv ? nearestCity({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, REACH) : null;
+  const cityUnder = (uv: { x: number; y: number } | undefined) =>
+    uv ? cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, SLACK) : null;
 </script>
 
 <T.Mesh
   rotation.y={rad(MAP_YAW)}
   castShadow
   receiveShadow
-  onpointermove={(event) => onhover(cityAt(event.uv))}
+  onpointermove={(event) => onhover(cityUnder(event.uv))}
   onpointerleave={() => onhover(null)}
   onclick={(event) => {
-    const city = cityAt(event.uv);
+    const city = cityUnder(event.uv);
     if (city) oncity(city);
   }}
 >
