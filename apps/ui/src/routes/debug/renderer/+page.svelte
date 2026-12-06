@@ -2,7 +2,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount } from "svelte";
   import { CITY_NAME_SIZE } from "#lib/board/mapTexture.ts";
-  import { findPage } from "#lib/debug/catalog.ts";
+  import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID } from "#lib/debug/catalog.ts";
   import Desk from "#lib/scene/Desk.svelte";
   import { CAMERA, SHEET_SCALE } from "#lib/scene/layout.ts";
   import { loadDeskModels } from "#lib/scene/models.ts";
@@ -11,7 +11,8 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
 
-  const { entry, group } = findPage("renderer")!;
+  const entry = DEBUG_ENDPOINT_BY_SLUG.renderer;
+  const group = DEBUG_GROUP_BY_ID[entry.group];
   const table = new Table();
   const ASPECT = 16 / 10;
   const FULL_WIDTH = 1440;
@@ -47,7 +48,7 @@
 </script>
 
 <svelte:head>
-  <title>Season 0: {entry.title}</title>
+  <title>{entry.title} — Season 0 /debug</title>
 </svelte:head>
 
 <svelte:window
@@ -58,8 +59,13 @@
 
 <main {@attach feedback("RendererTrial", () => ({ ambient, moving, stats: table.stats, log: table.stage.log }))}>
   <header>
-    <p class="group">{group.title}</p>
     <h1>{entry.title}</h1>
+    <div class="crumb-row">
+      <a class="crumb" href="/debug">/debug</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span class="group">{group.code} · {group.label}</span>
+      <span class="status-badge" data-status={entry.status}>IN PROGRESS</span>
+    </div>
   </header>
 
   <div class="frame" bind:clientWidth={width}>
@@ -122,12 +128,48 @@
 
   header {
     display: flex;
-    align-items: baseline;
-    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
     margin-bottom: 0.75rem;
   }
 
-  .group,
+  .crumb-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.75rem;
+  }
+
+  .crumb {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .crumb:hover {
+    color: var(--signal-attention);
+  }
+
+  .sep {
+    color: var(--border-strong);
+  }
+
+  .group {
+    color: var(--ink-primary);
+    letter-spacing: 0.04em;
+  }
+
+  .status-badge {
+    padding: 0.16rem 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--signal-warning);
+    background: color-mix(in srgb, var(--signal-warning) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--signal-warning) 45%, transparent);
+  }
+
   h2 {
     margin: 0;
     font-family: var(--font-display);
@@ -139,14 +181,14 @@
   }
 
   h1 {
-    order: -1;
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.75rem;
+    font-size: 1.85rem;
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
     text-transform: uppercase;
+    color: var(--surface-manila);
   }
 
   .frame {

@@ -6,12 +6,13 @@
   import CityCard from "#lib/cards/CityCard.svelte";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardMarks, CityReport } from "#lib/cards/cityCard.ts";
-  import { findPage } from "#lib/debug/catalog.ts";
+  import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID } from "#lib/debug/catalog.ts";
   import { REGION_TOKENS, SEAT_TOKENS } from "#lib/design/tokens.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import type { Palette } from "#lib/scene/palette.ts";
 
-  const { entry, group } = findPage("cards")!;
+  const entry = DEBUG_ENDPOINT_BY_SLUG.cards;
+  const group = DEBUG_GROUP_BY_ID[entry.group];
 
   let palette = $state<Palette>();
   onMount(async () => {
@@ -78,12 +79,17 @@
 </script>
 
 <svelte:head>
-  <title>Season 0: {entry.title}</title>
+  <title>{entry.title} — Season 0 /debug</title>
 </svelte:head>
 
 <main {@attach feedback("CardsBoard", () => ({ featured, marks }))}>
   <header>
-    <p class="eyebrow">{group.title}</p>
+    <div class="crumb-row">
+      <a class="crumb" href="/debug">/debug</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span class="group-pill">{group.code} · {group.label}</span>
+      <span class="status-badge" data-status={entry.status}>IN PROGRESS</span>
+    </div>
     <h1>City cards</h1>
     <p class="lede">
       The card is a piece cut out of the map on the desk, with the city where the pawn would stand. Nothing in Season 0 is ever stuck to a Player
@@ -156,11 +162,47 @@
 
 <style>
   main {
-    max-width: 76rem;
-    padding: 2.5rem 3rem 5rem;
+    max-width: 78rem;
+    padding: 2rem 2.5rem 5rem;
   }
 
-  .eyebrow,
+  .crumb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.75rem;
+  }
+
+  .crumb {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .crumb:hover {
+    color: var(--signal-attention);
+  }
+
+  .sep {
+    color: var(--border-strong);
+  }
+
+  .group-pill {
+    color: var(--ink-primary);
+    letter-spacing: 0.04em;
+  }
+
+  .status-badge {
+    margin-left: auto;
+    padding: 0.18rem 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--signal-warning);
+    background: color-mix(in srgb, var(--signal-warning) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--signal-warning) 45%, transparent);
+  }
+
   h2,
   h3 {
     margin: 0;
@@ -170,19 +212,15 @@
     text-transform: uppercase;
   }
 
-  .eyebrow {
-    font-size: 0.875rem;
-    color: var(--ink-muted);
-  }
-
   h1 {
-    margin: 0.5rem 0 0;
+    margin: 0.6rem 0 0;
     font-family: var(--font-display);
-    font-size: 3rem;
+    font-size: 2.75rem;
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
     text-transform: uppercase;
+    color: var(--surface-manila);
   }
 
   .lede {

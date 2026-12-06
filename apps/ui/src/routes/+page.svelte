@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { StatusResponse } from "@repo/shared";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { createQuery } from "@tanstack/svelte-query";
 
   const status = createQuery(() => ({
@@ -18,8 +19,8 @@
   <title>Pandemic Legacy: Season 0</title>
 </svelte:head>
 
-<main class="desk">
-  <section class="sheet">
+<main class="desk" {@attach feedback("HomeScreen")}>
+  <section class="sheet" {@attach feedback("LaunchSheet")}>
     <h1>PANDEMIC LEGACY: SEASON 0</h1>
     <p class="status">
       {#if status.isError}
@@ -30,6 +31,7 @@
         API online ({status.data.now})
       {/if}
     </p>
+    <a class="debug-link" href="/debug">Open /debug Component Workbench →</a>
   </section>
 </main>
 
@@ -65,5 +67,26 @@
     font-family: var(--font-typewriter);
     font-size: 0.875rem;
     color: var(--ink-paper-muted);
+  }
+
+  .debug-link {
+    justify-self: start;
+    margin-top: 0.5rem;
+    padding: 0.45rem 0.85rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    background: var(--surface-desk);
+    color: var(--surface-manila);
+    border: 1px solid var(--border-paper);
+    transition:
+      background var(--duration-fast) var(--ease-mechanical),
+      color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .debug-link:hover {
+    background: var(--signal-classified);
+    color: var(--ink-paper);
   }
 </style>

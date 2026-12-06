@@ -2,54 +2,78 @@
   import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { CATALOG } from "#lib/debug/catalog.ts";
+  import {
+    DEBUG_ENDPOINTS,
+    DEBUG_GROUPS,
+    endpointsInGroup,
+  } from "#lib/debug/catalog.ts";
 
-  let { data, children } = $props();
+  let { children } = $props();
 
-  let rail: HTMLElement;
-  let filter = $state("");
+  let railNav: HTMLElement;
 
   afterNavigate(() => {
-    rail.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    railNav.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
   });
 
-  const built = $derived(new Set(data.built));
-  const groups = $derived.by(() => {
-    const needle = filter.trim().toLowerCase();
-    if (!needle) return CATALOG;
-    return CATALOG.map((group) => ({
-      ...group,
-      entries: group.entries.filter((entry) => `${entry.title} ${entry.id}`.toLowerCase().includes(needle)),
-    })).filter((group) => group.entries.length > 0);
-  });
+  const pathname = $derived(page.url.pathname.replace(/\/$/, "") || "/");
+  const readyCount = $derived(DEBUG_ENDPOINTS.filter((e) => e.status === "ready").length);
+  const inProgressCount = $derived(
+    DEBUG_ENDPOINTS.filter((e) => e.status === "in-progress").length,
+  );
+  const stubCount = $derived(DEBUG_ENDPOINTS.filter((e) => e.status === "stub").length);
 </script>
 
-<div class="workbench">
-  <nav bind:this={rail} class="rail" aria-label="Debug pages" {@attach feedback("DebugRail", () => ({ filter, built: data.built }))}>
-    <a class="home" href="/debug" aria-current={page.url.pathname === "/debug" ? "page" : undefined}>Workbench</a>
-    <input type="search" placeholder="Filter" aria-label="Filter debug pages" bind:value={filter} />
+<div class="workbench" {@attach feedback("DebugWorkbenchShell", () => ({ pathname }))}>
+  <aside class="rail" {@attach feedback("DebugSidebar")}>
+    <header class="rail-head">
+      <div class="brand-row">
+        <a class="home-link" href="/">← Table</a>
+        <span class="file-code">N4245.DBG</span>
+      </div>
+      <a
+        class="index-link"
+        class:active={pathname === "/debug"}
+        href="/debug"
+        aria-current={pathname === "/debug" ? "page" : undefined}
+      >
+        <span class="index-top">
+          <span class="index-title">SEASON 0 WORKBENCH</span>
+          <span class="index-total">{DEBUG_ENDPOINTS.length}</span>
+        </span>
+        <span class="index-meta">
+          {readyCount} ready · {inProgressCount} wip · {stubCount} stubs
+        </span>
+      </a>
+    </header>
 
-    {#each groups as group (group.id)}
-      <section>
-        <h2>{group.title}</h2>
-        <ul>
-          {#each group.entries as entry (entry.id)}
-            <li>
-              <a
-                href={`/debug/${entry.id}`}
-                class:built={built.has(entry.id)}
-                aria-current={page.url.pathname === `/debug/${entry.id}` ? "page" : undefined}
-              >
-                {entry.title}
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {:else}
-      <p class="empty">No page matches.</p>
-    {/each}
-  </nav>
+    <nav bind:this={railNav} class="rail-nav" aria-label="Debug endpoints">
+      {#each DEBUG_GROUPS as group (group.id)}
+        <section class="nav-group" {@attach feedback("DebugNavGroup", () => ({ group: group.id }))}>
+          <div class="group-label">
+            <span class="group-code" aria-hidden="true">{group.code}</span>
+            <span>{group.label}</span>
+          </div>
+          <ul>
+            {#each endpointsInGroup(group.id) as endpoint (endpoint.slug)}
+              {@const active = pathname === endpoint.href}
+              <li>
+                <a class="nav-item" class:active href={endpoint.href} aria-current={active ? "page" : undefined}>
+                  <span class="status-dot" data-status={endpoint.status} aria-hidden="true"></span>
+                  <span class="nav-title">{endpoint.shortTitle}</span>
+                  <span class="nav-slug">{endpoint.slug}</span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/each}
+    </nav>
+
+    <footer class="rail-foot">
+      <span>Alt+Meta+Click any element to capture feedback</span>
+    </footer>
+  </aside>
 
   <div class="stage">
     {@render children()}
@@ -58,9 +82,9 @@
 
 <style>
   .workbench {
-    display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
     min-height: 100vh;
+    display: grid;
+    grid-template-columns: 18rem minmax(0, 1fr);
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-ui);
@@ -70,94 +94,202 @@
     position: sticky;
     top: 0;
     height: 100vh;
-    overflow-y: auto;
-    padding: 1.25rem 0 2rem;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     background: var(--surface-chrome);
     border-right: 1px solid var(--border-subtle);
   }
 
-  .home {
-    display: block;
-    padding: 0 1.25rem;
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-primary);
-    text-decoration: none;
+  .rail-head {
+    display: grid;
+    gap: 0.65rem;
+    padding: 1rem 1rem 0.9rem;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
-  input {
-    display: block;
-    width: calc(100% - 2.5rem);
-    margin: 0.9rem 1.25rem 0;
-    padding: 0.35rem 0.5rem;
-    background: var(--surface-desk);
-    color: var(--ink-primary);
-    border: 1px solid var(--border-subtle);
-    border-radius: 0;
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .home-link {
     font-family: var(--font-typewriter);
-    font-size: 0.8125rem;
-  }
-
-  input::placeholder {
+    font-size: 0.75rem;
     color: var(--ink-muted);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-mechanical);
   }
 
-  section {
-    margin-top: 1.25rem;
+  .home-link:hover {
+    color: var(--signal-attention);
   }
 
-  h2 {
-    margin: 0 0 0.3rem;
-    padding: 0 1.25rem;
+  .file-code {
+    font-family: var(--font-typewriter);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    padding: 0.12rem 0.4rem;
+    color: var(--signal-classified);
+    background: color-mix(in srgb, var(--signal-classified) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--signal-classified) 35%, transparent);
+  }
+
+  .index-link {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.6rem 0.7rem;
+    text-decoration: none;
+    color: var(--ink-primary);
+    background: var(--wash-subtle);
+    border-left: 3px solid var(--border-strong);
+    transition:
+      background var(--duration-fast) var(--ease-mechanical),
+      border-color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .index-link:hover {
+    background: color-mix(in srgb, var(--surface-manila) 10%, transparent);
+    border-left-color: var(--surface-manila);
+  }
+
+  .index-link.active {
+    background: color-mix(in srgb, var(--signal-attention) 12%, transparent);
+    border-left-color: var(--signal-attention);
+  }
+
+  .index-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .index-title {
     font-family: var(--font-display);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+  }
+
+  .index-total {
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--signal-attention);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .index-meta {
+    font-family: var(--font-typewriter);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rail-nav {
+    overflow-y: auto;
+    padding: 0.75rem 0.65rem 1.25rem;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+
+  .nav-group {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .group-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0 0.45rem;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-muted);
+  }
+
+  .group-code {
+    font-family: var(--font-typewriter);
+    font-size: 0.7rem;
+    color: var(--signal-classified);
   }
 
   ul {
     margin: 0;
     padding: 0;
     list-style: none;
+    display: grid;
+    gap: 0.15rem;
   }
 
-  li a {
-    display: block;
-    padding: 0.2rem 1.25rem;
-    border-left: 2px solid transparent;
-    font-size: 0.875rem;
-    line-height: 1.35;
-    color: var(--ink-muted);
+  .nav-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.5rem;
     text-decoration: none;
+    color: var(--ink-primary);
+    border-left: 2px solid transparent;
     transition:
-      color var(--duration-fast) var(--ease-mechanical),
-      background var(--duration-fast) var(--ease-mechanical);
+      background var(--duration-fast) var(--ease-mechanical),
+      border-color var(--duration-fast) var(--ease-mechanical);
   }
 
-  li a.built {
-    color: var(--ink-primary);
-  }
-
-  li a:hover {
+  .nav-item:hover {
     background: var(--wash-subtle);
-    color: var(--ink-primary);
+    border-left-color: var(--border-strong);
   }
 
-  li a[aria-current="page"] {
+  .nav-item.active {
+    background: color-mix(in srgb, var(--signal-attention) 11%, transparent);
     border-left-color: var(--signal-attention);
-    background: var(--wash-subtle);
     color: var(--signal-attention);
   }
 
-  .empty {
-    margin: 1.25rem;
-    font-size: 0.875rem;
+  .status-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 999px;
+    background: var(--ink-muted);
+  }
+
+  .status-dot[data-status="stub"] {
+    background: color-mix(in srgb, var(--ink-muted) 65%, transparent);
+  }
+
+  .status-dot[data-status="in-progress"] {
+    background: var(--signal-warning);
+  }
+
+  .status-dot[data-status="ready"] {
+    background: var(--signal-positive);
+  }
+
+  .nav-title {
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .nav-slug {
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+  }
+
+  .rail-foot {
+    padding: 0.65rem 1rem;
+    border-top: 1px solid var(--border-subtle);
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
     color: var(--ink-muted);
   }
 
