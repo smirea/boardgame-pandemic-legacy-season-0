@@ -1,5 +1,5 @@
 import type { Channels, Sequence, Step } from "#lib/motion/sequence.ts";
-import type { Spot } from "./layout.ts";
+import type { SheetPose, Spot } from "./layout.ts";
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -152,6 +152,37 @@ export function cardsRestacked(cards: { card: CardMove; deck: Channels }[]): Seq
             { move: card.actor, to: deck, ms: 380, ease: "glide", arc: 0.05, place: "the deck, face down" },
           ] satisfies Step[],
         })),
+      },
+    ],
+  };
+}
+
+export function monthToggled(index: number, name: string, crossed: boolean): Sequence {
+  return {
+    name: crossed ? `${name} is crossed off` : `${name} is unmarked`,
+    steps: [
+      {
+        move: `month-${index}`,
+        to: { crossed: crossed ? 1 : 0 },
+        ms: 180,
+        ease: "snap",
+        as: crossed ? "is crossed off in grease pencil" : "cross-off is rubbed out",
+      },
+    ],
+  };
+}
+
+export function threatMoved(to: SheetPose, slot: number, rate: number): Sequence {
+  return {
+    name: `Threat level moves to slot ${slot + 1} (rate ${rate})`,
+    steps: [
+      {
+        move: "threat-marker",
+        to: { x: to.x, y: to.y, z: to.z, rx: to.rx, rz: to.rz },
+        ms: 260,
+        ease: "glide",
+        arc: 0.018,
+        place: `slot ${slot + 1} (rate ${rate})`,
       },
     ],
   };

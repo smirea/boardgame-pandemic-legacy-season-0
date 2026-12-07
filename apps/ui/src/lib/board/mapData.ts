@@ -1,20 +1,20 @@
 import { pack } from "@repo/game";
 import type { CityId, RegionId } from "@repo/game";
-import { geoGraticule10, geoPath } from "d3-geo";
+import { geoPath } from "d3-geo";
 import type { GeoPermissibleObjects } from "d3-geo";
 import { feature } from "topojson-client";
 import landTopology from "world-atlas/land-110m.json";
 import measured from "./board-layout.json";
-import { boardProjection } from "./projection.ts";
+import { boardProjection, SCAN_CROP_TOP } from "./projection.ts";
 
 type PxBox = { x: number; y: number; w: number; h: number };
 type PxCircle = { x: number; y: number; r: number };
 type PxLine = number[][];
 
 /**
- * `board-layout.json` is the printed board, measured: where every tile, route, label and panel sits, in pixels
- * of the 2000 px scan. Only the positions come from the scan. Everything drawn at them is our own, and so is
- * the wording: the `text` and `title` the file records for each panel are a transcription kept for reference.
+ * `board-layout.json` is the printed board, measured in pixels of the 2000 px scan. We crop the top
+ * `SCAN_CROP_TOP` px (where the removed Operations, Game End and printed deck boxes sat) into a 16:9 digital
+ * sheet (`SHEET_W × SHEET_H`), shifting every city, route and border in lockstep with `world-map-base.jpg`.
  */
 type BoardLayout = {
   image: { width: number; height: number };
@@ -22,23 +22,26 @@ type BoardLayout = {
   routes: { from: string; to: string; points: PxLine }[];
   edgeRoutes: { city: string; to: string; points: PxLine; label: { text: string; x: number; y: number; angle: number } }[];
   regionLabels: { text: string; lines: string[]; box: PxBox; capHeight: number }[];
-  regionBorders: { points: PxLine }[];
-  zones: { id: string; box: PxBox; cornerRadius: number; parts?: { what: string; box: PxBox; circle?: PxCircle; stars?: PxCircle[] }[] }[];
-  mapFrame: PxBox;
+  regionBorders: { between: string; points: PxLine }[];
 };
 const board = measured as unknown as BoardLayout;
 
-/** The sheet is laid out in these units; the scene scales them to metres. */
+/** The 16:9 digital map sheet in sheet units; the 3D scene scales these to metres. */
 export const SHEET_W = 1600;
+export const SHEET_H = 900;
 const UNIT = SHEET_W / board.image.width;
-export const SHEET_H = Math.round(board.image.height * UNIT);
+
+/** Inner map neatline inside `world-map-base.jpg`'s 1962 degree border. */
+export const MAP_FRAME: Box = { x: 21, y: 21, width: SHEET_W - 42, height: SHEET_H - 42 };
 
 export type SheetPoint = { x: number; y: number };
 export type Box = { x: number; y: number; width: number; height: number };
 
 const unit = (px: number) => Math.round(px * UNIT * 10) / 10;
-const point = (pair: number[]): SheetPoint => ({ x: unit(pair[0]!), y: unit(pair[1]!) });
-const box = (px: PxBox): Box => ({ x: unit(px.x), y: unit(px.y), width: unit(px.w), height: unit(px.h) });
+const yUnit = (px: number) => unit(px - SCAN_CROP_TOP);
+const clampX = (x: number) => Math.max(MAP_FRAME.x, Math.min(MAP_FRAME.x + MAP_FRAME.width, x));
+const point = (pair: number[]): SheetPoint => ({ x: unit(pair[0]!), y: yUnit(pair[1]!) });
+const box = (px: PxBox): Box => ({ x: unit(px.x), y: yUnit(px.y), width: unit(px.w), height: unit(px.h) });
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]!;
 
 const idByName = new Map(pack.cities.map((city) => [city.name, city.id]));
@@ -68,8 +71,8 @@ export const CITY_TILES = Object.fromEntries(
       {
         box: { ...tile, height: bottom - tile.y },
         plateTop: plate.y,
-        badge: { x: unit(city.affiliationIcon.x), y: unit(city.affiliationIcon.y) },
-        slots: city.slots.map((slot) => ({ x: unit(slot.x), y: unit(slot.y) })).toSorted((a, b) => a.x - b.x),
+        badge: { x: unit(city.affiliationIcon.x), y: yUnit(city.affiliationIcon.y) },
+        slots: city.slots.map((slot) => ({ x: unit(slot.x), y: yUnit(slot.y) })).toSorted((a, b) => a.x - b.x),
       } satisfies CityTile,
     ];
   }),
@@ -101,7 +104,14 @@ export type RouteLine = { a: CityId; b: CityId; points: readonly SheetPoint[] };
 /** Every route as the line that is drawn. A route that leaves the sheet is two stubs, one from each end. */
 export const ROUTE_LINES: readonly RouteLine[] = [
   ...board.routes.map((route) => ({ a: cityId(route.from), b: cityId(route.to), points: route.points.map(point) })),
-  ...board.edgeRoutes.map((stub) => ({ a: cityId(stub.city), b: cityId(stub.to), points: stub.points.map(point) })),
+  ...board.edgeRoutes.map((stub) => ({
+    a: cityId(stub.city),
+    b: cityId(stub.to),
+    points: stub.points.map((pair, index) => {
+      const at = point(pair);
+      return index === stub.points.length - 1 ? { x: clampX(at.x), y: at.y } : at;
+    }),
+  })),
 ];
 
 const key = (a: CityId, b: CityId) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -125,54 +135,29 @@ export const REGION_LABELS = board.regionLabels.map((label) => ({
   capHeight: unit(label.capHeight),
 }));
 
-export const REGION_BORDERS: readonly (readonly SheetPoint[])[] = board.regionBorders.map((border) => border.points.map(point));
+const bottomEdge = MAP_FRAME.y + MAP_FRAME.height;
+const rightEdge = MAP_FRAME.x + MAP_FRAME.width;
 
-export type ZonePart = { what: string; box: Box; circle?: SheetPoint & { radius: number }; stars: readonly SheetPoint[] };
-export type Zone = { id: string; box: Box; radius: number; parts: readonly ZonePart[] };
-
-const ZONES: readonly Zone[] = board.zones.map((zone) => ({
-  id: zone.id,
-  box: box(zone.box),
-  radius: unit(zone.cornerRadius),
-  parts: (zone.parts ?? []).map((part) => ({
-    what: part.what,
-    box: box(part.box),
-    circle: part.circle && { x: unit(part.circle.x), y: unit(part.circle.y), radius: unit(part.circle.r) },
-    stars: (part.stars ?? []).map((star) => ({ x: unit(star.x), y: unit(star.y) })),
-  })),
-}));
-
-export type ZoneId =
-  | "operations"
-  | "gameEnd"
-  | "gameEndArea"
-  | "cardSpaceTopLeft"
-  | "cardSpaceTopRight"
-  | "threatTrack"
-  | "monthTrack"
-  | "objectives"
-  | "incidents"
-  | "protocolRabbit"
-  | "legend"
-  | "playerTurn"
-  | "cardSpaceBottomLeft"
-  | "cardSpaceBottomRight";
-
-export function zone(id: ZoneId): Zone {
-  const found = ZONES.find((entry) => entry.id === id);
-  if (!found) throw new Error(`The measured board has no zone "${id}". It has: ${ZONES.map((entry) => entry.id).join(", ")}`);
-  return found;
-}
-
-/** Every part of a zone whose description starts with `what`, in the order they were measured. */
-export function zoneParts(id: ZoneId, what: string): readonly ZonePart[] {
-  const parts = zone(id).parts.filter((part) => part.what.startsWith(what));
-  if (parts.length === 0) throw new Error(`Zone "${id}" of the measured board has no part "${what}".`);
-  return parts;
-}
-
-/** The line round the map itself. The panels and tracks sit on it and outside it. */
-export const MAP_FRAME = box(board.mapFrame);
+/**
+ * Region sector borders shifted into the 16:9 sheet and cleanly extended to the neatline where removed panels
+ * (Game End Area, Cities Legend, Player Deck) used to clip them short.
+ */
+export const REGION_BORDERS: readonly (readonly SheetPoint[])[] = board.regionBorders.map((border) => {
+  const pts = border.points.map(point);
+  if (border.between.startsWith("North America | Europe")) {
+    pts[0] = { x: pts[0]!.x, y: MAP_FRAME.y };
+  } else if (border.between.startsWith("South America | Africa")) {
+    pts.push({ x: 710, y: bottomEdge });
+  } else if (border.between.startsWith("Europe | Asia")) {
+    pts.push({ x: pts.at(-1)!.x, y: MAP_FRAME.y });
+  } else if (border.between.startsWith("Africa | Pacific Rim")) {
+    pts.push({ x: pts.at(-1)!.x, y: bottomEdge });
+  } else if (border.between.startsWith("Asia | Pacific Rim")) {
+    const last = pts.at(-1)!;
+    pts[pts.length - 1] = { x: Math.min(last.x, rightEdge), y: last.y };
+  }
+  return pts;
+});
 
 /** The city whose tile is under a point on the sheet, with a little slack round the tile so its edge is not a miss. */
 export function cityAt(at: SheetPoint, slack: number): CityId | null {
@@ -198,8 +183,4 @@ const projection = boardProjection(UNIT);
 
 export function drawLand(context: CanvasRenderingContext2D) {
   geoPath(projection, context)(land);
-}
-
-export function drawGraticule(context: CanvasRenderingContext2D) {
-  geoPath(projection, context)(geoGraticule10());
 }

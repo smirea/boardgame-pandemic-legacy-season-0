@@ -3,8 +3,32 @@ import type { CityId, PassportColor } from "@repo/game";
 import { CITY_POS } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
-import { CAMERA, DECK, MAP_D, passportRest, PILE, READING_DISTANCE, SEATS, sheetToDesk, standingSpot } from "./layout.ts";
-import { cardDiscarded, cardDrawn, cardsRestacked, passportClose, passportOpen, pawnHop, pawnPicked, ringTo } from "./sequences.ts";
+import {
+  CAMERA,
+  CAMPAIGN_MONTHS,
+  DECK,
+  MAP_D,
+  passportRest,
+  PILE,
+  READING_DISTANCE,
+  SEATS,
+  sheetToDesk,
+  standingSpot,
+  THREAT_RATES,
+  threatSlotPose,
+} from "./layout.ts";
+import {
+  cardDiscarded,
+  cardDrawn,
+  cardsRestacked,
+  monthToggled,
+  passportClose,
+  passportOpen,
+  pawnHop,
+  pawnPicked,
+  ringTo,
+  threatMoved,
+} from "./sequences.ts";
 import type { CardMove, PassportMove, Shuffle } from "./sequences.ts";
 
 const cityName = (id: CityId) => pack.cities.find((city) => city.id === id)!.name;
@@ -16,9 +40,16 @@ export const TRIAL_CARDS: readonly CityId[] = ["london", "havana", "moscow", "ca
 export const CARD_THICKNESS = 0.0016;
 const TURNS = [3, -4, 2, -2, 5];
 
-// Clear of the passports still lying on the edge and of the deck, so nothing sits between the lens and the open pages.
-const PASSPORT_OPEN: Channels = { x: 0.175, y: 0.0005, z: MAP_D / 2 + 0.1, ry: -3 };
-const CAMERA_LEAN: Channels = { x: 0.175, y: 0.6, z: PASSPORT_OPEN.z! + 0.39, tx: 0.175, ty: 0, tz: PASSPORT_OPEN.z! - 0.012 };
+// Clear of the grease pencil on the left, the peeking passports beneath, and the player deck on the right.
+const PASSPORT_OPEN: Channels = { x: 0.085, y: 0.02, z: MAP_D / 2 - 0.088, ry: -1.5 };
+const CAMERA_LEAN: Channels = {
+  x: PASSPORT_OPEN.x!,
+  y: 0.62,
+  z: PASSPORT_OPEN.z! + 0.34,
+  tx: PASSPORT_OPEN.x!,
+  ty: 0.02,
+  tz: PASSPORT_OPEN.z! - 0.008,
+};
 
 /**
  * Where something is held to be read: a fixed distance down the lens of the camera at home and square to it,
@@ -42,11 +73,21 @@ function readingPose(): Channels {
   };
 }
 
-type Snapshot = { at: Record<PassportColor, CityId>; inHand: PassportColor; open: PassportColor | null; deck: number[]; pile: number[]; held: number | null };
+type Snapshot = {
+  at: Record<PassportColor, CityId>;
+  inHand: PassportColor;
+  open: PassportColor | null;
+  deck: number[];
+  pile: number[];
+  held: number | null;
+  crossedMonths: boolean[];
+  threatSlot: number;
+};
 
 /**
- * The trial's stand-in for a game: who is where, which passport is open, where each card is. Every change goes
- * out as a sequence, and each one remembers the state before it so undo can put both the pieces and the facts back.
+ * The trial's stand-in for a game: who is where, which passport is open, where each card is, and the live
+ * Month and Threat track state. Every change goes out as a sequence, and each one remembers the state before
+ * it so undo can put both the pieces and the facts back.
  */
 export class Table {
   stage = new Stage();
@@ -57,6 +98,8 @@ export class Table {
   deck = $state<number[]>(TRIAL_CARDS.map((_, index) => index));
   pile = $state<number[]>([]);
   held = $state<number | null>(null);
+  crossedMonths = $state<boolean[]>(CAMPAIGN_MONTHS.map(() => false));
+  threatSlot = $state<number>(0);
   stats = $state({ fps: 0, calls: 0, triangles: 0 });
 
   #before: Snapshot[] = [];
@@ -69,6 +112,8 @@ export class Table {
       this.stage.add(`passport-${seat}`, this.#passport(seat).rest);
     }
     TRIAL_CARDS.forEach((_, index) => this.stage.add(`card-${index}`, this.#onDeck(index)));
+    CAMPAIGN_MONTHS.forEach((_, index) => this.stage.add(`month-${index}`, { crossed: 0 }));
+    this.stage.add("threat-marker", { ...threatSlotPose(this.threatSlot) });
   }
 
   #standing(seat: PassportColor, at: Record<PassportColor, CityId>) {
@@ -94,7 +139,18 @@ export class Table {
   }
 
   #act(sequence: Sequence, change: () => void) {
-    this.#before.push($state.snapshot({ at: this.at, inHand: this.inHand, open: this.open, deck: this.deck, pile: this.pile, held: this.held }));
+    this.#before.push(
+      $state.snapshot({
+        at: this.at,
+        inHand: this.inHand,
+        open: this.open,
+        deck: this.deck,
+        pile: this.pile,
+        held: this.held,
+        crossedMonths: this.crossedMonths,
+        threatSlot: this.threatSlot,
+      }),
+    );
     this.stage.play(sequence);
     change();
   }
@@ -108,6 +164,8 @@ export class Table {
     this.deck = before.deck;
     this.pile = before.pile;
     this.held = before.held;
+    this.crossedMonths = before.crossedMonths;
+    this.threatSlot = before.threatSlot;
   }
 
   hover(city: CityId | null) {
@@ -144,6 +202,25 @@ export class Table {
     if (this.open) return this.closePassport();
     this.inHand = seat;
     this.stage.play(pawnPicked(`pawn-${seat}`, seatName(seat), this.#standing(seat, this.at)), "passing");
+  }
+
+  toggleMonth(index: number) {
+    if (this.open) return this.closePassport();
+    const month = CAMPAIGN_MONTHS[index];
+    if (!month) return;
+    const next = !this.crossedMonths[index];
+    this.#act(monthToggled(index, month.name, next), () => {
+      this.crossedMonths[index] = next;
+    });
+  }
+
+  selectThreat(index: number) {
+    if (this.open) return this.closePassport();
+    const rate = THREAT_RATES[index];
+    if (rate === undefined || index === this.threatSlot) return;
+    this.#act(threatMoved(threatSlotPose(index), index, rate), () => {
+      this.threatSlot = index;
+    });
   }
 
   togglePassport(seat: PassportColor) {

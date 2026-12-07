@@ -1,16 +1,16 @@
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, SHEET_H, SHEET_W, zone } from "#lib/board/mapData.ts";
-import type { Box, SheetPoint, ZoneId } from "#lib/board/mapData.ts";
+import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+import type { SheetPoint } from "#lib/board/mapData.ts";
 
 /**
  * The desk in metres: x runs right, y up, z toward the seat. The map's centre is the origin.
  */
-export const MAP_W = 0.96;
+export const MAP_W = 0.99;
 export const SHEET_SCALE = MAP_W / SHEET_W;
 export const MAP_D = SHEET_H * SHEET_SCALE;
 
-/** The map was put down without squaring it to the desk. */
-export const MAP_YAW = 3.5;
+/** Subtle skew so the atlas feels hand-laid on the walnut desk while still filling nearly the entire viewport. */
+export const MAP_YAW = 1.1;
 
 const FOLD_RISE = 0.011;
 const PAPER_LIFT = 0.0012;
@@ -20,8 +20,8 @@ const PAPER_LIFT = 0.0012;
  * once across, and the folds never flatten out again: ridges at the quarter lines, a valley down the middle.
  */
 export function foldHeight(point: SheetPoint): number {
-  const u = point.x / SHEET_W;
-  const v = point.y / SHEET_H;
+  const u = Math.max(0, Math.min(1, point.x / SHEET_W));
+  const v = Math.max(0, Math.min(1, point.y / SHEET_H));
   const along = 1 - Math.abs(((u * 2) % 1) * 2 - 1);
   const across = 1 - Math.abs(v * 2 - 1);
   return PAPER_LIFT + FOLD_RISE * (0.72 * along + 0.28 * across);
@@ -32,11 +32,56 @@ const cos = Math.cos(yaw);
 const sin = Math.sin(yaw);
 
 export type Spot = { x: number; y: number; z: number };
+export type SheetPose = Spot & { rx: number; rz: number };
 
 export function sheetToDesk(point: SheetPoint): Spot {
   const x = (point.x - SHEET_W / 2) * SHEET_SCALE;
   const z = (point.y - SHEET_H / 2) * SHEET_SCALE;
   return { x: x * cos + z * sin, y: foldHeight(point), z: -x * sin + z * cos };
+}
+
+/**
+ * Computes a flat tile's resting height and local paper tilt (in radians, inside a group rotated by `MAP_YAW`)
+ * so small 3D components hug the folded sheet without clipping over a quarter-fold ridge.
+ */
+export function tileOnSheet(center: SheetPoint, width: number, height: number): SheetPose {
+  const halfW = width / 2;
+  const halfH = height / 2;
+  const worldW = width * SHEET_SCALE;
+  const worldH = height * SHEET_SCALE;
+  const hLeft = foldHeight({ x: center.x - halfW, y: center.y });
+  const hRight = foldHeight({ x: center.x + halfW, y: center.y });
+  const hTop = foldHeight({ x: center.x, y: center.y - halfH });
+  const hBottom = foldHeight({ x: center.x, y: center.y + halfH });
+  const rz = Math.atan2(hRight - hLeft, worldW);
+  const rx = -Math.atan2(hBottom - hTop, worldH);
+  // Lift cleanly past any fold crest passing under the tile's own rectangle.
+  const samples = [-1, 0, 1].flatMap((u) =>
+    [-1, 0, 1].map((v) => {
+      const dx = u * halfW;
+      const dy = v * halfH;
+      const paper = foldHeight({ x: center.x + dx, y: center.y + dy });
+      const planeOffset = dx * SHEET_SCALE * Math.sin(rz) - dy * SHEET_SCALE * Math.sin(rx);
+      return paper - planeOffset;
+    }),
+  );
+  const spot = sheetToDesk(center);
+  return { x: spot.x, y: Math.max(...samples) + 0.0003, z: spot.z, rx, rz };
+}
+
+/**
+ * Resting spot for a rigid prop (cup saucer, ashtray, pencil, card stack) sitting on or straddling the folded map.
+ */
+function propOnSheet(center: SheetPoint, halfWMetres: number, halfHMetres = halfWMetres): Spot {
+  const halfW = halfWMetres / SHEET_SCALE;
+  const halfH = halfHMetres / SHEET_SCALE;
+  const samples = [-1, 0, 1].flatMap((u) =>
+    [-1, 0, 1].map((v) => ({ x: center.x + u * halfW, y: center.y + v * halfH })),
+  );
+  const middle = sheetToDesk(center);
+  const onSheet = samples.filter((s) => s.x >= 0 && s.x <= SHEET_W && s.y >= 0 && s.y <= SHEET_H);
+  const y = onSheet.length > 0 ? Math.max(...onSheet.map(foldHeight)) + 0.0004 : 0.0005;
+  return { x: middle.x, y, z: middle.z };
 }
 
 export const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
@@ -73,7 +118,7 @@ export function standingSpot(city: CityId, place: number, sharing: number): Spot
 
 export const CAMERA = {
   fov: 24,
-  home: { x: 0, y: 1.35, z: 1.055, tx: 0, ty: 0, tz: 0.08 },
+  home: { x: 0, y: 1.47, z: 0.42, tx: 0, ty: 0, tz: 0.02 },
 };
 
 /** A held card or open document is read at this distance from the lens, square to it. */
@@ -81,32 +126,86 @@ export const READING_DISTANCE = 0.42;
 
 export const DESK = { width: 3.2, depth: 2.2 };
 
-// The cup and the ashtray stand on the desk at the two ends of the sheet, their rims just over its edge, where
-// the printed board keeps its own clutter and nothing is drawn underneath.
-export const CUP = { ...sheetToDesk({ x: SHEET_W + 96, y: 250 }), turn: 2.2 };
-export const ASHTRAY = sheetToDesk({ x: -92, y: 310 });
-export const PENCIL = sheetToDesk({ x: 560, y: SHEET_H + 34 });
+/** The twelve campaign months rendered as physical 3D tiles along the top-left Arctic margin (Prologue & 1962 omitted). */
+export const CAMPAIGN_MONTHS = [
+  { short: "JAN", name: "January", stars: 2 },
+  { short: "FEB", name: "February", stars: 2 },
+  { short: "MAR", name: "March", stars: 2 },
+  { short: "APR", name: "April", stars: 2 },
+  { short: "MAY", name: "May", stars: 3 },
+  { short: "JUN", name: "June", stars: 3 },
+  { short: "JUL", name: "July", stars: 3 },
+  { short: "AUG", name: "August", stars: 3 },
+  { short: "SEP", name: "September", stars: 3 },
+  { short: "OCT", name: "October", stars: 3 },
+  { short: "NOV", name: "November", stars: 3 },
+  { short: "DEC", name: "December", stars: 3 },
+] as const;
+
+export const MONTH_TRACK = {
+  originX: 34,
+  originY: 26,
+  cellW: 54,
+  cellH: 46,
+  gap: 4,
+  thickness: 0.0024,
+};
+
+export function monthTileCenter(index: number): SheetPoint {
+  return {
+    x: MONTH_TRACK.originX + index * (MONTH_TRACK.cellW + MONTH_TRACK.gap) + MONTH_TRACK.cellW / 2,
+    y: MONTH_TRACK.originY + MONTH_TRACK.cellH / 2,
+  };
+}
+
+/** The six escalating Threat Level slots rendered as physical 3D medallions along the top-right Arctic corridor. */
+export const THREAT_RATES = [2, 2, 2, 3, 3, 4] as const;
+
+export const THREAT_TRACK = {
+  plaqueX: 1084,
+  plaqueY: 49,
+  plaqueW: 78,
+  plaqueH: 44,
+  firstSlotX: 1152,
+  slotY: 49,
+  pitch: 45,
+  radius: 19.5,
+  thickness: 0.0026,
+};
+
+export function threatSlotCenter(index: number): SheetPoint {
+  return {
+    x: THREAT_TRACK.firstSlotX + index * THREAT_TRACK.pitch,
+    y: THREAT_TRACK.slotY,
+  };
+}
+
+export function threatSlotPose(index: number): SheetPose {
+  const diameter = THREAT_TRACK.radius * 2;
+  return tileOnSheet(threatSlotCenter(index), diameter, diameter);
+}
+
+// Props sit strategically on empty ocean and map corners so the atlas fills the frame without blocking any city or route.
+export const CUP = { ...propOnSheet({ x: 1554, y: 118 }, 0.068), turn: 2.45 };
+export const ASHTRAY = { ...propOnSheet({ x: 162, y: 718 }, 0.064), turn: -0.45 };
+export const PENCIL = { ...propOnSheet({ x: 648, y: 842 }, 0.077, 0.012), turn: -7 };
 
 export const CARD_SIZE = { width: 0.07, height: 0.098 };
 
-/** A flat thing lying on the folded sheet rests on the highest paper under it and is squared to the sheet. */
-function lyingOn(box: Box): Spot & { ry: number } {
-  const corners = [0, 1].flatMap((u) => [0, 1].map((v) => ({ x: box.x + box.width * u, y: box.y + box.height * v })));
-  const middle = sheetToDesk({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-  return { ...middle, y: Math.max(middle.y, ...corners.map(foldHeight)), ry: MAP_YAW };
+function cardOnEdge(center: SheetPoint, turnOffset: number): Spot & { ry: number } {
+  const spot = propOnSheet(center, CARD_SIZE.width / 2, CARD_SIZE.height / 2);
+  return { ...spot, ry: MAP_YAW + turnOffset };
 }
 
-const cardSpace = (id: ZoneId) => lyingOn(zone(id).box);
-
-/** The Player deck and its discard lie on the two spaces the board prints for them. */
-export const DECK = cardSpace("cardSpaceBottomLeft");
-export const PILE = cardSpace("cardSpaceBottomRight");
+/** Unmarked Player deck and discard sitting casually across the open bottom-right Indian Ocean onto the near border. */
+export const DECK = cardOnEdge({ x: 1185, y: 822 }, -4);
+export const PILE = cardOnEdge({ x: 1335, y: 828 }, 5);
 
 export const PASSPORT = { width: 0.105, height: 0.148 };
 
-/** Passports lie along the near edge of the desk, half out of frame, until someone throws one open. */
+/** Passports peek along the near-centre edge of the atlas, clear of Buenos Aires on the left and the deck on the right. */
 export function passportRest(index: number): Spot & { ry: number } {
-  const spread = [-0.43, -0.3, -0.17, -0.04][index]!;
-  const turn = [7, -4, 3, -6][index]!;
-  return { x: spread, y: 0.0005, z: MAP_D / 2 + 0.2, ry: turn };
+  const spread = [-0.255, -0.142, -0.029, 0.084][index]!;
+  const turn = [4, -3, 2, -4][index]!;
+  return { x: spread, y: 0.0068, z: MAP_D / 2 + 0.078, ry: turn };
 }

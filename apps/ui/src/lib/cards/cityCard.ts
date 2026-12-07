@@ -1,6 +1,6 @@
 import { pack } from "@repo/game";
 import type { Affiliation, CityId, PassportColor } from "@repo/game";
-import { CITY_POS } from "#lib/board/mapData.ts";
+import { CITY_POS, MAP_FRAME } from "#lib/board/mapData.ts";
 import { paintRoutes, paintTerrain } from "#lib/board/mapTexture.ts";
 import { affiliationGlyph, makeCanvas, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
@@ -38,6 +38,30 @@ const PLATE = 66;
 /** Sheet units across the card: wide enough to show the neighbours, close enough that the coast still has a shape. */
 const VIEW = 310;
 const CITY_AT = { x: 142, y: 206 };
+/** Keeps every card crop strictly inside the map's inner ocean/land area, clear of the outer degree neatline. */
+const CROP_INSET = 5;
+const INNER = {
+  left: MAP_FRAME.x + CROP_INSET,
+  top: MAP_FRAME.y + CROP_INSET,
+  right: MAP_FRAME.x + MAP_FRAME.width - CROP_INSET,
+  bottom: MAP_FRAME.y + MAP_FRAME.height - CROP_INSET,
+};
+
+function cardFrame(id: CityId) {
+  const at = CITY_POS[id];
+  const nearLeft = at.x - INNER.left < 62;
+  const view = nearLeft ? 255 : VIEW;
+  const scale = CARD.width / view;
+  const width = view;
+  const height = CARD.height / scale;
+  const x = Math.max(INNER.left, Math.min(INNER.right - width, at.x - CITY_AT.x / scale));
+  const y = Math.max(INNER.top, Math.min(INNER.bottom - height, at.y - CITY_AT.y / scale));
+  return {
+    area: { x, y, width, height },
+    scale,
+    spot: { x: (at.x - x) * scale, y: (at.y - y) * scale },
+  };
+}
 
 /**
  * Each territory changes the water and the rule round the map, never the layout, so a hand reads as one deck
@@ -49,16 +73,14 @@ const TERRITORY: Record<Affiliation, { tint: number; rule: "double" | "dashed" |
   soviet: { tint: 0.6, rule: "heavy" },
 };
 
-function mapCrop(paint: Paint, palette: Palette, id: CityId) {
+function mapCrop(paint: Paint, palette: Palette, mapBase: HTMLImageElement, id: CityId) {
   const city = pack.cities.find((entry) => entry.id === id)!;
-  const at = CITY_POS[id];
-  const scale = CARD.width / VIEW;
-  const area = { x: at.x - CITY_AT.x / scale, y: at.y - CITY_AT.y / scale, width: VIEW, height: CARD.height / scale };
+  const { area, scale, spot: target } = cardFrame(id);
 
   paint.save();
   paint.translate(-area.x * scale, -area.y * scale);
   paint.scale(scale, scale);
-  paintTerrain(paint, palette, area, { color: palette.affiliation[city.affiliation].color, strength: TERRITORY[city.affiliation].tint });
+  paintTerrain(paint, palette, mapBase, area, { color: palette.affiliation[city.affiliation].color, strength: TERRITORY[city.affiliation].tint });
   paintRoutes(paint, palette, 0.55);
   paintRoutes(paint, palette, 1.3, id);
 
@@ -75,7 +97,7 @@ function mapCrop(paint: Paint, palette: Palette, id: CityId) {
   }
   paint.restore();
 
-  const { x, y } = CITY_AT;
+  const { x, y } = target;
   paint.save();
   paint.beginPath();
   paint.arc(x, y, 17, 0, Math.PI * 2);
@@ -346,23 +368,24 @@ function reportSlip(paint: Paint, palette: Palette, report: CityReport) {
   paint.restore();
 }
 
-function herePin(paint: Paint, palette: Palette, seat: PassportColor) {
+function herePin(paint: Paint, palette: Palette, seat: PassportColor, at: { x: number; y: number }) {
   const color = palette.seat[seat].color;
-  const head = { x: CITY_AT.x + 13, y: CITY_AT.y - 33 };
+  const dir = at.x > 165 ? -1 : 1;
+  const head = { x: at.x + 13 * dir, y: at.y - 33 };
   paint.save();
   paint.lineCap = "round";
   paint.strokeStyle = palette.ink;
   paint.globalAlpha = 0.4;
   paint.lineWidth = 3;
   paint.beginPath();
-  paint.moveTo(CITY_AT.x + 2, CITY_AT.y + 2);
-  paint.lineTo(CITY_AT.x + 24, CITY_AT.y + 9);
+  paint.moveTo(at.x + 2 * dir, at.y + 2);
+  paint.lineTo(at.x + 24 * dir, at.y + 9);
   paint.stroke();
   paint.globalAlpha = 1;
   paint.strokeStyle = palette.steel;
   paint.lineWidth = 2.4;
   paint.beginPath();
-  paint.moveTo(CITY_AT.x, CITY_AT.y);
+  paint.moveTo(at.x, at.y);
   paint.lineTo(head.x, head.y);
   paint.stroke();
 
@@ -370,9 +393,9 @@ function herePin(paint: Paint, palette: Palette, seat: PassportColor) {
     paint.fillStyle = color;
     paint.beginPath();
     paint.moveTo(head.x, head.y - 11);
-    paint.lineTo(head.x + 64, head.y - 11);
-    paint.lineTo(head.x + 55, head.y);
-    paint.lineTo(head.x + 64, head.y + 11);
+    paint.lineTo(head.x + 64 * dir, head.y - 11);
+    paint.lineTo(head.x + 55 * dir, head.y);
+    paint.lineTo(head.x + 64 * dir, head.y + 11);
     paint.lineTo(head.x, head.y + 11);
     paint.closePath();
     paint.fill();
@@ -383,9 +406,9 @@ function herePin(paint: Paint, palette: Palette, seat: PassportColor) {
   paint.fillStyle = seat === "black" ? palette.margin : palette.ink;
   paint.font = `800 18px ${palette.font.display}`;
   spaced(paint, 2.5);
-  paint.textAlign = "left";
+  paint.textAlign = dir === 1 ? "left" : "right";
   paint.textBaseline = "middle";
-  paint.fillText("HERE", head.x + 8, head.y + 1.5);
+  paint.fillText("HERE", head.x + 8 * dir, head.y + 1.5);
 
   paint.beginPath();
   paint.arc(head.x, head.y - 13, 6.5, 0, Math.PI * 2);
@@ -400,7 +423,7 @@ function herePin(paint: Paint, palette: Palette, seat: PassportColor) {
   paint.restore();
 }
 
-function marksOver(paint: Paint, palette: Palette, marks: CardMarks) {
+function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot: { x: number; y: number }) {
   if (marks.report) reportSlip(paint, palette, marks.report);
   if (marks.ruledOut) {
     const red = { color: palette.stamp, width: 9 };
@@ -408,24 +431,24 @@ function marksOver(paint: Paint, palette: Palette, marks: CardMarks) {
     pencilLine(paint, [[CARD.width - 26, PLATE + 30], [SPINE + 26, CARD.height - 34]], { ...red, seed: 79 });
   }
   if (marks.target) {
-    pencilLoop(paint, CITY_AT.x, CITY_AT.y, 40, 34, { color: palette.stamp, width: 6, seed: 17 });
+    pencilLoop(paint, targetSpot.x, targetSpot.y, 40, 34, { color: palette.stamp, width: 6, seed: 17 });
     stamp(paint, palette, "TARGET", palette.stamp, 122, 266, -0.13);
   }
   if (marks.shown) stamp(paint, palette, "SHOWN", palette.stampBlue, 126, marks.target ? 132 : 266, 0.09);
-  if (marks.here) herePin(paint, palette, marks.here);
+  if (marks.here) herePin(paint, palette, marks.here, targetSpot);
   if (marks.counted) countedTag(paint, palette, marks.counted);
 }
 
 /** A city card: the map itself, cut round the city, with the name on a label and the allegiance as a watermark. */
-export function paintCityCard(palette: Palette, id: CityId, marks: CardMarks = NO_MARKS, resolution = 4): HTMLCanvasElement {
+export function paintCityCard(palette: Palette, mapBase: HTMLImageElement, id: CityId, marks: CardMarks = NO_MARKS, resolution = 4): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
   const city = pack.cities.find((entry) => entry.id === id)!;
-  mapCrop(paint, palette, id);
+  mapCrop(paint, palette, mapBase, id);
   territoryRule(paint, palette, city.affiliation);
   watermark(paint, palette, city.affiliation);
   furniture(paint, palette, id);
   paperGrain(paint, CARD.width, CARD.height, 21, 0.12);
-  marksOver(paint, palette, marks);
+  marksOver(paint, palette, marks, cardFrame(id).spot);
   if (marks.locked) {
     paint.save();
     paint.globalCompositeOperation = "saturation";

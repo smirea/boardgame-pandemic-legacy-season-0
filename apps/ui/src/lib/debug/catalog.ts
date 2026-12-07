@@ -226,17 +226,17 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     shortTitle: "Renderer & Map",
     status: "in-progress",
     summary:
-      "Live Threlte 3D back-room desk: folded world map laid out from the measured printed board (48 cities, corrected routes, tracks & panels), tile-sized 3D pawns, imported coffee cup & cigar ashtray with animated steam/smoke, embossed 3D passports thrown open, city card draw/discard, self-describing motion log, and reverse-play Undo.",
+      "Live Threlte 3D back-room desk: full-frame 16:9 Gemini-illustrated 1962 cartographic world map stripped of printed rules/tracks/deck clutter (48 cities, scan-verified routes), live 3D 12-month (JAN–DEC) and Threat Level tracks hugging the folded paper, strategic prop placement (ashtray over South Pacific ocean, coffee tucked in top-right corner, unmarked deck on bottom-right ocean), embossed 3D passports thrown open, self-describing motion log, and reverse-play Undo.",
     metrics: [
       { label: "Cities", value: String(pack.cities.length) },
       { label: "Regions", value: String(pack.regions.length) },
-      { label: "Protocols", value: "5" },
+      { label: "Tracks", value: "Month + Threat" },
     ],
     inventory: [
-      "Folded paper world map painted procedurally from theme tokens at printed-board coordinates (apps/ui/src/lib/board/board-layout.json) with ocean, land, creases, region borders, and 15 scan-verified route corrections",
-      "48 city tiles displaying region hue+pattern, affiliation medallion, starting surveillance pips, keypad value, city plate, and connection routes (including Pacific wrap-around)",
-      "Back-room desk props: imported china coffee cup with animated shader steam, imported cigar & brass ashtray with ember & smoke, grease pencil, Venetian-blind window light, and warm overhead lamp",
-      "Tile-sized 3D seat pawns (four fit cleanly inside one city), embossed 3D leather passports peeking at the near edge that throw open under a leaning camera, and playable Player Deck/Discard card flights",
+      "16:9 Gemini-illustrated 1962 cartographic base map (world-map-base.jpg) filling nearly the whole viewport with token-driven 48 city tiles, region borders, and 15 scan-verified route corrections—free of printed instructions, legend, protocols, tracks, and deck boxes",
+      "Physical 3D rendered game tracks hugging the folded paper: 12 clickable campaign month chits (JAN–DEC only, grease-pencil cross-off on click) and 6 escalating Threat Level medallions (2–4) with an animated 3D bezel marker",
+      "Back-room desk props placed over open ocean and corners so gameplay stays unobstructed: imported cigar ashtray over the lower-left South Pacific, china coffee cup tucked into the top-right corner, grease pencil, Venetian-blind window light, and warm overhead lamp",
+      "Tile-sized 3D seat pawns (four fit cleanly inside one city), embossed 3D leather passports peeking at the near edge that throw open under a leaning camera, and unmarked Player Deck/Discard stacks straddling the bottom-right edge of the board",
       "Self-describing motion log & reverse-play Undo (Z key), zero-FPS-at-rest rendering, city-name pixel readout, and window.__desk pose hook",
       "Next to layer on the map: dynamic city stickers (Safehouse, Surveillance, Exposed, Contaminated, Control Center, Bugged), Checkpoints, Pursuit trails, Satellites, and live Track markers",
     ],

@@ -5,8 +5,8 @@
   import type { Palette } from "../palette.ts";
   import Wisp from "./Wisp.svelte";
 
-  type Props = { position: [number, number, number]; model: DeskModels["ashtray"]; palette: Palette; ambient: boolean };
-  let { position, model, palette, ambient }: Props = $props();
+  type Props = { position: [number, number, number]; turn?: number; model: DeskModels["ashtray"]; palette: Palette; ambient: boolean };
+  let { position, turn = 0, model, palette, ambient }: Props = $props();
 
   const [x, y, z] = $derived(model.litEnd);
 
@@ -22,7 +22,7 @@
   );
 </script>
 
-<T.Group {position}>
+<T.Group {position} rotation.y={turn}>
   <T is={model.object} dispose={false} />
   <T.PointLight bind:ref={light} position={[x, y + 0.012, z]} color={palette.ember} intensity={0.012} distance={0.3} />
   <Wisp position={[x, y + 0.004, z]} width={0.12} height={0.34} color={palette.vapor} strength={0.42} seed={4.3} spread={[0.025, 0.2]} running={ambient} />

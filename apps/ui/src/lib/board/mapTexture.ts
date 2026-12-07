@@ -4,7 +4,6 @@ import type { Palette } from "#lib/scene/palette.ts";
 import {
   CITY_POS,
   CITY_TILES,
-  drawGraticule,
   drawLand,
   EDGE_SIGNS,
   REGION_BORDERS,
@@ -14,9 +13,8 @@ import {
   SHEET_W,
   SLOT_RADIUS,
 } from "./mapData.ts";
-import { makeCanvas, medallion, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "./paint.ts";
+import { makeCanvas, medallion, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
-import { paintZones } from "./zones.ts";
 
 /**
  * The printed name plate is a 15-unit band inside the tile, which sets a name about 7 px tall from the seat.
@@ -28,62 +26,36 @@ const PLATE_HEIGHT = CITY_NAME_SIZE + 3;
 export type Area = { x: number; y: number; width: number; height: number };
 
 /**
- * Sea, graticule and land, in sheet units over `area`. The map sheet and every city card are cut from this one
- * drawing, so a card shows the same coast the pawn is standing on. `seaTint` shifts the hue of the water only.
+ * Draws the 1962 illustrated cartographic base map over `area` in sheet units. Both the full desk sheet and
+ * every city card cut from this same artwork, so a card shows the exact sculpted coast the pawn stands on.
+ * When `seaTint` is set (for city cards), the map wraps seamlessly past the inner neatline and shifts ocean
+ * color only, leaving engraved continents warm and luminous.
  */
-export function paintTerrain(paint: Paint, palette: Palette, area: Area, seaTint?: { color: string; strength: number }) {
-  paint.fillStyle = palette.ocean;
-  paint.fillRect(area.x, area.y, area.width, area.height);
-
-  const glow = paint.createRadialGradient(SHEET_W / 2, SHEET_H / 2, 80, SHEET_W / 2, SHEET_H / 2, SHEET_W * 0.62);
-  glow.addColorStop(0, palette.margin);
-  glow.addColorStop(1, palette.ink);
-  paint.save();
-  paint.globalCompositeOperation = "soft-light";
-  paint.globalAlpha = 0.34;
-  paint.fillStyle = glow;
-  paint.fillRect(area.x, area.y, area.width, area.height);
-  paint.restore();
-
-  if (seaTint) {
-    paint.save();
-    paint.globalCompositeOperation = "color";
-    paint.globalAlpha = seaTint.strength;
-    paint.fillStyle = seaTint.color;
-    paint.fillRect(area.x, area.y, area.width, area.height);
-    paint.restore();
+export function paintTerrain(
+  paint: Paint,
+  palette: Palette,
+  mapBase: HTMLImageElement,
+  area: Area,
+  seaTint?: { color: string; strength: number },
+) {
+  if (!seaTint) {
+    paint.drawImage(mapBase, 0, 0, SHEET_W, SHEET_H);
+    return;
   }
 
-  paint.save();
-  paint.globalAlpha = 0.2;
-  paint.strokeStyle = palette.margin;
-  paint.lineWidth = 0.9;
-  paint.beginPath();
-  drawGraticule(paint);
-  paint.stroke();
+  // Draw the inner Gemini-illustrated map artwork (inside the degree neatline), then tint ocean water only via
+  // evenodd inverse-land clipping so engraved continents keep their warm buff parchment relief.
+  paint.drawImage(mapBase, 0, 0, SHEET_W, SHEET_H);
 
-  paint.lineJoin = "round";
-  // Three widening, fading coast lines: the shallow-water banding of a mid-century school atlas.
-  for (const [width, alpha] of [
-    [16, 0.1],
-    [10, 0.14],
-    [5, 0.2],
-  ] as const) {
-    paint.globalAlpha = alpha;
-    paint.lineWidth = width;
-    paint.beginPath();
-    drawLand(paint);
-    paint.stroke();
-  }
-  paint.globalAlpha = 1;
-  paint.fillStyle = palette.land;
+  paint.save();
   paint.beginPath();
+  paint.rect(area.x, area.y, area.width, area.height);
   drawLand(paint);
-  paint.fill();
-  paint.globalAlpha = 0.7;
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 1.2;
-  paint.stroke();
+  paint.clip("evenodd");
+  paint.globalCompositeOperation = "color";
+  paint.globalAlpha = seaTint.strength;
+  paint.fillStyle = seaTint.color;
+  paint.fillRect(area.x, area.y, area.width, area.height);
   paint.restore();
 }
 
@@ -92,8 +64,8 @@ function regionBorders(paint: Paint, palette: Palette) {
   paint.lineCap = "round";
   paint.lineJoin = "round";
   paint.strokeStyle = palette.ink;
-  paint.globalAlpha = 0.26;
-  paint.lineWidth = 6;
+  paint.globalAlpha = 0.24;
+  paint.lineWidth = 5;
   for (const border of REGION_BORDERS) {
     paint.beginPath();
     border.forEach((point, index) => (index === 0 ? paint.moveTo(point.x, point.y) : paint.lineTo(point.x, point.y)));
@@ -110,7 +82,7 @@ function regionNames(paint: Paint, palette: Palette) {
   for (const label of REGION_LABELS) {
     const size = label.capHeight / capRatio;
     paint.font = `800 ${size}px ${palette.font.display}`;
-    spaced(paint, size * 0.05);
+    spaced(paint, size * 0.06);
     const leading = label.lines.length > 1 ? (label.box.height - label.capHeight) / (label.lines.length - 1) : 0;
     label.lines.forEach((line, index) => {
       // The printed labels step each line to the right of the one above it.
@@ -118,14 +90,15 @@ function regionNames(paint: Paint, palette: Palette) {
       paint.textAlign = last ? "right" : "left";
       const x = last ? label.box.x + label.box.width : label.box.x;
       const y = label.box.y + label.capHeight + index * leading;
-      paint.globalAlpha = 0.5;
-      paint.lineWidth = 4;
+      paint.globalAlpha = 0.62;
+      paint.lineWidth = 5;
+      paint.lineJoin = "round";
       paint.strokeStyle = palette.margin;
       paint.strokeText(line, x, y);
-      paint.globalAlpha = 0.9;
+      paint.globalAlpha = 0.94;
       paint.fillStyle = palette.region[label.id].color;
       paint.fillText(line, x, y);
-      paint.globalAlpha = 0.42;
+      paint.globalAlpha = 0.44;
       paint.fillStyle = palette.ink;
       paint.fillText(line, x, y);
     });
@@ -143,8 +116,9 @@ function edgeSigns(paint: Paint, palette: Palette) {
     paint.save();
     paint.translate(sign.at.x, sign.at.y);
     paint.rotate((sign.angle * Math.PI) / 180);
-    paint.lineWidth = 3;
-    paint.globalAlpha = 0.6;
+    paint.lineWidth = 3.6;
+    paint.lineJoin = "round";
+    paint.globalAlpha = 0.78;
     paint.strokeStyle = palette.margin;
     paint.strokeText(sign.text, 0, 0);
     paint.globalAlpha = 1;
@@ -197,7 +171,7 @@ function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<Regio
   const radius = 7;
 
   paint.save();
-  paint.globalAlpha = 0.3;
+  paint.globalAlpha = 0.34;
   paint.fillStyle = palette.ink;
   roundedRect(paint, x + 1.5, y + 2.5, width, height, radius);
   paint.fill();
@@ -257,11 +231,11 @@ export function paintRoutes(paint: Paint, palette: Palette, weight: number, only
     if (only && route.a !== only && route.b !== only) continue;
     paint.beginPath();
     route.points.forEach((point, index) => (index === 0 ? paint.moveTo(point.x, point.y) : paint.lineTo(point.x, point.y)));
-    paint.globalAlpha = 0.55;
+    paint.globalAlpha = 0.72;
     paint.strokeStyle = palette.margin;
     paint.lineWidth = 6 * weight;
     paint.stroke();
-    paint.globalAlpha = 0.92;
+    paint.globalAlpha = 0.94;
     paint.strokeStyle = palette.ink;
     paint.lineWidth = 2.6 * weight;
     paint.stroke();
@@ -295,14 +269,14 @@ function markings(paint: Paint, palette: Palette) {
     pencilLine(paint, arc.slice(i, i + 3), { ...red, width: 4.5, seed: 41 + i });
   }
 
-  const ring = { x: COFFEE_RING.x, y: COFFEE_RING.y, radius: 60 };
+  const ring = { x: COFFEE_RING.x, y: COFFEE_RING.y, radius: 56 };
   paint.save();
   paint.strokeStyle = palette.coffee;
   paint.lineCap = "round";
   for (const [from, to, width, alpha] of [
-    [0.2, 5.4, 5, 0.2],
-    [0.9, 4.1, 9, 0.08],
-    [5.6, 6.1, 3, 0.14],
+    [0.2, 5.4, 5, 0.22],
+    [0.9, 4.1, 9, 0.09],
+    [5.6, 6.1, 3, 0.16],
   ] as const) {
     paint.globalAlpha = alpha;
     paint.lineWidth = width;
@@ -313,11 +287,11 @@ function markings(paint: Paint, palette: Palette) {
   paint.restore();
 }
 
-/** The folds wore the ink off along their length and left the paper darker either side. */
+/** Gentle crease reinforcement aligned to the 3D mesh's quarter-folds and center-fold over the base artwork. */
 function creases(paint: Paint, palette: Palette) {
   const fold = (x0: number, y0: number, x1: number, y1: number) => {
     const vertical = x0 === x1;
-    const spread = 26;
+    const spread = 20;
     const shade = vertical
       ? paint.createLinearGradient(x0 - spread, 0, x0 + spread, 0)
       : paint.createLinearGradient(0, y0 - spread, 0, y0 + spread);
@@ -325,13 +299,13 @@ function creases(paint: Paint, palette: Palette) {
     shade.addColorStop(0.5, palette.ink);
     shade.addColorStop(1, "transparent");
     paint.save();
-    paint.globalAlpha = 0.13;
+    paint.globalAlpha = 0.08;
     paint.fillStyle = shade;
     if (vertical) paint.fillRect(x0 - spread, y0, spread * 2, y1 - y0);
     else paint.fillRect(x0, y0 - spread, x1 - x0, spread * 2);
-    paint.globalAlpha = 0.5;
+    paint.globalAlpha = 0.28;
     paint.strokeStyle = palette.margin;
-    paint.lineWidth = 1.6;
+    paint.lineWidth = 1.4;
     paint.beginPath();
     paint.moveTo(x0, y0);
     paint.lineTo(x1, y1);
@@ -342,18 +316,17 @@ function creases(paint: Paint, palette: Palette) {
   fold(0, SHEET_H / 2, SHEET_W, SHEET_H / 2);
 }
 
-/** Where a cup was put down on the open water south of India, clear of every city and panel. */
-const COFFEE_RING = { x: 1090, y: 800 };
+/** Open Indian Ocean south of India, clear of every city and of the casual Player Deck at the bottom-right edge. */
+const COFFEE_RING = { x: 1015, y: 690 };
 
-/** The whole map sheet, drawn by code from the theme tokens, the engine's city list and the measured board. */
-export function paintMap(palette: Palette, resolution: number): HTMLCanvasElement {
+/** The whole digital map sheet: Gemini-illustrated 1962 cartographic base + crisp token-driven gameplay layers. */
+export function paintMap(palette: Palette, mapBase: HTMLImageElement, resolution: number): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
-  paintTerrain(paint, palette, { x: 0, y: 0, width: SHEET_W, height: SHEET_H });
+  paintTerrain(paint, palette, mapBase, { x: 0, y: 0, width: SHEET_W, height: SHEET_H });
   regionBorders(paint, palette);
   regionNames(paint, palette);
   paintRoutes(paint, palette, 1);
   edgeSigns(paint, palette);
-  paintZones(paint, palette);
 
   const patterns = Object.fromEntries(
     (Object.keys(palette.region) as RegionId[]).map((id) => {
@@ -367,6 +340,5 @@ export function paintMap(palette: Palette, resolution: number): HTMLCanvasElemen
 
   markings(paint, palette);
   creases(paint, palette);
-  paperGrain(paint, SHEET_W, SHEET_H, 1962, 0.16);
   return canvas;
 }

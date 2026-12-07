@@ -9,7 +9,7 @@
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
   import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood, TRIAL_IDENTITIES } from "./art.ts";
-  import { ASHTRAY, CAMERA, CUP, DESK, PENCIL, SEATS } from "./layout.ts";
+  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, PENCIL, SEATS, THREAT_RATES } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
@@ -18,21 +18,25 @@
   import FoldedMap from "./parts/FoldedMap.svelte";
   import GreasePencil from "./parts/GreasePencil.svelte";
   import HoverRing from "./parts/HoverRing.svelte";
+  import MonthTrack from "./parts/MonthTrack.svelte";
   import Passport from "./parts/Passport.svelte";
   import Pawn from "./parts/Pawn.svelte";
+  import ThreatTrack from "./parts/ThreatTrack.svelte";
   import { TRIAL_CARDS } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
   import { pressed, printed } from "./three.ts";
+  import { paintMonthCross, paintMonthTile, paintThreatDisc, paintThreatPlaque } from "./tracks.ts";
 
   type Props = {
     table: Table;
     palette: Palette;
     models: DeskModels;
+    mapBase: HTMLImageElement;
     /** Whether the smoke, the steam and the ember move. Off, an untouched desk draws nothing at all. */
     ambient: boolean;
     onhot: (hot: boolean) => void;
   };
-  let { table, palette, models, ambient, onhot }: Props = $props();
+  let { table, palette, models, mapBase, ambient, onhot }: Props = $props();
 
   const MAP_RESOLUTION = 2.5;
 
@@ -68,17 +72,17 @@
   });
 
   // Painted once, when the desk is laid: a closure, because the palette is read here and never again.
-  const { sheet, wood, blinds, cardBack, cardFaces, passports } = (() => {
+  const { sheet, wood, blinds, cardBack, cardFaces, passports, monthFaces, monthCross, threatPlaque, threatDiscs } = (() => {
     const anisotropy = renderer.capabilities.getMaxAnisotropy();
     const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
     const wood = print(paintWood(palette));
     wood.wrapS = wood.wrapT = RepeatWrapping;
     return {
-      sheet: print(paintMap(palette, MAP_RESOLUTION)),
+      sheet: print(paintMap(palette, mapBase, MAP_RESOLUTION)),
       wood,
       blinds: print(paintBlinds()),
       cardBack: print(paintCardBack(palette)),
-      cardFaces: TRIAL_CARDS.map((city) => print(paintCityCard(palette, city))),
+      cardFaces: TRIAL_CARDS.map((city) => print(paintCityCard(palette, mapBase, city))),
       passports: SEATS.map((seat) => {
         const identity = TRIAL_IDENTITIES[seat];
         return {
@@ -90,6 +94,10 @@
           identity: print(paintPassportIdentity(palette, seat)),
         };
       }),
+      monthFaces: CAMPAIGN_MONTHS.map((month) => print(paintMonthTile(palette, month.short, month.stars))),
+      monthCross: print(paintMonthCross(palette)),
+      threatPlaque: print(paintThreatPlaque(palette)),
+      threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
     };
   })();
 
@@ -102,7 +110,9 @@
   onDestroy(() => {
     scene.environment = null;
     room.dispose();
-    for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces]) texture.dispose();
+    for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces, ...monthFaces, monthCross, threatPlaque, ...threatDiscs]) {
+      texture.dispose();
+    }
     for (const passport of passports) {
       passport.cover.dispose();
       passport.relief.dispose();
@@ -193,9 +203,12 @@
 <FoldedMap {sheet} onhover={(city) => table.hover(city)} oncity={(city) => table.clickCity(city)} />
 <HoverRing pose={poses.ring!} color={palette.attention} />
 
-<CoffeeCup position={[CUP.x, 0, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} />
-<Ashtray position={[ASHTRAY.x, 0, ASHTRAY.z]} model={models.ashtray} {palette} {ambient} />
-<GreasePencil position={[PENCIL.x, 0, PENCIL.z]} turn={-16} wax={palette.stamp} paper={palette.margin} />
+<MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => table.toggleMonth(index)} {onhot} />
+<ThreatTrack plaque={threatPlaque} discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => table.selectThreat(index)} {onhot} />
+
+<CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} />
+<Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} />
+<GreasePencil position={[PENCIL.x, PENCIL.y, PENCIL.z]} turn={PENCIL.turn} wax={palette.stamp} paper={palette.margin} />
 
 {#each SEATS as seat (seat)}
   <Pawn pose={poses[`pawn-${seat}`]!} color={palette.seat[seat].color} felt={palette.medallion} onpick={() => table.pickPawn(seat)} {onhot} />

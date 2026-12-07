@@ -67,7 +67,7 @@ export async function loadDeskModels(colors: ModelColors): Promise<DeskModels> {
     meshes(cupFile.scene).find((mesh) => made(mesh, "Plate_Baked")),
     "saucer",
   );
-  const cup = setDown(cupFile.scene, saucer, 0.146);
+  const cup = setDown(cupFile.scene, saucer, 0.136);
   const coffee = new Box3().setFromObject(
     need(
       meshes(cup).find((mesh) => made(mesh, "Coffee_Baked")),
@@ -84,7 +84,7 @@ export async function loadDeskModels(colors: ModelColors): Promise<DeskModels> {
   }
 
   const dish = need(ashtrayFile.scene.getObjectByName("Ashtray_Ashtray1_0"), "dish");
-  const ashtray = setDown(ashtrayFile.scene, dish, 0.14);
+  const ashtray = setDown(ashtrayFile.scene, dish, 0.128);
   const ash = new Box3().setFromObject(need(ashtray.getObjectByName("Ashes2_Cigar1_0"), "ash on the cigar")).getCenter(new Vector3());
 
   return {

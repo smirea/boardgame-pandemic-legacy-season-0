@@ -3,6 +3,7 @@
   import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount } from "svelte";
+  import { loadMapBase } from "#lib/board/mapBase.ts";
   import CityCard from "#lib/cards/CityCard.svelte";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardMarks, CityReport } from "#lib/cards/cityCard.ts";
@@ -15,9 +16,11 @@
   const group = DEBUG_GROUP_BY_ID[entry.group];
 
   let palette = $state<Palette>();
+  let mapBase = $state.raw<HTMLImageElement>();
   onMount(async () => {
     const read = readPalette();
-    await loadPaintFonts(read);
+    const [loadedMap] = await Promise.all([loadMapBase(), loadPaintFonts(read)]);
+    mapBase = loadedMap;
     palette = read;
   });
 
@@ -98,10 +101,10 @@
     </p>
   </header>
 
-  {#if palette}
+  {#if palette && mapBase}
     <section class="bench" {@attach feedback("CardBench", () => ({ featured, marks }))}>
       <div class="featured">
-        <CityCard {palette} city={featured} {marks} shownAt={340} />
+        <CityCard {palette} {mapBase} city={featured} {marks} shownAt={340} />
       </div>
       <div class="controls">
         <h2>{name(featured)}, with</h2>
@@ -135,7 +138,7 @@
       <ul class="examples">
         {#each EXAMPLES as example (example.title)}
           <li {@attach feedback("CardExample", () => ({ title: example.title, city: example.city }))}>
-            <CityCard {palette} city={example.city} marks={example.marks} shownAt={210} />
+            <CityCard {palette} {mapBase} city={example.city} marks={example.marks} shownAt={210} />
             <h3>{example.title}</h3>
             <p>{example.note}</p>
           </li>
@@ -150,7 +153,7 @@
           {#each region.cities as city (city.id)}
             <li>
               <button type="button" class="pick" aria-pressed={featured === city.id} aria-label={`Put ${city.name} on the bench`} onclick={() => (featured = city.id)}>
-                <CityCard {palette} city={city.id} shownAt={172} />
+                <CityCard {palette} {mapBase} city={city.id} shownAt={172} />
               </button>
             </li>
           {/each}

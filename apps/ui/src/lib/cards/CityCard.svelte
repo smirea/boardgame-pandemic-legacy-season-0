@@ -8,12 +8,13 @@
 
   type Props = {
     palette: Palette;
+    mapBase: HTMLImageElement;
     city: CityId;
     marks?: CardMarks;
     /** How wide the card is shown, in CSS pixels, so it is painted at the size it is seen and no finer. */
     shownAt: number;
   };
-  let { palette, city, marks = NO_MARKS, shownAt }: Props = $props();
+  let { palette, mapBase, city, marks = NO_MARKS, shownAt }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   const def = $derived(pack.cities.find((entry) => entry.id === city)!);
@@ -35,7 +36,7 @@
   );
 
   $effect(() => {
-    const painted = paintCityCard(palette, city, marks, (shownAt / CARD.width) * window.devicePixelRatio);
+    const painted = paintCityCard(palette, mapBase, city, marks, (shownAt / CARD.width) * window.devicePixelRatio);
     canvas.width = painted.width;
     canvas.height = painted.height;
     canvas.getContext("2d")!.drawImage(painted, 0, 0);

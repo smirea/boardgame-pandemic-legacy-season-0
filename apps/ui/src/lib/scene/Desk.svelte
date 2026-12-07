@@ -13,11 +13,12 @@
     table: Table;
     palette: Palette;
     models: DeskModels;
+    mapBase: HTMLImageElement;
     /** `auto` moves the smoke and steam only while this window is focused and visible, and never under reduced motion. */
     ambient: "auto" | "on" | "off";
     onambient?: (moving: boolean) => void;
   };
-  let { table, palette, models, ambient, onambient }: Props = $props();
+  let { table, palette, models, mapBase, ambient, onambient }: Props = $props();
 
   let hot = $state(false);
   let attended = $state(false);
@@ -43,13 +44,21 @@
 <div
   class="desk"
   class:hot={hot || table.hovered !== null}
-  {@attach feedback("Desk", () => ({ at: table.at, inHand: table.inHand, open: table.open, held: table.held, hovered: table.hovered }))}
+  {@attach feedback("Desk", () => ({
+    at: table.at,
+    inHand: table.inHand,
+    open: table.open,
+    held: table.held,
+    hovered: table.hovered,
+    threatSlot: table.threatSlot,
+    crossedMonths: table.crossedMonths,
+  }))}
 >
   <!-- Threlte's own default shadow map is one three no longer has, which it says in the console on every load. -->
   <Canvas toneMapping={NeutralToneMapping} shadows={PCFShadowMap} {createRenderer}>
     <!-- Svelte's marker nodes for the scene are far cheaper to add and remove inside an element than straight under the canvas. -->
     <div hidden>
-      <DeskScene {table} {palette} {models} ambient={moving} onhot={(next) => (hot = next)} />
+      <DeskScene {table} {palette} {models} {mapBase} ambient={moving} onhot={(next) => (hot = next)} />
     </div>
   </Canvas>
 </div>

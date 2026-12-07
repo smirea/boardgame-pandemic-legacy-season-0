@@ -1,6 +1,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount } from "svelte";
+  import { loadMapBase } from "#lib/board/mapBase.ts";
   import { CITY_NAME_SIZE } from "#lib/board/mapTexture.ts";
   import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID } from "#lib/debug/catalog.ts";
   import Desk from "#lib/scene/Desk.svelte";
@@ -19,6 +20,7 @@
 
   let palette = $state<Palette>();
   let models = $state.raw<DeskModels>();
+  let mapBase = $state.raw<HTMLImageElement>();
   let ambient = $state<"auto" | "on" | "off">("auto");
   let moving = $state(false);
   let width = $state(0);
@@ -32,9 +34,10 @@
 
   onMount(async () => {
     const read = readPalette();
-    // Everything the desk shows is in hand before the desk is: a cup that arrived late would be a pop-in.
-    const [loaded] = await Promise.all([loadDeskModels(read), loadPaintFonts(read)]);
+    // Everything the desk shows is in hand before the desk is: a cup or map that arrived late would be a pop-in.
+    const [loaded, loadedMap] = await Promise.all([loadDeskModels(read), loadMapBase(), loadPaintFonts(read)]);
     models = loaded;
+    mapBase = loadedMap;
     palette = read;
   });
 
@@ -69,8 +72,8 @@
   </header>
 
   <div class="frame" bind:clientWidth={width}>
-    {#if palette && models}
-      <Desk {table} {palette} {models} {ambient} onambient={(next) => (moving = next)} />
+    {#if palette && models && mapBase}
+      <Desk {table} {palette} {models} {mapBase} {ambient} onambient={(next) => (moving = next)} />
     {/if}
   </div>
 
@@ -79,6 +82,7 @@
       <h2>Try</h2>
       <ul class="try">
         <li>Click a city: the {seatLabel} agent hops there. Click a pawn to take that one in hand.</li>
+        <li>Click any of the twelve month chits (JAN–DEC) to cross it off in grease pencil, or any Threat Level slot to hop the marker.</li>
         <li>Click a passport on the near edge: it is thrown open and the camera leans in. Click it again to put it away.</li>
         <li>Click the deck to draw a card to reading distance, the card to discard it, the empty deck to restack.</li>
         <li>Start a second move before the first lands. Nothing waits and nothing jumps.</li>
