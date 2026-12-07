@@ -34,41 +34,41 @@ const TILE_RESOLUTION = 4;
 
 const PATTERN_TILES: Record<RegionPatternKind, { width: number; height: number; draw: (paint: Paint, color: string, tint: string) => void }> = {
   stripes: {
-    width: 12,
-    height: 12,
+    width: 14,
+    height: 14,
     draw(paint, color, tint) {
       paint.fillStyle = tint;
-      paint.fillRect(0, 0, 12, 12);
+      paint.fillRect(0, 0, 14, 14);
       paint.fillStyle = color;
       paint.beginPath();
-      paint.moveTo(0, 6);
-      paint.lineTo(6, 0);
-      paint.lineTo(12, 0);
-      paint.lineTo(0, 12);
+      paint.moveTo(0, 7);
+      paint.lineTo(7, 0);
+      paint.lineTo(14, 0);
+      paint.lineTo(0, 14);
       paint.closePath();
-      paint.moveTo(6, 12);
-      paint.lineTo(12, 6);
-      paint.lineTo(12, 12);
+      paint.moveTo(7, 14);
+      paint.lineTo(14, 7);
+      paint.lineTo(14, 14);
       paint.closePath();
       paint.fill();
     },
   },
-  scallops: {
+  chevrons: {
     width: 16,
-    height: 12,
+    height: 11,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 16, 12);
+      paint.fillRect(0, 0, 16, 11);
       paint.strokeStyle = tint;
-      paint.lineWidth = 2.1;
-      for (const [cx, cy] of [
-        [8, 12],
-        [0, 6],
-        [16, 6],
-        [8, 0],
-      ] as const) {
+      paint.lineWidth = 2.5;
+      paint.lineJoin = "miter";
+      for (const dy of [-11, 0, 11]) {
         paint.beginPath();
-        paint.arc(cx, cy, 8, Math.PI, 0);
+        paint.moveTo(-4, 11.5 + dy);
+        paint.lineTo(0, 8.5 + dy);
+        paint.lineTo(8, 2.5 + dy);
+        paint.lineTo(16, 8.5 + dy);
+        paint.lineTo(20, 11.5 + dy);
         paint.stroke();
       }
     },
@@ -89,39 +89,46 @@ const PATTERN_TILES: Record<RegionPatternKind, { width: number; height: number; 
       paint.fill();
     },
   },
-  dots: {
-    width: 12,
-    height: 12,
+  crosses: {
+    width: 14,
+    height: 14,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 12, 12);
-      paint.fillStyle = tint;
+      paint.fillRect(0, 0, 14, 14);
+      paint.strokeStyle = tint;
+      paint.lineWidth = 1.9;
+      paint.lineCap = "square";
       for (const [cx, cy] of [
-        [3, 3],
-        [9, 9],
+        [3.5, 3.5],
+        [10.5, 10.5],
       ] as const) {
         paint.beginPath();
-        paint.arc(cx, cy, 2.1, 0, Math.PI * 2);
-        paint.fill();
+        paint.moveTo(cx, cy - 2.6);
+        paint.lineTo(cx, cy + 2.6);
+        paint.moveTo(cx - 2.6, cy);
+        paint.lineTo(cx + 2.6, cy);
+        paint.stroke();
       }
     },
   },
-  ogee: {
+  scallops: {
     width: 16,
-    height: 18,
+    height: 11,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 16, 18);
-      paint.fillStyle = tint;
-      paint.globalAlpha = 0.72;
-      paint.beginPath();
-      paint.moveTo(8, 0);
-      paint.bezierCurveTo(11, 5, 16, 6, 16, 9);
-      paint.bezierCurveTo(16, 12, 11, 13, 8, 18);
-      paint.bezierCurveTo(5, 13, 0, 12, 0, 9);
-      paint.bezierCurveTo(0, 6, 5, 5, 8, 0);
-      paint.fill();
-      paint.globalAlpha = 1;
+      paint.fillRect(0, 0, 16, 11);
+      paint.strokeStyle = tint;
+      paint.lineWidth = 2.4;
+      for (const [cx, cy] of [
+        [8, 11],
+        [0, 5.5],
+        [16, 5.5],
+        [8, 0],
+      ] as const) {
+        paint.beginPath();
+        paint.arc(cx, cy, 8, Math.PI, 0);
+        paint.stroke();
+      }
     },
   },
   waves: {
@@ -131,7 +138,7 @@ const PATTERN_TILES: Record<RegionPatternKind, { width: number; height: number; 
       paint.fillStyle = color;
       paint.fillRect(0, 0, 20, 10);
       paint.strokeStyle = tint;
-      paint.lineWidth = 2.4;
+      paint.lineWidth = 2.6;
       paint.beginPath();
       paint.moveTo(-10, 5);
       paint.quadraticCurveTo(-5, 9, 0, 5);
@@ -168,13 +175,13 @@ export function affiliationGlyph(paint: Paint, icon: AffiliationIconKind, cx: nu
   paint.fillStyle = color;
   paint.strokeStyle = color;
   if (icon === "compass-star") {
-    star(paint, cx, cy, 4, radius, radius * 0.3);
+    star(paint, cx, cy, 4, radius, radius * 0.24);
     paint.fill();
   } else if (icon === "hammer-sickle") {
-    star(paint, cx, cy, 5, radius, radius * 0.42);
+    star(paint, cx, cy, 5, radius, radius * 0.43);
     paint.fill();
   } else {
-    paint.lineWidth = radius * 0.24;
+    paint.lineWidth = radius * 0.22;
     paint.beginPath();
     paint.arc(cx, cy, radius * 0.86, 0, Math.PI * 2);
     paint.moveTo(cx - radius * 0.86, cy);

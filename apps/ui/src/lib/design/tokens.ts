@@ -120,7 +120,7 @@ export const THEME_TOKENS = createCssTokenBridge({
   z: Z_TOKENS,
 });
 
-export type RegionPatternKind = "stripes" | "scallops" | "diamonds" | "dots" | "ogee" | "waves";
+export type RegionPatternKind = "stripes" | "chevrons" | "diamonds" | "crosses" | "scallops" | "waves";
 
 export type RegionVisualToken = {
   label: string;
@@ -143,7 +143,7 @@ export const REGION_TOKENS: Record<RegionId, RegionVisualToken> = {
     colorToken: "--region-south-america",
     tintToken: "--region-south-america-tint",
     patternId: "region-pattern-south-america",
-    patternKind: "scallops",
+    patternKind: "chevrons",
   },
   europe: {
     label: "Europe",
@@ -157,14 +157,14 @@ export const REGION_TOKENS: Record<RegionId, RegionVisualToken> = {
     colorToken: "--region-africa",
     tintToken: "--region-africa-tint",
     patternId: "region-pattern-africa",
-    patternKind: "dots",
+    patternKind: "crosses",
   },
   asia: {
     label: "Asia",
     colorToken: "--region-asia",
     tintToken: "--region-asia-tint",
     patternId: "region-pattern-asia",
-    patternKind: "ogee",
+    patternKind: "scallops",
   },
   "pacific-rim": {
     label: "Pacific Rim",

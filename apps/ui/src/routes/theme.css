@@ -27,10 +27,10 @@ html[data-theme] {
   --wash-subtle: rgb(226 220 200 / 0.05);
 
   /* Folded paper map */
-  --surface-map-ocean: #2f7388;
-  --surface-map-land: #d8cfae;
-  --surface-map-margin: #ece4cb;
-  --line-map-crease: rgb(236 228 203 / 0.5);
+  --surface-map-ocean: #2b596b;
+  --surface-map-land: #cbc4b0;
+  --surface-map-margin: #e5dfd0;
+  --line-map-crease: rgb(229 223 208 / 0.48);
 
   /* Manila dossiers, newsprint manuals, luggage tags & security paper */
   --surface-manila: #e2dcc8;
@@ -57,24 +57,24 @@ html[data-theme] {
   --border-blueprint: rgb(240 246 251 / 0.65);
 
   /* Six regions (always paired with their signature geometric pattern in tokens.ts) */
-  --region-north-america: #9a6bbd;
-  --region-north-america-tint: #e6d8f0;
-  --region-south-america: #3aa0dc;
-  --region-south-america-tint: #d6ecf8;
-  --region-europe: #eeb417;
-  --region-europe-tint: #f8e7ae;
-  --region-africa: #63b04f;
-  --region-africa-tint: #dbeecf;
-  --region-asia: #cf8f52;
-  --region-asia-tint: #f1dfc6;
-  --region-pacific-rim: #e8523f;
-  --region-pacific-rim-tint: #f8d5cc;
+  --region-north-america: #795488;
+  --region-north-america-tint: #e3d8ea;
+  --region-south-america: #377096;
+  --region-south-america-tint: #cde0ec;
+  --region-europe: #c2aa3d;
+  --region-europe-tint: #f3ecc8;
+  --region-africa: #487d56;
+  --region-africa-tint: #d0e2d3;
+  --region-asia: #874f34;
+  --region-asia-tint: #dfc4b4;
+  --region-pacific-rim: #ae3c4a;
+  --region-pacific-rim-tint: #efd3d7;
 
   /* Three affiliations (dark medallion + high-contrast emblem) */
-  --affiliation-medallion: #1d201c;
-  --affiliation-allied: #2ea6e8;
-  --affiliation-neutral: #b3b6ad;
-  --affiliation-soviet: #ea5420;
+  --affiliation-medallion: #1b1f1e;
+  --affiliation-allied: #48a4da;
+  --affiliation-neutral: #c8ccc2;
+  --affiliation-soviet: #df5430;
 
   /* Four passport / pawn seat identities */
   --seat-black: #25292b;

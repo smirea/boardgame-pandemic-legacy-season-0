@@ -9,14 +9,13 @@
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
   import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood, TRIAL_IDENTITIES } from "./art.ts";
-  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, PENCIL, SEATS, THREAT_RATES } from "./layout.ts";
+  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, THREAT_RATES } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
   import Card from "./parts/Card.svelte";
   import CoffeeCup from "./parts/CoffeeCup.svelte";
   import FoldedMap from "./parts/FoldedMap.svelte";
-  import GreasePencil from "./parts/GreasePencil.svelte";
   import HoverRing from "./parts/HoverRing.svelte";
   import MonthTrack from "./parts/MonthTrack.svelte";
   import Passport from "./parts/Passport.svelte";
@@ -208,7 +207,6 @@
 
 <CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} />
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} />
-<GreasePencil position={[PENCIL.x, PENCIL.y, PENCIL.z]} turn={PENCIL.turn} wax={palette.stamp} paper={palette.margin} />
 
 {#each SEATS as seat (seat)}
   <Pawn pose={poses[`pawn-${seat}`]!} color={palette.seat[seat].color} felt={palette.medallion} onpick={() => table.pickPawn(seat)} {onhot} />

@@ -96,7 +96,7 @@ Three semantic typographic voices (self-hosted and wired in [apps/ui/src/routes/
 
 ### Orthogonal Semantic Identities (Never Color Alone)
 Season 0 tracks several overlapping identity axes at once, so **color is always reinforced by pattern, silhouette, or icon** via `REGION_TOKENS`, `AFFILIATION_TOKENS`, and `SEAT_TOKENS`:
-- **Six Regions (`--region-*` + `--region-*-tint` + mandatory geometric pattern):** Each of the six regions pairs its semantic hue with its distinct 1962 pattern (`stripes`, `scallops`, `diamonds`, `dots`, `ogee`, `waves`) so every city tile, card, and objective band is unmistakable even without relying on color alone.
+- **Six Regions (`--region-*` + `--region-*-tint` + mandatory geometric pattern):** Each of the six regions pairs its muted 1962 archival hue with an unmistakable geometric pattern (`stripes`, `chevrons`, `diamonds`, `crosses`, `scallops`, `waves`) so every city tile, card, and objective band separates cleanly without relying on color alone.
 - **Three Affiliations (`--affiliation-medallion` + `--affiliation-allied` / `--affiliation-neutral` / `--affiliation-soviet`):** Always rendered as high-contrast silhouettes (`compass-star`, `globe`, `hammer-sickle`) inside a dark circular medallion.
 - **Four Passport Seats (`--seat-black`, `--seat-green`, `--seat-pink`, `--seat-white` + rim tokens where needed):** Stable player identity carried across pawns, corner passport slips, live cursors, map annotations, and table consensus controls.
 - **Dual-Era Signals & One Active Attention Signal:**

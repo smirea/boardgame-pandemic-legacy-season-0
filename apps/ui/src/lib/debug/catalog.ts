@@ -132,7 +132,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Physical paper & print stocks: folded map ocean/land/margin/creases, manila, deep manila, security paper, liability brown, blueprint cyan",
       "Diplomatic passport leathers (--surface-passport-allied / neutral / soviet), gold foil ink, and scratch-off silver cover foil",
       "Three typographic voices: Jost (--font-ui), Saira Condensed (--font-display), Courier Prime (--font-typewriter + tabular-nums), plus proposed 16 px / 14 px readability floors",
-      "Six regions pairing semantic hue + tint with mandatory 1962 geometric patterns (stripes, scallops, diamonds, dots, ogee, waves)",
+      "Six regions pairing muted archival hues + tints with distinct 1962 geometric patterns (stripes, chevrons, diamonds, crosses, scallops, waves)",
       "Three affiliation medallions (compass-star, globe, hammer-sickle) and four passport seat colors with rim contrast",
       "Wry-competence copy register (flat vs wry vs parody), camp boundaries, character casting direction, and film references",
     ],
@@ -235,7 +235,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     inventory: [
       "16:9 Gemini-illustrated 1962 cartographic base map (world-map-base.jpg) filling nearly the whole viewport with token-driven 48 city tiles, region borders, and 15 scan-verified route corrections—free of printed instructions, legend, protocols, tracks, and deck boxes",
       "Physical 3D rendered game tracks hugging the folded paper: 12 clickable campaign month chits (JAN–DEC only, grease-pencil cross-off on click) and 6 escalating Threat Level medallions (2–4) with an animated 3D bezel marker",
-      "Back-room desk props placed over open ocean and corners so gameplay stays unobstructed: imported cigar ashtray over the lower-left South Pacific, china coffee cup tucked into the top-right corner, grease pencil, Venetian-blind window light, and warm overhead lamp",
+      "Back-room desk props placed over open ocean and corners so gameplay stays unobstructed: 1962 mid-century cigar ashtray with ember & smoke over the lower-left South Pacific, china coffee cup with steam tucked into the top-right corner, subtle coffee ring, Venetian-blind window light, and warm overhead lamp",
       "Tile-sized 3D seat pawns (four fit cleanly inside one city), embossed 3D leather passports peeking at the near edge that throw open under a leaning camera, and unmarked Player Deck/Discard stacks straddling the bottom-right edge of the board",
       "Self-describing motion log & reverse-play Undo (Z key), zero-FPS-at-rest rendering, city-name pixel readout, and window.__desk pose hook",
       "Next to layer on the map: dynamic city stickers (Safehouse, Surveillance, Exposed, Contaminated, Control Center, Bugged), Checkpoints, Pursuit trails, Satellites, and live Track markers",

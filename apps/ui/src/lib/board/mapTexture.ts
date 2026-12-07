@@ -13,7 +13,7 @@ import {
   SHEET_W,
   SLOT_RADIUS,
 } from "./mapData.ts";
-import { makeCanvas, medallion, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "./paint.ts";
+import { makeCanvas, medallion, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 
 /**
@@ -63,12 +63,17 @@ function regionBorders(paint: Paint, palette: Palette) {
   paint.save();
   paint.lineCap = "round";
   paint.lineJoin = "round";
-  paint.strokeStyle = palette.ink;
-  paint.globalAlpha = 0.24;
-  paint.lineWidth = 5;
+  paint.setLineDash([16, 9]);
   for (const border of REGION_BORDERS) {
     paint.beginPath();
     border.forEach((point, index) => (index === 0 ? paint.moveTo(point.x, point.y) : paint.lineTo(point.x, point.y)));
+    paint.strokeStyle = palette.margin;
+    paint.globalAlpha = 0.52;
+    paint.lineWidth = 8.5;
+    paint.stroke();
+    paint.strokeStyle = palette.ink;
+    paint.globalAlpha = 0.8;
+    paint.lineWidth = 3.6;
     paint.stroke();
   }
   paint.restore();
@@ -243,40 +248,16 @@ export function paintRoutes(paint: Paint, palette: Palette, weight: number, only
   paint.restore();
 }
 
-/** What the planners left on the sheet: grease pencil, and a cup that was put down where it should not have been. */
-function markings(paint: Paint, palette: Palette) {
-  const red = { color: palette.stamp, width: 5.5 };
-  const istanbul = CITY_POS.istanbul;
-  pencilLoop(paint, istanbul.x, istanbul.y + 2, 54, 46, { ...red, seed: 11 });
-
-  const havana = CITY_POS.havana;
-  pencilLine(paint, [[havana.x - 40, havana.y + 40], [havana.x + 42, havana.y + 37]], { ...red, seed: 23 });
-  pencilLine(paint, [[havana.x - 36, havana.y + 48], [havana.x + 38, havana.y + 46]], { ...red, seed: 29 });
-
-  const madrid = CITY_POS.madrid;
-  const cross = { x: madrid.x - 74, y: madrid.y + 128 };
-  pencilLine(paint, [[cross.x - 15, cross.y - 15], [cross.x + 15, cross.y + 15]], { ...red, seed: 31 });
-  pencilLine(paint, [[cross.x + 15, cross.y - 15], [cross.x - 15, cross.y + 15]], { ...red, seed: 37 });
-
-  const arc: [number, number][] = [];
-  for (let i = 0; i <= 14; i++) {
-    const p = i / 14;
-    const x = cross.x + 22 + (madrid.x - 46 - cross.x - 22) * p;
-    const y = cross.y - 12 + (madrid.y + 40 - cross.y + 12) * p - Math.sin(p * Math.PI) * 26;
-    arc.push([x, y]);
-  }
-  for (let i = 0; i < arc.length - 1; i += 3) {
-    pencilLine(paint, arc.slice(i, i + 3), { ...red, width: 4.5, seed: 41 + i });
-  }
-
-  const ring = { x: COFFEE_RING.x, y: COFFEE_RING.y, radius: 56 };
+/** Subtle lived-in flavor: the odd faint coffee cup ring left on open water where nobody should have set a mug. */
+function coffeeStains(paint: Paint, palette: Palette) {
   paint.save();
   paint.strokeStyle = palette.coffee;
   paint.lineCap = "round";
+  const ring = { x: COFFEE_RING.x, y: COFFEE_RING.y, radius: 54 };
   for (const [from, to, width, alpha] of [
-    [0.2, 5.4, 5, 0.22],
-    [0.9, 4.1, 9, 0.09],
-    [5.6, 6.1, 3, 0.16],
+    [0.2, 5.4, 4.8, 0.2],
+    [0.9, 4.1, 8.5, 0.08],
+    [5.6, 6.1, 2.8, 0.14],
   ] as const) {
     paint.globalAlpha = alpha;
     paint.lineWidth = width;
@@ -338,7 +319,7 @@ export function paintMap(palette: Palette, mapBase: HTMLImageElement, resolution
   const order = [...pack.cities].sort((a, b) => CITY_POS[a.id].y - CITY_POS[b.id].y);
   for (const entry of order) city(paint, palette, entry.id, patterns);
 
-  markings(paint, palette);
+  coffeeStains(paint, palette);
   creases(paint, palette);
   return canvas;
 }

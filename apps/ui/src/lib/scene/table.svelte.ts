@@ -40,8 +40,8 @@ export const TRIAL_CARDS: readonly CityId[] = ["london", "havana", "moscow", "ca
 export const CARD_THICKNESS = 0.0016;
 const TURNS = [3, -4, 2, -2, 5];
 
-// Clear of the grease pencil on the left, the peeking passports beneath, and the player deck on the right.
-const PASSPORT_OPEN: Channels = { x: 0.085, y: 0.02, z: MAP_D / 2 - 0.088, ry: -1.5 };
+// Clear of the peeking passports beneath and the player deck on the right.
+const PASSPORT_OPEN: Channels = { x: 0.055, y: 0.02, z: MAP_D / 2 - 0.088, ry: -1.5 };
 const CAMERA_LEAN: Channels = {
   x: PASSPORT_OPEN.x!,
   y: 0.62,

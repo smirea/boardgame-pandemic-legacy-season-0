@@ -48,10 +48,7 @@ function setDown(root: Object3D, measure: Object3D, across: number): Group {
 
 const point = (vector: Vector3): Point => [vector.x, vector.y, vector.z];
 
-/** What the scene needs from its own palette to finish a model. */
-export type ModelColors = { cigarBand: string };
-
-export async function loadDeskModels(colors: ModelColors): Promise<DeskModels> {
+export async function loadDeskModels(): Promise<DeskModels> {
   const loader = new GLTFLoader();
   const [cupFile, ashtrayFile] = await Promise.all([loader.loadAsync(cupUrl), loader.loadAsync(ashtrayUrl)]);
 
@@ -76,12 +73,6 @@ export async function loadDeskModels(colors: ModelColors): Promise<DeskModels> {
   );
   const surface = coffee.getCenter(new Vector3());
   surface.y = coffee.max.y;
-
-  // The cigar bands carry a real country's coat of arms. Ours are plain.
-  const band = new MeshStandardMaterial({ color: colors.cigarBand, roughness: 0.45 });
-  for (const mesh of meshes(ashtrayFile.scene)) {
-    if (mesh.name.startsWith("Label") || mesh.parent?.name.startsWith("Label")) mesh.material = band;
-  }
 
   const dish = need(ashtrayFile.scene.getObjectByName("Ashtray_Ashtray1_0"), "dish");
   const ashtray = setDown(ashtrayFile.scene, dish, 0.128);

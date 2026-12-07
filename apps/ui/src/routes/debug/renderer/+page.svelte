@@ -35,7 +35,7 @@
   onMount(async () => {
     const read = readPalette();
     // Everything the desk shows is in hand before the desk is: a cup or map that arrived late would be a pop-in.
-    const [loaded, loadedMap] = await Promise.all([loadDeskModels(read), loadMapBase(), loadPaintFonts(read)]);
+    const [loaded, loadedMap] = await Promise.all([loadDeskModels(), loadMapBase(), loadPaintFonts(read)]);
     models = loaded;
     mapBase = loadedMap;
     palette = read;

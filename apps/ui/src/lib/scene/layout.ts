@@ -188,7 +188,6 @@ export function threatSlotPose(index: number): SheetPose {
 // Props sit strategically on empty ocean and map corners so the atlas fills the frame without blocking any city or route.
 export const CUP = { ...propOnSheet({ x: 1554, y: 118 }, 0.068), turn: 2.45 };
 export const ASHTRAY = { ...propOnSheet({ x: 162, y: 718 }, 0.064), turn: -0.45 };
-export const PENCIL = { ...propOnSheet({ x: 648, y: 842 }, 0.077, 0.012), turn: -7 };
 
 export const CARD_SIZE = { width: 0.07, height: 0.098 };
 
