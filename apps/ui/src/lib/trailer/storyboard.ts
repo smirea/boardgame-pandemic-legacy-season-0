@@ -1,8 +1,10 @@
-import { createMilestoneScenario, type MilestoneId } from "@repo/game";
+import { createMilestoneScenario, type CityId, type MilestoneId } from "@repo/game";
+import {
+  createVideoTimeline,
+  type CompiledVideoShot,
+} from "@stefan.inc/boardgame-engine";
 
-export const TRAILER_DURATION_MS = 28_000;
 export const TRAILER_FPS = 30;
-export const TRAILER_TOTAL_FRAMES = Math.round((TRAILER_DURATION_MS / 1000) * TRAILER_FPS);
 
 export type TrailerShotId =
   | "cold-open"
@@ -16,178 +18,261 @@ export type TrailerShotId =
   | "climax-montage"
   | "title-slam";
 
-export type TrailerShot = {
-  id: TrailerShotId;
-  index: number;
-  code: string;
-  title: string;
-  startMs: number;
-  endMs: number;
+export type TrailerShotMeta = {
   milestone: MilestoneId;
-  surface: string;
-  superKicker: string;
-  superHeadline: string;
-  cameraNote: string;
-  actionSummary: string;
-  audioNote: string;
 };
 
-export const TRAILER_SHOTS: readonly TrailerShot[] = [
-  {
+export type TrailerCuePayload = {
+  city?: CityId;
+  explosionKind?: "incident" | "medusa" | "briefcase";
+  seed?: number;
+};
+
+export type TrailerShot = CompiledVideoShot<TrailerShotId, TrailerShotMeta>;
+
+export const TRAILER_TIMELINE = createVideoTimeline<
+  TrailerShotId,
+  TrailerShotMeta,
+  TrailerCuePayload
+>(TRAILER_FPS)
+  .shot({
     id: "cold-open",
-    index: 1,
     code: "SHOT 01",
     title: "Cold Open — Saul Bass Iris & Situation Room",
-    startMs: 0,
-    endMs: 2800,
-    milestone: "prologue-play",
-    surface: "Saul Bass Iris → 3D Desk",
-    superKicker: "OCTOBER 1962 · EYES ONLY",
-    superHeadline: "THE WORLD IS ON THE BRINK",
+    durationMs: 2800,
+    surfaceLabel: "Saul Bass Iris → 3D Desk",
     cameraNote: "Low sweeping dolly rising from the glowing ashtray across the folded 1962 world map.",
     actionSummary: "Geometric crimson iris slices open onto the lamp-lit walnut desk with 4 live agent standees.",
     audioNote: "Desk lamp click, typewriter clacks, smoky upright bass ostinato, vibraphone chord.",
-  },
-  {
+    meta: { milestone: "prologue-play" },
+  })
+  .shot({
     id: "forged-covers",
-    index: 2,
     code: "SHOT 02",
     title: "Three Passports, One Agent",
-    startMs: 2800,
-    endMs: 6200,
-    milestone: "august-soviet",
-    surface: "3D Passport Throw → PassportBooklet",
-    superKicker: "THREE AFFILIATIONS · LIVE DISGUISES",
-    superHeadline: "FORGE YOUR COVER. TRUST NO IDENTITY.",
+    durationMs: 3400,
+    surfaceLabel: "3D Passport Throw → PassportBooklet",
     cameraNote: "Camera leans over throwing 3D passport, whip-cutting to open security spread.",
     actionSummary: "Green passport spins open on map; cycles Allied → Neutral → Soviet leather, disguises snap on, cover scratches to ALIAS BURNED.",
     audioNote: "Leather slap, paper flicks, metallic cover-foil scrape, crimson stamp thump at 5.8s.",
-  },
-  {
+    meta: { milestone: "august-soviet" },
+  })
+  .shot({
     id: "covert-travel",
-    index: 3,
     code: "SHOT 03",
     title: "Covert Travel — 3D Vehicle Morphs",
-    startMs: 6200,
-    endMs: 9800,
-    milestone: "july-satellites",
-    surface: "3D Desk + BoardPieces + Pawn Vehicles",
-    superKicker: "LAND · SEA · AIR COVERT TRANSIT",
-    superHeadline: "CROSS EVERY BORDER.",
+    durationMs: 3600,
+    surfaceLabel: "3D Desk + BoardPieces + Pawn Vehicles",
     cameraNote: "Low tracking sweep across Atlantic & Europe as 3 pawns morph mid-flight.",
     actionSummary: "Twin-prop airliner flies Washington → London, coastal launch cuts Algiers → Cairo, spy roadster tears East Berlin → Moscow beneath an orbiting Recon Satellite.",
     audioNote: "Swinging brushed jazz snare & ride kick in, stereo prop/roadster flybys, radar sonar ping.",
-  },
-  {
+    meta: { milestone: "july-satellites" },
+  })
+  .shot({
     id: "the-handlers",
-    index: 4,
     code: "SHOT 04",
     title: "The Handlers & The Conspiracy",
-    startMs: 9800,
-    endMs: 12600,
-    milestone: "may-morris",
-    surface: "CAST_ROSTER + PaperSheet",
-    superKicker: "COOP · DR. HELEN MORRIS · AGENT SABIK",
-    superHeadline: "EVERY HANDLER HAS A SECRET.",
+    durationMs: 2800,
+    surfaceLabel: "CAST_ROSTER + PaperSheet",
     cameraNote: "Punchy 3-beat overhead dossier slams onto dark walnut wood.",
     actionSummary: "Coop's coffee-ringed memo snaps into Dr. Morris's crimson-ruled UPDATE takeover, then Sabik's shadowed dead-drop slip.",
     audioNote: "Three crisp paper impacts, sudden cold sting on Morris, dark bowed cello on Sabik.",
-  },
-  {
+    meta: { milestone: "may-morris" },
+  })
+  .shot({
     id: "escalation",
-    index: 5,
     code: "SHOT 05",
     title: "Escalation & The Cards That Hunt You",
-    startMs: 12600,
-    endMs: 15600,
-    milestone: "april-play",
-    surface: "CityCard + DeckCard on DeskSurface",
-    superKicker: "THREAT DECK · SATELLITES · SYMPTOMS",
-    superHeadline: "ONE SLIP BLOWS THE MISSION.",
+    durationMs: 3000,
+    surfaceLabel: "CityCard + DeckCard on DeskSurface",
     cameraNote: "Overhead snap-zoom onto fanned City Cards as ESCALATION slams center frame.",
     actionSummary: "Moscow, East Berlin & Havana cards fan across the desk before ESCALATION, Recon Satellite & Symptom cards slam down.",
     audioNote: "Riffle fan, massive brass stab on ESCALATION, rising orchestral string tension.",
-  },
-  {
+    meta: { milestone: "april-play" },
+  })
+  .shot({
     id: "detonation-medusa",
-    index: 6,
     code: "SHOT 06",
     title: "Incident Detonation & MEDUSA Outbreak",
-    startMs: 15600,
-    endMs: 19200,
-    milestone: "december-cia",
-    surface: "3D Desk + BoardPieces + ExplosionBurst",
-    superKicker: "THREAT LEVEL 4 · PROJECT MEDUSA",
-    superHeadline: "SURVIVE PROJECT MEDUSA.",
+    durationMs: 3600,
+    surfaceLabel: "3D Desk + BoardPieces + ExplosionBurst",
     cameraNote: "Dramatic push-in over Europe & Africa with physical 3D camera shake on blast impacts.",
     actionSummary: "Threat jumps to 4, months slash to DEC, Moscow erupts in a 3-agent Incident explosion while green MEDUSA bio-outbreaks detonate across Cairo & Prague.",
     audioNote: "Riser into 3 frame-locked concussive explosions, sub-bass shockwaves, MEDUSA bio-drone.",
-  },
-  {
+    meta: { milestone: "december-cia" },
+  })
+  .shot({
     id: "pearl-breach",
-    index: 7,
     code: "SHOT 07",
     title: "Breach PEARL Compound",
-    startMs: 19200,
-    endMs: 22000,
-    milestone: "september-pearl",
-    surface: "InfiltrationBlueprint (PEARL 17-Room)",
-    superKicker: "BOX 0003 · NOVOSIBIRSK FACILITY",
-    superHeadline: "INFILTRATE PEARL.",
+    durationMs: 2800,
+    surfaceLabel: "InfiltrationBlueprint (PEARL 17-Room)",
     cameraNote: "Architectural cyanotype wipe panning subtly into the unfolding 14-door floor plan.",
     actionSummary: "Sealed doors D7–D14 peel open, Security Tokens flip & glow gold-matched to the City Card hand, agent enters Records Room as Door 41 slams crimson.",
     audioNote: "Blueprint snap, perforated tear clicks, keypad tones, Door 41 heavy stamp.",
-  },
-  {
+    meta: { milestone: "september-pearl" },
+  })
+  .shot({
     id: "the-unmasking",
-    index: 8,
     code: "SHOT 08",
     title: "Sabik Unmasked & Tabletop Arsenal",
-    startMs: 22000,
-    endMs: 23800,
-    milestone: "november-offer",
-    surface: "Sabik COdA Reveal → 3D Macro Sweep + Flash Blast",
-    superKicker: "OPS 76 · AN OFFER",
-    superHeadline: "12 MONTHS. PERMANENT CONSEQUENCES.",
+    durationMs: 1800,
+    surfaceLabel: "Sabik COdA Reveal → 3D Macro Sweep + Flash Blast",
     cameraNote: "Stark shadow push-in on Sabik unmasked, hard-cutting to low 3D piece macro & white-hot blast.",
     actionSummary: "Music cuts to heartbeat as translucent COdA-scarred Sabik confronts the table, then a rapid macro sweep across 3D vans & cubes explodes white-hot.",
     audioNote: "Sudden silence cut, double heartbeat thud, high glassy sting, briefcase blast.",
-  },
-  {
+    meta: { milestone: "november-offer" },
+  })
+  .shot({
     id: "climax-montage",
-    index: 9,
     code: "SHOT 09",
     title: "4-Beat Climax Surge",
-    startMs: 23800,
-    endMs: 25000,
-    milestone: "december-sabik",
-    surface: "4 × 0.30s Beat-Locked Hard Cuts",
-    superKicker: "ONE CHANCE ONLY",
-    superHeadline: "",
+    durationMs: 1200,
+    surfaceLabel: "4 × 0.30s Beat-Locked Hard Cuts",
     cameraNote: "Four 300ms staccato cuts locked directly to booming snare & brass hits.",
     actionSummary: "Airliner banking over crisis globe → 3 Passports fanned → PEARL LION'S TOOTH alarm → triple December midnight explosions.",
     audioNote: "Four escalating snare + brass staccato impacts accelerating into final braam.",
-  },
-  {
+    meta: { milestone: "december-sabik" },
+  })
+  .shot({
     id: "title-slam",
-    index: 10,
     code: "SHOT 10",
     title: "Saul Bass Grand Finale Title Slam",
-    startMs: 25000,
-    endMs: 28000,
-    milestone: "december-cia",
-    surface: "Saul Bass Venetian Blinds + End Lockup",
-    superKicker: "1962 · FULL 12-MONTH CO-OP LEGACY ENGINE",
-    superHeadline: "PANDEMIC LEGACY: SEASON 0",
+    durationMs: 3000,
+    surfaceLabel: "Saul Bass Venetian Blinds + End Lockup",
     cameraNote: "Slow regal pull-back over the smoldering midnight desk behind kinetic Saul Bass geometry.",
     actionSummary: "Colossal title lockup slams into place with Allied, Neutral & Soviet medallions, typewriter footer types in, crisp cinema fade to black.",
     audioNote: "Colossal D-minor cinema brass & sub-bass braam resolving on lingering Dm9 vibraphone chord.",
-  },
-] as const;
+    meta: { milestone: "december-cia" },
+  })
+
+  // Frame-locked 3D explosions, impacts, flashes & camera shakes
+  .cue({
+    id: "alias-burned-stamp",
+    kind: "stamp",
+    color: "var(--signal-espionage)",
+    at: { shot: "forged-covers", offsetMs: 2980 },
+    durationMs: 260,
+  })
+  .cue({
+    id: "escalation-slam",
+    kind: "slam",
+    color: "var(--signal-espionage)",
+    at: { shot: "escalation", offsetMs: 780 },
+    durationMs: 260,
+    flash: 0.28,
+    flashTone: "crimson",
+  })
+  .cue({
+    id: "moscow-incident",
+    kind: "explosion",
+    color: "var(--signal-espionage)",
+    at: { shot: "detonation-medusa", offsetMs: 400 },
+    durationMs: 1750,
+    shake: 0.022,
+    flash: 0.42,
+    flashTone: "warm",
+    payload: { city: "moscow", explosionKind: "incident", seed: 11 },
+  })
+  .cue({
+    id: "cairo-medusa",
+    kind: "explosion",
+    color: "var(--signal-medusa)",
+    at: { shot: "detonation-medusa", offsetMs: 1480 },
+    durationMs: 1750,
+    shake: 0.018,
+    flash: 0.34,
+    flashTone: "medusa",
+    payload: { city: "cairo", explosionKind: "medusa", seed: 23 },
+  })
+  .cue({
+    id: "prague-medusa",
+    kind: "explosion",
+    color: "var(--signal-medusa)",
+    at: { shot: "detonation-medusa", offsetMs: 2320 },
+    durationMs: 1500,
+    shake: 0.016,
+    flash: 0.28,
+    flashTone: "medusa",
+    payload: { city: "prague", explosionKind: "medusa", seed: 37 },
+  })
+  .cue({
+    id: "door-41-slam",
+    kind: "stamp",
+    color: "var(--signal-blueprint)",
+    at: { shot: "pearl-breach", offsetMs: 1980 },
+    durationMs: 260,
+  })
+  .cue({
+    id: "macro-briefcase",
+    kind: "explosion",
+    color: "var(--signal-attention)",
+    at: { shot: "the-unmasking", offsetMs: 1520 },
+    durationMs: 520,
+    shake: 0.024,
+    flash: 0.85,
+    flashTone: "warm",
+    payload: { city: "moscow", explosionKind: "briefcase", seed: 51 },
+  })
+  .cue({
+    id: "climax-moscow",
+    kind: "explosion",
+    color: "var(--signal-espionage)",
+    at: { shot: "climax-montage", offsetMs: 900 },
+    durationMs: 1600,
+    shake: 0.026,
+    flash: 0.48,
+    flashTone: "crimson",
+    payload: { city: "moscow", explosionKind: "incident", seed: 67 },
+  })
+  .cue({
+    id: "climax-berlin",
+    kind: "explosion",
+    color: "var(--signal-medusa)",
+    at: { shot: "climax-montage", offsetMs: 930 },
+    durationMs: 1550,
+    payload: { city: "east-berlin", explosionKind: "medusa", seed: 79 },
+  })
+  .cue({
+    id: "climax-cairo",
+    kind: "explosion",
+    color: "var(--signal-medusa)",
+    at: { shot: "climax-montage", offsetMs: 960 },
+    durationMs: 1550,
+    payload: { city: "cairo", explosionKind: "medusa", seed: 89 },
+  })
+  .cue({
+    id: "title-braam",
+    kind: "braam",
+    color: "var(--signal-espionage)",
+    at: { shot: "title-slam", offsetMs: 0 },
+    durationMs: 420,
+    flash: 0.65,
+    flashTone: "warm",
+  })
+
+  // Kinetic 1962 editorial supercards
+  .superCard({ id: "sup-cold", kicker: "OCTOBER 1962 · COLD WAR", headline: "THE WORLD IS ON THE BRINK.", accent: "classified", at: 1350, durationMs: 1400 })
+  .superCard({ id: "sup-cover", kicker: "DIPLOMATIC COVER", headline: "FORGE YOUR IDENTITY.", accent: "attention", at: 3050, durationMs: 1230 })
+  .superCard({ id: "sup-passports", kicker: "THREE PASSPORTS · ONE AGENT", headline: "TRUST NO COVER.", accent: "espionage", align: "bottom-right", at: 4480, durationMs: 1680 })
+  .superCard({ id: "sup-transit", kicker: "LAND · SEA · AIR TRANSIT", headline: "CROSS EVERY BORDER.", accent: "attention", at: 6550, durationMs: 3130 })
+  .superCard({ id: "sup-handlers", kicker: "LANGLEY · DEAD DROPS · BETRAYAL", headline: "EVERY HANDLER HAS A SECRET.", accent: "espionage", at: 10000, durationMs: 2550 })
+  .superCard({ id: "sup-escalation", kicker: "ESCALATION · SATELLITES · SYMPTOMS", headline: "ONE SLIP BLOWS THE MISSION.", accent: "espionage", at: 13450, durationMs: 2070 })
+  .superCard({ id: "sup-threat4", kicker: "THREAT LEVEL 4 · INCIDENT", headline: "CONTAIN THE SPY RING.", accent: "espionage", at: 15850, durationMs: 1350 })
+  .superCard({ id: "sup-medusa", kicker: "BIOLOGICAL CONTAGION", headline: "SURVIVE PROJECT MEDUSA.", accent: "medusa", at: 17200, durationMs: 1920 })
+  .superCard({ id: "sup-pearl", kicker: "BOX 0003 · NOVOSIBIRSK", headline: "INFILTRATE PEARL.", accent: "blueprint", align: "bottom-right", at: 19450, durationMs: 2470 })
+  .superCard({ id: "sup-legacy", kicker: "OPS 76 · PERMANENT LEGACY", headline: "12 MONTHS. ZERO UNDO.", accent: "classified", align: "bottom-right", at: 22100, durationMs: 1660 })
+  .build();
+
+TRAILER_TIMELINE.validate();
+
+export const TRAILER_DURATION_MS = TRAILER_TIMELINE.durationMs;
+export const TRAILER_TOTAL_FRAMES = TRAILER_TIMELINE.totalFrames;
+export const TRAILER_SHOTS: readonly TrailerShot[] = TRAILER_TIMELINE.shots;
+export const POSTER_TIME_MS = 26_600;
 
 export function shotAt(timeMs: number): TrailerShot {
-  const t = Math.max(0, Math.min(TRAILER_DURATION_MS - 1, timeMs));
-  return TRAILER_SHOTS.find((s) => t >= s.startMs && t < s.endMs) ?? TRAILER_SHOTS[TRAILER_SHOTS.length - 1]!;
+  return TRAILER_TIMELINE.shotAt(timeMs);
 }
 
 export type MilestoneTelemetry = {

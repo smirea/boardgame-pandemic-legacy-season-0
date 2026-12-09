@@ -5,6 +5,7 @@
     "": {
       "name": "boardgame-pandemic-legacy-season-0",
       "devDependencies": {
+        "@stefan.inc/boardgame-engine": "^0.4.1",
         "@types/bun": "^1.4.5",
         "@types/node": "^26.6.6",
         "concurrently": "^10.0.7",
@@ -35,7 +36,7 @@
         "@fontsource/saira-condensed": "^5.3.0",
         "@repo/game": "workspace:*",
         "@repo/shared": "workspace:*",
-        "@stefan.inc/boardgame-engine": "^0.2.1",
+        "@stefan.inc/boardgame-engine": "^0.4.1",
         "@sveltejs/adapter-static": "^4.0.1",
         "@sveltejs/kit": "^3.4.0",
         "@sveltejs/vite-plugin-svelte": "^7.3.2",
@@ -52,7 +53,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@stefan.inc/feedback-engine": "^1.14.1",
+        "@stefan.inc/feedback-engine": "^1.15.0",
         "@tailwindcss/vite": "^4.3.5",
         "@types/d3-geo": "^3.1.1",
         "@types/three": "^0.187.0",
@@ -68,7 +69,7 @@
     "packages/game": {
       "name": "@repo/game",
       "dependencies": {
-        "@stefan.inc/boardgame-engine": "^0.2.1",
+        "@stefan.inc/boardgame-engine": "^0.4.1",
       },
     },
     "packages/shared": {
@@ -234,9 +235,9 @@
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
-    "@stefan.inc/boardgame-engine": ["@stefan.inc/boardgame-engine@0.2.1", "", { "dependencies": { "immer": "^11.2.10" }, "peerDependencies": { "@stefan.inc/feedback-engine": ">=1.12.0", "@stefan.inc/game-networking": ">=0.4.0", "@threlte/core": ">=8.0.0", "@threlte/extras": ">=9.0.0", "svelte": ">=5.29.0", "three": ">=0.170.0" }, "optionalPeers": ["@stefan.inc/feedback-engine", "@stefan.inc/game-networking", "@threlte/core", "@threlte/extras", "svelte", "three"] }, "sha512-lC84yDKK27x93EIOwwypGJ/Eu73wvdNS/QrQyXmS2eCyaka84Q2j1WlV2W4PnsQ0+M5PJV7kUTNbkhtiRYMsdw=="],
+    "@stefan.inc/boardgame-engine": ["@stefan.inc/boardgame-engine@0.4.1", "", { "dependencies": { "immer": "^11.2.10" }, "peerDependencies": { "@stefan.inc/feedback-engine": ">=1.12.0", "@stefan.inc/game-networking": ">=0.5.0", "@threlte/core": ">=8.0.0", "@threlte/extras": ">=9.0.0", "svelte": ">=5.29.0", "three": ">=0.170.0" }, "optionalPeers": ["@stefan.inc/feedback-engine", "@stefan.inc/game-networking", "@threlte/core", "@threlte/extras", "svelte", "three"] }, "sha512-tbifaQyflnNRCA+DWZSF/JJmzfpG123MzHw4jDIePPrAf7rAy6BlnijVxKAREEnTYUT+A5gzMNRuL/7xbwC2pA=="],
 
-    "@stefan.inc/feedback-engine": ["@stefan.inc/feedback-engine@1.14.1", "", { "dependencies": { "dom-accessibility-api": "^0.7.1", "modern-screenshot": "^4.7.0", "oxc-parser": "^0.158.0" }, "peerDependencies": { "svelte": "^5.29.0" }, "bin": { "feedback-engine": "src/cli/index.js" } }, "sha512-IN1nR/M86i/usfpNjexDqpwwP0MA92eL1wg3dDYnf7nCaBAmCEYs3Rkij3V46vwZXksae4bgq5PgGGHWcDi13w=="],
+    "@stefan.inc/feedback-engine": ["@stefan.inc/feedback-engine@1.15.1", "", { "dependencies": { "dom-accessibility-api": "^0.7.1", "modern-screenshot": "^4.7.0", "oxc-parser": "^0.158.0" }, "peerDependencies": { "svelte": "^5.29.0" }, "bin": { "feedback-engine": "src/cli/index.js" } }, "sha512-sefWtqgpr+8CJuOJI7PgVhop1h/+Ydft4ssaVmPqDcgguIuN0cTpXulBW2V8qrmAeuNTZQ8RAOpehVhbaSvFJg=="],
 
     "@sveltejs/acorn-typescript": ["@sveltejs/acorn-typescript@1.0.13", "", { "peerDependencies": { "acorn": "^8.9.0" } }, "sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ=="],
 

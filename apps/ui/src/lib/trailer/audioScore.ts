@@ -1,64 +1,45 @@
+import {
+  createAudioRng as makeRng,
+  encodeWav16,
+  masterVideoMix,
+  midiToHz,
+  StereoBus,
+  VIDEO_AUDIO_SAMPLE_RATE,
+  type RenderedVideoAudio,
+} from "@stefan.inc/boardgame-engine";
 import { TRAILER_DURATION_MS } from "./storyboard.ts";
 
-export const AUDIO_SAMPLE_RATE = 48_000;
+export { encodeWav16 };
+export const AUDIO_SAMPLE_RATE = VIDEO_AUDIO_SAMPLE_RATE;
 
 /**
  * Deterministic 48 kHz stereo procedural 1962 Cold War espionage score + frame-locked analog foley.
- * Zero external audio assets: runs identically in Web Audio API (live browser playback) and Bun CLI (WAV export).
+ * Runs identically in Web Audio API (live browser playback) and Bun CLI (WAV export) on top of
+ * `@stefan.inc/boardgame-engine`'s L1-ring-buffer `StereoBus` and `masterVideoMix`.
  *
  * Key: D Minor / D Phrygian · 116 BPM (quarter note ≈ 517.24 ms).
  */
-export type RenderedScore = {
-  sampleRate: number;
-  length: number;
-  left: Float32Array;
-  right: Float32Array;
-};
-
-function midiToHz(midi: number): number {
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-
-/** Deterministic PRNG (Mulberry32) so every noise burst, brush snare, and explosion crackle is 100% reproducible. */
-function makeRng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export type RenderedScore = RenderedVideoAudio;
 
 class Mixer {
   readonly sr: number;
   readonly length: number;
-  readonly dryL: Float32Array;
-  readonly dryR: Float32Array;
-  readonly revL: Float32Array;
-  readonly revR: Float32Array;
+  readonly music: StereoBus;
+  readonly sfx: StereoBus;
 
   constructor(durationSec: number, sr: number) {
     this.sr = sr;
     this.length = Math.ceil(durationSec * sr);
-    this.dryL = new Float32Array(this.length);
-    this.dryR = new Float32Array(this.length);
-    this.revL = new Float32Array(this.length);
-    this.revR = new Float32Array(this.length);
+    this.music = new StereoBus(this.length, sr);
+    this.sfx = new StereoBus(this.length, sr);
   }
 
-  /** Adds a mono sample at `idx` with equal-power stereo panning (-1..+1) and optional reverb send. */
   add(idx: number, sample: number, pan = 0, revSend = 0.22) {
-    if (idx < 0 || idx >= this.length) return;
-    const p = (pan + 1) * 0.25 * Math.PI;
-    const gl = Math.cos(p);
-    const gr = Math.sin(p);
-    this.dryL[idx] = this.dryL[idx]! + sample * gl;
-    this.dryR[idx] = this.dryR[idx]! + sample * gr;
-    if (revSend > 0) {
-      this.revL[idx] = this.revL[idx]! + sample * gl * revSend;
-      this.revR[idx] = this.revR[idx]! + sample * gr * revSend;
-    }
+    this.music.add(idx, sample, pan, revSend);
+  }
+
+  addSfx(idx: number, sample: number, pan = 0, revSend = 0.22) {
+    this.sfx.add(idx, sample, pan, revSend);
   }
 
   /** Warm acoustic upright bass pluck with woody body harmonics and slight pitch pull. */
@@ -210,10 +191,10 @@ class Mixer {
       const idx = start + i;
       if (idx >= 0 && idx < this.length) {
         const g = env * bow * gain;
-        this.dryL[idx] = this.dryL[idx]! + (sL * 0.65 + lp * 0.35) * g;
-        this.dryR[idx] = this.dryR[idx]! + (sR * 0.65 + lp * 0.35) * g;
-        this.revL[idx] = this.revL[idx]! + sL * g * 0.48;
-        this.revR[idx] = this.revR[idx]! + sR * g * 0.48;
+        this.music.dryL[idx] = this.music.dryL[idx]! + (sL * 0.65 + lp * 0.35) * g;
+        this.music.dryR[idx] = this.music.dryR[idx]! + (sR * 0.65 + lp * 0.35) * g;
+        this.music.revL[idx] = this.music.revL[idx]! + sL * g * 0.48;
+        this.music.revR[idx] = this.music.revR[idx]! + sR * g * 0.48;
       }
     }
   }
@@ -300,7 +281,7 @@ class Mixer {
     for (let i = 0; i < count; i++) {
       const t = i / this.sr;
       const s = (Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(2 * Math.PI * f * 1.72 * t)) * Math.exp(-t / 0.0045);
-      this.add(start + i, s * gain, high ? 0.15 : -0.15, 0.18);
+      this.addSfx(start + i, s * gain, high ? 0.15 : -0.15, 0.18);
     }
   }
 
@@ -318,7 +299,7 @@ class Mixer {
       prev = n;
       const key = (hp * 0.85 + Math.sin(2 * Math.PI * 1350 * t) * 0.35) * Math.exp(-t / 0.006);
       const ding = bell ? Math.sin(2 * Math.PI * 2680 * t) * Math.exp(-t / 0.12) * 0.4 : 0;
-      this.add(start + i, (key + ding) * gain, -0.05, 0.15);
+      this.addSfx(start + i, (key + ding) * gain, -0.05, 0.15);
     }
   }
 
@@ -337,7 +318,7 @@ class Mixer {
       bp += (heavy ? 0.22 : 0.38) * (hp - bp);
       const env = Math.exp(-t / (heavy ? 0.045 : 0.025));
       const thump = heavy ? Math.sin(2 * Math.PI * 110 * t) * Math.exp(-t / 0.028) * 0.75 : 0;
-      this.add(start + i, (bp * 1.4 + thump) * env * gain, 0.06, 0.18);
+      this.addSfx(start + i, (bp * 1.4 + thump) * env * gain, 0.06, 0.18);
     }
   }
 
@@ -353,7 +334,7 @@ class Mixer {
       const n = rng() * 2 - 1;
       lp += 0.3 * (n - lp);
       const slap = lp * Math.exp(-t / 0.014) * 1.25;
-      this.add(start + i, Math.tanh((body + slap) * 1.6) * gain, 0, 0.25);
+      this.addSfx(start + i, Math.tanh((body + slap) * 1.6) * gain, 0, 0.25);
     }
   }
 
@@ -371,7 +352,7 @@ class Mixer {
       prev = n;
       const stroke = 0.55 + 0.45 * Math.sin(2 * Math.PI * 11 * t);
       const env = Math.sin((t / durSec) * Math.PI);
-      this.add(start + i, hp * stroke * env * gain, 0.18, 0.12);
+      this.addSfx(start + i, hp * stroke * env * gain, 0.18, 0.12);
     }
   }
 
@@ -393,7 +374,7 @@ class Mixer {
       lp += alpha * (n - lp);
       const prop = (0.65 + 0.35 * Math.sin(propPhase)) * lp + Math.sin(propPhase * 2) * 0.14;
       const pan = panFrom + (panTo - panFrom) * u;
-      this.add(start + i, prop * env * gain, pan, 0.25);
+      this.addSfx(start + i, prop * env * gain, pan, 0.25);
     }
   }
 
@@ -405,7 +386,7 @@ class Mixer {
       const t = i / this.sr;
       const env = (1 - Math.exp(-t / 0.003)) * Math.exp(-t / 0.16);
       const s = Math.sin(2 * Math.PI * freq * t) + 0.18 * Math.sin(2 * Math.PI * freq * 2.01 * t);
-      this.add(start + i, s * env * gain, pan, 0.55);
+      this.addSfx(start + i, s * env * gain, pan, 0.55);
     }
   }
 
@@ -486,70 +467,21 @@ class Mixer {
         kind === "medusa" ? Math.sin(2 * Math.PI * (622 - t * 90) * t) * Math.exp(-t / 0.35) * 0.24 : 0;
 
       const sum = Math.tanh((crack + sub + roar + debris + bioRing) * 1.35);
-      this.add(start + i, sum * gain, pan, 0.42);
+      this.addSfx(start + i, sum * gain, pan, 0.42);
     }
   }
 
-  /** Renders final mastered stereo buffers with 6-tap algorithmic hall reverb and warm soft-knee limiting. */
+  /** Renders final mastered stereo buffers using L1 ring-buffer hall reverb and warm soft-knee limiting. */
   master(): RenderedScore {
-    const left = new Float32Array(this.length);
-    const right = new Float32Array(this.length);
-
-    // 6-tap prime-length stereo feedback delay network (total loop gain 0.66 < 1.0 for lush, unconditionally stable hall tail).
-    const tapsL = [1487, 2111, 2903, 3727, 4637, 5501];
-    const tapsR = [1601, 2269, 3049, 3911, 4801, 5717];
-    const gains = [0.16, 0.14, 0.12, 0.1, 0.08, 0.06];
-    const wetL = new Float32Array(this.length);
-    const wetR = new Float32Array(this.length);
-
-    let dampL = 0;
-    let dampR = 0;
-    for (let i = 0; i < this.length; i++) {
-      let accL = this.revL[i]!;
-      let accR = this.revR[i]!;
-      for (let k = 0; k < tapsL.length; k++) {
-        const dl = i - tapsL[k]!;
-        const dr = i - tapsR[k]!;
-        if (dl >= 0) accL += wetR[dl]! * gains[k]!;
-        if (dr >= 0) accR += wetL[dr]! * gains[k]!;
-      }
-      dampL += 0.34 * (accL - dampL);
-      dampR += 0.34 * (accR - dampR);
-      wetL[i] = dampL;
-      wetR[i] = dampR;
-    }
-
-    // Mix dry + lush reverb, apply clean DC-block highpass and gentle mastering fade-out at 27.6s–28.0s.
-    let dcL = 0;
-    let dcR = 0;
-    let prevInL = 0;
-    let prevInR = 0;
-    let peak = 0.001;
-    const fadeStart = Math.floor(27.45 * this.sr);
-
-    for (let i = 0; i < this.length; i++) {
-      const fade = i > fadeStart ? Math.max(0, 1 - (i - fadeStart) / (this.length - fadeStart)) : 1;
-      const inL = (this.dryL[i]! + wetL[i]! * 0.42) * fade;
-      const inR = (this.dryR[i]! + wetR[i]! * 0.42) * fade;
-      dcL = 0.996 * (dcL + inL - prevInL);
-      dcR = 0.996 * (dcR + inR - prevInR);
-      prevInL = inL;
-      prevInR = inR;
-      const limL = Math.tanh(dcL * 1.18);
-      const limR = Math.tanh(dcR * 1.18);
-      left[i] = limL;
-      right[i] = limR;
-      const a = Math.max(Math.abs(limL), Math.abs(limR));
-      if (a > peak) peak = a;
-    }
-
-    const norm = Math.min(1.0, 0.91 / peak);
-    for (let i = 0; i < this.length; i++) {
-      left[i] = left[i]! * norm;
-      right[i] = right[i]! * norm;
-    }
-
-    return { sampleRate: this.sr, length: this.length, left, right };
+    return masterVideoMix({
+      sampleRate: this.sr,
+      music: this.music.renderReverb(0.36, 0.34),
+      sfx: this.sfx.renderReverb(0.28, 0.34),
+      musicGain: 0.92,
+      sfxGain: 0.96,
+      fadeOutSec: 0.55,
+      targetPeak: 0.9,
+    });
   }
 }
 
@@ -749,115 +681,4 @@ export function renderTrailerScore(sampleRate = AUDIO_SAMPLE_RATE): RenderedScor
   const rendered = mix.master();
   cachedScore = rendered;
   return rendered;
-}
-
-/** Encodes a `RenderedScore` into a standard 16-bit PCM Stereo RIFF WAV binary (`Uint8Array`). */
-export function encodeWav16(score: RenderedScore): Uint8Array {
-  const numChannels = 2;
-  const bitsPerSample = 16;
-  const blockAlign = (numChannels * bitsPerSample) / 8;
-  const byteRate = score.sampleRate * blockAlign;
-  const dataSize = score.length * blockAlign;
-  const buf = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buf);
-
-  const writeAscii = (offset: number, text: string) => {
-    for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
-  };
-
-  writeAscii(0, "RIFF");
-  view.setUint32(4, 36 + dataSize, true);
-  writeAscii(8, "WAVE");
-  writeAscii(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, score.sampleRate, true);
-  view.setUint32(28, byteRate, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, bitsPerSample, true);
-  writeAscii(36, "data");
-  view.setUint32(40, dataSize, true);
-
-  let ptr = 44;
-  for (let i = 0; i < score.length; i++) {
-    const l = Math.max(-1, Math.min(1, score.left[i]!));
-    const r = Math.max(-1, Math.min(1, score.right[i]!));
-    view.setInt16(ptr, l < 0 ? l * 0x8000 : l * 0x7fff, true);
-    ptr += 2;
-    view.setInt16(ptr, r < 0 ? r * 0x8000 : r * 0x7fff, true);
-    ptr += 2;
-  }
-  return new Uint8Array(buf);
-}
-
-/** Lightweight browser audio player synchronized with the trailer playhead (`seek` / `play` / `pause`). */
-export class TrailerAudioPlayer {
-  #ctx: AudioContext | null = null;
-  #buffer: AudioBuffer | null = null;
-  #source: AudioBufferSourceNode | null = null;
-  #gain: GainNode | null = null;
-  #muted = false;
-  #volume = 0.85;
-
-  #ensureBuffer(): AudioBuffer {
-    if (!this.#ctx) {
-      this.#ctx = new AudioContext({ sampleRate: AUDIO_SAMPLE_RATE });
-      this.#gain = this.#ctx.createGain();
-      this.#gain.gain.value = this.#muted ? 0 : this.#volume;
-      this.#gain.connect(this.#ctx.destination);
-    }
-    if (!this.#buffer) {
-      const score = renderTrailerScore(this.#ctx.sampleRate);
-      const buf = this.#ctx.createBuffer(2, score.length, score.sampleRate);
-      buf.copyToChannel(score.left as Float32Array<ArrayBuffer>, 0);
-      buf.copyToChannel(score.right as Float32Array<ArrayBuffer>, 1);
-      this.#buffer = buf;
-    }
-    return this.#buffer;
-  }
-
-  async playFrom(timeMs: number) {
-    this.stop();
-    const buf = this.#ensureBuffer();
-    if (this.#ctx!.state === "suspended") await this.#ctx!.resume();
-    const src = this.#ctx!.createBufferSource();
-    src.buffer = buf;
-    src.connect(this.#gain!);
-    const offsetSec = Math.max(0, Math.min(buf.duration - 0.01, timeMs / 1000));
-    src.start(0, offsetSec);
-    this.#source = src;
-  }
-
-  stop() {
-    if (this.#source) {
-      try {
-        this.#source.stop();
-      } catch {
-        // Already stopped
-      }
-      this.#source.disconnect();
-      this.#source = null;
-    }
-  }
-
-  setMuted(muted: boolean) {
-    this.#muted = muted;
-    if (this.#gain) this.#gain.gain.value = this.#muted ? 0 : this.#volume;
-  }
-
-  setVolume(volume: number) {
-    this.#volume = Math.max(0, Math.min(1, volume));
-    if (this.#gain) this.#gain.gain.value = this.#muted ? 0 : this.#volume;
-  }
-
-  dispose() {
-    this.stop();
-    if (this.#ctx) {
-      void this.#ctx.close();
-      this.#ctx = null;
-    }
-    this.#buffer = null;
-    this.#gain = null;
-  }
 }

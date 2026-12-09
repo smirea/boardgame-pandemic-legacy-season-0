@@ -1,4 +1,8 @@
 <script lang="ts">
+  import {
+    registerTrailerCapture,
+    waitAnimationFrame,
+  } from "@stefan.inc/boardgame-engine/browser";
   import { tick, onMount } from "svelte";
   import { agentRoster, loadImageAsset } from "#lib/agents/identity.svelte.ts";
   import { loadMapBase } from "#lib/board/mapBase.ts";
@@ -79,32 +83,24 @@
     }
   });
 
-  // Expose deterministic capture hook on `window.__trailer` for ./scripts/export-trailer.ts
-  $effect(() => {
-    if (typeof window === "undefined") return;
-    const api = {
+  $effect(() =>
+    registerTrailerCapture({
       durationMs: TRAILER_DURATION_MS,
       fps: TRAILER_FPS,
       totalFrames: TRAILER_TOTAL_FRAMES,
       isReady: () => ready,
-      getShot: (ms: number) => evaluateTrailerFrame(ms).shot.id,
-      seek: async (ms: number) => {
+      getShot: (ms) => evaluateTrailerFrame(ms).shot.id,
+      seek: async (ms) => {
         onseek?.(ms);
         await tick();
         applyDeskFrame(table, ms);
         await tick();
         deskHandle?.renderNow();
-        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        await waitAnimationFrame(1);
         deskHandle?.renderNow();
       },
-    };
-    (window as unknown as Record<string, unknown>).__trailer = api;
-    return () => {
-      if ((window as unknown as Record<string, unknown>).__trailer === api) {
-        delete (window as unknown as Record<string, unknown>).__trailer;
-      }
-    };
-  });
+    }),
+  );
 
   const coop = CAST_ROSTER.find((c) => c.id === "coop")!;
   const morris = CAST_ROSTER.find((c) => c.id === "morris")!;

@@ -1,4 +1,11 @@
 import { pack, type Affiliation, type CityId, type RoomId } from "@repo/game";
+import {
+  clamp01,
+  lerp,
+  smoothstep,
+  VIDEO_EASINGS,
+  type VideoSuperPose,
+} from "@stefan.inc/boardgame-engine";
 import type { DisguiseId } from "#lib/agents/identity.svelte.ts";
 import { CITY_POS } from "#lib/board/mapData.ts";
 import { compile, sample, type Channels, type Sequence, type Timeline } from "#lib/motion/sequence.ts";
@@ -18,15 +25,9 @@ import type { BoardCityPieces, BoardSatellite } from "#lib/scene/parts/BoardPiec
 import type { ExplosionSpec } from "#lib/scene/parts/ExplosionBurst.svelte";
 import { passportOpen, pawnHop } from "#lib/scene/sequences.ts";
 import { CARD_THICKNESS, TRIAL_CARDS, type Table } from "#lib/scene/table.svelte.ts";
-import { shotAt, TRAILER_DURATION_MS, type TrailerShot } from "./storyboard.ts";
+import { TRAILER_DURATION_MS, TRAILER_TIMELINE, type TrailerShot } from "./storyboard.ts";
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const smoothstep = (edge0: number, edge1: number, x: number) => {
-  const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-};
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
+const easeOutCubic = (t: number) => VIDEO_EASINGS.easeOutCubic(clamp01(t));
 
 function lerpPose(a: Channels, b: Channels, t: number): Channels {
   const out: Channels = {};
@@ -184,14 +185,7 @@ const TRAVEL_DREAD: DreadState = {
   december: false,
 };
 
-export type SuperCardState = {
-  kicker: string;
-  headline: string;
-  accent: "espionage" | "medusa" | "blueprint" | "classified" | "attention";
-  opacity: number;
-  slidePx: number;
-  align: "bottom-left" | "bottom-right";
-};
+export type SuperCardState = VideoSuperPose;
 
 export type TrailerFrameState = {
   timeMs: number;
@@ -250,22 +244,11 @@ export type TrailerFrameState = {
   };
 };
 
-function explosionProgress(timeMs: number, startMs: number, durationMs: number): number {
-  if (timeMs < startMs || timeMs > startMs + durationMs) return 0;
-  return clamp01((timeMs - startMs) / durationMs);
-}
-
-function shakeImpulse(timeMs: number, triggerMs: number, strength: number): number {
-  const dt = timeMs - triggerMs;
-  if (dt < 0 || dt > 620) return 0;
-  return Math.exp(-dt / 155) * strength;
-}
-
 /** Pure deterministic frame evaluator for ANY timestamp `timeMs` in `[0, TRAILER_DURATION_MS]`. */
 export function evaluateTrailerFrame(rawTimeMs: number): TrailerFrameState {
   const timeMs = Math.max(0, Math.min(TRAILER_DURATION_MS, rawTimeMs));
   const clockSec = timeMs / 1000;
-  const shot = shotAt(timeMs);
+  const shot = TRAILER_TIMELINE.shotAt(timeMs);
 
   // Determine which full-screen surface is active right now.
   let activeStage: TrailerFrameState["activeStage"] = "desk";
@@ -281,54 +264,24 @@ export function evaluateTrailerFrame(rawTimeMs: number): TrailerFrameState {
   const irisOpen = timeMs < 920 ? 0 : smoothstep(920, 1480, timeMs);
   const coldTypeChars = Math.floor(clamp01((timeMs - 90) / 760) * 34);
 
-  // Live 3D Explosions across Shots 06, 08b, 09d, and lingering smoke in Shot 10!
-  const rawExplosions: ExplosionSpec[] = [
-    { id: "moscow-incident", city: "moscow", kind: "incident", progress: explosionProgress(timeMs, 16000, 1750), seed: 11 },
-    { id: "cairo-medusa", city: "cairo", kind: "medusa", progress: explosionProgress(timeMs, 17080, 1750), seed: 23 },
-    { id: "prague-medusa", city: "prague", kind: "medusa", progress: explosionProgress(timeMs, 17920, 1500), seed: 37 },
-    { id: "macro-briefcase", city: "moscow", kind: "briefcase", progress: explosionProgress(timeMs, 23520, 520), seed: 51 },
-    { id: "climax-moscow", city: "moscow", kind: "incident", progress: explosionProgress(timeMs, 24700, 1600), seed: 67 },
-    { id: "climax-berlin", city: "east-berlin", kind: "medusa", progress: explosionProgress(timeMs, 24730, 1550), seed: 79 },
-    { id: "climax-cairo", city: "cairo", kind: "medusa", progress: explosionProgress(timeMs, 24760, 1550), seed: 89 },
-  ];
-  const explosions = rawExplosions.filter((e) => e.progress > 0);
+  // Live 3D Explosions, camera shake, and pyrotechnic flashes driven from `TRAILER_TIMELINE.cues`.
+  const explosions: ExplosionSpec[] = [];
+  for (const cue of TRAILER_TIMELINE.activeCues(timeMs, "explosion")) {
+    if (!cue.payload?.city || !cue.payload.explosionKind) continue;
+    explosions.push({
+      id: cue.id,
+      city: cue.payload.city,
+      kind: cue.payload.explosionKind,
+      progress: cue.progress,
+      seed: cue.payload.seed ?? 11,
+    });
+  }
 
-  // Deterministic physical 3D camera shake from explosions & major impacts!
-  const shakeAmp =
-    shakeImpulse(timeMs, 16000, 0.022) +
-    shakeImpulse(timeMs, 17080, 0.018) +
-    shakeImpulse(timeMs, 17920, 0.016) +
-    shakeImpulse(timeMs, 23520, 0.024) +
-    shakeImpulse(timeMs, 24700, 0.026);
-  const cameraShake: readonly [number, number, number] =
-    shakeAmp > 0.0005
-      ? [
-          Math.sin(timeMs * 0.071) * shakeAmp,
-          Math.cos(timeMs * 0.093) * shakeAmp * 0.65,
-          Math.sin(timeMs * 0.059 + 1.3) * shakeAmp * 0.8,
-        ]
-      : [0, 0, 0];
-
-  // Brief bright pyrotechnic flash pulses on detonations & Title Slam.
-  let flashOpacity = 0;
-  let flashTone: TrailerFrameState["flashTone"] = "warm";
-  const checkFlash = (triggerMs: number, spanMs: number, peak: number, tone: TrailerFrameState["flashTone"]) => {
-    const dt = timeMs - triggerMs;
-    if (dt >= 0 && dt < spanMs) {
-      const f = Math.pow(1 - dt / spanMs, 2.2) * peak;
-      if (f > flashOpacity) {
-        flashOpacity = f;
-        flashTone = tone;
-      }
-    }
-  };
-  checkFlash(13380, 260, 0.28, "crimson");
-  checkFlash(16000, 340, 0.42, "warm");
-  checkFlash(17080, 320, 0.34, "medusa");
-  checkFlash(17920, 280, 0.28, "medusa");
-  checkFlash(23520, 320, 0.85, "warm");
-  checkFlash(24700, 300, 0.48, "crimson");
-  checkFlash(25000, 420, 0.65, "warm");
+  const cameraShake = TRAILER_TIMELINE.cameraShakeAt(timeMs);
+  const flash = TRAILER_TIMELINE.flashAt(timeMs);
+  const flashOpacity = flash.opacity;
+  const flashTone: TrailerFrameState["flashTone"] =
+    flash.tone === "medusa" || flash.tone === "crimson" ? flash.tone : "warm";
 
   // Board pieces & satellites evolve smoothly across the campaign narrative!
   let boardPieces: readonly BoardCityPieces[] = EARLY_PIECES;
@@ -438,36 +391,9 @@ export function evaluateTrailerFrame(rawTimeMs: number): TrailerFrameState {
     zoom: 1.0 + clamp01(pearlLocalMs / 2800) * 0.04,
   };
 
-  // Kinetic Supercards (bold 1962 editorial typography that enters crisply and clears before cuts).
-  const buildSuper = (
-    startMs: number,
-    endMs: number,
-    kicker: string,
-    headline: string,
-    accent: SuperCardState["accent"],
-    align: SuperCardState["align"] = "bottom-left",
-  ): SuperCardState | null => {
-    if (timeMs < startMs || timeMs >= endMs) return null;
-    const inP = easeOutCubic((timeMs - startMs) / 260);
-    const outP = smoothstep(endMs - 220, endMs, timeMs);
-    const opacity = inP * (1 - outP);
-    return { kicker, headline, accent, opacity, slidePx: (1 - inP) * 18, align };
-  };
-
-  const superCard =
-    buildSuper(1350, 2750, "OCTOBER 1962 · COLD WAR", "THE WORLD IS ON THE BRINK.", "classified") ??
-    buildSuper(3050, 4280, "DIPLOMATIC COVER", "FORGE YOUR IDENTITY.", "attention") ??
-    buildSuper(4480, 6160, "THREE PASSPORTS · ONE AGENT", "TRUST NO COVER.", "espionage", "bottom-right") ??
-    buildSuper(6550, 9680, "LAND · SEA · AIR TRANSIT", "CROSS EVERY BORDER.", "attention") ??
-    buildSuper(10000, 12550, "LANGLEY · DEAD DROPS · BETRAYAL", "EVERY HANDLER HAS A SECRET.", "espionage") ??
-    buildSuper(13450, 15520, "ESCALATION · SATELLITES · SYMPTOMS", "ONE SLIP BLOWS THE MISSION.", "espionage") ??
-    buildSuper(15850, 17200, "THREAT LEVEL 4 · INCIDENT", "CONTAIN THE SPY RING.", "espionage") ??
-    buildSuper(17200, 19120, "BIOLOGICAL CONTAGION", "SURVIVE PROJECT MEDUSA.", "medusa") ??
-    buildSuper(19450, 21920, "BOX 0003 · NOVOSIBIRSK", "INFILTRATE PEARL.", "blueprint", "bottom-right") ??
-    buildSuper(22100, 23760, "OPS 76 · PERMANENT LEGACY", "12 MONTHS. ZERO UNDO.", "classified", "bottom-right");
-
-  // Shot 10 Grand Finale Title Lockup (25000 - 28000ms).
+  // Kinetic 1962 editorial supercards driven by `TRAILER_TIMELINE.supers`.
   const titleLockup = timeMs >= 25000 ? easeOutCubic((timeMs - 25000) / 420) : 0;
+  const superCard = titleLockup > 0.01 ? null : TRAILER_TIMELINE.activeSuper(timeMs);
   const titleTypeChars = timeMs >= 25350 ? Math.floor(clamp01((timeMs - 25350) / 900) * 52) : 0;
   const fadeToBlack = smoothstep(27350, 27980, timeMs);
 
