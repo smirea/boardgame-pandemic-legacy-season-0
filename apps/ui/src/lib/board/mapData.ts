@@ -6,6 +6,9 @@ import { feature } from "topojson-client";
 import landTopology from "world-atlas/land-110m.json";
 import measured from "./board-layout.json";
 import { boardProjection, SCAN_CROP_TOP } from "./projection.ts";
+import { COASTAL_CITIES, computeSeaRoute, isCoastalCity } from "./seaRoutes.ts";
+
+export { COASTAL_CITIES, computeSeaRoute, isCoastalCity };
 
 type PxBox = { x: number; y: number; w: number; h: number };
 type PxCircle = { x: number; y: number; r: number };
@@ -230,10 +233,13 @@ const SEA_ROUTES = new Set<string>([
 
 /**
  * Classifies how an agent travels between two cities on the 1962 world map:
- * non-adjacent hops take a covert twin-prop airliner; adjacent ocean crossings take a coastal spy launch;
- * adjacent overland routes take a 1962 touring roadster.
+ * - Any two coastal (water-edge) cities ALWAYS travel by 1962 Coastal Spy Launch along land-avoiding shipping lanes, regardless of distance.
+ * - Adjacent routes crossing open water (even if one endpoint is inland, e.g. London ↔ Paris) also take the Coastal Spy Launch.
+ * - Other adjacent overland routes take a 1962 Spy Roadster.
+ * - Long-distance routes involving at least one inland city fly by Twin-Prop Covert Airliner.
  */
 export function classifyTravelMode(from: CityId, to: CityId): TravelMode {
+  if (isCoastalCity(from) && isCoastalCity(to)) return "sea";
   const pair = key(from, to);
   if (!adjacentPairs.has(pair)) return "air";
   return SEA_ROUTES.has(pair) ? "sea" : "land";

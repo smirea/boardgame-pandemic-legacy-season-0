@@ -1,6 +1,6 @@
 import { pack } from "@repo/game";
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, classifyTravelMode } from "#lib/board/mapData.ts";
+import { CITY_POS, classifyTravelMode, computeSeaRoute } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
 import { CALM_DREAD, dreadChannels, type DreadState } from "./dread.ts";
@@ -210,9 +210,21 @@ export class Table {
         why: this.at[other] === city ? `slides over to make room in ${cityName(city)}` : `takes the space left in ${cityName(this.at[other])}`,
       }),
     );
-    const mode = classifyTravelMode(this.at[seat], city);
+    const originCity = this.at[seat];
+    const mode = classifyTravelMode(originCity, city);
+    const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, city, CITY_POS) : null;
+    const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
     this.#act(
-      pawnHop(actor, seatName(seat), { x: here.x!, y: here.y!, z: here.z! }, this.#standing(seat, after), cityName(city), shuffles, mode),
+      pawnHop(
+        actor,
+        seatName(seat),
+        { x: here.x!, y: here.y!, z: here.z! },
+        this.#standing(seat, after),
+        cityName(city),
+        shuffles,
+        mode,
+        waypoints,
+      ),
       () => {
         this.at[seat] = city;
       },

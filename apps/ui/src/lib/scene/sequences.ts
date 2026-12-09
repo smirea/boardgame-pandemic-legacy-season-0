@@ -23,6 +23,10 @@ const VEHICLE_LABEL: Record<TravelMode, string> = {
   air: "twin-prop covert airliner",
 };
 
+function shortestAngleDelta(fromDeg: number, toDeg: number): number {
+  return ((((toDeg - fromDeg) % 360) + 540) % 360) - 180;
+}
+
 export function pawnHop(
   actor: string,
   who: string,
@@ -31,22 +35,83 @@ export function pawnHop(
   city: string,
   shuffles: Shuffle[],
   mode: TravelMode = "air",
+  waypoints?: readonly Spot[],
 ): Sequence {
-  const dx = to.x - from.x;
-  const dz = to.z - from.z;
-  const distance = Math.hypot(dx, dz);
+  // Multi-waypoint open-water ocean voyage avoiding all land masses
+  const pathSpots: Spot[] =
+    mode === "sea" && waypoints && waypoints.length >= 2
+      ? [from, ...waypoints.slice(1, -1), { x: to.x, y: to.y, z: to.z }]
+      : [from, { x: to.x, y: to.y, z: to.z }];
+
+  const segLengths: number[] = [];
+  let distance = 0;
+  for (let i = 0; i < pathSpots.length - 1; i++) {
+    const a = pathSpots[i]!;
+    const b = pathSpots[i + 1]!;
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    segLengths.push(len);
+    distance += len;
+  }
+
   const baseMs = mode === "air" ? 560 : mode === "sea" ? 520 : 440;
-  const ms = Math.round(clamp(baseMs + distance * 740, 460, 940));
-  const heading = Math.round((Math.atan2(-dz, dx) * 180) / Math.PI);
-  const morphMs = Math.min(135, Math.round(ms * 0.22));
-  const cruiseMs = Math.max(80, ms - morphMs * 2);
+  const maxMs = mode === "sea" && pathSpots.length > 2 ? 1750 : 940;
+  const ms = Math.round(clamp(baseMs + distance * (mode === "sea" ? 960 : 740), 460, maxMs));
+  const initialDx = pathSpots[1]!.x - pathSpots[0]!.x;
+  const initialDz = pathSpots[1]!.z - pathSpots[0]!.z;
+  const initialHeading = Math.round((Math.atan2(-initialDz, initialDx) * 180) / Math.PI);
   const channel = VEHICLE_CHANNEL[mode];
   const arc =
     mode === "air"
       ? clamp(0.055 + distance * 0.16, 0.055, 0.125)
       : mode === "sea"
-        ? 0.008
+        ? 0.005
         : clamp(0.014 + distance * 0.03, 0.014, 0.024);
+
+  // Build continuous movement track (single segment for land/air; multi-waypoint land-avoiding track for sea voyages)
+  const moveSteps: Step[] = [];
+  let totalMoveMs = ms;
+  if (pathSpots.length > 2 && distance > 1e-5) {
+    let runningHeading = initialHeading;
+    totalMoveMs = 0;
+    for (let i = 0; i < pathSpots.length - 1; i++) {
+      const a = pathSpots[i]!;
+      const b = pathSpots[i + 1]!;
+      const segLen = segLengths[i]!;
+      const segMs = Math.max(45, Math.round((segLen / distance) * ms));
+      totalMoveMs += segMs;
+      const rawHeading = (Math.atan2(-(b.z - a.z), b.x - a.x) * 180) / Math.PI;
+      const turnDelta = shortestAngleDelta(runningHeading, rawHeading);
+      runningHeading = Math.round((runningHeading + turnDelta) * 10) / 10;
+      const isLast = i === pathSpots.length - 2;
+      const bankRoll = isLast ? 0 : Math.round(clamp(turnDelta * 0.24, -11, 11) * 10) / 10;
+      moveSteps.push({
+        move: actor,
+        to: isLast
+          ? { x: to.x, y: to.y, z: to.z, ry: to.ry, rz: to.rz, scale: to.scale, vehRy: runningHeading, vehRoll: 0, vehPitch: 0 }
+          : { x: b.x, y: b.y + 0.003, z: b.z, vehRy: runningHeading, vehRoll: bankRoll, vehPitch: 1.5 },
+        ms: segMs,
+        ease: i === 0 ? "snap" : isLast ? "settle" : "linear",
+        arc: isLast ? 0.003 : 0,
+        ...(isLast ? { place: city } : { as: `steers open water past waypoint ${i + 1}` }),
+      });
+    }
+    moveSteps.push({ mark: "pawn lands" });
+  } else {
+    moveSteps.push(
+      {
+        move: actor,
+        to: { x: to.x, y: to.y, z: to.z, ry: to.ry, rz: to.rz, scale: to.scale },
+        ms,
+        ease: "glide",
+        arc,
+        place: city,
+      },
+      { mark: "pawn lands" },
+    );
+  }
+
+  const morphMs = Math.min(140, Math.round(totalMoveMs * 0.2));
+  const cruiseMs = Math.max(80, totalMoveMs - morphMs * 2);
 
   const pitchSteps: Step[] =
     mode === "air"
@@ -56,60 +121,50 @@ export function pawnHop(
           { move: actor, to: { vehPitch: 0, vehRoll: 0 }, ms: Math.round(ms * 0.18) + 80, ease: "settle", as: "levels on touchdown" },
         ]
       : mode === "sea"
-        ? [
-            { move: actor, to: { vehRoll: 8, vehPitch: 2 }, ms: Math.round(ms * 0.28), ease: "glide", as: "heels into the swell" },
-            { move: actor, to: { vehRoll: -8, vehPitch: -1 }, ms: Math.round(ms * 0.36), ease: "glide", as: "rolls across the wake" },
-            { move: actor, to: { vehRoll: 0, vehPitch: 0 }, ms: Math.round(ms * 0.36), ease: "settle", as: "settles into harbor" },
-          ]
+        ? pathSpots.length > 2
+          ? []
+          : [
+              { move: actor, to: { vehRoll: 8, vehPitch: 2 }, ms: Math.round(ms * 0.28), ease: "glide", as: "heels into the swell" },
+              { move: actor, to: { vehRoll: -8, vehPitch: -1 }, ms: Math.round(ms * 0.36), ease: "glide", as: "rolls across the wake" },
+              { move: actor, to: { vehRoll: 0, vehPitch: 0 }, ms: Math.round(ms * 0.36), ease: "settle", as: "settles into harbor" },
+            ]
         : [
             { move: actor, to: { vehPitch: 4, vehRoll: 0 }, ms: Math.round(ms * 0.28), ease: "snap", as: "accelerates down the highway" },
             { move: actor, to: { vehPitch: -3, vehRoll: 0 }, ms: Math.round(ms * 0.44), ease: "glide", as: "brakes into town" },
             { move: actor, to: { vehPitch: 0, vehRoll: 0 }, ms: Math.round(ms * 0.28), ease: "settle", as: "suspends level" },
           ];
 
+  const parallelTracks: Step[] = [
+    { inOrder: moveSteps },
+    {
+      inOrder: [
+        { move: actor, to: { [channel]: 1 }, ms: morphMs, ease: "snap", as: `morphs into ${VEHICLE_LABEL[mode]}` },
+        { wait: cruiseMs, why: `cruises to ${city}` },
+        { move: actor, to: { [channel]: 0 }, ms: morphMs, ease: "settle", as: "morphs back into passport standee" },
+      ],
+    },
+    ...(pitchSteps.length > 0 ? [{ inOrder: pitchSteps } satisfies Step] : []),
+    ...shuffles.map(
+      (other): Step => ({
+        move: other.actor,
+        to: { x: other.to.x, y: other.to.y, z: other.to.z, ry: other.to.ry, rz: other.to.rz, scale: other.to.scale },
+        ms: 260,
+        ease: "glide",
+        as: other.why,
+      }),
+    ),
+  ];
+
   return {
     name: `${who} travels to ${city} by ${VEHICLE_LABEL[mode]}`,
     steps: [
       {
         move: actor,
-        to: { vehRy: heading, car: 0, ferry: 0, plane: 0 },
+        to: { vehRy: initialHeading, car: 0, ferry: 0, plane: 0 },
         ms: 0,
         as: `aligns ${VEHICLE_LABEL[mode]} toward ${city}`,
       },
-      {
-        together: [
-          {
-            inOrder: [
-              {
-                move: actor,
-                to: { x: to.x, y: to.y, z: to.z, ry: to.ry, rz: to.rz, scale: to.scale },
-                ms,
-                ease: "glide",
-                arc,
-                place: city,
-              },
-              { mark: "pawn lands" },
-            ],
-          },
-          {
-            inOrder: [
-              { move: actor, to: { [channel]: 1 }, ms: morphMs, ease: "snap", as: `morphs into ${VEHICLE_LABEL[mode]}` },
-              { wait: cruiseMs, why: `cruises to ${city}` },
-              { move: actor, to: { [channel]: 0 }, ms: morphMs, ease: "settle", as: "morphs back into passport standee" },
-            ],
-          },
-          { inOrder: pitchSteps },
-          ...shuffles.map(
-            (other): Step => ({
-              move: other.actor,
-              to: { x: other.to.x, y: other.to.y, z: other.to.z, ry: other.to.ry, rz: other.to.rz, scale: other.to.scale },
-              ms: 260,
-              ease: "glide",
-              as: other.why,
-            }),
-          ),
-        ],
-      },
+      { together: parallelTracks },
     ],
   };
 }

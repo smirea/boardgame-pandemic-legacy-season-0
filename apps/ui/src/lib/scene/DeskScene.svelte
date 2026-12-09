@@ -73,8 +73,10 @@
 
   const MAP_RESOLUTION = 2.5;
 
-  const { renderer, scene, size, dpr, invalidate } = useThrelte();
+  const { renderer, scene, size, dpr } = useThrelte();
   onDestroy(restWhenStill(renderer));
+  // Destructure `invalidate` after `restWhenStill` wraps the scheduler so `moved()` wakes a sleeping renderer.
+  const { invalidate } = useThrelte();
   interactivity();
 
   // svelte-ignore state_referenced_locally

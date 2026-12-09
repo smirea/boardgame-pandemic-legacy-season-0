@@ -44,8 +44,10 @@
     onselectseat,
   }: Props = $props();
 
-  const { renderer, scene, invalidate } = useThrelte();
+  const { renderer, scene } = useThrelte();
   onDestroy(restWhenStill(renderer));
+  // Read `invalidate` after `restWhenStill` wraps the scheduler so prop/effect changes wake a sleeping renderer.
+  const { invalidate } = useThrelte();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const print = (c: HTMLCanvasElement) => printed(c, anisotropy);
 
