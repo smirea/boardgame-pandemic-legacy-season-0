@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pack, type Affiliation, type PassportColor } from "@repo/game";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -91,7 +92,28 @@
   let suitcaseChecked = $state(1);
   let bonusStamps = $state<TravelStamp[]>([]);
   let scratchingPip = $state<number | null>(null);
+  let wipingPip = $state<number | null>(null);
   let rubProgress = $state<Record<number, number>>({});
+  let lastPointer = $state<{ x: number; y: number } | null>(null);
+  let dragDistance = $state(0);
+  let activeTimerIds: ReturnType<typeof setTimeout>[] = [];
+
+  function scheduleAction(fn: () => void, ms: number) {
+    if (typeof window !== "undefined" && prefersReducedMotion()) {
+      fn();
+      return;
+    }
+    const id = setTimeout(() => {
+      activeTimerIds = activeTimerIds.filter((t) => t !== id);
+      fn();
+    }, ms);
+    activeTimerIds.push(id);
+  }
+
+  onDestroy(() => {
+    for (const id of activeTimerIds) clearTimeout(id);
+    activeTimerIds = [];
+  });
 
   $effect(() => {
     void seat;
@@ -100,6 +122,29 @@
     suitcaseChecked = suitcase?.checkedBoxes ?? 0;
     bonusStamps = [];
     rubProgress = {};
+    wipingPip = null;
+  });
+
+  // Clear stale rubProgress ONLY when effectiveScratched itself changes (never when merely lifting the pointer mid-rub!).
+  let prevScratched = -1;
+  $effect(() => {
+    const threshold = effectiveScratched;
+    if (prevScratched === threshold) return;
+    prevScratched = threshold;
+    let dirty = false;
+    const cleaned: Record<number, number> = {};
+    for (const [key, val] of Object.entries(rubProgress)) {
+      const idx = Number(key);
+      if (idx < threshold) {
+        cleaned[idx] = val;
+      } else {
+        dirty = true;
+      }
+    }
+    if (dirty) rubProgress = cleaned;
+    if (wipingPip !== null && wipingPip < threshold) {
+      wipingPip = null;
+    }
   });
 
   const allStamps = $derived([...dossier.stamps, ...bonusStamps]);
@@ -164,7 +209,10 @@
         { move: "booklet", to: { pageCurl: 0 }, ms: 180, ease: "settle" },
       ],
     });
-    pageMode = next;
+    // Commit DOM page swap right at the 140ms curl apex instead of jumping at t=0.
+    scheduleAction(() => {
+      pageMode = next;
+    }, 140);
   }
 
   function stampBonusCity(stamp: TravelStamp) {
@@ -179,42 +227,82 @@
     });
   }
 
-  // Pointer-coupled metallic silver foil scratch-off on Cover Track pips
+  // True sequential pointer-coupled metallic silver foil scratch-off on Cover Track pips
   function beginScratch(idx: number, e: PointerEvent) {
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    scratchingPip = idx;
-    if (idx < effectiveScratched) {
-      // Clicking an already-scratched last pip restores it for bench experimentation
-      if (idx + 1 === effectiveScratched) {
-        coverScratched = idx;
-        rubProgress = { ...rubProgress, [idx]: 0 };
-      }
+    // Only allow rubbing the next sequential unscratched pip, or tapping the last scratched pip to restore it.
+    if (idx === effectiveScratched - 1) {
+      coverScratched = idx;
+      rubProgress = { ...rubProgress, [idx]: 0 };
       return;
     }
-    const nextCount = idx + 1;
-    coverScratched = nextCount;
-    rubProgress = { ...rubProgress, [idx]: 0.35 };
-    stage.play({
-      name: `Scratch metallic cover foil pip ${nextCount}`,
-      steps: [
-        { move: "booklet", to: { scratchAnim: 0.35 }, ms: 1, ease: "linear" },
-        { move: "booklet", to: { scratchAnim: 1 }, ms: 260, ease: "glide" },
-      ],
-    });
+    if (idx !== effectiveScratched) return;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    scratchingPip = idx;
+    lastPointer = { x: e.clientX, y: e.clientY };
+    dragDistance = 0;
+    const startRub = Math.max(rubProgress[idx] ?? 0, 0.14);
+    rubProgress = { ...rubProgress, [idx]: startRub };
   }
 
   function continueScratch(idx: number, e: PointerEvent) {
-    if (scratchingPip === null || e.buttons === 0) return;
-    const prev = rubProgress[idx] ?? 0;
-    const next = Math.min(1, prev + 0.16);
+    if (scratchingPip !== idx || e.buttons === 0 || !lastPointer) return;
+    const stepDist = Math.hypot(e.clientX - lastPointer.x, e.clientY - lastPointer.y);
+    lastPointer = { x: e.clientX, y: e.clientY };
+    dragDistance += stepDist;
+    const next = Math.min(1, (rubProgress[idx] ?? 0.14) + stepDist / 38);
     rubProgress = { ...rubProgress, [idx]: next };
-    if (next >= 0.65 && idx + 1 > effectiveScratched) {
+    if (next >= 0.92 && idx === effectiveScratched) {
+      scratchingPip = null;
+      lastPointer = null;
       coverScratched = idx + 1;
+      stage.play({
+        name: `Scratch metallic cover foil pip ${idx + 1}`,
+        steps: [{ move: "booklet", to: { scratchAnim: 1 }, ms: 140, ease: "settle" }],
+      });
     }
   }
 
-  function endScratch() {
+  function endScratch(idx: number) {
+    if (scratchingPip !== idx) return;
+    const wasTap = dragDistance < 8;
     scratchingPip = null;
+    lastPointer = null;
+    if (wasTap && idx === effectiveScratched) {
+      // Synchronously seed scratchAnim before setting wipingPip so frame 0 starts at startFrom with zero full-reveal flash.
+      const startFrom = rubProgress[idx] ?? 0.14;
+      if (stage.poses.booklet) stage.poses.booklet.scratchAnim = startFrom;
+      wipingPip = idx;
+      stage.play({
+        name: `Scratch metallic cover foil pip ${idx + 1}`,
+        steps: [{ move: "booklet", to: { scratchAnim: 1 }, ms: 260, ease: "glide" }],
+      });
+      scheduleAction(() => {
+        if (wipingPip === idx) wipingPip = null;
+        if (effectiveScratched === idx) coverScratched = idx + 1;
+      }, 260);
+    }
+  }
+
+  function scratchByKeyboard(idx: number, e: KeyboardEvent) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (idx === effectiveScratched - 1) {
+      coverScratched = idx;
+      rubProgress = { ...rubProgress, [idx]: 0 };
+      return;
+    }
+    if (idx !== effectiveScratched) return;
+    const startFrom = rubProgress[idx] ?? 0.14;
+    if (stage.poses.booklet) stage.poses.booklet.scratchAnim = startFrom;
+    wipingPip = idx;
+    stage.play({
+      name: `Scratch metallic cover foil pip ${idx + 1}`,
+      steps: [{ move: "booklet", to: { scratchAnim: 1 }, ms: 260, ease: "glide" }],
+    });
+    scheduleAction(() => {
+      if (wipingPip === idx) wipingPip = null;
+      if (effectiveScratched === idx) coverScratched = idx + 1;
+    }, 260);
   }
 
   // Paint real embossed leather covers from shared scene/art.ts using live forged alias names!
@@ -241,6 +329,8 @@
   );
 
   const leatherBg = $derived(leatherTextureUrl(palette, activeAffiliation));
+  // Fixed persistent case leather across all three booklets so Chronic Infection clearly belongs to the agent's shared outer case.
+  const sharedCaseLeatherBg = $derived(leatherTextureUrl(palette, "neutral"));
   const liabilityPaperBg = $derived(paperTextureUrl(palette, "liability", { seed: 73 }));
   const visaCanvasUrl = $derived(paintVisaPage(palette, allStamps, liveAlias.serial, pose.stampDrop).toDataURL("image/png"));
 
@@ -249,8 +339,13 @@
     return (node: HTMLCanvasElement) => {
       const pip = coverTrack[idx]!;
       const isScratched = idx < effectiveScratched;
-      const isLatest = idx === effectiveScratched - 1;
-      const amount = isScratched ? Math.max(rubProgress[idx] ?? 0, isLatest ? pose.scratchAnim : 1) : (rubProgress[idx] ?? 0);
+      const amount = isScratched
+        ? 1
+        : idx === wipingPip
+          ? pose.scratchAnim
+          : idx === effectiveScratched
+            ? (rubProgress[idx] ?? 0)
+            : 0;
       const size = 56;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       node.width = size * dpr;
@@ -318,7 +413,7 @@
       {#if era === "august"}
         <div
           class="leather-case-rim"
-          style:background-image={`url(${leatherBg})`}
+          style:background-image={`url(${sharedCaseLeatherBg})`}
           {@attach feedback("ChronicInfectionBadge", () => ({ chronicInfections }))}
         >
           <span class="case-stitch">SHARED CASE · D105</span>
@@ -366,7 +461,7 @@
               <PaperSheet {palette} stock="manila" tilt={-1.8} seed={71}>
                 <div class="temp-inner">
                   <div class="temp-head">
-                    <InlineSymbol id="allied" size="0.88rem" />
+                    <InlineSymbol id="cover" size="0.88rem" />
                     <strong>TEMPORARY ALIAS</strong>
                   </div>
                   <p class="temp-occ">
@@ -480,6 +575,7 @@
                 <div class="cover-pips" role="group" aria-label="Scratch-off cover track">
                   {#each coverTrack as outcome, idx (idx)}
                     {@const scratched = idx < effectiveScratched}
+                    {@const isNext = idx === effectiveScratched}
                     {@const tip = coverPipSummary(outcome, scratched)}
                     <InspectSlip
                       {palette}
@@ -488,17 +584,24 @@
                       tone={scratched && outcome === "burned" ? "refusal" : "normal"}
                       placement="top"
                     >
-                      <p class="slip-copy">{tip.body}</p>
+                      <p class="slip-copy">
+                        {scratched || isNext
+                          ? tip.body
+                          : `Scratch pip ${effectiveScratched + 1} first — cover foil rubs off left to right.`}
+                      </p>
                     {#snippet trigger()}
                         <button
                           type="button"
                           class="pip-btn"
-                          aria-label={`Cover pip ${idx + 1}: ${scratched ? outcome : "unscratched"}`}
+                          data-next={isNext}
+                          data-locked={!scratched && !isNext}
+                          aria-label={`Cover pip ${idx + 1}: ${scratched ? outcome : isNext ? "next unscratched" : "locked unscratched"}`}
                           aria-pressed={scratched}
                           onpointerdown={(e) => beginScratch(idx, e)}
                           onpointermove={(e) => continueScratch(idx, e)}
-                          onpointerup={endScratch}
-                          onpointercancel={endScratch}
+                          onpointerup={() => endScratch(idx)}
+                          onpointercancel={() => endScratch(idx)}
+                          onkeydown={(e) => scratchByKeyboard(idx, e)}
                         >
                           <canvas {@attach drawPipCanvas(idx)}></canvas>
                         </button>
@@ -576,20 +679,34 @@
                         </p>
 
                         {#if def.maxBoxes}
-                          <div class="suitcase-row" role="group" aria-label="Suitcase Full of Money charges">
-                            {#each [0, 1, 2] as boxIdx (boxIdx)}
-                              <button
-                                type="button"
-                                class="money-box"
-                                aria-pressed={boxIdx < suitcaseChecked}
-                                onclick={() =>
-                                  (suitcaseChecked = boxIdx + 1 === suitcaseChecked ? boxIdx : boxIdx + 1)}
-                              >
-                                {boxIdx < suitcaseChecked ? "✕" : ""}
-                              </button>
-                            {/each}
-                            <span class="box-note">Check instead of scratching cover</span>
-                          </div>
+                          <InspectSlip
+                            {palette}
+                            stamp="GEAR · DOOR 23"
+                            headline="Suitcase Full of Money"
+                            placement="top"
+                          >
+                            <p class="slip-copy">
+                              Check one box instead of scratching a Cover pip. {3 - suitcaseChecked} of 3 charges remaining.
+                            </p>
+                          {#snippet trigger()}
+                              <div class="suitcase-row" role="group" aria-label="Suitcase Full of Money charges">
+                                {#each [0, 1, 2] as boxIdx (boxIdx)}
+                                  {@const used = boxIdx < suitcaseChecked}
+                                  <button
+                                    type="button"
+                                    class="money-box"
+                                    aria-label={`Suitcase Full of Money charge ${boxIdx + 1} of 3 (${used ? "checked" : "unchecked"})`}
+                                    aria-pressed={used}
+                                    onclick={() =>
+                                      (suitcaseChecked = boxIdx + 1 === suitcaseChecked ? boxIdx : boxIdx + 1)}
+                                  >
+                                    {used ? "✕" : ""}
+                                  </button>
+                                {/each}
+                                <span class="box-note">Check instead of scratching cover</span>
+                              </div>
+                          {/snippet}
+                          </InspectSlip>
                         {/if}
                       </div>
                     {/if}
@@ -695,7 +812,7 @@
 
   .booklet-rail {
     display: grid;
-    gap: 0.55rem;
+    gap: 0.42rem;
     justify-items: center;
   }
 
@@ -703,12 +820,12 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0.1rem 0.6rem;
+    padding: 0.05rem 0.65rem;
   }
 
   .leather-booklet {
     position: relative;
-    width: 6.4rem;
+    width: 5.8rem;
     padding: 0;
     border: 2px solid transparent;
     background: transparent;
@@ -719,7 +836,7 @@
   }
 
   .leather-booklet + .leather-booklet {
-    margin-top: -2.1rem;
+    margin-top: -3.2rem;
   }
 
   .leather-booklet:hover {
@@ -743,7 +860,7 @@
   /* Stitched leather outer passport case rim carrying permanent Chronic Infection biohazard stickers */
   .leather-case-rim {
     width: 100%;
-    padding: 0.45rem 0.55rem;
+    padding: 0.34rem 0.48rem;
     border-radius: 5px;
     border: 1.5px solid var(--ink-paper);
     outline: 1px dashed var(--ink-passport-foil);
@@ -751,7 +868,7 @@
     background-size: 160px 160px;
     box-shadow: var(--shadow-slip);
     display: grid;
-    gap: 0.28rem;
+    gap: 0.22rem;
     color: var(--surface-map-margin);
   }
 
@@ -797,10 +914,10 @@
   }
 
   .temp-inner {
-    padding: 0.42rem 0.55rem;
+    padding: 0.32rem 0.46rem;
     color: var(--ink-paper);
     display: grid;
-    gap: 0.14rem;
+    gap: 0.1rem;
   }
 
   .temp-head {
@@ -865,9 +982,9 @@
   .left-page,
   .right-page {
     position: relative;
-    padding: 0.58rem 0.92rem;
+    padding: 0.48rem 0.88rem;
     display: grid;
-    gap: 0.36rem;
+    gap: 0.3rem;
     align-content: start;
     transform-origin: left center;
   }
@@ -1041,6 +1158,15 @@
     touch-action: none;
   }
 
+  .pip-btn[data-locked="true"] {
+    cursor: not-allowed;
+    opacity: 0.9;
+  }
+
+  .pip-btn[data-next="true"]:hover {
+    transform: scale(1.08);
+  }
+
   .pip-btn:active {
     cursor: grabbing;
   }
@@ -1129,9 +1255,9 @@
 
   .liabilities-stack {
     display: grid;
-    gap: 0.28rem;
+    gap: 0.25rem;
     margin-top: 0.04rem;
-    padding-bottom: 1.35rem;
+    padding-bottom: 1.15rem;
   }
 
   .liability-strip {

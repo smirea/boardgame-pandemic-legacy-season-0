@@ -237,27 +237,34 @@ export function paintDisguiseOverlay(
   paint.save();
 
   if (disguise === "glasses" || disguise === "shades") {
-    const lensW = faceW * 0.46;
-    const lensH = faceW * (disguise === "shades" ? 0.25 : 0.22);
-    const gap = faceW * 0.08;
+    const lensW = faceW * (disguise === "shades" ? 0.42 : 0.39);
+    const lensH = faceW * (disguise === "shades" ? 0.24 : 0.21);
+    const gap = faceW * 0.065;
     paint.lineWidth = Math.max(1.8, faceW * 0.048);
     paint.strokeStyle = disguise === "shades" ? palette.ink : palette.deskWood;
     paint.fillStyle = disguise === "shades" ? palette.ink : palette.lamp;
     for (const side of [-1, 1]) {
       const lx = side === -1 ? cx - gap - lensW : cx + gap;
-      // Subtle cast shadow under frame rim
+      // Subtle cast shadow under frame rim (stroke only for clear glasses so lens glass stays optically transparent)
       paint.save();
+      paint.strokeStyle = palette.ink;
       paint.fillStyle = palette.ink;
-      paint.globalAlpha = 0.2;
+      paint.globalAlpha = 0.22;
       roundedRect(paint, lx + 1, eyeY - lensH / 2 + 2, lensW, lensH, lensH * 0.36);
-      paint.fill();
+      if (disguise === "shades") {
+        paint.fill();
+      } else {
+        paint.stroke();
+      }
       paint.restore();
 
       roundedRect(paint, lx, eyeY - lensH / 2, lensW, lensH, lensH * 0.36);
-      paint.save();
-      paint.globalAlpha = disguise === "shades" ? 0.9 : 0.16;
-      paint.fill();
-      paint.restore();
+      if (disguise === "shades") {
+        paint.save();
+        paint.globalAlpha = 0.9;
+        paint.fill();
+        paint.restore();
+      }
       paint.stroke();
       if (disguise === "shades") {
         paint.save();
@@ -275,12 +282,12 @@ export function paintDisguiseOverlay(
     paint.moveTo(cx - gap, eyeY - lensH * 0.08);
     paint.quadraticCurveTo(cx, eyeY - lensH * 0.28, cx + gap, eyeY - lensH * 0.08);
     paint.stroke();
-    paint.lineWidth = Math.max(1.4, faceW * 0.032);
+    paint.lineWidth = Math.max(1.3, faceW * 0.028);
     paint.beginPath();
-    paint.moveTo(cx - gap - lensW, eyeY - lensH * 0.14);
-    paint.lineTo(cx - gap - lensW - faceW * 0.16, eyeY - lensH * 0.28);
-    paint.moveTo(cx + gap + lensW, eyeY - lensH * 0.14);
-    paint.lineTo(cx + gap + lensW + faceW * 0.16, eyeY - lensH * 0.28);
+    paint.moveTo(cx - gap - lensW, eyeY - lensH * 0.1);
+    paint.lineTo(cx - gap - lensW - faceW * 0.035, eyeY - lensH * 0.14);
+    paint.moveTo(cx + gap + lensW, eyeY - lensH * 0.1);
+    paint.lineTo(cx + gap + lensW + faceW * 0.035, eyeY - lensH * 0.14);
     paint.stroke();
   }
 

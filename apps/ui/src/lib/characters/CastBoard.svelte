@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onDestroy } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster, disguiseLabel } from "#lib/agents/identity.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -23,6 +24,7 @@
 
   $effect(() => {
     void selectedId;
+    stopAudition();
     beatIndex = selectedId === "sabik" && sabikUnmasked ? 1 : 0;
   });
 
@@ -33,7 +35,32 @@
   let speaking = $state(false);
   let elapsedSec = $state(0);
   let estDuration = $state(5);
+  let windowActive = $state(true);
   let timerId: ReturnType<typeof setInterval> | null = null;
+
+  function syncWindowActive(forceInactive = false) {
+    if (typeof document === "undefined") return;
+    const active = !forceInactive && !document.hidden && document.hasFocus();
+    windowActive = active;
+    if (!active && speaking) {
+      stopAudition();
+    }
+  }
+
+  onMount(() => {
+    syncWindowActive();
+    const onFocus = () => syncWindowActive(false);
+    const onBlur = () => syncWindowActive(true);
+    const onVisibility = () => syncWindowActive(document.hidden);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  });
 
   function stopAudition() {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -54,6 +81,10 @@
     estDuration = Math.max(3.2, Math.round((estWords / (2.75 * character.speechRate)) * 10) / 10);
 
     timerId = setInterval(() => {
+      if (typeof document !== "undefined" && (document.hidden || !document.hasFocus())) {
+        stopAudition();
+        return;
+      }
       elapsedSec = Math.round((elapsedSec + 0.1) * 10) / 10;
       if (elapsedSec >= estDuration) {
         stopAudition();
@@ -76,12 +107,21 @@
 
   onDestroy(stopAudition);
 
-  // Canvas-painted Nagra III tape plate for the unseen Station/Debrief Narrator
+  function vuBarHeight(barIndex: number): number {
+    if (!speaking || !windowActive) return 24;
+    if (typeof window !== "undefined" && prefersReducedMotion()) return 54;
+    return 24 + Math.round(Math.abs(Math.sin(elapsedSec * (4.6 + barIndex * 1.15) + barIndex * 0.9)) * 72);
+  }
+
+  // Canvas-painted Nagra III tape plate for the unseen Station/Debrief Narrator (frozen under prefers-reduced-motion)
+  const nagraAnimated = $derived(
+    speaking && windowActive && !(typeof window !== "undefined" && prefersReducedMotion()),
+  );
   const nagraUrl = $derived(
     paintNagraPlate(
       palette,
-      speaking ? elapsedSec * 1.6 : 0.35,
-      speaking ? 0.42 + Math.abs(Math.sin(elapsedSec * 5.2)) * 0.48 : 0.08,
+      nagraAnimated ? elapsedSec * 1.6 : 0.35,
+      nagraAnimated ? 0.42 + Math.abs(Math.sin(elapsedSec * 5.2)) * 0.48 : speaking ? 0.52 : 0.08,
     ).toDataURL("image/png"),
   );
 
@@ -116,7 +156,7 @@
               <header class="coop-head">
                 <div class="doc-meta">
                   <span class="doc-code">MISSION BRIEFING · {activeBeat.month} {activeBeat.code}</span>
-                  <InspectSlip {palette} stamp="CAST FILE" headline={character.name} align="right">
+                  <InspectSlip {palette} stock="manila" stamp="CAST FILE" headline={character.name} align="right">
                     <div class="cast-slip">
                       <p><strong>Silhouette:</strong> {character.silhouette}</p>
                       <p><strong>Voice ({character.speechRate.toFixed(2)}×):</strong> {character.vocalRegister} — {character.deliveryPace}</p>
@@ -160,7 +200,9 @@
                 </button>
                 {#if speaking}
                   <span class="vu-strip" aria-label="Playing audio cadence">
-                    <span></span><span></span><span></span><span></span><span></span>
+                    {#each [0, 1, 2, 3, 4] as barIdx (barIdx)}
+                      <span style:height={`${vuBarHeight(barIdx)}%`}></span>
+                    {/each}
                   </span>
                 {/if}
               </div>
@@ -175,7 +217,7 @@
               <header class="morris-head">
                 <div class="doc-meta">
                   <span class="update-stamp">UPDATE · {activeBeat.month} {activeBeat.code}</span>
-                  <InspectSlip {palette} stamp="CAST FILE" headline={character.name} align="right">
+                  <InspectSlip {palette} stock="manila" stamp="CAST FILE" headline={character.name} align="right">
                     <div class="cast-slip">
                       <p><strong>Silhouette:</strong> {character.silhouette}</p>
                       <p><strong>Voice ({character.speechRate.toFixed(2)}×):</strong> {character.vocalRegister} — {character.deliveryPace}</p>
@@ -219,7 +261,9 @@
                 </button>
                 {#if speaking}
                   <span class="vu-strip" aria-label="Playing audio cadence">
-                    <span></span><span></span><span></span><span></span><span></span>
+                    {#each [0, 1, 2, 3, 4] as barIdx (barIdx)}
+                      <span style:height={`${vuBarHeight(barIdx)}%`}></span>
+                    {/each}
                   </span>
                 {/if}
               </div>
@@ -239,7 +283,7 @@
               <figcaption>OPS 76 · SUBJECT ALPHA</figcaption>
             </figure>
           {:else}
-            <InspectSlip {palette} stamp="UNSEEN EARLY" headline="Ghost in the Margin">
+            <InspectSlip {palette} stock="manila" stamp="UNSEEN EARLY" headline="Ghost in the Margin">
               <div class="cast-slip">
                 <p>Through July, Sabik never appears on CIA stationery — only folded dead-drop slips left on bare wood.</p>
                 <p><strong>Silhouette:</strong> {character.silhouette}</p>
@@ -257,7 +301,7 @@
             <article class="artifact sabik-slip">
               <div class="doc-meta">
                 <span class="sabik-mark">{activeBeat.month} · {activeBeat.code}</span>
-                <InspectSlip {palette} stamp="CAST FILE" headline={character.name} align="right">
+                <InspectSlip {palette} stock="manila" stamp="CAST FILE" headline={character.name} align="right">
                   <div class="cast-slip">
                     <p><strong>Voice ({character.speechRate.toFixed(2)}×):</strong> {character.vocalRegister} — {character.deliveryPace}</p>
                     <p><strong>Surface:</strong> {character.traits[0]}</p>
@@ -299,7 +343,9 @@
                 </button>
                 {#if speaking}
                   <span class="vu-strip" aria-label="Playing audio cadence">
-                    <span></span><span></span><span></span><span></span><span></span>
+                    {#each [0, 1, 2, 3, 4] as barIdx (barIdx)}
+                      <span style:height={`${vuBarHeight(barIdx)}%`}></span>
+                    {/each}
                   </span>
                 {/if}
               </div>
@@ -325,7 +371,7 @@
             <article class="artifact debrief-page">
               <div class="doc-meta">
                 <span class="doc-code">DEBRIEF BOOK N4245.4 · {activeBeat.month}</span>
-                <InspectSlip {palette} stamp="ARCHIVE VOICE" headline={character.name} align="right">
+                <InspectSlip {palette} stock="manila" stamp="ARCHIVE VOICE" headline={character.name} align="right">
                   <div class="cast-slip">
                     <p><strong>Presence:</strong> {character.silhouette}</p>
                     <p><strong>Voice ({character.speechRate.toFixed(2)}×):</strong> {character.vocalRegister} — {character.deliveryPace}</p>
@@ -355,7 +401,7 @@
       <div class="agent-strip">
         {#each SEATS as seat (seat)}
           {@const id = agentRoster[seat]}
-          <InspectSlip {palette} stamp={`${seat.toUpperCase()} SEAT`} headline={`${id.given} ${id.surname}`} placement="top">
+          <InspectSlip {palette} stock="manila" stamp={`${seat.toUpperCase()} SEAT`} headline={`${id.given} ${id.surname}`} placement="top">
             <div class="cast-slip">
               <p><strong>Disguise:</strong> {disguiseLabel(id.disguise)}</p>
               <p><strong>Active Cover:</strong> {id.trade} ({id.affiliation})</p>
@@ -741,21 +787,6 @@
   .vu-strip span {
     width: 3px;
     background: var(--signal-espionage);
-  }
-  .vu-strip span:nth-child(1) {
-    height: 45%;
-  }
-  .vu-strip span:nth-child(2) {
-    height: 92%;
-  }
-  .vu-strip span:nth-child(3) {
-    height: 62%;
-  }
-  .vu-strip span:nth-child(4) {
-    height: 85%;
-  }
-  .vu-strip span:nth-child(5) {
-    height: 50%;
   }
 
   .operatives-rail {

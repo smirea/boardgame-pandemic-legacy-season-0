@@ -145,8 +145,8 @@
 <style>
   .page {
     display: grid;
-    gap: 0.45rem;
-    padding: 0.65rem 1.35rem 0.9rem;
+    gap: 0.38rem;
+    padding: 0.5rem 1.35rem 0.6rem;
   }
 
   .bench-controls {

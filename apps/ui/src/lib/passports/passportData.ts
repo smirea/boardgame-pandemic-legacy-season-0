@@ -615,75 +615,130 @@ export function paintVisaPage(
   return canvas;
 }
 
-/** Paints the physical 1962 walnut-handle brass-mounted rubber stamp & crimson ink pad for the Passport Forge desk. */
-export function paintDeskRubberStamp(palette: Palette, affiliation: Affiliation, pressed: boolean): HTMLCanvasElement {
-  const width = 260;
-  const height = 74;
+/** Paints the stationary 1962 hinged brass-tin ink pad resting on the Passport Forge desk. */
+export function paintDeskInkPad(palette: Palette, affiliation: Affiliation): HTMLCanvasElement {
+  const width = 112;
+  const height = 66;
   const { canvas, context: paint } = makeCanvas(width, height, 2);
 
-  // Brass-edged ink pad resting on the left of the prop
-  roundedRect(paint, 10, 18, 92, 46, 5);
-  paint.fillStyle = palette.ink;
+  // Subtle tin shadow & brass casing
+  roundedRect(paint, 6, 12, 100, 48, 6);
+  paint.fillStyle = palette.deskWoodGrain;
   paint.fill();
   paint.strokeStyle = palette.foil;
-  paint.lineWidth = 2;
+  paint.lineWidth = 2.4;
   paint.stroke();
 
-  roundedRect(paint, 18, 24, 76, 34, 3);
+  // Rear hinge knuckles
+  for (const hx of [24, 74]) {
+    roundedRect(paint, hx, 7, 14, 7, 2);
+    paint.fillStyle = palette.foil;
+    paint.fill();
+    paint.strokeStyle = palette.ink;
+    paint.lineWidth = 1;
+    paint.stroke();
+  }
+
+  // Inked felt cushion
+  roundedRect(paint, 14, 19, 84, 34, 3);
   paint.fillStyle = affiliation === "allied" ? palette.stampBlue : palette.stampDeep;
   paint.fill();
   paint.save();
-  paint.translate(18, 24);
-  paperGrain(paint, 76, 34, 19, 0.35);
+  paint.translate(14, 19);
+  paperGrain(paint, 84, 34, 19, 0.32);
   paint.restore();
 
+  // Crisp metallic inner lip highlight
+  roundedRect(paint, 14, 19, 84, 34, 3);
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 1.4;
+  paint.stroke();
+
   paint.fillStyle = palette.margin;
-  paint.globalAlpha = 0.72;
+  paint.globalAlpha = 0.78;
   paint.font = `700 8px ${palette.font.typewriter}`;
   paint.textAlign = "center";
-  paint.fillText("INK PAD", 56, 44);
+  paint.fillText("INK PAD", 56, 39);
   paint.globalAlpha = 1;
 
-  // Turned walnut rubber-stamp handle resting beside the pad
-  const sx = 122;
-  const sy = pressed ? 14 : 10;
-  // Base rubber die block
-  roundedRect(paint, sx, sy + 34, 122, 20, 3);
-  paint.fillStyle = palette.deskWood;
-  paint.fill();
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 1.6;
-  paint.stroke();
+  return canvas;
+}
 
-  // Rubber foot strip
+/** Paints a crisp, high-contrast 1962 turned-wood & brass rubber stamp handle (separate from the stationary ink pad). */
+export function paintWoodenStampHandle(palette: Palette, affiliation: Affiliation, pressed: boolean): HTMLCanvasElement {
+  const width = 148;
+  const height = 78;
+  const { canvas, context: paint } = makeCanvas(width, height, 2);
+  const cx = width / 2;
+
+  // Rubber die cushion at the bottom
+  roundedRect(paint, 16, 61, 116, 10, 2);
   paint.fillStyle = affiliation === "allied" ? palette.stampBlue : palette.stamp;
-  paint.fillRect(sx + 4, sy + 52, 114, 5);
-
-  // Brass collar & turned wooden knob
-  paint.fillStyle = palette.foil;
-  roundedRect(paint, sx + 44, sy + 24, 34, 12, 2);
-  paint.fill();
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 1.2;
-  paint.stroke();
-
-  const knobGrad = paint.createRadialGradient(sx + 56, sy + 12, 4, sx + 61, sy + 16, 22);
-  knobGrad.addColorStop(0, palette.ashtray);
-  knobGrad.addColorStop(0.65, palette.deskWood);
-  knobGrad.addColorStop(1, palette.deskWoodGrain);
-  paint.fillStyle = knobGrad;
-  paint.beginPath();
-  paint.ellipse(sx + 61, sy + 15, 22, 12, 0, 0, Math.PI * 2);
   paint.fill();
   paint.strokeStyle = palette.ink;
   paint.lineWidth = 1.4;
   paint.stroke();
 
+  // Beveled warm-oak stamp mount block (high contrast against dark walnut desk!)
+  const blockGrad = paint.createLinearGradient(12, 42, 12, 62);
+  blockGrad.addColorStop(0, palette.manilaDeep);
+  blockGrad.addColorStop(0.55, palette.ashtray);
+  blockGrad.addColorStop(1, palette.deskWood);
+  roundedRect(paint, 12, 42, 124, 21, 3.5);
+  paint.fillStyle = blockGrad;
+  paint.fill();
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 1.6;
+  paint.stroke();
+
+  // Brass engraved front plate on mount block
+  roundedRect(paint, 26, 46, 96, 13, 2);
+  paint.fillStyle = palette.ink;
+  paint.fill();
+  paint.strokeStyle = palette.foil;
+  paint.lineWidth = 1.2;
+  paint.stroke();
+
   paint.fillStyle = palette.foil;
-  paint.font = `800 10px ${palette.font.display}`;
-  spaced(paint, 1.5);
+  paint.font = `800 9.5px ${palette.font.display}`;
+  spaced(paint, 1.8);
   paint.textAlign = "center";
-  paint.fillText(pressed ? "SEALED" : "AUTHORIZE", sx + 61, sy + 46);
+  paint.textBaseline = "middle";
+  paint.fillText(pressed ? "SEALED · LIFT" : "STAMP SEAL", cx, 52.8);
+
+  // Brass collar neck
+  const neckGrad = paint.createLinearGradient(cx - 14, 26, cx + 14, 26);
+  neckGrad.addColorStop(0, palette.liability);
+  neckGrad.addColorStop(0.45, palette.foil);
+  neckGrad.addColorStop(1, palette.deskWoodGrain);
+  roundedRect(paint, cx - 13, 27, 26, 16, 2);
+  paint.fillStyle = neckGrad;
+  paint.fill();
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 1.3;
+  paint.stroke();
+
+  // Crisp turned wood dome knob with specular rim light
+  const knobGrad = paint.createRadialGradient(cx - 7, 13, 2, cx, 17, 24);
+  knobGrad.addColorStop(0, palette.manila);
+  knobGrad.addColorStop(0.45, palette.ashtray);
+  knobGrad.addColorStop(1, palette.deskWood);
+  paint.beginPath();
+  paint.ellipse(cx, 18, 22, 13, 0, 0, Math.PI * 2);
+  paint.fillStyle = knobGrad;
+  paint.fill();
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 1.6;
+  paint.stroke();
+
+  // Subtle rim highlight arc along top of turned wood knob
+  paint.beginPath();
+  paint.arc(cx, 19, 14, Math.PI * 1.15, Math.PI * 1.75);
+  paint.strokeStyle = palette.margin;
+  paint.globalAlpha = 0.45;
+  paint.lineWidth = 1.5;
+  paint.stroke();
+  paint.globalAlpha = 1;
 
   return canvas;
 }

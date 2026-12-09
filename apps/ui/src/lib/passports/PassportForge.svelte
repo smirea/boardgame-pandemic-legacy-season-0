@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pack, type Affiliation, type OccupationId, type PassportColor } from "@repo/game";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -20,7 +21,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import { paintDeskRubberStamp } from "./passportData.ts";
+  import { paintDeskInkPad, paintWoodenStampHandle } from "./passportData.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
 
@@ -71,6 +72,16 @@
 
   let activeSeat = $state<PassportColor>("green");
   let flyingDisguise = $state<DisguiseId | null>(null);
+  let flightPath = $state<{ startX: number; startY: number; endX: number; endY: number; width: number }>({
+    startX: 360,
+    startY: 220,
+    endX: 110,
+    endY: 180,
+    width: 82,
+  });
+  let forgeDeskEl = $state<HTMLElement | null>(null);
+  let photoWellEl = $state<HTMLElement | null>(null);
+  let pendingDisguiseTimer: ReturnType<typeof setTimeout> | null = null;
   let sealedSeats = $state<Record<PassportColor, boolean>>({
     green: false,
     black: true,
@@ -94,35 +105,75 @@
   const activeOccupation = $derived(pack.occupationById[activeAlias.occupationId] ?? tierOccupations[0]!);
   const isSealed = $derived(sealedSeats[activeSeat]);
 
-  // Auditable Stage ("action" logs!) for wooden rubber stamp slam & peel-and-travel disguise sticker flight
+  // Auditable Stage ("action" logs!) for wooden rubber stamp arc/slam (independent of stationary ink pad!) & disguise flight
   const stage = new Stage();
-  stage.add("forge", { stampImpact: 0, stampLift: 0, stickerFlight: 0 });
+  stage.add("forge", { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, stickerFlight: 0 });
   const detachRaf = attachStageRaf(stage);
-  onDestroy(detachRaf);
+  onDestroy(() => {
+    detachRaf();
+    if (pendingDisguiseTimer) clearTimeout(pendingDisguiseTimer);
+  });
 
   $effect(() => {
     const target = isSealed ? 1 : 0;
-    stage.play({
-      name: isSealed ? `Stamp ${affiliation} authorization seal` : "Lift authorization seal",
-      steps: [
-        { move: "forge", to: { stampLift: isSealed ? 1 : 0 }, ms: 80, ease: "snap" },
-        { move: "forge", to: { stampImpact: target, stampLift: 0 }, ms: isSealed ? 220 : 140, ease: "drop" },
-      ],
-    });
+    if (isSealed) {
+      stage.play({
+        name: `Ink and slam ${affiliation} wooden authorization stamp`,
+        steps: [
+          { move: "forge", to: { stampX: -52, stampY: -10, stampRot: -8 }, ms: 90, ease: "snap" },
+          { move: "forge", to: { stampX: 42, stampY: -86, stampRot: -5 }, ms: 130, ease: "toss" },
+          { move: "forge", to: { stampX: 42, stampY: -72, stampRot: -7, stampImpact: 1 }, ms: 70, ease: "drop" },
+          { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, stampImpact: 1 }, ms: 180, ease: "settle" },
+        ],
+      });
+    } else {
+      stage.play({
+        name: "Lift authorization seal",
+        steps: [{ move: "forge", to: { stampImpact: target, stampX: 0, stampY: 0, stampRot: 0 }, ms: 150, ease: "settle" }],
+      });
+    }
   });
 
-  const pose = $derived(stage.poses.forge ?? { stampImpact: 0, stampLift: 0, stickerFlight: 0 });
+  const pose = $derived(
+    stage.poses.forge ?? { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, stickerFlight: 0 },
+  );
 
-  function applyDisguise(id: DisguiseId) {
+  function applyDisguise(id: DisguiseId, sourceEl?: HTMLElement | null) {
+    if (pendingDisguiseTimer) {
+      clearTimeout(pendingDisguiseTimer);
+      pendingDisguiseTimer = null;
+    }
+    if (typeof window !== "undefined" && prefersReducedMotion()) {
+      flyingDisguise = null;
+      updateSeatAlias(activeSeat, affiliation, { disguise: id });
+      return;
+    }
+    // Measure exact peel origin and landing well relative to `.forge-desk` so `.flying-sticker` floats above both columns.
+    if (forgeDeskEl && sourceEl && photoWellEl) {
+      const desk = forgeDeskEl.getBoundingClientRect();
+      const src = sourceEl.getBoundingClientRect();
+      const dst = photoWellEl.getBoundingClientRect();
+      flightPath = {
+        startX: src.left + src.width / 2 - desk.left,
+        startY: src.top + src.height / 2 - desk.top,
+        endX: dst.left + dst.width / 2 - desk.left,
+        endY: dst.top + dst.height * 0.44 - desk.top,
+        width: Math.round(dst.width * 0.68),
+      };
+    }
+    if (stage.poses.forge) stage.poses.forge.stickerFlight = 1;
     flyingDisguise = id;
-    updateSeatAlias(activeSeat, affiliation, { disguise: id });
+    const seatSnapshot = activeSeat;
+    const affSnapshot = affiliation;
     stage.play({
-      name: `Peel and press ${id} disguise onto ${activeSeat} portrait`,
-      steps: [
-        { move: "forge", to: { stickerFlight: 1 }, ms: 1, ease: "linear" },
-        { move: "forge", to: { stickerFlight: 0 }, ms: 280, ease: "glide" },
-      ],
+      name: `Peel and press ${id} disguise onto ${seatSnapshot} portrait`,
+      steps: [{ move: "forge", to: { stickerFlight: 0 }, ms: 260, ease: "glide" }],
     });
+    pendingDisguiseTimer = setTimeout(() => {
+      pendingDisguiseTimer = null;
+      updateSeatAlias(seatSnapshot, affSnapshot, { disguise: id });
+      flyingDisguise = null;
+    }, 240);
   }
 
   function updateSurname(value: string) {
@@ -170,13 +221,15 @@
     Object.fromEntries(DISGUISES.map((d) => [d.id, disguiseStickerUrl(d.id)])) as Record<DisguiseId, string>,
   );
   const leatherBg = $derived(leatherTextureUrl(palette, affiliation));
-  const deskStampUrl = $derived(paintDeskRubberStamp(palette, affiliation, isSealed).toDataURL("image/png"));
+  const inkPadUrl = $derived(paintDeskInkPad(palette, affiliation).toDataURL("image/png"));
+  const stampHandleUrl = $derived(paintWoodenStampHandle(palette, affiliation, isSealed).toDataURL("image/png"));
   const sealedCount = $derived(SEATS.filter((s) => sealedSeats[s]).length);
 </script>
 
 <DeskSurface {palette}>
   <div
     class="forge-desk"
+    bind:this={forgeDeskEl}
     {@attach feedback("PassportForge", () => ({
       milestone,
       activeSeat,
@@ -215,7 +268,7 @@
 
             <div class="identity-top">
               <div class="photo-col">
-                <div class="photo-well">
+                <div class="photo-well" bind:this={photoWellEl}>
                   <AgentPortrait
                     {palette}
                     seat={activeSeat}
@@ -225,15 +278,6 @@
                     eyelets
                     drySeal
                   />
-                  {#if flyingDisguise && pose.stickerFlight > 0.04}
-                    <img
-                      class="flying-sticker"
-                      src={disguiseUrls[flyingDisguise]}
-                      alt=""
-                      style:opacity={pose.stickerFlight}
-                      style:transform={`translate(${pose.stickerFlight * 190}px, ${pose.stickerFlight * 38}px) scale(${1 + pose.stickerFlight * 0.2}) rotate(${pose.stickerFlight * 14}deg)`}
-                    />
-                  {/if}
                 </div>
                 <span class="bureau-line">LANGLEY PASSPORT OFFICE · {meta.stampDate}</span>
               </div>
@@ -287,16 +331,18 @@
         </PaperSheet>
       </div>
 
-      <!-- Physical Wooden-Handle Rubber Stamp & Ink Pad resting on the walnut desk BELOW the passport -->
+      <!-- Stationary Brass Ink Pad + Independently Animated Turned-Wood Rubber Stamp on the Walnut Desk -->
       <div class="desk-stamp-prop">
+        <img class="ink-pad-prop" src={inkPadUrl} alt="Stationary 1962 brass-cased ink pad" />
         <InspectSlip
           {palette}
+          stock="manila"
           stamp="WOODEN STAMP"
           headline={isSealed ? "Lift Authorization Seal" : "Press Authorization Stamp"}
           placement="top"
         >
           <p class="slip-copy">
-            Ink and slam the official {meta.stampDate} passport seal onto {activeAlias.surname}'s open spread.
+            Dip into the brass ink pad and slam the {meta.stampDate} authorization seal onto {activeAlias.surname}'s open spread.
           </p>
         {#snippet trigger()}
             <button
@@ -304,10 +350,10 @@
               class="stamp-handle"
               aria-pressed={isSealed}
               aria-label={isSealed ? "Lift authorization seal" : "Press wooden authorization stamp"}
-              style:transform={`translateY(${pose.stampLift * -10}px) rotate(${pose.stampLift * -4}deg)`}
+              style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
               onclick={toggleSeal}
             >
-              <img src={deskStampUrl} alt="1962 walnut-handle rubber stamp and ink pad" />
+              <img src={stampHandleUrl} alt="1962 turned-wood brass rubber stamp" />
             </button>
         {/snippet}
         </InspectSlip>
@@ -349,14 +395,14 @@
           </div>
           <div class="disguise-grid">
             {#each DISGUISES as item (item.id)}
-              <InspectSlip {palette} stamp="DISGUISE STICKER" headline={item.label} placement="top">
+              <InspectSlip {palette} stock="manila" stamp="DISGUISE STICKER" headline={item.label} placement="top">
                 <p class="slip-copy">{item.eraNote}</p>
               {#snippet trigger()}
                   <button
                     type="button"
                     class="disguise-sticker"
                     aria-pressed={activeAlias.disguise === item.id}
-                    onclick={() => applyDisguise(item.id)}
+                    onclick={(e) => applyDisguise(item.id, e.currentTarget as HTMLElement)}
                   >
                     <img src={disguiseUrls[item.id]} alt="" />
                     <span>{item.label}</span>
@@ -389,11 +435,26 @@
         {/each}
       </div>
     </div>
+
+    {#if flyingDisguise && pose.stickerFlight > 0.04}
+      {@const t = pose.stickerFlight}
+      {@const fx = flightPath.endX + t * (flightPath.startX - flightPath.endX)}
+      {@const fy = flightPath.endY + t * (flightPath.startY - flightPath.endY) - Math.sin(t * Math.PI) * 24}
+      <img
+        class="flying-sticker"
+        src={disguiseUrls[flyingDisguise]}
+        alt=""
+        style:width={`${flightPath.width}px`}
+        style:opacity={0.96}
+        style:transform={`translate(${fx}px, ${fy}px) translate(-50%, -50%) scale(${1 + t * 0.18}) rotate(${t * 12}deg)`}
+      />
+    {/if}
   </div>
 </DeskSurface>
 
 <style>
   .forge-desk {
+    position: relative;
     display: grid;
     grid-template-columns: 0.98fr 1.18fr;
     gap: 1.05rem;
@@ -501,9 +562,9 @@
 
   .flying-sticker {
     position: absolute;
-    left: 16%;
-    top: 22%;
-    width: 68%;
+    left: 0;
+    top: 0;
+    z-index: var(--z-flight);
     pointer-events: none;
     box-shadow: var(--shadow-lifted);
   }
@@ -599,7 +660,7 @@
 
   .stamp-bay {
     position: relative;
-    min-height: 3.45rem;
+    height: 4.7rem;
     padding: 0.28rem 0.52rem;
     border: 1.4px dotted var(--border-paper);
     border-radius: 4px;
@@ -648,27 +709,37 @@
     letter-spacing: 0.06em;
   }
 
-  /* Physical wooden-handle rubber stamp resting on the walnut desk beneath the open passport */
+  /* Stationary brass ink pad beside the independently animated turned-wood rubber stamp */
   .desk-stamp-prop {
     display: flex;
+    align-items: flex-end;
     justify-content: center;
+    gap: 1.15rem;
+  }
+
+  .ink-pad-prop {
+    display: block;
+    width: 6.4rem;
+    height: auto;
+    filter: drop-shadow(0 5px 10px color-mix(in srgb, var(--ink-paper) 65%, transparent));
   }
 
   .stamp-handle {
-    padding: 0.15rem;
+    padding: 0;
     border: 0;
     background: transparent;
     cursor: pointer;
-    filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--ink-paper) 65%, transparent));
+    z-index: var(--z-pick);
+    filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--ink-paper) 68%, transparent));
   }
 
   .stamp-handle:hover {
-    filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--signal-attention) 42%, var(--ink-paper)));
+    filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--signal-attention) 48%, var(--ink-paper)));
   }
 
   .stamp-handle img {
     display: block;
-    width: 14.5rem;
+    width: 8.6rem;
     height: auto;
   }
 
