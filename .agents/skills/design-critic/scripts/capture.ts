@@ -21,6 +21,9 @@ const USAGE = `Screenshot the running app and /debug surfaces at laptop size in 
   --out      Directory for output PNGs (default: temp dir outside the repo).
   --url      Origin of the running app (default: http://127.0.0.1:$UI_PORT).
   --full     Capture full scrolling height even for viewport targets.
+  --hover    CSS selector to hover before shooting (verifies tooltips & top-layer occlusion).
+  --click    CSS selector to click before shooting (verifies interactive states & overlays).
+  --no-audit Skip automated overflow and top-layer occlusion checks.
 
 The app must already be running (bun run dev). In a worktree, run under \`env-manager run --\`.`;
 
@@ -46,6 +49,9 @@ const { values, positionals } = parseArgs({
     out: { type: "string" },
     url: { type: "string" },
     full: { type: "boolean", default: false },
+    hover: { type: "string" },
+    click: { type: "string" },
+    "no-audit": { type: "boolean", default: false },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -257,6 +263,50 @@ try {
         ? `  PAGE SCROLLS (DESIGN.md §1${horizontal ? ", horizontal" : ""})`
         : "";
     console.log(`${file}${scrollFlag}`);
+
+    if (!values["no-audit"]) {
+      const audit = await evaluate(`(() => {
+        const overflows = [];
+        for (const el of document.querySelectorAll("button, [role='button'], .glyph-name, .file-tag, .slip-title")) {
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (el.scrollWidth > el.clientWidth + 2) {
+            const text = (el.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 40);
+            overflows.push({ text, scrollW: Math.round(el.scrollWidth), clientW: Math.round(el.clientWidth) });
+          }
+        }
+        const occlusions = [];
+        for (const pop of document.querySelectorAll("[role='tooltip'], [data-top-layer]")) {
+          const r = pop.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (r.left < -1 || r.top < -1 || r.right > window.innerWidth + 1 || r.bottom > window.innerHeight + 1) {
+            occlusions.push({ kind: "clipped-viewport", rect: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] });
+          }
+          const pts = [
+            [r.left + r.width / 2, r.top + r.height / 2],
+            [r.left + 8, r.top + 8],
+            [r.right - 8, r.top + 8],
+            [r.left + 8, r.bottom - 8],
+            [r.right - 8, r.bottom - 8],
+          ];
+          for (const [x, y] of pts) {
+            if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
+            const hit = document.elementFromPoint(x, y);
+            if (hit && !pop.contains(hit) && hit !== pop) {
+              occlusions.push({ kind: "occluded", by: hit.tagName + (hit.className ? "." + String(hit.className).trim().split(/\\s+/)[0] : "") });
+              break;
+            }
+          }
+        }
+        return { overflows: overflows.slice(0, 8), occlusions: occlusions.slice(0, 8) };
+      })()`);
+      for (const o of audit.overflows as { text: string; scrollW: number; clientW: number }[]) {
+        console.log(`  AUDIT OVERFLOW: "${o.text}" (${o.scrollW}px > ${o.clientW}px)`);
+      }
+      for (const occ of audit.occlusions as { kind: string; by?: string; rect?: number[] }[]) {
+        console.log(`  AUDIT LAYER: ${occ.kind} ${occ.by ? `by ${occ.by}` : JSON.stringify(occ.rect)}`);
+      }
+    }
   };
 
   for (const target of targets) {
@@ -312,6 +362,24 @@ try {
         console.log(`  seq: ${line}`);
       }
       continue;
+    }
+
+    if (values.click) {
+      await evaluate(`document.querySelector(${JSON.stringify(values.click)})?.click()`);
+      await Bun.sleep(600);
+    }
+    if (values.hover) {
+      const box = await evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(values.hover)});
+        if (!el) return null;
+        el.scrollIntoView({ block: "center" });
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      })()`);
+      if (box) {
+        await page("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y });
+        await Bun.sleep(280);
+      }
     }
 
     await shoot(target.fileStem, target.fullPage, target.path);

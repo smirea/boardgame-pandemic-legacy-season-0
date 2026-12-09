@@ -3,6 +3,7 @@ import type { CityId, PassportColor } from "@repo/game";
 import { CITY_POS } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
+import { CALM_DREAD, dreadChannels, type DreadState } from "./dread.ts";
 import {
   CAMERA,
   CAMPAIGN_MONTHS,
@@ -21,6 +22,7 @@ import {
   cardDiscarded,
   cardDrawn,
   cardsRestacked,
+  dreadShifted,
   monthToggled,
   passportClose,
   passportOpen,
@@ -82,6 +84,7 @@ type Snapshot = {
   held: number | null;
   crossedMonths: boolean[];
   threatSlot: number;
+  dread: DreadState;
 };
 
 /**
@@ -100,6 +103,7 @@ export class Table {
   held = $state<number | null>(null);
   crossedMonths = $state<boolean[]>(CAMPAIGN_MONTHS.map(() => false));
   threatSlot = $state<number>(0);
+  dread = $state<DreadState>({ ...CALM_DREAD });
   stats = $state({ fps: 0, calls: 0, triangles: 0 });
 
   #before: Snapshot[] = [];
@@ -114,6 +118,7 @@ export class Table {
     TRIAL_CARDS.forEach((_, index) => this.stage.add(`card-${index}`, this.#onDeck(index)));
     CAMPAIGN_MONTHS.forEach((_, index) => this.stage.add(`month-${index}`, { crossed: 0 }));
     this.stage.add("threat-marker", { ...threatSlotPose(this.threatSlot) });
+    this.stage.add("dread", dreadChannels(this.dread));
   }
 
   #standing(seat: PassportColor, at: Record<PassportColor, CityId>) {
@@ -149,6 +154,7 @@ export class Table {
         held: this.held,
         crossedMonths: this.crossedMonths,
         threatSlot: this.threatSlot,
+        dread: this.dread,
       }),
     );
     this.stage.play(sequence);
@@ -166,6 +172,7 @@ export class Table {
     this.held = before.held;
     this.crossedMonths = before.crossedMonths;
     this.threatSlot = before.threatSlot;
+    this.dread = before.dread;
   }
 
   hover(city: CityId | null) {
@@ -221,6 +228,32 @@ export class Table {
     this.#act(threatMoved(threatSlotPose(index), index, rate), () => {
       this.threatSlot = index;
     });
+  }
+
+  /** Smoothly shifts desk lighting, tension rings, and optionally the Threat marker in one atomic undoable sequence. */
+  setDread(
+    next: DreadState,
+    label = "Atmosphere shifts",
+    options: { kind?: "action" | "passing"; threatSlot?: number } = {},
+  ) {
+    const kind = options.kind ?? "action";
+    const slot = options.threatSlot;
+    const rate = slot !== undefined ? THREAT_RATES[slot] : undefined;
+    const threat =
+      slot !== undefined && rate !== undefined && slot !== this.threatSlot
+        ? { to: threatSlotPose(slot), slot, rate }
+        : undefined;
+    const seq = dreadShifted(dreadChannels(next), label, threat);
+    const apply = () => {
+      this.dread = next;
+      if (threat) this.threatSlot = threat.slot;
+    };
+    if (kind === "passing") {
+      apply();
+      this.stage.play(seq, "passing");
+    } else {
+      this.#act(seq, apply);
+    }
   }
 
   togglePassport(seat: PassportColor) {

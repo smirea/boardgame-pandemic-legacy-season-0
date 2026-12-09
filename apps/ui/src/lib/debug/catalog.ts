@@ -155,7 +155,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "foundations",
     title: "Symbology, Tooltips & Scan Peek",
     shortTitle: "Symbology & Inspection",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Standardize universal inline game symbols, custom game-native hover inspection surfaces, engine-derived refusal explanations, and the unobtrusive in-place peek at original printed component scans.",
     metrics: [
@@ -188,7 +188,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "foundations",
     title: "Animations, Interactions & Tension",
     shortTitle: "Animations & Tension",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Choreograph physical 3D desk motion through the self-describing Sequence/Stage engine and AnimationCue[] stream, guaranteeing zero pop-in or teleportation, reverse-play Undo, and focus-gated ambient dread.",
     metrics: [

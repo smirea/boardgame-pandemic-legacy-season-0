@@ -14,6 +14,8 @@ export class Stage {
   poses = $state<Record<string, Channels>>({});
   log = $state.raw<LogEntry[]>([]);
   canUndo = $state(false);
+  /** Playback rate multiplier (1 = real time; 0.25/0.5 for inspection, 2 for fast-forward). */
+  speed = $state(1);
 
   /** Called whenever something starts moving, so a renderer that rests between frames can wake up. */
   onwake: (() => void) | null = null;
@@ -42,9 +44,9 @@ export class Stage {
     return timeline;
   }
 
-  /** Advances by `ms` and reports whether anything moved, so the caller knows to draw a frame. */
+  /** Advances by `ms` scaled by `speed` and reports whether anything moved, so the caller knows to draw a frame. */
   tick(ms: number): boolean {
-    return this.#playback.tick(ms);
+    return this.#playback.tick(ms * this.speed);
   }
 
   #started() {

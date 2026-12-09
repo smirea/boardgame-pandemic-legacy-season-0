@@ -1,0 +1,228 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import type { PaperStock } from "#lib/surfaces/materials.ts";
+  import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
+
+  let {
+    palette,
+    stamp,
+    headline,
+    tone = "normal",
+    stock = "security",
+    align = "left",
+    placement = "bottom",
+    pinned = false,
+    ondismiss,
+    trigger,
+    children,
+  }: {
+    palette: Palette;
+    stamp?: string;
+    headline: string;
+    tone?: "normal" | "refusal" | "classified" | "legal";
+    stock?: PaperStock;
+    align?: "left" | "right" | "center";
+    placement?: "top" | "bottom";
+    pinned?: boolean;
+    ondismiss?: () => void;
+    trigger: Snippet;
+    children: Snippet;
+  } = $props();
+
+  let anchorEl = $state<HTMLElement | null>(null);
+  let popoverEl = $state<HTMLElement | null>(null);
+  let open = $state(false);
+  let closeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function dismissAll() {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    open = false;
+    if (pinned) ondismiss?.();
+    releaseActiveSlip(dismissAll);
+  }
+
+  function show() {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    claimActiveSlip(dismissAll);
+    open = true;
+  }
+
+  function scheduleClose() {
+    if (closeTimer) clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => {
+      open = false;
+      closeTimer = null;
+      if (!pinned) releaseActiveSlip(dismissAll);
+    }, 150);
+  }
+
+  $effect(() => {
+    if (pinned) claimActiveSlip(dismissAll);
+    return () => releaseActiveSlip(dismissAll);
+  });
+
+  const visible = $derived(pinned || open);
+
+  function handleWindowKeydown(event: KeyboardEvent) {
+    if (visible && event.key === "Escape") {
+      event.preventDefault();
+      dismissAll();
+    }
+  }
+
+  function handleWindowPointerDown(event: PointerEvent) {
+    if (!visible) return;
+    const target = event.target as Node | null;
+    if (target && (anchorEl?.contains(target) || popoverEl?.contains(target))) return;
+    dismissAll();
+  }
+</script>
+
+<svelte:window onkeydown={handleWindowKeydown} onpointerdown={handleWindowPointerDown} />
+
+<span
+  bind:this={anchorEl}
+  class="inspect-anchor"
+  onpointerenter={show}
+  onpointerleave={scheduleClose}
+  onfocusin={show}
+  onfocusout={scheduleClose}
+>
+  {@render trigger()}
+
+  {#if visible}
+    <div
+      bind:this={popoverEl}
+      class="slip-popover"
+      role="tooltip"
+      onpointerenter={show}
+      onpointerleave={scheduleClose}
+      {@attach anchoredTopLayer(() => anchorEl, { align, placement })}
+      {@attach feedback("InspectSlip", () => ({ headline, tone }))}
+    >
+      <PaperSheet {palette} {stock} elevated tilt={align === "right" ? 0.5 : -0.6}>
+        <div class="slip-body" data-tone={tone}>
+          <div class="slip-head">
+            {#if stamp}
+              <span class="slip-stamp" data-tone={tone}>{stamp}</span>
+            {/if}
+            <strong class="slip-title">{headline}</strong>
+          </div>
+          <div class="slip-content">
+            {@render children()}
+          </div>
+        </div>
+      </PaperSheet>
+    </div>
+  {/if}
+</span>
+
+<style>
+  .inspect-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .slip-popover {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    z-index: var(--z-tooltip);
+    width: max-content;
+    min-width: 17.5rem;
+    max-width: 24rem;
+    animation: slip-in var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .slip-body {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.72rem 0.9rem 0.82rem;
+    border-top: 3px solid var(--ink-paper);
+  }
+
+  .slip-body[data-tone="refusal"] {
+    border-top-color: var(--signal-espionage);
+  }
+
+  .slip-body[data-tone="classified"] {
+    border-top-color: var(--signal-classified);
+  }
+
+  .slip-body[data-tone="legal"] {
+    border-top-color: var(--surface-passport-allied);
+  }
+
+  .slip-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .slip-stamp {
+    padding: 0.08rem 0.38rem;
+    border: 1.5px solid var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-paper);
+  }
+
+  .slip-stamp[data-tone="refusal"] {
+    border-color: var(--signal-espionage);
+    color: var(--signal-espionage-deep);
+  }
+
+  .slip-stamp[data-tone="classified"] {
+    border-color: var(--signal-classified-deep);
+    color: var(--signal-classified-deep);
+  }
+
+  .slip-stamp[data-tone="legal"] {
+    border-color: var(--surface-passport-allied);
+    color: var(--surface-passport-allied);
+  }
+
+  .slip-title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-paper);
+  }
+
+  .slip-content {
+    font-family: var(--font-ui);
+    font-size: 0.92rem;
+    line-height: 1.42;
+    color: var(--ink-paper);
+  }
+
+  @keyframes slip-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>

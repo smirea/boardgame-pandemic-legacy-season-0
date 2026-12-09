@@ -178,8 +178,34 @@ export function affiliationGlyph(paint: Paint, icon: AffiliationIconKind, cx: nu
     star(paint, cx, cy, 4, radius, radius * 0.24);
     paint.fill();
   } else if (icon === "hammer-sickle") {
-    star(paint, cx, cy, 5, radius, radius * 0.43);
-    paint.fill();
+    paint.save();
+    paint.translate(cx, cy);
+    const s = radius / 10;
+    paint.scale(s, s);
+    paint.lineCap = "round";
+    paint.lineJoin = "round";
+    // Sickle crescent blade & grip
+    paint.beginPath();
+    paint.arc(0.4, -0.4, 6.2, -Math.PI * 0.42, Math.PI * 0.82);
+    paint.lineWidth = 2.05;
+    paint.stroke();
+    paint.beginPath();
+    paint.moveTo(-4.1, 3.8);
+    paint.lineTo(-6.8, 6.5);
+    paint.lineWidth = 2.5;
+    paint.stroke();
+    // Diagonal hammer handle & rectangular head
+    paint.beginPath();
+    paint.moveTo(5.8, 6.2);
+    paint.lineTo(-2.6, -2.2);
+    paint.lineWidth = 2.1;
+    paint.stroke();
+    paint.save();
+    paint.translate(-3.4, -3.0);
+    paint.rotate(-Math.PI / 4);
+    paint.fillRect(-3.2, -2.0, 6.4, 3.8);
+    paint.restore();
+    paint.restore();
   } else {
     paint.lineWidth = radius * 0.22;
     paint.beginPath();
@@ -280,4 +306,41 @@ export function paperGrain(paint: Paint, width: number, height: number, seed: nu
 
 export function spaced(paint: Paint, spacing: number) {
   paint.letterSpacing = `${spacing}px`;
+}
+
+/** Two-ink interference rosette printed under security paper (passports, slips, field sheets). */
+export function paintGuilloche(
+  paint: Paint,
+  width: number,
+  height: number,
+  primary: string,
+  secondary: string,
+  options: { rings?: number; step?: number; scaleX?: number; scaleY?: number } = {},
+) {
+  const rings = options.rings ?? 26;
+  const ringStep = options.step ?? 5;
+  const scaleX = options.scaleX ?? 1;
+  const scaleY = options.scaleY ?? 1.25;
+  paint.save();
+  paint.lineWidth = 0.65;
+  for (const [color, turns, alpha] of [
+    [primary, 9, 0.15],
+    [secondary, 7, 0.09],
+  ] as const) {
+    paint.globalAlpha = alpha;
+    paint.strokeStyle = color;
+    for (let ring = 0; ring < rings; ring++) {
+      paint.beginPath();
+      for (let step = 0; step <= 120; step++) {
+        const angle = (step / 120) * Math.PI * 2;
+        const radius = 30 + ring * ringStep + Math.sin(angle * turns + ring * 0.5) * 7;
+        const x = width / 2 + Math.cos(angle) * radius * scaleX;
+        const y = height / 2 + Math.sin(angle) * radius * scaleY;
+        if (step === 0) paint.moveTo(x, y);
+        else paint.lineTo(x, y);
+      }
+      paint.stroke();
+    }
+  }
+  paint.restore();
 }

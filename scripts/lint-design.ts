@@ -26,6 +26,8 @@ const RULES = {
   "raw-z-index":
     "DESIGN.md §5: no z-index above 1 outside a --z-* token. 0 and ±1 are allowed for order inside one component.",
   "raw-easing": "DESIGN.md §8: no cubic-bezier() literal. Use --ease-mechanical or add a token to theme.css.",
+  "trapped-tooltip":
+    "DESIGN.md §2 & §7: tooltips (role=\"tooltip\" / --z-tooltip) must use position: fixed + Top Layer (#lib/surfaces/portal.ts), never position: absolute inside transformed paper sheets.",
 } as const;
 
 type Rule = keyof typeof RULES;
@@ -158,6 +160,10 @@ export function lintSource(file: string, source: string): Violation[] {
     scanScript(script, report);
     scanCss(style, report);
     scanMarkup(markup, report);
+    if (/\brole\s*=\s*["']tooltip["']/.test(markup) && /position\s*:\s*absolute/.test(style)) {
+      const m = /position\s*:\s*absolute/.exec(style);
+      if (m) report(m.index, "trapped-tooltip", m[0]);
+    }
   } else if (file.endsWith(".css")) {
     scanCss(source, report);
   } else {

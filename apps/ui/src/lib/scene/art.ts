@@ -1,5 +1,5 @@
 import type { Affiliation, PassportColor } from "@repo/game";
-import { affiliationGlyph, makeCanvas, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
+import { affiliationGlyph, makeCanvas, paintGuilloche, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "./palette.ts";
 
@@ -248,29 +248,7 @@ function securityPage(palette: Palette, seed: number) {
   const paint = made.context;
   paint.fillStyle = palette.securityPaper;
   paint.fillRect(0, 0, PAGE.width, PAGE.height);
-  paint.save();
-  paint.lineWidth = 0.6;
-  // Guilloche: the fine interference rosette printed under anything a forger might want to copy, in two inks.
-  for (const [color, turns, alpha] of [
-    [palette.stampBlue, 9, 0.16],
-    [palette.stamp, 7, 0.1],
-  ] as const) {
-    paint.globalAlpha = alpha;
-    paint.strokeStyle = color;
-    for (let ring = 0; ring < 26; ring++) {
-      paint.beginPath();
-      for (let step = 0; step <= 120; step++) {
-        const angle = (step / 120) * Math.PI * 2;
-        const radius = 30 + ring * 5 + Math.sin(angle * turns + ring * 0.5) * 7;
-        const x = PAGE.width / 2 + Math.cos(angle) * radius;
-        const y = PAGE.height / 2 + Math.sin(angle) * radius * 1.25;
-        if (step === 0) paint.moveTo(x, y);
-        else paint.lineTo(x, y);
-      }
-      paint.stroke();
-    }
-  }
-  paint.restore();
+  paintGuilloche(paint, PAGE.width, PAGE.height, palette.stampBlue, palette.stamp);
   paperGrain(paint, PAGE.width, PAGE.height, seed, 0.12);
   return made;
 }

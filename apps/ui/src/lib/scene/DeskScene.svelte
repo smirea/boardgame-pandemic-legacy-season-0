@@ -3,12 +3,23 @@
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
   import { onDestroy, onMount } from "svelte";
-  import { PMREMGenerator, RepeatWrapping } from "three";
+  import { Color, PMREMGenerator, RepeatWrapping } from "three";
   import type { Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+  import { pack } from "@repo/game";
+  import type { RegionId } from "@repo/game";
+  import { CITY_POS, type SheetPoint } from "#lib/board/mapData.ts";
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
   import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood, TRIAL_IDENTITIES } from "./art.ts";
+  import {
+    agentChannel,
+    medusaChannel,
+    satChannel,
+    TRACKED_AGENT_CITIES,
+    TRACKED_MEDUSA_CITIES,
+    TRACKED_SAT_REGIONS,
+  } from "./dread.ts";
   import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, THREAT_RATES } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
@@ -20,6 +31,7 @@
   import MonthTrack from "./parts/MonthTrack.svelte";
   import Passport from "./parts/Passport.svelte";
   import Pawn from "./parts/Pawn.svelte";
+  import TensionRing from "./parts/TensionRing.svelte";
   import ThreatTrack from "./parts/ThreatTrack.svelte";
   import { TRIAL_CARDS } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
@@ -135,6 +147,39 @@
   let lampTarget = $state<Object3D>();
   let windowTarget = $state<Object3D>();
 
+  // Dread channels come directly from Stage poses so every light & ring shift interpolates smoothly.
+  const dreadPose = $derived(poses.dread!);
+  const lampIntensity = $derived(dreadPose.lampIntensity!);
+  const lampAngle = $derived(dreadPose.lampAngle!);
+  const windowIntensity = $derived(dreadPose.windowIntensity!);
+  const hemiIntensity = $derived(dreadPose.hemiIntensity!);
+  const hemiSky = $derived.by(() => {
+    const base = new Color(palette.window);
+    const cast = Math.min(1, Math.max(0, dreadPose.medusaCast ?? 0));
+    if (cast > 0.001) base.lerp(new Color(palette.medusa), cast * 0.55);
+    return `#${base.getHexString()}`;
+  });
+
+  function regionCenter(region: RegionId): SheetPoint {
+    const regionCities = pack.cities.filter((c) => c.region === region);
+    let sx = 0;
+    let sy = 0;
+    for (const c of regionCities) {
+      sx += CITY_POS[c.id].x;
+      sy += CITY_POS[c.id].y;
+    }
+    return { x: sx / regionCities.length, y: sy / regionCities.length };
+  }
+
+  const SAT_CENTERS: Record<RegionId, SheetPoint> = {
+    "north-america": regionCenter("north-america"),
+    "south-america": regionCenter("south-america"),
+    europe: regionCenter("europe"),
+    africa: regionCenter("africa"),
+    asia: regionCenter("asia"),
+    "pacific-rim": regionCenter("pacific-rim"),
+  };
+
   onMount(() => {
     let frames = renderer.info.render.frame;
     let at = performance.now();
@@ -155,15 +200,15 @@
 
 <T.PerspectiveCamera bind:ref={lens} makeDefault fov={CAMERA.fov} near={0.05} far={12} />
 
-<T.HemisphereLight args={[palette.window, palette.room, 0.3]} />
+<T.HemisphereLight color={hemiSky} groundColor={palette.room} intensity={hemiIntensity} />
 
 <T.Object3D bind:ref={lampTarget} position={[0.04, 0, 0.02]} />
 {#if lampTarget}
   <T.SpotLight
     position={[-0.62, 1.2, 0.34]}
     color={palette.lamp}
-    intensity={17}
-    angle={0.6}
+    intensity={lampIntensity}
+    angle={lampAngle}
     penumbra={1}
     castShadow
     shadow.mapSize={[2048, 2048]}
@@ -181,7 +226,7 @@
   <T.SpotLight
     position={[2.1, 1.3, -1.1]}
     color={palette.window}
-    intensity={21}
+    intensity={windowIntensity}
     angle={0.36}
     penumbra={0.25}
     map={blinds}
@@ -201,6 +246,18 @@
 
 <FoldedMap {sheet} onhover={(city) => table.hover(city)} oncity={(city) => table.clickCity(city)} />
 <HoverRing pose={poses.ring!} color={palette.attention} />
+
+{#each TRACKED_AGENT_CITIES as city, index (city)}
+  <TensionRing center={CITY_POS[city]} color={palette.stamp} kind="city" drawn={dreadPose[agentChannel(city)] ?? 0} {ambient} phase={index * 1.1} />
+{/each}
+
+{#each TRACKED_MEDUSA_CITIES as city, index (city)}
+  <TensionRing center={CITY_POS[city]} color={palette.medusa} kind="city" drawn={dreadPose[medusaChannel(city)] ?? 0} {ambient} phase={index * 1.4 + 0.5} />
+{/each}
+
+{#each TRACKED_SAT_REGIONS as region, index (region)}
+  <TensionRing center={SAT_CENTERS[region]} color={palette.blueprint} kind="satellite" drawn={dreadPose[satChannel(region)] ?? 0} {ambient} phase={0.3 + index} />
+{/each}
 
 <MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => table.toggleMonth(index)} {onhot} />
 <ThreatTrack plaque={threatPlaque} discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => table.selectThreat(index)} {onhot} />

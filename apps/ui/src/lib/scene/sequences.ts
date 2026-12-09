@@ -187,3 +187,33 @@ export function threatMoved(to: SheetPose, slot: number, rate: number): Sequence
     ],
   };
 }
+
+export function dreadShifted(
+  to: Channels,
+  label: string,
+  threat?: { to: SheetPose; slot: number; rate: number },
+): Sequence {
+  const steps: Step[] = [
+    {
+      move: "dread",
+      to,
+      ms: 460,
+      ease: "glide",
+      as: `tightens desk lighting and tension markings (${label.toLowerCase()})`,
+    },
+  ];
+  if (threat) {
+    steps.push({
+      move: "threat-marker",
+      to: { x: threat.to.x, y: threat.to.y, z: threat.to.z, rx: threat.to.rx, rz: threat.to.rz },
+      ms: 280,
+      ease: "glide",
+      arc: 0.018,
+      place: `slot ${threat.slot + 1} (rate ${threat.rate})`,
+    });
+  }
+  return {
+    name: label,
+    steps: steps.length > 1 ? [{ together: steps }] : steps,
+  };
+}
