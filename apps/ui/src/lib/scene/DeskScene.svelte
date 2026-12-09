@@ -4,14 +4,15 @@
   import { interactivity } from "@threlte/extras";
   import { onDestroy, onMount } from "svelte";
   import { Color, PMREMGenerator, RepeatWrapping } from "three";
-  import type { Object3D, PerspectiveCamera, SpotLight } from "three";
+  import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
-  import type { RegionId } from "@repo/game";
+  import type { PassportColor, RegionId } from "@repo/game";
+  import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { CITY_POS, type SheetPoint } from "#lib/board/mapData.ts";
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
-  import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood, TRIAL_IDENTITIES } from "./art.ts";
+  import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood } from "./art.ts";
   import {
     agentChannel,
     medusaChannel,
@@ -82,10 +83,11 @@
     moved();
   });
 
-  // Painted once, when the desk is laid: a closure, because the palette is read here and never again.
-  const { sheet, wood, blinds, cardBack, cardFaces, passports, monthFaces, monthCross, threatPlaque, threatDiscs } = (() => {
-    const anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
+  // Painted once, when the desk is laid: static board, cards, and tracks.
+  const anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
+
+  const { sheet, wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatPlaque, threatDiscs } = (() => {
     const wood = print(paintWood(palette));
     wood.wrapS = wood.wrapT = RepeatWrapping;
     return {
@@ -94,23 +96,47 @@
       blinds: print(paintBlinds()),
       cardBack: print(paintCardBack(palette)),
       cardFaces: TRIAL_CARDS.map((city) => print(paintCityCard(palette, mapBase, city))),
-      passports: SEATS.map((seat) => {
-        const identity = TRIAL_IDENTITIES[seat];
-        return {
-          seat,
-          leather: palette.affiliation[identity.affiliation].cover,
-          cover: print(paintPassportCover(palette, seat, identity)),
-          relief: pressed(paintPassportRelief(palette, identity), anisotropy),
-          bearer: print(paintPassportBearer(palette, seat)),
-          identity: print(paintPassportIdentity(palette, seat)),
-        };
-      }),
       monthFaces: CAMPAIGN_MONTHS.map((month) => print(paintMonthTile(palette, month.short, month.stars))),
       monthCross: print(paintMonthCross(palette)),
       threatPlaque: print(paintThreatPlaque(palette)),
       threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
     };
   })();
+
+  // Live passport textures synchronized with `agentRoster` so changing a disguise or alias updates open passports & standees together.
+  type PassportTextures = {
+    seat: PassportColor;
+    leather: string;
+    cover: CanvasTexture;
+    relief: CanvasTexture;
+    bearer: CanvasTexture;
+    identity: CanvasTexture;
+  };
+  let passports = $state.raw<PassportTextures[]>([]);
+
+  $effect(() => {
+    const built: PassportTextures[] = SEATS.map((seat) => {
+      const id = agentRoster[seat];
+      return {
+        seat,
+        leather: palette.affiliation[id.affiliation].cover,
+        cover: print(paintPassportCover(palette, seat, id)),
+        relief: pressed(paintPassportRelief(palette, id), anisotropy),
+        bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], id.disguise, id)),
+        identity: print(paintPassportIdentity(palette, seat, id)),
+      };
+    });
+    passports = built;
+    invalidate();
+    return () => {
+      for (const passport of built) {
+        passport.cover.dispose();
+        passport.relief.dispose();
+        passport.bearer.dispose();
+        passport.identity.dispose();
+      }
+    };
+  });
 
   const pmrem = new PMREMGenerator(renderer);
   const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
@@ -123,12 +149,6 @@
     room.dispose();
     for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces, ...monthFaces, monthCross, threatPlaque, ...threatDiscs]) {
       texture.dispose();
-    }
-    for (const passport of passports) {
-      passport.cover.dispose();
-      passport.relief.dispose();
-      passport.bearer.dispose();
-      passport.identity.dispose();
     }
   });
 
@@ -266,7 +286,18 @@
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} />
 
 {#each SEATS as seat (seat)}
-  <Pawn pose={poses[`pawn-${seat}`]!} color={palette.seat[seat].color} felt={palette.medallion} onpick={() => table.pickPawn(seat)} {onhot} />
+  <Pawn
+    pose={poses[`pawn-${seat}`]!}
+    {seat}
+    {palette}
+    {models}
+    portrait={models.portraits[seat]}
+    disguise={agentRoster[seat].disguise}
+    label={agentRoster[seat].surname}
+    selected={table.inHand === seat}
+    onpick={() => table.pickPawn(seat)}
+    {onhot}
+  />
 {/each}
 
 {#each passports as passport (passport.seat)}

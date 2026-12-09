@@ -86,34 +86,41 @@ function propOnSheet(center: SheetPoint, halfWMetres: number, halfHMetres = half
 
 export const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
 
+export type StandingPose = Spot & { ry: number; rz: number; scale: number };
+
 /**
- * Where the agents in one city stand, by how many of them share it: offsets from the middle of the tile, in
- * sheet units. Four fit inside one tile, in two staggered rows so every head shows from the seat, and all of
- * them keep off the name plate along the tile's near edge.
+ * Fan-out arrangements when 1–4 passport-disguise standees share a city tile.
+ * Agents fan open in a gentle horseshoe arc behind the city name plate so every face stays unobstructed from the seat.
  */
-const STANDING: readonly (readonly SheetPoint[])[] = [
-  [{ x: 0, y: -9 }],
+const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
+  [{ x: 0, y: -9, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -12, y: -9 },
-    { x: 12, y: -9 },
+    { x: -16, y: -11, ry: -13, rz: 7, scale: 0.97 },
+    { x: 16, y: -11, ry: 13, rz: -7, scale: 0.97 },
   ],
   [
-    { x: -13, y: -17 },
-    { x: 13, y: -17 },
-    { x: 0, y: 1 },
+    { x: -23, y: -6, ry: -19, rz: 11, scale: 0.93 },
+    { x: 0, y: -15, ry: 0, rz: 0, scale: 0.93 },
+    { x: 23, y: -6, ry: 19, rz: -11, scale: 0.93 },
   ],
   [
-    { x: -17, y: -18 },
-    { x: 7, y: -18 },
-    { x: -7, y: 1 },
-    { x: 17, y: 1 },
+    { x: -27, y: -3, ry: -24, rz: 13, scale: 0.88 },
+    { x: -9, y: -14, ry: -8, rz: 4, scale: 0.88 },
+    { x: 9, y: -14, ry: 8, rz: -4, scale: 0.88 },
+    { x: 27, y: -3, ry: 24, rz: -13, scale: 0.88 },
   ],
 ];
 
-export function standingSpot(city: CityId, place: number, sharing: number): Spot {
+export function standingPose(city: CityId, place: number, sharing: number): StandingPose {
   const at = CITY_POS[city];
-  const offset = STANDING[sharing - 1]![place]!;
-  return sheetToDesk({ x: at.x + offset.x, y: at.y + offset.y });
+  const slot = STANDING_FAN[Math.max(0, Math.min(3, sharing - 1))]![Math.max(0, Math.min(3, place))]!;
+  const spot = sheetToDesk({ x: at.x + slot.x, y: at.y + slot.y });
+  return { ...spot, ry: slot.ry, rz: slot.rz, scale: slot.scale };
+}
+
+export function standingSpot(city: CityId, place: number, sharing: number): Spot {
+  const { x, y, z } = standingPose(city, place, sharing);
+  return { x, y, z };
 }
 
 export const CAMERA = {

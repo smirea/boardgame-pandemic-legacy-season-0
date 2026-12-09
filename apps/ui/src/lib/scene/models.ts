@@ -1,15 +1,30 @@
-import { Box3, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
+import type { PassportColor } from "@repo/game";
+import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import type { Material, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { loadAgentPortraits } from "#lib/agents/identity.svelte.ts";
 import ashtrayUrl from "./models/cigar-ashtray.glb?url";
 import cupUrl from "./models/coffee-cup.glb?url";
+import pieceAgentUrl from "./models/piece-agent.glb?url";
+import pieceSafehouseUrl from "./models/piece-safehouse.glb?url";
+import pieceSatelliteUrl from "./models/piece-satellite.glb?url";
+import pieceVanUrl from "./models/piece-van.glb?url";
+import vehicleCarUrl from "./models/vehicle-car.glb?url";
+import vehicleFerryUrl from "./models/vehicle-ferry.glb?url";
+import vehiclePlaneUrl from "./models/vehicle-plane.glb?url";
 
 export type Point = [x: number, y: number, z: number];
 
-/** A model set down at the origin of its own group, in metres, with the places the scene hangs effects from. */
+export type VehicleKey = "car" | "ferry" | "plane";
+export type PieceModelKey = "van" | "agent" | "safehouse" | "satellite";
+
+/** Desk props, 3D travel vehicles, tabletop miniatures, and live agent portraits preloaded once per scene. */
 export type DeskModels = {
   cup: { object: Group; steamFrom: Point };
   ashtray: { object: Group; litEnd: Point };
+  vehicles: Record<VehicleKey, Group>;
+  pieces: Record<PieceModelKey, Group>;
+  portraits: Record<PassportColor, HTMLImageElement>;
 };
 
 const meshes = (root: Object3D) => {
@@ -27,11 +42,12 @@ function need<Found>(found: Found | undefined, what: string): Found {
 
 const made = (mesh: Mesh, material: string) => (mesh.material as Material).name === material;
 
-/** Scales `root` so `measure` is `across` metres wide, centres `measure` over the origin and rests the whole model on y = 0. */
+/** Scales `root` so `measure` is `across` metres wide along X, centres X/Z over the origin and rests on y = 0. */
 function setDown(root: Object3D, measure: Object3D, across: number): Group {
   root.updateMatrixWorld(true);
   const size = new Box3().setFromObject(measure).getSize(new Vector3());
-  root.scale.multiplyScalar(across / size.x);
+  const span = Math.max(size.x, 1e-4);
+  root.scale.multiplyScalar(across / span);
   root.updateMatrixWorld(true);
   const centre = new Box3().setFromObject(measure).getCenter(new Vector3());
   const floor = new Box3().setFromObject(root).min.y;
@@ -46,40 +62,157 @@ function setDown(root: Object3D, measure: Object3D, across: number): Group {
   return holder;
 }
 
-const point = (vector: Vector3): Point => [vector.x, vector.y, vector.z];
+/** Normalizes a tabletop piece or vehicle by its dominant dimension (`span` metres) resting cleanly on y = 0. */
+function normalizePiece(root: Object3D, spanMetres: number, axis: "x" | "y" | "max" = "x"): Group {
+  root.updateMatrixWorld(true);
+  const size = new Box3().setFromObject(root).getSize(new Vector3());
+  const ref = axis === "x" ? size.x : axis === "y" ? size.y : Math.max(size.x, size.y, size.z);
+  root.scale.multiplyScalar(spanMetres / Math.max(ref, 1e-4));
+  root.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(root);
+  const centre = box.getCenter(new Vector3());
+  root.position.set(-centre.x, -box.min.y, -centre.z);
+  const holder = new Group();
+  holder.add(root);
+  holder.updateMatrixWorld(true);
+  for (const mesh of meshes(holder)) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+  return holder;
+}
 
-export async function loadDeskModels(): Promise<DeskModels> {
-  const loader = new GLTFLoader();
-  const [cupFile, ashtrayFile] = await Promise.all([loader.loadAsync(cupUrl), loader.loadAsync(ashtrayUrl)]);
+/**
+ * Clones a normalized `.glb` Group with isolated materials so seat/affiliation tinting, temporary translucency,
+ * or attention highlights never leak across instances.
+ */
+export function cloneTintedModel(
+  template: Group,
+  primaryColor?: string,
+  options: { emissive?: string; emissiveIntensity?: number; opacity?: number } = {},
+): { object: Group; dispose: () => void } {
+  const object = template.clone(true);
+  const clonedMaterials: Material[] = [];
+  const primary = primaryColor ? new Color(primaryColor) : null;
+  const emissive = options.emissive ? new Color(options.emissive) : null;
 
-  // The file's materials were converted from another shading model and came out as polished metal. China and
-  // coffee are neither, so each keeps its painted colour and gets a plain glaze.
-  for (const mesh of meshes(cupFile.scene)) {
-    const painted = mesh.material as MeshStandardMaterial;
-    mesh.material = new MeshStandardMaterial({ name: painted.name, map: painted.map, metalness: 0, roughness: made(mesh, "Coffee_Baked") ? 0.08 : 0.24 });
-    painted.dispose();
+  for (const mesh of meshes(object)) {
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const nextMats = mats.map((mat) => {
+      const copy = mat.clone();
+      clonedMaterials.push(copy);
+      if (copy instanceof MeshStandardMaterial) {
+        if (primary && copy.name.startsWith("PrimaryBody")) {
+          copy.color.copy(primary);
+        }
+        if (emissive && options.emissiveIntensity !== undefined) {
+          copy.emissive.copy(emissive);
+          copy.emissiveIntensity = options.emissiveIntensity;
+        }
+        if (options.opacity !== undefined && options.opacity < 0.999) {
+          copy.transparent = true;
+          copy.opacity = Math.min(copy.opacity, options.opacity);
+        }
+      }
+      return copy;
+    });
+    mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0]!;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
   }
 
-  const saucer = need(
-    meshes(cupFile.scene).find((mesh) => made(mesh, "Plate_Baked")),
-    "saucer",
-  );
-  const cup = setDown(cupFile.scene, saucer, 0.136);
-  const coffee = new Box3().setFromObject(
-    need(
-      meshes(cup).find((mesh) => made(mesh, "Coffee_Baked")),
-      "coffee",
-    ),
-  );
-  const surface = coffee.getCenter(new Vector3());
-  surface.y = coffee.max.y;
-
-  const dish = need(ashtrayFile.scene.getObjectByName("Ashtray_Ashtray1_0"), "dish");
-  const ashtray = setDown(ashtrayFile.scene, dish, 0.128);
-  const ash = new Box3().setFromObject(need(ashtray.getObjectByName("Ashes2_Cigar1_0"), "ash on the cigar")).getCenter(new Vector3());
-
   return {
-    cup: { object: cup, steamFrom: point(surface) },
-    ashtray: { object: ashtray, litEnd: point(ash) },
+    object,
+    dispose: () => {
+      for (const m of clonedMaterials) m.dispose();
+    },
   };
+}
+
+const point = (vector: Vector3): Point => [vector.x, vector.y, vector.z];
+
+let cachedModels: Promise<DeskModels> | null = null;
+
+export function loadDeskModels(): Promise<DeskModels> {
+  if (cachedModels) return cachedModels;
+  cachedModels = (async () => {
+    const loader = new GLTFLoader();
+    const [
+      cupFile,
+      ashtrayFile,
+      carFile,
+      ferryFile,
+      planeFile,
+      vanFile,
+      agentFile,
+      safehouseFile,
+      satelliteFile,
+      portraits,
+    ] = await Promise.all([
+      loader.loadAsync(cupUrl),
+      loader.loadAsync(ashtrayUrl),
+      loader.loadAsync(vehicleCarUrl),
+      loader.loadAsync(vehicleFerryUrl),
+      loader.loadAsync(vehiclePlaneUrl),
+      loader.loadAsync(pieceVanUrl),
+      loader.loadAsync(pieceAgentUrl),
+      loader.loadAsync(pieceSafehouseUrl),
+      loader.loadAsync(pieceSatelliteUrl),
+      loadAgentPortraits(),
+    ]);
+
+    for (const mesh of meshes(cupFile.scene)) {
+      const painted = mesh.material as MeshStandardMaterial;
+      mesh.material = new MeshStandardMaterial({
+        name: painted.name,
+        map: painted.map,
+        metalness: 0,
+        roughness: made(mesh, "Coffee_Baked") ? 0.08 : 0.24,
+      });
+      painted.dispose();
+    }
+
+    const saucer = need(
+      meshes(cupFile.scene).find((mesh) => made(mesh, "Plate_Baked")),
+      "saucer",
+    );
+    const cup = setDown(cupFile.scene, saucer, 0.136);
+    const coffee = new Box3().setFromObject(
+      need(
+        meshes(cup).find((mesh) => made(mesh, "Coffee_Baked")),
+        "coffee",
+      ),
+    );
+    const surface = coffee.getCenter(new Vector3());
+    surface.y = coffee.max.y;
+
+    const dish = need(ashtrayFile.scene.getObjectByName("Ashtray_Ashtray1_0"), "dish");
+    const ashtray = setDown(ashtrayFile.scene, dish, 0.128);
+    const ash = new Box3()
+      .setFromObject(need(ashtray.getObjectByName("Ashes2_Cigar1_0"), "ash on the cigar"))
+      .getCenter(new Vector3());
+
+    // Normalize travel vehicles & board pieces to cohesive 1962 tabletop miniature scale (in metres on the 0.99m map).
+    const vehicles: Record<VehicleKey, Group> = {
+      car: normalizePiece(carFile.scene, 0.046, "x"),
+      ferry: normalizePiece(ferryFile.scene, 0.052, "x"),
+      plane: normalizePiece(planeFile.scene, 0.056, "max"),
+    };
+
+    const pieces: Record<PieceModelKey, Group> = {
+      van: normalizePiece(vanFile.scene, 0.032, "x"),
+      agent: normalizePiece(agentFile.scene, 0.025, "y"),
+      safehouse: normalizePiece(safehouseFile.scene, 0.024, "y"),
+      satellite: normalizePiece(satelliteFile.scene, 0.036, "y"),
+    };
+
+    return {
+      cup: { object: cup, steamFrom: point(surface) },
+      ashtray: { object: ashtray, litEnd: point(ash) },
+      vehicles,
+      pieces,
+      portraits,
+    };
+  })();
+  return cachedModels;
 }

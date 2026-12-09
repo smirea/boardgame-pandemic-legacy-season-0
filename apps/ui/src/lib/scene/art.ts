@@ -1,4 +1,5 @@
 import type { Affiliation, PassportColor } from "@repo/game";
+import { agentRoster, paintAgentPortrait, type DisguiseId } from "#lib/agents/identity.svelte.ts";
 import { affiliationGlyph, makeCanvas, paintGuilloche, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "./palette.ts";
@@ -336,9 +337,14 @@ function drySeal(paint: Paint, palette: Palette, cx: number, cy: number, radius:
   }
 }
 
-export function paintPassportBearer(palette: Palette, seat: PassportColor): HTMLCanvasElement {
+export function paintPassportBearer(
+  palette: Palette,
+  seat: PassportColor,
+  portrait?: HTMLImageElement | null,
+  disguise: DisguiseId = "none",
+  identity: CoverIdentity = TRIAL_IDENTITIES[seat],
+): HTMLCanvasElement {
   const { canvas, context: paint } = securityPage(palette, 3);
-  const identity = TRIAL_IDENTITIES[seat];
   pageHeader(paint, palette, identity, `${palette.affiliation[identity.affiliation].label.toUpperCase()} ALIAS`, "");
 
   const photo = { x: 40, y: 54, width: 124, height: 150 };
@@ -357,7 +363,11 @@ export function paintPassportBearer(palette: Palette, seat: PassportColor): HTML
   paint.beginPath();
   paint.rect(0, 0, photo.width, photo.height);
   paint.clip();
-  silhouette(paint, palette, photo.width, photo.height);
+  if (portrait) {
+    paintAgentPortrait(paint, palette, portrait, disguise, photo.width, photo.height, agentRoster[seat].landmarks);
+  } else {
+    silhouette(paint, palette, photo.width, photo.height);
+  }
   paint.restore();
   paint.lineWidth = 1.2;
   paint.strokeStyle = palette.ink;
@@ -441,9 +451,12 @@ function visa(paint: Paint, palette: Palette, shape: "round" | "box", color: str
   paint.restore();
 }
 
-export function paintPassportIdentity(palette: Palette, seat: PassportColor): HTMLCanvasElement {
+export function paintPassportIdentity(
+  palette: Palette,
+  seat: PassportColor,
+  identity: CoverIdentity = TRIAL_IDENTITIES[seat],
+): HTMLCanvasElement {
   const { canvas, context: paint } = securityPage(palette, 9);
-  const identity = TRIAL_IDENTITIES[seat];
   pageHeader(paint, palette, identity, "PARTICULARS", identity.serial);
 
   const fields: [string, string][] = [
@@ -462,8 +475,13 @@ export function paintPassportIdentity(palette: Palette, seat: PassportColor): HT
     spaced(paint, 2.2);
     paint.fillText(label, 16, y);
     paint.fillStyle = palette.ink;
-    paint.font = `700 ${index === 0 ? 23 : 18}px ${palette.font.typewriter}`;
+    let size = index === 0 ? 23 : 18;
+    paint.font = `700 ${size}px ${palette.font.typewriter}`;
     spaced(paint, 0.4);
+    while (paint.measureText(value).width > PAGE.width - 34 && size > 12) {
+      size -= 1;
+      paint.font = `700 ${size}px ${palette.font.typewriter}`;
+    }
     paint.fillText(value, 16, y + 20);
     paint.save();
     paint.globalAlpha = 0.45;

@@ -84,53 +84,62 @@ async function generateGrok(prompt: string, aspect: string, refs: string[]): Pro
   const apiKey = await resolveKey("XAI_API_KEY", "/Users/stefan/code/a-better-me");
   const model = "grok-imagine-image-2.0";
 
-  if (refs.length > 0) {
-    const refBuf = await readFile(resolve(refs[0]!));
-    const dataUrl = `data:${mimeFor(refs[0]!)};base64,${refBuf.toString("base64")}`;
-    const response = await fetch("https://api.x.ai/v1/images/edits", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        prompt,
-        image: { url: dataUrl },
-        aspect_ratio: aspect,
-        response_format: "b64_json",
-      }),
-    });
-    if (response.ok) {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      if (refs.length > 0) {
+        const refBuf = await readFile(resolve(refs[0]!));
+        const dataUrl = `data:${mimeFor(refs[0]!)};base64,${refBuf.toString("base64")}`;
+        const response = await fetch("https://api.x.ai/v1/images/edits", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model,
+            prompt,
+            image: { url: dataUrl },
+            aspect_ratio: aspect,
+            response_format: "b64_json",
+          }),
+        });
+        if (response.ok) {
+          const json = (await response.json()) as { data?: { b64_json?: string; url?: string }[] };
+          const first = json.data?.[0];
+          if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
+          if (first?.url) return new Uint8Array(await (await fetch(first.url)).arrayBuffer());
+        }
+      }
+
+      const response = await fetch("https://api.x.ai/v1/images/generations", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          prompt,
+          aspect_ratio: aspect,
+          response_format: "b64_json",
+        }),
+      });
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`xAI Grok image generation failed (${response.status}): ${errText.slice(0, 400)}`);
+      }
       const json = (await response.json()) as { data?: { b64_json?: string; url?: string }[] };
       const first = json.data?.[0];
       if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
       if (first?.url) return new Uint8Array(await (await fetch(first.url)).arrayBuffer());
+      throw new Error("xAI Grok returned no image payload.");
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await Bun.sleep(attempt * 1200);
     }
   }
-
-  const response = await fetch("https://api.x.ai/v1/images/generations", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      prompt,
-      aspect_ratio: aspect,
-      response_format: "b64_json",
-    }),
-  });
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`xAI Grok image generation failed (${response.status}): ${errText.slice(0, 400)}`);
-  }
-  const json = (await response.json()) as { data?: { b64_json?: string; url?: string }[] };
-  const first = json.data?.[0];
-  if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
-  if (first?.url) return new Uint8Array(await (await fetch(first.url)).arrayBuffer());
-  throw new Error("xAI Grok returned no image payload.");
+  throw lastErr;
 }
 
 async function generateNanoBanana(prompt: string, aspect: string, refs: string[]): Promise<Uint8Array> {

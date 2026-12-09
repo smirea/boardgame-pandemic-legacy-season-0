@@ -184,3 +184,57 @@ const projection = boardProjection(UNIT);
 export function drawLand(context: CanvasRenderingContext2D) {
   geoPath(projection, context)(land);
 }
+
+export type TravelMode = "land" | "sea" | "air";
+
+const adjacentPairs = new Set<string>();
+for (const city of pack.cities) {
+  for (const neighbor of city.connections) {
+    adjacentPairs.add(key(city.id, neighbor));
+  }
+}
+
+/** Adjacent routes on the 1962 world map whose connections cross open water (ferry/launch voyages). */
+const SEA_ROUTES = new Set<string>([
+  "algiers|madrid",
+  "algiers|rome",
+  "bangkok|bombay",
+  "bangkok|jakarta",
+  "bangkok|manila",
+  "bogota|havana",
+  "bombay|jakarta",
+  "cairo|istanbul",
+  "hanoi|manila",
+  "havana|mexico-city",
+  "istanbul|kiev",
+  "istanbul|rome",
+  "jakarta|manila",
+  "jakarta|sydney",
+  "karachi|riyadh",
+  "khartoum|riyadh",
+  "lagos|sao-paulo",
+  "lima|mexico-city",
+  "london|madrid",
+  "london|new-york",
+  "london|paris",
+  "los-angeles|sydney",
+  "madrid|new-york",
+  "madrid|sao-paulo",
+  "manila|saigon",
+  "manila|sydney",
+  "osaka|shanghai",
+  "saigon|san-francisco",
+  "san-francisco|tokyo",
+  "shanghai|tokyo",
+]);
+
+/**
+ * Classifies how an agent travels between two cities on the 1962 world map:
+ * non-adjacent hops take a covert twin-prop airliner; adjacent ocean crossings take a coastal spy launch;
+ * adjacent overland routes take a 1962 touring roadster.
+ */
+export function classifyTravelMode(from: CityId, to: CityId): TravelMode {
+  const pair = key(from, to);
+  if (!adjacentPairs.has(pair)) return "air";
+  return SEA_ROUTES.has(pair) ? "sea" : "land";
+}

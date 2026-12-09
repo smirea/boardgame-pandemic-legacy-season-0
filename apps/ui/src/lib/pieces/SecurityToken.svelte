@@ -1,0 +1,177 @@
+<script lang="ts" module>
+  import type { SecuritySymbol } from "@repo/game";
+
+  const REGION_CODE: Record<string, string> = {
+    "north-america": "NA",
+    "south-america": "SA",
+    europe: "EU",
+    africa: "AF",
+    asia: "AS",
+    "pacific-rim": "PR",
+  };
+
+  export function securityTokenLabel(symbol: SecuritySymbol): string {
+    if (symbol.kind === "keypad") return `Keypad ${symbol.value}`;
+    if (symbol.kind === "region") return REGION_CODE[symbol.region] ?? symbol.region.toUpperCase();
+    return symbol.affiliation[0]!.toUpperCase() + symbol.affiliation.slice(1);
+  }
+</script>
+
+<script lang="ts">
+  import { makeCanvas, medallion, paperGrain, regionPattern, roundedRect } from "#lib/board/paint.ts";
+  import type { Palette } from "#lib/scene/palette.ts";
+
+  type Props = {
+    palette: Palette;
+    symbol: SecuritySymbol;
+    box?: "0006" | "0003";
+    flipped?: boolean;
+    matched?: boolean;
+    /** CSS diameter (e.g. `"2.25cqw"` on blueprints or `"2.4rem"` on specimen trays). */
+    size?: string;
+    onclick?: () => void;
+  };
+  let { palette, symbol, box = "0006", flipped = false, matched = false, size = "2.35rem", onclick }: Props = $props();
+
+  let canvasEl = $state<HTMLCanvasElement>();
+
+  $effect(() => {
+    if (!canvasEl) return;
+    const dim = 96;
+    const { canvas, context: paint } = makeCanvas(dim, dim, 2);
+    const cx = dim / 2;
+    const cy = dim / 2;
+    const r = dim * 0.46;
+
+    paint.save();
+    paint.beginPath();
+    paint.arc(cx, cy, r, 0, Math.PI * 2);
+    paint.clip();
+
+    if (!flipped) {
+      paint.fillStyle = box === "0003" ? palette.stampBlue : palette.medallion;
+      paint.fillRect(0, 0, dim, dim);
+      paint.strokeStyle = box === "0003" ? palette.blueprintInk : palette.margin;
+      paint.globalAlpha = 0.55;
+      paint.lineWidth = 2;
+      paint.setLineDash([4, 4]);
+      paint.beginPath();
+      paint.arc(cx, cy, r - 6, 0, Math.PI * 2);
+      paint.stroke();
+      paint.setLineDash([]);
+      paint.globalAlpha = 1;
+      paint.fillStyle = box === "0003" ? palette.blueprintInk : palette.margin;
+      paint.font = `800 40px ${palette.font.display}`;
+      paint.textAlign = "center";
+      paint.textBaseline = "middle";
+      paint.fillText("?", cx, cy + 2);
+    } else if (symbol.kind === "region") {
+      // Mandatory region hue + geometric pattern matching Box 0003 discs and DESIGN.md §5.
+      const reg = palette.region[symbol.region];
+      paint.fillStyle = regionPattern(paint, reg.pattern, reg.color, reg.tint);
+      paint.fillRect(0, 0, dim, dim);
+
+      // High-contrast circular center chip so pattern + color + region code all read at small scale.
+      paint.beginPath();
+      paint.arc(cx, cy, r * 0.48, 0, Math.PI * 2);
+      paint.fillStyle = palette.margin;
+      paint.fill();
+      paint.lineWidth = 2.4;
+      paint.strokeStyle = palette.ink;
+      paint.stroke();
+      paint.fillStyle = palette.ink;
+      paint.font = `800 22px ${palette.font.display}`;
+      paint.textAlign = "center";
+      paint.textBaseline = "middle";
+      paint.fillText(REGION_CODE[symbol.region] ?? "RG", cx, cy + 1.5);
+    } else if (symbol.kind === "affiliation") {
+      const aff = palette.affiliation[symbol.affiliation];
+      paint.fillStyle = palette.medallion;
+      paint.fillRect(0, 0, dim, dim);
+      medallion(paint, aff.icon, cx, cy, r - 2, {
+        disc: palette.medallion,
+        glyph: aff.color,
+        rim: palette.margin,
+      });
+    } else {
+      // Keypad digit rendered as a period typewriter keycap inside a cream security chit.
+      paint.fillStyle = palette.manila;
+      paint.fillRect(0, 0, dim, dim);
+      roundedRect(paint, cx - 22, cy - 22, 44, 44, 8);
+      paint.fillStyle = palette.margin;
+      paint.fill();
+      paint.lineWidth = 3.2;
+      paint.strokeStyle = palette.ink;
+      paint.stroke();
+      paint.fillStyle = palette.ink;
+      paint.font = `800 32px ${palette.font.display}`;
+      paint.textAlign = "center";
+      paint.textBaseline = "middle";
+      paint.fillText(String(symbol.value), cx, cy + 2);
+    }
+
+    paperGrain(paint, dim, dim, 53, 0.14);
+    paint.restore();
+
+    // Crisp physical dark-rimmed cardboard disc perimeter.
+    paint.beginPath();
+    paint.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
+    paint.lineWidth = 4;
+    paint.strokeStyle = palette.ink;
+    paint.stroke();
+
+    canvasEl.width = canvas.width;
+    canvasEl.height = canvas.height;
+    canvasEl.getContext("2d")!.drawImage(canvas, 0, 0);
+  });
+
+  const label = $derived(
+    flipped ? `Security token ${securityTokenLabel(symbol)} (Box ${box})` : `Flip facedown Box ${box} security token`,
+  );
+</script>
+
+<button
+  type="button"
+  class="token-disc"
+  class:matched
+  style:width={size}
+  style:height={size}
+  aria-pressed={flipped}
+  aria-label={label}
+  {onclick}
+>
+  <canvas bind:this={canvasEl}></canvas>
+</button>
+
+<style>
+  .token-disc {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    box-shadow: var(--shadow-slip);
+    transition:
+      transform var(--duration-fast) var(--ease-mechanical),
+      box-shadow var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .token-disc:hover {
+    transform: translateY(-1px) scale(1.06);
+  }
+
+  .token-disc.matched {
+    box-shadow:
+      0 0 0 2.5px var(--signal-attention),
+      0 0 10px var(--signal-attention-halo),
+      var(--shadow-slip);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+</style>

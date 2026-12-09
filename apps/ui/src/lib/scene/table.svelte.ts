@@ -1,6 +1,6 @@
 import { pack } from "@repo/game";
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS } from "#lib/board/mapData.ts";
+import { CITY_POS, classifyTravelMode } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
 import { CALM_DREAD, dreadChannels, type DreadState } from "./dread.ts";
@@ -14,7 +14,7 @@ import {
   READING_DISTANCE,
   SEATS,
   sheetToDesk,
-  standingSpot,
+  standingPose,
   THREAT_RATES,
   threatSlotPose,
 } from "./layout.ts";
@@ -112,7 +112,17 @@ export class Table {
     this.stage.add("camera", { ...CAMERA.home });
     this.stage.add("ring", { x: 0, y: 0, z: 0, drawn: 0 });
     for (const seat of SEATS) {
-      this.stage.add(`pawn-${seat}`, { ...this.#standing(seat, this.at), rx: 0, rz: 0 });
+      const stand = this.#standing(seat, this.at);
+      this.stage.add(`pawn-${seat}`, {
+        ...stand,
+        rx: 0,
+        vehRy: 0,
+        vehPitch: 0,
+        vehRoll: 0,
+        car: 0,
+        ferry: 0,
+        plane: 0,
+      });
       this.stage.add(`passport-${seat}`, this.#passport(seat).rest);
     }
     TRIAL_CARDS.forEach((_, index) => this.stage.add(`card-${index}`, this.#onDeck(index)));
@@ -123,7 +133,7 @@ export class Table {
 
   #standing(seat: PassportColor, at: Record<PassportColor, CityId>) {
     const sharing = SEATS.filter((other) => at[other] === at[seat]);
-    return standingSpot(at[seat], sharing.indexOf(seat), sharing.length);
+    return standingPose(at[seat], sharing.indexOf(seat), sharing.length);
   }
 
   #passport(seat: PassportColor): PassportMove {
@@ -200,9 +210,13 @@ export class Table {
         why: this.at[other] === city ? `slides over to make room in ${cityName(city)}` : `takes the space left in ${cityName(this.at[other])}`,
       }),
     );
-    this.#act(pawnHop(actor, seatName(seat), { x: here.x!, y: here.y!, z: here.z! }, this.#standing(seat, after), cityName(city), shuffles), () => {
-      this.at[seat] = city;
-    });
+    const mode = classifyTravelMode(this.at[seat], city);
+    this.#act(
+      pawnHop(actor, seatName(seat), { x: here.x!, y: here.y!, z: here.z! }, this.#standing(seat, after), cityName(city), shuffles, mode),
+      () => {
+        this.at[seat] = city;
+      },
+    );
   }
 
   pickPawn(seat: PassportColor) {

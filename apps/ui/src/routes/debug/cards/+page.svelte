@@ -3,8 +3,11 @@
   import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount } from "svelte";
+  import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
   import { loadMapBase } from "#lib/board/mapBase.ts";
   import CityCard from "#lib/cards/CityCard.svelte";
+  import DeckCard from "#lib/cards/DeckCard.svelte";
+  import type { DeckArtSet, DeckCardKind } from "#lib/cards/deckCards.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardMarks, CityReport } from "#lib/cards/cityCard.ts";
   import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID } from "#lib/debug/catalog.ts";
@@ -18,12 +21,90 @@
 
   let palette = $state<Palette>();
   let mapBase = $state.raw<HTMLImageElement>();
+  let deckArt = $state.raw<DeckArtSet>({});
   onMount(async () => {
     const read = readPalette();
-    const [loadedMap] = await Promise.all([loadMapBase(), loadPaintFonts(read)]);
+    const [loadedMap, eventAirlift, escalationAlert, satelliteOrbit, symptomMemory] = await Promise.all([
+      loadMapBase(),
+      loadImageAsset("/art/cards/event-airlift.webp").catch(() => undefined),
+      loadImageAsset("/art/cards/escalation-alert.webp").catch(() => undefined),
+      loadImageAsset("/art/cards/satellite-orbit.webp").catch(() => undefined),
+      loadImageAsset("/art/cards/symptom-memory.webp").catch(() => undefined),
+      loadPaintFonts(read),
+    ]);
     mapBase = loadedMap;
+    deckArt = { eventAirlift, escalationAlert, satelliteOrbit, symptomMemory };
     palette = read;
   });
+
+  const SEASON_DECK_SAMPLES: {
+    kind: DeckCardKind;
+    heading: string;
+    note: string;
+    city?: CityId;
+    region?: RegionId;
+    seat?: PassportColor;
+    title?: string;
+    code?: string;
+    body?: string;
+    timing?: string;
+  }[] = [
+    {
+      kind: "threat",
+      heading: "Threat Card (Moscow)",
+      note: "Black border, inverted map crop, and bottom red Exposure clause — immediately distinct from Player cards.",
+      city: "moscow",
+      title: "Recognized",
+      body: "Players in Europe or Africa not in a safehouse each lose 1 cover.",
+    },
+    {
+      kind: "event",
+      heading: "Matchbook Event (Airlift)",
+      note: "Folded 1962 matchbook cover with Grok 2D woodcut artwork, striker-strip footing, and out-of-turn play rule.",
+      title: "Airlift",
+      body: "Move a pawn to any city or move a team to any city.",
+      timing: "Play any time. Not an action.",
+    },
+    {
+      kind: "escalation",
+      heading: "Escalation Card",
+      note: "Crimson-hatched header, canonical 3-step procedure, and Grok 1962 halftone spy woodcut matching player/escalation.",
+    },
+    {
+      kind: "satellite",
+      heading: "Satellite Launch (Europe)",
+      note: "Box 0008 orbital porthole card shuffled into the Player deck, pairing region pattern with the inline Surveillance Eye symbol.",
+      region: "europe",
+    },
+    {
+      kind: "symptom",
+      heading: "MEDUSA Symptom (Memory Loss)",
+      note: "Clinical olive-green lab record card with Grok medical woodcut; permanently occupies a hand slot once contracted.",
+      title: "Memory Loss",
+      body: "Cannot be discarded. Counts toward hand limit while in hand.",
+    },
+    {
+      kind: "operations",
+      heading: "Operations Card (62)",
+      note: "Pinned dossier mission slip with objective code, target procedure, and Allied/Neutral clearance footer.",
+      code: "62",
+      title: "Acquire Sabik's Intel",
+      body: "Move an active Allied or Neutral team into the identified target city and execute Acquire Targets.",
+    },
+    {
+      kind: "temp-alias",
+      heading: "Temporary Alias (Prologue)",
+      note: "Cream manila clearance pass issued before permanent leather passports enter play in January.",
+      title: "Field Courier",
+      body: "When you Drive/Ferry to an Allied city, you may move 1 additional connected city.",
+    },
+    {
+      kind: "reference",
+      heading: "Player Reference Card",
+      note: "Landscape 2-column 1962 actions card with inline action glyphs matching original printed scan REF-01.",
+      seat: "green",
+    },
+  ];
 
   const QUIET: CityReport = { agents: 1, surveillance: 0, safehouse: true, incident: false, team: null };
   const HOT: CityReport = { agents: 3, surveillance: 2, safehouse: false, incident: true, team: "soviet" };
@@ -108,11 +189,11 @@
       <span class="group-pill">{group.code} · {group.label}</span>
       <span class="status-badge" data-status={entry.status}>IN PROGRESS</span>
     </div>
-    <h1>City cards</h1>
+    <h1>Cards &amp; Deck Typography</h1>
     <p class="lede">
-      The card is a piece cut out of the map on the desk, with the city where the pawn would stand. Nothing in Season 0 is ever stuck to a Player
-      card, and there are no searches on them, so what a card carries here is the state of play, drawn as something a person at the desk would
-      do to it.
+      City cards are cut directly out of the world map on the desk so each card shows the exact coast your agent stands on, marked with physical
+      table marks. Below them sit all eight non-city Season 0 deck archetypes: Threat, matchbook Event, Escalation, Recon Satellite, MEDUSA Symptom,
+      Operations, Temporary Alias, and Player Reference.
     </p>
   </header>
 
@@ -146,6 +227,35 @@
         </ul>
         <p class="quiet">Pick any card further down to put it here, or step through all {orderedCities.length} with ← / →.</p>
       </div>
+    </section>
+
+    <section {@attach feedback("SeasonDeckSamples", () => ({ count: SEASON_DECK_SAMPLES.length }))}>
+      <h2>Season 0 Non-City Deck Archetypes <span>{SEASON_DECK_SAMPLES.length} card classes</span></h2>
+      <ul class="examples deck-samples">
+        {#each SEASON_DECK_SAMPLES as sample (sample.heading)}
+          <li
+            class:landscape={sample.kind === "reference"}
+            {@attach feedback("DeckCardSample", () => ({ kind: sample.kind, heading: sample.heading }))}
+          >
+            <DeckCard
+              {palette}
+              {mapBase}
+              art={deckArt}
+              kind={sample.kind}
+              city={sample.city}
+              region={sample.region}
+              seat={sample.seat}
+              title={sample.title}
+              code={sample.code}
+              body={sample.body}
+              timing={sample.timing}
+              shownAt={sample.kind === "reference" ? 410 : 210}
+            />
+            <h3>{sample.heading}</h3>
+            <p>{sample.note}</p>
+          </li>
+        {/each}
+      </ul>
     </section>
 
     <section>
@@ -335,6 +445,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.75rem 2rem;
     margin-top: 1.25rem;
+  }
+
+  .deck-samples .landscape {
+    grid-column: span 2;
   }
 
   .deck {

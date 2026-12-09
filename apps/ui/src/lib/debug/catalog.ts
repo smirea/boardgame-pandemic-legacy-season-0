@@ -257,11 +257,11 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "pieces",
     href: "/debug/pieces",
     group: "tabletop",
-    title: "Pieces, Tokens & Stickers",
-    shortTitle: "Pieces & Tokens",
-    status: "stub",
+    title: "Pieces, Standees, Vehicles & Tokens",
+    shortTitle: "Pieces & Vehicles",
+    status: "in-progress",
     summary:
-      "Exact-scale specimen bench for every physical piece, supply pool, security token, and sticker sheet in the Season 0 box—verifying silhouettes, stacking legibility, and color+shape redundancy.",
+      "3D tabletop specimen studio for live Passport-Disguise Standees (with 1–4 multi-agent fan-out), Grok + Blender 3D Travel Vehicle Morphs (roadster, spy launch, twin-prop airliner carrying the live disguised pilot face), Team Vans, Enemy Agents, MEDUSA cubes, Safehouses, Recon Satellite, tokens & stickers.",
     metrics: [
       { label: "Agents / Cubes", value: `${pack.supplies.agents} / 28` },
       { label: "Security Tokens", value: String(totalSecurityTokens) },
@@ -330,7 +330,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "tabletop",
     title: "Infiltration Blueprints",
     shortTitle: "Infiltration",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Tune the World Map → Blueprint Cyan architectural transition and interactive indoor compound layouts across all four infiltration sites, culminating in the 14-door / 17-room PEARL Compound.",
     metrics: [

@@ -1,5 +1,6 @@
+import type { TravelMode } from "#lib/board/mapData.ts";
 import type { Channels, Sequence, Step } from "#lib/motion/sequence.ts";
-import type { SheetPose, Spot } from "./layout.ts";
+import type { SheetPose, Spot, StandingPose } from "./layout.ts";
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -8,40 +9,112 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
  * Common input stays under about half a second; only the camera and anything thrown takes longer.
  */
 
-export type Shuffle = { actor: string; to: Spot; why: string };
+export type Shuffle = { actor: string; to: StandingPose; why: string };
 
-export function pawnHop(actor: string, who: string, from: Spot, to: Spot, city: string, shuffles: Shuffle[]): Sequence {
+const VEHICLE_CHANNEL: Record<TravelMode, "car" | "ferry" | "plane"> = {
+  land: "car",
+  sea: "ferry",
+  air: "plane",
+};
+
+const VEHICLE_LABEL: Record<TravelMode, string> = {
+  land: "1962 spy roadster",
+  sea: "coastal spy launch",
+  air: "twin-prop covert airliner",
+};
+
+export function pawnHop(
+  actor: string,
+  who: string,
+  from: Spot,
+  to: StandingPose,
+  city: string,
+  shuffles: Shuffle[],
+  mode: TravelMode = "air",
+): Sequence {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
   const distance = Math.hypot(dx, dz);
-  const ms = Math.round(clamp(240 + distance * 460, 280, 560));
-  const lean = Math.round(clamp(distance * 70, 7, 17));
-  const along = distance === 0 ? { x: 0, z: 0 } : { x: dx / distance, z: dz / distance };
+  const baseMs = mode === "air" ? 560 : mode === "sea" ? 520 : 440;
+  const ms = Math.round(clamp(baseMs + distance * 740, 460, 940));
+  const heading = Math.round((Math.atan2(-dz, dx) * 180) / Math.PI);
+  const morphMs = Math.min(135, Math.round(ms * 0.22));
+  const cruiseMs = Math.max(80, ms - morphMs * 2);
+  const channel = VEHICLE_CHANNEL[mode];
+  const arc =
+    mode === "air"
+      ? clamp(0.055 + distance * 0.16, 0.055, 0.125)
+      : mode === "sea"
+        ? 0.008
+        : clamp(0.014 + distance * 0.03, 0.014, 0.024);
+
+  const pitchSteps: Step[] =
+    mode === "air"
+      ? [
+          { move: actor, to: { vehPitch: 17, vehRoll: 0 }, ms: Math.round(ms * 0.34), ease: "glide", as: "noses up into climb" },
+          { move: actor, to: { vehPitch: -15, vehRoll: 0 }, ms: Math.round(ms * 0.48), ease: "glide", as: "dips nose onto approach" },
+          { move: actor, to: { vehPitch: 0, vehRoll: 0 }, ms: Math.round(ms * 0.18) + 80, ease: "settle", as: "levels on touchdown" },
+        ]
+      : mode === "sea"
+        ? [
+            { move: actor, to: { vehRoll: 8, vehPitch: 2 }, ms: Math.round(ms * 0.28), ease: "glide", as: "heels into the swell" },
+            { move: actor, to: { vehRoll: -8, vehPitch: -1 }, ms: Math.round(ms * 0.36), ease: "glide", as: "rolls across the wake" },
+            { move: actor, to: { vehRoll: 0, vehPitch: 0 }, ms: Math.round(ms * 0.36), ease: "settle", as: "settles into harbor" },
+          ]
+        : [
+            { move: actor, to: { vehPitch: 4, vehRoll: 0 }, ms: Math.round(ms * 0.28), ease: "snap", as: "accelerates down the highway" },
+            { move: actor, to: { vehPitch: -3, vehRoll: 0 }, ms: Math.round(ms * 0.44), ease: "glide", as: "brakes into town" },
+            { move: actor, to: { vehPitch: 0, vehRoll: 0 }, ms: Math.round(ms * 0.28), ease: "settle", as: "suspends level" },
+          ];
+
   return {
-    name: `${who} moves to ${city}`,
+    name: `${who} travels to ${city} by ${VEHICLE_LABEL[mode]}`,
     steps: [
+      {
+        move: actor,
+        to: { vehRy: heading, car: 0, ferry: 0, plane: 0 },
+        ms: 0,
+        as: `aligns ${VEHICLE_LABEL[mode]} toward ${city}`,
+      },
       {
         together: [
           {
             inOrder: [
-              { move: actor, to: { x: to.x, y: to.y, z: to.z }, ms, ease: "glide", arc: clamp(0.03 + distance * 0.14, 0.03, 0.09), place: city },
+              {
+                move: actor,
+                to: { x: to.x, y: to.y, z: to.z, ry: to.ry, rz: to.rz, scale: to.scale },
+                ms,
+                ease: "glide",
+                arc,
+                place: city,
+              },
               { mark: "pawn lands" },
             ],
           },
           {
             inOrder: [
-              { move: actor, to: { rz: -lean * along.x, rx: lean * along.z }, ms: Math.round(ms * 0.45), ease: "snap", as: `leans ${lean}° into the move` },
-              { move: actor, to: { rz: 0, rx: 0 }, ms: Math.round(ms * 0.55) + 260, ease: "settle", as: "rocks back upright" },
+              { move: actor, to: { [channel]: 1 }, ms: morphMs, ease: "snap", as: `morphs into ${VEHICLE_LABEL[mode]}` },
+              { wait: cruiseMs, why: `cruises to ${city}` },
+              { move: actor, to: { [channel]: 0 }, ms: morphMs, ease: "settle", as: "morphs back into passport standee" },
             ],
           },
-          ...shuffles.map((other): Step => ({ move: other.actor, to: { x: other.to.x, y: other.to.y, z: other.to.z }, ms: 240, ease: "glide", as: other.why })),
+          { inOrder: pitchSteps },
+          ...shuffles.map(
+            (other): Step => ({
+              move: other.actor,
+              to: { x: other.to.x, y: other.to.y, z: other.to.z, ry: other.to.ry, rz: other.to.rz, scale: other.to.scale },
+              ms: 260,
+              ease: "glide",
+              as: other.why,
+            }),
+          ),
         ],
       },
     ],
   };
 }
 
-export function pawnPicked(actor: string, who: string, at: Spot): Sequence {
+export function pawnPicked(actor: string, who: string, at: StandingPose): Sequence {
   return {
     name: `${who} is taken in hand`,
     steps: [
@@ -50,8 +123,8 @@ export function pawnPicked(actor: string, who: string, at: Spot): Sequence {
           { move: actor, to: { y: at.y }, ms: 300, ease: "glide", arc: 0.022, as: "bobs 2 cm off the map and back" },
           {
             inOrder: [
-              { move: actor, to: { rz: 9 }, ms: 110, ease: "snap", as: "tips 9°" },
-              { move: actor, to: { rz: 0 }, ms: 380, ease: "settle", as: "rocks back upright" },
+              { move: actor, to: { rz: at.rz + 8 }, ms: 110, ease: "snap", as: "tips 8°" },
+              { move: actor, to: { rz: at.rz }, ms: 380, ease: "settle", as: "rocks back into its fan slot" },
             ],
           },
         ],
