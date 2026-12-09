@@ -1,13 +1,5 @@
 # Pandemic Legacy: Season 0
 
-<video src="docs/media/trailer.mp4" poster="docs/media/trailer-poster.png" controls playsinline width="100%">
-  <a href="docs/media/trailer.mp4">
-    <img src="docs/media/trailer-poster.png" alt="Pandemic Legacy: Season 0 — Official Launch Trailer (28s · 1080p)" width="100%" />
-  </a>
-</video>
-
-> **Launch Trailer:** [docs/media/trailer.mp4](docs/media/trailer.mp4) (28s · 1920×1080 · 30 fps · 48 kHz procedural 1962 espionage score) · **Storyboard:** [docs/TRAILER-STORYBOARD.md](docs/TRAILER-STORYBOARD.md) · **Director Workbench:** `/debug/trailer` · **Re-export:** `./scripts/export-trailer.ts` (`bun run trailer:export`)
-
 A digital tabletop implementation of **Pandemic Legacy: Season 0** (2–4 players, Prologue through December, CIA & Sabik branches, 3D 1962 Situation Room desk, live diplomatic passports & disguises, 3D vehicle morphs, PEARL infiltration blueprints, and full Effect Stack rules engine).
 
 ## Quick Start
