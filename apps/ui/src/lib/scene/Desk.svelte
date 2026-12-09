@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { Canvas } from "@threlte/core";
@@ -22,6 +23,7 @@
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
     explosions?: readonly ExplosionSpec[];
+    visibleSeats?: readonly PassportColor[];
     clockSec?: number;
     cameraShake?: readonly [number, number, number];
     preserveDrawingBuffer?: boolean;
@@ -37,6 +39,7 @@
     boardPieces,
     satellites,
     explosions,
+    visibleSeats,
     clockSec,
     cameraShake,
     preserveDrawingBuffer = false,
@@ -91,6 +94,7 @@
         {boardPieces}
         {satellites}
         {explosions}
+        {visibleSeats}
         {clockSec}
         {cameraShake}
         {onready}

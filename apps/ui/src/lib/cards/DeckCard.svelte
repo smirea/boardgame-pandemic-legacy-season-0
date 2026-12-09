@@ -5,6 +5,7 @@
   import {
     paintEscalationCard,
     paintEventCard,
+    paintInfectionCard,
     paintOperationsCard,
     paintReferenceCard,
     paintSatelliteCard,
@@ -41,7 +42,7 @@
     title = "",
     code = "70",
     body = "",
-    timing = "Play any time. Not an action.",
+    timing,
     shownAt = 210,
   }: Props = $props();
 
@@ -60,6 +61,8 @@
         body || "Players in Europe or Africa not in a safehouse each lose 1 cover.",
         resolution,
       );
+    } else if (kind === "infection") {
+      painted = paintInfectionCard(palette, mapBase, city, resolution);
     } else if (kind === "event") {
       painted = paintEventCard(
         palette,

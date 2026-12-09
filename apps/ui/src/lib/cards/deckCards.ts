@@ -17,6 +17,7 @@ import { CARD } from "./cityCard.ts";
 
 export type DeckCardKind =
   | "threat"
+  | "infection"
   | "event"
   | "escalation"
   | "satellite"
@@ -250,7 +251,7 @@ export function paintThreatCard(
   paint.fillStyle = palette.ink;
   paint.fillRect(0, 38, CARD.width, 2);
 
-  // Left vertical rounded city plate.
+  // Left vertical rounded city plate (auto-fitted so long country names like GERMAN DEMOCRATIC REPUBLIC never clip).
   paint.save();
   roundedRect(paint, 12, -10, 56, 224, 24);
   paint.fillStyle = palette.margin;
@@ -258,27 +259,43 @@ export function paintThreatCard(
   paint.lineWidth = 2;
   paint.strokeStyle = palette.ink;
   paint.stroke();
-  paint.translate(42, 22);
+  paint.clip();
+  paint.translate(42, 16);
   paint.rotate(Math.PI / 2);
   paint.fillStyle = palette.ink;
-  paint.font = `800 28px ${palette.font.display}`;
-  spaced(paint, 1.5);
+  const upperCity = city.name.toUpperCase();
+  const maxPlateSpan = 172;
+  let cityFontSize = 26;
+  spaced(paint, 1.2);
+  do {
+    paint.font = `800 ${cityFontSize}px ${palette.font.display}`;
+    if (paint.measureText(upperCity).width <= maxPlateSpan) break;
+    cityFontSize -= 1.5;
+  } while (cityFontSize > 16);
   paint.textAlign = "left";
   paint.textBaseline = "middle";
-  paint.fillText(city.name.toUpperCase(), 0, -4);
+  paint.fillText(upperCity, 0, -5);
+
   paint.fillStyle = palette.inkMuted;
-  paint.font = `700 12px ${palette.font.typewriter}`;
-  spaced(paint, 0.3);
-  paint.fillText(city.country.toUpperCase(), 0, 17);
+  const upperCountry = city.country.toUpperCase();
+  let countryFontSize = 11.5;
+  spaced(paint, 0.25);
+  do {
+    paint.font = `700 ${countryFontSize}px ${palette.font.typewriter}`;
+    if (paint.measureText(upperCountry).width <= maxPlateSpan) break;
+    countryFontSize -= 0.75;
+    if (countryFontSize < 9.5) spaced(paint, 0);
+  } while (countryFontSize > 7.5);
+  paint.fillText(upperCountry, 0, 16);
   paint.restore();
 
   // Top-right Enemy Agent medallion.
   drawAgentBadge(paint, palette, CARD.width - 42, 42, 29);
 
   // Bottom dark INCIDENT bar.
-  const barY = CARD.height - 96;
+  const barY = CARD.height - 98;
   paint.fillStyle = palette.ink;
-  paint.fillRect(0, barY, CARD.width, 96);
+  paint.fillRect(0, barY, CARD.width, 98);
   paint.fillStyle = palette.stamp;
   paint.fillRect(0, barY, CARD.width, 3);
 
@@ -295,18 +312,31 @@ export function paintThreatCard(
   paint.restore();
 
   paint.fillStyle = palette.margin;
-  paint.font = `800 18px ${palette.font.display}`;
-  spaced(paint, 1.2);
+  const upperInc = incidentTitle.toUpperCase();
+  let incTitleSize = 17;
+  spaced(paint, 1.0);
+  do {
+    paint.font = `800 ${incTitleSize}px ${palette.font.display}`;
+    if (paint.measureText(upperInc).width <= CARD.width - 44) break;
+    incTitleSize -= 1;
+  } while (incTitleSize > 12);
   paint.textAlign = "left";
   paint.textBaseline = "top";
-  paint.fillText(incidentTitle.toUpperCase(), 34, barY + 12);
+  paint.fillText(upperInc, 34, barY + 10);
 
   paint.fillStyle = palette.manila;
-  paint.font = `500 12.5px ${palette.font.ui}`;
   spaced(paint, 0);
-  const lines = wrapLines(paint, incidentText, CARD.width - 48);
-  lines.slice(0, 3).forEach((line, idx) => {
-    paint.fillText(line, 34, barY + 36 + idx * 16);
+  let incBodySize = 12;
+  let incLines: string[] = [];
+  do {
+    paint.font = `500 ${incBodySize}px ${palette.font.ui}`;
+    incLines = wrapLines(paint, incidentText, CARD.width - 46);
+    if (incLines.length <= 4 && incLines.length * (incBodySize + 3) <= 64) break;
+    incBodySize -= 0.8;
+  } while (incBodySize > 9.2);
+  const incStep = incBodySize + 3;
+  incLines.forEach((line, idx) => {
+    paint.fillText(line, 34, barY + 32 + idx * incStep);
   });
 
   paperGrain(paint, CARD.width, CARD.height, 44, 0.16);
@@ -314,46 +344,301 @@ export function paintThreatCard(
 }
 
 /**
+ * MEDUSA Infection Card (Box 0001 / Rules B, Y, Z):
+ * chartreuse-olive biohazard archival card with written-in exposed city name, biohazard emblem, and Outbreak rule band.
+ */
+export function paintInfectionCard(
+  palette: Palette,
+  mapBase: HTMLImageElement,
+  cityId: CityId,
+  resolution = 3,
+): HTMLCanvasElement {
+  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
+  const city = pack.cities.find((c) => c.id === cityId)!;
+
+  // Muted chartreuse-olive biohazard map wash
+  const at = CITY_POS[cityId];
+  const view = 310;
+  const scale = CARD.width / view;
+  const areaW = view;
+  const areaH = CARD.height / scale;
+  const ax = Math.max(MAP_FRAME.x + 4, Math.min(MAP_FRAME.x + MAP_FRAME.width - areaW - 4, at.x - 125 / scale));
+  const ay = Math.max(MAP_FRAME.y + 4, Math.min(MAP_FRAME.y + MAP_FRAME.height - areaH - 4, at.y - 150 / scale));
+
+  paint.save();
+  paint.translate(-ax * scale, -ay * scale);
+  paint.scale(scale, scale);
+  paintTerrain(paint, palette, mapBase, { x: ax, y: ay, width: areaW, height: areaH }, { color: palette.medusa, strength: 0.78 });
+  paintRoutes(paint, palette, 0.35, cityId);
+  paint.restore();
+
+  paint.save();
+  paint.fillStyle = palette.medusa;
+  paint.globalAlpha = 0.5;
+  paint.fillRect(0, 0, CARD.width, CARD.height);
+  paint.restore();
+
+  // Top biohazard header strip
+  paint.fillStyle = palette.ink;
+  paint.fillRect(0, 0, CARD.width, 46);
+  paint.fillStyle = palette.medusa;
+  paint.fillRect(0, 44, CARD.width, 4);
+  paint.fillStyle = palette.medusa;
+  paint.font = `800 18px ${palette.font.display}`;
+  spaced(paint, 2.2);
+  paint.textAlign = "left";
+  paint.textBaseline = "middle";
+  paint.fillText("MEDUSA INFECTION", 16, 23);
+
+  // Biohazard medallion top-right
+  const bx = CARD.width - 34;
+  const by = 48;
+  paint.save();
+  paint.fillStyle = palette.medusa;
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 2.4;
+  paint.beginPath();
+  paint.arc(bx, by, 23, 0, Math.PI * 2);
+  paint.fill();
+  paint.stroke();
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 3.2;
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+    paint.beginPath();
+    paint.arc(bx + Math.cos(a) * 7.5, by + Math.sin(a) * 7.5, 6.8, 0, Math.PI * 2);
+    paint.stroke();
+  }
+  paint.fillStyle = palette.medusa;
+  paint.beginPath();
+  paint.arc(bx, by, 3.6, 0, Math.PI * 2);
+  paint.fill();
+  paint.restore();
+
+  // Write-in exposed city plate (authentic Season 0 write-in Infection card band)
+  roundedRect(paint, 16, 118, CARD.width - 32, 76, 4);
+  paint.fillStyle = palette.margin;
+  paint.fill();
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 2;
+  paint.stroke();
+  paint.fillStyle = palette.inkMuted;
+  const subLabel = "EXPOSED CITY · ADD 1 DISEASE CUBE";
+  let subSize = 9.5;
+  spaced(paint, 0.8);
+  do {
+    paint.font = `700 ${subSize}px ${palette.font.typewriter}`;
+    if (paint.measureText(subLabel).width <= CARD.width - 44) break;
+    subSize -= 0.5;
+    if (subSize < 8.5) spaced(paint, 0.2);
+  } while (subSize > 6.5);
+  paint.textAlign = "center";
+  paint.textBaseline = "top";
+  paint.fillText(subLabel, CARD.width / 2, 128);
+  paint.fillStyle = palette.ink;
+  paint.font = `800 28px ${palette.font.display}`;
+  spaced(paint, 1.5);
+  paint.fillText(city.name.toUpperCase(), CARD.width / 2, 145);
+  paint.fillStyle = palette.inkMuted;
+  paint.font = `700 10.5px ${palette.font.typewriter}`;
+  spaced(paint, 0.5);
+  paint.fillText(city.country.toUpperCase(), CARD.width / 2, 177);
+
+  // Bottom dark OUTBREAK band (Rules Y & Z)
+  const barY = CARD.height - 96;
+  paint.fillStyle = palette.ink;
+  paint.fillRect(0, barY, CARD.width, 96);
+  paint.fillStyle = palette.medusa;
+  paint.fillRect(0, barY, CARD.width, 3);
+  paint.fillStyle = palette.medusa;
+  paint.font = `800 15px ${palette.font.display}`;
+  spaced(paint, 1.4);
+  paint.textAlign = "left";
+  paint.textBaseline = "top";
+  paint.fillText("OUTBREAK · RULES Y & Z", 16, barY + 11);
+  paint.fillStyle = palette.manila;
+  paint.font = `500 11.5px ${palette.font.ui}`;
+  spaced(paint, 0);
+  const outLines = wrapLines(
+    paint,
+    "If 3 cubes are present, trigger an Outbreak: add 1 cube to each connected city and place an Outbreak token (max once per card).",
+    CARD.width - 32,
+  );
+  outLines.forEach((line, idx) => {
+    paint.fillText(line, 16, barY + 32 + idx * 14.5);
+  });
+
+  paperGrain(paint, CARD.width, CARD.height, 87, 0.18);
+  return canvas;
+}
+
+/** Splits trailing timing instructions ("Play any time..." / "Play during...") out of canonical event card text. */
+export function splitEventCopy(rawBody: string, explicitTiming?: string): { body: string; timing: string } {
+  const clean = rawBody.replace(/\s+/g, " ").trim();
+  const timingMatch = /(Play (?:any time|during [^.]+)\.(?:\s*You may play[^.]+\.)?(?:\s*Not an action\.)?)$/i.exec(clean);
+  if (!timingMatch) {
+    return { body: clean, timing: explicitTiming?.trim() || "Play any time. Not an action." };
+  }
+  let bodyPart = clean.slice(0, timingMatch.index).trim();
+  let timingPart = timingMatch[1]!.trim();
+  // Keep special mid-sentence rules (e.g., Counter-Intelligence escalation window) inside the card body, timing strictly in the crease
+  const midWindow = /(You may play[^.]+\.)/i.exec(timingPart);
+  if (midWindow) {
+    bodyPart = `${bodyPart} ${midWindow[1]!.trim()}`.trim();
+    timingPart = timingPart.replace(midWindow[1]!, "").replace(/\s+/g, " ").trim();
+  }
+  const compactTiming = timingPart.replace("during the Do Actions step of a turn", "during Do Actions");
+  return {
+    body: bodyPart,
+    timing: explicitTiming?.trim() || compactTiming,
+  };
+}
+
+/** Draws a period 1962 2-color offset woodcut emblem on non-Airlift matchbook event cards. */
+function drawMatchbookEmblem(paint: Paint, palette: Palette, titleLower: string, cx: number, cy: number) {
+  paint.save();
+  paint.translate(cx, cy);
+  paint.strokeStyle = palette.ink;
+  paint.fillStyle = palette.ink;
+  paint.lineWidth = 2.4;
+
+  if (titleLower.includes("counter")) {
+    // Cipher lens & redacted dossier slip
+    paint.fillStyle = palette.manila;
+    paint.fillRect(-34, -22, 42, 46);
+    paint.strokeRect(-34, -22, 42, 46);
+    paint.fillStyle = palette.ink;
+    paint.fillRect(-26, -12, 26, 4);
+    paint.fillRect(-26, -2, 20, 4);
+    paint.fillRect(-26, 8, 24, 4);
+    paint.beginPath();
+    paint.arc(16, -2, 18, 0, Math.PI * 2);
+    paint.stroke();
+    paint.lineWidth = 5;
+    paint.beginPath();
+    paint.moveTo(29, 11);
+    paint.lineTo(42, 24);
+    paint.stroke();
+    paint.lineWidth = 1.6;
+    paint.beginPath();
+    paint.moveTo(8, -2);
+    paint.lineTo(24, -2);
+    paint.moveTo(16, -10);
+    paint.lineTo(16, 6);
+    paint.stroke();
+  } else if (titleLower.includes("darkness") || titleLower.includes("quiet")) {
+    // Crescent moon + trenchcoat fedora shadow
+    paint.beginPath();
+    paint.arc(-18, -8, 18, 0.4, Math.PI * 1.75);
+    paint.arc(-10, -11, 14, Math.PI * 1.65, 0.55, true);
+    paint.closePath();
+    paint.fill();
+    paint.beginPath();
+    paint.ellipse(16, 12, 28, 7, -0.08, 0, Math.PI * 2);
+    paint.fill();
+    paint.beginPath();
+    paint.moveTo(-2, 10);
+    paint.lineTo(6, -10);
+    paint.lineTo(26, -10);
+    paint.lineTo(34, 10);
+    paint.closePath();
+    paint.fill();
+  } else if (titleLower.includes("forecast")) {
+    // Fanned 6-card radar arc
+    for (let i = -2; i <= 2; i++) {
+      paint.save();
+      paint.rotate(i * 0.22);
+      paint.fillStyle = i === 0 ? palette.manila : palette.classified;
+      paint.fillRect(-10, -28, 20, 32);
+      paint.strokeRect(-10, -28, 20, 32);
+      paint.restore();
+    }
+    paint.beginPath();
+    paint.arc(0, 14, 10, Math.PI, 0);
+    paint.stroke();
+  } else if (titleLower.includes("holdover") || titleLower.includes("war")) {
+    // Vintage safehouse key & iron roof silhouette
+    paint.beginPath();
+    paint.moveTo(-30, 2);
+    paint.lineTo(0, -24);
+    paint.lineTo(30, 2);
+    paint.closePath();
+    paint.fill();
+    paint.fillRect(-20, 2, 40, 22);
+    paint.fillStyle = palette.manila;
+    paint.fillRect(-6, 8, 12, 16);
+    paint.beginPath();
+    paint.arc(0, -7, 5, 0, Math.PI * 2);
+    paint.fill();
+  } else if (titleLower.includes("bureaucratic")) {
+    // Crossed red-tape dossier & heavy wooden stamp
+    paint.fillStyle = palette.manila;
+    paint.fillRect(-36, -18, 72, 38);
+    paint.strokeRect(-36, -18, 72, 38);
+    paint.strokeStyle = palette.stampDeep;
+    paint.lineWidth = 4;
+    paint.beginPath();
+    paint.moveTo(-36, -18);
+    paint.lineTo(36, 20);
+    paint.moveTo(36, -18);
+    paint.lineTo(-36, 20);
+    paint.stroke();
+    paint.fillStyle = palette.ink;
+    paint.beginPath();
+    paint.arc(0, 1, 11, 0, Math.PI * 2);
+    paint.fill();
+  } else {
+    // Generic 1962 compass-star dossier seal
+    paint.beginPath();
+    paint.arc(0, 0, 22, 0, Math.PI * 2);
+    paint.stroke();
+    affiliationGlyph(paint, palette.affiliation.allied.icon, 0, 0, 16, palette.ink);
+  }
+  paint.restore();
+}
+
+/**
  * Vintage 1962 Matchbook Event Card matching `event/airlift` (`a8716e1c667f-9.webp`):
- * burnt-orange matchbook stock, white starburst, Grok ink illustration, match-head striker bottom.
+ * burnt-orange matchbook stock, white starburst, Grok/woodcut illustration, match-head striker bottom.
  */
 export function paintEventCard(
   palette: Palette,
   art: HTMLImageElement | undefined,
   title: string,
   body: string,
-  timing: string,
+  timing?: string,
   resolution = 3,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
+  const resolved = splitEventCopy(body, timing);
 
   // Warm archival paper backing + burnt-orange matchbook flap.
   paint.fillStyle = palette.manila;
   paint.fillRect(0, 0, CARD.width, CARD.height);
 
   paint.fillStyle = palette.classifiedDeep;
-  paint.fillRect(10, 10, CARD.width - 20, 212);
+  paint.fillRect(10, 10, CARD.width - 20, 164);
 
-  // White jagged matchbook starburst cutting up from bottom of flap.
+  // White jagged matchbook starburst cutting up cleanly below the emblem band.
   paint.save();
   paint.fillStyle = palette.manila;
   paint.beginPath();
-  paint.moveTo(10, 224);
+  paint.moveTo(10, 180);
   const spikes = 13;
   for (let i = 0; i <= spikes; i++) {
     const t = i / spikes;
     const x = 10 + t * (CARD.width - 20);
     const arch = Math.sin(t * Math.PI);
-    const yOuter = 190 - arch * 44;
-    const yInner = 204 - arch * 28;
+    const yOuter = 166 - arch * 22;
+    const yInner = 176 - arch * 12;
     paint.lineTo(x, i % 2 === 0 ? yOuter : yInner);
   }
-  paint.lineTo(CARD.width - 10, 224);
+  paint.lineTo(CARD.width - 10, 180);
   paint.closePath();
   paint.fill();
   paint.restore();
 
-  // Left vertical EVENT arrow ribbon.
+  // Left vertical EVENT arrow ribbon (`x: 18..42`).
   paint.save();
   paint.fillStyle = palette.manila;
   paint.strokeStyle = palette.ink;
@@ -377,36 +662,67 @@ export function paintEventCard(
   paint.fillText("EVENT", 0, 0);
   paint.restore();
 
-  // Headline.
+  // Headline: wraps up to 2 lines strictly inside the region right of the EVENT ribbon (`x: 48..CARD.width-16`).
   paint.fillStyle = palette.ink;
-  paint.font = `800 30px ${palette.font.display}`;
-  spaced(paint, 2);
+  const upperTitle = title.toUpperCase();
+  const titleLeft = 48;
+  const titleMaxW = CARD.width - titleLeft - 16;
+  const titleCenterX = titleLeft + titleMaxW / 2;
+  let titleSize = 26;
+  let titleLines: string[] = [upperTitle];
+  spaced(paint, 1.0);
+  do {
+    paint.font = `800 ${titleSize}px ${palette.font.display}`;
+    titleLines = wrapLines(paint, upperTitle, titleMaxW);
+    const allFit = titleLines.length <= 2 && titleLines.every((l) => paint.measureText(l).width <= titleMaxW);
+    if (allFit) break;
+    titleSize -= 1.5;
+    if (titleSize < 17) spaced(paint, 0.4);
+  } while (titleSize > 12.5);
   paint.textAlign = "center";
   paint.textBaseline = "top";
-  paint.fillText(title.toUpperCase(), CARD.width / 2 + 8, 20);
-
-  // Organic 1962 2-color offset print: multiply Grok woodcut directly onto the matchbook cover (no opaque box!).
-  if (art) {
-    paint.save();
-    paint.beginPath();
-    paint.rect(42, 46, CARD.width - 54, 140);
-    paint.clip();
-    paint.globalCompositeOperation = "multiply";
-    paint.drawImage(art, 38, 44, 196, 134);
-    paint.restore();
-  }
-
-  // Body rules text centered in the cream starburst.
-  paint.fillStyle = palette.ink;
-  paint.font = `600 14px ${palette.font.ui}`;
-  spaced(paint, 0);
-  paint.textAlign = "center";
-  const lines = wrapLines(paint, body, CARD.width - 48);
-  lines.slice(0, 3).forEach((line, i) => {
-    paint.fillText(line, CARD.width / 2, 198 + i * 17);
+  const titleTop = titleLines.length === 1 ? 22 : 16;
+  const titleStep = titleSize + 2;
+  titleLines.forEach((line, i) => {
+    paint.fillText(line, titleCenterX, titleTop + i * titleStep);
   });
 
-  // Matchbook fold crease & timing strip.
+  // Artwork band (`y: 66..148`): Grok airplane woodcut strictly for Airlift; distinct 1962 offset emblems for others!
+  const lowerTitle = title.toLowerCase();
+  if (art && lowerTitle.includes("airlift")) {
+    paint.save();
+    paint.beginPath();
+    paint.rect(46, 52, CARD.width - 58, 102);
+    paint.clip();
+    paint.globalCompositeOperation = "multiply";
+    paint.drawImage(art, 46, 48, 184, 114);
+    paint.restore();
+  } else {
+    drawMatchbookEmblem(paint, palette, lowerTitle, titleCenterX, 108);
+  }
+
+  // Body rules text centered in the cream field (auto-sized so ZERO sentences ever clip or truncate!).
+  paint.fillStyle = palette.ink;
+  spaced(paint, 0);
+  paint.textAlign = "center";
+  paint.textBaseline = "top";
+  const bodyMaxW = CARD.width - 34;
+  let bodySize = 13.5;
+  let bodyLines: string[] = [];
+  do {
+    paint.font = `600 ${bodySize}px ${palette.font.ui}`;
+    bodyLines = wrapLines(paint, resolved.body, bodyMaxW);
+    if (bodyLines.length * (bodySize + 3.2) <= 72) break;
+    bodySize -= 0.75;
+  } while (bodySize > 9.5);
+  const bodyStep = bodySize + 3.2;
+  const totalH = bodyLines.length * bodyStep;
+  const bodyStartY = 170 + Math.max(0, (72 - totalH) / 2);
+  bodyLines.forEach((line, i) => {
+    paint.fillText(line, CARD.width / 2, bodyStartY + i * bodyStep);
+  });
+
+  // Matchbook fold crease & auto-fitted timing strip.
   paint.fillStyle = palette.manilaDeep;
   paint.fillRect(0, 246, CARD.width, 34);
   paint.fillStyle = palette.ink;
@@ -414,9 +730,15 @@ export function paintEventCard(
   paint.fillRect(0, 246, CARD.width, 2);
   paint.fillRect(0, 279, CARD.width, 2);
   paint.globalAlpha = 1;
-  paint.font = `700 13px ${palette.font.display}`;
-  spaced(paint, 0.8);
-  paint.fillText(timing, CARD.width / 2, 258);
+  let timingSize = 12.5;
+  spaced(paint, 0.5);
+  do {
+    paint.font = `700 ${timingSize}px ${palette.font.display}`;
+    if (paint.measureText(resolved.timing).width <= CARD.width - 24) break;
+    timingSize -= 0.75;
+  } while (timingSize > 9);
+  paint.textBaseline = "middle";
+  paint.fillText(resolved.timing, CARD.width / 2, 263);
 
   // Matchsticks peeking along the bottom edge (iconic matchbook detail).
   const sticks = [18, 36, 54, 72, 90, 198, 216];

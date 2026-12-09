@@ -189,6 +189,10 @@ function autoAnnotateText(text: string): RulesSegment[] {
   for (const match of text.matchAll(COMBINED_AUTO_RE)) {
     const start = match.index ?? 0;
     const raw = match[0];
+    // Never prefix CIA proper nouns ("Agent Sabik", "Agent Cooper") with the hostile Soviet agent silhouette.
+    if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|C\.\s*Sabik)/i.test(text.slice(start + raw.length))) {
+      continue;
+    }
     if (start > cursor) out.push({ kind: "text", text: text.slice(cursor, start) });
     if (/^D\d{3}$/.test(raw)) {
       out.push({ kind: "debrief", code: raw });

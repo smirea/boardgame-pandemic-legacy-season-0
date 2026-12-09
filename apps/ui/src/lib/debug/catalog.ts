@@ -471,7 +471,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "campaign",
     title: "Legacy Deck & Briefings",
     shortTitle: "Legacy Deck",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Browse, step through, and tune the complete Legacy Deck reading experience—Part 1, Part 2, and the Box 0005 Sealed Alternate Deck—including STOP/PAUSE gates, monthly briefings, Psych Evaluations, and campaign reports.",
     metrics: [
@@ -505,7 +505,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "campaign",
     title: "Package Opening, Game Box & Doors",
     shortTitle: "Packages & Box",
-    status: "stub",
+    status: "in-progress",
     summary:
       `Build and storyboard the campaign's signature physical discovery rituals: the persistent Game Box at the desk edge, all ${totalBoxes} Safe Deposit Boxes, the September Box 0003 False Bottom reveal, and ${totalDoors} perforated Dossier Doors.`,
     metrics: [
@@ -539,7 +539,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "campaign",
     title: "Destruction, Scratch-Off & Rituals",
     shortTitle: "Rituals & Destruction",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Tune every chunky, irreversible, hands-on tactile ritual so legacy losses and permanent alterations feel physically weighty rather than sterile confirm dialogs.",
     metrics: [
@@ -573,7 +573,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "campaign",
     title: "Story Scenes, Debrief Book & Moral Forks",
     shortTitle: "Story & Debriefs",
-    status: "stub",
+    status: "in-progress",
     summary:
       `Stage and tune the full 12-month espionage narrative—all ${totalDebriefEntries} Debrief Book N4245.4 entries, character-styled scenes, synced moral forks, and a Story Mode walkthrough across both CIA and Sabik branches.`,
     metrics: [
@@ -607,7 +607,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "campaign",
     title: "Music, Foley & Soundscape",
     shortTitle: "Music & Audio",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Design and tune the adaptive 1962 cool-jazz & Cold War espionage music engine, crisp analog tabletop foley soundboard, character voice playback, and focus/replay audio ducking.",
     metrics: [
@@ -640,7 +640,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "gameplay",
     title: "Tabletop HUD, Hand & Turn Controls",
     shortTitle: "HUD & Hand",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Compose the single-screen laptop tabletop controls at 1440×900 and 1280×720—giving non-printed controls (end turn, undo, sound, log, deck odds, refusal reasons) believable homes inside the 3D desk without dashboard boxes.",
     metrics: [
@@ -674,7 +674,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "gameplay",
     title: "Crises, Escalations & Turn Events",
     shortTitle: "Crises & Turns",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Choreograph high-stakes gameplay interrupts and turn-phase transitions—Escalation 4-step beats, multi-city Incident waves, chain MEDUSA Outbreaks, Satellite scans, Symptoms, Relapse, and Cover Mitigation.",
     metrics: [
@@ -708,7 +708,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "gameplay",
     title: "Folders, Field Manual & Archives",
     shortTitle: "Folders & Manual",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Build the physical paper-trail containers resting on the desk—the Intelligence Folder, Personnel Folder, spoiler-safe Field Manual N4245.3 with unlocked rule stickers, Game Calendar, and Debrief archive.",
     metrics: [
@@ -741,7 +741,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "gameplay",
     title: "Lobby, Setup, Upkeep & Finale",
     shortTitle: "Lobby, Upkeep & Finale",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Design every bookend flow around active missions: Table Lobby, 4-stage Month Setup, Post-Game Evaluation, Spend Budget Upkeep tabletop spread, and the December Grand Finale & Annual Review.",
     metrics: [
@@ -773,7 +773,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "tooling",
     title: "Multiplayer, Cursors, Drawings & Consensus",
     shortTitle: "Presence & Tools",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Tune shared virtual table presence built on @stefan.inc/boardgame-engine and @stefan.inc/game-networking: live seat-colored cursors, map & UI pings, persisted map drawings, and unified table consensus controls.",
     metrics: [
@@ -805,7 +805,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "tooling",
     title: "Scenarios, Studio & Replays",
     shortTitle: "Scenarios & Studio",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Core debugging & QA infrastructure: deterministic launcher for all 16 campaign milestones, 1440×900 & 1280×720 Studio capture frame, local all-seats sandbox, dual-mode Replay viewer, pose-jump checks, and raw scan archive browser.",
     metrics: [

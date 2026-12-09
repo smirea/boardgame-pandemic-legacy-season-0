@@ -52,6 +52,7 @@
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
     explosions?: readonly ExplosionSpec[];
+    visibleSeats?: readonly PassportColor[];
     clockSec?: number;
     cameraShake?: readonly [number, number, number];
     onready?: (handle: { renderNow: () => void }) => void;
@@ -66,6 +67,7 @@
     boardPieces = [],
     satellites = [],
     explosions = [],
+    visibleSeats,
     clockSec,
     cameraShake = [0, 0, 0],
     onready,
@@ -136,6 +138,12 @@
     identity: CanvasTexture;
   };
   let passports = $state.raw<PassportTextures[]>([]);
+  const activeSeats = $derived(visibleSeats ?? SEATS);
+  const visiblePassports = $derived(passports.filter((p) => activeSeats.includes(p.seat)));
+  $effect(() => {
+    void activeSeats;
+    moved();
+  });
 
   $effect(() => {
     const built: PassportTextures[] = SEATS.map((seat) => {
@@ -333,7 +341,7 @@
 <CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
 
-{#each SEATS as seat (seat)}
+{#each activeSeats as seat (seat)}
   <Pawn
     pose={poses[`pawn-${seat}`]!}
     {seat}
@@ -348,7 +356,7 @@
   />
 {/each}
 
-{#each passports as passport (passport.seat)}
+{#each visiblePassports as passport (passport.seat)}
   <Passport
     pose={poses[`passport-${passport.seat}`]!}
     leather={passport.leather}
