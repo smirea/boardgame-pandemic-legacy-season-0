@@ -61,7 +61,7 @@ export default defineConfig({
   },
   clearScreen: false,
   optimizeDeps: {
-    exclude: ["@tanstack/svelte-query"],
+    exclude: ["@tanstack/svelte-query", "@stefan.inc/boardgame-engine/svelte"],
   },
   server: {
     allowedHosts: env.UI_HOST ? [env.UI_HOST] : undefined,
