@@ -1,26 +1,43 @@
 #!/usr/bin/env bun
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { MILESTONES } from "@repo/game/scenarios.ts";
 
-const USAGE = `Screenshot the table at each /debug milestone, at laptop size, in a headless Chrome.
+const USAGE = `Screenshot the running app and /debug surfaces at laptop size in headless Chrome.
 
-  capture.ts [milestone ...] [--size 1440x900] [--out <dir>] [--url <origin>]
+  capture.ts [target ...] [--size 1440x900] [--out <dir>] [--url <origin>] [--full]
 
-  milestone  Ids from packages/game/src/scenarios.ts (default: all of them), or "debug" for the /debug gallery.
-  --size     Viewport. The reference is 1440x900; 1280x720 is the smallest laptop the table must hold at.
-  --out      Where the PNGs go (default: a new folder in the system temp directory, never the repo).
-  --url      The running app (default: http://127.0.0.1:$UI_PORT).
+  target     One or more of:
+               debug               The /debug workbench index (full page)
+               table               The live table at /
+               <slug>              Any /debug/<slug> endpoint (e.g. renderer, cards, tone)
+               renderer:passport   /debug/renderer with Green passport thrown open (+ motion log & pose check)
+               renderer:move       /debug/renderer after hopping Green pawn to London (+ motion log & pose check)
+               renderer:card       /debug/renderer after drawing the top card (+ motion log & pose check)
+             Default when omitted: renderer renderer:passport cards tone
+  --size     Viewport. Reference is 1440x900; 1280x720 is the smallest laptop supported.
+  --out      Directory for output PNGs (default: temp dir outside the repo).
+  --url      Origin of the running app (default: http://127.0.0.1:$UI_PORT).
+  --full     Capture full scrolling height even for viewport targets.
 
-The app must already be running (bun run dev). In a worktree, run this under \`env-manager run --\` so UI_PORT is
-the worktree's own port.`;
+The app must already be running (bun run dev). In a worktree, run under \`env-manager run --\`.`;
 
-// The /debug loader announces each scenario with a toast that stays up for 2.6 s and would sit in every shot.
-const SETTLE_MS = 3200;
-const STEP_TIMEOUT_MS = 15_000;
+const SETTLE_MS = 900;
+const STEP_TIMEOUT_MS = 18_000;
+const DEFAULT_TARGETS = ["renderer", "renderer:passport", "cards", "tone"];
+const RENDERER_ACTIONS = new Set(["passport", "move", "card"]);
+
+const repoRoot = resolve(dirname(new URL(import.meta.url).pathname), "../../../..");
+const catalogPath = join(repoRoot, "apps/ui/src/lib/debug/catalog.ts");
+const knownSlugs = new Set<string>();
+if (existsSync(catalogPath)) {
+  const source = readFileSync(catalogPath, "utf8");
+  for (const match of source.matchAll(/slug:\s*"([a-z0-9-]+)"/g)) {
+    knownSlugs.add(match[1]!);
+  }
+}
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -28,6 +45,7 @@ const { values, positionals } = parseArgs({
     size: { type: "string", default: "1440x900" },
     out: { type: "string" },
     url: { type: "string" },
+    full: { type: "boolean", default: false },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -41,14 +59,50 @@ const size = /^(\d{3,5})x(\d{3,5})$/.exec(values.size);
 if (!size) throw new Error(`--size must look like 1440x900, got ${values.size}`);
 const width = Number(size[1]);
 const height = Number(size[2]);
-if (width < 1280) throw new Error(`${values.size} is narrower than a laptop. DESIGN.md puts phones and narrow windows out of scope.`);
+if (width < 1280) {
+  throw new Error(`${values.size} is narrower than a laptop. DESIGN.md puts phones and narrow windows out of scope.`);
+}
 
-const known = new Map(MILESTONES.map((m, i) => [m.id as string, { ...m, order: i + 1 }]));
-const targets = positionals.length > 0 ? positionals : [...known.keys()];
-const unknown = targets.filter((id) => id !== "debug" && !known.has(id));
-if (unknown.length > 0) throw new Error(`Unknown milestone: ${unknown.join(", ")}. Known: debug, ${[...known.keys()].join(", ")}`);
+type ParsedTarget = {
+  raw: string;
+  fileStem: string;
+  path: string;
+  fullPage: boolean;
+  rendererAction?: "passport" | "move" | "card";
+};
 
-if (!values.url && !process.env.UI_PORT) throw new Error("UI_PORT is not set. Run from the repo root, or pass --url.");
+function parseTarget(raw: string): ParsedTarget {
+  if (raw === "debug") return { raw, fileStem: "debug", path: "/debug", fullPage: true };
+  if (raw === "table") return { raw, fileStem: "table", path: "/", fullPage: values.full };
+  const [slug, action] = raw.split(":");
+  if (!slug || (knownSlugs.size > 0 && !knownSlugs.has(slug))) {
+    throw new Error(`Unknown target "${raw}". Known slugs: ${[...knownSlugs].join(", ")}, debug, table`);
+  }
+  if (action !== undefined) {
+    if (slug !== "renderer" || !RENDERER_ACTIONS.has(action)) {
+      throw new Error(`Unsupported action "${action}" on "${slug}". Supported: renderer:passport, renderer:move, renderer:card`);
+    }
+    return {
+      raw,
+      fileStem: `renderer-${action}`,
+      path: "/debug/renderer",
+      fullPage: values.full,
+      rendererAction: action as "passport" | "move" | "card",
+    };
+  }
+  return {
+    raw,
+    fileStem: slug,
+    path: `/debug/${slug}`,
+    fullPage: values.full,
+  };
+}
+
+const targets = (positionals.length > 0 ? positionals : DEFAULT_TARGETS).map(parseTarget);
+
+if (!values.url && !process.env.UI_PORT) {
+  throw new Error("UI_PORT is not set. Run from the repo root, or pass --url.");
+}
 const origin = (values.url ?? `http://127.0.0.1:${process.env.UI_PORT}`).replace(/\/$/, "");
 await fetch(origin).catch(() => {
   throw new Error(`Nothing is serving ${origin}. Start the app with \`bun run dev\`, or pass --url.`);
@@ -73,6 +127,10 @@ const chrome = Bun.spawn(
     "--headless=new",
     "--remote-debugging-port=0",
     `--user-data-dir=${profileDir}`,
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-webgl",
+    "--ignore-gpu-blocklist",
     "--no-first-run",
     "--no-default-browser-check",
     "--hide-scrollbars",
@@ -158,7 +216,11 @@ try {
   await page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 
   const evaluate = async (expression: string) => {
-    const { result, exceptionDetails } = await page("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    const { result, exceptionDetails } = await page("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
@@ -172,12 +234,12 @@ try {
     throw new Error(`Timed out waiting for ${what} at ${await evaluate("location.href")}`);
   };
 
-  const settle = async () => {
+  const settle = async (extraMs = SETTLE_MS) => {
     await evaluate(`document.fonts.ready.then(() => Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((done) => { i.onload = i.onerror = done; }))))`);
-    await Bun.sleep(SETTLE_MS);
+    await Bun.sleep(extraMs);
   };
 
-  const shoot = async (name: string, fullPage: boolean) => {
+  const shoot = async (name: string, fullPage: boolean, targetPath: string) => {
     const params: Record<string, unknown> = { format: "png" };
     if (fullPage) {
       const { cssContentSize } = await page("Page.getLayoutMetrics");
@@ -187,31 +249,72 @@ try {
     const { data } = await page("Page.captureScreenshot", params);
     const file = join(outDir, `${name}-${width}x${height}.png`);
     await Bun.write(file, Buffer.from(data, "base64"));
-    const scrolls = !fullPage && (await evaluate("document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth"));
-    console.log(`${file}${scrolls ? "  PAGE SCROLLS (DESIGN.md §1)" : ""}`);
+    const { vertical, horizontal } = await evaluate(
+      "({ vertical: document.documentElement.scrollHeight > innerHeight, horizontal: document.documentElement.scrollWidth > innerWidth })",
+    );
+    const scrollFlag =
+      !fullPage && (horizontal || (targetPath === "/" && vertical))
+        ? `  PAGE SCROLLS (DESIGN.md §1${horizontal ? ", horizontal" : ""})`
+        : "";
+    console.log(`${file}${scrollFlag}`);
   };
 
-  for (const id of targets) {
-    await page("Page.navigate", { url: `${origin}/debug` });
-    await waitFor(`document.querySelectorAll("button.milestone-card").length > 0`, "the /debug milestone launcher");
+  for (const target of targets) {
+    await page("Page.navigate", { url: `${origin}${target.path}` });
+    await waitFor(`document.readyState === "complete"`, `${target.path} load`);
 
-    if (id === "debug") {
-      await settle();
-      await shoot("00-debug", true);
+    if (target.path === "/debug/renderer") {
+      await waitFor(`Boolean(window.__desk) && Boolean(document.querySelector(".frame canvas"))`, "3D desk canvas");
+      await settle(1100);
+    } else if (target.path === "/debug/cards") {
+      await waitFor(`document.querySelectorAll("canvas").length > 0`, "city card canvases");
+      await settle(700);
+    } else {
+      await settle(500);
+    }
+
+    if (target.rendererAction) {
+      const actionMap = {
+        passport: { call: `window.__desk.togglePassport("green")`, actor: "passport-green" },
+        move: { call: `window.__desk.clickCity("london")`, actor: "pawn-green" },
+        card: { call: `window.__desk.clickDeck()`, actor: "card-4" },
+      } as const;
+      const spec = actionMap[target.rendererAction];
+      const report = await evaluate(`(async () => {
+        const samples = [];
+        const start = performance.now();
+        ${spec.call};
+        await new Promise((done) => {
+          function sample() {
+            const pose = window.__desk?.stage?.poses?.[${JSON.stringify(spec.actor)}];
+            if (pose) samples.push({ t: Math.round(performance.now() - start), x: pose.x ?? 0, y: pose.y ?? 0, z: pose.z ?? 0, open: pose.open ?? 0 });
+            if (performance.now() - start < 950) requestAnimationFrame(sample);
+            else done();
+          }
+          requestAnimationFrame(sample);
+        });
+        let maxStep = 0;
+        for (let i = 1; i < samples.length; i++) {
+          const a = samples[i - 1], b = samples[i];
+          const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+          if (d > maxStep) maxStep = d;
+        }
+        return {
+          frames: samples.length,
+          maxStepCm: Number((maxStep * 100).toFixed(2)),
+          log: window.__desk?.stage?.log?.[0]?.lines ?? [],
+        };
+      })()`);
+      await Bun.sleep(250);
+      await shoot(target.fileStem, target.fullPage, target.path);
+      console.log(`  motion(${target.rendererAction}): ${report.frames} frames, max step ${report.maxStepCm} cm`);
+      for (const line of report.log as string[]) {
+        console.log(`  seq: ${line}`);
+      }
       continue;
     }
 
-    const milestone = known.get(id)!;
-    const clicked = await evaluate(`(() => {
-      const label = ${JSON.stringify(milestone.label)};
-      const button = [...document.querySelectorAll("button.milestone-card")].find((b) => b.querySelector("strong")?.textContent?.trim() === label);
-      button?.click();
-      return Boolean(button);
-    })()`);
-    if (!clicked) throw new Error(`/debug has no launcher labelled "${milestone.label}" for ${id}`);
-    await waitFor(`location.pathname === "/"`, `${id} to open the table`);
-    await settle();
-    await shoot(`${String(milestone.order).padStart(2, "0")}-${id}`, false);
+    await shoot(target.fileStem, target.fullPage, target.path);
   }
 
   if (pageErrors.length > 0) {

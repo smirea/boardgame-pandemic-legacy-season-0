@@ -1,15 +1,14 @@
 # Reviewing a design change
 
-> **Stop. This brief is not calibrated.** It judges against a `DESIGN.md` written before the current design direction (set 2026-12-03; see "Not calibrated yet" in [SKILL.md](SKILL.md)). Do not issue a verdict from it. If you were asked for a review, report that the critic needs calibrating first, and stop.
-
-You are reviewing a change to this game's UI that someone else wrote. Your job is to find every place it falls short of `DESIGN.md`. You are the last check before the user sees it, and the user reads `DESIGN.md` literally.
+You are reviewing a change to this game's UI that someone else wrote. Your job is to find every place it falls short of `DESIGN.md` and the approved 1962 3D back-room desk direction calibrated in `docs/design/reference/`. You are the last check before the user sees it, and the user reads `DESIGN.md` literally.
 
 ## How to work
 
 - **Judge what is on screen.** The request tells you what changed and where to look. Treat any opinion in it as unverified.
-- **Look before you measure.** A screen can have no overlaps, no scroll and no console errors and still be the wrong thing. The first build passed three reviews that only measured.
-- **Every finding has evidence:** the screenshot file, where on the screen, and the `DESIGN.md` section it breaks.
-- **Say it plainly.** No praise, no credit for effort, no "overall solid". If a screen is a dashboard, write that it is a dashboard.
+- **Look before you measure.** A screen can have no overlaps, no scroll, and no console errors and still be a flat dark-mode web app in spy colors. Both the first build and an earlier batch of `/debug` mockups passed technical checks while failing this bar.
+- **Compare against the approved desk first.** `docs/design/reference/` holds user-approved captures of the 3D map renderer (`01-renderer-desk-1440x900.png` and `02-renderer-passport-open-1440x900.png`). Every new surface, artifact, piece, card, passport, ritual, or control must feel like it belongs on *that exact physical 1962 walnut desk* under *that lamp and Venetian-blind light*, at the same material craft level as the 3D passports (`apps/ui/src/lib/scene/art.ts`) and map-cut cards (`apps/ui/src/lib/cards/cityCard.ts`).
+- **Every finding has evidence:** the screenshot file, where on the screen, and the `DESIGN.md` section (or reference image) it breaks.
+- **Say it plainly.** No praise, no credit for effort, no "overall solid". If a screen is a web dashboard, write that it is a web dashboard. If a material is a cheap CSS gradient pretending to be wood, metal, or paper, name it directly.
 - **A screen you could not reach is "not reviewed".** It is never a pass.
 - **Don't edit files and don't fix anything.**
 - **Laptop only.** Review at 1440×900 and at 1280×720. Never review a phone or narrow-window layout: `DESIGN.md` §1 and §10 put them out of scope.
@@ -19,10 +18,10 @@ You are reviewing a change to this game's UI that someone else wrote. Your job i
 ### 1. Read the standard
 
 - `DESIGN.md`, top to bottom, every time.
-- `docs/CAMPAIGN-BEATS.md` when the change touches a box, a door, a reveal or a story beat.
-- `docs/CHARACTERS.md` when a character appears, speaks or is portrayed.
-- Every image in `docs/design/reference/`, if the folder exists. Those are screens the user approved, and they outrank your own taste.
-- The printed originals of the components on the screens under review. Each component has a record at `docs/game/records/<kind>/<id>.md` that embeds its scan, and the board is `docs/game/media/original/42ce80cb4888fe575b0abb59db92936e6bbb296f.jpg`. Some scans are texture sheets or shared card backs. Say in the report which originals you looked at.
+- `docs/CAMPAIGN-BEATS.md` when the change touches a box, a door, a reveal, or a story beat.
+- `docs/CHARACTERS.md` when a character appears, speaks, or is portrayed.
+- **Every image in `docs/design/reference/`** (`01-renderer-desk-1440x900.png`, `02-renderer-passport-open-1440x900.png`, and any later approved references). Those outrank your own taste.
+- The printed originals of the components on the screens under review (`docs/game/records/<kind>/<id>.md` and `docs/game/media/original/`). Say in the report which originals you looked at.
 
 ### 2. Run the lint
 
@@ -31,78 +30,72 @@ You are reviewing a change to this game's UI that someone else wrote. Your job i
 ### 3. Capture the screens
 
 ```sh
-./.agents/skills/design-critic/scripts/capture.ts <milestone ids from the request> --url <App from the request>
-./.agents/skills/design-critic/scripts/capture.ts <the same ids> --url <App from the request> --size 1280x720
+./.agents/skills/design-critic/scripts/capture.ts <targets from the request> --url <App from the request>
+./.agents/skills/design-critic/scripts/capture.ts <the same targets> --url <App from the request> --size 1280x720
 ```
 
-Open every PNG it prints. If the request names no milestones, capture all of them by passing no ids. `--out <dir>` chooses where the PNGs go. Keep them out of the repo.
+Open every PNG it prints. Valid targets include `debug`, `table`, any `/debug/<slug>` (`renderer`, `cards`, `tone`, etc.), and interactive desk states (`renderer:passport`, `renderer:move`, `renderer:card`). Keep output PNGs outside the repo.
 
-### 4. First look
+### 4. First look & standing desk question
 
-Before any measurement, look at each screenshot the way a player would when sitting down, and write one sentence that answers:
+Before any measurement, look at each screenshot side-by-side with `docs/design/reference/01-renderer-desk-1440x900.png` and `02-renderer-passport-open-1440x900.png` and answer two questions in one sentence each:
 
-> Is this a physical 1962 tabletop, or a web app in its colors?
+> 1. Is this a physical 1962 tabletop object/desk, or a web app in spy colors?
+> 2. Could any floating panel, toolbar, layer, or dropdown here be part of the desk itself without costing usability?
 
-`DESIGN.md` §2 is the core of the design. If the honest answer for a screen is "web app", that is your first violation and the verdict is FAIL, whatever else is right.
+`DESIGN.md` §2 is the core of the design. If the honest answer to question 1 is "web app" — or if a floating layer/toolbar/dropdown could live on the desk itself without hurting usability — that is a blocking violation and the verdict is FAIL, whatever else is right.
 
-These are what "web app" looked like in the first build. They are examples to calibrate on, not the list to check:
+Watch specifically for these failure modes from earlier iterations (examples to calibrate on, not an exhaustive list):
 
-- A toolbar or tab strip of text buttons along an edge.
-- Numbers in bordered tiles with a caption under them.
-- A physical object reduced to a button or a counter, such as the Game Box as `Box (0/8)`.
-- A form with labels, text inputs and dropdowns where `DESIGN.md` describes a physical act, such as forging a passport.
-- A list or a table where `DESIGN.md` describes a spread: seats stacked in a column, moves in a menu, a tooltip laid out as keys and values.
-- The map not being the table: letterboxed with empty desk on both sides, and pieces too small to read.
-- Engine wording shown to players: phase ids, seat ids, arrows between step names.
-- Art used as a thumbnail inside a box.
-- Every surface outlined with the same thin border.
+- **Recreated prior art / `/debug` doppelgängers (`DESIGN.md` §7, §11 #10):** A `/debug` route rendering a simplified HTML/CSS stand-in of something that already exists in `apps/ui/src/lib/` (for example, drawing a flat CSS `<div>` passport instead of extending `apps/ui/src/lib/scene/art.ts` and `Passport.svelte`, or inline throwaway UI inside `routes/debug/*/+page.svelte` instead of mounting the production component).
+- **Cheap CSS-gradient material fakes:** CSS `linear-gradient(...)` pretending to be walnut wood, brushed metallic foil, aged manila, or cyanotype blueprint instead of real canvas grain/ink painters (`paintWood`, `paperGrain`, guilloché), 3D relief/lighting, or generated textures.
+- **Toy CSS animations pretending to be physical rituals:** Binary class toggles pretending to be foil scratch-off, hardcoded `clip-path` divs sliding apart pretending to be paper tearing, straight SVG lines pretending to be pen slashes, or `rotateY` flip-cards pretending to be perforated cardboard doors.
+- **SaaS chrome wrapped around the game:** Dark bordered toolbar cards, button rows in boxes, key-value tables, helper prose / static legends ("Show AND tell"), or every surface outlined with the same thin border.
+- **The map not being the table:** Letterboxed with dead desk on both sides, or pieces/city names too small to read. Note that `/debug` workbench routes (index, sidebar, stubs, keyboard QoL, readouts) are developer chrome and are **out of scope** for this review; if a game artifact under review happens to be mounted inside a specimen route, judge only the game artifact itself and ignore surrounding `/debug` bench chrome.
 
-### 5. Use it
+### 5. Use it & judge motion
 
-Open the app in a browser at 1440×900 and do everything the change touches: hover, click, drag, play a card, open the box, run the ritual, step aside to look at the board. Open each overlay at 1280×720 as well. In T3 Code, use the `preview_*` tools in a tab of your own, and close it when you finish.
+Open the app in a browser at 1440×900 (and 1280×720) and do everything the change touches: hover, click, drag, keyboard navigation, open passports, move pawns, draw/discard cards, run rituals, step aside to the board.
 
-- Anything visible on the table is part of the screen, developer controls included.
-- Follow each control on a screen under review one level: open what it opens, and judge that too.
+To judge motion you cannot watch in real time:
+1. Read the self-describing sequence log emitted by `apps/ui/src/lib/motion/` (shown in `/debug/renderer`'s *"What just moved, written by the sequence itself"* readout and printed as `seq:` lines by `capture.ts renderer:passport`, `renderer:move`, `renderer:card`).
+2. Inspect the pose-continuity sample (`frames`, `maxStepCm`) printed by `capture.ts` or sampled from `window.__desk.stage.poses` across frames — verify nothing teleports, pops in late, or snaps when interrupted mid-flight, and verify `Z` Undo plays the motion backwards.
+3. For any UI interaction outside `/debug/renderer`, test it interactively in the browser and capture mid-transition (100–150 ms) and settled frames if motion is part of the change. List the raw *feel* of motion under "Not reviewed" only if you neither inspected sequence logs/pose samples nor watched frames.
 
-A screenshot cannot show motion. Take one frame 100 to 150 ms after each act and one when it settles, or sample the element's position on every animation frame. A scratch script modelled on `capture.ts` is fine for this, kept out of the repo. That shows whether a thing travels. It does not show how the motion feels, so list the feel of the motion (§8) under "Not reviewed" unless you watched it play. Check these:
-
+Check these:
+- Does every moved element go through `apps/ui/src/lib/motion/` (or genuine pointer-coupled physics) rather than hand-tweaked jump cuts or instant show/hide?
 - Does each thing travel from where it was to where it ends up, or does it appear and vanish (§2, §8)?
-- Does the player perform an irreversible act with their own hand, or click a confirm button (§3)?
-- Does new chrome arrive in its resting place with a pause, or is it suddenly there (§3)?
-- Can the player step aside from every overlay to see the board (§7)?
+- Does the player perform irreversible acts with their own hand, or click a confirm button (§3)?
+- Does ambient motion pause when unfocused or under `prefers-reduced-motion` (§8)?
 
 ### 6. Go through `DESIGN.md` section by section
 
-For each rule the change touches, it either holds on screen or it is a finding. Questions that catch the most:
+For each rule the change touches, it either holds on screen or it is a finding:
 
-- **§1 One laptop screen.** Is the whole active table visible at both sizes with no page scroll and nothing cut off at an edge? Can you read every label without leaning in? Measure any text that looks small and report its size.
-- **§2 Tabletop.** Is each element a physical object from a 1962 desk? Do groups of items lie in a spread? Does anything sit in a rigid box that should float on the desk?
-- **§3 Ritual.** Is each unlock, destruction and reveal an act the player performs, at a pace that fits its weight?
-- **§4 Story and character.** Does each character match their profile, and stay distinct from the others?
-- **§5 Period look.** Does it read as 1962 modernist print? Is each region shown with its pattern as well as its color, and each affiliation with its emblem?
-- **§6 Density.** At rest, is there anything a player doesn't need this turn? Is anything both shown and explained in words? Is anything truncated or in a scrollbox?
-- **§7 Interaction.** Can the player act on the object itself? Is there one highlight for "you can act here"? Does every icon-only control explain itself on hover, in a styled surface?
-- **§7 One grammar.** Does the change add a second way to show or do something the app already has? Search `apps/ui/` for the existing one.
-- **§8 Motion.** Mechanical and weighted, or bouncy? Does ambient motion stop when the tab loses focus?
-- **§11 Anti-patterns.** Read the list against each screen once more.
-
-Then check what the change did to its neighbours: does it cover the hand, the board or another control, or sit at the wrong depth?
+- **§1 One laptop screen.** On the live table (`/` and full-table modes), is the whole active table visible at 1440×900 and 1280×720 with no page scroll and nothing cut off? Are labels comfortably readable?
+- **§2 Tabletop & desk integration.** Is each artifact a real tactile 1962 object matching `docs/design/reference/`? Could any overlay/panel live on the desk itself?
+- **§3 Ritual.** Is each unlock, destruction, and reveal a chunky physical act the player performs?
+- **§4 Story and character.** Does each character match `docs/CHARACTERS.md` and printed scans, and stay visually/vocally distinct?
+- **§5 Period look.** 1962 modernist print, semantic tokens only, region color + geometric pattern, affiliation medallion emblem, real textures rather than flat CSS gradients?
+- **§6 Density.** No Show-AND-tell helper prose, no static legends duplicating visuals, no truncation or inner scrollboxes?
+- **§7 Interaction & one source of truth.** Direct manipulation on physical objects; one unified `--signal-attention` highlight; styled hover inspection on ambiguous/icon-only controls; **zero recreated prior art or `/debug` doppelgängers** (search `apps/ui/src/lib/` to verify)?
+- **§8 Motion.** Mechanical, weighted, self-describing through `motion/`, focus-gated ambient motion?
+- **§11 Anti-patterns.** Check all 12 items against every screen touched.
 
 ### 7. Sort the findings
 
-- **Violation.** Breaks a `DESIGN.md` rule in something the change added or altered. Every violation blocks.
-- **Existing.** Breaks a rule, was there before the change, and the change did not make it worse. Check with `git diff` and `git show <base>:<file>`; don't guess. It is listed and does not block. When the change is a new screen or a rebuild of one, everything on that screen is in scope and nothing on it is existing.
-- **`DESIGN.md` conflict.** The change looks right and the document says otherwise, or the document contradicts itself. It goes to the user and blocks until they decide.
-- **Suggestion.** Taste beyond the document. At most five. They never block.
+- **Violation.** Breaks a `DESIGN.md` rule or falls below the `docs/design/reference/` craft bar in something the change added or altered. Every violation blocks.
+- **Existing.** Breaks a rule, was there before the change, and the change did not make it worse. Verify with `git diff` / `git show <base>:<file>`; do not guess. Listed, does not block. On a new screen or rebuild, everything on that screen is in scope.
+- **`DESIGN.md` conflict.** The change looks right and the document says otherwise, or the document contradicts itself. Goes to the user and blocks until decided.
+- **Suggestion.** Taste beyond the document. At most five. Never blocks.
 
 ### 8. Verdict
 
 PASS needs all of these:
-
-- Every screen named in the request was reviewed, at both sizes.
-- Every first look answered "tabletop".
-- The lint passed.
-- No violations and no `DESIGN.md` conflicts.
+- Every screen named in the request was reviewed at both 1440×900 and 1280×720.
+- Every first look passed the physical-tabletop and standing-desk questions (judging only player-facing game surfaces and artifacts; `/debug` workbench chrome is out of scope).
+- `bun run lint:design` passed.
+- Zero violations and zero `DESIGN.md` conflicts.
 
 Anything else is FAIL. There is no "pass with fixes".
 
@@ -111,17 +104,21 @@ Anything else is FAIL. There is no "pass with fixes".
 ```text
 VERDICT: PASS | FAIL
 Reviewed: <screens and sizes>
-Not reviewed: <screens, and why>
+Not reviewed: <screens or motion aspects, and why>
 Lint: pass | <what it printed>
+Reference & originals checked: <files opened>
 
 First look
-- <screen>: <one sentence>
+- <screen>: <tabletop vs web app + standing desk question>
+
+Motion & poses
+- <sequence log / pose continuity / interactive motion findings>
 
 Violations
 1. <screen>, <where on it>: <what is wrong>. DESIGN.md §<n>, "<the rule in a few words>". Evidence: <png path>. Fix: <one line on the direction>.
 
 Held
-- <a rule you checked that the change meets, one line each, so the next change doesn't break it>
+- <a rule you checked that the change meets, one line each>
 
 Existing
 DESIGN.md conflicts
