@@ -31,6 +31,11 @@
     openedPearlDoors?: number;
     door41Slammed?: boolean;
     portableComputer?: boolean;
+    controlledPawnRoom?: RoomId;
+    controlledRevealedTokens?: Record<string, boolean>;
+    controlledTunnels?: Record<string, boolean>;
+    controlledHandIndex?: number;
+    showAsideTab?: boolean;
     onopenpearldoor?: (door: number) => void;
   };
 
@@ -42,6 +47,11 @@
     openedPearlDoors = 14,
     door41Slammed = false,
     portableComputer = false,
+    controlledPawnRoom,
+    controlledRevealedTokens,
+    controlledTunnels,
+    controlledHandIndex,
+    showAsideTab = true,
     onopenpearldoor,
   }: Props = $props();
 
@@ -103,7 +113,19 @@
   const sheetPose = $derived(sheetStage.poses.blueprint!);
 
   $effect(() => {
-    pawnRoom = site.entrance;
+    pawnRoom = controlledPawnRoom ?? site.entrance;
+  });
+
+  $effect(() => {
+    if (controlledRevealedTokens !== undefined) revealedTokens = controlledRevealedTokens;
+  });
+
+  $effect(() => {
+    if (controlledTunnels !== undefined) tunnels = controlledTunnels;
+  });
+
+  $effect(() => {
+    if (controlledHandIndex !== undefined) selectedHandIndex = controlledHandIndex;
   });
 
   const activeCard = $derived(SAMPLE_INFILTRATION_HAND[selectedHandIndex]!);
@@ -276,14 +298,16 @@
       </div>
 
       <!-- Tactile blueprint corner tab to slide sheet aside and inspect the live World Map -->
-      <button
-        type="button"
-        class="aside-tab"
-        aria-pressed={stepAside}
-        onclick={toggleStepAside}
-      >
-        {stepAside ? "Return to Blueprint" : "Step Aside to World Map"}
-      </button>
+      {#if showAsideTab}
+        <button
+          type="button"
+          class="aside-tab"
+          aria-pressed={stepAside}
+          onclick={toggleStepAside}
+        >
+          {stepAside ? "Return to Blueprint" : "Step Aside to World Map"}
+        </button>
+      {/if}
 
       <div
         class="blueprint-sheet"

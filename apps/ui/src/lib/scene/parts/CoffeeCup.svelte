@@ -4,8 +4,15 @@
   import type { Palette } from "../palette.ts";
   import Wisp from "./Wisp.svelte";
 
-  type Props = { position: [number, number, number]; turn: number; model: DeskModels["cup"]; palette: Palette; ambient: boolean };
-  let { position, turn, model, palette, ambient }: Props = $props();
+  type Props = {
+    position: [number, number, number];
+    turn: number;
+    model: DeskModels["cup"];
+    palette: Palette;
+    ambient: boolean;
+    clockSec?: number;
+  };
+  let { position, turn, model, palette, ambient, clockSec }: Props = $props();
 </script>
 
 <T.Group {position}>
@@ -18,5 +25,6 @@
     strength={0.5}
     seed={1.7}
     running={ambient}
+    {clockSec}
   />
 </T.Group>

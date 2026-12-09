@@ -7,6 +7,8 @@
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
+  import type { BoardCityPieces, BoardSatellite } from "./parts/BoardPieces.svelte";
+  import type { ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import type { Table } from "./table.svelte.ts";
 
   type Props = {
@@ -17,8 +19,29 @@
     /** `auto` moves the smoke and steam only while this window is focused and visible, and never under reduced motion. */
     ambient: "auto" | "on" | "off";
     onambient?: (moving: boolean) => void;
+    boardPieces?: readonly BoardCityPieces[];
+    satellites?: readonly BoardSatellite[];
+    explosions?: readonly ExplosionSpec[];
+    clockSec?: number;
+    cameraShake?: readonly [number, number, number];
+    preserveDrawingBuffer?: boolean;
+    onready?: (handle: { renderNow: () => void }) => void;
   };
-  let { table, palette, models, mapBase, ambient, onambient }: Props = $props();
+  let {
+    table,
+    palette,
+    models,
+    mapBase,
+    ambient,
+    onambient,
+    boardPieces,
+    satellites,
+    explosions,
+    clockSec,
+    cameraShake,
+    preserveDrawingBuffer = false,
+    onready,
+  }: Props = $props();
 
   let hot = $state(false);
   let attended = $state(false);
@@ -38,7 +61,7 @@
   $effect(() => onambient?.(moving));
 
   const createRenderer = (canvas: HTMLCanvasElement) =>
-    new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer });
 </script>
 
 <div
@@ -58,7 +81,20 @@
   <Canvas toneMapping={NeutralToneMapping} shadows={PCFShadowMap} {createRenderer}>
     <!-- Svelte's marker nodes for the scene are far cheaper to add and remove inside an element than straight under the canvas. -->
     <div hidden>
-      <DeskScene {table} {palette} {models} {mapBase} ambient={moving} onhot={(next) => (hot = next)} />
+      <DeskScene
+        {table}
+        {palette}
+        {models}
+        {mapBase}
+        ambient={moving}
+        onhot={(next) => (hot = next)}
+        {boardPieces}
+        {satellites}
+        {explosions}
+        {clockSec}
+        {cameraShake}
+        {onready}
+      />
     </div>
   </Canvas>
 </div>

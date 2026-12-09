@@ -25,8 +25,10 @@
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
+  import BoardPieces, { type BoardCityPieces, type BoardSatellite } from "./parts/BoardPieces.svelte";
   import Card from "./parts/Card.svelte";
   import CoffeeCup from "./parts/CoffeeCup.svelte";
+  import ExplosionBurst, { type ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import FoldedMap from "./parts/FoldedMap.svelte";
   import HoverRing from "./parts/HoverRing.svelte";
   import MonthTrack from "./parts/MonthTrack.svelte";
@@ -47,8 +49,27 @@
     /** Whether the smoke, the steam and the ember move. Off, an untouched desk draws nothing at all. */
     ambient: boolean;
     onhot: (hot: boolean) => void;
+    boardPieces?: readonly BoardCityPieces[];
+    satellites?: readonly BoardSatellite[];
+    explosions?: readonly ExplosionSpec[];
+    clockSec?: number;
+    cameraShake?: readonly [number, number, number];
+    onready?: (handle: { renderNow: () => void }) => void;
   };
-  let { table, palette, models, mapBase, ambient, onhot }: Props = $props();
+  let {
+    table,
+    palette,
+    models,
+    mapBase,
+    ambient,
+    onhot,
+    boardPieces = [],
+    satellites = [],
+    explosions = [],
+    clockSec,
+    cameraShake = [0, 0, 0],
+    onready,
+  }: Props = $props();
 
   const MAP_RESOLUTION = 2.5;
 
@@ -73,7 +94,7 @@
   });
   useTask(
     (delta) => {
-      if (stage.tick(delta * 1000)) moved();
+      if (clockSec === undefined && stage.tick(delta * 1000)) moved();
     },
     { autoInvalidate: false },
   );
@@ -156,9 +177,26 @@
   $effect(() => {
     const pose = poses.camera!;
     if (!lens) return;
-    lens.position.set(pose.x!, pose.y!, pose.z!);
-    lens.lookAt(pose.tx!, pose.ty!, pose.tz!);
+    const [sx, sy, sz] = cameraShake;
+    lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
+    lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
     invalidate();
+  });
+
+  $effect(() => {
+    if (!lens || !onready) return;
+    const activeLens = lens;
+    onready({
+      renderNow: () => {
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(scene, activeLens);
+      },
+    });
+  });
+
+  $effect(() => {
+    if (clockSec === undefined) return;
+    moved();
   });
 
   const aim = (light: SpotLight, target: Object3D | undefined) => {
@@ -268,22 +306,30 @@
 <HoverRing pose={poses.ring!} color={palette.attention} />
 
 {#each TRACKED_AGENT_CITIES as city, index (city)}
-  <TensionRing center={CITY_POS[city]} color={palette.stamp} kind="city" drawn={dreadPose[agentChannel(city)] ?? 0} {ambient} phase={index * 1.1} />
+  <TensionRing center={CITY_POS[city]} color={palette.stamp} kind="city" drawn={dreadPose[agentChannel(city)] ?? 0} {ambient} phase={index * 1.1} {clockSec} />
 {/each}
 
 {#each TRACKED_MEDUSA_CITIES as city, index (city)}
-  <TensionRing center={CITY_POS[city]} color={palette.medusa} kind="city" drawn={dreadPose[medusaChannel(city)] ?? 0} {ambient} phase={index * 1.4 + 0.5} />
+  <TensionRing center={CITY_POS[city]} color={palette.medusa} kind="city" drawn={dreadPose[medusaChannel(city)] ?? 0} {ambient} phase={index * 1.4 + 0.5} {clockSec} />
 {/each}
 
 {#each TRACKED_SAT_REGIONS as region, index (region)}
-  <TensionRing center={SAT_CENTERS[region]} color={palette.blueprint} kind="satellite" drawn={dreadPose[satChannel(region)] ?? 0} {ambient} phase={0.3 + index} />
+  <TensionRing center={SAT_CENTERS[region]} color={palette.blueprint} kind="satellite" drawn={dreadPose[satChannel(region)] ?? 0} {ambient} phase={0.3 + index} {clockSec} />
+{/each}
+
+{#if boardPieces.length > 0 || satellites.length > 0}
+  <BoardPieces pieces={boardPieces} {satellites} {models} {palette} />
+{/if}
+
+{#each explosions as spec (spec.id)}
+  <ExplosionBurst {spec} {palette} />
 {/each}
 
 <MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => table.toggleMonth(index)} {onhot} />
 <ThreatTrack plaque={threatPlaque} discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => table.selectThreat(index)} {onhot} />
 
-<CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} />
-<Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} />
+<CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
+<Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
 
 {#each SEATS as seat (seat)}
   <Pawn

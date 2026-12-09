@@ -14,8 +14,10 @@
     /** How thin the plume starts and how wide it ends, as fractions of the width. */
     spread?: [number, number];
     running: boolean;
+    /** Optional deterministic clock in seconds (used during frame-by-frame capture). */
+    clockSec?: number;
   };
-  let { position, width, height, color, strength, seed, spread = [0.08, 0.34], running }: Props = $props();
+  let { position, width, height, color, strength, seed, spread = [0.08, 0.34], running, clockSec }: Props = $props();
 
   const { camera, invalidate } = useThrelte();
   const FRAME = 1 / 30;
@@ -107,10 +109,15 @@
       waited = 0;
       invalidate();
     },
-    { autoInvalidate: false, running: () => running },
+    { autoInvalidate: false, running: () => running && clockSec === undefined },
   );
   $effect(() => {
-    if (running) invalidate();
+    if (clockSec !== undefined) {
+      material.uniforms.uTime!.value = clockSec;
+      invalidate();
+    } else if (running) {
+      invalidate();
+    }
   });
 </script>
 

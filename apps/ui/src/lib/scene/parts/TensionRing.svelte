@@ -13,6 +13,7 @@
     drawn = 1,
     ambient,
     phase = 0,
+    clockSec,
   }: {
     /** Ring center in sheet coordinates so vertices hug FoldedMap's exact fold creases. */
     center: SheetPoint;
@@ -22,6 +23,7 @@
     drawn?: number;
     ambient: boolean;
     phase?: number;
+    clockSec?: number;
   } = $props();
 
   const { invalidate } = useThrelte();
@@ -153,8 +155,15 @@
       if (sweepGeo) updateSweep((clock * 0.65) % (Math.PI * 2));
       invalidate();
     },
-    { autoInvalidate: false, running: () => ambient && drawn > 0.01 },
+    { autoInvalidate: false, running: () => ambient && drawn > 0.01 && clockSec === undefined },
   );
+
+  $effect(() => {
+    if (clockSec === undefined || drawn <= 0.01) return;
+    pulse = 0.5 + 0.5 * Math.sin(clockSec * 2.2 + phase);
+    if (sweepGeo) updateSweep((clockSec * 0.65) % (Math.PI * 2));
+    invalidate();
+  });
 
   const visible = $derived(drawn > 0.01);
   const baseOpacity = $derived(kind === "satellite" ? 0.5 : 0.72);
