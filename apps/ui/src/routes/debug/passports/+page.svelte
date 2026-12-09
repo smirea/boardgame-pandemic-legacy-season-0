@@ -1,0 +1,194 @@
+<script lang="ts">
+  import type { Affiliation, PassportColor } from "@repo/game";
+  import { onMount } from "svelte";
+  import BenchHeader from "#lib/debug/BenchHeader.svelte";
+  import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
+  import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
+  import { burnPipIndex, getCoverTrack, type PassportEra } from "#lib/passports/passportData.ts";
+  import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
+
+  const entry = DEBUG_ENDPOINT_BY_SLUG.passports;
+
+  let palette = $state<Palette>();
+  let seat = $state<PassportColor>("green");
+  let era = $state<PassportEra>("august");
+  let activeAffiliation = $state<Affiliation>("allied");
+  let coverScratched = $state(2);
+  let contactCrossedOut = $state(false);
+  let chronicInfections = $state(1);
+  let showTempAlias = $state(false);
+  let pageMode = $state<"dossier" | "visas">("dossier");
+
+  const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
+  const ERAS: readonly { id: PassportEra; label: string }[] = [
+    { id: "january", label: "Jan (1 Booklet)" },
+    { id: "april", label: "Apr (2 Booklets)" },
+    { id: "august", label: "Aug (3 Booklets)" },
+  ];
+
+  const activeTrack = $derived(getCoverTrack(seat, activeAffiliation));
+  const activeBurnAt = $derived(burnPipIndex(activeTrack));
+  const coverSteps = $derived([0, 2, 4, 6, activeBurnAt] as const);
+
+  onMount(async () => {
+    const read = readPalette();
+    await loadPaintFonts(read);
+    palette = read;
+  });
+</script>
+
+<svelte:head>
+  <title>{entry.title} — Season 0 /debug</title>
+</svelte:head>
+
+<div class="page">
+  <BenchHeader slug="passports" lede={entry.summary} compact />
+
+  <div class="bench-controls">
+    <div class="btn-group" role="group" aria-label="Campaign stack era">
+      {#each ERAS as item (item.id)}
+        <button
+          type="button"
+          class="bench-btn"
+          aria-pressed={era === item.id}
+          onclick={() => (era = item.id)}
+        >
+          {item.label}
+        </button>
+      {/each}
+    </div>
+
+    <div class="btn-group" role="group" aria-label="Agent seat">
+      {#each SEATS as color (color)}
+        <button
+          type="button"
+          class="bench-btn"
+          aria-pressed={seat === color}
+          onclick={() => (seat = color)}
+        >
+          {color}
+        </button>
+      {/each}
+    </div>
+
+    <div class="btn-group" role="group" aria-label="Cover scratched presets">
+      {#each coverSteps as pips (pips)}
+        {@const isBurnBtn = pips === activeBurnAt}
+        <button
+          type="button"
+          class="bench-btn"
+          class:danger={isBurnBtn}
+          aria-pressed={coverScratched === pips}
+          onclick={() => {
+            coverScratched = pips;
+            showTempAlias = isBurnBtn;
+          }}
+        >
+          {isBurnBtn ? `Burned (${pips})` : `Cover ${pips}`}
+        </button>
+      {/each}
+    </div>
+
+    <div class="btn-group">
+      <button
+        type="button"
+        class="bench-btn"
+        aria-pressed={pageMode === "visas"}
+        onclick={() => (pageMode = pageMode === "dossier" ? "visas" : "dossier")}
+      >
+        {pageMode === "visas" ? "Visa Pages" : "Dossier Page"}
+      </button>
+      <button
+        type="button"
+        class="bench-btn"
+        aria-pressed={contactCrossedOut}
+        onclick={() => (contactCrossedOut = !contactCrossedOut)}
+      >
+        Dead Contact
+      </button>
+      {#if era === "august"}
+        <button
+          type="button"
+          class="bench-btn"
+          aria-pressed={chronicInfections > 0}
+          onclick={() => (chronicInfections = (chronicInfections + 1) % 4)}
+        >
+          Chronic ({chronicInfections})
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="bench-btn"
+        aria-pressed={showTempAlias}
+        onclick={() => (showTempAlias = !showTempAlias)}
+      >
+        Temp Alias
+      </button>
+    </div>
+  </div>
+
+  {#if palette}
+    <PassportBooklet
+      {palette}
+      {seat}
+      {era}
+      bind:activeAffiliation
+      bind:coverScratched
+      bind:contactCrossedOut
+      {chronicInfections}
+      bind:showTempAlias
+      bind:pageMode
+    />
+  {/if}
+</div>
+
+<style>
+  .page {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.65rem 1.35rem 0.9rem;
+  }
+
+  .bench-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.65rem;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .bench-btn {
+    padding: 0.22rem 0.52rem;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-chrome);
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .bench-btn:hover {
+    border-color: var(--signal-attention);
+  }
+
+  .bench-btn[aria-pressed="true"] {
+    border-color: var(--signal-attention);
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+  }
+
+  .bench-btn.danger[aria-pressed="true"] {
+    border-color: var(--signal-espionage);
+    background: var(--signal-espionage);
+    color: var(--surface-map-margin);
+  }
+</style>

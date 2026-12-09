@@ -1,4 +1,5 @@
-import { makeCanvas, paintGuilloche, paperGrain, seeded } from "#lib/board/paint.ts";
+import type { Affiliation } from "@repo/game";
+import { makeCanvas, paintGuilloche, paperGrain, roundedRect, seeded } from "#lib/board/paint.ts";
 import { paintBlinds, paintWood } from "#lib/scene/art.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
@@ -207,4 +208,179 @@ export function coffeeRingUrl(palette: Palette, seed = 17): string {
     }
     return canvas;
   });
+}
+
+/** Grained pebbled 1962 bookbinder leather matching passport covers (`paintPassportCover`) and folio bindings. */
+export function leatherTextureUrl(palette: Palette, affiliation: Affiliation): string {
+  return memo(palette, `leather-${affiliation}`, () => {
+    const size = 256;
+    const { canvas, context: paint } = makeCanvas(size, size, 1);
+    paint.fillStyle = palette.affiliation[affiliation].cover;
+    paint.fillRect(0, 0, size, size);
+    paperGrain(paint, size, size, affiliation.length * 17, 0.5);
+
+    const rand = seeded(affiliation.length * 53 + 11);
+    paint.save();
+    for (let i = 0; i < 420; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 1.1 + rand() * 2.2;
+      paint.fillStyle = rand() < 0.55 ? palette.ink : palette.margin;
+      paint.globalAlpha = rand() < 0.55 ? 0.14 : 0.06;
+      paint.beginPath();
+      paint.arc(x, y, r, 0, Math.PI * 2);
+      paint.fill();
+    }
+    paint.restore();
+
+    return canvas;
+  });
+}
+
+/** Canvas-painted 1962 Nagra III field tape-recorder faceplate (spoked twin reels, magnetic tape path, VU meter). */
+export function paintNagraPlate(
+  palette: Palette,
+  reelAngle = 0,
+  vuLevel = 0.12,
+): HTMLCanvasElement {
+  const width = 220;
+  const height = 186;
+  const { canvas, context: paint } = makeCanvas(width, height, 2);
+
+  paint.fillStyle = palette.referenceCard;
+  paint.fillRect(0, 0, width, height);
+  paperGrain(paint, width, height, 61, 0.32);
+
+  paint.strokeStyle = palette.steel;
+  paint.globalAlpha = 0.14;
+  paint.lineWidth = 1;
+  for (let y = 3; y < height; y += 3) {
+    paint.beginPath();
+    paint.moveTo(0, y);
+    paint.lineTo(width, y);
+    paint.stroke();
+  }
+  paint.globalAlpha = 1;
+
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 4;
+  paint.strokeRect(2, 2, width - 4, height - 4);
+  for (const [sx, sy] of [
+    [13, 13],
+    [width - 13, 13],
+    [13, height - 13],
+    [width - 13, height - 13],
+  ] as const) {
+    paint.beginPath();
+    paint.arc(sx, sy, 4.5, 0, Math.PI * 2);
+    paint.fillStyle = palette.steel;
+    paint.fill();
+    paint.strokeStyle = palette.ink;
+    paint.lineWidth = 1;
+    paint.stroke();
+    paint.beginPath();
+    paint.moveTo(sx - 3, sy - 1.5);
+    paint.lineTo(sx + 3, sy + 1.5);
+    paint.stroke();
+  }
+
+  const reels = [
+    { cx: 60, cy: 66, tapeR: 37 },
+    { cx: 160, cy: 66, tapeR: 31 },
+  ] as const;
+
+  for (const { cx, cy, tapeR } of reels) {
+    paint.beginPath();
+    paint.arc(cx, cy, tapeR, 0, Math.PI * 2);
+    paint.fillStyle = palette.deskWoodGrain;
+    paint.fill();
+    paint.save();
+    paint.translate(cx, cy);
+    paint.rotate(reelAngle);
+    paint.beginPath();
+    paint.arc(0, 0, 41, 0, Math.PI * 2);
+    paint.strokeStyle = palette.steel;
+    paint.lineWidth = 3.2;
+    paint.stroke();
+    paint.strokeStyle = palette.margin;
+    paint.globalAlpha = 0.5;
+    paint.lineWidth = 4;
+    for (let s = 0; s < 3; s++) {
+      const a = (s / 3) * Math.PI * 2;
+      paint.beginPath();
+      paint.moveTo(Math.cos(a) * 11, Math.sin(a) * 11);
+      paint.lineTo(Math.cos(a) * 39, Math.sin(a) * 39);
+      paint.stroke();
+    }
+    paint.globalAlpha = 1;
+    paint.beginPath();
+    paint.arc(0, 0, 10, 0, Math.PI * 2);
+    paint.fillStyle = palette.foil;
+    paint.fill();
+    paint.strokeStyle = palette.ink;
+    paint.lineWidth = 1.4;
+    paint.stroke();
+    paint.beginPath();
+    paint.arc(0, 0, 3.2, 0, Math.PI * 2);
+    paint.fillStyle = palette.ink;
+    paint.fill();
+    paint.restore();
+  }
+
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 2.4;
+  paint.beginPath();
+  paint.moveTo(26, 76);
+  paint.lineTo(42, 122);
+  paint.lineTo(178, 122);
+  paint.lineTo(194, 76);
+  paint.stroke();
+
+  for (const gx of [42, 110, 178]) {
+    paint.beginPath();
+    paint.arc(gx, 122, 5.5, 0, Math.PI * 2);
+    paint.fillStyle = palette.steel;
+    paint.fill();
+    paint.strokeStyle = palette.ink;
+    paint.lineWidth = 1.3;
+    paint.stroke();
+  }
+
+  roundedRect(paint, 34, 136, 152, 36, 4);
+  paint.fillStyle = palette.manila;
+  paint.fill();
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 2;
+  paint.stroke();
+
+  const meterCx = 110;
+  const meterCy = 180;
+  paint.beginPath();
+  paint.arc(meterCx, meterCy, 34, Math.PI * 1.18, Math.PI * 1.82);
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 1.4;
+  paint.stroke();
+  paint.beginPath();
+  paint.arc(meterCx, meterCy, 34, Math.PI * 1.66, Math.PI * 1.82);
+  paint.strokeStyle = palette.stamp;
+  paint.lineWidth = 2.6;
+  paint.stroke();
+
+  const needleAngle = Math.PI * (1.2 + Math.min(1, Math.max(0, vuLevel)) * 0.6);
+  paint.strokeStyle = palette.stampDeep;
+  paint.lineWidth = 1.8;
+  paint.beginPath();
+  paint.moveTo(meterCx, meterCy - 10);
+  paint.lineTo(meterCx + Math.cos(needleAngle) * 35, meterCy + Math.sin(needleAngle) * 35);
+  paint.stroke();
+
+  paint.fillStyle = palette.ink;
+  paint.font = `700 8px ${palette.font.typewriter}`;
+  paint.textAlign = "left";
+  paint.fillText("NAGRA III", 42, 148);
+  paint.textAlign = "right";
+  paint.fillStyle = palette.stampDeep;
+  paint.fillText("N4245.4", 178, 148);
+
+  return canvas;
 }

@@ -32,7 +32,8 @@ export type DebugSlug =
   | "folders"
   | "campaign-flow"
   | "presence"
-  | "workbench";
+  | "workbench"
+  | "trailer";
 
 export type DebugGroup = {
   id: DebugGroupId;
@@ -365,7 +366,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "agents",
     title: "Characters, Cast & Voices",
     shortTitle: "Characters & Cast",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Review and tune every recurring 1962 character's painted-poster portrait (distinct silhouettes with light period caricature, never cartoons), stationery treatment, and crisp voice direction.",
     metrics: [
@@ -399,7 +400,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "agents",
     title: "Passports, Cover & Travel Stamps",
     shortTitle: "Passports",
-    status: "stub",
+    status: "in-progress",
     summary:
       "Design and tune the separate affiliation leather diplomatic passports (Allied, Neutral, Soviet), embossed covers with seat bands, 2-page security-paper spreads, scratch-off cover tracks, assets/liabilities, and living 1962 visa travel-stamp pages.",
     metrics: [
@@ -435,7 +436,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "agents",
     title: "Character Builder & Passport Forge",
     shortTitle: "Character Builder",
-    status: "stub",
+    status: "in-progress",
     summary:
       "The tactile Showstopper passport-forging workbench—never a web form—used to forge each agent's Allied Passport in January, their surprise Neutral Passport in April (Box 0007), and their Soviet Passport in August (Box 0002).",
     metrics: [
@@ -830,6 +831,38 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "DESIGN.md §9 (Built-in /debug workbench & Independent design review)",
       ".agents/skills/design-critic/SKILL.md & scripts/capture.ts",
       "packages/game/src/scenarios.ts & packages/game/src/record.ts",
+    ],
+  },
+  {
+    slug: "trailer",
+    href: "/debug/trailer",
+    group: "tooling",
+    title: "Launch Trailer Director & Export",
+    shortTitle: "Launch Trailer",
+    status: "ready",
+    summary:
+      "28-second blockbuster launch trailer director built on the live 3D Situation Room desk, real @repo/game milestones, 3D vehicle morphs, pyrotechnic incident/MEDUSA bursts, passports, cast dossiers, cards, PEARL blueprint, and synchronized 1962 espionage score.",
+    metrics: [
+      { label: "Runtime", value: "28.0 s (30 fps)" },
+      { label: "Shots", value: "10 (5 Acts)" },
+      { label: "Audio", value: "48 kHz Stereo" },
+    ],
+    inventory: [
+      "10-shot blockbuster director's storyboard (docs/TRAILER-STORYBOARD.md) driven deterministically at any millisecond",
+      "Real 3D Desk with live GLB miniatures (Team Vans, Enemy Agents, MEDUSA cubes, Safehouses, Recon Satellites) and 3D pyrotechnic ExplosionBurst shockwaves",
+      "Live 3D vehicle morphs (Spy Roadster, Coastal Launch, Twin-Prop Airliner), embossed 3D passport throw, PassportBooklet alias/burn showcase, CAST_ROSTER handler montage, DeckCard ESCALATION slam, and 17-room PEARL InfiltrationBlueprint breach",
+      "Unified 48 kHz procedural 1962 Cold War espionage soundtrack + frame-locked analog foley running identically in Web Audio and CLI WAV export",
+      "Clean full-bleed ?capture=1 cinema mode wired to ./scripts/export-trailer.ts for deterministic 1920×1080 MP4 export",
+    ],
+    tuningPlan: [
+      "Play end-to-end with live Web Audio score or scrub frame-by-frame across all 10 shots",
+      "Jump directly to any shot card to audit framing, motion continuity, explosions, and @repo/game telemetry",
+      "Run ./scripts/export-trailer.ts (bun run trailer:export) to render docs/media/trailer.mp4 and poster",
+    ],
+    designRefs: [
+      "docs/TRAILER-STORYBOARD.md",
+      "apps/ui/src/lib/trailer/ (storyboard, audioScore, director, TrailerStage)",
+      "scripts/export-trailer.ts",
     ],
   },
 ] as const;

@@ -11,13 +11,14 @@
 
   let { children } = $props();
 
-  let railNav: HTMLElement;
+  let railNav = $state<HTMLElement>();
 
   afterNavigate(() => {
-    railNav.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    railNav?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
   });
 
   const pathname = $derived(page.url.pathname.replace(/\/$/, "") || "/");
+  const captureMode = $derived(page.url.searchParams.get("capture") === "1");
   const readyCount = $derived(DEBUG_ENDPOINTS.filter((e) => e.status === "ready").length);
   const inProgressCount = $derived(
     DEBUG_ENDPOINTS.filter((e) => e.status === "in-progress").length,
@@ -38,6 +39,9 @@
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
+{#if captureMode}
+  {@render children()}
+{:else}
 <div class="workbench" {@attach feedback("DebugWorkbenchShell", () => ({ pathname }))}>
   <aside class="rail" {@attach feedback("DebugSidebar")}>
     <header class="rail-head">
@@ -94,6 +98,7 @@
     {@render children()}
   </div>
 </div>
+{/if}
 
 <style>
   .workbench {

@@ -1,0 +1,116 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import BenchHeader from "#lib/debug/BenchHeader.svelte";
+  import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
+  import PassportForge, { type ForgeMilestone } from "#lib/passports/PassportForge.svelte";
+  import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
+
+  const entry = DEBUG_ENDPOINT_BY_SLUG["character-builder"];
+
+  let palette = $state<Palette>();
+  let milestone = $state<ForgeMilestone>("january-allied");
+  let coordination = $state<"solo" | "four-seat">("four-seat");
+
+  const MILESTONES: readonly { id: ForgeMilestone; label: string }[] = [
+    { id: "january-allied", label: "January · Allied (01-01)" },
+    { id: "april-neutral", label: "April · Neutral (Box 0007)" },
+    { id: "august-soviet", label: "August · Soviet (Box 0002)" },
+  ];
+
+  onMount(async () => {
+    const read = readPalette();
+    await loadPaintFonts(read);
+    palette = read;
+  });
+</script>
+
+<svelte:head>
+  <title>{entry.title} — Season 0 /debug</title>
+</svelte:head>
+
+<div class="page">
+  <BenchHeader slug="character-builder" lede={entry.summary} compact />
+
+  <div class="bench-controls">
+    <div class="btn-group" role="group" aria-label="Passport forge milestone">
+      {#each MILESTONES as item (item.id)}
+        <button
+          type="button"
+          class="bench-btn"
+          aria-pressed={milestone === item.id}
+          onclick={() => (milestone = item.id)}
+        >
+          {item.label}
+        </button>
+      {/each}
+    </div>
+
+    <div class="btn-group" role="group" aria-label="Table coordination mode">
+      <button
+        type="button"
+        class="bench-btn"
+        aria-pressed={coordination === "four-seat"}
+        onclick={() => (coordination = "four-seat")}
+      >
+        4-Seat Table
+      </button>
+      <button
+        type="button"
+        class="bench-btn"
+        aria-pressed={coordination === "solo"}
+        onclick={() => (coordination = "solo")}
+      >
+        Solo Multi-Hand
+      </button>
+    </div>
+  </div>
+
+  {#if palette}
+    <PassportForge {palette} {milestone} {coordination} />
+  {/if}
+</div>
+
+<style>
+  .page {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.65rem 1.35rem 0.9rem;
+  }
+
+  .bench-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.9rem;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .bench-btn {
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-chrome);
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .bench-btn:hover {
+    border-color: var(--signal-attention);
+  }
+
+  .bench-btn[aria-pressed="true"] {
+    border-color: var(--signal-attention);
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+  }
+</style>

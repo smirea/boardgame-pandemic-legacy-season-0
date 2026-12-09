@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
+import { untrack } from "svelte";
 import { Playback, UNDO_RATE } from "./playback.ts";
 import { describe } from "./sequence.ts";
 import type { Channels, Sequence, Timeline } from "./sequence.ts";
@@ -29,19 +31,23 @@ export class Stage {
 
   /** `passing` motion (a hover, a glance) plays like any other but is not logged and cannot be undone. */
   play(sequence: Sequence, kind: "action" | "passing" = "action"): Timeline {
-    const timeline = this.#playback.play(sequence, kind);
-    if (kind === "action") this.#note(describe(timeline));
-    this.#started();
-    return timeline;
+    return untrack(() => {
+      const timeline = this.#playback.play(sequence, kind);
+      if (kind === "action") this.#note(describe(timeline));
+      this.#started();
+      return timeline;
+    });
   }
 
   /** Plays the latest action backwards, from wherever its pieces have got to. */
   undo(): Timeline | null {
-    const timeline = this.#playback.undo();
-    if (!timeline) return null;
-    this.#note([`Undo: "${timeline.name}" played backwards at ${UNDO_RATE}× speed`]);
-    this.#started();
-    return timeline;
+    return untrack(() => {
+      const timeline = this.#playback.undo();
+      if (!timeline) return null;
+      this.#note([`Undo: "${timeline.name}" played backwards at ${UNDO_RATE}× speed`]);
+      this.#started();
+      return timeline;
+    });
   }
 
   /** Advances by `ms` scaled by `speed` and reports whether anything moved, so the caller knows to draw a frame. */
@@ -57,4 +63,40 @@ export class Stage {
   #note(lines: string[]) {
     this.log = [{ id: ++this.#logId, lines }, ...this.log].slice(0, LOG_LENGTH);
   }
+}
+
+/** Connects a 2D/DOM Stage to a self-stopping requestAnimationFrame loop (0 idle frames at rest; respects reduced motion). */
+export function attachStageRaf(stage: Stage): () => void {
+  let rafId = 0;
+  let lastTick = 0;
+
+  const wake = () => {
+    if (typeof window === "undefined") return;
+    if (prefersReducedMotion()) {
+      stage.tick(100_000);
+      return;
+    }
+    if (rafId) return;
+    lastTick = performance.now();
+    const tick = (now: number) => {
+      const dt = lastTick ? Math.min(120, now - lastTick) : 16;
+      lastTick = now;
+      if (stage.tick(dt)) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+        lastTick = 0;
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+  };
+
+  stage.onwake = wake;
+  return () => {
+    if (stage.onwake === wake) stage.onwake = null;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
 }
