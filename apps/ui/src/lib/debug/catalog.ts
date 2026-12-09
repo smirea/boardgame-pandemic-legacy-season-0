@@ -810,12 +810,12 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     metrics: [
       { label: "Milestones", value: String(MILESTONES.length) },
       { label: "Target Viewports", value: "1440×900 / 1280×720" },
-      { label: "Design Critic", value: "uncalibrated" },
+      { label: "Design Critic", value: "calibrated" },
     ],
     inventory: [
       "Deterministic Milestone Scenario Launcher for all 16 MILESTONES in packages/game/src/scenarios.ts (lobby, prologue-play, january-forge … december-cia, december-sabik)",
       "Studio viewport stage hosting the live table at exact 1440×900 and 1280×720 frames with window.STUDIO / window.__desk state & pose inspection",
-      "design-critic capture.ts rewiring (button.milestone-card launchers once the critic is calibrated to the new 3D spy-noir direction)",
+      "Calibrated design-critic capture.ts wired to /debug endpoints, 3D desk motion logs, and pose-continuity sampling against docs/design/reference/",
       "Dual-mode Replay viewer (ReplaySession + ReplayTransport + ReplayCaption) and Playtest Lab recorded-run browser",
       "Feedback Engine diagnostic trigger (Alt+Meta+click, programmatic capture preview, and tap-target audit helper)",
       "Raw archive scan & metadata browser for docs/game/media/ and docs/game/CATALOG.md",
@@ -824,7 +824,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "One-click launch into any of the 16 milestones with selectable player count (2p / 3p / 4p) and RNG seed",
       "Live World / PlayerView JSON inspector, AnimationCue stream log, and save import/export",
       "Replay scrubber & playback speed verification (ensuring audio hushes cleanly on fast-forward)",
-      "Rewire and verify capture.ts once DESIGN.md and the design-critic skill are calibrated",
+      "Run calibrated design-critic captures on every built /debug surface at 1440×900 and 1280×720",
     ],
     designRefs: [
       "DESIGN.md §9 (Built-in /debug workbench & Independent design review)",

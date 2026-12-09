@@ -2,6 +2,7 @@
   import type { RegionId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID } from "#lib/debug/catalog.ts";
+  import { isEditableTarget, stepItem } from "#lib/debug/keys.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { AFFILIATION_TOKENS, REGION_TOKENS, SEAT_TOKENS } from "#lib/design/tokens.ts";
 
@@ -80,7 +81,22 @@
     ["Jazz record sleeves of the period", "Condensed type, tight crops, two colours and black. The cards and dossiers."],
     ["Spy spoofs of 1966 and after", "The line. Catchphrases, winks at the audience and gadgets as jokes are all on the far side of it."],
   ];
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
+    if (event.key === "Escape" && playing !== null) {
+      playing = null;
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      playing = playing === null ? MONTHS.at(-1)! : stepItem(MONTHS, playing, -1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      playing = playing === null ? MONTHS[0]! : stepItem(MONTHS, playing, 1);
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <svelte:head>
   <title>{entry.title} — Season 0 /debug</title>

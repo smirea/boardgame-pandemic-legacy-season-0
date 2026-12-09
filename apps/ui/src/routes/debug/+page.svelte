@@ -6,9 +6,13 @@
     type DebugEndpointStatus,
     type DebugGroupId,
   } from "#lib/debug/catalog.ts";
+  import { isEditableTarget, stepItem } from "#lib/debug/keys.ts";
+
+  const GROUP_CHOICES: readonly (DebugGroupId | "all")[] = ["all", ...DEBUG_GROUPS.map((g) => g.id)];
 
   let activeGroup = $state<DebugGroupId | "all">("all");
   let query = $state("");
+  let searchInput = $state<HTMLInputElement | null>(null);
 
   const normalizedQuery = $derived(query.trim().toLowerCase());
 
@@ -44,7 +48,29 @@
   function statusLabel(status: DebugEndpointStatus): string {
     return status === "in-progress" ? "in progress" : status;
   }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === "Escape" && (query || document.activeElement === searchInput)) {
+      query = "";
+      searchInput?.blur();
+      return;
+    }
+    if (isEditableTarget(event.target)) return;
+    if (event.key === "/") {
+      event.preventDefault();
+      searchInput?.focus();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      activeGroup = stepItem(GROUP_CHOICES, activeGroup, -1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      activeGroup = stepItem(GROUP_CHOICES, activeGroup, 1);
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <svelte:head>
   <title>Debug Component Inventory — Pandemic Legacy: Season 0</title>
@@ -96,9 +122,10 @@
       <label class="search-field">
         <span class="search-label">Filter inventory</span>
         <input
+          bind:this={searchInput}
           type="search"
           bind:value={query}
-          placeholder="Search cards, renderer, PEARL, passport, audio, Sabik..."
+          placeholder="Search cards, renderer, PEARL, passport, audio, Sabik... (/)"
           autocomplete="off"
         />
       </label>

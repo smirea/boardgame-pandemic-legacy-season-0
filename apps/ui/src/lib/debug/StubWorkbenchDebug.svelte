@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import {
     adjacentEndpoints,
@@ -6,13 +7,27 @@
     DEBUG_GROUP_BY_ID,
     type DebugSlug,
   } from "./catalog.ts";
+  import { isEditableTarget } from "./keys.ts";
 
   let { slug }: { slug: DebugSlug } = $props();
 
   const endpoint = $derived(DEBUG_ENDPOINT_BY_SLUG[slug]);
   const group = $derived(DEBUG_GROUP_BY_ID[endpoint.group]);
   const neighbors = $derived(adjacentEndpoints(slug));
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      void goto(neighbors.prev ? neighbors.prev.href : "/debug");
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      void goto(neighbors.next ? neighbors.next.href : "/debug");
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <svelte:head>
   <title>{endpoint.title} — Season 0 /debug</title>

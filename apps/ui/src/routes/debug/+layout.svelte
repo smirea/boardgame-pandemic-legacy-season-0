@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { afterNavigate } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import {
@@ -7,6 +7,7 @@
     DEBUG_GROUPS,
     endpointsInGroup,
   } from "#lib/debug/catalog.ts";
+  import { adjacentWorkbenchRoute, isEditableTarget } from "#lib/debug/keys.ts";
 
   let { children } = $props();
 
@@ -22,7 +23,20 @@
     DEBUG_ENDPOINTS.filter((e) => e.status === "in-progress").length,
   );
   const stubCount = $derived(DEBUG_ENDPOINTS.filter((e) => e.status === "stub").length);
+
+  function handleGlobalKeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || isEditableTarget(event.target)) return;
+    if (event.key === "[" || (event.altKey && event.key === "ArrowUp")) {
+      event.preventDefault();
+      void goto(adjacentWorkbenchRoute(pathname, -1));
+    } else if (event.key === "]" || (event.altKey && event.key === "ArrowDown")) {
+      event.preventDefault();
+      void goto(adjacentWorkbenchRoute(pathname, 1));
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleGlobalKeydown} />
 
 <div class="workbench" {@attach feedback("DebugWorkbenchShell", () => ({ pathname }))}>
   <aside class="rail" {@attach feedback("DebugSidebar")}>
@@ -71,7 +85,8 @@
     </nav>
 
     <footer class="rail-foot">
-      <span>Alt+Meta+Click any element to capture feedback</span>
+      <span class="shortcut-row"><kbd>[</kbd> <kbd>]</kbd> routes · <kbd>←</kbd> <kbd>→</kbd> items</span>
+      <span>Alt+Meta+Click to capture feedback</span>
     </footer>
   </aside>
 
@@ -286,11 +301,24 @@
   }
 
   .rail-foot {
+    display: grid;
+    gap: 0.35rem;
     padding: 0.65rem 1rem;
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
     font-size: 0.68rem;
     color: var(--ink-muted);
+  }
+
+  .shortcut-row {
+    color: var(--ink-primary);
+  }
+
+  .rail-foot kbd {
+    padding: 0 0.28rem;
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
   }
 
   .stage {

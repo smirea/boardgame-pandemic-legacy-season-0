@@ -8,6 +8,7 @@
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardMarks, CityReport } from "#lib/cards/cityCard.ts";
   import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID } from "#lib/debug/catalog.ts";
+  import { isEditableTarget, stepItem } from "#lib/debug/keys.ts";
   import { REGION_TOKENS, SEAT_TOKENS } from "#lib/design/tokens.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -77,9 +78,23 @@
     label: REGION_TOKENS[id].label,
     cities: pack.cities.filter((city) => city.region === id),
   }));
+  const orderedCities: readonly CityId[] = regions.flatMap((region) => region.cities.map((city) => city.id));
   const seats = Object.keys(SEAT_TOKENS) as PassportColor[];
   const name = (id: CityId) => pack.cities.find((city) => city.id === id)!.name;
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      featured = stepItem(orderedCities, featured, -1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      featured = stepItem(orderedCities, featured, 1);
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <svelte:head>
   <title>{entry.title} — Season 0 /debug</title>
@@ -129,7 +144,7 @@
             </li>
           {/each}
         </ul>
-        <p class="quiet">Pick any card further down to put it here.</p>
+        <p class="quiet">Pick any card further down to put it here, or step through all {orderedCities.length} with ← / →.</p>
       </div>
     </section>
 

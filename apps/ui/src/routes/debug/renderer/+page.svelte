@@ -4,8 +4,9 @@
   import { loadMapBase } from "#lib/board/mapBase.ts";
   import { CITY_NAME_SIZE } from "#lib/board/mapTexture.ts";
   import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID } from "#lib/debug/catalog.ts";
+  import { isEditableTarget, stepItem } from "#lib/debug/keys.ts";
   import Desk from "#lib/scene/Desk.svelte";
-  import { CAMERA, SHEET_SCALE } from "#lib/scene/layout.ts";
+  import { CAMERA, SEATS, SHEET_SCALE } from "#lib/scene/layout.ts";
   import { loadDeskModels } from "#lib/scene/models.ts";
   import type { DeskModels } from "#lib/scene/models.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
@@ -56,7 +57,20 @@
 
 <svelte:window
   onkeydown={(event) => {
-    if (event.key === "z" && !event.metaKey && !event.ctrlKey) table.undo();
+    if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
+    if (event.key === "z" || event.key === "Z") {
+      table.undo();
+    } else if (event.key === "Escape" && table.open) {
+      table.closePassport();
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const delta = event.key === "ArrowLeft" ? -1 : 1;
+      if (table.open) {
+        table.togglePassport(stepItem(SEATS, table.open, delta));
+      } else {
+        table.pickPawn(stepItem(SEATS, table.inHand, delta));
+      }
+    }
   }}
 />
 
