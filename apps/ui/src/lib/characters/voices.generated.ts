@@ -91,7 +91,7 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "speaker": "sabik",
     "voiceId": "voice_rn6a4kirqcb0",
     "hash": "75ca0320bef49d88",
-    "bytes": 78669
+    "bytes": 82701
   },
   "sabik-unmasked": {
     "src": "/voices/sabik-unmasked.mp3",

@@ -35,6 +35,7 @@
     beatIndex?: number;
     actLabel?: string;
     locationLabel?: string;
+    prevLabel?: string;
     poses?: readonly CharacterPose[];
     activePoseId?: PoseId;
     onselectpose?: (id: PoseId) => void;
@@ -48,6 +49,7 @@
     beatIndex = $bindable(0),
     actLabel,
     locationLabel,
+    prevLabel,
     poses,
     activePoseId,
     onselectpose,
@@ -181,6 +183,13 @@
     return null;
   });
 
+  const dualBusts = $derived(Boolean(leftBust && rightBust));
+  const prevDestination = $derived.by(() => {
+    if (prevLabel) return prevLabel;
+    if (beats.length > 1) return beats[(beatIndex - 1 + beats.length) % beats.length]!.title;
+    return "Previous briefing";
+  });
+
   const enterPose = $derived(stage.poses.dialogue?.enter ?? 1);
 
   function vuHeight(idx: number): number {
@@ -203,7 +212,11 @@
   }))}
 >
   {#if actLabel || locationLabel}
-    <header class="stage-meta" class:align-right={beat.side === "left"} class:align-left={beat.side === "right"}>
+    <header
+      class="stage-meta"
+      class:align-right={!dualBusts && beat.side === "left"}
+      class:align-left={!dualBusts && beat.side === "right"}
+    >
       {#if actLabel}
         <span class="meta-act">{actLabel}</span>
       {/if}
@@ -349,7 +362,7 @@
 
           {#if beats.length > 1 || onstep}
             <InspectSlip {palette} compact stamp="BACK" headline="Previous Line" placement="top">
-              <p class="slip-copy">Line {beatIndex > 0 ? beatIndex : beats.length} of {beats.length}</p>
+              <p class="slip-copy">{prevDestination}</p>
               {#snippet trigger()}
                 <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
               {/snippet}
@@ -512,7 +525,7 @@
 
   @media (max-height: 780px), (max-width: 1340px) {
     .bust-wrap.listener {
-      transform: translateY(-28px) scale(0.95);
+      transform: translateY(-22px) scale(0.93);
     }
 
     .dialogue-dock {

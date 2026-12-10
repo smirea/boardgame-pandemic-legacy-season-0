@@ -1,4 +1,4 @@
-import type { CityId, PassportColor } from "@repo/game";
+import { pack, type CityId, type PassportColor } from "@repo/game";
 import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
@@ -93,34 +93,40 @@ export type StandingPose = Spot & { ry: number; rz: number; scale: number };
  * Co-located operatives sit cleanly on top of ONE unified multicolored shared stand positioned above the city nameplate.
  */
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
-  [{ x: 0, y: -17, ry: 0, rz: 0, scale: 1 }],
+  [{ x: 0, y: -9, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -7.5, y: -22.5, ry: -13, rz: 9, scale: 0.94 },
-    { x: 7.5, y: -22.5, ry: 13, rz: -9, scale: 0.94 },
+    { x: -7.5, y: -15.5, ry: -13, rz: 9, scale: 0.94 },
+    { x: 7.5, y: -15.5, ry: 13, rz: -9, scale: 0.94 },
   ],
   [
-    { x: -11.5, y: -23.5, ry: -19, rz: 14, scale: 0.88 },
-    { x: 0, y: -29, ry: 0, rz: 0, scale: 0.88 },
-    { x: 11.5, y: -23.5, ry: 19, rz: -14, scale: 0.88 },
+    { x: -11.5, y: -16.5, ry: -19, rz: 14, scale: 0.88 },
+    { x: 0, y: -22, ry: 0, rz: 0, scale: 0.88 },
+    { x: 11.5, y: -16.5, ry: 19, rz: -14, scale: 0.88 },
   ],
   [
-    { x: -11.5, y: -26, ry: -19, rz: 14, scale: 0.82 },
-    { x: -4, y: -31, ry: -7, rz: 5, scale: 0.82 },
-    { x: 4, y: -31, ry: 7, rz: -5, scale: 0.82 },
-    { x: 11.5, y: -26, ry: 19, rz: -14, scale: 0.82 },
+    { x: -11.5, y: -19, ry: -19, rz: 14, scale: 0.82 },
+    { x: -4, y: -24, ry: -7, rz: 5, scale: 0.82 },
+    { x: 4, y: -24, ry: 7, rz: -5, scale: 0.82 },
+    { x: 11.5, y: -19, ry: 19, rz: -14, scale: 0.82 },
   ],
 ];
 
+// Lift standing operatives northward only on monitored cities so crimson Surveillance Eyes stay unobstructed below
+// without pushing unmonitored cities (e.g. Washington) into neighboring nameplates (e.g. New York).
+function eyeLift(city: CityId): number {
+  return pack.cityById[city].startingSurveillance > 0 ? -8 : 0;
+}
+
 export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
   const at = CITY_POS[city];
-  const liftY = seatCount >= 4 ? -28.5 : seatCount === 3 ? -25.5 : -22.5;
+  const liftY = (seatCount >= 4 ? -21.5 : seatCount === 3 ? -18.5 : -15.5) + eyeLift(city);
   return sheetToDesk({ x: at.x, y: at.y + liftY });
 }
 
 export function standingPose(city: CityId, place: number, sharing: number): StandingPose {
   const at = CITY_POS[city];
   const slot = STANDING_FAN[Math.max(0, Math.min(3, sharing - 1))]![Math.max(0, Math.min(3, place))]!;
-  const spot = sheetToDesk({ x: at.x + slot.x, y: at.y + slot.y });
+  const spot = sheetToDesk({ x: at.x + slot.x, y: at.y + slot.y + eyeLift(city) });
   return { ...spot, ry: slot.ry, rz: slot.rz, scale: slot.scale };
 }
 

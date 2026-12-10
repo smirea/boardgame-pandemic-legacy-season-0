@@ -102,6 +102,17 @@
     soundscape.playFoley("paper-slide");
   }
 
+  const prevTheaterLabel = $derived.by(() => {
+    if (activeBeatIdx > 0) {
+      const prevBeat = activeScene.beats[activeBeatIdx - 1]!;
+      return `${activeScene.tabLabel} · ${prevBeat.title}`;
+    }
+    const prevScene =
+      STORY_THEATER_SCENES[(activeSceneIdx - 1 + STORY_THEATER_SCENES.length) % STORY_THEATER_SCENES.length]!;
+    const prevBeat = prevScene.beats[prevScene.beats.length - 1]!;
+    return `${prevScene.tabLabel} · ${prevBeat.title}`;
+  });
+
   function stepTheaterBeat(delta: -1 | 1) {
     if (soundscape.auditioningCast) soundscape.stopVoice();
     const nextBeat = activeBeatIdx + delta;
@@ -414,6 +425,7 @@
           bind:beatIndex={activeBeatIdx}
           actLabel={activeBeat.act ?? activeScene.act}
           locationLabel={activeBeat.location ?? activeScene.location}
+          prevLabel={prevTheaterLabel}
           onselectbeat={(idx) => (activeBeatIdx = idx)}
           onstep={stepTheaterBeat}
         />
@@ -1113,12 +1125,11 @@
   }
 
   .fork-portrait {
-    width: 4rem;
-    height: 4.8rem;
-    object-fit: cover;
-    border: 2px solid var(--surface-map-margin);
-    outline: 1.5px solid var(--ink-paper);
-    box-shadow: var(--shadow-slip);
+    width: auto;
+    height: 7.4rem;
+    object-fit: contain;
+    margin: -1.55rem 0 -0.45rem -0.2rem;
+    filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--ink-paper) 58%, transparent));
     flex-shrink: 0;
   }
 
