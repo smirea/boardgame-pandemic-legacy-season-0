@@ -644,16 +644,13 @@ export function paintVisaPage(
 
     paint.textAlign = "center";
     paint.textBaseline = "middle";
-    paint.font = `800 14px ${palette.font.display}`;
-    spaced(paint, 1.4);
-    paint.fillText(stamp.city, 0, -10);
-    paint.fillRect(-32, 0, 64, 1.3);
-    paint.font = `700 12px ${palette.font.typewriter}`;
+    paint.font = `800 15px ${palette.font.display}`;
+    spaced(paint, 1.3);
+    paint.fillText(stamp.city, 0, -8);
+    paint.fillRect(-34, 2, 68, 1.4);
+    paint.font = `700 13px ${palette.font.typewriter}`;
     spaced(paint, 0.3);
-    paint.fillText(stamp.date, 0, 11);
-    paint.font = `700 9px ${palette.font.display}`;
-    spaced(paint, 1.4);
-    paint.fillText("ADMITTED", 0, 24);
+    paint.fillText(stamp.date, 0, 12);
     paint.restore();
   });
 

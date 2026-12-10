@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Affiliation, PassportColor } from "@repo/game";
   import { onMount } from "svelte";
+  import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
   import BenchHeader from "#lib/debug/BenchHeader.svelte";
   import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
@@ -53,7 +54,7 @@
 
   onMount(async () => {
     const read = readPalette();
-    await loadPaintFonts(read);
+    await Promise.all([loadPaintFonts(read), preloadAllSeatsAppearances()]);
     palette = read;
   });
 </script>

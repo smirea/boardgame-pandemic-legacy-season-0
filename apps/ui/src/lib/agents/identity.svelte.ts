@@ -443,7 +443,7 @@ export function loadImageAsset(url: string): Promise<HTMLImageElement> {
   if (cached) return cached;
   const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (url.startsWith("http")) img.crossOrigin = "anonymous";
     img.onload = () => {
       loadedImages.set(url, img);
       builderImageStore.version += 1;
@@ -476,6 +476,20 @@ export function areAppearanceAssetsLoaded(appearance: AgentAppearance): boolean 
 export function preloadAppearanceAssets(appearance: AgentAppearance): Promise<unknown> {
   const specs = appearanceLayerSpecs(appearance);
   return Promise.all(specs.map((s) => loadImageAsset(s.src).catch(() => null)));
+}
+
+/** Preloads every seat's active and per-affiliation alias assets before initial paint so canvases never flash blank. */
+export function preloadAllSeatsAppearances(): Promise<unknown> {
+  const seats: PassportColor[] = ["black", "green", "pink", "white"];
+  const urls = new Set<string>();
+  for (const seat of seats) {
+    const id = agentRoster[seat];
+    for (const s of appearanceLayerSpecs(id.appearance)) urls.add(s.src);
+    for (const aff of ["allied", "neutral", "soviet"] as const) {
+      for (const s of appearanceLayerSpecs(id.aliases[aff].appearance)) urls.add(s.src);
+    }
+  }
+  return Promise.all([...urls].map((src) => loadImageAsset(src).catch(() => null)));
 }
 
 export async function loadAgentPortraits(): Promise<Record<PassportColor, HTMLImageElement>> {

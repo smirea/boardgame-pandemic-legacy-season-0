@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
   import BenchHeader from "#lib/debug/BenchHeader.svelte";
   import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
   import PassportForge, { type ForgeMilestone } from "#lib/passports/PassportForge.svelte";
@@ -19,7 +20,7 @@
 
   onMount(async () => {
     const read = readPalette();
-    await loadPaintFonts(read);
+    await Promise.all([loadPaintFonts(read), preloadAllSeatsAppearances()]);
     palette = read;
   });
 </script>

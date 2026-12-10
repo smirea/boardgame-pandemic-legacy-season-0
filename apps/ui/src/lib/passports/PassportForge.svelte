@@ -2,7 +2,7 @@
   import { pack, type Affiliation, type OccupationId, type PassportColor } from "@repo/game";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import {
     ACCESSORY_OPTIONS,
@@ -126,23 +126,17 @@
     if (pendingTimer) clearTimeout(pendingTimer);
   });
 
+  // Snap authorization stamp impression cleanly when switching seats or milestones (animated slam fires only on toggleSeal).
   $effect(() => {
-    const target = isSealed ? 1 : 0;
-    if (isSealed) {
-      stage.play({
-        name: `Ink and slam ${affiliation} wooden authorization stamp`,
-        steps: [
-          { move: "forge", to: { stampX: -52, stampY: -10, stampRot: -8 }, ms: 90, ease: "snap" },
-          { move: "forge", to: { stampX: 42, stampY: -86, stampRot: -5 }, ms: 130, ease: "toss" },
-          { move: "forge", to: { stampX: 42, stampY: -72, stampRot: -7, stampImpact: 1 }, ms: 70, ease: "drop" },
-          { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, stampImpact: 1 }, ms: 180, ease: "settle" },
-        ],
-      });
-    } else {
-      stage.play({
-        name: "Lift authorization seal",
-        steps: [{ move: "forge", to: { stampImpact: target, stampX: 0, stampY: 0, stampRot: 0 }, ms: 150, ease: "settle" }],
-      });
+    void activeSeat;
+    void milestone;
+    const sealed = untrack(() => isSealed);
+    const forge = stage.poses.forge;
+    if (forge) {
+      forge.stampImpact = sealed ? 1 : 0;
+      forge.stampX = 0;
+      forge.stampY = 0;
+      forge.stampRot = 0;
     }
   });
 
@@ -283,6 +277,23 @@
     const next = !sealedSeats[activeSeat];
     sealedSeats = { ...sealedSeats, [activeSeat]: next };
     updateSeatAlias(activeSeat, affiliation, {});
+    if (next) {
+      if (stage.poses.forge) stage.poses.forge.stampImpact = 0;
+      stage.play({
+        name: `Ink and slam ${affiliation} wooden authorization stamp`,
+        steps: [
+          { move: "forge", to: { stampX: -52, stampY: -10, stampRot: -8 }, ms: 90, ease: "snap" },
+          { move: "forge", to: { stampX: 42, stampY: -86, stampRot: -5 }, ms: 130, ease: "toss" },
+          { move: "forge", to: { stampX: 42, stampY: -72, stampRot: -7, stampImpact: 1 }, ms: 70, ease: "drop" },
+          { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, stampImpact: 1 }, ms: 180, ease: "settle" },
+        ],
+      });
+    } else {
+      stage.play({
+        name: "Lift authorization seal",
+        steps: [{ move: "forge", to: { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0 }, ms: 150, ease: "settle" }],
+      });
+    }
   }
 
   const stageTag = (s: Affiliation) => (s === "soviet" ? "AUG" : s === "neutral" ? "APR" : null);
@@ -410,7 +421,11 @@
           placement="top"
         >
           <p class="slip-copy">
-            Dip into the brass ink pad and slam the {meta.stampDate} authorization seal onto {activeAlias.surname}'s open spread.
+            {#if isSealed}
+              Lift the authorization seal to revise {activeAlias.surname}'s disguise or cover occupation before locking in.
+            {:else}
+              Dip into the brass ink pad and slam the {meta.stampDate} authorization seal onto {activeAlias.surname}'s open spread.
+            {/if}
           </p>
           {#snippet trigger()}
             <button
@@ -1068,7 +1083,7 @@
     position: relative;
     width: 100%;
     height: 3.35rem;
-    padding: 0.14rem;
+    padding: 0.24rem 0.24rem 0.14rem;
     display: flex;
     align-items: center;
     justify-content: center;

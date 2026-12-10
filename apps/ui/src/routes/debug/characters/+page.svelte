@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
   import CastBoard from "#lib/characters/CastBoard.svelte";
   import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
   import BenchHeader from "#lib/debug/BenchHeader.svelte";
@@ -14,7 +15,7 @@
 
   onMount(async () => {
     const read = readPalette();
-    await loadPaintFonts(read);
+    await Promise.all([loadPaintFonts(read), preloadAllSeatsAppearances()]);
     palette = read;
   });
 </script>
