@@ -40,13 +40,20 @@ Open every PNG it prints. Valid targets include `debug`, `table`, any `/debug/<s
 
 Before any measurement, look at each screenshot side-by-side with `docs/design/reference/01-renderer-desk-1440x900.png` and `02-renderer-passport-open-1440x900.png` and answer two questions in one sentence each:
 
-> 1. Is this a physical 1962 tabletop object/desk, or a web app in spy colors?
-> 2. Could any floating panel, toolbar, layer, or dropdown here be part of the desk itself without costing usability?
+> 1. Is this a vivid, charismatic 1962 tabletop object/scene — or a bland web app / boring "file cabinet" of blank beige paper containers?
+> 2. Could any floating panel, toolbar, layer, or dropdown here be part of the desk itself without costing usability — and is the screen showing rather than telling?
 
-`DESIGN.md` §2 is the core of the design. If the honest answer to question 1 is "web app" — or if a floating layer/toolbar/dropdown could live on the desk itself without hurting usability — that is a blocking violation and the verdict is FAIL, whatever else is right.
+`DESIGN.md` §2 is the core of the design. If the honest answer to question 1 is "web app" OR "bland beige file-cabinet / blank sheets of paper containers" — or if a floating layer/toolbar/dropdown could live on the desk itself without hurting usability — that is a blocking violation and the verdict is FAIL, whatever else is right.
 
-Watch specifically for these failure modes from earlier iterations (examples to calibrate on, not an exhaustive list):
+Watch specifically for these failure modes from earlier iterations (calibrated directly from user feedback — treat every one as a real blocking check):
 
+- **Bland "file cabinet / dossier / blank sheet of paper container" syndrome (`DESIGN.md` §2, §11 #5):** Putting flat rectangular beige `PaperSheet` boxes on brown desk stripes does NOT automatically pass! Fail if a screen feels boring, boxy, form-like, or full of empty beige paper margins instead of dramatic composition, generous artwork/portraits, expressive material contrast, and joyful tabletop craft.
+- **Excessive descriptions & AI alliteration (`DESIGN.md` §6, §11 #7):** Fail screens stuffed with verbose helper blurbs, overwritten AI-alliterative copy, or explanatory subtitles where visuals, icons, or crisp 2–5 word labels should speak directly ("Show, don't tell").
+- **Pointer-blocking tooltips (`DESIGN.md` §7, §11 #6):** Inspect computed `pointer-events` on hover tooltips/slips (`InspectSlip`, `.standee-callout`, `.hint`). Any tooltip that does not contain clickable controls MUST have `pointer-events: none` so it never obstructs hovering or clicking nearby controls.
+- **Watermarked or timid passport portraits (`DESIGN.md` §3):** Fail if any watermark or dry-seal overlaps the operative's portrait photo or if the portrait is shrunk into a tiny postage stamp instead of anchoring the passport/builder prominently.
+- **Missing Feedback Engine sub-region targeting (`DESIGN.md` §7):** On complex artifacts (especially passports, character builder, character dialogue, HUD), verify distinct sub-parts are targetable via `@stefan.inc/feedback-engine` (`{@attach feedback(...)}`) rather than collapsing whole artifacts into one giant opaque box.
+- **Map hover zoom & crimson Surveillance Eye arc (`DESIGN.md` §3, §7):** On the world map, verify hovering a token zooms it smoothly, hovering a co-located player group zooms and fans the group for easy individual selection, and Surveillance Eyes are **crimson red** arranged in an elliptical arc directly underneath the city tokens where the printed dots originally sat.
+- **Timid character portraits or memo-wall briefings (`DESIGN.md` §4):** Recurring characters (Coop, Morris, Sabik) must appear as **large, background-free illustrated busts** with multiple situational poses/expressions inside **live Season 2-style dialogue briefings**, never tiny photos pinned to flat manila memo rectangles.
 - **Recreated prior art / `/debug` doppelgängers (`DESIGN.md` §7, §11 #10):** A `/debug` route rendering a simplified HTML/CSS stand-in of something that already exists in `apps/ui/src/lib/` (for example, drawing a flat CSS `<div>` passport instead of extending `apps/ui/src/lib/scene/art.ts` and `Passport.svelte`, or inline throwaway UI inside `routes/debug/*/+page.svelte` instead of mounting the production component).
 - **Cheap CSS-gradient material fakes:** CSS `linear-gradient(...)` pretending to be walnut wood, brushed metallic foil, aged manila, or cyanotype blueprint instead of real canvas grain/ink painters (`paintWood`, `paperGrain`, guilloché), 3D relief/lighting, or generated textures.
 - **Toy CSS animations pretending to be physical rituals:** Binary class toggles pretending to be foil scratch-off, hardcoded `clip-path` divs sliding apart pretending to be paper tearing, straight SVG lines pretending to be pen slashes, or `rotateY` flip-cards pretending to be perforated cardboard doors.
