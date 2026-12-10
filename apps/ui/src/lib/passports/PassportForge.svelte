@@ -31,6 +31,7 @@
   import {
     glassineSheetTextureUrl,
     leatherTextureUrl,
+    paintFeltDeboss,
     passportPageTextureUrl,
     stickerPaperTextureUrl,
     valiseFeltTextureUrl,
@@ -449,6 +450,32 @@
     };
   }
 
+  function drawFeltDeboss(src: string, seed: number) {
+    return (node: HTMLCanvasElement) => {
+      const w = 180;
+      const h = 140;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      node.width = w * dpr;
+      node.height = h * dpr;
+      const ctx = node.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let cancelled = false;
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        if (cancelled) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        paintFeltDeboss(ctx, img, palette, w, h, seed);
+      };
+      img.src = src;
+      return () => {
+        cancelled = true;
+      };
+    };
+  }
+
   const leatherBg = $derived(leatherTextureUrl(palette, affiliation));
   const valiseLeatherBg = $derived(valiseLeatherTextureUrl(palette));
   const pageBg = $derived(passportPageTextureUrl(palette, affiliation, milestone.length * 13 + activeSeat.length * 5));
@@ -686,10 +713,18 @@
                 >
                   <div class="well-recess" class:worn-recess={worn}>
                     {#if option.src}
-                      <img src={option.src} alt="" class:debossed-imprint={worn} />
+                      {#if worn}
+                        <canvas
+                          class="deboss-canvas"
+                          {@attach drawFeltDeboss(option.src, option.id.length * 43 + activeCategory.length * 11)}
+                          aria-hidden="true"
+                        ></canvas>
+                      {:else}
+                        <img src={option.src} alt="" />
+                      {/if}
                     {/if}
                   </div>
-                  <span class="well-label">{option.label}{worn ? " · ON FACE" : ""}</span>
+                  <span class="well-label">{option.label}{worn ? " · WORN" : ""}</span>
                 </button>
               {/each}
             </div>
@@ -1103,13 +1138,14 @@
     color: var(--ink-paper);
   }
 
-  /* Continuous woven dark wool-felt baize interior (visible wool texture across the entire tray!) */
+  /* Continuous woven dark wool-felt baize interior (seamless cover across the entire tray with zero tile seam!) */
   .valise-interior {
     padding: 0.72rem;
     border-radius: 0 0 5px 5px;
     border: 1.5px solid var(--ink-paper);
     border-top: 0;
-    background-size: 240px 240px;
+    background-size: cover;
+    background-position: center;
     box-shadow: inset 0 7px 20px color-mix(in srgb, var(--ink-paper) 68%, transparent);
   }
 
@@ -1219,10 +1255,7 @@
     padding: 0.34rem 0.42rem 0.3rem;
     border: 0;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--surface-valise-well) 36%, transparent);
-    box-shadow:
-      inset 0 5px 14px color-mix(in srgb, var(--ink-paper) 62%, transparent),
-      inset 0 -1px 0 color-mix(in srgb, var(--ink-passport-foil) 16%, transparent);
+    background: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1243,15 +1276,16 @@
   }
 
   .felt-well:hover {
-    background: color-mix(in srgb, var(--surface-valise-well) 52%, transparent);
+    background: color-mix(in srgb, var(--surface-valise-well) 24%, transparent);
     transform: translateY(-2px);
   }
 
   .felt-well.worn {
-    background: color-mix(in srgb, var(--surface-valise-well) 62%, transparent);
-    box-shadow:
-      inset 0 8px 20px color-mix(in srgb, var(--ink-paper) 82%, transparent),
-      inset 0 -1px 0 color-mix(in srgb, var(--ink-passport-foil) 28%, transparent);
+    background: transparent;
+  }
+
+  .felt-well.worn:hover {
+    background: color-mix(in srgb, var(--surface-valise-well) 20%, transparent);
   }
 
   /* Flex centering + explicit height + min-height: 0 guarantees tall props (Leica, Crest Pin, Van Dyke, Ushanka) NEVER clip */
@@ -1282,14 +1316,14 @@
     transition: filter var(--duration-fast) var(--ease-mechanical);
   }
 
-  /* Sculpted dark-velvet cutout silhouette pressed into the wool felt when the prop is worn on the face */
-  .well-recess img.debossed-imprint {
-    opacity: 0.68;
-    filter:
-      brightness(0.18)
-      contrast(1.35)
-      drop-shadow(0 1.5px 0 color-mix(in srgb, var(--ink-passport-foil) 42%, transparent))
-      drop-shadow(0 -2px 3px var(--ink-paper));
+  .deboss-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 92%;
+    max-height: 92%;
+    min-height: 0;
+    object-fit: contain;
   }
 
   .well-label {
@@ -1509,7 +1543,6 @@
 
     .valise-shell {
       padding: 0.4rem 0.44rem 0.44rem;
-      gap: 0.3rem;
     }
 
     .valise-tab {

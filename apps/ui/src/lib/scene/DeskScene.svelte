@@ -144,12 +144,22 @@
   const activeSeats = $derived(visibleSeats ?? SEATS);
   const visiblePassports = $derived(passports.filter((p) => activeSeats.includes(p.seat)));
 
-  // Default starting 3D Surveillance Eye tokens when no explicit boardPieces list overrides the board.
+  // Default starting 3D Surveillance Eye tokens when a boardPieces snapshot does not specify explicit surveillance counts.
   const DEFAULT_SURVEILLANCE_PIECES: readonly BoardCityPieces[] = pack.cities
     .filter((city) => city.startingSurveillance > 0)
     .map((city) => ({ city: city.id, surveillance: city.startingSurveillance }));
 
-  const effectiveBoardPieces = $derived(boardPieces.length > 0 ? boardPieces : DEFAULT_SURVEILLANCE_PIECES);
+  const effectiveBoardPieces = $derived.by(() => {
+    if (boardPieces.length === 0) return DEFAULT_SURVEILLANCE_PIECES;
+    if (boardPieces.some((p) => p.surveillance !== undefined)) return boardPieces;
+    const byCity = new Map<string, BoardCityPieces>(boardPieces.map((p) => [p.city, { ...p }]));
+    for (const def of DEFAULT_SURVEILLANCE_PIECES) {
+      const existing = byCity.get(def.city);
+      if (existing) existing.surveillance = def.surveillance;
+      else byCity.set(def.city, { ...def });
+    }
+    return [...byCity.values()];
+  });
 
   // Co-located standing operatives share ONE unified multicolor stand base.
   const sharedCityStands = $derived.by(() => {
@@ -238,7 +248,7 @@
     pink: { zoom: 1, dx: 0, dy: 0, dz: 0 },
     white: { zoom: 1, dx: 0, dy: 0, dz: 0 },
   });
-  let groupBaseScale = $state<Record<string, number>>({});
+  let groupExpand = $state<Record<string, number>>({});
 
   function clearGroupTimer() {
     if (groupLeaveTimer) {
@@ -315,21 +325,23 @@
         let tDz = 0;
 
         if (inActiveGroup && group && pose) {
-          // Fan the entire co-located group into an evenly spaced, zoomed arc so selecting any individual operative is effortless.
+          // Fan the co-located group northward along a widened multicolor stand so every cutout stays grounded
+          // on its enameled seat wedge while clearing the crimson Surveillance Eye arc underneath.
           const count = group.seats.length;
           const idx = Math.max(0, group.seats.indexOf(seat));
-          const spanStep = count >= 4 ? 0.022 : count === 3 ? 0.024 : 0.027;
+          const spanStep = count >= 4 ? 0.0172 : count === 3 ? 0.019 : 0.014;
           const centerOffset = (idx - (count - 1) / 2) * spanStep;
-          const archZ = Math.abs(idx - (count - 1) / 2) * 0.0045;
+          const archZ = -Math.abs(idx - (count - 1) / 2) * 0.0022;
           const targetWorldX = group.pos[0] + centerOffset;
-          const targetWorldZ = group.pos[2] + archZ + (isSelf ? 0.01 : 0.002);
+          const targetWorldZ = group.pos[2] - 0.0095 + archZ + (isSelf ? 0.0022 : 0);
           tDx = targetWorldX - (pose.x ?? group.pos[0]);
           tDz = targetWorldZ - (pose.z ?? group.pos[2]);
-          tZoom = isSelf ? 1.54 : 1.34;
-          tDy = isSelf ? 0.007 : 0.0035;
+          tZoom = isSelf ? 1.46 : 1.28;
+          tDy = isSelf ? 0.006 : 0.0028;
         } else if (isSelf) {
-          tZoom = 1.38;
+          tZoom = 1.36;
           tDy = 0.0042;
+          tDz = -0.0042;
         }
 
         const lerp = (c: number, t: number) => (Math.abs(t - c) < 0.0008 ? t : c + (t - c) * step);
@@ -343,19 +355,19 @@
         }
       }
 
-      const nextBases: Record<string, number> = {};
+      const nextExpand: Record<string, number> = {};
       for (const g of sharedCityStands) {
-        const cur = groupBaseScale[g.city] ?? 1;
-        const target = hoveredGroupCity === g.city ? 1.24 : 1;
+        const cur = groupExpand[g.city] ?? 0;
+        const target = hoveredGroupCity === g.city ? 1 : 0;
         const val = Math.abs(target - cur) < 0.004 ? target : cur + (target - cur) * step;
         if (val !== cur) dirty = true;
-        if (val > 1.001 || hoveredGroupCity === g.city) nextBases[g.city] = val;
+        if (val > 0.001 || hoveredGroupCity === g.city) nextExpand[g.city] = val;
       }
-      if (Object.keys(nextBases).length !== Object.keys(groupBaseScale).length) dirty = true;
+      if (Object.keys(nextExpand).length !== Object.keys(groupExpand).length) dirty = true;
 
       if (dirty) {
         seatHoverAnim = nextSeats;
-        groupBaseScale = nextBases;
+        groupExpand = nextExpand;
         invalidate();
       }
     },
@@ -550,11 +562,13 @@
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
 
 {#each sharedCityStands as group (group.city)}
+  {@const ex = groupExpand[group.city] ?? 0}
+  {@const xGain = group.seats.length >= 4 ? 1.02 : group.seats.length === 3 ? 0.72 : 0.48}
   <SharedStandBase
-    position={group.pos}
+    position={[group.pos[0], group.pos[1], group.pos[2] - ex * 0.0095]}
     seats={group.seats}
     {palette}
-    scale={groupBaseScale[group.city] ?? 1}
+    scale={[1 + ex * xGain, 1, 1 - ex * 0.08]}
     selected={group.seats.includes(table.inHand)}
     onhoverchange={(over) => handleSharedStandHover(group.city, over)}
   />

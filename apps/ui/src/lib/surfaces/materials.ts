@@ -430,6 +430,144 @@ export function valiseFeltTextureUrl(palette: Palette): string {
   });
 }
 
+/**
+ * Paints a sculpted wool-felt deboss imprint matching a worn disguise prop's exact silhouette:
+ * textured recessed felt masked to the item alpha, top-lip inner shadow, subtle embossed interior
+ * contour, and a thin warm gold-foil catchlight along the lower rim so worn items read as pressed
+ * velvet/felt cradles rather than black voids.
+ */
+export function paintFeltDeboss(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  palette: Palette,
+  width: number,
+  height: number,
+  seed = 101,
+): void {
+  ctx.clearRect(0, 0, width, height);
+  if (!img.naturalWidth || !img.naturalHeight) return;
+
+  const pad = Math.round(Math.min(width, height) * 0.1);
+  const availW = Math.max(16, width - pad * 2);
+  const availH = Math.max(16, height - pad * 2);
+  const scale = Math.min(availW / img.naturalWidth, availH / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const dx = (width - dw) / 2;
+  const dy = (height - dh) / 2;
+
+  const off = document.createElement("canvas");
+  off.width = width;
+  off.height = height;
+  const octx = off.getContext("2d");
+  if (!octx) return;
+
+  // 1. Paint recessed felt texture masked cleanly to the prop silhouette.
+  octx.drawImage(img, dx, dy, dw, dh);
+  octx.globalCompositeOperation = "source-in";
+  octx.fillStyle = palette.valiseWell;
+  octx.fillRect(0, 0, width, height);
+
+  // Layer fine wool-nap fibers inside the recessed cutout so it matches the surrounding felt baize.
+  const rand = seeded(seed);
+  octx.globalCompositeOperation = "source-atop";
+  for (let i = 0; i < 420; i++) {
+    const fx = rand() * width;
+    const fy = rand() * height;
+    const len = 2 + rand() * 5.5;
+    const ang = rand() * Math.PI;
+    octx.strokeStyle = i % 3 === 0 ? palette.margin : palette.valiseFelt;
+    octx.globalAlpha = i % 3 === 0 ? 0.09 : 0.34;
+    octx.lineWidth = 1;
+    octx.beginPath();
+    octx.moveTo(fx, fy);
+    octx.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
+    octx.stroke();
+  }
+
+  // Softly blend faint desaturated interior relief so geometric pins/props read as molded cradles.
+  octx.save();
+  octx.globalCompositeOperation = "source-atop";
+  octx.globalAlpha = 0.2;
+  octx.filter = "grayscale(1) brightness(0.95) contrast(1.15)";
+  octx.drawImage(img, dx, dy, dw, dh);
+  octx.restore();
+
+  // 2. Real inner top-edge bevel shadow cast downward into the pressed cavity.
+  const inv = document.createElement("canvas");
+  inv.width = width;
+  inv.height = height;
+  const ictx = inv.getContext("2d");
+  if (ictx) {
+    ictx.fillStyle = palette.ink;
+    ictx.fillRect(0, 0, width, height);
+    ictx.globalCompositeOperation = "destination-out";
+    ictx.drawImage(img, dx, dy + 3.2, dw, dh);
+
+    octx.save();
+    octx.globalCompositeOperation = "source-atop";
+    octx.globalAlpha = 0.62;
+    octx.filter = "blur(2.4px)";
+    octx.drawImage(inv, 0, 0);
+    octx.restore();
+
+    // Subtle interior warm bottom catchlight right inside the recessed rim.
+    ictx.globalCompositeOperation = "source-over";
+    ictx.clearRect(0, 0, width, height);
+    ictx.fillStyle = palette.foil;
+    ictx.fillRect(0, 0, width, height);
+    ictx.globalCompositeOperation = "destination-out";
+    ictx.drawImage(img, dx, dy - 1.8, dw, dh);
+
+    octx.save();
+    octx.globalCompositeOperation = "source-atop";
+    octx.globalAlpha = 0.22;
+    octx.filter = "blur(1.2px)";
+    octx.drawImage(ictx.canvas, 0, 0);
+    octx.restore();
+  }
+
+  // 3. Thin warm gold-foil outer catchlight along the bottom lip catching the overhead desk lamp.
+  const rim = document.createElement("canvas");
+  rim.width = width;
+  rim.height = height;
+  const rctx = rim.getContext("2d");
+  if (rctx) {
+    rctx.drawImage(img, dx, dy + 1.8, dw, dh);
+    rctx.globalCompositeOperation = "source-in";
+    rctx.fillStyle = palette.foil;
+    rctx.fillRect(0, 0, width, height);
+    rctx.globalCompositeOperation = "destination-out";
+    rctx.drawImage(img, dx, dy, dw, dh);
+
+    ctx.save();
+    ctx.globalAlpha = 0.44;
+    ctx.drawImage(rim, 0, 0);
+    ctx.restore();
+  }
+
+  // Subtle dark outer lip along the upper rim so the cavity steps down cleanly from the felt plane.
+  const topLip = document.createElement("canvas");
+  topLip.width = width;
+  topLip.height = height;
+  const tctx = topLip.getContext("2d");
+  if (tctx) {
+    tctx.drawImage(img, dx, dy - 1.4, dw, dh);
+    tctx.globalCompositeOperation = "source-in";
+    tctx.fillStyle = palette.ink;
+    tctx.fillRect(0, 0, width, height);
+    tctx.globalCompositeOperation = "destination-out";
+    tctx.drawImage(img, dx, dy, dw, dh);
+
+    ctx.save();
+    ctx.globalAlpha = 0.58;
+    ctx.drawImage(topLip, 0, 0);
+    ctx.restore();
+  }
+
+  ctx.drawImage(off, 0, 0);
+}
+
 /** Rich saddle-brown pebbled 1962 attaché suitcase leather for the disguise valise exterior rim. */
 export function valiseLeatherTextureUrl(palette: Palette): string {
   return memo(palette, "valise-leather", () => {

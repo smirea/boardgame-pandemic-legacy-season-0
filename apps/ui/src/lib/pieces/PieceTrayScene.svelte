@@ -367,6 +367,172 @@
   const visibleSeats = $derived([activeSeat, ...SEATS.filter((s) => s !== activeSeat)].slice(0, fanCount));
   const useSharedStand = $derived(morphMode === "standee" && visibleSeats.length > 1);
 
+  // Smooth hover-zoom & grounded co-located group fan-out matching DeskScene.svelte (zero idle redraws once settled).
+  type HoverAnim = { zoom: number; dx: number; dy: number; dz: number };
+  let hoveredSeat = $state<PassportColor | null>(null);
+  let hoveredGroup = $state(false);
+  let hoveredToken = $state<string | null>(null);
+  let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
+  let seatHoverAnim = $state<Record<PassportColor, HoverAnim>>({
+    black: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+    green: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+    pink: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+    white: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+  });
+  let groupExpand = $state(0);
+  let tokenScaleAnim = $state<Record<string, number>>({});
+
+  function clearGroupTimer() {
+    if (groupLeaveTimer) {
+      clearTimeout(groupLeaveTimer);
+      groupLeaveTimer = null;
+    }
+  }
+  onDestroy(clearGroupTimer);
+
+  function handleSeatHover(seat: PassportColor, over: boolean) {
+    if (over) {
+      clearGroupTimer();
+      hoveredSeat = seat;
+      hoveredGroup = useSharedStand;
+      invalidate();
+      return;
+    }
+    if (hoveredSeat === seat) hoveredSeat = null;
+    if (useSharedStand && hoveredGroup) {
+      clearGroupTimer();
+      groupLeaveTimer = setTimeout(() => {
+        if (hoveredSeat === null) {
+          hoveredGroup = false;
+          invalidate();
+        }
+      }, 150);
+    }
+    invalidate();
+  }
+
+  function handleSharedStandHover(over: boolean) {
+    if (over) {
+      clearGroupTimer();
+      hoveredGroup = true;
+      invalidate();
+      return;
+    }
+    clearGroupTimer();
+    groupLeaveTimer = setTimeout(() => {
+      if (hoveredSeat === null) {
+        hoveredGroup = false;
+        invalidate();
+      }
+    }, 150);
+    invalidate();
+  }
+
+  function setTokenHover(key: string, over: boolean) {
+    if (over) {
+      hoveredToken = key;
+    } else if (hoveredToken === key) {
+      hoveredToken = null;
+    }
+    invalidate();
+  }
+
+  const HOVERABLE_TOKENS = [
+    "van-allied",
+    "van-neutral",
+    "van-soviet",
+    "enemy-agent",
+    "medusa-cube",
+    "safe-perm",
+    "safe-temp",
+    "satellite",
+    "eye",
+    "tok-incident",
+    "tok-outbreak",
+    "tok-pursuit",
+    "tok-checkpoint",
+    "tok-objective",
+  ] as const;
+
+  useTask(
+    (delta) => {
+      const step = Math.min(1, delta * 17);
+      let dirty = false;
+      const nextSeats: Record<PassportColor, HoverAnim> = { ...seatHoverAnim };
+      const count = visibleSeats.length;
+
+      for (const seat of SEATS) {
+        const cur = seatHoverAnim[seat];
+        const idx = visibleSeats.indexOf(seat);
+        const isSelf = hoveredSeat === seat && morphMode === "standee";
+        const inGroup = idx >= 0 && useSharedStand && hoveredGroup;
+
+        let tZoom = 1;
+        let tDx = 0;
+        let tDy = 0;
+        let tDz = 0;
+
+        if (inGroup) {
+          const slot = FAN_LAYOUT[count - 1]![idx]!;
+          const spanStep = count >= 4 ? 0.025 : count === 3 ? 0.027 : 0.024;
+          const targetX = -0.115 + (idx - (count - 1) / 2) * spanStep;
+          const archZ = -Math.abs(idx - (count - 1) / 2) * 0.003;
+          const targetZ = -0.007 + archZ + (isSelf ? 0.003 : 0);
+          tDx = targetX - slot.x;
+          tDz = targetZ - slot.z;
+          tZoom = isSelf ? 1.32 : 1.18;
+          tDy = isSelf ? 0.0065 : 0.003;
+        } else if (isSelf) {
+          tZoom = 1.28;
+          tDy = 0.0055;
+        }
+
+        const lerp = (c: number, t: number) => (Math.abs(t - c) < 0.0008 ? t : c + (t - c) * step);
+        const nz = lerp(cur.zoom, tZoom);
+        const ndx = lerp(cur.dx, tDx);
+        const ndy = lerp(cur.dy, tDy);
+        const ndz = lerp(cur.dz, tDz);
+        if (nz !== cur.zoom || ndx !== cur.dx || ndy !== cur.dy || ndz !== cur.dz) {
+          nextSeats[seat] = { zoom: nz, dx: ndx, dy: ndy, dz: ndz };
+          dirty = true;
+        }
+      }
+
+      const tExp = useSharedStand && hoveredGroup ? 1 : 0;
+      const nextExp = Math.abs(tExp - groupExpand) < 0.004 ? tExp : groupExpand + (tExp - groupExpand) * step;
+      if (nextExp !== groupExpand) dirty = true;
+
+      const nextToks: Record<string, number> = {};
+      for (const key of HOVERABLE_TOKENS) {
+        const cur = tokenScaleAnim[key] ?? 0;
+        const target = hoveredToken === key ? 1 : 0;
+        const val = Math.abs(target - cur) < 0.004 ? target : cur + (target - cur) * step;
+        if (val !== cur) dirty = true;
+        if (val > 0.001 || target > 0) nextToks[key] = val;
+      }
+      if (Object.keys(nextToks).length !== Object.keys(tokenScaleAnim).length) dirty = true;
+
+      if (dirty) {
+        seatHoverAnim = nextSeats;
+        groupExpand = nextExp;
+        tokenScaleAnim = nextToks;
+        invalidate();
+      }
+    },
+    { autoInvalidate: false },
+  );
+
+  function tokenHover(key: string): number {
+    return tokenScaleAnim[key] ?? 0;
+  }
+
+  const agentH = $derived(tokenHover("enemy-agent"));
+  const cubeH = $derived(tokenHover("medusa-cube"));
+  const safePermH = $derived(tokenHover("safe-perm"));
+  const safeTempH = $derived(tokenHover("safe-temp"));
+  const satH = $derived(tokenHover("satellite"));
+  const eyeH = $derived(tokenHover("eye"));
+
   function poseForSeat(seat: PassportColor, index: number): Channels {
     const slot = FAN_LAYOUT[fanCount - 1]![index]!;
     const isMorphed = morphMode !== "standee" && seat === activeSeat;
@@ -424,17 +590,20 @@
 
 <!-- Left Half: Transparent Character Silhouette Standees fanning from ONE unified multicolor stand (or 3D Vehicle Morph) -->
 {#if useSharedStand}
+  {@const xGain = visibleSeats.length >= 4 ? 0.88 : visibleSeats.length === 3 ? 0.64 : 0.44}
   <SharedStandBase
-    position={[-0.115, 0.002, -0.004]}
+    position={[-0.115, 0.002, -0.004 - groupExpand * 0.003]}
     seats={visibleSeats}
     {palette}
-    scale={1.48}
+    scale={[1.48 * (1 + groupExpand * xGain), 1.48, 1.48 * (1 - groupExpand * 0.06)]}
     selected={true}
+    onhoverchange={handleSharedStandHover}
   />
 {/if}
 
 {#each visibleSeats as seat, index (seat)}
   {#if morphMode === "standee" || seat === activeSeat}
+    {@const h = seatHoverAnim[seat]}
     <Pawn
       pose={poseForSeat(seat, index)}
       {seat}
@@ -446,10 +615,13 @@
       disguise={agentRoster[seat].disguise}
       label={agentRoster[seat].surname}
       selected={seat === activeSeat}
-      hovered={highlighted && seat === activeSeat}
+      hovered={hoveredSeat === seat || (highlighted && seat === activeSeat)}
       hideBase={useSharedStand}
+      hoverScale={h.zoom}
+      hoverOffset={[h.dx, h.dy, h.dz]}
       onpick={() => onselectseat(seat)}
       onhot={() => {}}
+      onhoverchange={(over) => handleSeatHover(seat, over)}
     />
   {/if}
 {/each}
@@ -460,7 +632,17 @@
   { key: "neutral", x: 0.078, z: -0.048, clone: vanNeutral, badge: vanBadges.neutral },
   { key: "soviet", x: 0.138, z: -0.048, clone: vanSoviet, badge: vanBadges.soviet },
 ] as van (van.key)}
-  <T.Group position={[van.x, 0.0018, van.z]} rotation.y={-0.36 + spin * 0.65} scale={1.32}>
+  {@const th = tokenHover(`van-${van.key}`)}
+  <T.Group
+    position={[van.x, 0.0018 + th * 0.004, van.z]}
+    rotation.y={-0.36 + spin * 0.65}
+    scale={1.32 * (1 + th * 0.24)}
+    onpointerenter={(e) => {
+      e.stopPropagation();
+      setTokenHover(`van-${van.key}`, true);
+    }}
+    onpointerleave={() => setTokenHover(`van-${van.key}`, false)}
+  >
     <T is={van.clone.object} dispose={false} />
     <!-- Circular affiliation badge mounted on both flat cargo sides -->
     <T.Mesh position={[-0.002, 0.0095, 0.0079]}>
@@ -481,7 +663,16 @@
 {/each}
 
 <!-- Right Half, Middle Row: Legible Noir Enemy Spy Agent, Translucent MEDUSA Cube, Permanent & Temporary Safehouses, Recon Satellite -->
-<T.Group position={[0.002, 0.0018, 0.012]} rotation.y={0.28 + spin * 0.75} scale={1.55}>
+<T.Group
+  position={[0.002, 0.0018 + agentH * 0.004, 0.012]}
+  rotation.y={0.28 + spin * 0.75}
+  scale={1.55 * (1 + agentH * 0.26)}
+  onpointerenter={(e) => {
+    e.stopPropagation();
+    setTokenHover("enemy-agent", true);
+  }}
+  onpointerleave={() => setTokenHover("enemy-agent", false)}
+>
   <T.Mesh position.y={0.0005} castShadow receiveShadow>
     <T.CylinderGeometry args={[0.0072, 0.0076, 0.001, 24]} />
     <T.MeshStandardMaterial color={palette.stampDeep} roughness={0.42} />
@@ -494,10 +685,16 @@
 </T.Group>
 
 <T.Mesh
-  position={[0.042, 0.0018 + 0.0095, 0.014]}
+  position={[0.042, 0.0018 + 0.0095 + cubeH * 0.0045, 0.014]}
   rotation.y={0.48 + spin * 0.75}
+  scale={1 + cubeH * 0.28}
   castShadow
   receiveShadow
+  onpointerenter={(e) => {
+    e.stopPropagation();
+    setTokenHover("medusa-cube", true);
+  }}
+  onpointerleave={() => setTokenHover("medusa-cube", false)}
 >
   <T is={medusaCubeGeo} dispose={false} />
   <T.MeshStandardMaterial
@@ -511,15 +708,42 @@
   />
 </T.Mesh>
 
-<T.Group position={[0.084, 0.0018, 0.012]} rotation.y={-0.32 + spin * 0.55} scale={1.42}>
+<T.Group
+  position={[0.084, 0.0018 + safePermH * 0.004, 0.012]}
+  rotation.y={-0.32 + spin * 0.55}
+  scale={1.42 * (1 + safePermH * 0.24)}
+  onpointerenter={(e) => {
+    e.stopPropagation();
+    setTokenHover("safe-perm", true);
+  }}
+  onpointerleave={() => setTokenHover("safe-perm", false)}
+>
   <T is={safePerm.object} dispose={false} />
 </T.Group>
 
-<T.Group position={[0.124, 0.0018, 0.012]} rotation.y={-0.32 + spin * 0.55} scale={1.42}>
+<T.Group
+  position={[0.124, 0.0018 + safeTempH * 0.004, 0.012]}
+  rotation.y={-0.32 + spin * 0.55}
+  scale={1.42 * (1 + safeTempH * 0.24)}
+  onpointerenter={(e) => {
+    e.stopPropagation();
+    setTokenHover("safe-temp", true);
+  }}
+  onpointerleave={() => setTokenHover("safe-temp", false)}
+>
   <T is={safeTemp.object} dispose={false} />
 </T.Group>
 
-<T.Group position={[0.166, 0.0018, 0.012]} rotation.y={-0.5 + spin * 0.8} scale={1.32}>
+<T.Group
+  position={[0.166, 0.0018 + satH * 0.0045, 0.012]}
+  rotation.y={-0.5 + spin * 0.8}
+  scale={1.32 * (1 + satH * 0.24)}
+  onpointerenter={(e) => {
+    e.stopPropagation();
+    setTokenHover("satellite", true);
+  }}
+  onpointerleave={() => setTokenHover("satellite", false)}
+>
   <T is={satellite.object} dispose={false} />
 </T.Group>
 
@@ -540,12 +764,13 @@
 
 <!-- Front Strip: Sculpted 3D Surveillance Eye Medallion + Physical Tabletop Tokens -->
 <SurveillanceEyeToken
-  position={[-0.006, 0.0018, 0.068]}
+  position={[-0.006, 0.0018 + eyeH * 0.004, 0.068]}
   face={eyeFace}
   {palette}
-  scale={1.85}
+  scale={1.85 * (1 + eyeH * 0.28)}
   rotationY={spin * 0.5}
-  {highlighted}
+  highlighted={highlighted || hoveredToken === "eye"}
+  onhoverchange={(over) => setTokenHover("eye", over)}
 />
 
 {#each [
@@ -555,7 +780,16 @@
   { key: "checkpoint", x: 0.13, tex: tokenFaces.checkpoint, edge: palette.classified },
   { key: "objective", x: 0.164, tex: tokenFaces.objective, edge: palette.stampBlue },
 ] as tok (tok.key)}
-  <T.Group position={[tok.x, 0.0018, 0.068]}>
+  {@const th = tokenHover(`tok-${tok.key}`)}
+  <T.Group
+    position={[tok.x, 0.0018 + th * 0.0038, 0.068]}
+    scale={1 + th * 0.28}
+    onpointerenter={(e) => {
+      e.stopPropagation();
+      setTokenHover(`tok-${tok.key}`, true);
+    }}
+    onpointerleave={() => setTokenHover(`tok-${tok.key}`, false)}
+  >
     <T.Mesh position.y={0.0026} castShadow receiveShadow>
       <T.CylinderGeometry args={[0.0122, 0.0122, 0.0052, 28]} />
       <T.MeshStandardMaterial color={tok.edge} roughness={0.62} />
@@ -564,7 +798,7 @@
       <T.CircleGeometry args={[0.0118, 28]} />
       <T.MeshStandardMaterial map={tok.tex} roughness={0.48} />
     </T.Mesh>
-    {#if highlighted}
+    {#if highlighted || hoveredToken === `tok-${tok.key}`}
       <T.Mesh position.y={0.0005} rotation.x={-Math.PI / 2}>
         <T.RingGeometry args={[0.0138, 0.0168, 36]} />
         <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.94} depthWrite={false} />

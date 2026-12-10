@@ -8,7 +8,7 @@
     position: [number, number, number];
     seats: readonly PassportColor[];
     palette: Palette;
-    scale?: number;
+    scale?: number | [number, number, number];
     selected?: boolean;
     onhoverchange?: (hovered: boolean) => void;
   };

@@ -7,6 +7,7 @@
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintNagraPlate } from "#lib/surfaces/materials.ts";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
   export type DialogueBeat = {
     id: string;
@@ -317,14 +318,19 @@
           {#if beats.length > 1}
             <div class="beat-pips" role="tablist" aria-label="Dialogue lines">
               {#each beats as entry, idx (entry.id)}
-                <button
-                  type="button"
-                  class="beat-pip"
-                  class:active={idx === beatIndex}
-                  class:done={idx < beatIndex}
-                  aria-label={`${entry.month}: ${entry.title}`}
-                  onclick={() => pickBeat(idx)}
-                ></button>
+                <InspectSlip {palette} compact stamp={entry.month} headline={entry.title} placement="top">
+                  <p class="slip-copy">Jump to line {idx + 1} of {beats.length}.</p>
+                  {#snippet trigger()}
+                    <button
+                      type="button"
+                      class="beat-pip"
+                      class:active={idx === beatIndex}
+                      class:done={idx < beatIndex}
+                      aria-label={`${entry.month}: ${entry.title}`}
+                      onclick={() => pickBeat(idx)}
+                    ></button>
+                  {/snippet}
+                </InspectSlip>
               {/each}
             </div>
           {/if}
@@ -336,7 +342,12 @@
           {/if}
 
           {#if beats.length > 1 || onstep}
-            <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
+            <InspectSlip {palette} compact headline="Previous Line" placement="top">
+              <p class="slip-copy">Step back to the prior briefing line.</p>
+              {#snippet trigger()}
+                <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
+              {/snippet}
+            </InspectSlip>
             <button type="button" class="nav-btn primary" onclick={() => step(1)}>Next →</button>
           {/if}
         </div>
@@ -454,10 +465,10 @@
   }
 
   .bust-wrap.listener {
-    opacity: 0.78;
+    opacity: 0.84;
     transform: translateY(10px) scale(0.92);
-    filter: brightness(0.44) contrast(1.16) saturate(0.32)
-      drop-shadow(0 0 12px color-mix(in srgb, var(--signal-blueprint) 28%, transparent))
+    filter: brightness(0.54) contrast(1.12) saturate(0.44)
+      drop-shadow(0 0 16px color-mix(in srgb, var(--signal-blueprint) 38%, transparent))
       drop-shadow(0 12px 24px color-mix(in srgb, var(--ink-paper) 82%, transparent));
   }
 
@@ -540,9 +551,21 @@
     color: var(--ink-primary);
   }
 
+  .side-right .speech-card {
+    border-left-width: 1.5px;
+    border-right: 4px solid var(--speaker-accent);
+  }
+
   .speech-card.is-tape {
     border-left-width: 1.5px;
+    border-right-width: 1.5px;
     border-top: 3px solid var(--speaker-accent);
+  }
+
+  .slip-copy {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.32;
   }
 
   /* Speech tail pointing directly toward the active flanking bust */

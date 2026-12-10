@@ -920,6 +920,8 @@
     gap: 0.62rem;
     justify-items: center;
     align-content: center;
+    width: 100%;
+    min-width: 0;
   }
 
   .booklet-stack {
@@ -1006,20 +1008,23 @@
 
   .temp-alias-bay {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     cursor: help;
   }
 
   .temp-inner {
-    padding: 0.34rem 0.44rem;
+    padding: 0.34rem 0.42rem;
     color: var(--ink-paper);
     display: grid;
     gap: 0.12rem;
+    min-width: 0;
   }
 
   .temp-head {
     display: flex;
     align-items: center;
-    gap: 0.26rem;
+    gap: 0.24rem;
     font-family: var(--font-display);
     font-size: 0.84rem;
     font-weight: 800;
@@ -1030,7 +1035,7 @@
     font-family: var(--font-typewriter);
     font-size: 0.72rem;
     font-weight: 700;
-    white-space: nowrap;
+    line-height: 1.24;
     color: var(--ink-paper-muted);
   }
 
@@ -1560,9 +1565,31 @@
 
   @media (max-height: 780px), (max-width: 1340px) {
     .passport-desk {
-      grid-template-columns: 7.4rem minmax(0, 58rem);
-      gap: 0.82rem;
-      padding: 0.36rem 0.92rem;
+      grid-template-columns: 7.8rem minmax(0, 57.5rem);
+      gap: 0.9rem;
+      padding: 0.36rem 0.86rem;
+    }
+
+    .booklet-rail {
+      gap: 0.48rem;
+    }
+
+    .shared-case {
+      padding: 0.3rem 0.34rem;
+    }
+
+    .infection-slot {
+      width: 1.44rem;
+      height: 1.44rem;
+    }
+
+    .temp-inner {
+      padding: 0.26rem 0.32rem;
+    }
+
+    .temp-head {
+      font-size: 0.78rem;
+      letter-spacing: 0.03em;
     }
 
     .leather-booklet {
