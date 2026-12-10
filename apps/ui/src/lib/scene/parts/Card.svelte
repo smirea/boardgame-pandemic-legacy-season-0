@@ -2,6 +2,7 @@
   import { T } from "@threlte/core";
   import type { Texture } from "three";
   import type { Channels } from "#lib/motion/sequence.ts";
+  import type { Feedback3DTag } from "../feedback3d.ts";
   import { CARD_SIZE } from "../layout.ts";
   import { rad } from "../three.ts";
 
@@ -11,10 +12,11 @@
     back: Texture;
     edge: string;
     glow: string;
+    feedbackTag?: Feedback3DTag;
     onpick: () => void;
     onhot: (hot: boolean) => void;
   };
-  let { pose, face, back, edge, glow, onpick, onhot }: Props = $props();
+  let { pose, face, back, edge, glow, feedbackTag, onpick, onhot }: Props = $props();
 
   const { width: WIDTH, height: HEIGHT } = CARD_SIZE;
   const STOCK = 0.0012;
@@ -28,6 +30,7 @@
 <T.Group
   position={[pose.x!, pose.y!, pose.z!]}
   rotation={[rad(pose.rx!), rad(pose.ry!), rad(pose.rz!)]}
+  userData={feedbackTag ? { feedback: feedbackTag } : {}}
   onclick={(event) => {
     event.stopPropagation();
     onpick();

@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { makeCanvas, medallion, paperGrain, regionPattern, roundedRect } from "#lib/board/paint.ts";
   import type { Palette } from "#lib/scene/palette.ts";
 
@@ -139,6 +140,7 @@
   aria-pressed={flipped}
   aria-label={label}
   {onclick}
+  {@attach feedback("SecurityToken", () => ({ box, flipped, matched, symbol }))}
 >
   <canvas bind:this={canvasEl}></canvas>
 </button>

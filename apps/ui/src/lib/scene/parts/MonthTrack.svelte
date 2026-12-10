@@ -3,6 +3,7 @@
   import type { Texture } from "three";
   import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
+  import { tag3D } from "../feedback3d.ts";
   import { CAMPAIGN_MONTHS, MAP_YAW, MONTH_TRACK, monthTileCenter, SHEET_SCALE, tileOnSheet } from "../layout.ts";
   import { rad } from "../three.ts";
 
@@ -27,6 +28,8 @@
     return {
       index,
       short: month.short,
+      name: month.name,
+      stars: month.stars,
       localX: (center.x - SHEET_W / 2) * SHEET_SCALE,
       localZ: (center.y - SHEET_H / 2) * SHEET_SCALE,
       y: pose.y,
@@ -36,13 +39,19 @@
   });
 </script>
 
-<T.Group rotation.y={rad(MAP_YAW)}>
+<T.Group rotation.y={rad(MAP_YAW)} userData={tag3D("MonthTrack", "src/lib/scene/parts/MonthTrack.svelte:42")}>
   {#each tiles as tile (tile.short)}
     {@const crossed = poses[`month-${tile.index}`]?.crossed ?? 0}
     <T.Group
       position={[tile.localX, tile.y, tile.localZ]}
       rotation.x={tile.rx}
       rotation.z={tile.rz}
+      userData={tag3D(`Month · ${tile.short}`, "src/lib/scene/parts/MonthTrack.svelte:45", () => ({
+        month: tile.name,
+        short: tile.short,
+        stars: tile.stars,
+        crossed: (poses[`month-${tile.index}`]?.crossed ?? 0) > 0.5,
+      }))}
       onclick={(event) => {
         event.stopPropagation();
         ontoggle(tile.index);

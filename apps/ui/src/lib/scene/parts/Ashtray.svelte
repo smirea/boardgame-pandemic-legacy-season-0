@@ -1,6 +1,7 @@
 <script lang="ts">
   import { T, useTask } from "@threlte/core";
   import type { PointLight } from "three";
+  import { tag3D } from "../feedback3d.ts";
   import type { DeskModels } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import Wisp from "./Wisp.svelte";
@@ -35,7 +36,9 @@
 </script>
 
 <T.Group {position} rotation.y={turn}>
-  <T is={model.object} dispose={false} />
+  <T.Group userData={tag3D("Ashtray", "src/lib/scene/parts/Ashtray.svelte:38")}>
+    <T is={model.object} dispose={false} />
+  </T.Group>
   <T.PointLight bind:ref={light} position={[x, y + 0.012, z]} color={palette.ember} intensity={0.012} distance={0.3} />
   <Wisp position={[x, y + 0.004, z]} width={0.12} height={0.34} color={palette.vapor} strength={0.42} seed={4.3} spread={[0.025, 0.2]} running={ambient} {clockSec} />
 </T.Group>

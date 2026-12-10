@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { CityId, PassportColor, RegionId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import { CARD } from "./cityCard.ts";
   import {
@@ -107,9 +108,47 @@
     element.height = painted.height;
     element.getContext("2d")!.drawImage(painted, 0, 0);
   });
+  const cardInfo = $derived.by(() => {
+    if (kind === "threat") {
+      const name = title || "Recognized";
+      return { label: `Threat card: ${name} (${city})`, data: { kind, city, title: name } };
+    }
+    if (kind === "infection") {
+      return { label: `Infection card: ${city}`, data: { kind, city } };
+    }
+    if (kind === "event") {
+      const name = title || "Airlift";
+      return { label: `Event card: ${name}`, data: { kind, title: name, ...(timing ? { timing } : {}) } };
+    }
+    if (kind === "escalation") {
+      return { label: "Escalation card", data: { kind } };
+    }
+    if (kind === "satellite") {
+      return { label: `Satellite card: ${region}`, data: { kind, region } };
+    }
+    if (kind === "symptom") {
+      const name = title || "Memory Loss";
+      return { label: `Symptom card: ${name}`, data: { kind, title: name } };
+    }
+    if (kind === "operations") {
+      const name = title || "Acquire Sabik's Intel";
+      return { label: `Operations card ${code}: ${name}`, data: { kind, code, title: name } };
+    }
+    if (kind === "temp-alias") {
+      const name = title || "Field Courier";
+      return { label: `Temporary alias card: ${name}`, data: { kind, title: name } };
+    }
+    return { label: `Reference card (${seat})`, data: { kind, seat } };
+  });
 </script>
 
-<canvas bind:this={element} style:width="{shownAt}px"></canvas>
+<canvas
+  bind:this={element}
+  role="img"
+  aria-label={cardInfo.label}
+  style:width="{shownAt}px"
+  {@attach feedback("DeckCard", () => cardInfo.data)}
+></canvas>
 
 <style>
   canvas {

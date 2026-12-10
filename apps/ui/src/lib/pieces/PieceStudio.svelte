@@ -135,7 +135,7 @@
   >
     <!-- Live 3D Walnut-Desk Specimen Stage -->
     <section class="stage-shell" aria-label="3D tabletop pieces and travel vehicle morph stage">
-      <div class="stage-canvas">
+      <div class="stage-canvas" {@attach feedback("PieceStage", () => ({ backdrop, fanCount, morphMode, activeSeat }))}>
         <Canvas toneMapping={NeutralToneMapping} shadows={PCFShadowMap} {createRenderer}>
           <div hidden>
             <PieceTrayScene
@@ -335,6 +335,7 @@
   }
 
   .stage-canvas {
+    position: relative;
     width: 100%;
     height: clamp(285px, 43vh, 415px);
     background: var(--surface-desk-wood-grain);

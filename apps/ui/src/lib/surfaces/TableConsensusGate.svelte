@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pingable } from "@stefan.inc/boardgame-engine/svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
@@ -100,7 +101,17 @@
   }
 </script>
 
-<div class="consensus-gate">
+<div
+  class="consensus-gate"
+  {@attach feedback("TableConsensusGate", () => ({
+    mode,
+    enabled,
+    seats,
+    agreedCount,
+    completed,
+    majorityChoice,
+  }))}
+>
   {#if mode === "unanimous"}
     {#if enabled}
       <div class="gate-head">
@@ -143,6 +154,12 @@
                 aria-pressed={voted}
                 disabled={completed || isIdle}
                 onclick={() => toggleUnanimousSeat(seat)}
+                {@attach feedback("ConsensusVote", () => ({
+                  seat,
+                  surname: agentRoster[seat].surname,
+                  voted,
+                  idle: isIdle,
+                }))}
               >
                 <span class="cutout-stage">
                   <AgentPortrait {palette} {seat} width={82} height={98} transparent />
@@ -213,6 +230,12 @@
               style:--seat-ink={seatInk(seat)}
               aria-pressed={choice === "A"}
               onclick={() => toggleChoiceSeat(seat)}
+              {@attach feedback("ConsensusVote", () => ({
+                seat,
+                surname: agentRoster[seat].surname,
+                choice,
+                leading,
+              }))}
             >
               <span class="cutout-stage">
                 <AgentPortrait {palette} {seat} width={82} height={98} transparent />
@@ -226,12 +249,22 @@
     </div>
 
     <div class="tally-strips">
-      <div class="tally-card" data-leading={majorityChoice === "A"} data-committed={committedChoice === "A"}>
+      <div
+        class="tally-card"
+        data-leading={majorityChoice === "A"}
+        data-committed={committedChoice === "A"}
+        {@attach feedback("ConsensusOption", () => ({ side: "A", tag: optionA.tag, votes: votesA }))}
+      >
         <span class="tally-tag">{optionA.tag}</span>
         <span class="tally-label">{optionA.label}</span>
         <strong class="tally-count">{votesA}/{seats.length}</strong>
       </div>
-      <div class="tally-card" data-leading={majorityChoice === "B"} data-committed={committedChoice === "B"}>
+      <div
+        class="tally-card"
+        data-leading={majorityChoice === "B"}
+        data-committed={committedChoice === "B"}
+        {@attach feedback("ConsensusOption", () => ({ side: "B", tag: optionB.tag, votes: votesB }))}
+      >
         <span class="tally-tag">{optionB.tag}</span>
         <span class="tally-label">{optionB.label}</span>
         <strong class="tally-count">{votesB}/{seats.length}</strong>

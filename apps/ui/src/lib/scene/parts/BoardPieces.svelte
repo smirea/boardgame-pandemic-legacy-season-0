@@ -7,6 +7,7 @@
   import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
   import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
   import { makeCanvas, medallion } from "#lib/board/paint.ts";
+  import { tag3D } from "../feedback3d.ts";
   import { sheetToDesk } from "../layout.ts";
   import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "../models.ts";
   import type { Palette } from "../palette.ts";
@@ -195,10 +196,11 @@
   };
 
   const renderedEyes = $derived.by(() => {
-    const out: { key: string; pos: [number, number, number] }[] = [];
+    const out: { key: string; city: CityId; cityName: string; index: number; pos: [number, number, number] }[] = [];
     for (const entry of pieces) {
       const count = Math.min(3, Math.max(0, entry.surveillance ?? 0)) as 0 | 1 | 2 | 3;
       if (count === 0) continue;
+      const cityName = pack.cityById[entry.city].name;
       const tile = CITY_TILES[entry.city];
       const leftSlot = tile.slots[0]!;
       const midSlot = tile.slots[1] ?? leftSlot;
@@ -216,6 +218,9 @@
         });
         out.push({
           key: `${entry.city}-eye-${i}`,
+          city: entry.city,
+          cityName,
+          index: i + 1,
           pos: [spot.x, spot.y, spot.z],
         });
       });
@@ -224,15 +229,19 @@
   });
 
   const renderedAgents = $derived.by(() => {
-    const out: { key: string; pos: [number, number, number]; rot: number; obj: Object3D }[] = [];
+    const out: { key: string; city: CityId; cityName: string; index: number; pos: [number, number, number]; rot: number; obj: Object3D }[] = [];
     for (const entry of pieces) {
       const count = Math.min(3, Math.max(0, entry.agents ?? 0));
       const base = CITY_POS[entry.city];
+      const cityName = pack.cityById[entry.city].name;
       for (let i = 0; i < count; i++) {
         const slot = AGENT_SLOTS[i]!;
         const spot = sheetToDesk({ x: base.x + slot.dx, y: base.y + slot.dy });
         out.push({
           key: `${entry.city}-a-${i}`,
+          city: entry.city,
+          cityName,
+          index: i + 1,
           pos: [spot.x, spot.y, spot.z],
           rot: slot.rot,
           obj: instanceOf(templates.agent.object),
@@ -243,16 +252,20 @@
   });
 
   const renderedCubes = $derived.by(() => {
-    const out: { key: string; pos: [number, number, number]; rot: number }[] = [];
+    const out: { key: string; city: CityId; cityName: string; index: number; pos: [number, number, number]; rot: number }[] = [];
     for (const entry of pieces) {
       const count = Math.min(3, Math.max(0, entry.cubes ?? 0));
       const base = CITY_POS[entry.city];
+      const cityName = pack.cityById[entry.city].name;
       for (let i = 0; i < count; i++) {
         const slot = CUBE_SLOTS[i]!;
         const spot = sheetToDesk({ x: base.x + slot.dx, y: base.y + slot.dy });
         const lift = "lift" in slot ? slot.lift : 0;
         out.push({
           key: `${entry.city}-c-${i}`,
+          city: entry.city,
+          cityName,
+          index: i + 1,
           pos: [spot.x, spot.y + 0.0056 + lift, spot.z],
           rot: slot.rot,
         });
@@ -262,14 +275,18 @@
   });
 
   const renderedSafehouses = $derived.by(() => {
-    const out: { key: string; pos: [number, number, number]; obj: Object3D }[] = [];
+    const out: { key: string; city: CityId; cityName: string; kind: "permanent" | "temporary"; pos: [number, number, number]; obj: Object3D }[] = [];
     for (const entry of pieces) {
       if (!entry.safehouse) continue;
       const base = CITY_POS[entry.city];
+      const cityName = pack.cityById[entry.city].name;
       const spot = sheetToDesk({ x: base.x - 28, y: base.y - 6 });
       const tpl = entry.safehouse === "permanent" ? templates.safePerm.object : templates.safeTemp.object;
       out.push({
         key: `${entry.city}-sh-${entry.safehouse}`,
+        city: entry.city,
+        cityName,
+        kind: entry.safehouse,
         pos: [spot.x, spot.y, spot.z],
         obj: instanceOf(tpl),
       });
@@ -278,15 +295,18 @@
   });
 
   const renderedVans = $derived.by(() => {
-    const out: { key: string; pos: [number, number, number]; rot: number; aff: Affiliation; obj: Object3D }[] = [];
+    const out: { key: string; city: CityId; cityName: string; pos: [number, number, number]; rot: number; aff: Affiliation; obj: Object3D }[] = [];
     for (const entry of pieces) {
       if (!entry.vans?.length) continue;
       const base = CITY_POS[entry.city];
+      const cityName = pack.cityById[entry.city].name;
       entry.vans.slice(0, 3).forEach((aff, i) => {
         const slot = VAN_SLOTS[i]!;
         const spot = sheetToDesk({ x: base.x + slot.dx, y: base.y + slot.dy });
         out.push({
           key: `${entry.city}-v-${aff}-${i}`,
+          city: entry.city,
+          cityName,
           pos: [spot.x, spot.y, spot.z],
           rot: slot.rot,
           aff,
@@ -333,6 +353,11 @@
     position={[agent.pos[0], agent.pos[1] + tokenLift(agent.key), agent.pos[2]]}
     rotation.y={agent.rot}
     scale={0.96 * z}
+    userData={tag3D(`EnemyAgent · ${agent.cityName}`, "src/lib/scene/parts/BoardPieces.svelte:349", () => ({
+      city: agent.city,
+      cityName: agent.cityName,
+      index: agent.index,
+    }))}
     onpointerenter={(event) => {
       event.stopPropagation();
       setHovered(agent.key, true);
@@ -360,6 +385,11 @@
     {palette}
     scale={0.78 * z}
     highlighted={hoveredKey === eye.key}
+    feedbackTag={{
+      name: `SurveillanceEye · ${eye.cityName}`,
+      source: "src/lib/scene/parts/SurveillanceEyeToken.svelte:29",
+      data: () => ({ city: eye.city, cityName: eye.cityName, index: eye.index }),
+    }}
     onhoverchange={(over) => setHovered(eye.key, over)}
   />
 {/each}
@@ -370,6 +400,11 @@
     position={[cube.pos[0], cube.pos[1] + tokenLift(cube.key), cube.pos[2]]}
     rotation.y={cube.rot}
     scale={z}
+    userData={tag3D(`MedusaCube · ${cube.cityName}`, "src/lib/scene/parts/BoardPieces.svelte:392", () => ({
+      city: cube.city,
+      cityName: cube.cityName,
+      index: cube.index,
+    }))}
     castShadow
     receiveShadow
     onpointerenter={(event) => {
@@ -397,6 +432,11 @@
     position={[house.pos[0], house.pos[1] + tokenLift(house.key), house.pos[2]]}
     rotation.y={-0.3}
     scale={0.92 * z}
+    userData={tag3D(`Safehouse · ${house.cityName}`, "src/lib/scene/parts/BoardPieces.svelte:421", () => ({
+      city: house.city,
+      cityName: house.cityName,
+      kind: house.kind,
+    }))}
     onpointerenter={(event) => {
       event.stopPropagation();
       setHovered(house.key, true);
@@ -413,6 +453,11 @@
     position={[van.pos[0], van.pos[1] + tokenLift(van.key), van.pos[2]]}
     rotation.y={van.rot}
     scale={0.9 * z}
+    userData={tag3D(`TeamVan · ${van.aff} (${van.cityName})`, "src/lib/scene/parts/BoardPieces.svelte:441", () => ({
+      city: van.city,
+      cityName: van.cityName,
+      affiliation: van.aff,
+    }))}
     onpointerenter={(event) => {
       event.stopPropagation();
       setHovered(van.key, true);
@@ -441,7 +486,13 @@
     }}
     onpointerleave={() => setHovered(sat.key, false)}
   >
-    <T.Group rotation={[0.24, sat.rotY, -0.18]} scale={1.15 * z}>
+    <T.Group
+      rotation={[0.24, sat.rotY, -0.18]}
+      scale={1.15 * z}
+      userData={tag3D(`ReconSatellite · ${sat.key}`, "src/lib/scene/parts/BoardPieces.svelte:473", () => ({
+        region: sat.key,
+      }))}
+    >
       <T is={sat.obj} dispose={false} />
     </T.Group>
     <!-- Translucent cyan orbital reconnaissance beam reaching from satellite down to folded paper -->

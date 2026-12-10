@@ -12,6 +12,7 @@
     type DisguiseId,
   } from "#lib/agents/identity.svelte.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
+  import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
   import { cloneTintedModel, type DeskModels, type VehicleKey } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import { printed, rad } from "../three.ts";
@@ -26,6 +27,7 @@
     cutout?: HTMLImageElement | null;
     disguise: DisguiseId;
     label: string;
+    city?: string;
     selected?: boolean;
     hovered?: boolean;
     hideBase?: boolean;
@@ -46,6 +48,7 @@
     cutout = null,
     disguise,
     label,
+    city,
     selected = false,
     hovered = false,
     hideBase = false,
@@ -193,6 +196,16 @@
 
 <T.Group
   position={groupPos}
+  userData={tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte:197", () => ({
+    seat,
+    surname: label,
+    affiliation,
+    disguise,
+    city: city ?? null,
+    selected,
+    hovered: isHovered,
+    vehicle: activeVehicle?.key ?? null,
+  }))}
   onclick={(event) => {
     event.stopPropagation();
     onpick();
@@ -278,6 +291,7 @@
         position={[0, (STAND.feltHeight + STAND.baseHeight + STAND.cutoutH + 0.0085) * standeeScale, -0.004]}
         rotation.x={-0.55}
         scale={Math.max(0.92, standeeScale)}
+        userData={IGNORE_3D_BOUNDS}
       >
         <T.Mesh renderOrder={25}>
           <T.PlaneGeometry args={[STAND.calloutW, STAND.calloutH]} />

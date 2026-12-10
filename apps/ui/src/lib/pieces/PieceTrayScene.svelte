@@ -13,6 +13,7 @@
   import { makeCanvas, medallion, paperGrain, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { paintBlinds, paintWood } from "#lib/scene/art.ts";
+  import { registerSceneFeedback, tag3D } from "#lib/scene/feedback3d.ts";
   import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "#lib/scene/models.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import Pawn from "#lib/scene/parts/Pawn.svelte";
@@ -52,6 +53,7 @@
   const { renderer, scene, camera } = useThrelte();
   onDestroy(restWhenStill(renderer));
   onDestroy(captureOnRead(renderer, scene, camera));
+  onDestroy(registerSceneFeedback({ renderer, scene, camera }));
   // Read `invalidate` after `restWhenStill` wraps the scheduler so prop/effect changes wake a sleeping renderer.
   const { invalidate } = useThrelte();
   interactivity();
@@ -584,7 +586,12 @@
 
 <!-- Selectable Surface Inspection Mat -->
 {#if matTex}
-  <T.Mesh position={[0, 0.0014, 0.005]} rotation.x={-Math.PI / 2} receiveShadow>
+  <T.Mesh
+    position={[0, 0.0014, 0.005]}
+    rotation.x={-Math.PI / 2}
+    receiveShadow
+    userData={tag3D("InspectionMat", "src/lib/pieces/PieceTrayScene.svelte:587", () => ({ backdrop }), { occludes: false })}
+  >
     <T.PlaneGeometry args={[0.39, 0.195]} />
     <T.MeshStandardMaterial map={matTex} roughness={0.82} />
   </T.Mesh>
@@ -639,6 +646,7 @@
     position={[van.x, 0.0018 + th * 0.004, van.z]}
     rotation.y={-0.36 + spin * 0.65}
     scale={1.32 * (1 + th * 0.24)}
+    userData={tag3D(`TeamVan · ${van.key}`, "src/lib/pieces/PieceTrayScene.svelte:645", () => ({ affiliation: van.key }))}
     onpointerenter={(e) => {
       e.stopPropagation();
       setTokenHover(`van-${van.key}`, true);
@@ -669,6 +677,7 @@
   position={[0.002, 0.0018 + agentH * 0.004, 0.012]}
   rotation.y={0.28 + spin * 0.75}
   scale={1.55 * (1 + agentH * 0.26)}
+  userData={tag3D("EnemyAgent", "src/lib/pieces/PieceTrayScene.svelte:675")}
   onpointerenter={(e) => {
     e.stopPropagation();
     setTokenHover("enemy-agent", true);
@@ -690,6 +699,7 @@
   position={[0.042, 0.0018 + 0.0095 + cubeH * 0.0045, 0.014]}
   rotation.y={0.48 + spin * 0.75}
   scale={1 + cubeH * 0.28}
+  userData={tag3D("MedusaCube", "src/lib/pieces/PieceTrayScene.svelte:697")}
   castShadow
   receiveShadow
   onpointerenter={(e) => {
@@ -714,6 +724,7 @@
   position={[0.084, 0.0018 + safePermH * 0.004, 0.012]}
   rotation.y={-0.32 + spin * 0.55}
   scale={1.42 * (1 + safePermH * 0.24)}
+  userData={tag3D("Safehouse · Permanent", "src/lib/pieces/PieceTrayScene.svelte:722", () => ({ kind: "permanent" }))}
   onpointerenter={(e) => {
     e.stopPropagation();
     setTokenHover("safe-perm", true);
@@ -727,6 +738,7 @@
   position={[0.124, 0.0018 + safeTempH * 0.004, 0.012]}
   rotation.y={-0.32 + spin * 0.55}
   scale={1.42 * (1 + safeTempH * 0.24)}
+  userData={tag3D("Safehouse · Temporary", "src/lib/pieces/PieceTrayScene.svelte:736", () => ({ kind: "temporary" }))}
   onpointerenter={(e) => {
     e.stopPropagation();
     setTokenHover("safe-temp", true);
@@ -740,6 +752,7 @@
   position={[0.166, 0.0018 + satH * 0.0045, 0.012]}
   rotation.y={-0.5 + spin * 0.8}
   scale={1.32 * (1 + satH * 0.24)}
+  userData={tag3D("ReconSatellite", "src/lib/pieces/PieceTrayScene.svelte:750")}
   onpointerenter={(e) => {
     e.stopPropagation();
     setTokenHover("satellite", true);
@@ -786,6 +799,7 @@
   <T.Group
     position={[tok.x, 0.0018 + th * 0.0038, 0.068]}
     scale={1 + th * 0.28}
+    userData={tag3D(`Token · ${tok.key}`, "src/lib/pieces/PieceTrayScene.svelte:800", () => ({ kind: tok.key }))}
     onpointerenter={(e) => {
       e.stopPropagation();
       setTokenHover(`tok-${tok.key}`, true);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { DEBUG_ENDPOINT_BY_SLUG, DEBUG_GROUP_BY_ID, type DebugSlug } from "./catalog.ts";
 
   let {
@@ -18,7 +19,7 @@
   );
 </script>
 
-<header class="bench-head" class:compact>
+<header class="bench-head" class:compact {@attach feedback("BenchHeader", () => ({ slug }))}>
   <div class="title-row">
     <h1>{entry.title}</h1>
     <div class="crumb-row">

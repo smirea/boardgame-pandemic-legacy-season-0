@@ -2,6 +2,7 @@
   import { T } from "@threlte/core";
   import type { Texture } from "three";
   import type { Channels } from "#lib/motion/sequence.ts";
+  import { tag3D } from "../feedback3d.ts";
   import { PASSPORT } from "../layout.ts";
   import { rad } from "../three.ts";
 
@@ -14,10 +15,13 @@
     relief: Texture;
     bearer: Texture;
     identity: Texture;
+    seat?: string;
+    owner?: string;
+    affiliation?: string;
     onopen: () => void;
     onhot: (hot: boolean) => void;
   };
-  let { pose, leather, paper, cover, relief, bearer, identity, onopen, onhot }: Props = $props();
+  let { pose, leather, paper, cover, relief, bearer, identity, seat, owner, affiliation, onopen, onhot }: Props = $props();
 
   const { width, height } = PASSPORT;
   const BOARD = 0.0012;
@@ -34,6 +38,12 @@
 <T.Group
   position={[pose.x!, pose.y!, pose.z!]}
   rotation.y={rad(pose.ry!)}
+  userData={tag3D(owner ? `Passport · ${owner}` : "Passport", "src/lib/scene/parts/Passport.svelte:38", () => ({
+    seat,
+    owner,
+    affiliation,
+    open: (pose.open ?? 0) > 0.1,
+  }))}
   onclick={(event) => {
     event.stopPropagation();
     onopen();

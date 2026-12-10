@@ -1,5 +1,6 @@
 <script lang="ts">
   import { T } from "@threlte/core";
+  import { tag3D } from "../feedback3d.ts";
   import type { DeskModels } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import Wisp from "./Wisp.svelte";
@@ -16,7 +17,9 @@
 </script>
 
 <T.Group {position}>
-  <T is={model.object} rotation.y={turn} dispose={false} />
+  <T.Group userData={tag3D("CoffeeCup", "src/lib/scene/parts/CoffeeCup.svelte:19")}>
+    <T is={model.object} rotation.y={turn} dispose={false} />
+  </T.Group>
   <Wisp
     position={[model.steamFrom[0], model.steamFrom[1] + 0.004, model.steamFrom[2]]}
     width={0.16}

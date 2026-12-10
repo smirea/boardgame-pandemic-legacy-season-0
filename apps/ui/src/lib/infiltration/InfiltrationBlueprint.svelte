@@ -595,6 +595,7 @@
         style:aspect-ratio={`${layout.viewW} / ${layout.viewH}`}
         style:background-image={`url(${blueprintBackdrop})`}
         style:transform={`translateX(${sheetPose.tx}%) rotate(${sheetPose.rot}deg) scale(${sheetPose.scale})`}
+        {@attach feedback("BlueprintSheet", () => ({ siteId, name: site.name, pawnRoom }))}
       >
         <div class="sheet-titleblock">
           <h2>
@@ -690,6 +691,13 @@
                     class:reachable={canEnter}
                     class:door41={isDoor41}
                     onclick={() => attemptInfiltrate(box.id)}
+                    {@attach feedback(`BlueprintRoom · ${def.name}`, () => ({
+                      id: box.id,
+                      name: def.name,
+                      occupied: hasPawn,
+                      reachable: canEnter,
+                      objective: Boolean(box.objective),
+                    }))}
                   >
                     <div class="room-title-stack">
                       {#if def.pearlDoor}
@@ -771,6 +779,10 @@
                       class:deep-fog={!entry.frontier && !canEnter}
                       style:background-image={`url(${doorFlapTexture})`}
                       onclick={() => entry.targetRoom && attemptInfiltrate(entry.targetRoom)}
+                      {@attach feedback(`SealedDoor · ${group.door}`, () => ({
+                        door: group.door,
+                        reachable: canEnter,
+                      }))}
                     >
                       <span class="flap-tag">{canEnter ? "OPEN & ENTER" : "SEALED DOOR"}</span>
                       <strong class="flap-num">{group.door}</strong>
@@ -789,6 +801,7 @@
           style:top={`${pawnPose.y}%`}
           style:transform={`translate(-50%, -50%) translateY(${-(pawnPose.lift ?? 0)}px)`}
           aria-label="Active operative inside room"
+          {@attach feedback("InfiltrationPawn", () => ({ seat: "green", room: pawnRoom }))}
         >
           <AgentPortrait {palette} seat="green" width={48} height={58} />
         </div>
@@ -830,6 +843,7 @@
                       class:unlockable={canUnlockHatch}
                       aria-label={tunneled ? "Open PEARL Tunnel — click to infiltrate" : canUnlockHatch ? "Unlock Hatchway (keypad sum >= 10)" : "Sealed Hatchway (Rule U)"}
                       onclick={() => handleHatchwayClick(edge.id, edge.a, edge.b)}
+                      {@attach feedback("Hatchway", () => ({ edge: edge.id, tunneled, unlockable: canUnlockHatch }))}
                     >
                       <svg class="hatch-grate-svg" viewBox="0 0 24 24" aria-hidden="true">
                         <rect x="2" y="2" width="20" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2.2" />
