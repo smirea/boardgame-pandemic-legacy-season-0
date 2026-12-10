@@ -334,14 +334,19 @@
       </div>
     </div>
 
-    <!-- Direct 3D Player Deck Hover Telemetry (Deck Odds live on the physical deck, not a top toolbar button!) -->
+    <!-- Direct 3D Player Deck Hover Telemetry & Click-to-Draw (Deck Odds live on the physical deck!) -->
     <div class="deck-odds-hotspot">
-      <InspectSlip {palette} stamp="PLAYER DECK · 28 CARDS" headline="Deck & Threat Telemetry">
+      <InspectSlip {palette} stamp="PLAYER DECK · 28 CARDS" headline="Deck & Threat Telemetry" placement="top">
         <p class="slip-text">
-          Player Deck: 28 cards remaining (Escalation odds: 18% next draw). Intensified Threat top stack: East Berlin, Cairo, Lagos, Havana.
+          Player Deck: 28 cards remaining (Escalation odds: 18% next draw). Intensified Threat top stack: East Berlin, Cairo, Lagos, Havana. Click deck to draw.
         </p>
         {#snippet trigger()}
-          <button type="button" class="deck-hit-area" aria-label="Inspect 3D Player Deck count and Escalation odds"></button>
+          <button
+            type="button"
+            class="deck-hit-area"
+            aria-label="Click 3D Player Deck to draw a card or hover to inspect Escalation odds"
+            onclick={() => table.clickDeck()}
+          ></button>
         {/snippet}
       </InspectSlip>
     </div>
@@ -597,7 +602,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    cursor: help;
+    cursor: pointer;
   }
 
   .obj-kicker {
@@ -621,13 +626,13 @@
     white-space: nowrap;
   }
 
-  /* Motion Log anchored over dark ashtray walnut margin (never covers Moscow or map cities!) */
+  /* Motion Log anchored in far-left Pacific Ocean / ashtray margin (completely clear of Lima & Santiago!) */
   .log-anchor {
     position: absolute;
-    left: 0.42rem;
-    bottom: 3.9rem;
+    left: 0.36rem;
+    bottom: 4.1rem;
     z-index: var(--z-bar);
-    width: 13.8rem;
+    width: 9.8rem;
   }
 
   .log-slip {

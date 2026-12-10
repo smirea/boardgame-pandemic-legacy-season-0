@@ -339,81 +339,83 @@
     paint.clearRect(0, 0, w, h);
 
     if (ritual === "card-tear") {
-      const cx0 = 56;
-      const cy0 = 40;
-      const cw = 408;
-      const ch = 276;
-      const seamY = weapon === "scissors" ? cutY : 194;
+      const cx0 = 26;
+      const cy0 = 20;
+      const cw = 468;
+      const ch = 316;
+      const seamY = weapon === "scissors" ? cutY : 206;
       const activeProg = Math.max(progress, pose.split);
       const sep = pose.split * 22;
       const rot = pose.split * (weapon === "scissors" ? 0.032 : 0.055);
       const tearX = cx0 + 20 + activeProg * (cw - 40);
 
-      const paintBudgetArtwork = () => {
-        paint.fillStyle = palette.securityPaper;
-        paint.fillRect(cx0, cy0, cw, ch);
-        paperGrain(paint, w, h, 307, 0.14);
+      // Single shared Discretionary Budget artwork painter used across all 5 destruction implements.
+      const paintBudgetArtwork = (ctx: CanvasRenderingContext2D) => {
+        ctx.fillStyle = palette.securityPaper;
+        ctx.fillRect(cx0, cy0, cw, ch);
+        paperGrain(ctx, w, h, 307, 0.14);
 
-        paint.strokeStyle = palette.ink;
-        paint.lineWidth = 2;
-        paint.strokeRect(cx0 + 5, cy0 + 5, cw - 10, ch - 10);
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx0 + 5, cy0 + 5, cw - 10, ch - 10);
 
-        paint.fillStyle = palette.referenceCard;
-        paint.fillRect(cx0 + 11, cy0 + 11, cw - 22, 34);
-        paint.fillStyle = palette.margin;
-        paint.font = `800 20px ${palette.font.display}`;
-        spaced(paint, 1.4);
-        paint.textAlign = "center";
-        paint.textBaseline = "middle";
-        paint.fillText("DISCRETIONARY BUDGET", cx0 + cw / 2, cy0 + 29);
-        spaced(paint, 0);
+        ctx.fillStyle = palette.referenceCard;
+        ctx.fillRect(cx0 + 11, cy0 + 11, cw - 22, 34);
+        ctx.fillStyle = palette.margin;
+        ctx.font = `800 21px ${palette.font.display}`;
+        spaced(ctx, 1.4);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("DISCRETIONARY BUDGET", cx0 + cw / 2, cy0 + 28);
+        spaced(ctx, 0);
 
-        paint.textAlign = "left";
-        paint.textBaseline = "top";
-        paint.fillStyle = palette.ink;
-        paint.font = `600 10.6px ${palette.font.typewriter}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = palette.ink;
+        ctx.font = `600 15px ${palette.font.ui}`;
         const quote =
-          '"I appreciate what y\'all are doin\' out there. I\'ve tapped into a...somewhat idle internal fund, and I want you to use it in your mission. Just, uh, don\'t mention it to anyone, all right? This ain\'t exactly by the book."';
-        const qLines = wrapCanvasText(paint, quote, 258);
-        qLines.forEach((line, idx) => paint.fillText(line, cx0 + 15, cy0 + 52 + idx * 13.5));
+          '"I\'ve tapped into an idle internal fund for your mission. Just don\'t mention it to anyone—this ain\'t by the book."';
+        const qLines = wrapCanvasText(ctx, quote, 320);
+        qLines.forEach((line, idx) => ctx.fillText(line, cx0 + 16, cy0 + 54 + idx * 19));
 
         const px = cx0 + cw - 114;
-        const py = cy0 + 52;
-        paint.fillStyle = palette.margin;
-        paint.fillRect(px - 3, py - 3, 94, 100);
-        paint.strokeStyle = palette.inkMuted;
-        paint.lineWidth = 1.2;
-        paint.strokeRect(px - 3, py - 3, 94, 100);
+        const py = cy0 + 54;
+        ctx.fillStyle = palette.margin;
+        ctx.fillRect(px - 3, py - 3, 96, 102);
+        ctx.strokeStyle = palette.inkMuted;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(px - 3, py - 3, 96, 102);
         if (coopPortrait) {
-          paint.drawImage(coopPortrait, px, py, 88, 94);
+          ctx.drawImage(coopPortrait, px, py, 90, 96);
         } else {
-          paint.fillStyle = palette.manilaDeep;
-          paint.fillRect(px, py, 88, 94);
+          ctx.fillStyle = palette.manilaDeep;
+          ctx.fillRect(px, py, 90, 96);
         }
-        paint.strokeStyle = palette.steel;
-        paint.lineWidth = 2.4;
-        roundedRect(paint, px + 68, py + 7, 30, 10, 5);
-        paint.stroke();
+        ctx.strokeStyle = palette.steel;
+        ctx.lineWidth = 2.4;
+        roundedRect(ctx, px + 68, py + 7, 30, 10, 5);
+        ctx.stroke();
 
-        paint.fillStyle = palette.ink;
-        paint.font = `600 11px ${palette.font.ui}`;
-        const rule1 = "During step 7 of setup, for each box you check, you may add an additional event card to the player deck. (This does not affect your funding.)";
-        const rLines = wrapCanvasText(paint, rule1, cw - 32);
-        rLines.forEach((line, idx) => paint.fillText(line, cx0 + 16, seamY + 12 + idx * 14));
+        ctx.fillStyle = palette.ink;
+        ctx.font = `600 15.2px ${palette.font.ui}`;
+        const rule1 =
+          "During setup, check 1 box to add an extra Event card to the Player deck (does not affect funding).";
+        const rLines = wrapCanvasText(ctx, rule1, cw - 32);
+        rLines.forEach((line, idx) => ctx.fillText(line, cx0 + 16, cy0 + 162 + idx * 19.5));
 
         for (let b = 0; b < 3; b++) {
-          const bx = cx0 + 18 + b * 34;
-          const by = seamY + 54;
-          paint.fillStyle = palette.margin;
-          paint.fillRect(bx, by, 24, 21);
-          paint.strokeStyle = palette.ink;
-          paint.lineWidth = 1.6;
-          paint.strokeRect(bx, by, 24, 21);
+          const bx = cx0 + 18 + b * 36;
+          const by = cy0 + 228;
+          ctx.fillStyle = palette.margin;
+          ctx.fillRect(bx, by, 25, 22);
+          ctx.strokeStyle = palette.ink;
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(bx, by, 25, 22);
         }
 
-        paint.fillStyle = palette.inkMuted;
-        paint.font = `italic 600 10.4px ${palette.font.ui}`;
-        paint.fillText("Keep this card in the reserve. Destroy it once all 3 boxes are checked.", cx0 + 18, cy0 + ch - 22);
+        ctx.fillStyle = palette.inkMuted;
+        ctx.font = `italic 600 14.8px ${palette.font.ui}`;
+        ctx.fillText("Keep in reserve. Destroy once all 3 boxes are checked.", cx0 + 18, cy0 + ch - 30);
       };
 
       if (weapon === "shredder") {
@@ -438,7 +440,7 @@
           paint.beginPath();
           paint.rect(sx + 0.6, cy0, sw - 1.4, ch);
           paint.clip();
-          paintBudgetArtwork();
+          paintBudgetArtwork(paint);
           paint.restore();
         }
         // Brushed steel shredder jaw housing across the upper deck
@@ -458,88 +460,14 @@
         }
         paint.restore();
       } else if (weapon === "match" || weapon === "acid") {
-        // Organic irregular burned ash crater OR bubbling emerald acid holes dissolving straight through to real walnut wood!
-        const traceOrganicHole = (cx: number, cy: number, radius: number, seed: number) => {
-          const pts = 28;
-          paint.beginPath();
-          for (let i = 0; i <= pts; i++) {
-            const a = (i / pts) * Math.PI * 2;
-            const wobble =
-              1 +
-              0.16 * Math.sin(a * 3 + seed) +
-              0.11 * Math.cos(a * 5 - seed * 1.4) +
-              0.06 * Math.sin(a * 8 + seed * 0.7);
-            const r = radius * wobble;
-            const px = cx + Math.cos(a) * r;
-            const py = cy + Math.sin(a) * r * 0.86;
-            if (i === 0) paint.moveTo(px, py);
-            else paint.lineTo(px, py);
-          }
-          paint.closePath();
-        };
-
-        // Paint card onto an offscreen canvas so `destination-out` punches TRUE transparent holes showing walnut DeskSurface!
+        // Paint card onto an offscreen canvas via the shared painter so `destination-out` exposes real walnut wood!
         const cardBuf = makeCanvas(w, h, dpr);
         const cp = cardBuf.context;
         cp.save();
         cp.beginPath();
         cp.rect(cx0, cy0, cw, ch);
         cp.clip();
-
-        // Draw authentic card artwork onto offscreen buffer
-        cp.fillStyle = palette.securityPaper;
-        cp.fillRect(cx0, cy0, cw, ch);
-        paperGrain(cp, w, h, 307, 0.14);
-        cp.strokeStyle = palette.ink;
-        cp.lineWidth = 2;
-        cp.strokeRect(cx0 + 5, cy0 + 5, cw - 10, ch - 10);
-        cp.fillStyle = palette.referenceCard;
-        cp.fillRect(cx0 + 11, cy0 + 11, cw - 22, 34);
-        cp.fillStyle = palette.margin;
-        cp.font = `800 20px ${palette.font.display}`;
-        spaced(cp, 1.4);
-        cp.textAlign = "center";
-        cp.textBaseline = "middle";
-        cp.fillText("DISCRETIONARY BUDGET", cx0 + cw / 2, cy0 + 29);
-        spaced(cp, 0);
-        cp.textAlign = "left";
-        cp.textBaseline = "top";
-        cp.fillStyle = palette.ink;
-        cp.font = `600 10.6px ${palette.font.typewriter}`;
-        const quote =
-          '"I appreciate what y\'all are doin\' out there. I\'ve tapped into a...somewhat idle internal fund, and I want you to use it in your mission. Just, uh, don\'t mention it to anyone, all right? This ain\'t exactly by the book."';
-        wrapCanvasText(cp, quote, 258).forEach((line, idx) => cp.fillText(line, cx0 + 15, cy0 + 52 + idx * 13.5));
-        const px = cx0 + cw - 114;
-        const py = cy0 + 52;
-        cp.fillStyle = palette.margin;
-        cp.fillRect(px - 3, py - 3, 94, 100);
-        cp.strokeStyle = palette.inkMuted;
-        cp.lineWidth = 1.2;
-        cp.strokeRect(px - 3, py - 3, 94, 100);
-        if (coopPortrait) cp.drawImage(coopPortrait, px, py, 88, 94);
-        cp.strokeStyle = palette.steel;
-        cp.lineWidth = 2.4;
-        roundedRect(cp, px + 68, py + 7, 30, 10, 5);
-        cp.stroke();
-        cp.fillStyle = palette.ink;
-        cp.font = `600 11px ${palette.font.ui}`;
-        wrapCanvasText(
-          cp,
-          "During step 7 of setup, for each box you check, you may add an additional event card to the player deck. (This does not affect your funding.)",
-          cw - 32,
-        ).forEach((line, idx) => cp.fillText(line, cx0 + 16, seamY + 12 + idx * 14));
-        for (let b = 0; b < 3; b++) {
-          const bx = cx0 + 18 + b * 34;
-          const by = seamY + 54;
-          cp.fillStyle = palette.margin;
-          cp.fillRect(bx, by, 24, 21);
-          cp.strokeStyle = palette.ink;
-          cp.lineWidth = 1.6;
-          cp.strokeRect(bx, by, 24, 21);
-        }
-        cp.fillStyle = palette.inkMuted;
-        cp.font = `italic 600 10.4px ${palette.font.ui}`;
-        cp.fillText("Keep this card in the reserve. Destroy it once all 3 boxes are checked.", cx0 + 18, cy0 + ch - 22);
+        paintBudgetArtwork(cp);
 
         if (activeProg > 0.02 || burnHits.length > 0) {
           const defaultHoles =
@@ -624,7 +552,6 @@
           }
           paint.globalAlpha = 1;
         }
-        void traceOrganicHole;
       } else {
         // Bare Hands (jagged organic tear) OR Giant Shears (razor-straight metallic cut with scissor glint)
         const useStraightCut = weapon === "scissors";
@@ -677,7 +604,7 @@
 
           traceHalf();
           paint.clip();
-          paintBudgetArtwork();
+          paintBudgetArtwork(paint);
           paint.restore();
         };
 

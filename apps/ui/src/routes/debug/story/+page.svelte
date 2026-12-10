@@ -68,9 +68,9 @@
 
 <style>
   .bench {
-    padding: 0.85rem 1.35rem 1rem;
+    padding: 0.45rem 1.15rem 0.55rem;
     display: grid;
-    gap: 0.62rem;
+    gap: 0.38rem;
   }
 
   .bench-controls {

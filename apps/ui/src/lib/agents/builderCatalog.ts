@@ -279,7 +279,7 @@ export const ACCESSORY_OPTIONS: readonly BuilderOption<AccessoryId>[] = [
     eraNote: "April slender black-and-gold Riviera cigarette holder.",
     unlockStage: "neutral",
     src: "/art/builder/acc-holder.webp",
-    anchor: { cx: 0.675, cy: 0.542, widthFrac: 0.23, alignY: "top", flipX: true },
+    anchor: { cx: 0.658, cy: 0.532, widthFrac: 0.23, alignY: "top", flipX: true },
   },
   {
     id: "acc-pin",

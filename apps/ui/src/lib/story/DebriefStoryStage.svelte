@@ -397,7 +397,7 @@
   );
 </script>
 
-<DeskSurface {palette}>
+<DeskSurface {palette} padded={false}>
   <div
     class="story-desk"
     data-stage-pose={JSON.stringify(pose)}
@@ -800,6 +800,7 @@
   .story-desk {
     display: grid;
     gap: 0.65rem;
+    padding: 0.72rem 1.25rem;
   }
 
   /* ============================================================== */
@@ -1070,7 +1071,7 @@
   /* PUNCHED 3-HOLE NEWSPRINT DEBRIEF BOOK N4245.4                  */
   /* ============================================================== */
   .debrief-wrap {
-    max-width: 66rem;
+    max-width: 68rem;
     width: 100%;
     margin-inline: auto;
   }
@@ -1100,10 +1101,10 @@
   }
 
   .book-body {
-    padding: 0.44rem 0.85rem 0.5rem;
+    padding: 0.36rem 0.72rem 0.42rem;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-    gap: 0.34rem;
+    gap: 0.24rem;
   }
 
   .book-header {
@@ -1125,15 +1126,15 @@
 
   .book-columns {
     display: grid;
-    grid-template-columns: 15.2rem minmax(0, 1fr);
-    gap: 0.9rem;
+    grid-template-columns: 11.2rem minmax(0, 1fr);
+    gap: 0.62rem;
     align-items: start;
   }
 
   .index-col {
     display: grid;
-    gap: 0.36rem;
-    padding-right: 0.78rem;
+    gap: 0.3rem;
+    padding-right: 0.62rem;
     border-right: 1px solid var(--border-paper);
   }
 
@@ -1207,7 +1208,7 @@
 
   .entry-col {
     display: grid;
-    gap: 0.28rem;
+    gap: 0.22rem;
   }
 
   .entry-title-bar {
@@ -1234,22 +1235,22 @@
 
   .debrief-paragraphs {
     display: grid;
-    gap: 0.2rem;
+    gap: 0.18rem;
   }
 
   .debrief-flavor {
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.76rem;
-    line-height: 1.26;
+    font-size: 0.84rem;
+    line-height: 1.3;
   }
 
   .debrief-rules {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 700;
-    line-height: 1.28;
+    line-height: 1.3;
   }
 
   .entry-foot {

@@ -432,7 +432,7 @@
   </defs>
 </svg>
 
-<DeskSurface {palette}>
+<DeskSurface {palette} padded={false}>
   <div
     class="passport-desk"
     {@attach feedback("PassportBooklet", () => ({
@@ -895,12 +895,13 @@
 
   .passport-desk {
     display: grid;
-    grid-template-columns: 10.6rem minmax(0, 56rem);
+    grid-template-columns: 9.6rem minmax(0, 58rem);
     justify-content: center;
-    gap: 1.25rem;
+    gap: 0.9rem;
     align-items: start;
-    max-width: 68.5rem;
+    max-width: 71rem;
     margin-inline: auto;
+    padding: 0.8rem 1.25rem;
   }
 
   .booklet-rail {
@@ -996,8 +997,8 @@
   }
 
   .case-rule {
-    font-size: 0.78rem;
-    line-height: 1.28;
+    font-size: 0.8125rem;
+    line-height: 1.24;
     color: var(--surface-manila);
   }
 
@@ -1025,9 +1026,9 @@
 
   .temp-occ {
     margin: 0;
-    font-family: var(--font-typewriter);
-    font-size: 0.76rem;
-    line-height: 1.28;
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    line-height: 1.24;
     color: var(--ink-paper-muted);
   }
 
@@ -1048,7 +1049,8 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    height: 29rem;
+    height: 30.8rem;
+    overflow: hidden;
     color: var(--ink-paper);
   }
 
@@ -1078,9 +1080,9 @@
   .left-page,
   .right-page {
     position: relative;
-    padding: 0.48rem 0.88rem;
+    padding: 0.42rem 0.68rem;
     display: grid;
-    gap: 0.3rem;
+    gap: 0.24rem;
     align-content: start;
     transform-origin: left center;
   }
@@ -1167,11 +1169,11 @@
 
   .dashed-slot {
     position: relative;
-    padding: 0.32rem 0.52rem;
+    padding: 0.24rem 0.44rem;
     border: 1.4px dashed var(--ink-paper-muted);
     border-radius: 5px;
     display: grid;
-    gap: 0.12rem;
+    gap: 0.08rem;
     background: color-mix(in srgb, var(--surface-map-margin) 46%, transparent);
     text-align: left;
     color: var(--ink-paper);
@@ -1231,8 +1233,8 @@
 
   .slot-rules {
     margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.32;
+    font-size: 0.8125rem;
+    line-height: 1.24;
     color: var(--ink-paper);
   }
 
@@ -1314,7 +1316,7 @@
 
   .assets-stack {
     display: grid;
-    gap: 0.3rem;
+    gap: 0.22rem;
   }
 
   .asset-slot[data-murdered="true"] {
@@ -1359,19 +1361,19 @@
 
   .liabilities-stack {
     display: grid;
-    gap: 0.25rem;
-    margin-top: 0.04rem;
-    padding-bottom: 1.15rem;
+    gap: 0.2rem;
+    margin-top: 0.02rem;
+    padding-bottom: 1.55rem;
   }
 
   .liability-strip {
-    padding: 0.34rem 0.52rem;
+    padding: 0.24rem 0.44rem;
     border-radius: 5px;
     background-size: cover;
     border: 2px solid var(--ink-paper);
     color: var(--surface-map-margin);
     display: grid;
-    gap: 0.1rem;
+    gap: 0.06rem;
   }
 
   .liability-head {
@@ -1410,8 +1412,8 @@
 
   .liability-rules {
     margin: 0;
-    font-size: 0.82rem;
-    line-height: 1.3;
+    font-size: 0.8125rem;
+    line-height: 1.22;
     color: var(--surface-manila);
   }
 
@@ -1537,10 +1539,10 @@
 
   .missing-city-list {
     margin: 0;
-    padding: 0.14rem 0.26rem 0.16rem;
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    line-height: 1.18;
+    padding: 0.14rem 0.28rem 0.18rem;
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    line-height: 1.2;
     color: var(--ink-paper);
   }
 

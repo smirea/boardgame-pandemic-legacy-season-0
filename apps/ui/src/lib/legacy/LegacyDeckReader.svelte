@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -28,12 +29,12 @@
   const boardMapUrl = $derived(mapBase ? paintMap(palette, mapBase, 1).toDataURL("image/jpeg", 0.88) : null);
 
   const deckHeaderTitle = $derived(
-    card.marker === "STOP"
-      ? "STOP"
-      : card.marker === "PAUSE"
-        ? "PAUSE"
-        : card.branch === "sealed-0005"
-          ? "SEALED 0005"
+    card.branch === "sealed-0005"
+      ? "SEALED 0005"
+      : card.marker === "STOP"
+        ? "STOP"
+        : card.marker === "PAUSE"
+          ? "PAUSE"
           : card.branch === "part-2"
             ? "LEGACY · PART II"
             : "LEGACY · PART I",
@@ -50,11 +51,15 @@
   let scanOpen = $state(false);
 
   const stage = new Stage();
-  stage.add("deck", { flip: 1, tuck: 0, glance: 0 });
+  stage.add("deck", { flip: 1, flipAngle: 0, tuck: 0, glance: 0 });
   const detachRaf = attachStageRaf(stage);
-  onDestroy(detachRaf);
+  let flipSwapTimer: ReturnType<typeof setTimeout> | null = null;
+  onDestroy(() => {
+    detachRaf();
+    if (flipSwapTimer) clearTimeout(flipSwapTimer);
+  });
 
-  const pose = $derived(stage.poses.deck ?? { flip: 1, tuck: 0, glance: 0 });
+  const pose = $derived(stage.poses.deck ?? { flip: 1, flipAngle: 0, tuck: 0, glance: 0 });
 
   const hasBack = $derived(card.back.trim().length > 0);
   const hasFront = $derived(card.front.trim().length > 0);
@@ -87,13 +92,29 @@
 
   function flipFace() {
     if (!hasBack || !hasFront) return;
-    showBack = !showBack;
+    if (flipSwapTimer) {
+      clearTimeout(flipSwapTimer);
+      flipSwapTimer = null;
+    }
+    const nextBack = !showBack;
     soundscape.playFoley("paper-slide");
-    if (stage.poses.deck) stage.poses.deck.flip = 0.25;
+    if (typeof window !== "undefined" && prefersReducedMotion()) {
+      showBack = nextBack;
+      if (stage.poses.deck) stage.poses.deck.flipAngle = 0;
+      return;
+    }
     stage.play({
-      name: `Turn Legacy card ${card.code} ${showBack ? "back" : "front"}`,
-      steps: [{ move: "deck", to: { flip: 1 }, ms: 220, ease: "glide" }],
+      name: `Turn Legacy card ${card.code} ${nextBack ? "back" : "front"}`,
+      steps: [
+        { move: "deck", to: { flipAngle: 90 }, ms: 115, ease: "snap" },
+        { move: "deck", to: { flipAngle: 0 }, ms: 135, ease: "settle" },
+      ],
     });
+    // Swap rendered face right at the 90deg edge-on midpoint so the card never teleports mirrored backward.
+    flipSwapTimer = setTimeout(() => {
+      flipSwapTimer = null;
+      showBack = nextBack;
+    }, 115);
   }
 
   function toggleGlance() {
@@ -225,7 +246,7 @@
           class:turned={!showBack}
           data-marker={card.marker}
           data-branch={card.branch}
-          style:transform={`perspective(900px) rotateY(${(1 - pose.flip) * 180}deg)`}
+          style:transform={`perspective(900px) rotateY(${pose.flipAngle}deg)`}
           onclick={flipFace}
           aria-label={`Turn ${card.monthName} Legacy card between illustrated face and gate seal`}
         >
@@ -511,10 +532,12 @@
             </div>
           {/if}
 
-          <!-- Footer: Canonical Edges + ScanPeek -->
+          <!-- Footer: Canonical Edges + Spoiler-Safe ScanPeek (hidden on sealed front STOP/PAUSE gates) -->
           <footer class="card-foot">
             <div class="edge-list">
-              {#if card.edges.length > 0}
+              {#if isFrontGate}
+                <span class="edge-quiet">Sealed gate face — turn card only when its trigger condition is met.</span>
+              {:else if card.edges.length > 0}
                 {#each card.edges.slice(0, 4) as edge (edge.targetId)}
                   <InspectSlip {palette} stamp={edge.type.toUpperCase()} headline={edge.label}>
                     <p class="slip-text">Archive trigger target: <code>{edge.targetId}</code>.</p>
@@ -528,7 +551,7 @@
               {/if}
             </div>
 
-            {#if card.scanPath}
+            {#if card.scanPath && !isFrontGate}
               <ScanPeek
                 {palette}
                 title={`Legacy Briefing · ${card.monthName}`}

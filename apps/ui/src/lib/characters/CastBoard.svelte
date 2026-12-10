@@ -488,9 +488,10 @@
     font-family: var(--font-typewriter);
     font-size: 0.72rem;
     font-weight: 700;
+    line-height: 1.2;
     text-align: center;
+    text-wrap: balance;
     letter-spacing: 0.02em;
-    white-space: nowrap;
     color: var(--ink-paper-muted);
   }
 

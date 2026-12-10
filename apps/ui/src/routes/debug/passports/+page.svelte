@@ -180,8 +180,8 @@
 <style>
   .page {
     display: grid;
-    gap: 0.38rem;
-    padding: 0.5rem 1.35rem 0.6rem;
+    gap: 0.28rem;
+    padding: 0.34rem 1.25rem 0.42rem;
   }
 
   .bench-controls {

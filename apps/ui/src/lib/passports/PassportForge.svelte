@@ -448,11 +448,13 @@
               style:--fan-rot={`${(idx - 1.5) * 1.8}deg`}
               onclick={() => (activeSeat = seat)}
             >
-              <AgentPortrait {palette} {seat} {affiliation} width={54} height={64} />
-              <span class="polaroid-name">{alias.surname}</span>
-              {#if sealedSeats[seat]}
-                <span class="mini-sealed">SEALED</span>
-              {/if}
+              <AgentPortrait {palette} {seat} {affiliation} width={36} height={44} />
+              <div class="polaroid-meta">
+                <span class="polaroid-name">{alias.surname}</span>
+                {#if sealedSeats[seat]}
+                  <span class="mini-sealed">SEALED</span>
+                {/if}
+              </div>
             </button>
           {/each}
         </div>
@@ -748,8 +750,8 @@
 
   .assigned-box p {
     margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.26;
+    font-size: 0.8125rem;
+    line-height: 1.24;
     color: var(--ink-paper);
   }
 
@@ -908,23 +910,32 @@
   .polaroid-fan {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.44rem;
+    gap: 0.34rem;
   }
 
   .polaroid {
     position: relative;
-    padding: 0.12rem 0.16rem 0.16rem;
+    padding: 0.14rem 0.18rem 0.16rem 0.14rem;
     border: 2px solid var(--ink-paper);
     border-bottom: 4px solid var(--seat-col);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
-    justify-items: center;
-    gap: 0.08rem;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.24rem;
+    text-align: left;
     cursor: pointer;
     box-shadow: var(--shadow-slip);
     transform: rotate(var(--fan-rot));
     transition: transform var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .polaroid-meta {
+    display: grid;
+    justify-items: start;
+    gap: 0.16rem;
+    min-width: 0;
   }
 
   .polaroid:hover {
@@ -941,14 +952,12 @@
     font-family: var(--font-display);
     font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.04em;
-    text-align: center;
+    letter-spacing: 0.01em;
+    line-height: 1.05;
   }
 
   .mini-sealed {
-    position: absolute;
-    top: 0.18rem;
-    right: 0.18rem;
+    display: inline-block;
     padding: 0.06rem 0.28rem;
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
@@ -1158,8 +1167,8 @@
   }
 
   .occ-inner span {
-    font-size: 0.72rem;
-    line-height: 1.18;
+    font-size: 0.8125rem;
+    line-height: 1.22;
     color: var(--ink-paper-muted);
   }
 

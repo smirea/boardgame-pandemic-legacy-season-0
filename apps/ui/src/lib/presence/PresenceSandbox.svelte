@@ -11,7 +11,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pingable, SketchOverlay2D, SvelteSketch, UiPings } from "@stefan.inc/boardgame-engine/svelte";
   import { onDestroy, onMount } from "svelte";
-  import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import { agentRoster, loadAgentPortraits } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { SEATS } from "#lib/scene/layout.ts";
@@ -56,6 +56,7 @@
 
   // Seed multi-theater grease-pencil annotations & ping separated across North Atlantic, Africa & Siberia
   onMount(() => {
+    void loadAgentPortraits();
     sketch.redraw("black", [
       {
         id: "seed-black-atlantic",

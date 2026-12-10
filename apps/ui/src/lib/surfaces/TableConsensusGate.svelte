@@ -303,14 +303,14 @@
     background: var(--signal-attention);
   }
 
-  /* Unboxed cutouts stand directly on the bar and lift cleanly past the top hairline */
+  /* Unboxed cutouts stand directly on the bar and lift cleanly past the top hairline without colliding with .gate-head */
   .portrait-vote-bar {
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--seat-count, 4), minmax(0, 1fr));
     gap: 0.4rem;
     padding: 0.42rem 0.28rem 0.34rem;
-    margin-top: 0.75rem;
+    margin-top: 1.75rem;
     border-top: 1.5px solid var(--border-paper);
     border-bottom: 1.5px solid var(--border-paper);
     overflow: visible;
