@@ -232,7 +232,7 @@
                     <div class="handler-text">
                       <span class="handler-kicker">{activeHandler.kicker}</span>
                       <h2>{activeHandler.member.name}</h2>
-                      <p class="handler-role">{activeHandler.member.role}</p>
+                      <p class="handler-role">{activeHandler.member.callsign}</p>
                       <blockquote class="handler-quote">“{activeHandler.quote}”</blockquote>
                     </div>
                   </article>

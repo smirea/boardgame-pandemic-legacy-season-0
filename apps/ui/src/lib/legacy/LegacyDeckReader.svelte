@@ -382,12 +382,9 @@
               </div>
 
               {#if activeSpeaker === "coop"}
-                <div class="coop-clip-mount">
-                  <span class="brass-tack" aria-hidden="true"></span>
-                  <img class="speaker-photo coop" src="/art/characters/coop.webp" alt="John Cooper portrait" />
-                </div>
+                <img class="speaker-bust" src="/art/characters/coop-cutout.webp" alt="John Cooper" />
               {:else if activeSpeaker === "morris"}
-                <img class="speaker-photo morris" src="/art/characters/morris.webp" alt="Dr. Helen Morris portrait" />
+                <img class="speaker-bust" src="/art/characters/morris-cutout.webp" alt="Dr. Helen Morris" />
               {/if}
             </header>
 
@@ -919,44 +916,15 @@
     transform: rotate(-4deg);
   }
 
-  .coop-clip-mount {
-    position: relative;
-    flex-shrink: 0;
-  }
-
-  .brass-tack {
-    position: absolute;
-    top: -0.32rem;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0.68rem;
-    height: 0.68rem;
-    border-radius: 50%;
-    background: var(--signal-attention);
-    border: 1.5px solid var(--ink-paper);
-    box-shadow: var(--shadow-slip);
-    z-index: 1;
-  }
-
-  .speaker-photo {
-    width: 3.5rem;
-    height: 4.2rem;
-    object-fit: cover;
+  .speaker-bust {
+    width: 4.8rem;
+    height: 5.8rem;
+    margin-top: -1.1rem;
+    margin-bottom: -0.45rem;
+    object-fit: contain;
     display: block;
     flex-shrink: 0;
-    box-shadow: var(--shadow-slip);
-  }
-
-  .speaker-photo.coop {
-    border: 2px solid var(--surface-map-margin);
-    outline: 1.4px solid var(--ink-paper);
-    transform: rotate(2.2deg);
-  }
-
-  .speaker-photo.morris {
-    border: 2px solid var(--surface-map-margin);
-    outline: 2px solid var(--signal-espionage-deep);
-    transform: none;
+    filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-paper) 45%, transparent));
   }
 
   .crimson-rule {

@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
-  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -8,11 +7,11 @@
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
-  import { paintNagraPlate } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import TableConsensusGate from "#lib/surfaces/TableConsensusGate.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import ScanPeek from "#lib/symbols/ScanPeek.svelte";
+  import DialogueTheater, { type DialogueBeat } from "./DialogueTheater.svelte";
   import {
     ALL_DEBRIEF_NUMBERS,
     DEBRIEF_HIGHLIGHTS,
@@ -39,8 +38,6 @@
   // Story Theater state
   let activeSceneIdx = $state(0);
   let activeBeatIdx = $state(0);
-  let nagraCanvasEl = $state<HTMLCanvasElement | null>(null);
-  let reelAngle = $state(0.35);
 
   let scanOpen = $state(false);
   let activeReportPair = $state<"jan" | "may" | "aug">("jan");
@@ -70,83 +67,39 @@
   const activeBeat = $derived(activeScene.beats[activeBeatIdx] ?? activeScene.beats[0]!);
   const isPlayingActiveBeat = $derived(soundscape.auditioningBeatId === activeBeat.voiceBeatId);
 
-  // Drive shared canvas-painted Nagra III tape plate for Narrator scenes; completely cancels RAF when unfocused, hidden, or under reduced motion.
-  $effect(() => {
-    if (mode !== "theater" || activeBeat.speaker !== "narrator" || !isPlayingActiveBeat || prefersReducedMotion()) {
-      return;
-    }
-    let raf = 0;
-    let last = performance.now();
-
-    const isInactive = () =>
-      document.hidden || !document.hasFocus() || document.documentElement.hasAttribute("data-window-inactive");
-
-    const stopLoop = () => {
-      if (raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
-    };
-
-    const tick = (now: number) => {
-      if (isInactive()) {
-        raf = 0;
-        return;
-      }
-      const dt = Math.min(0.05, (now - last) / 1000);
-      reelAngle = (reelAngle + dt * 2.4) % (Math.PI * 2);
-      last = now;
-      raf = requestAnimationFrame(tick);
-    };
-
-    const syncLoop = () => {
-      if (isInactive()) {
-        stopLoop();
-      } else if (!raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(tick);
-      }
-    };
-
-    const observer = new MutationObserver(syncLoop);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-window-inactive"] });
-    window.addEventListener("focus", syncLoop);
-    window.addEventListener("blur", stopLoop);
-    document.addEventListener("visibilitychange", syncLoop);
-    syncLoop();
-
-    return () => {
-      stopLoop();
-      observer.disconnect();
-      window.removeEventListener("focus", syncLoop);
-      window.removeEventListener("blur", stopLoop);
-      document.removeEventListener("visibilitychange", syncLoop);
-    };
-  });
-
-  $effect(() => {
-    const el = nagraCanvasEl;
-    if (!el || mode !== "theater" || activeBeat.speaker !== "narrator") return;
-    const plate = paintNagraPlate(palette, reelAngle, isPlayingActiveBeat ? Math.max(0.28, soundscape.meterLevel) : 0.12);
-    el.width = plate.width;
-    el.height = plate.height;
-    el.getContext("2d")?.drawImage(plate, 0, 0);
-  });
-
-  function triggerTheaterEntrance() {
-    if (stage.poses.story) stage.poses.story.enter = 0;
-    stage.play({
-      name: `Stage theater beat ${activeBeat.title}`,
-      steps: [{ move: "story", to: { enter: 1 }, ms: 320, ease: "glide" }],
-    });
-  }
+  const theaterBeats = $derived<DialogueBeat[]>(
+    activeScene.beats.map((b) => ({
+      id: b.id,
+      voiceBeatId: b.voiceBeatId,
+      speaker: b.speaker,
+      speakerName: b.speakerName,
+      speakerRole: b.speakerRole,
+      side: b.side,
+      bustUrl: b.cutoutUrl,
+      partnerBustUrl: b.partnerCutoutUrl,
+      partnerSide: b.partnerSide,
+      partnerName: b.partnerName,
+      month: b.month,
+      title: b.title,
+      line: b.line,
+      tone: b.tone,
+      actionLabel: b.jumpToFork ? "Table Moral Fork →" : undefined,
+      onaction: b.jumpToFork
+        ? () => {
+            if (soundscape.auditioningCast) soundscape.stopVoice();
+            activeForkId = b.jumpToFork!;
+            mode = "forks";
+            soundscape.playFoley("stamp-thump");
+          }
+        : undefined,
+    })),
+  );
 
   function selectScene(idx: number) {
     if (soundscape.auditioningCast) soundscape.stopVoice();
     activeSceneIdx = idx;
     activeBeatIdx = 0;
     soundscape.playFoley("paper-slide");
-    triggerTheaterEntrance();
   }
 
   function stepTheaterBeat(delta: -1 | 1) {
@@ -162,15 +115,6 @@
       activeBeatIdx = Math.max(0, STORY_THEATER_SCENES[activeSceneIdx]!.beats.length - 1);
     }
     soundscape.playFoley("paper-slide");
-    triggerTheaterEntrance();
-  }
-
-  function toggleVoicePlayback() {
-    if (isPlayingActiveBeat) {
-      soundscape.stopVoice();
-      return;
-    }
-    soundscape.playBeatVoice(activeBeat.speaker, activeBeat.voiceBeatId);
   }
 
   const activeDebrief = $derived(debriefEntry(debriefNumber));
@@ -449,7 +393,6 @@
     }))}
   >
     {#if mode === "theater"}
-      <!-- 1962 TABLETOP STORY THEATER: Transparent Cutouts + Real paintNagraPlate + Speaker-Authentic PaperSheet Dossiers Directly on Walnut Wood -->
       <div class="theater-wrap">
         <div class="folder-tabs" role="tablist" aria-label="Campaign Story Theater Chapters">
           {#each STORY_THEATER_SCENES as scene, idx (scene.id)}
@@ -463,124 +406,17 @@
               {scene.tabLabel}
             </button>
           {/each}
-          <span class="desk-location-slip">{activeScene.location}</span>
         </div>
 
-        <section class="tabletop-stage" aria-label="1962 Espionage Story Theater">
-          <!-- Open-desk Actor Stage directly over the sunlit walnut DeskSurface (ZERO dark web-player box!) -->
-          <div class="actors-open-desk">
-            {#if activeBeat.speaker === "narrator"}
-              <div
-                class="nagra-hardware"
-                style:transform={`translateY(${(1 - pose.enter) * 14}px) rotate(-0.8deg)`}
-                style:opacity={0.35 + pose.enter * 0.65}
-              >
-                <canvas
-                  bind:this={nagraCanvasEl}
-                  class="nagra-canvas"
-                  aria-label="Nagra III 1962 field tape recorder playing Debrief Book N4245.4"
-                ></canvas>
-              </div>
-            {:else}
-              {#if activeBeat.partnerCutoutUrl && activeBeat.partnerSide}
-                <img
-                  class="actor-cutout partner"
-                  class:left={activeBeat.partnerSide === "left"}
-                  class:right={activeBeat.partnerSide === "right"}
-                  src={activeBeat.partnerCutoutUrl}
-                  alt={activeBeat.partnerName ?? "Supporting character"}
-                />
-              {/if}
-
-              {#if activeBeat.cutoutUrl}
-                <img
-                  class="actor-cutout speaker"
-                  class:left={activeBeat.side === "left"}
-                  class:right={activeBeat.side === "right"}
-                  class:speaking={isPlayingActiveBeat}
-                  src={activeBeat.cutoutUrl}
-                  alt={activeBeat.speakerName}
-                  style:transform={`translateX(${(1 - pose.enter) * (activeBeat.side === "left" ? -34 : 34)}px)`}
-                  style:opacity={0.25 + pose.enter * 0.75}
-                />
-              {/if}
-            {/if}
-          </div>
-
-          <!-- Speaker-Authentic Physical PaperSheet Transcript & Voice Dossier resting on walnut wood -->
-          <div class="transcript-mount">
-            <PaperSheet
-              {palette}
-              stock={activeBeat.speaker === "morris" ? "manila-deep" : activeBeat.speaker === "narrator" ? "security" : "manila"}
-              coffeeRing={activeBeat.speaker === "coop"}
-              crease={activeBeat.speaker === "sabik"}
-              tilt={activeBeat.speaker === "sabik" ? -0.45 : activeBeat.speaker === "morris" ? 0 : 0.25}
-              seed={activeSceneIdx * 23 + activeBeatIdx * 11 + 7}
-              elevated
-            >
-              <article class="transcript-sheet" data-speaker={activeBeat.speaker}>
-                {#if activeBeat.speaker === "morris"}
-                  <div class="morris-rule" aria-hidden="true"></div>
-                {/if}
-
-                <header class="transcript-head">
-                  <div class="speaker-identity">
-                    <strong class="speaker-name">{activeBeat.speakerName}</strong>
-                    <span class="speaker-role">{activeBeat.speakerRole}</span>
-                  </div>
-                  <div class="beat-meta">
-                    <span>{activeBeat.month}</span>
-                    {#if activeScene.beats.length > 1}
-                      <span class="beat-index">BEAT {activeBeatIdx + 1} / {activeScene.beats.length}</span>
-                    {/if}
-                  </div>
-                </header>
-
-                <p class="dialogue-line" class:dead-drop={activeBeat.speaker === "sabik"}>“{activeBeat.line}”</p>
-
-                <footer class="transcript-controls">
-                  <div class="voice-cluster">
-                    <button
-                      type="button"
-                      class="voice-btn"
-                      aria-pressed={isPlayingActiveBeat}
-                      onclick={toggleVoicePlayback}
-                    >
-                      {isPlayingActiveBeat ? "■ Stop Tape" : "▶ Play Voice"}
-                    </button>
-                    <div class="vu-bars" aria-hidden="true">
-                      {#each ([0.25, 0.45, 0.65, 0.85, 1] as const) as threshold, idx (idx)}
-                        <span
-                          class="vu-seg"
-                          data-hot={isPlayingActiveBeat && soundscape.meterLevel >= threshold * 0.45}
-                        ></span>
-                      {/each}
-                    </div>
-                  </div>
-
-                  <div class="step-cluster">
-                    {#if activeBeat.jumpToFork}
-                      <button
-                        type="button"
-                        class="fork-jump-btn"
-                        onclick={() => {
-                          if (soundscape.auditioningCast) soundscape.stopVoice();
-                          activeForkId = activeBeat.jumpToFork!;
-                          mode = "forks";
-                          soundscape.playFoley("stamp-thump");
-                        }}
-                      >
-                        Convene Table Moral Fork →
-                      </button>
-                    {/if}
-                    <button type="button" class="step-btn" onclick={() => stepTheaterBeat(-1)}>← Prev</button>
-                    <button type="button" class="step-btn primary" onclick={() => stepTheaterBeat(1)}>Next →</button>
-                  </div>
-                </footer>
-              </article>
-            </PaperSheet>
-          </div>
-        </section>
+        <DialogueTheater
+          {palette}
+          beats={theaterBeats}
+          bind:beatIndex={activeBeatIdx}
+          actLabel={activeScene.act}
+          locationLabel={activeScene.location}
+          onselectbeat={(idx) => (activeBeatIdx = idx)}
+          onstep={stepTheaterBeat}
+        />
       </div>
     {:else if mode === "debrief"}
       <!-- Punched 3-Hole Newsprint Debrief Book N4245.4 Spread sized to fit cleanly inside 1280x720 -->
@@ -837,269 +673,10 @@
     padding: 0.48rem 1.25rem;
   }
 
-  /* ============================================================== */
-  /* 1962 TABLETOP STORY THEATER — OPEN WALNUT DESK + PAPERSHEET    */
-  /* ============================================================== */
   .theater-wrap {
-    max-width: 50rem;
     width: 100%;
-    margin-inline: auto;
     display: grid;
-    gap: 0.72rem;
-  }
-
-  .desk-location-slip {
-    margin-left: auto;
-    padding: 0.22rem 0.54rem;
-    background: var(--surface-manila-deep);
-    border: 1.2px solid var(--ink-paper);
-    color: var(--ink-paper);
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-    box-shadow: var(--shadow-slip);
-  }
-
-  .tabletop-stage {
-    position: relative;
-    margin-top: 0.85rem;
-    display: grid;
-    grid-template-rows: 14.4rem auto;
-    align-items: end;
-    overflow: visible;
-  }
-
-  .actors-open-desk {
-    position: relative;
-    height: 14.4rem;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .actor-cutout {
-    position: absolute;
-    bottom: -1.1rem;
-    height: 15.2rem;
-    width: auto;
-    max-width: 44%;
-    object-fit: contain;
-    pointer-events: none;
-    transition: filter var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .actor-cutout.left {
-    left: 6%;
-  }
-
-  .actor-cutout.right {
-    right: 6%;
-  }
-
-  .actor-cutout.speaker {
-    z-index: 1;
-    filter: drop-shadow(0 14px 20px color-mix(in srgb, var(--surface-desk) 90%, transparent));
-  }
-
-  .actor-cutout.speaker.speaking {
-    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--signal-attention) 42%, transparent))
-      drop-shadow(0 14px 20px color-mix(in srgb, var(--surface-desk) 90%, transparent));
-  }
-
-  .actor-cutout.partner {
-    height: 14.5rem;
-    opacity: 0.45;
-    filter: brightness(0.65) saturate(0.55) drop-shadow(0 10px 16px var(--surface-desk));
-  }
-
-  .nagra-hardware {
-    align-self: center;
-    padding: 0.32rem;
-    background: var(--surface-desk-wood);
-    border: 2px solid var(--ink-paper);
-    box-shadow: var(--shadow-document);
-  }
-
-  .nagra-canvas {
-    display: block;
-    width: 17.6rem;
-    height: auto;
-  }
-
-  .transcript-mount {
-    position: relative;
-    z-index: 1;
-  }
-
-  .transcript-sheet {
-    padding: 0.88rem 1.2rem 0.92rem;
-    display: grid;
-    gap: 0.54rem;
-    color: var(--ink-paper);
-  }
-
-  .morris-rule {
-    height: 2.5px;
-    background: var(--signal-espionage-deep);
-    margin-bottom: -0.15rem;
-  }
-
-  .transcript-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.8rem;
-    padding-bottom: 0.34rem;
-    border-bottom: 1.4px solid var(--border-paper);
-  }
-
-  .speaker-identity {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.65rem;
-  }
-
-  .speaker-name {
-    font-family: var(--font-display);
-    font-size: 1.35rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-paper);
-  }
-
-  .speaker-role {
-    font-family: var(--font-typewriter);
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--ink-paper-muted);
-  }
-
-  .beat-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.52rem;
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--ink-paper-muted);
-  }
-
-  .beat-index {
-    padding: 0.1rem 0.42rem;
-    border: 1.2px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-  }
-
-  .dialogue-line {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-size: 1.04rem;
-    font-weight: 500;
-    line-height: 1.46;
-    color: var(--ink-paper);
-  }
-
-  .dialogue-line.dead-drop {
-    font-family: var(--font-typewriter);
-    font-style: italic;
-  }
-
-  .transcript-controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.65rem;
-    padding-top: 0.36rem;
-    border-top: 1px dashed var(--border-paper);
-  }
-
-  .voice-cluster,
-  .step-cluster {
-    display: flex;
-    align-items: center;
-    gap: 0.48rem;
-  }
-
-  .voice-btn {
-    padding: 0.34rem 0.82rem;
-    border: 1.6px solid var(--ink-paper);
-    background: var(--signal-attention);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: 0.86rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    box-shadow: var(--shadow-slip);
-    cursor: pointer;
-  }
-
-  .voice-btn[aria-pressed="true"] {
-    background: var(--signal-espionage-deep);
-    color: var(--surface-map-margin);
-  }
-
-  .vu-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 0.2rem;
-    height: 1.2rem;
-  }
-
-  .vu-seg {
-    width: 0.3rem;
-    height: 0.42rem;
-    background: color-mix(in srgb, var(--ink-paper) 25%, transparent);
-    transition: background var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .vu-seg:nth-child(2) {
-    height: 0.62rem;
-  }
-  .vu-seg:nth-child(3) {
-    height: 0.84rem;
-  }
-  .vu-seg:nth-child(4) {
-    height: 1.04rem;
-  }
-  .vu-seg:nth-child(5) {
-    height: 1.2rem;
-  }
-
-  .vu-seg[data-hot="true"] {
-    background: var(--signal-espionage-deep);
-  }
-
-  .step-btn,
-  .fork-jump-btn {
-    padding: 0.32rem 0.7rem;
-    border: 1.4px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: 0.84rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-  }
-
-  .step-btn.primary {
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
-  }
-
-  .fork-jump-btn {
-    background: var(--signal-espionage-deep);
-    border-color: var(--signal-espionage-deep);
-    color: var(--surface-map-margin);
+    gap: 0.4rem;
   }
 
   /* ============================================================== */

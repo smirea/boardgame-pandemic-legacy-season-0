@@ -15,9 +15,9 @@ export type VoiceEntry = {
 
 export const designedVoices: Record<string, DesignedVoiceEntry> = {
   "coop": {
-    "voiceId": "voice_qmfkxcitunnw",
-    "displayName": "PLS0 John Cooper",
-    "designHash": "30b34a873ea0430e"
+    "voiceId": "voice_lpu33b1uhtti",
+    "displayName": "PLS0 John Cooper Bass",
+    "designHash": "200c3710c519014d"
   },
   "morris": {
     "voiceId": "voice_bb4yqbaj8mf0",
@@ -40,23 +40,23 @@ export const voiceManifest: Record<string, VoiceEntry> = {
   "coop-budget": {
     "src": "/voices/coop-budget.mp3",
     "speaker": "coop",
-    "voiceId": "voice_qmfkxcitunnw",
-    "hash": "35401acd15887eb8",
-    "bytes": 114957
+    "voiceId": "voice_lpu33b1uhtti",
+    "hash": "fbe5965ae25dec37",
+    "bytes": 133101
   },
   "coop-d123": {
     "src": "/voices/coop-d123.mp3",
     "speaker": "coop",
-    "voiceId": "voice_qmfkxcitunnw",
-    "hash": "f72f1631d72eacbd",
-    "bytes": 135693
+    "voiceId": "voice_lpu33b1uhtti",
+    "hash": "907e9686420256a5",
+    "bytes": 184653
   },
   "coop-prologue": {
     "src": "/voices/coop-prologue.mp3",
     "speaker": "coop",
-    "voiceId": "voice_qmfkxcitunnw",
-    "hash": "d480dbe6aa3dc521",
-    "bytes": 115821
+    "voiceId": "voice_lpu33b1uhtti",
+    "hash": "98fc3148d564fc49",
+    "bytes": 152685
   },
   "morris-may": {
     "src": "/voices/morris-may.mp3",
@@ -83,14 +83,14 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/sabik-hidden.mp3",
     "speaker": "sabik",
     "voiceId": "voice_rn6a4kirqcb0",
-    "hash": "042ac776a2438a06",
-    "bytes": 164781
+    "hash": "295d4ad83b261e4b",
+    "bytes": 126765
   },
   "sabik-unmasked": {
     "src": "/voices/sabik-unmasked.mp3",
     "speaker": "sabik",
     "voiceId": "voice_rn6a4kirqcb0",
-    "hash": "e1c82ee2fc11c8b5",
-    "bytes": 162765
+    "hash": "08fb72febb8f6161",
+    "bytes": 128493
   }
 };
