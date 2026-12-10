@@ -103,7 +103,7 @@ export const WARDROBE_OPTIONS: readonly BuilderOption<WardrobeId>[] = [
     eraNote: "Warm Langley herringbone tweed jacket & burgundy tie for Allied briefings.",
     unlockStage: "allied",
     src: "/art/builder/wear-tweed.webp",
-    anchor: { cx: 0.5, cy: 0.705, widthFrac: 1.06, alignY: "top" },
+    anchor: { cx: 0.5, cy: 0.655, widthFrac: 1.09, alignY: "top" },
   },
   {
     id: "wear-diplomat",
@@ -111,7 +111,7 @@ export const WARDROBE_OPTIONS: readonly BuilderOption<WardrobeId>[] = [
     eraNote: "Crisp midnight-navy diplomatic blazer with ivory collar & pocket square.",
     unlockStage: "allied",
     src: "/art/builder/wear-diplomat.webp",
-    anchor: { cx: 0.5, cy: 0.685, widthFrac: 1.06, alignY: "top" },
+    anchor: { cx: 0.5, cy: 0.645, widthFrac: 1.09, alignY: "top" },
   },
   {
     id: "wear-trench",
@@ -119,7 +119,7 @@ export const WARDROBE_OPTIONS: readonly BuilderOption<WardrobeId>[] = [
     eraNote: "April Continental khaki double-breasted trenchcoat with knotted silk scarf.",
     unlockStage: "neutral",
     src: "/art/builder/wear-trench.webp",
-    anchor: { cx: 0.5, cy: 0.665, widthFrac: 1.08, alignY: "top" },
+    anchor: { cx: 0.5, cy: 0.635, widthFrac: 1.1, alignY: "top" },
   },
   {
     id: "wear-pearls",
@@ -127,7 +127,7 @@ export const WARDROBE_OPTIONS: readonly BuilderOption<WardrobeId>[] = [
     eraNote: "April tailored emerald wool jacket over ivory silk blouse and cream pearls.",
     unlockStage: "neutral",
     src: "/art/builder/wear-pearls.webp",
-    anchor: { cx: 0.5, cy: 0.68, widthFrac: 1.04, alignY: "top" },
+    anchor: { cx: 0.5, cy: 0.65, widthFrac: 1.08, alignY: "top" },
   },
   {
     id: "wear-greatcoat",
@@ -135,7 +135,7 @@ export const WARDROBE_OPTIONS: readonly BuilderOption<WardrobeId>[] = [
     eraNote: "August Soviet winter heavy charcoal wool greatcoat with astrakhan fur shawl.",
     unlockStage: "soviet",
     src: "/art/builder/wear-greatcoat.webp",
-    anchor: { cx: 0.5, cy: 0.665, widthFrac: 1.08, alignY: "top" },
+    anchor: { cx: 0.5, cy: 0.635, widthFrac: 1.1, alignY: "top" },
   },
 ];
 
@@ -279,7 +279,7 @@ export const ACCESSORY_OPTIONS: readonly BuilderOption<AccessoryId>[] = [
     eraNote: "April slender black-and-gold Riviera cigarette holder.",
     unlockStage: "neutral",
     src: "/art/builder/acc-holder.webp",
-    anchor: { cx: 0.65, cy: 0.535, widthFrac: 0.23, alignY: "center", flipX: true },
+    anchor: { cx: 0.675, cy: 0.542, widthFrac: 0.23, alignY: "top", flipX: true },
   },
   {
     id: "acc-pin",

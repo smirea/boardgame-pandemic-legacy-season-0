@@ -528,7 +528,28 @@ export function paintLayeredAppearance(
   const baseImg = (baseLayer ? getCachedImage(baseLayer.src) : null) ?? options.fallbackImage ?? null;
 
   if (baseImg) {
-    paint.drawImage(baseImg, ox, oy, frameW, frameH);
+    if (appearance.wardrobe !== "none") {
+      // Mask out the base studio t-shirt shoulders below the neckline so outerwear collars wrap cleanly with zero double shoulders.
+      const cut = makeCanvas(width, height, 2);
+      const cCtx = cut.context;
+      cCtx.drawImage(baseImg, ox, oy, frameW, frameH);
+      cCtx.globalCompositeOperation = "destination-out";
+      cCtx.fillStyle = palette.ink;
+      cCtx.beginPath();
+      cCtx.moveTo(0, oy + frameH * 0.61);
+      cCtx.lineTo(ox + frameW * 0.33, oy + frameH * 0.61);
+      cCtx.lineTo(ox + frameW * 0.38, oy + frameH * 0.73);
+      cCtx.lineTo(ox + frameW * 0.62, oy + frameH * 0.73);
+      cCtx.lineTo(ox + frameW * 0.67, oy + frameH * 0.61);
+      cCtx.lineTo(width, oy + frameH * 0.61);
+      cCtx.lineTo(width, height);
+      cCtx.lineTo(0, height);
+      cCtx.closePath();
+      cCtx.fill();
+      paint.drawImage(cut.canvas, 0, 0, width, height);
+    } else {
+      paint.drawImage(baseImg, ox, oy, frameW, frameH);
+    }
   }
 
   // Draw each transparent modular Nano Banana layer anchored precisely to the canonical 3:4 portrait coordinate space.

@@ -104,10 +104,10 @@ const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: n
     { x: 13, y: -6, ry: 19, rz: -14, scale: 0.92 },
   ],
   [
-    { x: -16, y: -5, ry: -24, rz: 17, scale: 0.88 },
-    { x: -5.5, y: -11.5, ry: -8, rz: 6, scale: 0.88 },
-    { x: 5.5, y: -11.5, ry: 8, rz: -6, scale: 0.88 },
-    { x: 16, y: -5, ry: 24, rz: -17, scale: 0.88 },
+    { x: -12.5, y: -5.5, ry: -20, rz: 14, scale: 0.86 },
+    { x: -4.2, y: -11, ry: -7, rz: 5, scale: 0.86 },
+    { x: 4.2, y: -11, ry: 7, rz: -5, scale: 0.86 },
+    { x: 12.5, y: -5.5, ry: 20, rz: -14, scale: 0.86 },
   ],
 ];
 

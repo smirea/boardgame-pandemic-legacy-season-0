@@ -3,7 +3,7 @@
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
   import { onDestroy, onMount } from "svelte";
-  import { Color, PMREMGenerator, RepeatWrapping } from "three";
+  import { Color, PMREMGenerator, RepeatWrapping, Vector3 } from "three";
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
@@ -50,6 +50,7 @@
     /** Whether the smoke, the steam and the ember move. Off, an untouched desk draws nothing at all. */
     ambient: boolean;
     onhot: (hot: boolean) => void;
+    onhovercallout?: (callout: { seat: PassportColor; x: number; y: number } | null) => void;
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
     explosions?: readonly ExplosionSpec[];
@@ -65,6 +66,7 @@
     mapBase,
     ambient,
     onhot,
+    onhovercallout,
     boardPieces = [],
     satellites = [],
     explosions = [],
@@ -223,13 +225,41 @@
   });
 
   let lens = $state<PerspectiveCamera>();
+  let hoveredSeat = $state<PassportColor | null>(null);
+  const projectVec = new Vector3();
+
   $effect(() => {
     const pose = poses.camera!;
     if (!lens) return;
     const [sx, sy, sz] = cameraShake;
     lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
     lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
+    lens.updateMatrixWorld();
     invalidate();
+  });
+
+  $effect(() => {
+    if (!onhovercallout) return;
+    if (!hoveredSeat || !lens) {
+      onhovercallout(null);
+      return;
+    }
+    const p = poses[`pawn-${hoveredSeat}`];
+    if (!p) {
+      onhovercallout(null);
+      return;
+    }
+    const morph = Math.max(p.car ?? 0, p.ferry ?? 0, p.plane ?? 0);
+    if (morph >= 0.25) {
+      onhovercallout(null);
+      return;
+    }
+    // Project standee crown in world space into canvas pixel coordinates for crisp world-map readability.
+    projectVec.set(p.x ?? 0, (p.y ?? 0) + 0.042 * (p.scale ?? 1), (p.z ?? 0) - 0.004);
+    projectVec.project(lens);
+    const x = ((projectVec.x + 1) / 2) * $size.width;
+    const y = ((1 - projectVec.y) / 2) * $size.height;
+    onhovercallout({ seat: hoveredSeat, x, y });
   });
 
   $effect(() => {
@@ -402,7 +432,9 @@
     label={agentRoster[seat].surname}
     selected={table.inHand === seat}
     hideBase={seatsOnSharedStand.has(seat)}
+    show3dCallout={false}
     onpick={() => table.pickPawn(seat)}
+    onhoverchange={(h) => (hoveredSeat = h ? seat : hoveredSeat === seat ? null : hoveredSeat)}
     {onhot}
   />
 {/each}

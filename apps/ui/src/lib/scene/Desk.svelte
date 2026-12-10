@@ -5,6 +5,8 @@
   import { Canvas } from "@threlte/core";
   import { onMount } from "svelte";
   import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
+  import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
@@ -48,6 +50,17 @@
 
   let hot = $state(false);
   let attended = $state(false);
+  let hoverCallout = $state<{ seat: PassportColor; x: number; y: number } | null>(null);
+  let deskEl = $state<HTMLElement | null>(null);
+
+  const clampedCallout = $derived.by(() => {
+    if (!hoverCallout) return null;
+    const rect = deskEl?.getBoundingClientRect();
+    const maxW = rect?.width ?? 1280;
+    const x = Math.max(96, Math.min(maxW - 96, hoverCallout.x));
+    const y = Math.max(54, hoverCallout.y);
+    return { seat: hoverCallout.seat, x, y, identity: agentRoster[hoverCallout.seat] };
+  });
   onMount(() => {
     const look = () => (attended = document.hasFocus() && !document.hidden && !prefersReducedMotion());
     look();
@@ -69,6 +82,7 @@
 
 <div
   class="desk"
+  bind:this={deskEl}
   class:hot={hot || table.hovered !== null}
   {@attach feedback("Desk", () => ({
     at: table.at,
@@ -91,6 +105,7 @@
         {mapBase}
         ambient={moving}
         onhot={(next) => (hot = next)}
+        onhovercallout={(next) => (hoverCallout = next)}
         {boardPieces}
         {satellites}
         {explosions}
@@ -101,10 +116,27 @@
       />
     </div>
   </Canvas>
+
+  {#if clampedCallout}
+    <div
+      class="standee-callout"
+      role="status"
+      aria-live="polite"
+      style:left={`${clampedCallout.x}px`}
+      style:top={`${clampedCallout.y}px`}
+      style:--seat-col={clampedCallout.seat === "white"
+        ? "var(--seat-white-rim)"
+        : `var(--seat-${clampedCallout.seat})`}
+    >
+      <InlineSymbol id={clampedCallout.identity.affiliation} size="1.15rem" />
+      <span class="callout-name">{clampedCallout.identity.surname}</span>
+    </div>
+  {/if}
 </div>
 
 <style>
   .desk {
+    position: relative;
     width: 100%;
     height: 100%;
     background: var(--surface-desk-wood-grain);
@@ -112,5 +144,44 @@
 
   .desk.hot {
     cursor: pointer;
+  }
+
+  .standee-callout {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 14px));
+    z-index: var(--z-hover);
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.24rem 0.62rem 0.24rem 0.44rem;
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
+    border: 2.5px solid var(--seat-col);
+    outline: 1px solid color-mix(in srgb, var(--ink-passport-foil) 65%, transparent);
+    outline-offset: -4px;
+    border-radius: 5px;
+    box-shadow: var(--shadow-lifted);
+    white-space: nowrap;
+  }
+
+  .standee-callout::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border-width: 6px 6px 0 6px;
+    border-style: solid;
+    border-color: var(--seat-col) transparent transparent transparent;
+  }
+
+  .callout-name {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-transform: uppercase;
   }
 </style>

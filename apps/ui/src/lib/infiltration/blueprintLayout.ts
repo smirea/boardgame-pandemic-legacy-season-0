@@ -1,5 +1,20 @@
-import { pack } from "@repo/game";
-import type { Affiliation, CityId, InfiltrationSiteId, RegionId, RoomId, SecuritySymbol } from "@repo/game";
+import {
+  canSatisfySecurityTokens,
+  createMilestoneScenario,
+  pack,
+  reject,
+  type Affiliation,
+  type CardId,
+  type CityId,
+  type InfiltrationSiteId,
+  type PearlDoorNumber,
+  type PlayerId,
+  type RegionId,
+  type RoomId,
+  type SeatId,
+  type SecuritySymbol,
+  type World,
+} from "@repo/game";
 
 export type RoomBox = {
   id: RoomId;
@@ -20,94 +35,150 @@ export type SiteBlueprintLayout = {
   rooms: readonly RoomBox[];
 };
 
+export type PearlDoorGroup = {
+  door: PearlDoorNumber;
+  rooms: readonly RoomBox[];
+  box: { x: number; y: number; w: number; h: number };
+  barbedWall?: { x1: number; y1: number; x2: number; y2: number };
+};
+
 export const SITE_LAYOUTS: Record<InfiltrationSiteId, SiteBlueprintLayout> = {
   "sabik-safehouse": {
     siteId: "sabik-safehouse",
     viewW: 980,
-    viewH: 480,
+    viewH: 460,
     sheetCode: "OPS 70–71 · MEXICO CITY",
-    compass: { x: 60, y: 428 },
+    compass: { x: 64, y: 404 },
     rooms: [
-      { id: "ss-entrance", x: 54, y: 132, w: 204, h: 208 },
-      { id: "ss-front-room", x: 388, y: 132, w: 204, h: 208, mopUp: true },
-      { id: "ss-basement", x: 722, y: 132, w: 204, h: 208, objective: true },
+      { id: "ss-entrance", x: 54, y: 126, w: 204, h: 196 },
+      { id: "ss-front-room", x: 388, y: 126, w: 204, h: 196, mopUp: true },
+      { id: "ss-basement", x: 722, y: 126, w: 204, h: 196, objective: true },
     ],
   },
   "sabik-hq": {
     siteId: "sabik-hq",
     viewW: 1040,
-    viewH: 540,
+    viewH: 520,
     sheetCode: "OPS 72–73 · LENINGRAD",
-    compass: { x: 64, y: 486 },
+    compass: { x: 64, y: 464 },
     rooms: [
-      { id: "hq-entrance", x: 46, y: 186, w: 208, h: 184 },
-      { id: "hq-office", x: 412, y: 84, w: 216, h: 162 },
-      { id: "hq-security", x: 412, y: 312, w: 216, h: 162 },
-      { id: "hq-secret-annex", x: 786, y: 186, w: 208, h: 184, objective: true },
+      { id: "hq-entrance", x: 46, y: 176, w: 208, h: 174 },
+      { id: "hq-office", x: 412, y: 80, w: 216, h: 154 },
+      { id: "hq-security", x: 412, y: 298, w: 216, h: 154 },
+      { id: "hq-secret-annex", x: 786, y: 176, w: 208, h: 174, objective: true },
     ],
   },
   langley: {
     siteId: "langley",
     viewW: 1040,
-    viewH: 540,
+    viewH: 520,
     sheetCode: "OPS 74–75 · WASHINGTON D.C.",
-    compass: { x: 64, y: 486 },
+    compass: { x: 64, y: 464 },
     rooms: [
-      { id: "lg-entrance", x: 46, y: 186, w: 208, h: 184 },
-      { id: "lg-briefing-room", x: 412, y: 84, w: 216, h: 162 },
-      { id: "lg-armory", x: 412, y: 312, w: 216, h: 162 },
-      { id: "lg-cold-storage", x: 786, y: 186, w: 208, h: 184, objective: true },
+      { id: "lg-entrance", x: 46, y: 176, w: 208, h: 174 },
+      { id: "lg-briefing-room", x: 412, y: 80, w: 216, h: 154 },
+      { id: "lg-armory", x: 412, y: 298, w: 216, h: 154 },
+      { id: "lg-cold-storage", x: 786, y: 176, w: 208, h: 174, objective: true },
     ],
   },
   pearl: {
     siteId: "pearl",
-    viewW: 1240,
-    viewH: 680,
-    sheetCode: "BOX 0003 FALSE BOTTOM · NOVOSIBIRSK",
-    // Open lower-center courtyard slot completely clear of all 17 rooms.
-    compass: { x: 620, y: 608 },
-    // Planar 5x4 grid with 84-unit horizontal and 52-unit vertical corridor gutters so zero tokens intersect rooms.
+    viewW: 1264,
+    viewH: 640,
+    sheetCode: "BOX 0003 · NOVOSIBIRSK",
+    // Open upper-left corner clear of all 14 areas and every corridor.
+    compass: { x: 116, y: 128 },
+    // Planar 14-door blueprint matching printed PEARL Compound topology:
+    // Areas 8 (Records+Archives), 10 (Medical Ward+Director's Office), and 11 (Access Panel+Manufacturing Facility)
+    // sit as directly adjacent room pairs under ONE unified sealed door flap separated by a barbed non-connecting wall.
     rooms: [
-      // Row 0 (starts at y=82 clear of top titleblock band)
-      { id: "pearl-loading-dock", x: 38, y: 82, w: 166, h: 104 },
-      { id: "pearl-barracks", x: 288, y: 82, w: 166, h: 104, mopUp: true },
-      { id: "pearl-control-room", x: 538, y: 82, w: 166, h: 104 },
-      { id: "pearl-medical-ward", x: 788, y: 82, w: 166, h: 104 },
-      // Row 1
-      { id: "pearl-gatehouse", x: 38, y: 238, w: 166, h: 104, mopUp: true },
-      { id: "pearl-records-room", x: 288, y: 238, w: 166, h: 104 },
-      { id: "pearl-holding-cells", x: 538, y: 238, w: 166, h: 104 },
-      { id: "pearl-directors-office", x: 788, y: 238, w: 166, h: 104 },
-      { id: "pearl-laboratory", x: 1038, y: 238, w: 166, h: 104, objective: true },
-      // Row 2
-      { id: "pearl-entrance", x: 38, y: 394, w: 166, h: 104 },
-      { id: "pearl-monitoring-room", x: 288, y: 394, w: 166, h: 104 },
-      { id: "pearl-archives", x: 538, y: 394, w: 166, h: 104 },
-      { id: "pearl-greenhouse", x: 788, y: 394, w: 166, h: 104, mopUp: true },
-      // Row 3
-      { id: "pearl-courtyard", x: 38, y: 550, w: 166, h: 104 },
-      { id: "pearl-access-panel", x: 288, y: 550, w: 166, h: 104 },
-      { id: "pearl-clinical-trial-room", x: 788, y: 550, w: 166, h: 104 },
-      { id: "pearl-manufacturing-facility", x: 1038, y: 550, w: 166, h: 104 },
+      // Col 0: Gatehouse (D2), Entrance (D1), Courtyard (D6)
+      { id: "pearl-gatehouse", x: 28, y: 214, w: 178, h: 100, mopUp: true },
+      { id: "pearl-entrance", x: 28, y: 362, w: 178, h: 100 },
+      { id: "pearl-courtyard", x: 28, y: 510, w: 178, h: 100 },
+
+      // Col 1: Loading Dock (D3), Monitoring Room (D7)
+      { id: "pearl-loading-dock", x: 272, y: 74, w: 180, h: 100 },
+      { id: "pearl-monitoring-room", x: 272, y: 292, w: 180, h: 104 },
+
+      // Area 11 (unified horizontal door): Access Panel (left) + Manufacturing Facility (right)
+      { id: "pearl-access-panel", x: 272, y: 510, w: 192, h: 100 },
+      { id: "pearl-manufacturing-facility", x: 480, y: 510, w: 196, h: 100 },
+
+      // Col 2: Barracks (D4) + Area 8 (unified vertical door: Records Room top + Archives bottom)
+      { id: "pearl-barracks", x: 516, y: 74, w: 186, h: 100, mopUp: true },
+      { id: "pearl-records-room", x: 516, y: 212, w: 186, h: 100 },
+      { id: "pearl-archives", x: 516, y: 328, w: 186, h: 100 },
+
+      // Col 3: Control Room (D5), Holding Cells (D9), Greenhouse (D13), Clinical Trial Room (D12)
+      { id: "pearl-control-room", x: 768, y: 74, w: 188, h: 100 },
+      { id: "pearl-holding-cells", x: 768, y: 218, w: 188, h: 100 },
+      { id: "pearl-greenhouse", x: 768, y: 364, w: 188, h: 100, mopUp: true },
+      { id: "pearl-clinical-trial-room", x: 768, y: 510, w: 188, h: 100 },
+
+      // Col 4: Area 10 (unified vertical door: Medical Ward top + Director's Office bottom) + Laboratory (D14)
+      { id: "pearl-medical-ward", x: 1020, y: 74, w: 188, h: 100 },
+      { id: "pearl-directors-office", x: 1020, y: 190, w: 188, h: 100 },
+      { id: "pearl-laboratory", x: 1020, y: 364, w: 188, h: 110, objective: true },
     ],
   },
 };
 
+/** Groups PEARL Compound rooms into their 14 physical dossier doors (Areas 8, 10, 11 span two adjacent rooms each). */
+export function buildPearlDoorGroups(layout: SiteBlueprintLayout): readonly PearlDoorGroup[] {
+  const byDoor = new Map<PearlDoorNumber, RoomBox[]>();
+  for (const box of layout.rooms) {
+    const door = pack.roomById[box.id]?.pearlDoor;
+    if (!door) continue;
+    const list = byDoor.get(door) ?? [];
+    list.push(box);
+    byDoor.set(door, list);
+  }
+  const groups: PearlDoorGroup[] = [];
+  for (const [door, rooms] of [...byDoor.entries()].toSorted(([a], [b]) => a - b)) {
+    const minX = Math.min(...rooms.map((r) => r.x));
+    const minY = Math.min(...rooms.map((r) => r.y));
+    const maxX = Math.max(...rooms.map((r) => r.x + r.w));
+    const maxY = Math.max(...rooms.map((r) => r.y + r.h));
+    let barbedWall: PearlDoorGroup["barbedWall"];
+    if (rooms.length === 2) {
+      const [a, b] = rooms;
+      if (Math.abs(a!.x - b!.x) < 12) {
+        const midY = (Math.min(a!.y + a!.h, b!.y + b!.h) + Math.max(a!.y, b!.y)) / 2;
+        barbedWall = { x1: minX + 4, y1: midY, x2: maxX - 4, y2: midY };
+      } else {
+        const midX = (Math.min(a!.x + a!.w, b!.x + b!.w) + Math.max(a!.x, b!.x)) / 2;
+        barbedWall = { x1: midX, y1: minY + 4, x2: midX, y2: maxY - 4 };
+      }
+    }
+    groups.push({
+      door,
+      rooms,
+      box: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
+      barbedWall,
+    });
+  }
+  return groups;
+}
+
 export type SampleHandCard = {
   cityId: CityId;
+  cardId: CardId;
   name: string;
   keypad: number;
   region: RegionId;
   affiliation: Affiliation;
 };
 
-const SAMPLE_HAND_IDS: readonly CityId[] = ["moscow", "paris", "cairo", "tokyo", "london"];
+// Covers Asia, Europe, Africa, South America + Allied/Neutral/Soviet + keypads 1,3,5,7,8 so every site & PEARL preset is playable.
+const SAMPLE_HAND_IDS: readonly CityId[] = ["hanoi", "moscow", "cairo", "bogota", "paris"];
 
 /** Derived directly from `@repo/game` `pack.cities` so keypad, region, and affiliation match printed CityCard faces 1:1. */
 export const SAMPLE_INFILTRATION_HAND: readonly SampleHandCard[] = SAMPLE_HAND_IDS.map((cityId) => {
   const city = pack.cities.find((c) => c.id === cityId)!;
   return {
     cityId,
+    cardId: `sample-city-${cityId}` as CardId,
     name: city.name,
     keypad: city.keypad,
     region: city.region,
@@ -127,56 +198,144 @@ export function securityTokensForEdge(edgeId: string, slots: number, siteId: Inf
   return out;
 }
 
-/** Rule R + optional Portable Computing Device (+-1 keypad) single-card check. */
-export function cardSatisfiesToken(card: SampleHandCard, token: SecuritySymbol, portableComputer: boolean): boolean {
-  if (token.kind === "keypad") {
-    return portableComputer ? Math.abs(card.keypad - token.value) <= 1 : card.keypad === token.value;
-  }
-  if (token.kind === "region") return card.region === token.region;
-  return card.affiliation === token.affiliation;
-}
-
-/**
- * Exact `@repo/game` Rule R check: each selected City card may simultaneously satisfy up to ONE keypad token,
- * ONE region token, AND ONE affiliation token (never two tokens of the same kind from a single card).
- */
-export function cardsSatisfyTokens(
-  cards: readonly SampleHandCard[],
-  tokens: readonly SecuritySymbol[],
-  portableComputer: boolean,
-): boolean {
-  if (tokens.length === 0) return true;
-  if (cards.length === 0) return false;
-  const used = cards.map(() => ({ keypad: false, region: false, affiliation: false }));
-
-  function assign(idx: number): boolean {
-    if (idx === tokens.length) return true;
-    const tok = tokens[idx]!;
-    for (let c = 0; c < cards.length; c++) {
-      if (used[c]![tok.kind]) continue;
-      if (!cardSatisfiesToken(cards[c]!, tok, portableComputer)) continue;
-      used[c]![tok.kind] = true;
-      if (assign(idx + 1)) return true;
-      used[c]![tok.kind] = false;
-    }
-    return false;
-  }
-
-  return assign(0);
-}
-
-/** Readable summary of a Security token symbol for non-blocking rule feedback. */
+/** Readable summary of a Security token symbol for hover inspection slips. */
 export function describeSecurityToken(token: SecuritySymbol): string {
   if (token.kind === "keypad") return `Keypad ${token.value}`;
   if (token.kind === "region") return pack.regionNames[token.region];
   return `${token.affiliation[0]!.toUpperCase()}${token.affiliation.slice(1)} City`;
 }
 
+// One cached clean `@repo/game` base World so the infiltration legality oracle queries `@repo/game` `reject()` directly.
+let baseOracleWorld: World | null = null;
+function getBaseOracleWorld(): World {
+  if (!baseOracleWorld) {
+    baseOracleWorld = createMilestoneScenario("prologue-play", { playerCount: 2, seed: 42 }).state.world;
+  }
+  return structuredClone(baseOracleWorld);
+}
+
+export type InfiltrationOracle = {
+  checkInfiltrate: (to: RoomId, selectedIndices: readonly number[]) => string | null;
+  checkUnlockHatchway: (edgeId: string, selectedIndices: readonly number[]) => string | null;
+  matchesToken: (selectedIndices: readonly number[], token: SecuritySymbol) => boolean;
+};
+
 /**
- * Computes exact doorway wall-to-wall segment endpoints and midpoint between two room boxes so corridor lines
- * terminate cleanly at drafted doorway jambs and security token clusters sit dead-center in open gutter space.
+ * Single legality oracle backed directly by `@repo/game`'s `reject()` and `canSatisfySecurityTokens()`.
+ * Never duplicates Rule R, Rule S, Rule U, or Portable Computing Device checks in UI code.
  */
-export function corridorGeometry(a: RoomBox, b: RoomBox) {
+export function createInfiltrationOracle(params: {
+  siteId: InfiltrationSiteId;
+  pawnRoom: RoomId;
+  revealedTokens: Record<string, boolean>;
+  tokenOverrides: Record<string, SecuritySymbol>;
+  tunnels: Record<string, boolean>;
+  portableComputer: boolean;
+}): InfiltrationOracle {
+  const world = getBaseOracleWorld();
+  const game = world.game!;
+  const seat: SeatId = game.active;
+  const player: PlayerId = world.table.seats.find((s) => s.seat === seat)!.player;
+  const siteDef = pack.sites[params.siteId];
+
+  // Enable printed infiltration rules (P, Q, R, S, U) and reserve Tunnel stickers.
+  for (const rule of ["P", "Q", "R", "S", "U"] as const) {
+    if (!world.campaign.rules.includes(rule)) world.campaign.rules.push(rule);
+  }
+  world.campaign.availableTunnels = 5;
+  world.campaign.pearlTunnels = Object.entries(params.tunnels)
+    .filter(([, open]) => open)
+    .map(([key]) => key.split(":")[1]!);
+
+  // Sync active player's hand, infiltration position, and optional Portable Computing Device gear.
+  const playerState = game.players[seat];
+  playerState.infiltration = { site: params.siteId, room: params.pawnRoom };
+  playerState.hand = SAMPLE_INFILTRATION_HAND.map((c) => c.cardId);
+  for (const c of SAMPLE_INFILTRATION_HAND) {
+    game.playerCards[c.cardId] = { id: c.cardId, kind: "city", city: c.cityId };
+  }
+  const passportColor = playerState.passport;
+  const activeAff = playerState.activeAlias;
+  const aliasPage = passportColor && activeAff ? world.campaign.passports[passportColor].aliases[activeAff] : null;
+  if (aliasPage) {
+    aliasPage.assets = params.portableComputer
+      ? [{ id: "portable-computing-device", city: null, dead: false, boxesChecked: 0 }]
+      : [];
+  }
+
+  // Populate active site tokens matching current revealed & swapped state.
+  const tokens: { id: string; edgeId: string; slotIndex: number; symbol: SecuritySymbol; revealed: boolean }[] = [];
+  for (const edge of siteDef.edges) {
+    if (edge.hatchway) continue;
+    const base = securityTokensForEdge(edge.id, edge.securitySlots, params.siteId);
+    base.forEach((sym, idx) => {
+      const key = `${params.siteId}:${edge.id}:${idx}`;
+      tokens.push({
+        id: key,
+        edgeId: edge.id,
+        slotIndex: idx,
+        symbol: params.tokenOverrides[key] ?? sym,
+        revealed: Boolean(params.revealedTokens[key]),
+      });
+    });
+  }
+  game.infiltrationSites[params.siteId] = { site: params.siteId, tokens };
+
+  const cardsFromIndices = (indices: readonly number[]) =>
+    indices.map((i) => SAMPLE_INFILTRATION_HAND[i]?.cardId).filter((id): id is CardId => Boolean(id));
+
+  return {
+    checkInfiltrate(to, selectedIndices) {
+      return reject(world, {
+        type: "ACTION",
+        player,
+        action: { a: "infiltrate", to, revealCards: cardsFromIndices(selectedIndices) },
+      });
+    },
+    checkUnlockHatchway(edgeId, selectedIndices) {
+      return reject(world, {
+        type: "ACTION",
+        player,
+        action: { a: "unlock-hatchway", edgeId, cards: cardsFromIndices(selectedIndices) },
+      });
+    },
+    matchesToken(selectedIndices, token) {
+      const ids = cardsFromIndices(selectedIndices);
+      return ids.some((cardId) => canSatisfySecurityTokens(world, seat, [token], [cardId]));
+    },
+  };
+}
+
+export type CorridorPath = {
+  points: readonly [number, number][];
+  mx: number;
+  my: number;
+};
+
+/**
+ * Computes exact doorway wall-to-wall polyline endpoints and midpoint between two room boxes so corridor lines
+ * terminate cleanly at drafted doorway jambs and security token clusters sit dead-center in open gutter space.
+ * Handles PEARL `p-h4` (Medical Ward -> Laboratory) via a clean outer-right L-corridor clear of Director's Office.
+ */
+export function corridorGeometry(edgeId: string, a: RoomBox, b: RoomBox): CorridorPath {
+  if (edgeId === "p-h4") {
+    const startX = a.x + a.w;
+    const startY = a.y + a.h * 0.5;
+    const endX = b.x + b.w;
+    const endY = b.y + b.h * 0.5;
+    const laneX = Math.max(startX, endX) + 26;
+    return {
+      points: [
+        [startX, startY],
+        [laneX, startY],
+        [laneX, endY],
+        [endX, endY],
+      ],
+      mx: laneX,
+      my: (startY + endY) / 2,
+    };
+  }
+
   const ax = a.x + a.w / 2;
   const ay = a.y + a.h / 2;
   const bx = b.x + b.w / 2;
@@ -184,24 +343,20 @@ export function corridorGeometry(a: RoomBox, b: RoomBox) {
   const dx = bx - ax;
   const dy = by - ay;
 
-  const clipFromCenter = (box: RoomBox, dirX: number, dirY: number) => {
+  const clipFromCenter = (box: RoomBox, dirX: number, dirY: number): [number, number] => {
     const hw = box.w / 2;
     const hh = box.h / 2;
     const tx = Math.abs(dirX) > 1e-4 ? hw / Math.abs(dirX) : Infinity;
     const ty = Math.abs(dirY) > 1e-4 ? hh / Math.abs(dirY) : Infinity;
     const t = Math.min(tx, ty);
-    return { x: box.x + hw + dirX * t, y: box.y + hh + dirY * t };
+    return [box.x + hw + dirX * t, box.y + hh + dirY * t];
   };
 
   const p1 = clipFromCenter(a, dx, dy);
   const p2 = clipFromCenter(b, -dx, -dy);
   return {
-    x1: p1.x,
-    y1: p1.y,
-    x2: p2.x,
-    y2: p2.y,
-    mx: (p1.x + p2.x) / 2,
-    my: (p1.y + p2.y) / 2,
-    vertical: Math.abs(dy) > Math.abs(dx) * 1.4,
+    points: [p1, p2],
+    mx: (p1[0] + p2[0]) / 2,
+    my: (p1[1] + p2[1]) / 2,
   };
 }

@@ -29,8 +29,10 @@
     selected?: boolean;
     hovered?: boolean;
     hideBase?: boolean;
+    show3dCallout?: boolean;
     onpick: () => void;
     onhot: (hot: boolean) => void;
+    onhoverchange?: (hovered: boolean) => void;
   };
   let {
     pose,
@@ -45,8 +47,10 @@
     selected = false,
     hovered = false,
     hideBase = false,
+    show3dCallout = true,
     onpick,
     onhot,
+    onhoverchange,
   }: Props = $props();
 
   const { renderer, invalidate } = useThrelte();
@@ -65,8 +69,8 @@
     cutoutW: 0.0255,
     cutoutH: 0.0308,
     cutoutTilt: -0.42,
-    calloutW: 0.056,
-    calloutH: 0.0162,
+    calloutW: 0.068,
+    calloutH: 0.0196,
   };
 
   // Pilot/driver/skipper portrait medallion sockets inside each normalized 3D vehicle (metres, +X forward, +Y up).
@@ -125,7 +129,7 @@
   });
 
   $effect(() => {
-    if (!isHovered) {
+    if (!isHovered || !show3dCallout) {
       calloutTex = undefined;
       invalidate();
       return;
@@ -187,10 +191,12 @@
     event.stopPropagation();
     localHover = true;
     onhot(true);
+    onhoverchange?.(true);
   }}
   onpointerleave={() => {
     localHover = false;
     onhot(false);
+    onhoverchange?.(false);
   }}
 >
   <!-- Background-free Character Silhouette Cutout Standee -->
@@ -222,13 +228,13 @@
             <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.9} depthWrite={false} />
           </T.Mesh>
         {/if}
-      {/if}
 
-      <!-- Compact slot clip anchoring the cutout silhouette cleanly into the stand -->
-      <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight + 0.0008} castShadow>
-        <T.BoxGeometry args={[0.009, 0.0022, 0.0026]} />
-        <T.MeshStandardMaterial color={seatColor} roughness={0.36} metalness={0.14} />
-      </T.Mesh>
+        <!-- Compact slot clip anchoring a solo cutout silhouette into its individual plinth -->
+        <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight + 0.0008} castShadow>
+          <T.BoxGeometry args={[0.009, 0.0022, 0.0026]} />
+          <T.MeshStandardMaterial color={seatColor} roughness={0.36} metalness={0.14} />
+        </T.Mesh>
+      {/if}
 
       <!-- Transparent-background character silhouette plane tilted gently toward the seat -->
       <T.Group position.y={STAND.feltHeight + STAND.baseHeight + 0.001} rotation.x={STAND.cutoutTilt}>
@@ -252,8 +258,8 @@
       </T.Group>
     </T.Group>
 
-    <!-- Floating Hover Callout Plate: Alias Surname + Passport/Affiliation Emblem above the hovered character -->
-    {#if isHovered && calloutTex && morph < 0.25}
+    <!-- Floating 3D Hover Callout Plate (used in close-up specimen views; DeskScene projects a crisp screen-space badge at world-map zoom) -->
+    {#if show3dCallout && isHovered && calloutTex && morph < 0.25}
       <T.Group
         position={[0, (STAND.feltHeight + STAND.baseHeight + STAND.cutoutH + 0.0085) * standeeScale, -0.004]}
         rotation.x={-0.55}

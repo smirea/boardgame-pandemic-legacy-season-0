@@ -99,8 +99,8 @@
 <style>
   .page {
     display: grid;
-    gap: 0.65rem;
-    padding: 0.9rem 1.5rem 1.2rem;
+    gap: 0.42rem;
+    padding: 0.55rem 1.35rem 0.65rem;
   }
 
   .bench-controls {

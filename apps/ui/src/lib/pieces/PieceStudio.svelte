@@ -87,7 +87,7 @@
       symbol: "surveillance" as const,
       label: "Surveillance Eye",
       tone: "normal" as const,
-      copy: "Permanently affixed into one of a city's three circular surveillance slots after an Incident.",
+      copy: "Sculptural 3D brass-and-enamel eye medallion placed directly on a city after an Incident.",
     },
     {
       id: "pursuit",

@@ -137,16 +137,17 @@
     { dx: 0, dy: -26, rot: 0.08 },
   ] as const;
 
+  // Right-flank crescent slots clear of both the top-left affiliation medallion and standing operative standees.
   const EYE_SLOTS: Record<1 | 2 | 3, readonly { dx: number; dy: number }[]> = {
-    1: [{ dx: 0, dy: -25 }],
+    1: [{ dx: 25, dy: -6 }],
     2: [
-      { dx: -11, dy: -24 },
-      { dx: 11, dy: -24 },
+      { dx: 25, dy: -13 },
+      { dx: 27, dy: 2 },
     ],
     3: [
-      { dx: -19, dy: -22 },
-      { dx: 0, dy: -26 },
-      { dx: 19, dy: -22 },
+      { dx: 24, dy: -17 },
+      { dx: 31, dy: -3 },
+      { dx: 24, dy: 11 },
     ],
   };
 
