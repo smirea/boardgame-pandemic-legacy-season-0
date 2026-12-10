@@ -19,7 +19,7 @@
   import SharedStandBase from "#lib/scene/parts/SharedStandBase.svelte";
   import { paintSurveillanceEyeFace } from "#lib/scene/parts/surveillanceEye.ts";
   import SurveillanceEyeToken from "#lib/scene/parts/SurveillanceEyeToken.svelte";
-  import { printed } from "#lib/scene/three.ts";
+  import { captureOnRead, printed } from "#lib/scene/three.ts";
 
   export type MatBackdrop = RegionId | "ocean" | "blueprint";
   export type MorphPreview = "standee" | "car" | "ferry" | "plane";
@@ -49,8 +49,9 @@
     onselectseat,
   }: Props = $props();
 
-  const { renderer, scene } = useThrelte();
+  const { renderer, scene, camera } = useThrelte();
   onDestroy(restWhenStill(renderer));
+  onDestroy(captureOnRead(renderer, scene, camera));
   // Read `invalidate` after `restWhenStill` wraps the scheduler so prop/effect changes wake a sleeping renderer.
   const { invalidate } = useThrelte();
   interactivity();
