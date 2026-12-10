@@ -718,11 +718,11 @@
                   </button>
                 {/snippet}
                 <p class="room-tip-copy">
-                  {#if isDoor41}
-                    Door 41 slammed onto Records Room: flip Operation LION'S TOOTH target card on the World Map immediately.
-                  {:else}
-                    <RulesCopy text={def.text} />
-                  {/if}
+                  <RulesCopy
+                    text={isDoor41
+                      ? "Door 41 slammed onto Records Room: flip Operation LION'S TOOTH {target} target card on the World Map immediately."
+                      : def.text}
+                  />
                 </p>
                 {#if refusal && !hasPawn}
                   <p class="refusal-line">{refusal}</p>
@@ -1180,7 +1180,8 @@
 
   .room-box.objective {
     border-color: var(--signal-classified);
-    background: color-mix(in srgb, var(--signal-classified) 22%, var(--surface-blueprint-deep));
+    background: var(--surface-blueprint-deep);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--signal-classified) 55%, transparent);
   }
 
   .room-box.occupied {

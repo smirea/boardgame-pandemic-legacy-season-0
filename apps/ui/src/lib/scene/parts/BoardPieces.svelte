@@ -163,7 +163,11 @@
       const extraX = sharing >= 4 ? 22 : sharing === 3 ? 18 : sharing === 2 ? 14 : 0;
       const slots = EYE_SLOTS[count];
       slots.forEach((slot, i) => {
-        const spot = sheetToDesk({ x: base.x + slot.dx + extraX, y: base.y + slot.dy });
+        const dropTop = sharing >= 3 && count === 3 && i === 0;
+        const spot = sheetToDesk({
+          x: base.x + slot.dx + extraX - (dropTop ? 2 : 0),
+          y: base.y + slot.dy + (dropTop ? 7 : 0),
+        });
         out.push({
           key: `${entry.city}-eye-${i}`,
           pos: [spot.x, spot.y, spot.z],

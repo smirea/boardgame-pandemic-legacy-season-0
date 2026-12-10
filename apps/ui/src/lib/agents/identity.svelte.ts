@@ -733,9 +733,9 @@ export function paintHoverCallout(
   paint.globalAlpha = 1;
 
   medallion(paint, affSpec.icon, 52, bodyH / 2 + 2, 26, {
-    disc: affSpec.cover,
-    glyph: palette.foil,
-    rim: palette.foil,
+    disc: palette.medallion,
+    glyph: affSpec.color,
+    rim: palette.margin,
   });
 
   paint.fillStyle = palette.margin;

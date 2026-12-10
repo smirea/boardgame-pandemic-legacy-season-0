@@ -181,7 +181,7 @@ const AUTO_TERM_RULES: readonly [RegExp, SymbolId][] = [
 ];
 
 const COMBINED_AUTO_RE =
-  /\b(D\d{3}|Allied|Neutral|Soviet|Disease cubes?|Incident tokens?|Action tokens?|Satellites?|Surveillance|safehouses?|agents?|cover)\b/gi;
+  /\b(Debrief\s+\d{3}|D\d{3}|Allied|Neutral|Soviet|Disease cubes?|Incident tokens?|Action tokens?|Satellites?|Surveillance|safehouses?|agents?|cover)\b/gi;
 
 function autoAnnotateText(text: string): RulesSegment[] {
   const out: RulesSegment[] = [];
@@ -194,8 +194,9 @@ function autoAnnotateText(text: string): RulesSegment[] {
       continue;
     }
     if (start > cursor) out.push({ kind: "text", text: text.slice(cursor, start) });
-    if (/^D\d{3}$/.test(raw)) {
-      out.push({ kind: "debrief", code: raw });
+    const debriefMatch = /^(?:D(\d{3})|[Dd]ebrief\s+(\d{3}))$/.exec(raw);
+    if (debriefMatch) {
+      out.push({ kind: "debrief", code: `D${debriefMatch[1] ?? debriefMatch[2]}` });
     } else {
       const rule = AUTO_TERM_RULES.find(([re]) => re.test(raw));
       if (rule) {
