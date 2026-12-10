@@ -207,7 +207,7 @@
       lastNotice = "No actions remaining this turn — click End Turn or Undo Z.";
       return;
     }
-    selectedHandIndex = idx;
+    selectedHandIndex = null;
     const prevActions = actionsLeft;
     table.clickCity(card.city);
     const seqName = table.stage.log[0]?.lines[0]?.split(":")[0]?.trim() ?? "";
@@ -284,12 +284,12 @@
   {#if !hudHidden}
     <!-- TOP WALNUT MARGIN: Canvas-Grained Manila Mission & Telemetry Slips (100% above Month/Threat & left of Coffee Cup!) -->
     <div class="top-walnut-band">
-      <aside class="mission-strip" style:background-image={`url(${manilaTex})`} aria-label="Active mission objectives">
+      <aside class="mission-strip" style:background-image={`url(${manilaTex})`} aria-label="Active mission objectives" {@attach feedback("MissionStrip", () => ({ month: config.shortMonth, objectives: config.objectives.length }))}>
         <span class="strip-month">{config.shortMonth}</span>
         <span class="strip-sep" aria-hidden="true">·</span>
         {#each config.objectives as obj (obj.title)}
           <InspectSlip {palette} stamp={config.month} headline={obj.title}>
-            <p class="slip-text">Mission objective status: <strong>{obj.progress}</strong>. Complete before month end to earn a Succeeding evaluation.</p>
+            <p class="slip-text"><strong>{obj.progress}</strong> complete</p>
             {#snippet trigger()}
               <span class="mission-chip">
                 <InlineSymbol id="target" size="0.86rem" />
@@ -301,7 +301,7 @@
         {/each}
         {#if config.restriction}
           <InspectSlip {palette} stamp="RESTRICTION" headline={config.restriction}>
-            <p class="slip-text">Active Oversight restriction from your Psychological Evaluation. Ignore once per turn using Help from Sabik.</p>
+            <p class="slip-text">Active restriction · bypass with Help from Sabik.</p>
             {#snippet trigger()}
               <span class="restriction-tag">OVERSIGHT</span>
             {/snippet}
@@ -309,13 +309,13 @@
         {/if}
       </aside>
 
-      <div class="desk-ledger" style:background-image={`url(${manilaTex})`} aria-label="Mission ledger and table tools">
+      <div class="desk-ledger" style:background-image={`url(${manilaTex})`} aria-label="Mission ledger and table tools" {@attach feedback("DeskLedger", () => ({ funding: config.funding, incidents: config.incidents, logOpen, muted: soundscape.muted }))}>
         <span class="ledger-item">FUND <b>{config.funding}</b></span>
         <span class="strip-sep" aria-hidden="true">|</span>
         <span class="ledger-item" data-warn={config.incidents >= 4}>INC <b>{config.incidents}/8</b></span>
         <span class="strip-sep" aria-hidden="true">|</span>
-        <InspectSlip {palette} stamp="AUDIO FOLEY" headline={soundscape.muted ? "Unmute Tabletop Audio" : "Mute Tabletop Audio"}>
-          <p class="slip-text">Toggles Web Audio foley cues (paper slides, wooden stamps, Nagra tape deck) across the desk.</p>
+        <InspectSlip {palette} stamp="AUDIO" headline={soundscape.muted ? "Unmute Audio" : "Mute Audio"}>
+          <p class="slip-text">Toggle table foley &amp; voices.</p>
           {#snippet trigger()}
             <button
               type="button"
@@ -327,16 +327,16 @@
             </button>
           {/snippet}
         </InspectSlip>
-        <InspectSlip {palette} stamp="DESK MOTION" headline={logOpen ? "Hide Motion Log Slip" : "Inspect Motion Log Slip"}>
-          <p class="slip-text">Reveals recent operative flights, passport opens, and rule refusals tucked cleanly over the left walnut edge.</p>
+        <InspectSlip {palette} stamp="FIELD LOG" headline={logOpen ? "Hide Field Log" : "Show Field Log"} align="right">
+          <p class="slip-text">Recent moves and actions.</p>
           {#snippet trigger()}
             <button type="button" class="ledger-link" aria-pressed={logOpen} onclick={() => (logOpen = !logOpen)}>
               LOG
             </button>
           {/snippet}
         </InspectSlip>
-        <InspectSlip {palette} stamp="DESK VIEW" headline="Clear Peripheral Slips">
-          <p class="slip-text">Tucks all HUD slips aside so the full 3D board and passports are unobstructed.</p>
+        <InspectSlip {palette} stamp="DESK VIEW" headline="Clear HUD" align="right">
+          <p class="slip-text">Hide peripheral HUD slips.</p>
           {#snippet trigger()}
             <button type="button" class="ledger-link" onclick={() => (hudHidden = true)}>
               CLEAR
@@ -351,18 +351,18 @@
       <div class="deck-odds-hotspot">
         <InspectSlip
           {palette}
-          stamp={`PLAYER DECK · ${table.deck.length} CARDS`}
-          headline="Player & Threat Stack"
+          stamp={`PLAYER DECK · ${table.deck.length}`}
+          headline="Deck & Threat Odds"
           placement="top"
         >
           <p class="slip-text">
-            {table.deck.length} {table.deck.length === 1 ? "card" : "cards"} remaining in Player Deck (Escalation odds: 18% next draw). Intensified Threat top stack: East Berlin, Cairo, Lagos, Havana. Click deck to draw.
+            <strong>{table.deck.length}</strong> left · 18% Escalation · Top Threat: East Berlin, Cairo, Lagos, Havana. Click to draw.
           </p>
           {#snippet trigger()}
             <button
               type="button"
               class="deck-hit-area"
-              aria-label="Click 3D Player Deck to draw a card or hover to inspect Escalation odds"
+              aria-label="Draw from Player Deck"
               onclick={() => table.clickDeck()}
             ></button>
           {/snippet}
@@ -392,7 +392,7 @@
     {/if}
 
     <!-- BOTTOM-LEFT WALNUT CORNER: Slim 50px-tall Canvas-Grained Operative Turn Slip (100% on bare walnut wood, clear of SANTIAGO & A.E. Voss!) -->
-    <div class="operative-dock" style:--seat-col={`var(--seat-${table.inHand})`}>
+    <div class="operative-dock" style:--seat-col={`var(--seat-${table.inHand})`} {@attach feedback("OperativeDock", () => ({ seat: table.inHand, surname: activeIdentity.surname, actionsLeft }))}>
       <div class="operative-card" style:background-image={`url(${manilaTex})`}>
         <div class="portrait-riser" aria-hidden="true">
           <AgentPortrait {palette} seat={table.inHand} width={60} height={72} transparent />
@@ -401,8 +401,8 @@
         <div class="operative-body">
           <div class="operative-head">
             <strong class="operative-name">{activeIdentity.surname}</strong>
-            <InspectSlip {palette} stamp="TURN ACTIONS" headline={`${actionsLeft} of 4 Actions Remaining`}>
-              <p class="slip-text">Each move, treat, safehouse build, or direct flight spends 1 brass action coin.</p>
+            <InspectSlip {palette} stamp="ACTIONS" headline={`${actionsLeft} / 4 Remaining`}>
+              <p class="slip-text">1 coin per action.</p>
               {#snippet trigger()}
                 <div class="action-pips" aria-label={`${actionsLeft} of 4 actions remaining`}>
                   {#each [0, 1, 2, 3] as idx (idx)}
@@ -415,8 +415,8 @@
           </div>
 
           <div class="turn-row">
-            <InspectSlip {palette} stamp="SHORTCUT · Z" headline="Reverse Last Move">
-              <p class="slip-text">Plays the previous operative move backwards along its route and refunds the spent action coin.</p>
+            <InspectSlip {palette} stamp="Z" headline="Undo Move">
+              <p class="slip-text">Reverses last move &amp; refunds coin.</p>
               {#snippet trigger()}
                 <button
                   type="button"
@@ -429,8 +429,8 @@
               {/snippet}
             </InspectSlip>
 
-            <InspectSlip {palette} stamp="NEXT SEAT" headline="End Current Turn">
-              <p class="slip-text">Refreshes all 4 brass action coins and passes active control to the next seated operative.</p>
+            <InspectSlip {palette} stamp="TURN" headline="End Turn">
+              <p class="slip-text">Pass control &amp; refill 4 actions.</p>
               {#snippet trigger()}
                 <button type="button" class="turn-btn primary" onclick={endTurn}>
                   End Turn
@@ -443,7 +443,7 @@
     </div>
 
     <!-- BOTTOM-RIGHT WALNUT CORNER: Readable Fanned Real Canvas Hand Cards (tucks cleanly aside while a 3D drawn card is lifted!) -->
-    <div class="right-hand-dock" class:card-lifted={table.held !== null}>
+    <div class="right-hand-dock" class:card-lifted={table.held !== null} {@attach feedback("HandFan", () => ({ cards: handCards.length, seat: table.inHand }))}>
       <div class="hand-fan" class:dense={handCards.length >= 6} role="group" aria-label="Active player hand cards">
         {#each handCards as card, idx (card.id)}
           {@const mid = (handCards.length - 1) / 2}
@@ -451,17 +451,19 @@
           {@const isCurrentCity = card.city !== undefined && table.at[table.inHand] === card.city}
           <InspectSlip
             {palette}
-            stamp={card.symptom ? "LOCKED · SYMPTOM" : isCurrentCity ? "CURRENT STATION" : "DIRECT FLIGHT"}
+            stamp={card.symptom ? "SYMPTOM" : isCurrentCity ? "HERE" : "DIRECT FLIGHT"}
             headline={card.label}
+            align="right"
+            placement="top"
           >
             <div class="card-inspect-body">
               <img class="inspect-card-art" src={card.src} alt={card.label} />
               <p class="slip-text">
                 {card.symptom
-                  ? "Symptom cards count toward your hand limit and cannot be discarded or played."
+                  ? "Counts toward hand limit; cannot be discarded."
                   : isCurrentCity
-                    ? `${activeIdentity.surname} already stands in ${card.label}. Pick another destination.`
-                    : `Click to Direct Flight ${activeIdentity.surname} to ${card.label} on the 3D desk (1 action).`}
+                    ? `Already in ${card.label}.`
+                    : `Fly ${activeIdentity.surname} to ${card.label} (1 action).`}
               </p>
             </div>
             {#snippet trigger()}

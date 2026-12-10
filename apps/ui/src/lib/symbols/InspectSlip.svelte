@@ -15,6 +15,7 @@
     align = "left",
     placement = "bottom",
     pinned = false,
+    interactive = false,
     ondismiss,
     trigger,
     children,
@@ -27,6 +28,7 @@
     align?: "left" | "right" | "center";
     placement?: "top" | "bottom";
     pinned?: boolean;
+    interactive?: boolean;
     ondismiss?: () => void;
     trigger: Snippet;
     children: Snippet;
@@ -58,11 +60,17 @@
 
   function scheduleClose() {
     if (closeTimer) clearTimeout(closeTimer);
+    if (!interactive) {
+      open = false;
+      closeTimer = null;
+      if (!pinned) releaseActiveSlip(dismissAll);
+      return;
+    }
     closeTimer = setTimeout(() => {
       open = false;
       closeTimer = null;
       if (!pinned) releaseActiveSlip(dismissAll);
-    }, 150);
+    }, 140);
   }
 
   $effect(() => {
@@ -103,9 +111,10 @@
     <div
       bind:this={popoverEl}
       class="slip-popover"
+      class:passthrough={!interactive}
       role="tooltip"
-      onpointerenter={show}
-      onpointerleave={scheduleClose}
+      onpointerenter={interactive ? show : undefined}
+      onpointerleave={interactive ? scheduleClose : undefined}
       {@attach anchoredTopLayer(() => anchorEl, { align, placement })}
       {@attach feedback("InspectSlip", () => ({ headline, tone }))}
     >
@@ -145,6 +154,10 @@
     min-width: 17.5rem;
     max-width: 24rem;
     animation: slip-in var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .slip-popover.passthrough {
+    pointer-events: none;
   }
 
   .slip-body {

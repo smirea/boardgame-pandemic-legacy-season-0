@@ -1147,7 +1147,6 @@
           </header>
           <h3>{info.title}</h3>
           <div class="rule-block">
-            <span class="micro-stamp">PRINTED RULE CONSEQUENCE</span>
             <p><RulesCopy text={info.ruleText} /></p>
           </div>
 

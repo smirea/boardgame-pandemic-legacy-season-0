@@ -176,10 +176,8 @@
             >
               {soundscape.muted ? "MUTED" : "MONITOR"}
             </button>
-            <InspectSlip {palette} stamp="VOICE PRIORITY" headline="Score Ducking (−12 dB)">
-              <p class="slip-text">
-                Drops the espionage score beneath Coop, Morris, Sabik, and Debrief Narrator voice tapes so lines stay crisp.
-              </p>
+            <InspectSlip {palette} stamp="DUCK" headline="Score Ducking (−12 dB)">
+              <p class="slip-text">Lowers score under character voices.</p>
               {#snippet trigger()}
                 <button
                   type="button"
@@ -202,8 +200,8 @@
           </div>
 
           <div class="rotary-gain">
-            <InspectSlip {palette} stamp="ROTARY DIAL" headline="Step Output Gain">
-              <p class="slip-text">Click the brass Nagra III rotary knob to cycle master gain detents (25%, 50%, 75%, 100%).</p>
+            <InspectSlip {palette} stamp="GAIN" headline="Output Gain">
+              <p class="slip-text">Cycle gain: 25% · 50% · 75% · 100%.</p>
               {#snippet trigger()}
                 <button
                   type="button"

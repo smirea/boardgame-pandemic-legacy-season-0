@@ -298,8 +298,8 @@
             <button type="button" class="tool-btn" aria-pressed={tool === "pen"} onclick={() => (tool = "pen")}>
               Pencil
             </button>
-            <InspectSlip {palette} stamp="PER-SEAT ERASER" headline="Split & Erase Own Strokes">
-              <p class="slip-text">Drag across your own grease-pencil strokes to split and erase them while leaving allied seats untouched.</p>
+            <InspectSlip {palette} stamp="ERASER" headline="Erase Own Marks">
+              <p class="slip-text">Splits and erases only this seat's strokes.</p>
               {#snippet trigger()}
                 <button type="button" class="tool-btn" aria-pressed={tool === "eraser"} onclick={() => (tool = "eraser")}>
                   Eraser
@@ -360,9 +360,7 @@
 
           <div class="mini-row">
             <InspectSlip {palette} stamp="IDLE GUARD" headline="Idle Peer Override">
-              <p class="slip-text">
-                Simulates an inactive seat so the remaining table can proceed with an amber override instead of deadlocking.
-              </p>
+              <p class="slip-text">Lets active players proceed when one seat is away.</p>
               {#snippet trigger()}
                 <button
                   type="button"

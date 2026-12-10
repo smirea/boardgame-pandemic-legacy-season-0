@@ -68,12 +68,12 @@
   const SEATS: PassportColor[] = ["black", "green", "pink", "white"];
 
   const SUPPLY_MANIFEST = [
-    { symbol: "allied" as const, label: "Allied / Neutral / Soviet Vans", count: "3", note: "1 per affiliation; side medallions match printed board." },
-    { symbol: "agent" as const, label: "Enemy Spy Agents", count: "36", note: "Charcoal-slate trenchcoat, crimson hatband, and brass plinth rim." },
-    { symbol: "surveillance" as const, label: "3D Surveillance Eye Tokens", count: "48", note: "Turned brass & glossy enamel medallions placed directly on monitored cities." },
-    { symbol: "medusa" as const, label: "MEDUSA Cubes", count: "24", note: "Translucent emerald resin — never confuses with red espionage." },
-    { symbol: "safehouse" as const, label: "Safehouses (Perm / Temp)", count: "12", note: "Flat-roofed modernist 2×3 building; temporary renders translucent." },
-    { symbol: "satellite" as const, label: "Recon Satellites", count: "5", note: "Sputnik/Corona orbital tokens entering play from Box 0008 (Player deck)." },
+    { symbol: "van-allied" as const, label: "Team Vans", count: "3", note: "1 per affiliation." },
+    { symbol: "agent" as const, label: "Enemy Agents", count: "36", note: "4th triggers Incident." },
+    { symbol: "surveillance" as const, label: "Surveillance Eyes", count: "48", note: "Crimson discs beneath city tokens." },
+    { symbol: "medusa" as const, label: "MEDUSA Cubes", count: "24", note: "4th triggers Outbreak." },
+    { symbol: "safehouse" as const, label: "Safehouses", count: "12", note: "Permanent solid · temporary translucent." },
+    { symbol: "satellite" as const, label: "Recon Satellites", count: "5", note: "Box 0008 regional sweep." },
   ];
 
   const SAMPLE_SECURITY_TOKENS: { key: string; box: "0006" | "0003"; symbol: SecuritySymbol }[] = [
@@ -87,28 +87,28 @@
       symbol: "surveillance" as const,
       label: "Surveillance Eye",
       tone: "normal" as const,
-      copy: "Sculptural 3D brass-and-enamel eye medallion placed directly on a city after an Incident.",
+      copy: "Placed below a city's tokens after an Incident.",
     },
     {
       id: "pursuit",
-      symbol: "incident" as const,
+      symbol: "pursuit" as const,
       label: "Pursuit Alert",
       tone: "refusal" as const,
-      copy: "Tracks advancing Soviet counter-intelligence pressure across border routes.",
+      copy: "Advances toward the nearest Soviet city.",
     },
     {
       id: "exposed",
       symbol: "cover" as const,
       label: "Exposed Sticker",
       tone: "classified" as const,
-      copy: "Applies permanent cover penalty when an alias survives an exposure event.",
+      copy: "Permanent cover penalty on an alias.",
     },
     {
       id: "chronic",
       symbol: "medusa" as const,
       label: "Chronic Infection",
       tone: "refusal" as const,
-      copy: "Shared bio-alert badge carried on the player's passport stack across all aliases.",
+      copy: "Carried on the shared passport case across aliases.",
     },
   ];
 
