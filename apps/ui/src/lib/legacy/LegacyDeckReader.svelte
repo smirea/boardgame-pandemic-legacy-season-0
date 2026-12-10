@@ -118,6 +118,7 @@
   }
 
   const activeSpeaker = $derived(showBack && hasBack ? card.backSpeaker : card.frontSpeaker);
+  const isFrontGate = $derived(!showBack && (card.marker === "STOP" || card.marker === "PAUSE"));
   const isSabikBareNote = $derived(activeSpeaker === "sabik" && card.id === "legacy/11-01" && showBack && hasBack);
 
   // Filter out lines already rendered interactively in Psych Evaluation or Report grids (zero duplicated copy!)
@@ -221,17 +222,30 @@
         <button
           type="button"
           class="deck-face-btn"
+          class:turned={!showBack}
           data-marker={card.marker}
           data-branch={card.branch}
+          style:transform={`perspective(900px) rotateY(${(1 - pose.flip) * 180}deg)`}
           onclick={flipFace}
-          aria-label={`Turn ${card.monthName} Legacy card between gate face and briefing`}
+          aria-label={`Turn ${card.monthName} Legacy card between illustrated face and gate seal`}
         >
-          <img class="deck-card-art" src={card.artUrl} alt={`Legacy Deck ${card.monthLabel} illustrated card`} />
-          <div class="deck-card-plate">
-            <span class="plate-kicker">{card.monthName} · 1962</span>
-            <strong class="plate-title">{deckHeaderTitle}</strong>
-            <span class="plate-face">{showBack ? "BRIEFING FACE OPEN" : "GATE FACE"}</span>
-          </div>
+          {#if !showBack && hasBack}
+            <div class="deck-card-turned">
+              <img class="deck-card-art dimmed" src={card.artUrl} alt={`Legacy Deck ${card.monthLabel} gate face`} />
+              <div class="turned-seal">
+                <span>{card.monthName} · 1962</span>
+                <strong>{deckHeaderTitle}</strong>
+                <em>GATE FACE · CLICK TO OPEN</em>
+              </div>
+            </div>
+          {:else}
+            <img class="deck-card-art" src={card.artUrl} alt={`Legacy Deck ${card.monthLabel} illustrated card`} />
+            <div class="deck-card-plate">
+              <span class="plate-kicker">{card.monthName} · 1962</span>
+              <strong class="plate-title">{deckHeaderTitle}</strong>
+              <span class="plate-face">{hasBack ? "OPEN · CLICK TO TURN" : "SEALED GATE"}</span>
+            </div>
+          {/if}
         </button>
       </div>
 
@@ -268,6 +282,25 @@
                 <p class="sabik-hand">{para}</p>
               {/each}
             </div>
+          {:else if isFrontGate}
+            <!-- Front STOP / PAUSE gate face hides future speaker identity & portrait to prevent spoilers! -->
+            <header class="card-head">
+              <div class="head-meta">
+                <span class="speaker-line">LEGACY DECK · SEALED GATE FACE</span>
+                <div class="code-row">
+                  <strong>{card.monthName} · {card.marker}</strong>
+                  <span class="gate-pill" data-marker={card.marker}>{card.marker} GATE</span>
+                </div>
+              </div>
+            </header>
+
+            {#if activeTextParagraphs.length > 0}
+              <div class="prose-body">
+                {#each activeTextParagraphs as para, idx (idx)}
+                  <p><RulesCopy text={para} /></p>
+                {/each}
+              </div>
+            {/if}
           {:else}
             <header class="card-head">
               <div class="head-meta">
@@ -295,9 +328,7 @@
 
               {#if activeSpeaker === "coop"}
                 <div class="coop-clip-mount">
-                  <svg class="wire-clip" viewBox="0 0 24 44" aria-hidden="true">
-                    <path d="M8 6v26a6 6 0 0 0 12 0V11a4 4 0 0 0-8 0v19a2 2 0 0 0 4 0V14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                  </svg>
+                  <span class="brass-tack" aria-hidden="true"></span>
                   <img class="speaker-photo coop" src="/art/characters/coop.webp" alt="John Cooper portrait" />
                 </div>
               {:else if activeSpeaker === "morris"}
@@ -624,6 +655,60 @@
     object-fit: cover;
   }
 
+  .deck-card-turned {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-manila);
+  }
+
+  .deck-card-art.dimmed {
+    position: absolute;
+    inset: 0;
+    opacity: 0.2;
+    filter: sepia(0.35);
+  }
+
+  .turned-seal {
+    position: relative;
+    z-index: 1;
+    width: 84%;
+    padding: 0.9rem 0.65rem;
+    border: 2px solid var(--ink-paper);
+    outline: 1px solid var(--ink-paper);
+    outline-offset: -5px;
+    background: color-mix(in srgb, var(--surface-map-margin) 92%, transparent);
+    color: var(--ink-paper);
+    display: grid;
+    gap: 0.25rem;
+    text-align: center;
+  }
+
+  .turned-seal span {
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ink-paper-muted);
+  }
+
+  .turned-seal strong {
+    font-family: var(--font-display);
+    font-size: 1.38rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+
+  .turned-seal em {
+    font-style: normal;
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--signal-espionage-deep);
+  }
+
   .deck-card-plate {
     position: absolute;
     left: 0.55rem;
@@ -820,13 +905,17 @@
     flex-shrink: 0;
   }
 
-  .wire-clip {
+  .brass-tack {
     position: absolute;
-    top: -0.72rem;
-    right: 0.45rem;
-    width: 1.15rem;
-    height: 2rem;
-    color: var(--ink-paper-muted);
+    top: -0.32rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0.68rem;
+    height: 0.68rem;
+    border-radius: 50%;
+    background: var(--signal-attention);
+    border: 1.5px solid var(--ink-paper);
+    box-shadow: var(--shadow-slip);
     z-index: 1;
   }
 

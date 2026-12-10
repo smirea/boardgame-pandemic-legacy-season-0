@@ -53,7 +53,8 @@
   let progress = $state(0);
   let completed = $state(false);
   let weapon = $state<DestructionWeapon>("scissors");
-  let pointerPt = $state<{ x: number; y: number }>({ x: 260, y: 186 });
+  let burnHits = $state<{ x: number; y: number; r: number; seed: number }[]>([]);
+  let cutY = $state(194);
   let briefcaseOutcome = $state<"closed" | "opened" | "detonated">("closed");
   let witnessVotes = $state<Record<PassportColor, boolean>>({
     green: true,
@@ -90,6 +91,8 @@
     completed = false;
     briefcaseOutcome = "closed";
     dustFlakes = [];
+    burnHits = [];
+    cutY = 194;
     if (stage.poses.ritual) {
       stage.poses.ritual.split = 0;
       stage.poses.ritual.stamp = 0;
@@ -219,22 +222,48 @@
     const rect = el.getBoundingClientRect();
     const nx = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     const ny = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-    pointerPt = { x: nx * 520, y: ny * 356 };
+    const px = nx * 520;
+    const py = ny * 356;
 
-    if (ritual === "card-tear") {
-      const next =
-        weapon === "match" || weapon === "acid" || weapon === "shredder"
-          ? Math.min(1, progress + 0.085)
-          : Math.max(progress, Math.min(1, (nx - 0.14) / 0.72));
-      if (next > progress + 0.05) soundscape.playFoley(weapon === "acid" ? "foil-scratch" : "paper-slide");
-      progress = next;
-      if (progress >= 0.76) completeInteractiveRitual();
+    if (ritual === "card-tear" || ritual === "heavy-destroy") {
+      if (weapon === "match" || weapon === "acid") {
+        const last = burnHits[burnHits.length - 1];
+        const dist = last ? Math.hypot(px - last.x, py - last.y) : 999;
+        if (dist > 14) {
+          burnHits = [
+            ...burnHits.slice(-18),
+            { x: px, y: py, r: 22 + Math.min(34, burnHits.length * 2.4), seed: px * 0.13 + py * 0.07 },
+          ];
+          soundscape.playFoley(weapon === "acid" ? "foil-scratch" : "paper-slide");
+        } else if (last) {
+          burnHits = burnHits.map((h, i) => (i === burnHits.length - 1 ? { ...h, r: Math.min(72, h.r + 3.5) } : h));
+        }
+        progress = Math.min(1, progress + 0.075);
+        if (progress >= 0.78) completeInteractiveRitual();
+      } else if (weapon === "shredder") {
+        const next = Math.max(progress, Math.min(1, (ny - 0.14) / 0.68));
+        const bumped = Math.min(1, Math.max(next, progress + 0.065));
+        if (bumped > progress + 0.04) soundscape.playFoley("foil-scratch");
+        progress = bumped;
+        if (progress >= 0.78) completeInteractiveRitual();
+      } else {
+        if (ritual === "card-tear") {
+          cutY = Math.max(96, Math.min(266, py));
+          const next = Math.max(progress, Math.min(1, (nx - 0.14) / 0.72));
+          if (next > progress + 0.05) soundscape.playFoley("paper-slide");
+          progress = next;
+          if (progress >= 0.76) completeInteractiveRitual();
+        } else {
+          progress = Math.min(1, progress + 0.085);
+          if (progress >= 0.82) completeInteractiveRitual();
+        }
+      }
     } else if (ritual === "foil-burn") {
       const gain = progress > 0.45 ? 0.036 : 0.058;
       progress = Math.min(1, progress + gain);
       dustFlakes = [
         ...dustFlakes.slice(-26),
-        { x: nx * 520 + (Math.random() - 0.5) * 18, y: ny * 356 + (Math.random() - 0.5) * 14, r: 1.4 + Math.random() * 2.2 },
+        { x: px + (Math.random() - 0.5) * 18, y: py + (Math.random() - 0.5) * 14, r: 1.4 + Math.random() * 2.2 },
       ];
       if (Math.random() < 0.35) soundscape.playFoley("foil-scratch");
       if (progress >= 0.94) completeInteractiveRitual();
@@ -244,9 +273,6 @@
     } else if (ritual === "sticker-press") {
       progress = Math.min(1, progress + 0.08);
       if (progress >= 0.84) completeInteractiveRitual();
-    } else if (ritual === "heavy-destroy") {
-      progress = Math.min(1, progress + 0.085);
-      if (progress >= 0.82) completeInteractiveRitual();
     }
   }
 
@@ -317,7 +343,7 @@
       const cy0 = 40;
       const cw = 408;
       const ch = 276;
-      const seamY = 194;
+      const seamY = weapon === "scissors" ? cutY : 194;
       const activeProg = Math.max(progress, pose.split);
       const sep = pose.split * 22;
       const rot = pose.split * (weapon === "scissors" ? 0.032 : 0.055);
@@ -515,20 +541,21 @@
         cp.font = `italic 600 10.4px ${palette.font.ui}`;
         cp.fillText("Keep this card in the reserve. Destroy it once all 3 boxes are checked.", cx0 + 18, cy0 + ch - 22);
 
-        if (activeProg > 0.02) {
-          const holes =
+        if (activeProg > 0.02 || burnHits.length > 0) {
+          const defaultHoles =
             weapon === "match"
               ? [
-                  { x: cx0 + cw * 0.52, y: cy0 + ch * 0.52, r: activeProg * 96, s: 1.2 },
-                  { x: cx0 + cw * 0.32, y: cy0 + ch * 0.44, r: Math.max(0, activeProg - 0.14) * 74, s: 2.7 },
-                  { x: cx0 + cw * 0.72, y: cy0 + ch * 0.62, r: Math.max(0, activeProg - 0.22) * 68, s: 4.1 },
+                  { x: cx0 + cw * 0.52, y: cy0 + ch * 0.52, r: activeProg * 96, seed: 1.2 },
+                  { x: cx0 + cw * 0.34, y: cy0 + ch * 0.44, r: Math.max(0, activeProg - 0.14) * 74, seed: 2.7 },
                 ]
               : [
-                  { x: cx0 + cw * 0.34, y: cy0 + ch * 0.52, r: activeProg * 68, s: 0.9 },
-                  { x: cx0 + cw * 0.62, y: cy0 + ch * 0.44, r: Math.max(0, activeProg - 0.1) * 74, s: 2.3 },
-                  { x: cx0 + cw * 0.48, y: cy0 + ch * 0.72, r: Math.max(0, activeProg - 0.2) * 58, s: 3.8 },
-                  { x: cx0 + cw * 0.76, y: cy0 + ch * 0.68, r: Math.max(0, activeProg - 0.32) * 42, s: 5.1 },
+                  { x: cx0 + cw * 0.38, y: cy0 + ch * 0.52, r: activeProg * 68, seed: 0.9 },
+                  { x: cx0 + cw * 0.62, y: cy0 + ch * 0.46, r: Math.max(0, activeProg - 0.1) * 74, seed: 2.3 },
                 ];
+          const holes =
+            burnHits.length > 0
+              ? burnHits.map((h) => ({ x: h.x, y: h.y, r: h.r * (0.75 + activeProg * 0.75), seed: h.seed }))
+              : defaultHoles;
 
           const traceOn = (ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, seed: number) => {
             const pts = 28;
@@ -552,11 +579,11 @@
           // 1. Soot / dark acid soak halo
           for (const hole of holes) {
             if (hole.r <= 2) continue;
-            traceOn(cp, hole.x, hole.y, hole.r + 12, hole.s);
+            traceOn(cp, hole.x, hole.y, hole.r + 12, hole.seed);
             cp.fillStyle = weapon === "match" ? palette.ink : palette.medusa;
             cp.globalAlpha = 0.68;
             cp.fill();
-            traceOn(cp, hole.x, hole.y, hole.r + 4.5, hole.s);
+            traceOn(cp, hole.x, hole.y, hole.r + 4.5, hole.seed);
             cp.fillStyle = weapon === "match" ? palette.attention : palette.positive;
             cp.globalAlpha = 0.9;
             cp.fill();
@@ -567,7 +594,7 @@
           cp.globalCompositeOperation = "destination-out";
           for (const hole of holes) {
             if (hole.r <= 2) continue;
-            traceOn(cp, hole.x, hole.y, Math.max(2, hole.r - 2), hole.s);
+            traceOn(cp, hole.x, hole.y, Math.max(2, hole.r - 2), hole.seed);
             cp.fill();
           }
           cp.globalCompositeOperation = "source-over";
@@ -875,46 +902,145 @@
       paint.fillText(completed ? "SEALED · DOOR 43" : "PRESS ONTO CASE", -22, 26);
       paint.restore();
     } else if (ritual === "heavy-destroy") {
-      const box = paintSafeDepositBox(palette, "0005", completed ? "destroyed" : "sealed");
+      // Only show the physical CRUSHED stamp for Bare Hands; other implements physically shear, shred, burn, or dissolve Box 0005!
+      const box = paintSafeDepositBox(palette, "0005", completed && weapon === "hands" ? "destroyed" : "sealed");
       const activeProg = Math.max(progress, pose.split);
-      const squish = 1 - activeProg * 0.14;
-      paint.save();
-      paint.shadowColor = palette.ink;
-      paint.shadowBlur = 20;
-      paint.shadowOffsetY = 10;
-      paint.translate(w / 2, h / 2);
-      paint.scale(1.85, 1.85 * squish);
-      paint.rotate(activeProg * 0.06);
-      paint.drawImage(box, -box.width / 4, -box.height / 4, box.width / 2, box.height / 2);
-      paint.restore();
-      if (activeProg > 0.04) {
-        if (weapon === "match" || weapon === "acid") {
-          for (let i = 0; i < 4; i++) {
-            const hx = 175 + i * 54;
-            const hy = 152 + (i % 2 === 0 ? -18 : 28);
-            const r = activeProg * (44 + (i % 2) * 16);
-            paint.fillStyle = weapon === "match" ? palette.attention : palette.positive;
-            paint.globalAlpha = 0.84;
-            paint.beginPath();
-            paint.arc(hx, hy, r + 5, 0, Math.PI * 2);
-            paint.fill();
-            paint.fillStyle = palette.deskWood;
-            paint.globalAlpha = 0.94;
-            paint.beginPath();
-            paint.arc(hx, hy, Math.max(2, r - 3), 0, Math.PI * 2);
-            paint.fill();
-            paint.globalAlpha = 1;
+      const bw = 296;
+      const bh = 211;
+      const bx0 = (w - bw) / 2;
+      const by0 = (h - bh) / 2;
+
+      if (weapon === "shredder") {
+        // Physically feed and displace Box 0005 into 10 cascading cardboard/tin strips through the steel shredder jaw!
+        const strips = 10;
+        const sw = bw / strips;
+        for (let s = 0; s < strips; s++) {
+          const drop = activeProg * (24 + ((s * 19) % 30));
+          const sway = activeProg * ((s % 2 === 0 ? -1 : 1) * (2.5 + (s % 3)));
+          paint.save();
+          paint.translate(sway, drop);
+          paint.shadowColor = palette.ink;
+          paint.shadowBlur = 10;
+          paint.shadowOffsetY = 6;
+          paint.drawImage(
+            box,
+            (s / strips) * box.width,
+            0,
+            box.width / strips,
+            box.height,
+            bx0 + s * sw + 0.8,
+            by0,
+            sw - 1.6,
+            bh,
+          );
+          paint.restore();
+        }
+        paint.save();
+        paint.shadowColor = palette.ink;
+        paint.shadowBlur = 12;
+        paint.shadowOffsetY = 4;
+        paint.fillStyle = palette.referenceCard;
+        roundedRect(paint, bx0 - 16, by0 - 14, bw + 32, 26, 4);
+        paint.fill();
+        paint.strokeStyle = palette.steel;
+        paint.lineWidth = 2;
+        paint.stroke();
+        paint.restore();
+      } else if (weapon === "match" || weapon === "acid") {
+        // Composite real `destination-out` charred or acid-dissolved organic holes straight through Box 0005 to real walnut wood!
+        const buf = makeCanvas(w, h, dpr);
+        const bp = buf.context;
+        bp.drawImage(box, bx0, by0, bw, bh);
+
+        if (activeProg > 0.02 || burnHits.length > 0) {
+          const holes =
+            burnHits.length > 0
+              ? burnHits.map((h) => ({ x: h.x, y: h.y, r: h.r * (0.7 + activeProg * 0.7), seed: h.seed }))
+              : [
+                  { x: w * 0.44, y: h * 0.48, r: activeProg * 64, seed: 1.5 },
+                  { x: w * 0.6, y: h * 0.56, r: Math.max(0, activeProg - 0.14) * 56, seed: 3.1 },
+                ];
+          const traceBoxHole = (ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, seed: number) => {
+            const pts = 26;
+            ctx.beginPath();
+            for (let i = 0; i <= pts; i++) {
+              const a = (i / pts) * Math.PI * 2;
+              const wobble = 1 + 0.18 * Math.sin(a * 3 + seed) + 0.11 * Math.cos(a * 5 - seed);
+              const r = radius * wobble;
+              const hx = cx + Math.cos(a) * r;
+              const hy = cy + Math.sin(a) * r * 0.85;
+              if (i === 0) ctx.moveTo(hx, hy);
+              else ctx.lineTo(hx, hy);
+            }
+            ctx.closePath();
+          };
+          for (const hole of holes) {
+            if (hole.r <= 2) continue;
+            traceBoxHole(bp, hole.x, hole.y, hole.r + 11, hole.seed);
+            bp.fillStyle = weapon === "match" ? palette.ink : palette.medusa;
+            bp.globalAlpha = 0.74;
+            bp.fill();
+            traceBoxHole(bp, hole.x, hole.y, hole.r + 4, hole.seed);
+            bp.fillStyle = weapon === "match" ? palette.attention : palette.positive;
+            bp.globalAlpha = 0.9;
+            bp.fill();
+            bp.globalAlpha = 1;
           }
-        } else if (weapon === "shredder") {
-          paint.strokeStyle = palette.deskWood;
-          paint.lineWidth = 4;
-          for (let x = 135; x <= 385; x += 26) {
-            paint.beginPath();
-            paint.moveTo(x, 82);
-            paint.lineTo(x, 82 + activeProg * 195);
-            paint.stroke();
+          bp.globalCompositeOperation = "destination-out";
+          for (const hole of holes) {
+            if (hole.r <= 2) continue;
+            traceBoxHole(bp, hole.x, hole.y, Math.max(2, hole.r - 2), hole.seed);
+            bp.fill();
           }
-        } else {
+          bp.globalCompositeOperation = "source-over";
+        }
+        paint.save();
+        paint.shadowColor = palette.ink;
+        paint.shadowBlur = 18;
+        paint.shadowOffsetY = 9;
+        paint.drawImage(buf.canvas, 0, 0, w, h);
+        paint.restore();
+      } else if (weapon === "scissors") {
+        // Shears cleanly split Box 0005 along a diagonal shear plane into two drifting halves!
+        const sep = activeProg * 22;
+        const rot = activeProg * 0.06;
+        for (const side of ["top", "bottom"] as const) {
+          paint.save();
+          paint.translate(w / 2, h / 2 + (side === "top" ? -sep : sep));
+          paint.rotate(side === "top" ? -rot : rot);
+          paint.translate(-w / 2, -h / 2);
+          paint.beginPath();
+          if (side === "top") {
+            paint.moveTo(bx0, by0);
+            paint.lineTo(bx0 + bw, by0);
+            paint.lineTo(bx0 + bw, by0 + bh * 0.56);
+            paint.lineTo(bx0, by0 + bh * 0.44);
+          } else {
+            paint.moveTo(bx0, by0 + bh * 0.44);
+            paint.lineTo(bx0 + bw, by0 + bh * 0.56);
+            paint.lineTo(bx0 + bw, by0 + bh);
+            paint.lineTo(bx0, by0 + bh);
+          }
+          paint.closePath();
+          paint.clip();
+          paint.shadowColor = palette.ink;
+          paint.shadowBlur = 18;
+          paint.shadowOffsetY = 8;
+          paint.drawImage(box, bx0, by0, bw, bh);
+          paint.restore();
+        }
+      } else {
+        const squish = 1 - activeProg * 0.14;
+        paint.save();
+        paint.shadowColor = palette.ink;
+        paint.shadowBlur = 20;
+        paint.shadowOffsetY = 10;
+        paint.translate(w / 2, h / 2);
+        paint.scale(1.85, 1.85 * squish);
+        paint.rotate(activeProg * 0.06);
+        paint.drawImage(box, -box.width / 4, -box.height / 4, box.width / 2, box.height / 2);
+        paint.restore();
+        if (activeProg > 0.08 && !completed) {
           pencilLine(
             paint,
             [
@@ -922,7 +1048,7 @@
               [114 + activeProg * 145, 178],
               [114 + activeProg * 290, 282],
             ],
-            { color: weapon === "scissors" ? palette.steel : palette.stampDeep, width: 3.6, seed: 55 },
+            { color: palette.stampDeep, width: 3.6, seed: 55 },
           );
         }
       }
@@ -1050,9 +1176,7 @@
             mode="unanimous"
             enabled={syncedWitness}
             bind:unanimousVotes={witnessVotes}
-            commitLabel={isDestructionRitual ? `${activeWeaponMeta.verb} (${activeWeaponMeta.label})` : info.commitLabel}
             {completed}
-            onCommitUnanimous={ritual === "nz-briefcase" ? undefined : completeInteractiveRitual}
           />
 
           {#if ritual === "nz-briefcase" && completed}
@@ -1082,47 +1206,46 @@
     justify-items: center;
   }
 
+  /* Unboxed desk implements resting directly on walnut wood (zero dark SaaS toolbar frame!) */
   .weapon-tray {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.36rem;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 0.72rem;
     width: 100%;
     max-width: 34rem;
-    padding: 0.36rem;
-    border: 1.5px solid var(--border-strong);
-    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
-    box-shadow: var(--shadow-slip);
+    padding: 0.15rem 0;
   }
 
   .weapon-btn {
-    padding: 0.42rem 0.24rem;
-    border: 1.4px solid var(--border-strong);
-    background: var(--surface-reference-card);
-    color: var(--ink-primary);
+    padding: 0.36rem 0.62rem;
+    border: 0;
+    border-bottom: 2.5px solid transparent;
+    background: transparent;
+    color: var(--surface-manila);
     display: grid;
     justify-items: center;
     gap: 0.22rem;
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.04em;
+    filter: drop-shadow(0 4px 6px var(--surface-desk));
     cursor: pointer;
     transition:
       transform var(--duration-fast) var(--ease-mechanical),
-      background var(--duration-fast) var(--ease-mechanical);
+      color var(--duration-fast) var(--ease-mechanical);
   }
 
   .weapon-btn:hover {
-    transform: translateY(-2px);
-    border-color: var(--signal-attention);
+    transform: translateY(-4px) rotate(-1.5deg);
+    color: var(--signal-attention);
   }
 
   .weapon-btn[aria-checked="true"] {
-    background: var(--signal-attention);
-    border-color: var(--ink-paper);
-    color: var(--ink-paper);
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-slip);
+    color: var(--signal-attention);
+    border-bottom-color: var(--signal-attention);
+    transform: translateY(-6px) scale(1.08);
   }
 
   .ritual-canvas {

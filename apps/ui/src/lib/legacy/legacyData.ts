@@ -137,9 +137,9 @@ function inferSpeaker(id: string, text: string, monthNum: number, face: "front" 
 }
 
 export function legacyCardArtUrl(branch: LegacyBranch, marker: "STOP" | "PAUSE" | "continue"): string {
+  if (branch === "sealed-0005") return "/art/legacy/sealed-0005.webp";
   if (marker === "STOP") return "/art/legacy/stop-card.webp";
   if (marker === "PAUSE") return "/art/legacy/pause-card.webp";
-  if (branch === "sealed-0005") return "/art/legacy/sealed-0005.webp";
   if (branch === "part-2") return "/art/legacy/part2-back.webp";
   return "/art/legacy/part1-back.webp";
 }

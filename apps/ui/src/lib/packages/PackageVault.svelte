@@ -7,6 +7,7 @@
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
+  import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import {
@@ -237,6 +238,7 @@
     return entries[0] ? completeSentences(entries[0], 240) : "";
   });
   const currentFolio = $derived(DOSSIER_FOLIOS.find((f) => f.id === activeFolio) ?? DOSSIER_FOLIOS[0]!);
+  const folioStockUrl = $derived(paperTextureUrl(palette, "manila-deep", { seed: 61, crease: true }));
   const activeDoorItems = $derived(
     (pack.doorArchive[selectedDoor] ?? [])
       .map((entry) => entry.replace(/\n+/g, " ").replace(/\s+/g, " ").trim())
@@ -275,23 +277,11 @@
                 onpointercancel={onSeamUp}
               ></canvas>
               <div class="seam-tabs">
-                {#if !falseBottomTorn}
-                  <button type="button" class="paper-tab accent" onclick={finishFalseBottomTear}>
-                    Pry Cardboard Seam Open
-                  </button>
-                {/if}
                 <button type="button" class="paper-tab" onclick={toggleTray}>Re-seat Tray Insert</button>
               </div>
             </div>
           {:else}
             <div class="tray-interior">
-              <div class="vault-hero">
-                <img src="/art/packages/safe-box-vault.webp" alt="1962 steel espionage vault case with brass lock" />
-                <div class="vault-hero-caption">
-                  <span>LANGLEY VAULT · SAFE DEPOSIT TRAY</span>
-                  <strong>BOXES 0001 – 0008</strong>
-                </div>
-              </div>
               <div class="tray-grid">
                 {#each TRAY_BOX_IDS as id (id)}
                   <button
@@ -412,51 +402,49 @@
         </PaperSheet>
       </div>
     {:else}
-      <!-- MODE 2: Authentic 3-Column Perforated Manila Dossier Folios backed by Grok brass-cornered folio art -->
+      <!-- MODE 2: Authentic 3-Column Perforated Manila Dossier Folios with top-edge folder ears & full-bleed brass-cornered dossier art -->
       <div class="folio-stage">
+        <div class="folio-ears" role="tablist" aria-label="Manila Dossier Folios">
+          {#each DOSSIER_FOLIOS as folio, idx (folio.id)}
+            <button
+              type="button"
+              role="tab"
+              class="folio-ear"
+              aria-selected={activeFolio === folio.id}
+              onclick={() => {
+                activeFolio = folio.id;
+                const firstDoor = folio.doors.find((d): d is DoorId => d !== null);
+                if (firstDoor) selectedDoor = firstDoor;
+                soundscape.playFoley("paper-slide");
+              }}
+            >
+              {idx === 0 ? "Dossier I · 11–20" : idx === 1 ? "Dossier II · 21–30" : "Dossier III · 35–46"}
+            </button>
+          {/each}
+        </div>
+
         <div class="folio-board">
-          <div class="folio-envelope">
-            <div class="folio-tabs" role="tablist" aria-label="Manila Dossier Folios">
-              {#each DOSSIER_FOLIOS as folio (folio.id)}
+          <div class="folio-pockets" style:background-image={`url(${folioStockUrl})`}>
+            {#each currentFolio.doors as doorId, idx (doorId ?? `blank-${idx}`)}
+              {#if doorId}
+                {@const isPeeled = Boolean(peeledDoors[doorId])}
+                {@const cue = DOOR_PRINTED_CUE[doorId]}
                 <button
                   type="button"
-                  role="tab"
-                  class="folio-tab"
-                  aria-selected={activeFolio === folio.id}
-                  onclick={() => {
-                    activeFolio = folio.id;
-                    const firstDoor = folio.doors.find((d): d is DoorId => d !== null);
-                    if (firstDoor) selectedDoor = firstDoor;
-                    soundscape.playFoley("paper-slide");
-                  }}
+                  class="perf-pocket"
+                  class:peeled={isPeeled}
+                  aria-pressed={selectedDoor === doorId}
+                  onclick={() => peelDoor(doorId)}
                 >
-                  {folio.label}
+                  <span class="hollow-num">{doorId}</span>
+                  {#if cue}
+                    <span class="pocket-cue">{cue}</span>
+                  {/if}
                 </button>
-              {/each}
-            </div>
-
-            <div class="folio-pockets">
-              {#each currentFolio.doors as doorId, idx (doorId ?? `blank-${idx}`)}
-                {#if doorId}
-                  {@const isPeeled = Boolean(peeledDoors[doorId])}
-                  {@const cue = DOOR_PRINTED_CUE[doorId]}
-                  <button
-                    type="button"
-                    class="perf-pocket"
-                    class:peeled={isPeeled}
-                    aria-pressed={selectedDoor === doorId}
-                    onclick={() => peelDoor(doorId)}
-                  >
-                    <span class="hollow-num">{doorId}</span>
-                    {#if cue}
-                      <span class="pocket-cue">{cue}</span>
-                    {/if}
-                  </button>
-                {:else}
-                  <span class="perf-spacer" aria-hidden="true"></span>
-                {/if}
-              {/each}
-            </div>
+              {:else}
+                <span class="perf-spacer" aria-hidden="true"></span>
+              {/if}
+            {/each}
           </div>
         </div>
       </div>
@@ -537,50 +525,6 @@
     border: 2.5px solid var(--ink-paper);
     box-shadow: var(--shadow-document);
     overflow: hidden;
-  }
-
-  .vault-hero {
-    position: relative;
-    aspect-ratio: 16 / 5.4;
-    overflow: hidden;
-    border: 1.6px solid var(--ink-paper);
-    box-shadow: var(--shadow-slip);
-  }
-
-  .vault-hero img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 46%;
-  }
-
-  .vault-hero-caption {
-    position: absolute;
-    left: 0.55rem;
-    bottom: 0.45rem;
-    padding: 0.24rem 0.56rem;
-    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
-    border: 1.2px solid var(--signal-attention);
-    color: var(--surface-map-margin);
-    display: flex;
-    align-items: baseline;
-    gap: 0.55rem;
-  }
-
-  .vault-hero-caption span {
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--signal-attention);
-  }
-
-  .vault-hero-caption strong {
-    font-family: var(--font-display);
-    font-size: 0.88rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
   }
 
   .tray-interior {
@@ -810,75 +754,83 @@
     line-height: 1.44;
   }
 
-  /* Authentic 3-column perforated Manila Dossier Folio backed by brass-riveted Grok folio art */
+  /* Physical top-edge folder ears + full-bleed weathered brass-cornered dossier folio */
+  .folio-stage {
+    display: grid;
+    gap: 0;
+  }
+
+  .folio-ears {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.28rem;
+    padding-left: 1.2rem;
+    position: relative;
+    z-index: 1;
+    margin-bottom: -2px;
+  }
+
+  .folio-ear {
+    padding: 0.3rem 0.78rem 0.26rem;
+    border: 1.6px solid var(--ink-paper);
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    background: var(--surface-manila-deep);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .folio-ear[aria-selected="true"] {
+    background: var(--surface-manila);
+    padding-bottom: 0.34rem;
+  }
+
   .folio-board {
     background-image: url("/art/packages/dossier-folio.webp");
     background-size: cover;
     background-position: center;
     border: 2px solid var(--ink-paper);
     box-shadow: var(--shadow-document);
-    transform: rotate(-0.45deg);
-    padding: 0.58rem;
-  }
-
-  .folio-envelope {
-    padding: 0.66rem 0.76rem;
-    background: color-mix(in srgb, var(--surface-manila-deep) 74%, transparent);
-    border: 1.4px solid color-mix(in srgb, var(--ink-paper) 55%, transparent);
-    display: grid;
-    gap: 0.58rem;
-    color: var(--ink-paper);
-  }
-
-  .folio-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-  }
-
-  .folio-tab {
-    padding: 0.28rem 0.56rem;
-    border: 1.4px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: 0.82rem;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .folio-tab[aria-selected="true"] {
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
+    transform: rotate(-0.35deg);
+    padding: 1.2rem 1.3rem;
   }
 
   .folio-pockets {
     display: grid;
     grid-template-columns: 1.1fr 1.1fr 0.72fr;
-    gap: 0.44rem;
+    gap: 0.48rem;
+    padding: 0.56rem;
+    background-size: cover;
+    border: 1.2px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-map-margin) 28%, transparent);
   }
 
   .perf-pocket {
-    padding: 0.52rem 0.54rem;
-    border: 1.6px dashed color-mix(in srgb, var(--ink-paper) 70%, transparent);
-    background: color-mix(in srgb, var(--surface-manila) 86%, transparent);
+    padding: 0.52rem 0.52rem;
+    border: 1.8px dashed color-mix(in srgb, var(--ink-paper) 72%, transparent);
+    background: color-mix(in srgb, var(--surface-manila) 72%, transparent);
     color: var(--ink-paper);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.44rem;
     cursor: pointer;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-map-margin) 48%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-map-margin) 36%, transparent);
   }
 
   .perf-pocket.peeled {
     border-style: solid;
-    background: color-mix(in srgb, var(--surface-map-margin) 90%, transparent);
+    background: color-mix(in srgb, var(--surface-map-margin) 84%, transparent);
   }
 
   .perf-pocket[aria-pressed="true"] {
     outline: 2.4px solid var(--signal-espionage-deep);
-    background: var(--signal-attention);
+    background: color-mix(in srgb, var(--signal-attention) 90%, transparent);
   }
 
   .hollow-num {

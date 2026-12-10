@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
-  import { VoteButton } from "@stefan.inc/boardgame-engine/svelte";
+  import { pingable } from "@stefan.inc/boardgame-engine/svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -68,24 +68,6 @@
   const isTied = $derived(enabled && votesA === votesB);
   const majorityChoice = $derived<"A" | "B" | null>(!enabled ? "A" : votesA > votesB ? "A" : votesB > votesA ? "B" : null);
 
-  const unanimousVoters = $derived(
-    seats.map((seat) => ({
-      player: seat,
-      name: agentRoster[seat].surname,
-      color: palette.seat[seat].color,
-      voted: effectiveVoted(seat),
-    })),
-  );
-
-  const majorityVoters = $derived(
-    seats.map((seat) => ({
-      player: seat,
-      name: agentRoster[seat].surname,
-      color: palette.seat[seat].color,
-      voted: majorityChoice !== null && choiceVotes[seat] === majorityChoice,
-    })),
-  );
-
   function toggleUnanimousSeat(seat: PassportColor) {
     if (completed || seat === idleSeat) return;
     unanimousVotes = { ...unanimousVotes, [seat]: !unanimousVotes[seat] };
@@ -128,7 +110,7 @@
         </span>
       </div>
 
-      <!-- Elevated Operative Portrait Medallions: voted agents lift & expand cleanly above the bar; missing seats hollow into dashed silhouettes -->
+      <!-- Unboxed transparent operative cutouts literally standing above the voting bar rim -->
       <div
         class="portrait-vote-bar"
         style:--seat-count={seats.length}
@@ -151,7 +133,7 @@
             {#snippet trigger()}
               <button
                 type="button"
-                class="voter-medallion"
+                class="voter-cutout"
                 class:voted
                 class:missing={!voted}
                 class:idle={isIdle}
@@ -162,8 +144,8 @@
                 disabled={completed || isIdle}
                 onclick={() => toggleUnanimousSeat(seat)}
               >
-                <span class="portrait-frame">
-                  <AgentPortrait {palette} {seat} width={76} height={92} transparent />
+                <span class="cutout-stage">
+                  <AgentPortrait {palette} {seat} width={82} height={98} transparent />
                   {#if voted}
                     <span class="vote-stamp" aria-hidden="true">✓</span>
                   {:else}
@@ -179,27 +161,31 @@
     {/if}
 
     {#if onCommitUnanimous}
-      <div class="vote-host" data-locked={!allAgreed || completed}>
-        <VoteButton
-          label={completed
-            ? "Committed"
+      <button
+        type="button"
+        class="commit-action-btn"
+        class:ready={allAgreed && !completed && !idleSeat}
+        class:warn={(!allAgreed || Boolean(idleSeat)) && !completed}
+        class:done={completed}
+        disabled={!allAgreed || completed}
+        onclick={handleUnanimousClick}
+        {@attach ping ? pingable(ping) : () => {}}
+      >
+        <span class="btn-label">
+          {completed
+            ? "Committed ✓"
             : allAgreed
               ? commitLabel
               : `Waiting on ${seats.length - agreedCount} Operative${seats.length - agreedCount === 1 ? "" : "s"}`}
-          {caption}
-          {ping}
-          tally="agreed"
-          voters={enabled ? unanimousVoters : [unanimousVoters[0]!]}
-          on={allAgreed && !completed && !idleSeat}
-          warn={(!allAgreed || Boolean(idleSeat)) && !completed}
-          disabled={!allAgreed || completed}
-          onclick={handleUnanimousClick}
-        />
-      </div>
+        </span>
+        {#if caption && !completed}
+          <span class="btn-caption">{caption}</span>
+        {/if}
+      </button>
     {/if}
   {:else}
     <div class="gate-head">
-      <span class="gate-kicker">TABLE CONSENSUS · CLICK PORTRAITS TO VOTE</span>
+      <span class="gate-kicker">TABLE CONSENSUS</span>
       <span class="gate-state" data-ready={!isTied}>
         {isTied ? "TIED 2–2" : `${Math.max(votesA, votesB)}/${seats.length} MAJORITY`}
       </span>
@@ -215,20 +201,21 @@
         {@const choice = choiceVotes[seat]}
         {@const leading = majorityChoice === choice}
         <InspectSlip {palette} stamp={`${seat.toUpperCase()} SEAT`} headline={agentRoster[seat].surname}>
-          <p class="slip-text">Click to switch {agentRoster[seat].surname}'s vote between {optionA.tag} and {optionB.tag}.</p>
+          <p class="slip-text">Switch {agentRoster[seat].surname}'s vote between {optionA.tag} and {optionB.tag}.</p>
           {#snippet trigger()}
             <button
               type="button"
-              class="voter-medallion choice-medallion"
+              class="voter-cutout choice-cutout"
               class:voted={leading}
-              class:missing={!leading}
+              class:minority={!leading}
               style:--seat-col={`var(--seat-${seat})`}
               style:--seat-rim={seatRim(seat)}
+              style:--seat-ink={seatInk(seat)}
               aria-pressed={choice === "A"}
               onclick={() => toggleChoiceSeat(seat)}
             >
-              <span class="portrait-frame">
-                <AgentPortrait {palette} {seat} width={76} height={92} transparent />
+              <span class="cutout-stage">
+                <AgentPortrait {palette} {seat} width={82} height={98} transparent />
                 <span class="choice-pill" data-side={choice}>{choice === "A" ? optionA.tag : optionB.tag}</span>
               </span>
               <span class="voter-name">{agentRoster[seat].surname}</span>
@@ -251,22 +238,23 @@
       </div>
     </div>
 
-    <div class="vote-host" data-locked={isTied}>
-      <VoteButton
-        label={isTied
+    <button
+      type="button"
+      class="commit-action-btn"
+      class:ready={!isTied}
+      class:warn={isTied}
+      disabled={isTied}
+      onclick={handleChoiceClick}
+      {@attach ping ? pingable(ping) : () => {}}
+    >
+      <span class="btn-label">
+        {isTied
           ? "Tied 2–2 · Break Tie to Commit"
           : majorityChoice === "A"
             ? `Commit Majority: ${optionA.tag}`
             : `Commit Majority: ${optionB.tag}`}
-        {ping}
-        tally="agreed"
-        voters={majorityVoters}
-        on={!isTied}
-        warn={isTied}
-        disabled={isTied}
-        onclick={handleChoiceClick}
-      />
-    </div>
+      </span>
+    </button>
   {/if}
 </div>
 
@@ -286,7 +274,7 @@
 
   .gate-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -297,7 +285,7 @@
     border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -315,17 +303,16 @@
     background: var(--signal-attention);
   }
 
-  /* Bar intentionally allows voted character cutouts to lift & expand cleanly above its top rim */
+  /* Unboxed cutouts stand directly on the bar and lift cleanly past the top hairline */
   .portrait-vote-bar {
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--seat-count, 4), minmax(0, 1fr));
-    gap: 0.45rem;
-    padding: 0.72rem 0.42rem 0.38rem;
-    margin-top: 0.25rem;
+    gap: 0.4rem;
+    padding: 0.42rem 0.28rem 0.34rem;
+    margin-top: 0.75rem;
     border-top: 1.5px solid var(--border-paper);
     border-bottom: 1.5px solid var(--border-paper);
-    background: color-mix(in srgb, var(--surface-map-margin) 48%, transparent);
     overflow: visible;
   }
 
@@ -334,16 +321,16 @@
     overflow: visible;
   }
 
-  .voter-medallion {
+  .voter-cutout {
     position: relative;
     width: 100%;
-    padding: 0.26rem 0.22rem 0.34rem;
+    padding: 0 0.14rem 0.18rem;
     border: 0;
     background: transparent;
     color: var(--ink-paper);
     display: grid;
     justify-items: center;
-    gap: 0.44rem;
+    gap: 0.32rem;
     cursor: pointer;
     overflow: visible;
     transition:
@@ -351,76 +338,73 @@
       opacity var(--duration-fast) var(--ease-mechanical);
   }
 
-  .voter-medallion:disabled {
+  .voter-cutout:disabled {
     cursor: default;
   }
 
-  .voter-medallion.voted {
-    transform: translateY(-10px) scale(1.06);
+  .voter-cutout.voted {
+    transform: translateY(-16px) scale(1.08);
   }
 
-  .voter-medallion.voted:hover:not(:disabled) {
-    transform: translateY(-14px) scale(1.09);
+  .voter-cutout.voted:hover:not(:disabled) {
+    transform: translateY(-20px) scale(1.11);
   }
 
-  .voter-medallion.missing:hover:not(:disabled) {
-    transform: translateY(-4px) scale(1.02);
+  .voter-cutout.minority {
+    transform: translateY(-4px);
   }
 
-  .portrait-frame {
+  .voter-cutout.minority:hover:not(:disabled) {
+    transform: translateY(-10px) scale(1.04);
+  }
+
+  .voter-cutout.missing:hover:not(:disabled) {
+    transform: translateY(-6px) scale(1.02);
+  }
+
+  .cutout-stage {
     position: relative;
-    width: 3.7rem;
-    height: 4.55rem;
+    width: 4.1rem;
+    height: 4.65rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    border-radius: 0.45rem;
     overflow: visible;
-    transition:
-      border-color var(--duration-fast) var(--ease-mechanical),
-      background var(--duration-fast) var(--ease-mechanical);
   }
 
-  .voter-medallion.voted .portrait-frame {
-    background: color-mix(in srgb, var(--seat-col) 22%, var(--surface-map-margin));
-    border: 2.2px solid var(--seat-rim);
-    box-shadow:
-      0 6px 12px color-mix(in srgb, var(--ink-paper) 28%, transparent),
-      inset 0 0 0 1.5px var(--surface-map-margin);
-  }
-
-  .voter-medallion.voted .portrait-frame :global(.agent-portrait) {
-    width: 3.85rem;
+  .voter-cutout.voted .cutout-stage :global(.agent-portrait) {
+    width: 4.35rem;
     height: auto;
-    margin-bottom: 1px;
-    transform: translateY(-2px);
-    filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--ink-paper) 36%, transparent));
+    filter: drop-shadow(0 0 2px var(--seat-rim)) drop-shadow(0 6px 8px color-mix(in srgb, var(--ink-paper) 34%, transparent));
   }
 
-  /* Hollowed dashed-outline silhouette for unvoted / missing seats */
-  .voter-medallion.missing .portrait-frame {
-    background: color-mix(in srgb, var(--surface-manila-deep) 24%, transparent);
+  /* Minority choice voters remain 100% solid and colorful — NEVER ghosted as unvoted */
+  .voter-cutout.minority .cutout-stage :global(.agent-portrait) {
+    width: 4.05rem;
+    height: auto;
+    filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--ink-paper) 28%, transparent));
+  }
+
+  /* Hollowed dashed silhouette ONLY for genuinely unvoted / idle seats */
+  .voter-cutout.missing .cutout-stage {
     border: 2px dashed var(--seat-rim);
+    border-radius: 50% 50% 0.2rem 0.2rem;
+    background: color-mix(in srgb, var(--surface-manila-deep) 20%, transparent);
   }
 
-  .voter-medallion.missing .portrait-frame :global(.agent-portrait) {
-    width: 3.45rem;
+  .voter-cutout.missing .cutout-stage :global(.agent-portrait) {
+    width: 3.55rem;
     height: auto;
-    opacity: 0.34;
-    filter: grayscale(0.88) contrast(1.15);
-  }
-
-  .voter-medallion.choice-medallion.missing .portrait-frame :global(.agent-portrait) {
-    opacity: 0.72;
-    filter: saturate(0.65);
+    opacity: 0.28;
+    filter: grayscale(0.92) contrast(1.15);
   }
 
   .vote-stamp {
     position: absolute;
-    top: -0.34rem;
-    right: -0.34rem;
-    width: 1.24rem;
-    height: 1.24rem;
+    top: -0.15rem;
+    right: -0.2rem;
+    width: 1.3rem;
+    height: 1.3rem;
     border-radius: 50%;
     background: var(--seat-col);
     color: var(--seat-ink);
@@ -429,21 +413,21 @@
     display: grid;
     place-items: center;
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 800;
     line-height: 1;
   }
 
   .missing-mark {
     position: absolute;
-    top: -0.32rem;
-    right: -0.32rem;
-    padding: 0.08rem 0.32rem;
+    top: -0.34rem;
+    right: -0.34rem;
+    padding: 0.1rem 0.36rem;
     background: var(--surface-map-margin);
-    border: 1.5px dashed var(--seat-col);
-    color: var(--ink-paper-muted);
+    border: 1.5px dashed var(--seat-rim);
+    color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     font-weight: 700;
     line-height: 1.1;
   }
@@ -453,12 +437,12 @@
     bottom: -0.45rem;
     left: 50%;
     transform: translateX(-50%);
-    padding: 0.08rem 0.34rem;
+    padding: 0.1rem 0.38rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.66rem;
+    font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -477,23 +461,23 @@
 
   .voter-name {
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--ink-paper);
-    padding-top: 0.14rem;
+    padding-bottom: 0.06rem;
     border-bottom: 2.5px solid var(--seat-rim);
     line-height: 1.1;
   }
 
-  .voter-medallion.missing .voter-name {
+  .voter-cutout.missing .voter-name {
     color: var(--ink-paper-muted);
     border-bottom-style: dashed;
   }
 
   .choice-bar .voter-name {
-    margin-top: 0.56rem;
+    margin-top: 0.52rem;
   }
 
   .tally-strips {
@@ -525,7 +509,7 @@
 
   .tally-tag {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.05em;
   }
@@ -544,26 +528,57 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .vote-host {
-    --signal-positive: var(--surface-passport-allied);
+  .commit-action-btn {
+    width: 100%;
+    padding: 0.56rem 0.85rem;
+    border: 1.8px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
+    display: grid;
+    gap: 0.14rem;
+    justify-items: center;
+    box-shadow: var(--shadow-slip);
+    cursor: pointer;
+    transition: transform var(--duration-fast) var(--ease-mechanical);
   }
 
-  .vote-host :global(button) {
-    width: 100%;
-    padding: 0.52rem 0.82rem;
-    border: 1.6px solid var(--ink-paper);
+  .commit-action-btn.ready {
+    background: var(--surface-passport-allied);
+    color: var(--surface-map-margin);
+  }
+
+  .commit-action-btn.warn {
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+  }
+
+  .commit-action-btn.done {
+    background: var(--surface-manila-deep);
+    color: var(--ink-paper);
+  }
+
+  .commit-action-btn:disabled {
+    opacity: 0.9;
+    cursor: not-allowed;
+  }
+
+  .commit-action-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .btn-label {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: 0.96rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    box-shadow: var(--shadow-slip);
-    cursor: pointer;
   }
 
-  .vote-host[data-locked="true"] :global(button) {
-    opacity: 0.92;
-    cursor: not-allowed;
+  .btn-caption {
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+    font-weight: 700;
+    opacity: 0.9;
   }
 
   .slip-text {

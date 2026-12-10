@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -7,6 +8,7 @@
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
+  import { paintNagraPlate } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import TableConsensusGate from "#lib/surfaces/TableConsensusGate.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
@@ -37,6 +39,8 @@
   // Story Theater state
   let activeSceneIdx = $state(0);
   let activeBeatIdx = $state(0);
+  let nagraCanvasEl = $state<HTMLCanvasElement | null>(null);
+  let reelAngle = $state(0.35);
 
   let scanOpen = $state(false);
   let activeReportPair = $state<"jan" | "may" | "aug">("jan");
@@ -66,15 +70,41 @@
   const activeBeat = $derived(activeScene.beats[activeBeatIdx] ?? activeScene.beats[0]!);
   const isPlayingActiveBeat = $derived(soundscape.auditioningBeatId === activeBeat.voiceBeatId);
 
-  function triggerTheaterEntrance(autoPlayVoice = false) {
+  // Drive shared canvas-painted Nagra III tape plate for Narrator scenes (pauses cleanly on blur / reduced motion)
+  $effect(() => {
+    if (mode !== "theater" || activeBeat.speaker !== "narrator" || !isPlayingActiveBeat || prefersReducedMotion()) {
+      return;
+    }
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const inactive = document.documentElement.hasAttribute("data-window-inactive");
+      if (!inactive) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        reelAngle = (reelAngle + dt * 2.4) % (Math.PI * 2);
+      }
+      last = now;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  });
+
+  $effect(() => {
+    const el = nagraCanvasEl;
+    if (!el || mode !== "theater" || activeBeat.speaker !== "narrator") return;
+    const plate = paintNagraPlate(palette, reelAngle, isPlayingActiveBeat ? Math.max(0.28, soundscape.meterLevel) : 0.12);
+    el.width = plate.width;
+    el.height = plate.height;
+    el.getContext("2d")?.drawImage(plate, 0, 0);
+  });
+
+  function triggerTheaterEntrance() {
     if (stage.poses.story) stage.poses.story.enter = 0;
     stage.play({
       name: `Stage theater beat ${activeBeat.title}`,
       steps: [{ move: "story", to: { enter: 1 }, ms: 320, ease: "glide" }],
     });
-    if (autoPlayVoice) {
-      soundscape.playBeatVoice(activeBeat.speaker, activeBeat.voiceBeatId);
-    }
   }
 
   function selectScene(idx: number) {
@@ -82,7 +112,7 @@
     activeSceneIdx = idx;
     activeBeatIdx = 0;
     soundscape.playFoley("paper-slide");
-    triggerTheaterEntrance(false);
+    triggerTheaterEntrance();
   }
 
   function stepTheaterBeat(delta: -1 | 1) {
@@ -98,7 +128,7 @@
       activeBeatIdx = Math.max(0, STORY_THEATER_SCENES[activeSceneIdx]!.beats.length - 1);
     }
     soundscape.playFoley("paper-slide");
-    triggerTheaterEntrance(false);
+    triggerTheaterEntrance();
   }
 
   function toggleVoicePlayback() {
@@ -385,7 +415,7 @@
     }))}
   >
     {#if mode === "theater"}
-      <!-- 1962 ESPIONAGE STORY THEATER: Transparent Cutouts + Real Gemini 3.8 Custom MP3 Voices -->
+      <!-- 1962 TABLETOP STORY THEATER: Transparent Cutouts + Real paintNagraPlate + Speaker-Authentic PaperSheet Dossiers Directly on Walnut Wood -->
       <div class="theater-wrap">
         <div class="folder-tabs" role="tablist" aria-label="Campaign Story Theater Chapters">
           {#each STORY_THEATER_SCENES as scene, idx (scene.id)}
@@ -399,34 +429,23 @@
               {scene.tabLabel}
             </button>
           {/each}
-          <span class="theater-act-stamp">{activeScene.act} · {activeScene.location}</span>
+          <span class="desk-location-slip">{activeScene.act} · {activeScene.location}</span>
         </div>
 
-        <section class="proscenium" data-tone={activeBeat.tone} aria-label="1962 Espionage Story Theater">
-          <img class="stage-backdrop" src={activeScene.backdropUrl} alt="" aria-hidden="true" />
-          <div class="stage-veil" aria-hidden="true"></div>
-
-          <!-- Actors Layer: Transparent Character Cutouts OR Nagra III Archival Tape Deck -->
-          <div class="actors-stage">
+        <section class="tabletop-stage" aria-label="1962 Espionage Story Theater">
+          <!-- Open-desk Actor Stage directly over the sunlit walnut DeskSurface (ZERO dark web-player box!) -->
+          <div class="actors-open-desk">
             {#if activeBeat.speaker === "narrator"}
               <div
-                class="nagra-prop"
-                style:transform={`translateY(${(1 - pose.enter) * 18}px)`}
+                class="nagra-hardware"
+                style:transform={`translateY(${(1 - pose.enter) * 14}px) rotate(-0.8deg)`}
                 style:opacity={0.35 + pose.enter * 0.65}
               >
-                <div class="reel-row">
-                  <span class="tape-reel" class:spinning={isPlayingActiveBeat} aria-hidden="true">
-                    <i></i><i></i><i></i>
-                  </span>
-                  <div class="nagra-plate">
-                    <span class="nagra-kicker">NAGRA III · MAGNETIC ARCHIVE</span>
-                    <strong>DEBRIEF N4245.4</strong>
-                    <span class="nagra-status">{isPlayingActiveBeat ? "TAPE ROLLING · 7.5 IPS" : "READY TO PLAY"}</span>
-                  </div>
-                  <span class="tape-reel" class:spinning={isPlayingActiveBeat} aria-hidden="true">
-                    <i></i><i></i><i></i>
-                  </span>
-                </div>
+                <canvas
+                  bind:this={nagraCanvasEl}
+                  class="nagra-canvas"
+                  aria-label="Nagra III 1962 field tape recorder playing Debrief Book N4245.4"
+                ></canvas>
               </div>
             {:else}
               {#if activeBeat.partnerCutoutUrl && activeBeat.partnerSide}
@@ -447,76 +466,92 @@
                   class:speaking={isPlayingActiveBeat}
                   src={activeBeat.cutoutUrl}
                   alt={activeBeat.speakerName}
-                  style:transform={`translateX(${(1 - pose.enter) * (activeBeat.side === "left" ? -38 : 38)}px)`}
+                  style:transform={`translateX(${(1 - pose.enter) * (activeBeat.side === "left" ? -34 : 34)}px)`}
                   style:opacity={0.25 + pose.enter * 0.75}
                 />
               {/if}
             {/if}
           </div>
 
-          <!-- Bottom 1962 Cinema Dialogue Ribbon & Real Voice Transport -->
-          <div class="dialogue-ribbon">
-            <header class="ribbon-head">
-              <div class="speaker-identity">
-                <strong class="speaker-name">{activeBeat.speakerName}</strong>
-                <span class="speaker-role">{activeBeat.speakerRole}</span>
-              </div>
-              <div class="beat-meta">
-                <span class="beat-month">{activeBeat.month}</span>
-                {#if activeScene.beats.length > 1}
-                  <span class="beat-index">BEAT {activeBeatIdx + 1} / {activeScene.beats.length}</span>
+          <!-- Speaker-Authentic Physical PaperSheet Transcript & Voice Dossier resting on walnut wood -->
+          <div class="transcript-mount">
+            <PaperSheet
+              {palette}
+              stock={activeBeat.speaker === "morris" ? "manila-deep" : activeBeat.speaker === "narrator" ? "security" : "manila"}
+              coffeeRing={activeBeat.speaker === "coop"}
+              crease={activeBeat.speaker === "sabik"}
+              tilt={activeBeat.speaker === "sabik" ? -0.45 : activeBeat.speaker === "morris" ? 0 : 0.25}
+              seed={activeSceneIdx * 23 + activeBeatIdx * 11 + 7}
+              elevated
+            >
+              <article class="transcript-sheet" data-speaker={activeBeat.speaker}>
+                {#if activeBeat.speaker === "morris"}
+                  <div class="morris-rule" aria-hidden="true"></div>
                 {/if}
-              </div>
-            </header>
 
-            <p class="dialogue-line">“{activeBeat.line}”</p>
+                <header class="transcript-head">
+                  <div class="speaker-identity">
+                    <strong class="speaker-name">{activeBeat.speakerName}</strong>
+                    <span class="speaker-role">{activeBeat.speakerRole}</span>
+                  </div>
+                  <div class="beat-meta">
+                    <span>{activeBeat.month}</span>
+                    {#if activeScene.beats.length > 1}
+                      <span class="beat-index">BEAT {activeBeatIdx + 1} / {activeScene.beats.length}</span>
+                    {/if}
+                  </div>
+                </header>
 
-            <footer class="ribbon-controls">
-              <div class="voice-cluster">
-                <button
-                  type="button"
-                  class="voice-btn"
-                  aria-pressed={isPlayingActiveBeat}
-                  onclick={toggleVoicePlayback}
-                >
-                  {isPlayingActiveBeat ? "■ Stop Voice" : "▶ Play Voice"}
-                </button>
-                <div class="vu-bars" aria-hidden="true">
-                  {#each ([0.25, 0.45, 0.65, 0.85, 1] as const) as threshold, idx (idx)}
-                    <span
-                      class="vu-seg"
-                      data-hot={isPlayingActiveBeat && soundscape.meterLevel >= threshold * 0.45}
-                    ></span>
-                  {/each}
-                </div>
-              </div>
+                <p class="dialogue-line" class:dead-drop={activeBeat.speaker === "sabik"}>“{activeBeat.line}”</p>
 
-              <div class="step-cluster">
-                {#if activeBeat.jumpToFork}
-                  <button
-                    type="button"
-                    class="fork-jump-btn"
-                    onclick={() => {
-                      if (soundscape.auditioningCast) soundscape.stopVoice();
-                      activeForkId = activeBeat.jumpToFork!;
-                      mode = "forks";
-                      soundscape.playFoley("stamp-thump");
-                    }}
-                  >
-                    Convene Table Moral Fork →
-                  </button>
-                {/if}
-                <button type="button" class="step-btn" onclick={() => stepTheaterBeat(-1)}>← Prev</button>
-                <button type="button" class="step-btn primary" onclick={() => stepTheaterBeat(1)}>Next →</button>
-              </div>
-            </footer>
+                <footer class="transcript-controls">
+                  <div class="voice-cluster">
+                    <button
+                      type="button"
+                      class="voice-btn"
+                      aria-pressed={isPlayingActiveBeat}
+                      onclick={toggleVoicePlayback}
+                    >
+                      {isPlayingActiveBeat ? "■ Stop Tape" : "▶ Play Voice"}
+                    </button>
+                    <div class="vu-bars" aria-hidden="true">
+                      {#each ([0.25, 0.45, 0.65, 0.85, 1] as const) as threshold, idx (idx)}
+                        <span
+                          class="vu-seg"
+                          data-hot={isPlayingActiveBeat && soundscape.meterLevel >= threshold * 0.45}
+                        ></span>
+                      {/each}
+                    </div>
+                  </div>
+
+                  <div class="step-cluster">
+                    {#if activeBeat.jumpToFork}
+                      <button
+                        type="button"
+                        class="fork-jump-btn"
+                        onclick={() => {
+                          if (soundscape.auditioningCast) soundscape.stopVoice();
+                          activeForkId = activeBeat.jumpToFork!;
+                          mode = "forks";
+                          soundscape.playFoley("stamp-thump");
+                        }}
+                      >
+                        Convene Table Moral Fork →
+                      </button>
+                    {/if}
+                    <button type="button" class="step-btn" onclick={() => stepTheaterBeat(-1)}>← Prev</button>
+                    <button type="button" class="step-btn primary" onclick={() => stepTheaterBeat(1)}>Next →</button>
+                  </div>
+                </footer>
+              </article>
+            </PaperSheet>
           </div>
         </section>
       </div>
     {:else if mode === "debrief"}
-      <!-- Punched 3-Hole Newsprint Debrief Book N4245.4 Spread -->
+      <!-- Punched 3-Hole Newsprint Debrief Book N4245.4 Spread sized to fit cleanly inside 1280x720 -->
       <div class="debrief-wrap">
-        <PaperSheet {palette} stock="manila" tilt={-0.25} seed={debriefNumber * 7}>
+        <PaperSheet {palette} stock="manila" tilt={-0.2} seed={debriefNumber * 7}>
           <div class="debrief-book">
             <div class="binder-holes" aria-hidden="true">
               <span></span>
@@ -551,7 +586,7 @@
                         {#if isCurrent || !spoilerMask}
                           <span class="neighbor-snippet">{firstSentence(entry.flavor || entry.rules)}</span>
                         {:else}
-                          <span class="censor-bar" aria-label={`Entry ${num} masked to prevent spoilers`}>███████████████</span>
+                          <span class="censor-bar" aria-label={`Entry ${num} masked to prevent spoilers`}>██████████████</span>
                         {/if}
                       </button>
                     {/each}
@@ -688,7 +723,7 @@
         </div>
       </div>
     {:else}
-      <!-- Synced Table Moral Forks with Elevated Character-Portrait Voting -->
+      <!-- Synced Table Moral Forks with Unboxed Elevated Character-Portrait Voting -->
       <div class="fork-stage">
         <div class="folder-tabs" role="tablist" aria-label="Select campaign moral fork">
           {#each MORAL_FORKS as fork (fork.id)}
@@ -764,86 +799,56 @@
 <style>
   .story-desk {
     display: grid;
-    gap: 0.7rem;
+    gap: 0.65rem;
   }
 
   /* ============================================================== */
-  /* 1962 ESPIONAGE STORY THEATER                                   */
+  /* 1962 TABLETOP STORY THEATER — OPEN WALNUT DESK + PAPERSHEET    */
   /* ============================================================== */
   .theater-wrap {
-    max-width: 66rem;
+    max-width: 65rem;
     width: 100%;
     margin-inline: auto;
     display: grid;
-    gap: 0.56rem;
+    gap: 0.48rem;
   }
 
-  .theater-act-stamp {
+  .desk-location-slip {
     margin-left: auto;
-    padding: 0.24rem 0.52rem;
-    border: 1.2px solid var(--border-strong);
-    background: color-mix(in srgb, var(--surface-desk) 84%, transparent);
-    color: var(--signal-attention);
+    padding: 0.22rem 0.54rem;
+    background: var(--surface-manila-deep);
+    border: 1.2px solid var(--ink-paper);
+    color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     white-space: nowrap;
+    box-shadow: var(--shadow-slip);
   }
 
-  .proscenium {
+  .tabletop-stage {
     position: relative;
-    min-height: 27.6rem;
-    border: 2.5px solid var(--ink-paper);
-    outline: 1.5px solid var(--border-strong);
-    background: var(--surface-desk);
-    box-shadow: var(--shadow-document);
-    overflow: hidden;
     display: grid;
-    grid-template-rows: minmax(15.5rem, 1fr) auto;
+    grid-template-rows: 15.2rem auto;
+    align-items: end;
+    overflow: visible;
   }
 
-  .stage-backdrop {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 32%;
-    opacity: 0.42;
-    pointer-events: none;
-  }
-
-  .stage-veil {
-    position: absolute;
-    inset: 0;
-    background: color-mix(in srgb, var(--surface-desk) 52%, transparent);
-    pointer-events: none;
-  }
-
-  .proscenium[data-tone="crimson"] .stage-veil {
-    background: color-mix(in srgb, var(--signal-espionage-deep) 24%, color-mix(in srgb, var(--surface-desk) 62%, transparent));
-  }
-
-  .proscenium[data-tone="medusa"] .stage-veil {
-    background: color-mix(in srgb, var(--signal-medusa) 18%, color-mix(in srgb, var(--surface-desk) 64%, transparent));
-  }
-
-  .actors-stage {
+  .actors-open-desk {
     position: relative;
-    z-index: 1;
+    height: 15.6rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: 0.9rem 2rem 0;
-    min-height: 16.5rem;
-    overflow: hidden;
+    overflow: visible;
+    pointer-events: none;
   }
 
   .actor-cutout {
     position: absolute;
-    bottom: -0.45rem;
-    height: 17.5rem;
+    bottom: -1.15rem;
+    height: 16.8rem;
     width: auto;
     max-width: 44%;
     object-fit: contain;
@@ -861,126 +866,59 @@
 
   .actor-cutout.speaker {
     z-index: 1;
-    filter: drop-shadow(0 12px 24px var(--surface-desk));
+    filter: drop-shadow(0 14px 20px color-mix(in srgb, var(--surface-desk) 90%, transparent));
   }
 
   .actor-cutout.speaker.speaking {
-    filter: drop-shadow(0 0 18px color-mix(in srgb, var(--signal-attention) 42%, transparent))
-      drop-shadow(0 12px 24px var(--surface-desk));
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--signal-attention) 42%, transparent))
+      drop-shadow(0 14px 20px color-mix(in srgb, var(--surface-desk) 90%, transparent));
   }
 
   .actor-cutout.partner {
-    height: 15.2rem;
-    opacity: 0.42;
-    filter: brightness(0.62) saturate(0.55) drop-shadow(0 10px 18px var(--surface-desk));
+    height: 14.5rem;
+    opacity: 0.45;
+    filter: brightness(0.65) saturate(0.55) drop-shadow(0 10px 16px var(--surface-desk));
   }
 
-  .nagra-prop {
+  .nagra-hardware {
     align-self: center;
-    padding: 1.15rem 1.8rem;
-    border: 2px solid var(--signal-attention);
-    background: color-mix(in srgb, var(--surface-reference-card) 92%, transparent);
+    padding: 0.32rem;
+    background: var(--surface-desk-wood);
+    border: 2px solid var(--ink-paper);
     box-shadow: var(--shadow-document);
   }
 
-  .reel-row {
-    display: flex;
-    align-items: center;
-    gap: 1.4rem;
+  .nagra-canvas {
+    display: block;
+    width: 17.6rem;
+    height: auto;
   }
 
-  .tape-reel {
-    width: 5.4rem;
-    height: 5.4rem;
-    border-radius: 50%;
-    border: 3.5px solid var(--signal-attention);
-    background: var(--surface-desk);
-    position: relative;
-    display: grid;
-    place-items: center;
-    box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--signal-attention) 26%, transparent);
-  }
-
-  .tape-reel i {
-    position: absolute;
-    width: 2.2rem;
-    height: 0.35rem;
-    background: var(--signal-attention);
-    border-radius: 2px;
-  }
-
-  .tape-reel i:nth-child(2) {
-    transform: rotate(60deg);
-  }
-
-  .tape-reel i:nth-child(3) {
-    transform: rotate(120deg);
-  }
-
-  .tape-reel.spinning {
-    animation: spin-reel 2.4s linear infinite;
-  }
-
-  @keyframes spin-reel {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  :global(html[data-window-inactive]) .tape-reel.spinning {
-    animation-play-state: paused;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tape-reel.spinning {
-      animation: none;
-    }
-  }
-
-  .nagra-plate {
-    display: grid;
-    gap: 0.24rem;
-    text-align: center;
-    color: var(--ink-primary);
-  }
-
-  .nagra-kicker {
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: var(--signal-attention);
-  }
-
-  .nagra-plate strong {
-    font-family: var(--font-display);
-    font-size: 1.55rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-  }
-
-  .nagra-status {
-    font-family: var(--font-typewriter);
-    font-size: 0.76rem;
-    color: var(--ink-muted);
-  }
-
-  .dialogue-ribbon {
+  .transcript-mount {
     position: relative;
     z-index: 1;
-    padding: 0.88rem 1.25rem 0.95rem;
-    background: color-mix(in srgb, var(--surface-desk) 92%, var(--surface-reference-card));
-    border-top: 2.2px solid var(--signal-attention);
-    color: var(--ink-primary);
-    display: grid;
-    gap: 0.56rem;
   }
 
-  .ribbon-head {
+  .transcript-sheet {
+    padding: 0.88rem 1.2rem 0.92rem;
+    display: grid;
+    gap: 0.54rem;
+    color: var(--ink-paper);
+  }
+
+  .morris-rule {
+    height: 2.5px;
+    background: var(--signal-espionage-deep);
+    margin-bottom: -0.15rem;
+  }
+
+  .transcript-head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 0.8rem;
+    padding-bottom: 0.34rem;
+    border-bottom: 1.4px solid var(--border-paper);
   }
 
   .speaker-identity {
@@ -992,11 +930,11 @@
 
   .speaker-name {
     font-family: var(--font-display);
-    font-size: 1.32rem;
+    font-size: 1.35rem;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--signal-attention);
+    color: var(--ink-paper);
   }
 
   .speaker-role {
@@ -1004,66 +942,72 @@
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: var(--ink-muted);
+    color: var(--ink-paper-muted);
   }
 
   .beat-meta {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.52rem;
     font-family: var(--font-typewriter);
     font-size: 0.74rem;
     font-weight: 700;
-    color: var(--ink-muted);
+    color: var(--ink-paper-muted);
   }
 
   .beat-index {
-    padding: 0.12rem 0.44rem;
-    border: 1px solid var(--border-strong);
-    color: var(--ink-primary);
+    padding: 0.1rem 0.42rem;
+    border: 1.2px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
   }
 
   .dialogue-line {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 1.06rem;
+    font-size: 1.04rem;
     font-weight: 500;
-    line-height: 1.48;
-    color: var(--surface-map-margin);
+    line-height: 1.46;
+    color: var(--ink-paper);
   }
 
-  .ribbon-controls {
+  .dialogue-line.dead-drop {
+    font-family: var(--font-typewriter);
+    font-style: italic;
+  }
+
+  .transcript-controls {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 0.65rem;
-    padding-top: 0.3rem;
-    border-top: 1px dashed var(--border-strong);
+    padding-top: 0.36rem;
+    border-top: 1px dashed var(--border-paper);
   }
 
   .voice-cluster,
   .step-cluster {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.48rem;
   }
 
   .voice-btn {
-    padding: 0.36rem 0.85rem;
-    border: 1.6px solid var(--signal-attention);
+    padding: 0.34rem 0.82rem;
+    border: 1.6px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
+    box-shadow: var(--shadow-slip);
     cursor: pointer;
   }
 
   .voice-btn[aria-pressed="true"] {
     background: var(--signal-espionage-deep);
-    border-color: var(--surface-map-margin);
     color: var(--surface-map-margin);
   }
 
@@ -1071,57 +1015,54 @@
     display: flex;
     align-items: flex-end;
     gap: 0.2rem;
-    height: 1.25rem;
+    height: 1.2rem;
   }
 
   .vu-seg {
-    width: 0.32rem;
-    height: 0.45rem;
-    background: var(--border-strong);
-    transition:
-      height var(--duration-fast) var(--ease-mechanical),
-      background var(--duration-fast) var(--ease-mechanical);
+    width: 0.3rem;
+    height: 0.42rem;
+    background: color-mix(in srgb, var(--ink-paper) 25%, transparent);
+    transition: background var(--duration-fast) var(--ease-mechanical);
   }
 
   .vu-seg:nth-child(2) {
-    height: 0.65rem;
+    height: 0.62rem;
   }
   .vu-seg:nth-child(3) {
-    height: 0.88rem;
+    height: 0.84rem;
   }
   .vu-seg:nth-child(4) {
-    height: 1.08rem;
+    height: 1.04rem;
   }
   .vu-seg:nth-child(5) {
-    height: 1.25rem;
+    height: 1.2rem;
   }
 
   .vu-seg[data-hot="true"] {
-    background: var(--signal-attention);
+    background: var(--signal-espionage-deep);
   }
 
   .step-btn,
   .fork-jump-btn {
-    padding: 0.34rem 0.72rem;
-    border: 1.4px solid var(--border-strong);
-    background: var(--surface-reference-card);
-    color: var(--ink-primary);
+    padding: 0.32rem 0.7rem;
+    border: 1.4px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
     font-family: var(--font-display);
     font-size: 0.84rem;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     cursor: pointer;
   }
 
   .step-btn.primary {
-    border-color: var(--surface-map-margin);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
   }
 
   .fork-jump-btn {
-    border-color: var(--signal-espionage);
     background: var(--signal-espionage-deep);
+    border-color: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
   }
 
@@ -1129,15 +1070,14 @@
   /* PUNCHED 3-HOLE NEWSPRINT DEBRIEF BOOK N4245.4                  */
   /* ============================================================== */
   .debrief-wrap {
-    max-width: 60rem;
+    max-width: 66rem;
     width: 100%;
     margin-inline: auto;
   }
 
   .debrief-book {
     display: grid;
-    grid-template-columns: 1.85rem minmax(0, 1fr);
-    min-height: 23.5rem;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
     color: var(--ink-paper);
   }
 
@@ -1146,13 +1086,13 @@
     flex-direction: column;
     justify-content: space-around;
     align-items: center;
-    padding: 1.5rem 0;
+    padding: 1.2rem 0;
     border-right: 1px dashed var(--border-paper);
   }
 
   .binder-holes span {
-    width: 0.9rem;
-    height: 0.9rem;
+    width: 0.85rem;
+    height: 0.85rem;
     border-radius: 50%;
     background: var(--surface-desk);
     border: 1.2px solid var(--border-paper);
@@ -1160,20 +1100,20 @@
   }
 
   .book-body {
-    padding: 0.72rem 1.05rem;
+    padding: 0.44rem 0.85rem 0.5rem;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-    gap: 0.56rem;
+    gap: 0.34rem;
   }
 
   .book-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 0.36rem;
+    padding-bottom: 0.24rem;
     border-bottom: 1.5px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1185,21 +1125,21 @@
 
   .book-columns {
     display: grid;
-    grid-template-columns: 0.78fr 1.42fr;
-    gap: 1.15rem;
+    grid-template-columns: 15.2rem minmax(0, 1fr);
+    gap: 0.9rem;
     align-items: start;
   }
 
   .index-col {
     display: grid;
-    gap: 0.48rem;
-    padding-right: 0.85rem;
+    gap: 0.36rem;
+    padding-right: 0.78rem;
     border-right: 1px solid var(--border-paper);
   }
 
   .col-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1207,17 +1147,17 @@
 
   .neighbor-list {
     display: grid;
-    gap: 0.32rem;
+    gap: 0.24rem;
   }
 
   .neighbor-item {
-    padding: 0.34rem 0.48rem;
+    padding: 0.24rem 0.4rem;
     border: 1.2px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 65%, transparent);
     color: var(--ink-paper);
     display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    gap: 0.38rem;
+    grid-template-columns: 2.3rem minmax(0, 1fr);
+    gap: 0.34rem;
     align-items: center;
     text-align: left;
     cursor: pointer;
@@ -1230,44 +1170,44 @@
 
   .neighbor-item strong {
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: 0.94rem;
     font-weight: 800;
   }
 
   .neighbor-snippet {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    line-height: 1.28;
+    font-size: 0.72rem;
+    line-height: 1.22;
   }
 
   .censor-bar {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--ink-paper);
     background: var(--ink-paper);
-    padding: 0.06rem 0.22rem;
+    padding: 0.04rem 0.18rem;
   }
 
   .book-nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
 
   .nav-btn {
-    padding: 0.34rem 0.5rem;
+    padding: 0.26rem 0.44rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 800;
     cursor: pointer;
   }
 
   .entry-col {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.28rem;
   }
 
   .entry-title-bar {
@@ -1275,66 +1215,66 @@
     justify-content: space-between;
     align-items: baseline;
     border-bottom: 2px solid var(--ink-paper);
-    padding-bottom: 0.18rem;
+    padding-bottom: 0.1rem;
   }
 
   .entry-num {
     font-family: var(--font-display);
-    font-size: 1.75rem;
+    font-size: 1.42rem;
     font-weight: 800;
     line-height: 1;
   }
 
   .act-chip {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
 
   .debrief-paragraphs {
     display: grid;
-    gap: 0.36rem;
+    gap: 0.2rem;
   }
 
   .debrief-flavor {
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.88rem;
-    line-height: 1.44;
+    font-size: 0.76rem;
+    line-height: 1.26;
   }
 
   .debrief-rules {
     margin: 0;
-    font-size: 0.94rem;
+    font-size: 0.82rem;
     font-weight: 700;
-    line-height: 1.42;
+    line-height: 1.28;
   }
 
   .entry-foot {
-    padding-top: 0.48rem;
+    padding-top: 0.28rem;
     border-top: 1px dashed var(--border-paper);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.48rem;
+    gap: 0.36rem;
   }
 
   .edge-jumps {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.36rem;
+    gap: 0.32rem;
   }
 
   .jump-btn {
-    padding: 0.28rem 0.58rem;
+    padding: 0.24rem 0.52rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 800;
     cursor: pointer;
   }
@@ -1347,7 +1287,7 @@
     width: 100%;
     margin-inline: auto;
     display: grid;
-    gap: 0.78rem;
+    gap: 0.72rem;
   }
 
   .fork-stage {
@@ -1355,7 +1295,7 @@
     width: 100%;
     margin-inline: auto;
     display: grid;
-    gap: 0.78rem;
+    gap: 0.72rem;
   }
 
   .folder-tabs {
@@ -1404,9 +1344,9 @@
   }
 
   .field-report-card {
-    padding: 0.88rem 1.05rem;
+    padding: 0.84rem 1rem;
     display: grid;
-    gap: 0.62rem;
+    gap: 0.58rem;
     color: var(--ink-paper);
   }
 
@@ -1415,7 +1355,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.6rem;
     align-items: center;
-    padding-bottom: 0.45rem;
+    padding-bottom: 0.42rem;
     border-bottom: 1.6px solid var(--ink-paper);
   }
 
@@ -1441,14 +1381,14 @@
 
   .fr-titles strong {
     font-family: var(--font-display);
-    font-size: 1.22rem;
+    font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: 0.05em;
   }
 
   .fr-titles span {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1464,48 +1404,48 @@
 
   .fr-body {
     display: grid;
-    gap: 0.48rem;
+    gap: 0.44rem;
   }
 
   .ops-copy {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.88rem;
-    line-height: 1.48;
+    font-size: 0.86rem;
+    line-height: 1.44;
   }
 
   .fr-foot {
-    padding-top: 0.44rem;
+    padding-top: 0.42rem;
     border-top: 1px dashed var(--border-paper);
     display: grid;
-    gap: 0.42rem;
+    gap: 0.38rem;
   }
 
   .fr-option-note {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
 
   .commit-btn {
-    padding: 0.44rem 0.72rem;
+    padding: 0.42rem 0.7rem;
     border: 1.6px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
   }
 
   .filed-stamp {
-    padding: 0.36rem 0.56rem;
+    padding: 0.34rem 0.56rem;
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-align: center;
@@ -1535,22 +1475,22 @@
 
   .fork-scene,
   .consensus-panel {
-    padding: 0.9rem 1.05rem;
+    padding: 0.88rem 1.02rem;
     display: grid;
-    gap: 0.56rem;
+    gap: 0.52rem;
     color: var(--ink-paper);
     overflow: visible;
   }
 
   .fork-head {
     display: flex;
-    gap: 0.75rem;
+    gap: 0.72rem;
     align-items: center;
   }
 
   .fork-portrait {
-    width: 4.1rem;
-    height: 4.9rem;
+    width: 4rem;
+    height: 4.8rem;
     object-fit: cover;
     border: 2px solid var(--surface-map-margin);
     outline: 1.5px solid var(--ink-paper);
@@ -1561,44 +1501,44 @@
   h3 {
     margin: 0.12rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.24rem;
+    font-size: 1.22rem;
     font-weight: 800;
     text-transform: uppercase;
   }
 
   .fork-prose {
     display: grid;
-    gap: 0.38rem;
+    gap: 0.36rem;
   }
 
   .fork-quote {
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.88rem;
-    line-height: 1.46;
+    font-size: 0.86rem;
+    line-height: 1.44;
   }
 
   .outcome-box {
-    padding: 0.52rem 0.68rem;
+    padding: 0.5rem 0.66rem;
     border-left: 3px solid var(--signal-espionage-deep);
     background: color-mix(in srgb, var(--surface-map-margin) 78%, transparent);
     display: grid;
-    gap: 0.3rem;
+    gap: 0.28rem;
   }
 
   .outcome-flavor {
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.84rem;
-    line-height: 1.4;
+    font-size: 0.82rem;
+    line-height: 1.38;
   }
 
   .outcome-rules {
     margin: 0;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 700;
-    line-height: 1.38;
+    line-height: 1.36;
   }
 </style>

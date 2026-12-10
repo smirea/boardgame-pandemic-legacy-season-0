@@ -1,7 +1,6 @@
 <script lang="ts">
   import { pack, type Affiliation, type AssetId, type CityId, type PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { VoteButton } from "@stefan.inc/boardgame-engine/svelte";
   import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
@@ -150,14 +149,6 @@
   }
 
   const activeSeats = $derived(SEATS.slice(0, seatCount));
-  const lobbyVoters = $derived(
-    activeSeats.map((seat) => ({
-      player: seat,
-      name: agentRoster[seat].surname,
-      color: palette.seat[seat].color,
-      voted: soloMultiHand || readySeats[seat],
-    })),
-  );
   const lobbyAllReady = $derived(soloMultiHand || activeSeats.every((s) => readySeats[s]));
   const totalBudget = $derived(6 + (door19Bonus ? 6 : 0));
   const budgetSpent = $derived(
@@ -323,21 +314,22 @@
                     ? `Solo Multi-Hand active: all ${seatCount} operatives controlled locally (peer ready gate collapsed).`
                     : `${activeSeats.filter((s) => readySeats[s]).length} of ${seatCount} seats ready · Seed #1962`}
                 </span>
-                <div class="vote-host" data-ready={lobbyAllReady}>
-                  <VoteButton
-                    label={lobbyLaunched ? "Prologue Briefing Authorized" : "Launch Prologue Briefing"}
-                    tally="ready"
-                    voters={soloMultiHand ? [lobbyVoters[0]!] : lobbyVoters}
-                    on={lobbyAllReady}
-                    warn={!lobbyAllReady}
-                    tone="good"
-                    disabled={!lobbyAllReady}
-                    onclick={() => {
-                      lobbyLaunched = true;
-                      slamStamp("Authorize Prologue Briefing launch");
-                    }}
-                  />
-                </div>
+                <button
+                  type="button"
+                  class="launch-cta"
+                  class:ready={lobbyAllReady}
+                  disabled={!lobbyAllReady}
+                  onclick={() => {
+                    lobbyLaunched = true;
+                    slamStamp("Authorize Prologue Briefing launch");
+                  }}
+                >
+                  {lobbyLaunched
+                    ? "Prologue Briefing Authorized ✓"
+                    : lobbyAllReady
+                      ? "Launch Prologue Briefing"
+                      : `Awaiting ${activeSeats.filter((s) => !readySeats[s]).length} Operative${activeSeats.filter((s) => !readySeats[s]).length === 1 ? "" : "s"}`}
+                </button>
               </footer>
             </section>
           </PaperSheet>
@@ -820,18 +812,28 @@
     background: var(--signal-attention);
   }
 
-  .vote-host {
-    --signal-positive: var(--surface-passport-allied);
-    --ink-primary: var(--ink-paper);
-  }
-
-  .vote-host[data-ready="false"] :global(button:disabled) {
-    opacity: 0.92;
+  .launch-cta {
+    padding: 0.52rem 1.05rem;
+    border: 1.8px solid var(--ink-paper);
+    background: var(--signal-attention);
     color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-slip);
+    cursor: pointer;
   }
 
-  .vote-host[data-ready="true"] {
-    --ink-primary: var(--surface-map-margin);
+  .launch-cta.ready {
+    background: var(--surface-passport-allied);
+    color: var(--surface-map-margin);
+  }
+
+  .launch-cta:disabled {
+    opacity: 0.88;
+    cursor: not-allowed;
   }
 
   /* Organic Lobby Polaroids spread across walnut desk */
@@ -940,7 +942,7 @@
   .micro-stamp {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1126,12 +1128,12 @@
   }
 
   .pick-tag {
-    padding: 0.1rem 0.46rem;
+    padding: 0.12rem 0.5rem;
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     font-weight: 700;
   }
 

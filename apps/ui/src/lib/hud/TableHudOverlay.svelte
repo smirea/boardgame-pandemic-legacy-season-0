@@ -13,6 +13,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import type { BoardCityPieces, BoardSatellite } from "#lib/scene/parts/BoardPieces.svelte";
   import { Table } from "#lib/scene/table.svelte.ts";
+  import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -137,9 +138,16 @@
   const config = $derived(ERA_CONFIG[era]);
   const visibleSeats = $derived(SEATS.slice(0, seatCount));
   const activeIdentity = $derived(agentRoster[table.inHand]);
-  const activeCityName = $derived(
-    pack.cities.find((c) => c.id === table.at[table.inHand])?.name ?? table.at[table.inHand],
-  );
+  const manilaTex = $derived(paperTextureUrl(palette, "manila", { seed: 29 }));
+
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+    if (event.key === "z" || event.key === "Z") {
+      event.preventDefault();
+      handleUndo();
+    }
+  }
 
   // Keep the 3D Threat Level track synchronized with the active campaign era without subscribing to table.open
   $effect(() => {
@@ -235,6 +243,8 @@
   });
 </script>
 
+<svelte:window onkeydown={onWindowKeydown} />
+
 <div
   class="hud-stage"
   {@attach feedback("TableHudOverlay", () => ({
@@ -260,9 +270,9 @@
   />
 
   {#if !hudHidden}
-    <!-- TOP WALNUT MARGIN: Legible Brass-Pinned Mission Objectives & Telemetry Ledger (100% above Month/Threat & left of Coffee Cup!) -->
+    <!-- TOP WALNUT MARGIN: Canvas-Grained Manila Mission & Telemetry Slips (100% above Month/Threat & left of Coffee Cup!) -->
     <div class="top-walnut-band">
-      <aside class="mission-strip" aria-label="Active mission objectives">
+      <aside class="mission-strip" style:background-image={`url(${manilaTex})`} aria-label="Active mission objectives">
         <span class="strip-month">{config.shortMonth}</span>
         <span class="strip-sep" aria-hidden="true">·</span>
         {#each config.objectives as obj (obj.title)}
@@ -287,24 +297,17 @@
         {/if}
       </aside>
 
-      <div class="desk-ledger" aria-label="Mission ledger and table tools">
+      <div class="desk-ledger" style:background-image={`url(${manilaTex})`} aria-label="Mission ledger and table tools">
         <span class="ledger-item">FUND <b>{config.funding}</b></span>
         <span class="strip-sep" aria-hidden="true">|</span>
         <span class="ledger-item" data-warn={config.incidents >= 4}>INC <b>{config.incidents}/8</b></span>
-        <InspectSlip {palette} stamp="DECK ODDS" headline="Player & Threat Deck Telemetry">
-          <p class="slip-text">
-            Player Deck: 28 cards left (Escalation odds: 18% next draw). Intensified Threat top stack: East Berlin, Cairo, Lagos, Havana.
-          </p>
-          {#snippet trigger()}
-            <button type="button" class="ledger-btn">ODDS</button>
-          {/snippet}
-        </InspectSlip>
+        <span class="strip-sep" aria-hidden="true">|</span>
         <InspectSlip {palette} stamp="AUDIO FOLEY" headline={soundscape.muted ? "Unmute Tabletop Audio" : "Mute Tabletop Audio"}>
           <p class="slip-text">Toggles Web Audio foley cues (paper slides, wooden stamps, Nagra tape deck) across the desk.</p>
           {#snippet trigger()}
             <button
               type="button"
-              class="ledger-btn"
+              class="ledger-link"
               aria-pressed={soundscape.muted}
               onclick={() => soundscape.setMuted(!soundscape.muted)}
             >
@@ -313,9 +316,9 @@
           {/snippet}
         </InspectSlip>
         <InspectSlip {palette} stamp="DESK MOTION" headline={logOpen ? "Hide Motion Log Slip" : "Inspect Motion Log Slip"}>
-          <p class="slip-text">Reveals recent operative flights, passport opens, and rule refusals tucked in the upper walnut margin.</p>
+          <p class="slip-text">Reveals recent operative flights, passport opens, and rule refusals tucked cleanly over the left walnut edge.</p>
           {#snippet trigger()}
-            <button type="button" class="ledger-btn" aria-pressed={logOpen} onclick={() => (logOpen = !logOpen)}>
+            <button type="button" class="ledger-link" aria-pressed={logOpen} onclick={() => (logOpen = !logOpen)}>
               LOG
             </button>
           {/snippet}
@@ -323,7 +326,7 @@
         <InspectSlip {palette} stamp="DESK VIEW" headline="Clear Peripheral Slips">
           <p class="slip-text">Tucks all HUD slips aside so the full 3D board and passports are unobstructed.</p>
           {#snippet trigger()}
-            <button type="button" class="ledger-btn" onclick={() => (hudHidden = true)}>
+            <button type="button" class="ledger-link" onclick={() => (hudHidden = true)}>
               CLEAR
             </button>
           {/snippet}
@@ -331,7 +334,19 @@
       </div>
     </div>
 
-    <!-- Optional Motion Log Slip anchored below top-right ledger when opened -->
+    <!-- Direct 3D Player Deck Hover Telemetry (Deck Odds live on the physical deck, not a top toolbar button!) -->
+    <div class="deck-odds-hotspot">
+      <InspectSlip {palette} stamp="PLAYER DECK · 28 CARDS" headline="Deck & Threat Telemetry">
+        <p class="slip-text">
+          Player Deck: 28 cards remaining (Escalation odds: 18% next draw). Intensified Threat top stack: East Berlin, Cairo, Lagos, Havana.
+        </p>
+        {#snippet trigger()}
+          <button type="button" class="deck-hit-area" aria-label="Inspect 3D Player Deck count and Escalation odds"></button>
+        {/snippet}
+      </InspectSlip>
+    </div>
+
+    <!-- Optional Motion Log Slip anchored in lower-left walnut corner over ashtray edge (never covers Moscow or cities!) -->
     {#if logOpen}
       <div class="log-anchor">
         <PaperSheet {palette} stock="security" tilt={0.4} seed={71}>
@@ -352,33 +367,28 @@
       </div>
     {/if}
 
-    <!-- BOTTOM-LEFT WALNUT CORNER: Compact Active Operative Portrait Medallion + Brass Action Coins + Turn Controls (100% clear of ashtray & A.E. Voss passport!) -->
+    <!-- BOTTOM-LEFT WALNUT CORNER: Slim 50px-tall Canvas-Grained Operative Turn Slip (100% on bare walnut wood, clear of SANTIAGO & A.E. Voss!) -->
     <div class="operative-dock" style:--seat-col={`var(--seat-${table.inHand})`}>
-      <div class="operative-card">
+      <div class="operative-card" style:background-image={`url(${manilaTex})`}>
         <div class="portrait-riser" aria-hidden="true">
-          <AgentPortrait {palette} seat={table.inHand} width={68} height={82} transparent />
+          <AgentPortrait {palette} seat={table.inHand} width={60} height={72} transparent />
         </div>
 
         <div class="operative-body">
           <div class="operative-head">
             <strong class="operative-name">{activeIdentity.surname}</strong>
-            <span class="operative-station">
-              <InlineSymbol id={activeIdentity.affiliation} size="0.74rem" />
-              <span>{activeCityName}</span>
-            </span>
+            <InspectSlip {palette} stamp="TURN ACTIONS" headline={`${actionsLeft} of 4 Actions Remaining`}>
+              <p class="slip-text">Each move, treat, safehouse build, or direct flight spends 1 brass action coin.</p>
+              {#snippet trigger()}
+                <div class="action-pips" aria-label={`${actionsLeft} of 4 actions remaining`}>
+                  {#each [0, 1, 2, 3] as idx (idx)}
+                    <span class="pip" class:spent={idx >= actionsLeft}></span>
+                  {/each}
+                  <span class="pip-count">{actionsLeft}/4</span>
+                </div>
+              {/snippet}
+            </InspectSlip>
           </div>
-
-          <InspectSlip {palette} stamp="TURN ACTIONS" headline={`${actionsLeft} of 4 Actions Remaining`}>
-            <p class="slip-text">Each move, treat, safehouse build, or direct flight spends 1 brass action coin.</p>
-            {#snippet trigger()}
-              <div class="action-pips" aria-label={`${actionsLeft} of 4 actions remaining`}>
-                {#each [0, 1, 2, 3] as idx (idx)}
-                  <span class="pip" class:spent={idx >= actionsLeft}></span>
-                {/each}
-                <span class="pip-count">{actionsLeft}/4</span>
-              </div>
-            {/snippet}
-          </InspectSlip>
 
           <div class="turn-row">
             <InspectSlip {palette} stamp="SHORTCUT · Z" headline="Reverse Last Move">
@@ -408,12 +418,12 @@
       </div>
     </div>
 
-    <!-- BOTTOM-RIGHT WALNUT CORNER: Ergonomic Fanned Real Canvas Hand Cards (100% clear of Sydney, Player Deck & Passports!) -->
+    <!-- BOTTOM-RIGHT WALNUT CORNER: Readable Fanned Real Canvas Hand Cards (city names legible at rest, clear of Sydney & Player Deck!) -->
     <div class="right-hand-dock">
-      <div class="hand-fan" role="group" aria-label="Active player hand cards">
+      <div class="hand-fan" class:dense={handCards.length >= 6} role="group" aria-label="Active player hand cards">
         {#each handCards as card, idx (card.id)}
           {@const mid = (handCards.length - 1) / 2}
-          {@const rot = (idx - mid) * 3.8}
+          {@const rot = (idx - mid) * 2.6}
           {@const isCurrentCity = card.city !== undefined && table.at[table.inHand] === card.city}
           <InspectSlip
             {palette}
@@ -483,9 +493,10 @@
     pointer-events: auto;
     display: flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.2rem 0.44rem;
-    background: var(--surface-manila);
+    gap: 0.3rem;
+    padding: 0.2rem 0.48rem;
+    background-color: var(--surface-manila);
+    background-size: cover;
     border: 1.5px solid var(--ink-paper);
     color: var(--ink-paper);
     box-shadow: var(--shadow-slip);
@@ -554,22 +565,39 @@
     color: var(--signal-espionage-deep);
   }
 
-  .ledger-btn {
-    padding: 0.14rem 0.36rem;
-    background: var(--surface-map-margin);
-    border: 1.3px solid var(--ink-paper);
+  .ledger-link {
+    padding: 0.08rem 0.26rem;
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px solid transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     cursor: pointer;
   }
 
-  .ledger-btn[aria-pressed="true"] {
-    background: var(--signal-attention);
-    border-color: var(--ink-paper);
-    color: var(--ink-paper);
+  .ledger-link:hover,
+  .ledger-link[aria-pressed="true"] {
+    border-bottom-color: var(--signal-espionage-deep);
+    color: var(--signal-espionage-deep);
+  }
+
+  .deck-odds-hotspot {
+    position: absolute;
+    right: 17%;
+    bottom: 13.5%;
+    z-index: var(--z-hud);
+  }
+
+  .deck-hit-area {
+    width: 4.8rem;
+    height: 6.4rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: help;
   }
 
   .obj-kicker {
@@ -593,13 +621,13 @@
     white-space: nowrap;
   }
 
-  /* Motion Log tucked neatly below the top-right telemetry strip */
+  /* Motion Log anchored over dark ashtray walnut margin (never covers Moscow or map cities!) */
   .log-anchor {
     position: absolute;
-    right: 9.6rem;
-    top: 2.75rem;
+    left: 0.42rem;
+    bottom: 3.9rem;
     z-index: var(--z-bar);
-    width: 17.5rem;
+    width: 13.8rem;
   }
 
   .log-slip {
@@ -621,11 +649,11 @@
     color: var(--signal-espionage-deep);
   }
 
-  /* Bottom-Left Walnut Corner: Compact Active Operative Portrait Medallion + Brass Action Coins + Turn Controls */
+  /* Bottom-Left Walnut Corner: Slim 50px-tall Canvas-Grained Turn Slip (100% below SANTIAGO & left of A.E. Voss!) */
   .operative-dock {
     position: absolute;
-    left: 0.42rem;
-    bottom: 0.32rem;
+    left: 0.38rem;
+    bottom: 0.2rem;
     z-index: var(--z-pick);
     pointer-events: auto;
     overflow: visible;
@@ -635,90 +663,78 @@
     position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: end;
-    gap: 0.4rem;
-    padding: 0.24rem 0.42rem 0.28rem 0.34rem;
-    background: var(--surface-manila);
-    border: 1.6px solid var(--ink-paper);
-    border-left: 4.5px solid var(--seat-col);
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.2rem 0.38rem 0.22rem 0.3rem;
+    background-color: var(--surface-manila);
+    background-size: cover;
+    border: 1.5px solid var(--ink-paper);
+    border-left: 4px solid var(--seat-col);
     color: var(--ink-paper);
     box-shadow: var(--shadow-document);
-    transform: rotate(-0.3deg);
+    transform: rotate(-0.25deg);
     overflow: visible;
   }
 
   .portrait-riser {
-    width: 2.75rem;
-    height: 3.25rem;
+    width: 2.35rem;
+    height: 2.7rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    background: color-mix(in srgb, var(--seat-col) 22%, var(--surface-map-margin));
-    border: 1.4px solid var(--ink-paper);
     overflow: visible;
   }
 
   .portrait-riser :global(.agent-portrait) {
-    width: 3.1rem;
+    width: 2.75rem;
     height: auto;
-    transform: translateY(-2px);
+    transform: translateY(-4px);
     filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--ink-paper) 34%, transparent));
   }
 
   .operative-body {
     display: grid;
-    gap: 0.2rem;
+    gap: 0.16rem;
   }
 
   .operative-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.34rem;
+    gap: 0.32rem;
   }
 
   .operative-name {
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     line-height: 1;
   }
 
-  .operative-station {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.16rem;
-    font-family: var(--font-typewriter);
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: var(--ink-paper-muted);
-    white-space: nowrap;
-  }
-
   .turn-row {
     display: flex;
     align-items: center;
-    gap: 0.26rem;
+    gap: 0.24rem;
   }
 
   .action-pips {
     display: inline-flex;
     align-items: center;
-    gap: 0.22rem;
-    padding: 0.16rem 0.34rem;
-    background: var(--surface-manila-deep);
-    border: 1.2px solid var(--ink-paper);
+    gap: 0.16rem;
+    padding: 0.1rem 0.24rem;
+    background: color-mix(in srgb, var(--surface-manila-deep) 80%, transparent);
+    border: 1.1px solid var(--ink-paper);
     cursor: help;
   }
 
   .pip {
-    width: 0.64rem;
-    height: 0.64rem;
+    width: 0.56rem;
+    height: 0.56rem;
     border-radius: 50%;
     background: var(--signal-attention);
-    border: 1.4px solid var(--ink-paper);
+    border: 1.3px solid var(--ink-paper);
     box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink-paper) 36%, transparent);
   }
 
@@ -730,9 +746,9 @@
   }
 
   .pip-count {
-    margin-left: 0.16rem;
+    margin-left: 0.12rem;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper);
@@ -740,12 +756,12 @@
 
   .turn-btn,
   .restore-hud {
-    padding: 0.18rem 0.44rem;
+    padding: 0.14rem 0.4rem;
     background: var(--surface-map-margin);
-    border: 1.4px solid var(--ink-paper);
+    border: 1.3px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -782,7 +798,11 @@
   }
 
   .hand-fan :global(.inspect-anchor) {
-    margin-left: -2rem;
+    margin-left: -1rem;
+  }
+
+  .hand-fan.dense :global(.inspect-anchor) {
+    margin-left: -1.35rem;
   }
 
   .hand-fan :global(.inspect-anchor:first-child) {
@@ -790,7 +810,7 @@
   }
 
   .fan-card {
-    width: clamp(3.55rem, 4vw, 4.4rem);
+    width: clamp(3.9rem, 4.35vw, 4.65rem);
     padding: 0;
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
