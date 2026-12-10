@@ -432,7 +432,7 @@ export function valiseFeltTextureUrl(palette: Palette): string {
 
 /**
  * Affiliation-tinted 1962 passport security paper (pale sage Allied, archival ivory Neutral,
- * faint rose-parchment Soviet) with delicate guilloché wave lines and paper fiber flecks.
+ * faint rose-parchment Soviet) with delicate low-contrast security lattice and archival paper speckle.
  */
 export function passportPageTextureUrl(palette: Palette, affiliation: Affiliation, seed = 19): string {
   return memo(palette, `passport-page-${affiliation}-${seed}`, () => {
@@ -449,22 +449,32 @@ export function passportPageTextureUrl(palette: Palette, affiliation: Affiliatio
         : affiliation === "soviet"
           ? palette.stampDeep
           : palette.stampBlue;
-    const secondaryWave = affiliation === "soviet" ? palette.foil : palette.stamp;
 
-    paintGuilloche(paint, width, height, primaryWave, secondaryWave, {
-      rings: 28,
-      step: 11,
-      scaleX: 1,
-      scaleY: 1,
-    });
-
-    // Subtle central security rosette watermark in lower-middle paper field (never under the portrait).
+    // Fine, ultra-delicate security diamond lattice (~5.5% ink) so typography reads effortlessly over it.
     paint.save();
-    paint.translate(width * 0.56, height * 0.62);
     paint.strokeStyle = primaryWave;
-    paint.globalAlpha = 0.08;
-    paint.lineWidth = 1.1;
-    for (let r = 34; r <= 96; r += 16) {
+    paint.globalAlpha = 0.048;
+    paint.lineWidth = 0.85;
+    const step = 18;
+    for (let x = -height; x < width + height; x += step) {
+      paint.beginPath();
+      paint.moveTo(x, 0);
+      paint.lineTo(x + height, height);
+      paint.stroke();
+      paint.beginPath();
+      paint.moveTo(x, height);
+      paint.lineTo(x + height, 0);
+      paint.stroke();
+    }
+    paint.restore();
+
+    // Subtle central security rosette watermark in lower-middle paper field (never heavy contour lines).
+    paint.save();
+    paint.translate(width * 0.54, height * 0.6);
+    paint.strokeStyle = primaryWave;
+    paint.globalAlpha = 0.065;
+    paint.lineWidth = 0.9;
+    for (let r = 28; r <= 92; r += 16) {
       paint.beginPath();
       paint.arc(0, 0, r, 0, Math.PI * 2);
       paint.stroke();
@@ -472,21 +482,29 @@ export function passportPageTextureUrl(palette: Palette, affiliation: Affiliatio
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       paint.beginPath();
-      paint.moveTo(Math.cos(a) * 34, Math.sin(a) * 34);
-      paint.lineTo(Math.cos(a) * 96, Math.sin(a) * 96);
+      paint.moveTo(Math.cos(a) * 28, Math.sin(a) * 28);
+      paint.lineTo(Math.cos(a) * 92, Math.sin(a) * 92);
       paint.stroke();
     }
     paint.restore();
 
-    paperGrain(paint, width, height, seed, 0.14);
+    // Printed archival speckle & subtle paper fiber grain matching the original passport scans.
+    paperGrain(paint, width, height, seed, 0.2);
 
-    // Warm edge darkening so bound pages feel tactile and authentic.
+    // Subtle warm edge patina so bound pages read as tactile archival paper.
     paint.save();
-    const edge = paint.createRadialGradient(width * 0.5, height * 0.5, width * 0.34, width * 0.5, height * 0.5, height * 0.66);
+    const edge = paint.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      width * 0.36,
+      width * 0.5,
+      height * 0.5,
+      height * 0.68,
+    );
     edge.addColorStop(0, "transparent");
     edge.addColorStop(1, palette.manilaDeep);
     paint.globalCompositeOperation = "multiply";
-    paint.globalAlpha = 0.24;
+    paint.globalAlpha = 0.2;
     paint.fillStyle = edge;
     paint.fillRect(0, 0, width, height);
     paint.restore();
@@ -496,11 +514,12 @@ export function passportPageTextureUrl(palette: Palette, affiliation: Affiliatio
 }
 
 /**
- * Canvas-painted open-book center gutter valley shadow with stitched linen binding threads.
+ * Canvas-painted open-book center gutter valley shadow with page-bow shading, mottled paper crease,
+ * and 4 stitched linen binding threads.
  */
 export function bookGutterTextureUrl(palette: Palette): string {
-  return memo(palette, "book-gutter", () => {
-    const width = 44;
+  return memo(palette, "book-gutter-v2", () => {
+    const width = 56;
     const height = 560;
     const { canvas, context: paint } = makeCanvas(width, height, 1);
 
@@ -512,26 +531,99 @@ export function bookGutterTextureUrl(palette: Palette): string {
       paint.restore();
     };
 
-    // Soft stepped paper-fold shadow valley deepening smoothly toward the stitched spine crease.
+    // Asymmetric open-book bowing shadow (deeper left valley curve, soft right specular catch-light).
     for (let x = 0; x < width; x++) {
       const u = x / (width - 1);
       const dist = Math.abs(u - 0.5) * 2;
-      const shade = Math.pow(1 - dist, 2.4) * 0.42;
-      if (shade > 0.01) drawStrip(x, 1, palette.ink, shade);
+      const curve = u < 0.5 ? Math.pow(1 - dist, 1.9) * 0.44 : Math.pow(1 - dist, 2.5) * 0.34;
+      if (curve > 0.008) drawStrip(x, 1, palette.ink, curve);
     }
-    drawStrip(width * 0.5 - 1, 2, palette.ink, 0.34);
-    drawStrip(width * 0.5 + 1.5, 2.5, palette.margin, 0.22);
+    drawStrip(width * 0.5 - 1.2, 2.4, palette.ink, 0.42);
+    drawStrip(width * 0.5 + 2.2, 4, palette.margin, 0.24);
 
-    // 4 stitched linen thread marks along the fold seam.
-    paint.strokeStyle = palette.margin;
-    paint.lineWidth = 1.6;
-    paint.globalAlpha = 0.68;
-    for (const y of [86, 214, 346, 474]) {
+    // Subtle mottled crease fibers along the fold seam.
+    const rand = seeded(409);
+    paint.save();
+    for (let i = 0; i < 160; i++) {
+      const x = width * 0.5 + (rand() - 0.5) * 14;
+      const y = rand() * height;
+      paint.fillStyle = rand() < 0.6 ? palette.ink : palette.margin;
+      paint.globalAlpha = 0.07 + rand() * 0.08;
+      paint.fillRect(x, y, 1 + rand() * 2, 2 + rand() * 5);
+    }
+    paint.restore();
+
+    // 4 stitched linen binding thread marks with tiny needle puncture dots along the spine.
+    for (const y of [82, 212, 348, 478]) {
+      paint.save();
+      paint.fillStyle = palette.ink;
+      paint.globalAlpha = 0.58;
+      paint.beginPath();
+      paint.arc(width / 2, y - 15, 1.6, 0, Math.PI * 2);
+      paint.arc(width / 2, y + 15, 1.6, 0, Math.PI * 2);
+      paint.fill();
+      paint.strokeStyle = palette.margin;
+      paint.globalAlpha = 0.78;
+      paint.lineWidth = 1.8;
       paint.beginPath();
       paint.moveTo(width / 2, y - 14);
       paint.lineTo(width / 2, y + 14);
       paint.stroke();
+      paint.restore();
     }
+
+    return canvas;
+  });
+}
+
+/** Opaque matte-gloss 1962 adhesive sticker stock with archival paper grain and faint top corner sheen. */
+export function stickerPaperTextureUrl(palette: Palette, seed = 31): string {
+  return memo(palette, `sticker-paper-${seed}`, () => {
+    const width = 360;
+    const height = 140;
+    const { canvas, context: paint } = makeCanvas(width, height, 1);
+
+    paint.fillStyle = palette.sticker;
+    paint.fillRect(0, 0, width, height);
+    paperGrain(paint, width, height, seed, 0.22);
+
+    // Subtle satin adhesive sheen catching the overhead desk lamp near the upper-left corner.
+    paint.save();
+    const sheen = paint.createLinearGradient(0, 0, width * 0.65, height * 0.9);
+    sheen.addColorStop(0, palette.margin);
+    sheen.addColorStop(0.45, "transparent");
+    sheen.addColorStop(1, palette.manilaDeep);
+    paint.globalAlpha = 0.16;
+    paint.fillStyle = sheen;
+    paint.fillRect(0, 0, width, height);
+    paint.restore();
+
+    return canvas;
+  });
+}
+
+/** Waxy translucent 1962 glassine sticker release backing sheet for die-cut occupation stickers. */
+export function glassineSheetTextureUrl(palette: Palette, seed = 59): string {
+  return memo(palette, `glassine-sheet-${seed}`, () => {
+    const width = 320;
+    const height = 180;
+    const { canvas, context: paint } = makeCanvas(width, height, 1);
+
+    paint.fillStyle = palette.manilaDeep;
+    paint.fillRect(0, 0, width, height);
+    paperGrain(paint, width, height, seed, 0.26);
+
+    // Diagonal waxy satin glaze lines across the backing sheet.
+    paint.save();
+    const glaze = paint.createLinearGradient(0, 0, width, height);
+    glaze.addColorStop(0, palette.margin);
+    glaze.addColorStop(0.35, "transparent");
+    glaze.addColorStop(0.55, palette.margin);
+    glaze.addColorStop(1, "transparent");
+    paint.globalAlpha = 0.22;
+    paint.fillStyle = glaze;
+    paint.fillRect(0, 0, width, height);
+    paint.restore();
 
     return canvas;
   });

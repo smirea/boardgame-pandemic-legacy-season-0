@@ -51,6 +51,8 @@ export const ICON_SPECS: readonly IconSpec[] = [
   { id: "stamp", subject: "a side-view silhouette of a classic wooden office rubber stamp with round top knob, narrow waist, and wide flat rectangular base stamping pad" },
   { id: "passport-icon", subject: "an upright closed diplomatic passport book silhouette with a crisp bold white 4-point star emblem cut out in the middle of its cover" },
   { id: "visa", subject: "a circular airport customs travel visa ink stamp impression with airplane silhouette inside" },
+  { id: "pawn", subject: "a sleek minimalist wooden board game player pawn piece silhouette with round sphere head, smooth tapered neck, flared conical body, and flat wide circular base" },
+  { id: "shuffle", subject: "two crisp crossing curved mid-century arrows pointing right representing shuffle or randomize" },
 
   // Wacky ritual destruction weapons
   { id: "weapon-scissors", subject: "a pair of heavy vintage tailor shears scissors opened wide in an X shape with two complete closed circular handle rings and sharp blades" },

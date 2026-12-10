@@ -231,7 +231,12 @@ function seatBand(paint: Paint, palette: Palette, seat: PassportColor) {
   paint.restore();
 }
 
-export function paintPassportCover(palette: Palette, seat: PassportColor, identity: CoverIdentity): HTMLCanvasElement {
+export function paintPassportCover(
+  palette: Palette,
+  seat: PassportColor,
+  identity: CoverIdentity,
+  options?: { burned?: boolean },
+): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(PAGE.width, PAGE.height, 4);
   paint.fillStyle = palette.affiliation[identity.affiliation].cover;
   paint.fillRect(0, 0, PAGE.width, PAGE.height);
@@ -250,6 +255,28 @@ export function paintPassportCover(palette: Palette, seat: PassportColor, identi
     paint.restore();
   }
   seatBand(paint, palette, seat);
+
+  if (options?.burned) {
+    paint.save();
+    paint.translate(PAGE.width * 0.56, PAGE.height * 0.64);
+    paint.rotate(-0.28);
+    paint.fillStyle = palette.stamp;
+    paint.globalAlpha = 0.88;
+    roundedRect(paint, -64, -18, 128, 36, 3);
+    paint.fill();
+    paint.strokeStyle = palette.margin;
+    paint.lineWidth = 1.6;
+    roundedRect(paint, -60, -14, 120, 28, 2);
+    paint.stroke();
+    paint.fillStyle = palette.margin;
+    paint.font = `800 18px ${palette.font.display}`;
+    spaced(paint, 2.2);
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.fillText("BURNED", 0, 1);
+    paint.restore();
+  }
+
   return canvas;
 }
 
@@ -390,13 +417,14 @@ export function paintPassportBearer(
   }
   paint.restore();
 
+  // Place seat wedge cleanly inside the top-right header corner so it never clips the portrait album mount.
   paint.fillStyle = palette.seat[seat].color;
   paint.strokeStyle = palette.ink;
-  paint.lineWidth = 1.4;
+  paint.lineWidth = 1.2;
   paint.beginPath();
-  paint.moveTo(PAGE.width, HEADER + 2);
-  paint.lineTo(PAGE.width - 34, HEADER + 2);
-  paint.lineTo(PAGE.width, HEADER + 36);
+  paint.moveTo(PAGE.width, 0);
+  paint.lineTo(PAGE.width - 30, 0);
+  paint.lineTo(PAGE.width, 30);
   paint.closePath();
   paint.fill();
   paint.stroke();

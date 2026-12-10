@@ -29,15 +29,24 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import {
+    glassineSheetTextureUrl,
     leatherTextureUrl,
     passportPageTextureUrl,
+    stickerPaperTextureUrl,
     valiseFeltTextureUrl,
   } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import TracedIcon from "#lib/symbols/TracedIcon.svelte";
-  import { paintDeskInkPad, paintWoodenStampHandle } from "./passportData.ts";
+  import PassportIdentityPage from "./PassportIdentityPage.svelte";
+  import {
+    occupationRoleIcon,
+    paintDeskInkPad,
+    paintGreaseRingCanvas,
+    paintRubberStamp,
+    paintWoodenStampHandle,
+  } from "./passportData.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
 
@@ -54,28 +63,33 @@
     {
       affiliation: Affiliation;
       stampDate: string;
-      headerLabel: string;
       specializationId: "transport-crew" | "deep-cover" | null;
     }
   > = {
     "january-allied": {
       affiliation: "allied",
       stampDate: "JAN 1962",
-      headerLabel: "ALLIED ALIAS",
       specializationId: null,
     },
     "april-neutral": {
       affiliation: "neutral",
       stampDate: "APR 1962",
-      headerLabel: "NEUTRAL ALIAS",
       specializationId: "transport-crew",
     },
     "august-soviet": {
       affiliation: "soviet",
       stampDate: "AUG 1962",
-      headerLabel: "SOVIET ALIAS",
       specializationId: "deep-cover",
     },
+  };
+
+  const TAB_LABELS: Record<BuilderCategory, string> = {
+    base: "Operative",
+    wardrobe: "Wardrobe",
+    hat: "Headwear",
+    eyewear: "Eyewear",
+    facialHair: "Facial",
+    accessory: "Props",
   };
 
   const SEATS: readonly PassportColor[] = ["green", "black", "pink", "white"];
@@ -88,7 +102,9 @@
   let activeSeat = $state<PassportColor>("green");
   let activeCategory = $state<BuilderCategory>("hat");
   let hoveredPreview = $state<{ category: BuilderCategory; id: string } | null>(null);
+  let hoveredOccId = $state<OccupationId | null>(null);
   let flyingImgSrc = $state<string | null>(null);
+  let flyingOccName = $state<string | null>(null);
   let flightPath = $state<{ startX: number; startY: number; endX: number; endY: number; width: number }>({
     startX: 420,
     startY: 200,
@@ -99,6 +115,7 @@
   let forgeDeskEl = $state<HTMLElement | null>(null);
   let photoWellEl = $state<HTMLElement | null>(null);
   let sealTargetEl = $state<HTMLElement | null>(null);
+  let occWellEl = $state<HTMLElement | null>(null);
   let stampHandleEl = $state<HTMLElement | null>(null);
   let inkPadEl = $state<HTMLElement | null>(null);
   let pendingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -111,6 +128,8 @@
 
   $effect(() => {
     void milestone;
+    hoveredPreview = null;
+    hoveredOccId = null;
     sealedSeats = {
       green: false,
       black: coordination === "four-seat",
@@ -123,24 +142,34 @@
   const activeAlias = $derived(activeIdentity.aliases[affiliation]);
   const activeAppearance = $derived(activeAlias.appearance);
   const activeOccupation = $derived(pack.occupationById[activeAlias.occupationId] ?? tierOccupations[0]!);
+  const previewOccupation = $derived(
+    hoveredOccId && hoveredOccId !== activeOccupation.id ? pack.occupationById[hoveredOccId] ?? null : null,
+  );
   const isSealed = $derived(sealedSeats[activeSeat]);
   const sealedCount = $derived(SEATS.filter((s) => sealedSeats[s]).length);
 
-  // Live hover-to-try-on compositing directly on the hero passport portrait
+  const activeInitials = $derived(
+    activeIdentity.given
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => `${part[0]}.`)
+      .join(" "),
+  );
+
+  // Live hover-to-try-on compositing straight onto the hero passport portrait
   const displayAppearance = $derived.by((): AgentAppearance => {
     if (!hoveredPreview) return activeAppearance;
     return { ...activeAppearance, ...buildPatch(hoveredPreview.category, hoveredPreview.id) };
   });
 
   const stage = new Stage();
-  stage.add("forge", { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, stickerFlight: 0 });
+  stage.add("forge", { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, pagePress: 0, stickerFlight: 0 });
   const detachRaf = attachStageRaf(stage);
   onDestroy(() => {
     detachRaf();
     if (pendingTimer) clearTimeout(pendingTimer);
   });
 
-  // Snap authorization stamp cleanly on seat/milestone switch (animated ink-dip + slam runs on toggleSeal)
   $effect(() => {
     void activeSeat;
     void milestone;
@@ -151,11 +180,12 @@
       forge.stampX = 0;
       forge.stampY = 0;
       forge.stampRot = 0;
+      forge.pagePress = 0;
     }
   });
 
   const pose = $derived(
-    stage.poses.forge ?? { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, stickerFlight: 0 },
+    stage.poses.forge ?? { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, pagePress: 0, stickerFlight: 0 },
   );
 
   const categoryOptions = $derived.by((): readonly BuilderOption[] => {
@@ -175,10 +205,11 @@
     }
   });
 
-  // Omit the sterile "None" placeholder tile; clicking an already-worn prop peels it back into its felt recess.
-  const trayOptions = $derived(
-    activeCategory === "base" ? categoryOptions : categoryOptions.filter((o) => o.id !== "none"),
+  // Spoiler-free: show ONLY items unlocked at this milestone (never leak APR/AUG names or Soviet props in January).
+  const unlockedOptions = $derived(
+    categoryOptions.filter((o) => o.id !== "none" && isUnlockedForStage(o.unlockStage, affiliation)),
   );
+  const blankFeltBays = $derived(Math.max(0, 6 - unlockedOptions.length));
 
   function currentCategoryValue(cat: BuilderCategory): string {
     switch (cat) {
@@ -237,6 +268,7 @@
     const animSrc = option.src;
     if (!animSrc || reduced) {
       flyingImgSrc = null;
+      flyingOccName = null;
       updateSeatAlias(activeSeat, affiliation, { appearance: patch });
       return;
     }
@@ -259,6 +291,7 @@
     }
 
     if (stage.poses.forge) stage.poses.forge.stickerFlight = 1;
+    flyingOccName = null;
     flyingImgSrc = animSrc;
     const seatSnapshot = activeSeat;
     const affSnapshot = affiliation;
@@ -300,8 +333,44 @@
     updateSeatAlias(activeSeat, affiliation, { surname: value });
   }
 
-  function selectOccupation(id: OccupationId) {
-    updateSeatAlias(activeSeat, affiliation, { occupationId: id });
+  function selectOccupation(id: OccupationId, sourceEl?: HTMLElement | null) {
+    if (id === activeOccupation.id) return;
+    hoveredOccId = null;
+    const occ = pack.occupationById[id];
+    const reduced = typeof window !== "undefined" && prefersReducedMotion();
+    if (!occ || reduced || !forgeDeskEl || !sourceEl || !occWellEl) {
+      updateSeatAlias(activeSeat, affiliation, { occupationId: id });
+      return;
+    }
+
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    const desk = forgeDeskEl.getBoundingClientRect();
+    const src = sourceEl.getBoundingClientRect();
+    const dst = occWellEl.getBoundingClientRect();
+    flightPath = {
+      startX: src.left + src.width / 2 - desk.left,
+      startY: src.top + src.height / 2 - desk.top,
+      endX: dst.left + dst.width / 2 - desk.left,
+      endY: dst.top + dst.height / 2 - desk.top,
+      width: Math.round(dst.width * 0.72),
+    };
+    if (stage.poses.forge) stage.poses.forge.stickerFlight = 1;
+    flyingImgSrc = null;
+    flyingOccName = occ.name;
+    const seatSnapshot = activeSeat;
+    const affSnapshot = affiliation;
+    stage.play({
+      name: `Peel and paste ${occ.name} sticker onto ${seatSnapshot} passport`,
+      steps: [{ move: "forge", to: { stickerFlight: 0 }, ms: 210, ease: "glide" }],
+    });
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      updateSeatAlias(seatSnapshot, affSnapshot, { occupationId: id });
+      flyingOccName = null;
+    }, 195);
   }
 
   function toggleSeal() {
@@ -310,10 +379,10 @@
     updateSeatAlias(activeSeat, affiliation, {});
 
     if (next) {
-      let padDx = -88;
-      let padDy = -6;
-      let targetDx = -240;
-      let targetDy = -220;
+      let padDx = -96;
+      let padDy = -8;
+      let targetDx = -260;
+      let targetDy = -230;
       if (stampHandleEl && inkPadEl && sealTargetEl) {
         const handleRect = stampHandleEl.getBoundingClientRect();
         const padRect = inkPadEl.getBoundingClientRect();
@@ -321,35 +390,71 @@
         const hx = handleRect.left + handleRect.width / 2;
         const hy = handleRect.top + handleRect.height / 2;
         padDx = Math.round(padRect.left + padRect.width / 2 - hx);
-        padDy = Math.round(padRect.top + padRect.height / 2 - hy - 14);
+        padDy = Math.round(padRect.top + padRect.height * 0.62 - hy - 18);
         targetDx = Math.round(sealRect.left + sealRect.width / 2 - hx);
-        targetDy = Math.round(sealRect.top + sealRect.height / 2 - hy - 14);
+        targetDy = Math.round(sealRect.top + sealRect.height / 2 - hy - 18);
       }
 
       if (stage.poses.forge) stage.poses.forge.stampImpact = 0;
+      // Dip -> arc -> hover -> slam -> hold (page depresses 1.5px, ink saturates) -> lift
       stage.play({
-        name: `Ink and slam ${affiliation} wooden authorization stamp`,
+        name: `Ink and slam ${affiliation} diplomatic rubber stamp`,
         steps: [
-          { move: "forge", to: { stampX: padDx, stampY: padDy, stampRot: -7 }, ms: 95, ease: "snap" },
-          { move: "forge", to: { stampX: targetDx, stampY: targetDy - 18, stampRot: -5 }, ms: 135, ease: "toss" },
-          { move: "forge", to: { stampX: targetDx, stampY: targetDy, stampRot: -7, stampImpact: 1 }, ms: 70, ease: "drop" },
-          { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, stampImpact: 1 }, ms: 190, ease: "settle" },
+          { move: "forge", to: { stampX: padDx, stampY: padDy, stampRot: -7 }, ms: 90, ease: "snap" },
+          { move: "forge", to: { stampX: targetDx, stampY: targetDy - 20, stampRot: -4 }, ms: 135, ease: "toss" },
+          { move: "forge", to: { stampX: targetDx, stampY: targetDy - 14, stampRot: -6 }, ms: 55, ease: "linear" },
+          { move: "forge", to: { stampX: targetDx, stampY: targetDy, stampRot: -8, pagePress: 1, stampImpact: 0.72 }, ms: 60, ease: "drop" },
+          { move: "forge", to: { stampX: targetDx, stampY: targetDy, stampRot: -8, pagePress: 1, stampImpact: 1 }, ms: 120, ease: "linear" },
+          { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, pagePress: 0, stampImpact: 1 }, ms: 180, ease: "settle" },
         ],
       });
     } else {
       stage.play({
         name: "Lift authorization seal",
-        steps: [{ move: "forge", to: { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0 }, ms: 150, ease: "settle" }],
+        steps: [{ move: "forge", to: { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, pagePress: 0 }, ms: 150, ease: "settle" }],
       });
     }
   }
 
-  const unlockSealLabel = (stageAff: Affiliation) =>
-    stageAff === "soviet" ? "AUG 62" : stageAff === "neutral" ? "APR 62" : null;
+  function drawGreaseRing(node: HTMLCanvasElement) {
+    const w = 136;
+    const h = 112;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    node.width = w * dpr;
+    node.height = h * dpr;
+    const ctx = node.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintGreaseRingCanvas(ctx, palette, w, h, activeSeat.length * 13);
+  }
+
+  function drawMiniSeal(seat: PassportColor) {
+    return (node: HTMLCanvasElement) => {
+      const w = 36;
+      const h = 36;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      node.width = w * dpr;
+      node.height = h * dpr;
+      const ctx = node.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintRubberStamp(ctx, palette, {
+        width: w,
+        height: h,
+        color: palette.stampInk[affiliation],
+        shape: "round",
+        title: "OK",
+        seed: seat.length * 29 + affiliation.length * 7,
+      });
+    };
+  }
 
   const leatherBg = $derived(leatherTextureUrl(palette, affiliation));
+  const valiseLeatherBg = $derived(leatherTextureUrl(palette, "neutral"));
   const pageBg = $derived(passportPageTextureUrl(palette, affiliation, milestone.length * 13 + activeSeat.length * 5));
   const feltBg = $derived(valiseFeltTextureUrl(palette));
+  const glassineBg = $derived(glassineSheetTextureUrl(palette, 59));
+  const stickerBg = $derived(stickerPaperTextureUrl(palette, 41));
   const inkPadUrl = $derived(paintDeskInkPad(palette, affiliation).toDataURL("image/png"));
   const stampHandleUrl = $derived(paintWoodenStampHandle(palette, affiliation, isSealed).toDataURL("image/png"));
 </script>
@@ -367,7 +472,7 @@
       sealed: isSealed,
     }))}
   >
-    <!-- LEFT RAIL: Loose glossy 1962 darkroom contact prints for the 4 seats -->
+    <!-- LEFT RAIL: Loose 1962 darkroom contact prints for the 4 seats -->
     <aside
       class="seat-rail"
       aria-label="Operative seat prints"
@@ -382,212 +487,82 @@
           aria-pressed={seat === activeSeat}
           aria-label={`${seat} seat: ${alias.surname}${seatSealed ? " (sealed)" : ""}`}
           style:--seat-col={`var(--seat-${seat})`}
-          style:--print-rot={`${(idx % 2 === 0 ? -1 : 1) * (1.2 + idx * 0.35)}deg`}
+          style:--print-rot={`${(idx % 2 === 0 ? -1 : 1) * (1.2 + idx * 0.3)}deg`}
           onclick={() => {
             hoveredPreview = null;
+            hoveredOccId = null;
             activeSeat = seat;
           }}
+          {@attach feedback("ForgeSeatPrint", () => ({
+            seat,
+            surname: alias.surname,
+            active: seat === activeSeat,
+            sealed: seatSealed,
+          }))}
         >
           <span class="seat-tape" aria-hidden="true"></span>
           <div class="print-photo">
-            <AgentPortrait {palette} {seat} {affiliation} width={64} height={78} />
+            <AgentPortrait {palette} {seat} {affiliation} width={68} height={82} />
+            {#if seatSealed}
+              <canvas class="mini-ok-seal" {@attach drawMiniSeal(seat)} aria-hidden="true"></canvas>
+            {/if}
           </div>
           <span class="print-caption">{alias.surname}</span>
-          {#if seatSealed}
-            <span class="print-check" aria-hidden="true">✓</span>
-          {/if}
         </button>
       {/each}
     </aside>
 
-    <!-- CENTER HERO: Open Grained-Leather Diplomatic Passport Page with Oversized Watermark-Free Portrait -->
+    <!-- CENTER HERO: Shared Single-Source-of-Truth Diplomatic Passport Page -->
     <div
       class="passport-hero"
-      {@attach feedback("ForgeIdentityPage", () => ({
-        seat: activeSeat,
-        affiliation,
-        surname: activeAlias.surname,
-        sealed: isSealed,
-      }))}
+      style:transform={`rotate(-0.35deg) translateY(${pose.pagePress * 1.5}px)`}
     >
       <div class="leather-frame" style:background-image={`url(${leatherBg})`}>
         <div class="page-stack">
           <div class="passport-leaf" style:background-image={`url(${pageBg})`}>
-            <!-- Full-bleed Diplomatic Header Band matching 02-renderer-passport-open -->
-            <header
-              class="diplomatic-band"
-              data-affiliation={affiliation}
-              {@attach feedback("ForgeHeader", () => ({
-                affiliation,
-                serial: activeAlias.serial,
-                seat: activeSeat,
-              }))}
-            >
-              <span
-                class="seat-wedge"
-                style:--seat-col={`var(--seat-${activeSeat})`}
-                aria-hidden="true"
-              ></span>
-              <div class="band-title">
-                <InlineSymbol id={affiliation} size="1.35rem" />
-                <strong>{meta.headerLabel}</strong>
-              </div>
-              <span class="band-serial">{activeAlias.serial}</span>
-            </header>
-
-            <div class="leaf-body">
-              <!-- Upper hero: Oversized clean portrait + printed marks & open stamp landing margin -->
-              <div class="hero-top">
-                <div
-                  class="hero-photo-mount"
-                  bind:this={photoWellEl}
-                  data-previewing={Boolean(hoveredPreview)}
-                  {@attach feedback("ForgePhotoWell", () => ({
-                    seat: activeSeat,
-                    previewing: Boolean(hoveredPreview),
-                  }))}
-                >
-                  <span class="corner tl" aria-hidden="true"></span>
-                  <span class="corner tr" aria-hidden="true"></span>
-                  <span class="corner bl" aria-hidden="true"></span>
-                  <span class="corner br" aria-hidden="true"></span>
-                  <div class="hero-portrait-clip">
-                    <AgentPortrait
-                      {palette}
-                      seat={activeSeat}
-                      {affiliation}
-                      appearance={displayAppearance}
-                      width={220}
-                      height={276}
-                    />
-                  </div>
-                </div>
-
-                <div class="hero-margin">
-                  <div
-                    class="printed-marks"
-                    {@attach feedback("ForgePrintedMarks", () => ({ seat: activeSeat, affiliation }))}
-                  >
-                    <InspectSlip
-                      {palette}
-                      compact
-                      stamp={`${activeSeat.toUpperCase()} SEAT`}
-                      headline={`${activeSeat[0]!.toUpperCase()}${activeSeat.slice(1)} Operative`}
-                    >
-                      <p class="slip-copy">Matches the {activeSeat} standee on the board.</p>
-                      {#snippet trigger()}
-                        <span class="seat-pawn-mark" style:--seat-col={`var(--seat-${activeSeat})`}>
-                          <svg viewBox="0 0 36 52" aria-hidden="true">
-                            <circle cx="18" cy="11.5" r="7.5" />
-                            <path d="M12 20.5 C12 27.5 8.5 34.5 6.5 41.5 L29.5 41.5 C27.5 34.5 24 27.5 24 20.5 Z" />
-                            <rect x="4" y="42" width="28" height="6.5" rx="2.5" />
-                          </svg>
-                        </span>
-                      {/snippet}
-                    </InspectSlip>
-
-                    <InspectSlip
-                      {palette}
-                      compact
-                      stamp={AFFILIATION_TOKENS[affiliation].label.toUpperCase()}
-                      headline={`${AFFILIATION_TOKENS[affiliation].label} Clearance`}
-                    >
-                      <p class="slip-copy">Matches {AFFILIATION_TOKENS[affiliation].label} cities and symbols.</p>
-                      {#snippet trigger()}
-                        <span class="aff-medallion">
-                          <InlineSymbol id={affiliation} size="2.95rem" />
-                        </span>
-                      {/snippet}
-                    </InspectSlip>
-                  </div>
-
-                  <!-- Open guilloché paper space where the authorization ink seal lands cleanly -->
-                  <div
-                    class="seal-landing"
-                    bind:this={sealTargetEl}
-                    {@attach feedback("ForgeAuthorizationStamp", () => ({
-                      sealed: isSealed,
-                      stampDate: meta.stampDate,
-                    }))}
-                  >
-                    {#if pose.stampImpact > 0.02}
-                      <div
-                        class="auth-ink-seal"
-                        data-affiliation={affiliation}
-                        style:opacity={pose.stampImpact}
-                        style:transform={`rotate(-8deg) scale(${1.32 - pose.stampImpact * 0.32})`}
-                      >
-                        <strong>AUTHORIZED</strong>
-                        <span>{meta.stampDate}</span>
-                      </div>
-                    {/if}
-                  </div>
-                </div>
-              </div>
-
-              <!-- Direct typewriter surname baseline -->
-              <label
-                class="surname-line"
-                {@attach feedback("ForgeSurname", () => ({ surname: activeAlias.surname }))}
-              >
-                <input
-                  type="text"
-                  autocomplete="off"
-                  spellcheck="false"
-                  value={activeAlias.surname}
-                  oninput={(e) => updateSurname((e.currentTarget as HTMLInputElement).value)}
-                  aria-label="Passport surname"
-                />
-                <span class="field-caption">NAME</span>
-              </label>
-
-              <!-- Pasted opaque Occupation sticker (rules shown ONCE, cleanly) -->
-              <div
-                class="pasted-sticker occ-sticker"
-                data-affiliation={affiliation}
-                {@attach feedback("ForgeOccupationSticker", () => ({
-                  occupationId: activeOccupation.id,
-                  name: activeOccupation.name,
-                }))}
-              >
-                <div class="sticker-head">
-                  <strong>{activeOccupation.name}</strong>
-                  <span class="sticker-tag">OCCUPATION</span>
-                </div>
-                <p class="sticker-rules"><RulesCopy text={activeOccupation.text} /></p>
-              </div>
-
-              <!-- Pasted Specialization sticker (Apr & Aug only; omitted cleanly in January) -->
-              {#if specialization}
-                <div
-                  class="pasted-sticker spec-sticker"
-                  {@attach feedback("ForgeSpecializationSticker", () => ({
-                    specializationId: specialization.id,
-                    name: specialization.name,
-                  }))}
-                >
-                  <div class="sticker-head">
-                    <strong>{specialization.name}</strong>
-                    <span class="sticker-tag">SPECIALIZATION</span>
-                  </div>
-                  <p class="sticker-rules"><RulesCopy text={specialization.text} /></p>
-                </div>
-              {/if}
-            </div>
+            <PassportIdentityPage
+              {palette}
+              mode="forge"
+              showHeader
+              seat={activeSeat}
+              {affiliation}
+              initials={activeInitials}
+              surname={activeAlias.surname}
+              onSurnameChange={updateSurname}
+              serial={activeAlias.serial}
+              appearance={displayAppearance}
+              previewingAppearance={Boolean(hoveredPreview)}
+              occupation={activeOccupation}
+              {previewOccupation}
+              {specialization}
+              stampDate={meta.stampDate}
+              stampImpact={pose.stampImpact}
+              {isSealed}
+              onSealClick={toggleSeal}
+              bind:photoMountEl={photoWellEl}
+              bind:sealTargetEl
+              bind:occWellEl
+            />
           </div>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT WORKSPACE: Dark Wool-Felt Disguise Valise + Die-Cut Sticker Sheet + Turned-Wood Stamp -->
+    <!-- RIGHT WORKSPACE: Leather-Bound Wool-Felt Disguise Valise + Glassine Sticker Sheet + 3/4 Stamp Station -->
     <div class="forger-tools">
       <section
-        class="disguise-valise"
-        style:background-image={`url(${feltBg})`}
+        class="valise-shell"
+        style:background-image={`url(${valiseLeatherBg})`}
         aria-label="Disguise kit valise"
         {@attach feedback("DisguiseCase", () => ({ activeCategory, affiliation }))}
       >
-        <div class="valise-header">
+        <span class="brass-cap tl" aria-hidden="true"></span>
+        <span class="brass-cap tr" aria-hidden="true"></span>
+        <span class="brass-cap bl" aria-hidden="true"></span>
+        <span class="brass-cap br" aria-hidden="true"></span>
+
+        <!-- Open Valise Lid Edge with Leather/Brass Index Pull-Tabs -->
+        <div class="valise-lid">
           <div
             class="valise-tabs"
             role="tablist"
@@ -605,11 +580,16 @@
                   hoveredPreview = null;
                   activeCategory = cat.id;
                 }}
+                {@attach feedback("DisguiseCategoryTab", () => ({
+                  category: cat.id,
+                  active: activeCategory === cat.id,
+                  equipped,
+                }))}
               >
-                <TracedIcon id={cat.icon} size="0.98rem" />
-                <span>{cat.label}</span>
+                <TracedIcon id={cat.icon} size="0.96rem" />
+                <span>{TAB_LABELS[cat.id]}</span>
                 {#if equipped}
-                  <i class="worn-dot" aria-hidden="true"></i>
+                  <i class="brass-pin" aria-hidden="true"></i>
                 {/if}
               </button>
             {/each}
@@ -624,140 +604,136 @@
                 aria-label="Shuffle disguise"
                 onclick={shuffleDisguise}
               >
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path
-                    d="M3 6h3.2l6.6 8H17M14.5 11.5L17 14l-2.5 2.5M3 14h3.2l2.1-2.5M12.8 6H17M14.5 3.5L17 6l-2.5 2.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
+                <TracedIcon id="shuffle" size="1.08rem" />
               </button>
             {/snippet}
           </InspectSlip>
         </div>
 
-        {#if activeCategory === "base"}
-          <!-- 1962 Darkroom Film Contact Sheet -->
-          <div
-            class="contact-sheet"
-            aria-label="Operative contact sheet"
-            {@attach feedback("ContactSheet", () => ({ selected: activeAppearance.baseId }))}
-          >
-            <div class="film-sprockets" aria-hidden="true">
-              {#each Array.from({ length: 14 }, (_, i) => i) as idx (idx)}
-                <span></span>
-              {/each}
+        <!-- Woven Dark Wool-Felt Interior Baize -->
+        <div class="valise-interior" style:background-image={`url(${feltBg})`}>
+          {#if activeCategory === "base"}
+            <!-- 1962 Darkroom 35mm Contact Sheet (Spoiler-Free: only unlocked frames exposed!) -->
+            <div
+              class="contact-sheet"
+              aria-label="Operative contact sheet"
+              {@attach feedback("ContactSheet", () => ({ selected: activeAppearance.baseId }))}
+            >
+              <div class="film-sprockets" aria-hidden="true">
+                {#each Array.from({ length: 14 }, (_, i) => i) as idx (idx)}
+                  <span></span>
+                {/each}
+              </div>
+              <div class="contact-grid">
+                {#each unlockedOptions as option, idx (option.id)}
+                  {@const selected = activeAppearance.baseId === option.id}
+                  <button
+                    type="button"
+                    class="contact-frame"
+                    aria-pressed={selected}
+                    aria-label={`Operative ${option.label}`}
+                    onpointerenter={() => {
+                      if (!selected) hoveredPreview = { category: "base", id: option.id };
+                    }}
+                    onpointerleave={() => {
+                      if (hoveredPreview?.id === option.id) hoveredPreview = null;
+                    }}
+                    onclick={(e) => toggleLayer(option, e.currentTarget as HTMLElement)}
+                    {@attach feedback("ContactFrame", () => ({
+                      frame: `${String(idx + 1).padStart(2, "0")}A`,
+                      id: option.id,
+                      selected,
+                    }))}
+                  >
+                    <span class="frame-num">{`${String(idx + 1).padStart(2, "0")}A`}</span>
+                    <div class="contact-img-wrap">
+                      {#if option.src}
+                        <img src={option.src} alt="" />
+                      {/if}
+                    </div>
+                    {#if selected}
+                      <canvas class="grease-ring-canvas" {@attach drawGreaseRing} aria-hidden="true"></canvas>
+                    {/if}
+                  </button>
+                {/each}
+                {#each Array.from({ length: blankFeltBays }, (_, i) => i) as bIdx (bIdx)}
+                  <div class="contact-frame unexposed" aria-hidden="true">
+                    <span class="frame-num">{`${String(unlockedOptions.length + bIdx + 1).padStart(2, "0")}A`}</span>
+                    <div class="contact-img-wrap unexposed-film"></div>
+                  </div>
+                {/each}
+              </div>
+              <div class="film-sprockets" aria-hidden="true">
+                {#each Array.from({ length: 14 }, (_, i) => i) as idx (idx)}
+                  <span></span>
+                {/each}
+              </div>
             </div>
-            <div class="contact-grid">
-              {#each BASE_OPERATIVES as option, idx (option.id)}
-                {@const unlocked = isUnlockedForStage(option.unlockStage, affiliation)}
-                {@const selected = activeAppearance.baseId === option.id}
-                {@const seal = unlockSealLabel(option.unlockStage)}
+          {:else}
+            <!-- Uniform 6-Bay Recessed Wool-Felt Compartments (Zero Clipping, Zero Spoilers, Sculpted Worn Imprints!) -->
+            <div class="felt-compartments">
+              {#each unlockedOptions as option (option.id)}
+                {@const worn = currentCategoryValue(activeCategory) === option.id}
                 <button
                   type="button"
-                  class="contact-frame"
-                  class:locked={!unlocked}
-                  aria-pressed={selected}
-                  disabled={!unlocked}
-                  aria-label={`Operative ${option.label}${unlocked ? "" : ` (${seal})`}`}
+                  class="felt-well"
+                  class:worn
+                  aria-pressed={worn}
+                  aria-label={worn ? `Remove ${option.label}` : `Wear ${option.label}`}
                   onpointerenter={() => {
-                    if (unlocked && !selected) hoveredPreview = { category: "base", id: option.id };
+                    if (!worn) hoveredPreview = { category: activeCategory, id: option.id };
                   }}
                   onpointerleave={() => {
                     if (hoveredPreview?.id === option.id) hoveredPreview = null;
                   }}
                   onclick={(e) => toggleLayer(option, e.currentTarget as HTMLElement)}
+                  {@attach feedback("DisguiseCompartment", () => ({
+                    category: activeCategory,
+                    optionId: option.id,
+                    worn,
+                  }))}
                 >
-                  <span class="frame-num">{`${String(idx + 1).padStart(2, "0")}A`}</span>
-                  <div class="contact-img-wrap">
+                  <div class="well-recess" class:worn-recess={worn}>
                     {#if option.src}
-                      <img src={option.src} alt="" />
+                      <img src={option.src} alt="" class:debossed-imprint={worn} />
                     {/if}
-                    {#if !unlocked && seal}
-                      <span class="seal-band">{seal}</span>
+                    {#if worn}
+                      <span class="worn-badge" aria-hidden="true">WORN</span>
                     {/if}
                   </div>
-                  {#if selected}
-                    <span class="grease-ring" aria-hidden="true"></span>
-                  {/if}
+                  <span class="well-label">{option.label}</span>
                 </button>
               {/each}
-            </div>
-            <div class="film-sprockets" aria-hidden="true">
-              {#each Array.from({ length: 14 }, (_, i) => i) as idx (idx)}
-                <span></span>
+              <!-- Blank fitted wool-felt reserve compartments (reveal silently in Apr/Aug without spoiling!) -->
+              {#each Array.from({ length: blankFeltBays }, (_, i) => i) as bIdx (bIdx)}
+                <div class="felt-well blank-plug" aria-hidden="true">
+                  <div class="well-recess blank-recess"></div>
+                </div>
               {/each}
             </div>
-          </div>
-        {:else}
-          <!-- Recessed Dark Wool-Felt Prop Compartments (worn item leaves an indented silhouette imprint!) -->
-          <div class="felt-compartments" data-count={trayOptions.length}>
-            {#each trayOptions as option, idx (option.id)}
-              {@const unlocked = isUnlockedForStage(option.unlockStage, affiliation)}
-              {@const worn = currentCategoryValue(activeCategory) === option.id}
-              {@const seal = unlockSealLabel(option.unlockStage)}
-              <button
-                type="button"
-                class="felt-well"
-                class:worn
-                class:locked={!unlocked}
-                class:wide-slot={trayOptions.length === 4 || (trayOptions.length === 5 && idx >= 3)}
-                aria-pressed={worn}
-                disabled={!unlocked}
-                aria-label={worn
-                  ? `Remove ${option.label}`
-                  : unlocked
-                    ? `Wear ${option.label}`
-                    : `${option.label} (${seal})`}
-                onpointerenter={() => {
-                  if (unlocked && !worn) hoveredPreview = { category: activeCategory, id: option.id };
-                }}
-                onpointerleave={() => {
-                  if (hoveredPreview?.id === option.id) hoveredPreview = null;
-                }}
-                onclick={(e) => toggleLayer(option, e.currentTarget as HTMLElement)}
-                {@attach feedback("DisguiseCompartment", () => ({
-                  category: activeCategory,
-                  optionId: option.id,
-                  worn,
-                  unlocked,
-                }))}
-              >
-                <div class="well-recess">
-                  {#if option.src}
-                    <img src={option.src} alt="" class:imprint={worn} />
-                  {/if}
-                  {#if !unlocked && seal}
-                    <span class="seal-band">{seal}</span>
-                  {/if}
-                </div>
-                <span class="well-label">{option.label}</span>
-              </button>
-            {/each}
-          </div>
-        {/if}
+          {/if}
+        </div>
       </section>
 
-      <!-- Bottom Row: Die-Cut Occupation Sticker Sheet + Wooden Authorization Stamp & Ink Pad -->
+      <!-- Bottom Row: Waxy Glassine Occupation Sticker Sheet + Weighty 3/4 Stamp Station -->
       <div class="lower-bench">
         <section
           class="sticker-sheet"
+          style:background-image={`url(${glassineBg})`}
           aria-label="Cover occupation stickers"
           {@attach feedback("OccupationStickerSheet", () => ({
             affiliation,
             selectedOccupation: activeOccupation.id,
           }))}
         >
+          <span class="sheet-header">COVER OCCUPATIONS</span>
           <div class="sheet-grid">
             {#each tierOccupations as occ, idx (occ.id)}
               {@const applied = activeOccupation.id === occ.id}
               <InspectSlip
                 {palette}
                 compact
-                stamp={applied ? "PASTED" : AFFILIATION_TOKENS[affiliation].label.toUpperCase()}
+                stamp={applied ? "ON PASSPORT" : AFFILIATION_TOKENS[affiliation].label.toUpperCase()}
                 headline={occ.name}
                 placement="top"
               >
@@ -767,12 +743,27 @@
                     type="button"
                     class="die-cut-sticker"
                     class:peeled={applied}
-                    data-affiliation={affiliation}
                     aria-pressed={applied}
-                    style:--cut-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.55}deg`}
-                    onclick={() => selectOccupation(occ.id)}
+                    aria-label={applied ? `${occ.name} (pasted on passport)` : `Apply ${occ.name}`}
+                    style:background-image={applied ? "none" : `url(${stickerBg})`}
+                    style:--cut-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.9}deg`}
+                    onpointerenter={() => {
+                      if (!applied) hoveredOccId = occ.id;
+                    }}
+                    onpointerleave={() => {
+                      if (hoveredOccId === occ.id) hoveredOccId = null;
+                    }}
+                    onclick={(e) => selectOccupation(occ.id, e.currentTarget as HTMLElement)}
+                    {@attach feedback("OccupationDieCut", () => ({
+                      id: occ.id,
+                      name: occ.name,
+                      peeled: applied,
+                    }))}
                   >
-                    <strong>{occ.name}</strong>
+                    {#if !applied}
+                      <InlineSymbol id={occupationRoleIcon(occ.id)} size="0.98rem" />
+                      <strong>{occ.name}</strong>
+                    {/if}
                   </button>
                 {/snippet}
               </InspectSlip>
@@ -780,44 +771,51 @@
           </div>
         </section>
 
-        <!-- Turned-Wood Rubber Stamp & Stationary Hinged Brass Ink Pad -->
+        <!-- Weighty 3/4-Perspective Open Hinged Brass Ink Pad & Turned-Wood Diplomatic Stamp -->
         <div
           class="stamp-station"
-          {@attach feedback("DeskStamp", () => ({ affiliation, sealed: isSealed }))}
+          class:needs-action={!isSealed}
+          {@attach feedback("DeskStamp", () => ({ affiliation, sealed: isSealed, sealedCount }))}
         >
-          <img
-            class="ink-pad-prop"
-            bind:this={inkPadEl}
-            src={inkPadUrl}
-            alt="Brass-cased ink pad"
-          />
-          <InspectSlip
-            {palette}
-            compact
-            stamp={meta.stampDate}
-            headline={isSealed ? "Lift Seal" : "Authorize Alias"}
-            placement="top"
-            align="right"
-          >
-            <p class="slip-copy">
-              {isSealed
-                ? `Lift the ${meta.stampDate} seal from ${activeAlias.surname}.`
-                : `Ink and press the ${meta.stampDate} authorization seal.`}
-            </p>
-            {#snippet trigger()}
-              <button
-                type="button"
-                class="stamp-handle"
-                bind:this={stampHandleEl}
-                aria-pressed={isSealed}
-                aria-label={isSealed ? "Lift authorization seal" : "Authorize passport with wooden stamp"}
-                style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
-                onclick={toggleSeal}
-              >
-                <img src={stampHandleUrl} alt="Turned-wood brass rubber stamp" />
-              </button>
-            {/snippet}
-          </InspectSlip>
+          {#if coordination === "four-seat"}
+            <span class="ready-tally">{sealedCount} / 4 SEALED</span>
+          {/if}
+          <div class="stamp-props">
+            <img
+              class="ink-pad-prop"
+              bind:this={inkPadEl}
+              src={inkPadUrl}
+              alt="Open hinged brass ink pad"
+            />
+            <InspectSlip
+              {palette}
+              compact
+              stamp={meta.stampDate}
+              headline={isSealed ? "Lift Seal" : "Authorize Alias"}
+              placement="top"
+              align="right"
+            >
+              <p class="slip-copy">
+                {isSealed
+                  ? `Lift the ${meta.stampDate} seal from ${activeAlias.surname}.`
+                  : `Ink and slam the ${meta.stampDate} seal onto the signature.`}
+              </p>
+              {#snippet trigger()}
+                <button
+                  type="button"
+                  class="stamp-handle"
+                  class:awaiting={!isSealed}
+                  bind:this={stampHandleEl}
+                  aria-pressed={isSealed}
+                  aria-label={isSealed ? "Lift authorization seal" : "Authorize passport with wooden stamp"}
+                  style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
+                  onclick={toggleSeal}
+                >
+                  <img src={stampHandleUrl} alt="Turned-mahogany brass rubber stamp" />
+                </button>
+              {/snippet}
+            </InspectSlip>
+          </div>
         </div>
       </div>
     </div>
@@ -834,6 +832,21 @@
         style:transform={`translate(${fx}px, ${fy}px) translate(-50%, -50%) scale(${1 + t * 0.16}) rotate(${t * 9}deg)`}
       />
     {/if}
+
+    {#if flyingOccName && pose.stickerFlight > 0.04}
+      {@const t = pose.stickerFlight}
+      {@const fx = flightPath.endX + t * (flightPath.startX - flightPath.endX)}
+      {@const fy = flightPath.endY + t * (flightPath.startY - flightPath.endY) - Math.sin(t * Math.PI) * 28}
+      <div
+        class="flying-sticker-card"
+        style:width={`${flightPath.width}px`}
+        style:background-image={`url(${stickerBg})`}
+        style:transform={`translate(${fx}px, ${fy}px) translate(-50%, -50%) scale(${1 + t * 0.1}) rotate(${t * -6}deg)`}
+        aria-hidden="true"
+      >
+        <strong>{flyingOccName}</strong>
+      </div>
+    {/if}
   </div>
 </DeskSurface>
 
@@ -841,28 +854,29 @@
   .forge-desk {
     position: relative;
     display: grid;
-    grid-template-columns: 5.3rem minmax(21.5rem, 25.2rem) minmax(0, 1fr);
-    gap: 0.85rem;
+    grid-template-columns: 5.7rem minmax(22.4rem, 26.2rem) minmax(0, 1fr);
+    gap: 0.9rem;
     align-items: center;
-    max-width: 78rem;
+    min-height: clamp(31rem, calc(100vh - 9.8rem), 41rem);
+    max-width: 82rem;
     margin-inline: auto;
-    padding: 0.8rem 1.05rem;
+    padding: 0.72rem 1.05rem;
   }
 
-  /* ── Left Seat Photographic Contact Prints ──────────────────────────── */
+  /* ── Left Seat Photographic Contact Prints ────────────────────────── */
 
   .seat-rail {
     display: grid;
-    gap: 0.44rem;
+    gap: 0.56rem;
     justify-items: center;
     align-content: center;
   }
 
   .seat-print {
     position: relative;
-    width: 4.95rem;
-    padding: 0.22rem 0.22rem 0.28rem;
-    border: 1.5px solid color-mix(in srgb, var(--ink-paper) 38%, transparent);
+    width: 5.55rem;
+    padding: 0.24rem 0.24rem 0.28rem;
+    border: 1.5px solid color-mix(in srgb, var(--ink-paper) 42%, transparent);
     background: var(--surface-sticker);
     box-shadow: var(--shadow-slip);
     display: grid;
@@ -876,14 +890,15 @@
   }
 
   .seat-print:hover {
-    transform: rotate(0deg) translateX(3px) scale(1.03);
+    transform: rotate(0deg) translateX(4px) scale(1.03);
     box-shadow: var(--shadow-lifted);
   }
 
+  /* Selection uses lift + straightening + deeper shadow (no --signal-attention yellow border!) */
   .seat-print[aria-pressed="true"] {
-    transform: rotate(0deg) translateX(6px) scale(1.06);
-    border-color: var(--signal-attention);
-    box-shadow: var(--shadow-lifted);
+    transform: rotate(0deg) translateX(7px) scale(1.06);
+    border-color: var(--ink-paper);
+    box-shadow: var(--shadow-document);
     z-index: 1;
   }
 
@@ -899,456 +914,200 @@
   }
 
   .print-photo {
+    position: relative;
     width: 100%;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 50%, transparent);
   }
 
+  .mini-ok-seal {
+    position: absolute;
+    right: 0.08rem;
+    bottom: 0.08rem;
+    width: 1.55rem;
+    height: 1.55rem;
+    background: color-mix(in srgb, var(--surface-sticker) 88%, transparent);
+    border-radius: 50%;
+    transform: rotate(-12deg);
+    pointer-events: none;
+  }
+
   .print-caption {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
     color: var(--ink-paper);
   }
 
-  .print-check {
-    position: absolute;
-    right: 0.14rem;
-    top: 0.14rem;
-    width: 1.08rem;
-    height: 1.08rem;
-    border-radius: 50%;
-    background: var(--surface-sticker);
-    border: 1.5px solid var(--signal-positive);
-    color: var(--signal-positive);
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 800;
-    display: grid;
-    place-items: center;
-    box-shadow: var(--shadow-slip);
-    pointer-events: none;
-  }
-
-  /* ── Center Hero: Open Leather-Bound Diplomatic Passport Page ────────── */
+  /* ── Center Hero: Leather-Bound Diplomatic Passport Page ──────────── */
 
   .passport-hero {
     width: 100%;
-    transform: rotate(-0.35deg);
+    transition: transform var(--duration-fast) var(--ease-mechanical);
   }
 
   .leather-frame {
-    padding: 0.44rem;
-    border-radius: 7px;
+    padding: 0.62rem;
+    border-radius: 8px;
     background-size: 220px 220px;
     box-shadow: var(--shadow-document);
   }
 
-  /* Stepped archival page-stack thickness along right & bottom edges */
   .page-stack {
-    padding: 0 3px 3px 0;
+    padding: 0 4px 4px 0;
     background: var(--surface-map-margin);
     border-right: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
-    box-shadow: 2px 2px 0 color-mix(in srgb, var(--surface-manila-deep) 85%, transparent);
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--surface-manila-deep) 88%, transparent);
   }
 
   .passport-leaf {
     position: relative;
     background-size: cover;
-    color: var(--ink-paper);
     border: 1px solid color-mix(in srgb, var(--ink-paper) 30%, transparent);
     overflow: hidden;
   }
 
-  .diplomatic-band {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    padding: 0.44rem 0.85rem 0.44rem 1.85rem;
-    background: var(--surface-passport-allied);
-    color: var(--ink-passport-foil);
-    border-bottom: 2px solid var(--ink-passport-foil);
-  }
-
-  .diplomatic-band[data-affiliation="neutral"] {
-    background: var(--surface-passport-neutral);
-  }
-
-  .diplomatic-band[data-affiliation="soviet"] {
-    background: var(--surface-passport-soviet);
-  }
-
-  .seat-wedge {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 1.75rem;
-    height: 1.75rem;
-    background: var(--seat-col);
-    clip-path: polygon(0 0, 100% 0, 0 100%);
-  }
-
-  .band-title {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-family: var(--font-display);
-    font-size: 1.04rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-  }
-
-  .band-serial {
-    font-family: var(--font-typewriter);
-    font-size: 0.84rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--surface-map-margin);
-  }
-
-  .leaf-body {
-    padding: 0.68rem 0.78rem 0.72rem;
-    display: grid;
-    gap: 0.5rem;
-  }
-
-  .hero-top {
-    display: grid;
-    grid-template-columns: minmax(10.6rem, 12.2rem) minmax(0, 1fr);
-    gap: 0.74rem;
-    align-items: stretch;
-  }
-
-  .hero-photo-mount {
-    position: relative;
-    padding: 0.34rem;
-    background: var(--surface-sticker);
-    border: 1.5px solid color-mix(in srgb, var(--ink-paper) 55%, transparent);
-    box-shadow: var(--shadow-lifted);
-    transform: rotate(-1.1deg);
-    transition: box-shadow var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .hero-photo-mount[data-previewing="true"] {
-    box-shadow:
-      0 0 0 2px var(--signal-attention),
-      var(--shadow-lifted);
-  }
-
-  .hero-portrait-clip {
-    overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
-  }
-
-  /* 4 dark archival photo album corners framing the portrait without touching the face */
-  .corner {
-    position: absolute;
-    width: 0.9rem;
-    height: 0.9rem;
-    background: var(--ink-paper);
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .corner.tl {
-    top: -1px;
-    left: -1px;
-    clip-path: polygon(0 0, 100% 0, 0 100%);
-  }
-
-  .corner.tr {
-    top: -1px;
-    right: -1px;
-    clip-path: polygon(0 0, 100% 0, 100% 100%);
-  }
-
-  .corner.bl {
-    bottom: -1px;
-    left: -1px;
-    clip-path: polygon(0 0, 0 100%, 100% 100%);
-  }
-
-  .corner.br {
-    bottom: -1px;
-    right: -1px;
-    clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  }
-
-  .hero-margin {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    align-items: start;
-    justify-items: center;
-    gap: 0.7rem;
-    padding-top: 0.35rem;
-  }
-
-  .printed-marks {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.85rem;
-  }
-
-  .aff-medallion {
-    display: inline-grid;
-    place-items: center;
-    cursor: help;
-  }
-
-  .seat-pawn-mark {
-    display: inline-grid;
-    place-items: center;
-    width: 2.35rem;
-    height: 3.35rem;
-    cursor: help;
-  }
-
-  .seat-pawn-mark svg {
-    width: 100%;
-    height: 100%;
-    fill: var(--seat-col);
-    stroke: var(--ink-paper);
-    stroke-width: 2.2;
-    stroke-linejoin: round;
-    filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink-paper) 28%, transparent));
-  }
-
-  .seal-landing {
-    position: relative;
-    width: 100%;
-    min-height: 6.2rem;
-    display: grid;
-    place-items: center;
-  }
-
-  .auth-ink-seal {
-    display: grid;
-    justify-items: center;
-    gap: 0.08rem;
-    padding: 0.34rem 0.72rem;
-    border: 3px double var(--ink-stamp-allied);
-    color: var(--ink-stamp-allied);
-    mix-blend-mode: multiply;
-    pointer-events: none;
-  }
-
-  .auth-ink-seal[data-affiliation="neutral"] {
-    border-color: var(--ink-stamp-neutral);
-    color: var(--ink-stamp-neutral);
-  }
-
-  .auth-ink-seal[data-affiliation="soviet"] {
-    border-color: var(--ink-stamp-soviet);
-    color: var(--ink-stamp-soviet);
-  }
-
-  .auth-ink-seal strong {
-    font-family: var(--font-display);
-    font-size: 1.18rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    line-height: 1;
-  }
-
-  .auth-ink-seal span {
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-  }
-
-  .surname-line {
-    display: grid;
-    gap: 0.12rem;
-  }
-
-  .surname-line input {
-    width: 100%;
-    padding: 0.08rem 0.04rem 0.12rem;
-    border: 0;
-    border-bottom: 1.8px solid var(--ink-paper);
-    background: transparent;
-    color: var(--ink-paper);
-    font-family: var(--font-typewriter);
-    font-size: 1.38rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    outline: none;
-  }
-
-  .surname-line input:focus {
-    border-bottom-color: var(--signal-espionage-deep);
-  }
-
-  .field-caption {
-    font-family: var(--font-ui);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    color: var(--ink-paper-muted);
-  }
-
-  /* Pasted opaque die-cut stickers over guilloché passport stock */
-  .pasted-sticker {
-    position: relative;
-    padding: 0.42rem 0.64rem 0.44rem 0.76rem;
-    background: var(--surface-sticker);
-    border: 1px solid color-mix(in srgb, var(--ink-paper) 28%, transparent);
-    border-left: 4px solid var(--surface-passport-allied);
-    box-shadow: var(--shadow-slip);
-    display: grid;
-    gap: 0.14rem;
-    transform: rotate(-0.35deg);
-  }
-
-  .pasted-sticker[data-affiliation="neutral"] {
-    border-left-color: var(--surface-passport-neutral);
-  }
-
-  .pasted-sticker[data-affiliation="soviet"] {
-    border-left-color: var(--surface-passport-soviet);
-  }
-
-  .spec-sticker {
-    border-left-color: var(--signal-classified-deep);
-    transform: rotate(0.3deg);
-  }
-
-  .sticker-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .sticker-head strong {
-    font-family: var(--font-display);
-    font-size: 0.98rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-paper);
-  }
-
-  .sticker-tag {
-    font-family: var(--font-ui);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--ink-paper-muted);
-    white-space: nowrap;
-  }
-
-  .sticker-rules {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-size: 0.82rem;
-    line-height: 1.28;
-    color: var(--ink-paper);
-  }
-
-  /* ── Right Workspace: Dark Wool-Felt Valise + Die-Cut Sheet + Stamp ── */
+  /* ── Right Workspace: Leather-Bound Wool-Felt Valise + Sheet + Stamp ── */
 
   .forger-tools {
     min-width: 0;
     display: grid;
-    gap: 0.68rem;
+    gap: 0.75rem;
     align-content: center;
   }
 
-  .disguise-valise {
+  .valise-shell {
+    position: relative;
     min-width: 0;
-    padding: 0.5rem 0.56rem 0.58rem;
-    border-radius: 6px;
+    padding: 0.56rem 0.62rem 0.62rem;
+    border-radius: 8px;
     border: 2px solid var(--ink-paper);
-    outline: 1px solid color-mix(in srgb, var(--ink-passport-foil) 45%, transparent);
-    outline-offset: -5px;
-    background-size: 260px 260px;
+    background-size: 220px 220px;
     box-shadow: var(--shadow-document);
     display: grid;
-    gap: 0.52rem;
+    gap: 0.44rem;
   }
 
-  .valise-header {
+  /* Brass luggage corner brackets framing the leather disguise valise */
+  .brass-cap {
+    position: absolute;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2.5px solid var(--ink-passport-foil);
+    pointer-events: none;
+  }
+
+  .brass-cap.tl {
+    top: 3px;
+    left: 3px;
+    border-right: 0;
+    border-bottom: 0;
+    border-top-left-radius: 5px;
+  }
+
+  .brass-cap.tr {
+    top: 3px;
+    right: 3px;
+    border-left: 0;
+    border-bottom: 0;
+    border-top-right-radius: 5px;
+  }
+
+  .brass-cap.bl {
+    bottom: 3px;
+    left: 3px;
+    border-right: 0;
+    border-top: 0;
+    border-bottom-left-radius: 5px;
+  }
+
+  .brass-cap.br {
+    bottom: 3px;
+    right: 3px;
+    border-left: 0;
+    border-top: 0;
+    border-bottom-right-radius: 5px;
+  }
+
+  .valise-lid {
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.36rem;
-    padding-bottom: 0.42rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--ink-passport-foil) 32%, transparent);
+    align-items: end;
+    gap: 0.34rem;
+    padding-inline: 0.14rem;
   }
 
   .valise-tabs {
     min-width: 0;
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.22rem;
+    gap: 0.2rem;
   }
 
+  /* Slim leather/parchment index pull-tabs along the open case lid (no yellow selection fill!) */
   .valise-tab {
     position: relative;
     min-width: 0;
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 0.14rem;
-    padding: 0.3rem 0.16rem 0.26rem;
-    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 24%, transparent);
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--surface-valise-well) 74%, transparent);
+    gap: 0.12rem;
+    padding: 0.32rem 0.12rem 0.28rem;
+    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 36%, transparent);
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    background: color-mix(in srgb, var(--surface-desk) 68%, transparent);
     color: var(--surface-manila);
     font-family: var(--font-display);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
     transition:
-      background var(--duration-fast) var(--ease-mechanical),
-      border-color var(--duration-fast) var(--ease-mechanical);
+      transform var(--duration-fast) var(--ease-mechanical),
+      background var(--duration-fast) var(--ease-mechanical);
   }
 
   .valise-tab:hover {
-    border-color: var(--ink-passport-foil);
     color: var(--surface-map-margin);
+    border-color: var(--ink-passport-foil);
   }
 
   .valise-tab[aria-selected="true"] {
-    background: var(--ink-passport-foil);
+    background: var(--surface-sticker);
     border-color: var(--ink-passport-foil);
     color: var(--ink-paper);
+    transform: translateY(-2px);
+    box-shadow: 0 -2px 6px color-mix(in srgb, var(--ink-paper) 38%, transparent);
   }
 
-  .worn-dot {
+  .brass-pin {
     position: absolute;
     top: 0.24rem;
-    right: 0.26rem;
-    width: 0.34rem;
-    height: 0.34rem;
+    right: 0.24rem;
+    width: 0.32rem;
+    height: 0.32rem;
     border-radius: 50%;
-    background: var(--signal-attention);
+    background: var(--ink-passport-foil);
   }
 
-  .valise-tab[aria-selected="true"] .worn-dot {
+  .valise-tab[aria-selected="true"] .brass-pin {
     background: var(--ink-paper);
   }
 
   .shuffle-icon-btn {
     width: 2.35rem;
-    height: 2.55rem;
+    height: 2.35rem;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 45%, transparent);
-    border-radius: 3px;
-    background: var(--surface-valise-well);
+    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 55%, transparent);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--surface-valise-well) 82%, transparent);
     color: var(--ink-passport-foil);
     display: grid;
     place-items: center;
@@ -1357,23 +1116,30 @@
   }
 
   .shuffle-icon-btn:hover {
-    border-color: var(--signal-attention);
-    color: var(--signal-attention);
+    background: var(--surface-sticker);
+    color: var(--ink-paper);
   }
 
-  .shuffle-icon-btn svg {
-    width: 1.05rem;
-    height: 1.05rem;
+  /* Real woven dark wool-felt interior flowing visibly behind translucent molded bays */
+  .valise-interior {
+    padding: 0.62rem;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink-paper);
+    outline: 1px solid color-mix(in srgb, var(--ink-passport-foil) 32%, transparent);
+    outline-offset: -4px;
+    background-size: 240px 240px;
+    box-shadow: inset 0 5px 16px color-mix(in srgb, var(--ink-paper) 62%, transparent);
   }
 
-  /* 1962 Darkroom 35mm Contact Sheet */
+  /* ── 1962 Darkroom 35mm Film Contact Sheet ────────────────────────── */
+
   .contact-sheet {
-    background: var(--surface-valise-well);
+    background: color-mix(in srgb, var(--surface-valise-well) 86%, transparent);
     border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 28%, transparent);
     border-radius: 3px;
-    padding: 0.38rem 0.48rem;
+    padding: 0.36rem 0.44rem;
     display: grid;
-    gap: 0.34rem;
+    gap: 0.32rem;
   }
 
   .film-sprockets {
@@ -1383,8 +1149,8 @@
   }
 
   .film-sprockets span {
-    width: 0.9rem;
-    height: 0.44rem;
+    width: 0.88rem;
+    height: 0.42rem;
     border-radius: 1.5px;
     background: color-mix(in srgb, var(--surface-desk) 88%, var(--surface-manila) 12%);
     border: 1px solid color-mix(in srgb, var(--ink-paper) 75%, transparent);
@@ -1393,85 +1159,87 @@
   .contact-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.48rem;
+    gap: 0.46rem;
   }
 
   .contact-frame {
     position: relative;
-    padding: 0.24rem;
+    padding: 0.2rem 0.24rem 0.24rem;
     border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 22%, transparent);
     background: var(--surface-photo-backdrop-edge);
     display: grid;
     gap: 0.14rem;
+    justify-items: center;
     cursor: pointer;
   }
 
-  .contact-frame:hover:not(:disabled) {
-    border-color: var(--signal-attention);
+  .contact-frame:hover:not(.unexposed) {
+    border-color: var(--ink-passport-foil);
   }
 
-  .contact-frame.locked {
-    cursor: not-allowed;
+  .contact-frame.unexposed {
+    cursor: default;
+    opacity: 0.45;
   }
 
   .frame-num {
+    justify-self: start;
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--ink-passport-foil);
-    text-align: left;
     letter-spacing: 0.06em;
   }
 
   .contact-img-wrap {
     position: relative;
-    height: 6.45rem;
+    width: 5.8rem;
+    height: 6.75rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
     background: var(--surface-photo-backdrop);
+    border: 1px solid color-mix(in srgb, var(--ink-paper) 65%, transparent);
     overflow: hidden;
+  }
+
+  .contact-img-wrap.unexposed-film {
+    background: color-mix(in srgb, var(--surface-valise-well) 85%, transparent);
   }
 
   .contact-img-wrap img {
     display: block;
-    width: auto;
-    max-width: 100%;
+    width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: center bottom;
+    object-fit: cover;
+    object-position: center 12%;
   }
 
-  .contact-frame.locked .contact-img-wrap img {
-    opacity: 0.32;
-    filter: grayscale(0.75);
-  }
-
-  .grease-ring {
+  .grease-ring-canvas {
     position: absolute;
-    inset: 0.12rem;
-    border: 2.5px solid var(--signal-espionage);
-    border-radius: 52% 48% 50% 46% / 46% 52% 48% 54%;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
   }
 
-  /* Recessed Dark Wool-Felt Compartments */
+  /* ── Uniform 6-Bay Translucent Wool-Felt Prop Compartments ────────── */
+
   .felt-compartments {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.56rem;
   }
 
   .felt-well {
-    grid-column: span 2;
     position: relative;
-    padding: 0.38rem 0.42rem 0.34rem;
+    padding: 0.4rem 0.42rem 0.36rem;
     border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 24%, transparent);
-    border-radius: 4px;
-    background: var(--surface-valise-well);
-    box-shadow: inset 0 4px 12px color-mix(in srgb, var(--ink-paper) 70%, transparent);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--surface-valise-well) 56%, transparent);
+    box-shadow: inset 0 4px 12px color-mix(in srgb, var(--ink-paper) 68%, transparent);
     display: grid;
-    gap: 0.28rem;
+    gap: 0.24rem;
     justify-items: center;
     cursor: pointer;
     transition:
@@ -1479,51 +1247,71 @@
       transform var(--duration-fast) var(--ease-mechanical);
   }
 
-  .felt-well.wide-slot {
-    grid-column: span 3;
-  }
-
-  .felt-well:hover:not(:disabled) {
-    border-color: var(--signal-attention);
+  .felt-well:hover:not(.blank-plug) {
+    border-color: var(--ink-passport-foil);
     transform: translateY(-2px);
   }
 
   .felt-well.worn {
-    border-style: dashed;
-    border-color: var(--ink-passport-foil);
-    background: color-mix(in srgb, var(--surface-valise-well) 88%, var(--ink-paper) 12%);
+    border-color: color-mix(in srgb, var(--ink-passport-foil) 58%, transparent);
+    background: color-mix(in srgb, var(--surface-valise-well) 78%, transparent);
+    box-shadow:
+      inset 0 6px 16px color-mix(in srgb, var(--ink-paper) 82%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--ink-passport-foil) 26%, transparent);
   }
 
-  .felt-well.locked {
-    cursor: not-allowed;
+  .felt-well.blank-plug {
+    cursor: default;
+    border-color: color-mix(in srgb, var(--ink-paper) 55%, transparent);
+    background: color-mix(in srgb, var(--surface-valise-well) 36%, transparent);
+    box-shadow: inset 0 3px 10px color-mix(in srgb, var(--ink-paper) 55%, transparent);
   }
 
   .well-recess {
     position: relative;
     width: 100%;
-    height: 6.45rem;
+    height: 6.75rem;
     display: grid;
     place-items: center;
     overflow: hidden;
   }
 
+  .well-recess.blank-recess {
+    height: 8.1rem;
+  }
+
   .well-recess img {
-    max-width: 92%;
-    max-height: 92%;
+    max-width: 88%;
+    max-height: 88%;
     object-fit: contain;
     filter: drop-shadow(0 5px 8px color-mix(in srgb, var(--ink-paper) 65%, transparent));
     transition: opacity var(--duration-fast) var(--ease-mechanical);
   }
 
-  /* Physical object permanence: currently worn item leaves a recessed shadow imprint in its velvet well */
-  .well-recess img.imprint {
-    opacity: 0.22;
-    filter: grayscale(1) brightness(0.45);
+  /* Clearly legible debossed felt cavity silhouette for currently worn props (never vanishes into black!) */
+  .well-recess img.debossed-imprint {
+    opacity: 0.42;
+    filter:
+      grayscale(1)
+      contrast(0.75)
+      brightness(1.38)
+      drop-shadow(1px 1px 0 var(--ink-paper))
+      drop-shadow(-1px -1px 0 color-mix(in srgb, var(--ink-passport-foil) 55%, transparent));
   }
 
-  .felt-well.locked .well-recess img {
-    opacity: 0.26;
-    filter: grayscale(0.85) brightness(0.65);
+  .worn-badge {
+    position: absolute;
+    top: 0.14rem;
+    right: 0.14rem;
+    padding: 0.06rem 0.34rem;
+    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 62%, transparent);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
+    color: var(--ink-passport-foil);
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
   }
 
   .well-label {
@@ -1539,73 +1327,63 @@
     color: var(--ink-passport-foil);
   }
 
-  .felt-well.locked .well-label {
-    color: var(--ink-muted);
-  }
-
-  /* Diagonal kraft archival seal strip across locked Apr/Aug compartments */
-  .seal-band {
-    position: absolute;
-    left: -14%;
-    right: -14%;
-    top: 50%;
-    transform: translateY(-50%) rotate(-12deg);
-    padding: 0.16rem 0;
-    background: var(--surface-manila-deep);
-    border-top: 1px solid var(--ink-paper);
-    border-bottom: 1px solid var(--ink-paper);
-    color: var(--ink-paper);
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-align: center;
-    box-shadow: var(--shadow-slip);
-  }
-
-  /* ── Lower Bench: Die-Cut Occupation Sticker Sheet + Wooden Stamp ──── */
+  /* ── Lower Bench: Glassine Sticker Sheet + Weighty 3/4 Stamp Station ── */
 
   .lower-bench {
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.68rem;
-    align-items: center;
+    align-items: end;
   }
 
   .sticker-sheet {
     min-width: 0;
-    padding: 0.44rem 0.5rem;
-    border-radius: 4px;
-    border: 1px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
-    background: color-mix(in srgb, var(--surface-manila-deep) 82%, var(--surface-desk) 18%);
+    padding: 0.42rem 0.48rem 0.5rem;
+    border-radius: 5px;
+    border: 1.4px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
+    background-size: cover;
     box-shadow: var(--shadow-slip);
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .sheet-header {
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--ink-paper-muted);
   }
 
   .sheet-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.38rem;
+    gap: 0.36rem;
   }
 
   .sheet-grid :global(.inspect-anchor) {
     width: 100%;
     display: block;
+    min-width: 0;
   }
 
+  /* Rounded die-cut paper-grained occupation sticker (no SaaS left bar!) */
   .die-cut-sticker {
     width: 100%;
-    min-height: 2.45rem;
-    padding: 0.3rem 0.46rem;
+    min-width: 0;
+    min-height: 2.65rem;
+    padding: 0.3rem 0.44rem;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
-    border-left: 4px solid var(--surface-passport-allied);
-    border-radius: 2px;
-    background: var(--surface-sticker);
+    outline: 1px solid color-mix(in srgb, var(--ink-paper) 14%, transparent);
+    outline-offset: -3px;
+    border-radius: 5px;
+    background-size: cover;
     color: var(--ink-paper);
-    box-shadow: var(--shadow-slip);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--ink-paper) 28%, transparent);
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    gap: 0.32rem;
     text-align: left;
     cursor: pointer;
     transform: rotate(var(--cut-rot));
@@ -1614,51 +1392,61 @@
       box-shadow var(--duration-fast) var(--ease-mechanical);
   }
 
-  .die-cut-sticker[data-affiliation="neutral"] {
-    border-left-color: var(--surface-passport-neutral);
-  }
-
-  .die-cut-sticker[data-affiliation="soviet"] {
-    border-left-color: var(--surface-passport-soviet);
-  }
-
   .die-cut-sticker:hover:not(.peeled) {
     transform: rotate(0deg) translateY(-2px);
     box-shadow: var(--shadow-lifted);
   }
 
   .die-cut-sticker strong {
+    min-width: 0;
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: 0.8rem;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
+    line-height: 1.14;
+    overflow-wrap: break-word;
   }
 
-  /* Physical object permanence: currently applied occupation leaves a peeled cutout well */
+  /* True empty glossy release-backing cutout window with zero ghost text */
   .die-cut-sticker.peeled {
-    border: 1.5px dashed color-mix(in srgb, var(--ink-paper) 42%, transparent);
-    border-left-width: 1.5px;
-    background: transparent;
-    box-shadow: inset 0 2px 5px color-mix(in srgb, var(--ink-paper) 16%, transparent);
-    color: color-mix(in srgb, var(--ink-paper) 45%, transparent);
+    border: 1.4px dashed color-mix(in srgb, var(--ink-paper) 38%, transparent);
+    outline: none;
+    background: color-mix(in srgb, var(--surface-map-margin) 22%, transparent);
+    box-shadow: inset 0 2px 6px color-mix(in srgb, var(--ink-paper) 18%, transparent);
     transform: rotate(0deg);
     cursor: default;
   }
 
   .stamp-station {
+    display: grid;
+    justify-items: center;
+    gap: 0.28rem;
+  }
+
+  .ready-tally {
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ink-passport-foil);
+    padding: 0.1rem 0.44rem;
+    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 40%, transparent);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--surface-desk) 76%, transparent);
+  }
+
+  .stamp-props {
     display: flex;
     align-items: flex-end;
-    gap: 0.42rem;
-    padding-right: 0.1rem;
+    gap: 0.36rem;
   }
 
   .ink-pad-prop {
     display: block;
-    width: 5.2rem;
+    width: 6.1rem;
     height: auto;
     pointer-events: none;
-    filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-paper) 62%, transparent));
   }
 
   .stamp-handle {
@@ -1666,13 +1454,21 @@
     border: 0;
     background: transparent;
     cursor: pointer;
-    filter: drop-shadow(0 8px 12px color-mix(in srgb, var(--ink-paper) 65%, transparent));
     z-index: var(--z-pick);
+    transition: filter var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .stamp-handle.awaiting {
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--signal-attention) 58%, transparent));
+  }
+
+  .stamp-handle:hover {
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--signal-attention) 82%, transparent));
   }
 
   .stamp-handle img {
     display: block;
-    width: 6.9rem;
+    width: 7.8rem;
     height: auto;
   }
 
@@ -1685,78 +1481,100 @@
     filter: drop-shadow(0 10px 16px color-mix(in srgb, var(--ink-paper) 55%, transparent));
   }
 
+  .flying-sticker-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: var(--z-flight);
+    pointer-events: none;
+    padding: 0.45rem 0.65rem;
+    border-radius: 5px;
+    background-size: cover;
+    border: 1px solid color-mix(in srgb, var(--ink-paper) 38%, transparent);
+    box-shadow: var(--shadow-lifted);
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--ink-paper);
+  }
+
   .slip-copy {
     margin: 0;
     font-size: 0.82rem;
     line-height: 1.32;
   }
 
-  /* ── 1280×720 Laptop Compact Scale (Zero Page Scroll) ──────────────── */
+  /* ── 1280×720 Laptop Compact Scale (Keep Portrait Big, Rules >= 13px, Labels >= 11.5px!) ── */
 
   @media (max-height: 780px), (max-width: 1340px) {
     .forge-desk {
-      grid-template-columns: 4.8rem minmax(19.6rem, 22.4rem) minmax(0, 1fr);
+      grid-template-columns: 4.9rem minmax(20.2rem, 22rem) minmax(0, 1fr);
       gap: 0.65rem;
-      padding: 0.48rem 0.78rem;
-    }
-
-    .seat-print {
-      width: 4.5rem;
-      padding: 0.18rem 0.18rem 0.22rem;
+      min-height: clamp(27rem, calc(100vh - 9.2rem), 34.5rem);
+      padding: 0.44rem 0.78rem;
     }
 
     .seat-rail {
-      gap: 0.34rem;
+      gap: 0.44rem;
     }
 
-    .leaf-body {
-      padding: 0.52rem 0.66rem 0.56rem;
-      gap: 0.38rem;
+    .seat-print {
+      width: 4.75rem;
+      padding: 0.18rem 0.18rem 0.22rem;
     }
 
-    .hero-top {
-      grid-template-columns: minmax(8.8rem, 10.2rem) minmax(0, 1fr);
-      gap: 0.6rem;
+    .leather-frame {
+      padding: 0.44rem;
     }
 
-    .surname-line input {
-      font-size: 1.14rem;
-    }
-
-    .pasted-sticker {
-      padding: 0.3rem 0.48rem 0.32rem 0.58rem;
-    }
-
-    .sticker-rules {
-      font-size: 0.76rem;
-      line-height: 1.2;
-    }
-
-    .disguise-valise {
-      padding: 0.4rem 0.46rem 0.46rem;
-      gap: 0.38rem;
+    .valise-shell {
+      padding: 0.4rem 0.44rem 0.44rem;
+      gap: 0.3rem;
     }
 
     .valise-tab {
-      padding: 0.24rem 0.1rem 0.2rem;
-      font-size: 0.64rem;
+      padding: 0.24rem 0.06rem 0.2rem;
+      font-size: 0.72rem;
     }
 
-    .well-recess,
+    .valise-interior {
+      padding: 0.42rem;
+    }
+
+    .well-recess {
+      height: 5.05rem;
+    }
+
+    .well-recess.blank-recess {
+      height: 6.35rem;
+    }
+
     .contact-img-wrap {
-      height: 4.7rem;
+      width: 4.8rem;
+      height: 5.05rem;
+    }
+
+    .sticker-sheet {
+      padding: 0.34rem 0.4rem 0.4rem;
+    }
+
+    .die-cut-sticker {
+      min-height: 2.35rem;
+      padding: 0.24rem 0.34rem;
+      gap: 0.24rem;
     }
 
     .die-cut-sticker strong {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
     }
 
     .ink-pad-prop {
-      width: 4.35rem;
+      width: 4.7rem;
     }
 
     .stamp-handle img {
-      width: 5.8rem;
+      width: 6.2rem;
     }
   }
 </style>
