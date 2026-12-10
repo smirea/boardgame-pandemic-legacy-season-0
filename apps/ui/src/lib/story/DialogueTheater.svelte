@@ -318,15 +318,21 @@
           {#if beats.length > 1}
             <div class="beat-pips" role="tablist" aria-label="Dialogue lines">
               {#each beats as entry, idx (entry.id)}
-                <InspectSlip {palette} compact stamp={entry.month} headline={entry.title} placement="top">
-                  <p class="slip-copy">Jump to line {idx + 1} of {beats.length}.</p>
+                <InspectSlip
+                  {palette}
+                  compact
+                  stamp={entry.month.split(" · ")[0]}
+                  headline={entry.title}
+                  placement="top"
+                >
+                  <p class="slip-copy">Line {idx + 1} of {beats.length}</p>
                   {#snippet trigger()}
                     <button
                       type="button"
                       class="beat-pip"
                       class:active={idx === beatIndex}
                       class:done={idx < beatIndex}
-                      aria-label={`${entry.month}: ${entry.title}`}
+                      aria-label={`${entry.month.split(" · ")[0]}: ${entry.title}`}
                       onclick={() => pickBeat(idx)}
                     ></button>
                   {/snippet}
@@ -342,8 +348,8 @@
           {/if}
 
           {#if beats.length > 1 || onstep}
-            <InspectSlip {palette} compact headline="Previous Line" placement="top">
-              <p class="slip-copy">Step back to the prior briefing line.</p>
+            <InspectSlip {palette} compact stamp="BACK" headline="Previous Line" placement="top">
+              <p class="slip-copy">Line {beatIndex > 0 ? beatIndex : beats.length} of {beats.length}</p>
               {#snippet trigger()}
                 <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
               {/snippet}
@@ -506,7 +512,16 @@
 
   @media (max-height: 780px), (max-width: 1340px) {
     .bust-wrap.listener {
-      transform: translateY(0) scale(0.93);
+      transform: translateY(-28px) scale(0.95);
+    }
+
+    .dialogue-dock {
+      margin-bottom: 0.65rem;
+    }
+
+    .speech-card {
+      gap: 0.45rem;
+      padding: 0.72rem 1.05rem 0.66rem;
     }
 
     .nagra-center {
