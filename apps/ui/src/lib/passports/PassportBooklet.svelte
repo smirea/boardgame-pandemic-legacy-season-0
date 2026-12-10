@@ -99,6 +99,8 @@
   $effect(() => {
     if (isBurned && !burnedAffiliations[activeAffiliation]) {
       burnedAffiliations = { ...burnedAffiliations, [activeAffiliation]: true };
+    } else if (!isBurned && burnedAffiliations[activeAffiliation]) {
+      burnedAffiliations = { ...burnedAffiliations, [activeAffiliation]: false };
     }
   });
 
@@ -280,9 +282,9 @@
     }, 115);
   }
 
-  // Forward-only sequential coin-rub scratch (never rewinds an already-open pip!)
+  // Forward-only sequential coin-rub scratch (never rewinds an open pip or scratches past a burned alias!)
   function beginScratch(idx: number, e: PointerEvent) {
-    if (idx !== effectiveScratched) return;
+    if (isBurned || idx !== effectiveScratched) return;
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     scratchingPip = idx;
     lastPointer = { x: e.clientX, y: e.clientY };
@@ -292,7 +294,7 @@
   }
 
   function continueScratch(idx: number, e: PointerEvent) {
-    if (scratchingPip !== idx || e.buttons === 0 || !lastPointer) return;
+    if (isBurned || scratchingPip !== idx || e.buttons === 0 || !lastPointer) return;
     const stepDist = Math.hypot(e.clientX - lastPointer.x, e.clientY - lastPointer.y);
     lastPointer = { x: e.clientX, y: e.clientY };
     dragDistance += stepDist;
@@ -315,7 +317,7 @@
     const wasTap = dragDistance < 8;
     scratchingPip = null;
     lastPointer = null;
-    if (wasTap && idx === effectiveScratched) {
+    if (wasTap && !isBurned && idx === effectiveScratched) {
       const startFrom = rubProgress[idx] ?? 0.14;
       if (stage.poses.booklet) stage.poses.booklet.scratchAnim = startFrom;
       wipingPip = idx;
@@ -333,7 +335,7 @@
   function scratchByKeyboard(idx: number, e: KeyboardEvent) {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
-    if (idx !== effectiveScratched) return;
+    if (isBurned || idx !== effectiveScratched) return;
     const startFrom = rubProgress[idx] ?? 0.14;
     if (stage.poses.booklet) stage.poses.booklet.scratchAnim = startFrom;
     wipingPip = idx;

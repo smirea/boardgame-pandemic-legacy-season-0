@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pack, type Affiliation, type CityId, type RegionId } from "@repo/game";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { onDestroy } from "svelte";
   import { DoubleSide, type Group, type Object3D } from "three";
@@ -64,7 +65,7 @@
     (delta) => {
       const keys = Object.keys(hoverZoom);
       if (keys.length === 0) return;
-      const step = Math.min(1, delta * 18);
+      const step = prefersReducedMotion() ? 1 : Math.min(1, delta * 18);
       let changed = false;
       const next: Record<string, number> = {};
       for (const k of keys) {
@@ -165,23 +166,24 @@
     "pacific-rim": regionCenter("pacific-rim"),
   };
 
-  // Offsets in sheet pixels relative to CITY_POS so pieces cluster crisply around each city's name strip without colliding with standees.
+  // Place enemy agents on the upper-left city-tile flank, MEDUSA cubes on the upper-right flank,
+  // and Team Vans high above so the lower crimson Surveillance Eye arc and city nameplate stay 100% unobstructed.
   const AGENT_SLOTS = [
-    { dx: -24, dy: 14, rot: 0.25 },
-    { dx: -11, dy: 19, rot: -0.18 },
-    { dx: 3, dy: 15, rot: 0.42 },
+    { dx: -32, dy: -9, rot: 0.25 },
+    { dx: -20, dy: -17, rot: -0.18 },
+    { dx: -34, dy: -21, rot: 0.42 },
   ] as const;
 
   const CUBE_SLOTS = [
-    { dx: 22, dy: 12, rot: 0.35 },
-    { dx: 34, dy: 17, rot: 0.92 },
-    { dx: 27, dy: 14, rot: 0.15, lift: 0.0114 },
+    { dx: 30, dy: -8, rot: 0.35 },
+    { dx: 41, dy: -15, rot: 0.92 },
+    { dx: 35, dy: -11, rot: 0.15, lift: 0.0114 },
   ] as const;
 
   const VAN_SLOTS = [
-    { dx: 26, dy: -16, rot: -0.42 },
-    { dx: -28, dy: -16, rot: 0.48 },
-    { dx: 0, dy: -26, rot: 0.08 },
+    { dx: 26, dy: -26, rot: -0.42 },
+    { dx: -28, dy: -26, rot: 0.48 },
+    { dx: 0, dy: -33, rot: 0.08 },
   ] as const;
 
   // Distribute 1–3 crimson Surveillance Eyes evenly along a gently curved elliptical arc

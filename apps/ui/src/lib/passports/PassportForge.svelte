@@ -175,6 +175,7 @@
   $effect(() => {
     void activeSeat;
     void milestone;
+    void coordination;
     const sealed = untrack(() => isSealed);
     const forge = stage.poses.forge;
     if (forge) {
@@ -406,7 +407,7 @@
           { move: "forge", to: { stampX: targetDx, stampY: targetDy - 14, stampRot: -6 }, ms: 55, ease: "linear" },
           { move: "forge", to: { stampX: targetDx, stampY: targetDy, stampRot: -8, pagePress: 1, stampImpact: 0.72 }, ms: 60, ease: "drop" },
           { move: "forge", to: { stampX: targetDx, stampY: targetDy, stampRot: -8, pagePress: 1, stampImpact: 1 }, ms: 120, ease: "linear" },
-          { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, pagePress: 0, stampImpact: 1 }, ms: 180, ease: "settle" },
+          { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, pagePress: 0, stampImpact: 1 }, ms: 190, ease: "glide" },
         ],
       });
     } else {
@@ -1276,8 +1277,11 @@
   }
 
   .felt-well:hover {
-    background: color-mix(in srgb, var(--surface-valise-well) 24%, transparent);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+  }
+
+  .felt-well:hover .well-recess img {
+    filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--ink-paper) 82%, transparent)) brightness(1.05);
   }
 
   .felt-well.worn {
@@ -1285,7 +1289,7 @@
   }
 
   .felt-well.worn:hover {
-    background: color-mix(in srgb, var(--surface-valise-well) 20%, transparent);
+    transform: translateY(-2px);
   }
 
   /* Flex centering + explicit height + min-height: 0 guarantees tall props (Leica, Crest Pin, Van Dyke, Ushanka) NEVER clip */

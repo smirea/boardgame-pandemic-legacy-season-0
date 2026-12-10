@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Affiliation, PassportColor, RegionId } from "@repo/game";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
@@ -456,7 +457,7 @@
 
   useTask(
     (delta) => {
-      const step = Math.min(1, delta * 17);
+      const step = prefersReducedMotion() ? 1 : Math.min(1, delta * 17);
       let dirty = false;
       const nextSeats: Record<PassportColor, HoverAnim> = { ...seatHoverAnim };
       const count = visibleSeats.length;

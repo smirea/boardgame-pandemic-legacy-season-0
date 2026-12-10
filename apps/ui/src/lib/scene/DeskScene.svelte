@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
@@ -99,9 +100,16 @@
     stage.onwake = null;
     renderer.shadowMap.autoUpdate = true;
   });
+  let wasMoving = false;
   useTask(
     (delta) => {
-      if (clockSec === undefined && stage.tick(delta * 1000)) moved();
+      if (clockSec !== undefined) return;
+      const moving = stage.tick(delta * 1000);
+      if (moving || wasMoving) {
+        // Fire one final shadow-map refresh on the settling tick so Z Undo / closing sequences never leave stale shadows.
+        moved();
+      }
+      wasMoving = moving;
     },
     { autoInvalidate: false },
   );
@@ -305,7 +313,7 @@
 
   useTask(
     (delta) => {
-      const step = Math.min(1, delta * 17);
+      const step = prefersReducedMotion() ? 1 : Math.min(1, delta * 17);
       let dirty = false;
       const nextSeats: Record<PassportColor, HoverAnim> = { ...seatHoverAnim };
       const groupByCity = new Map(sharedCityStands.map((g) => [g.city, g]));

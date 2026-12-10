@@ -385,18 +385,22 @@
         <div class="cover-pips" role="group" aria-label="Scratch-off cover track">
           {#each coverTrack as outcome, idx (idx)}
             {@const scratched = idx < effectiveScratched}
-            {@const isNext = idx === effectiveScratched}
+            {@const isNext = !isBurned && idx === effectiveScratched}
             {@const tip = coverPipSummary(outcome, scratched)}
             <InspectSlip
               {palette}
               compact
               stamp={`PIP ${idx + 1} / ${coverTrack.length}`}
-              headline={tip.title}
-              tone={scratched && outcome === "burned" ? "refusal" : "normal"}
+              headline={!scratched && isBurned ? "Alias Burned" : tip.title}
+              tone={(scratched && outcome === "burned") || (!scratched && isBurned) ? "refusal" : "normal"}
               placement="top"
             >
               <p class="slip-copy">
-                {scratched || isNext ? tip.body : `Scratch pip ${effectiveScratched + 1} first.`}
+                {scratched || isNext
+                  ? tip.body
+                  : isBurned
+                    ? "Alias already burned; remaining cover sealed."
+                    : `Scratch pip ${effectiveScratched + 1} first.`}
               </p>
               {#snippet trigger()}
                 <button
@@ -405,7 +409,7 @@
                   data-next={isNext}
                   data-scratched={scratched}
                   data-locked={!scratched && !isNext}
-                  aria-label={`Cover pip ${idx + 1}: ${scratched ? outcome : isNext ? "next unscratched" : "locked unscratched"}`}
+                  aria-label={`Cover pip ${idx + 1}: ${scratched ? outcome : isNext ? "next unscratched" : isBurned ? "sealed after burn" : "locked unscratched"}`}
                   aria-pressed={scratched}
                   onpointerdown={(e) => onPipPointerDown?.(idx, e)}
                   onpointermove={(e) => onPipPointerMove?.(idx, e)}

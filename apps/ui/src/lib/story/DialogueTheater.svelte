@@ -445,6 +445,12 @@
     pointer-events: auto;
     transition:
       filter var(--duration-standard) var(--ease-mechanical),
+      opacity var(--duration-standard) var(--ease-mechanical);
+  }
+
+  .bust-wrap.listener {
+    transition:
+      filter var(--duration-standard) var(--ease-mechanical),
       opacity var(--duration-standard) var(--ease-mechanical),
       transform var(--duration-standard) var(--ease-mechanical);
   }
