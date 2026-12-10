@@ -3,7 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, onMount } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { agentRoster, disguiseLabel } from "#lib/agents/identity.svelte.ts";
+  import { agentRoster, appearanceLabel } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
@@ -402,7 +402,7 @@
           {@const id = agentRoster[seat]}
           <InspectSlip {palette} stock="manila" stamp={`${seat.toUpperCase()} SEAT`} headline={`${id.given} ${id.surname}`} placement="top">
             <div class="cast-slip">
-              <p><strong>Disguise:</strong> {disguiseLabel(id.disguise)}</p>
+              <p><strong>Disguise:</strong> {appearanceLabel(seat)}</p>
               <p><strong>Active Cover:</strong> {id.trade} ({id.affiliation})</p>
               <p><strong>Aliases:</strong> {id.aliases.allied.surname} / {id.aliases.neutral.surname} / {id.aliases.soviet.surname}</p>
             </div>
@@ -416,7 +416,7 @@
                     <InlineSymbol id={id.affiliation} size="0.88rem" />
                     <strong>{id.surname}</strong>
                   </div>
-                  <span class="agent-disguise">{disguiseLabel(id.disguise)}</span>
+                  <span class="agent-disguise">{appearanceLabel(seat)}</span>
                   <span class="agent-trade">{id.trade}</span>
                 </div>
               </div>

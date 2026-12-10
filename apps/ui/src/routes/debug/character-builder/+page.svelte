@@ -12,7 +12,7 @@
   let coordination = $state<"solo" | "four-seat">("four-seat");
 
   const MILESTONES: readonly { id: ForgeMilestone; label: string }[] = [
-    { id: "january-allied", label: "January · Allied (01-01)" },
+    { id: "january-allied", label: "January · Allied" },
     { id: "april-neutral", label: "April · Neutral (Box 0007)" },
     { id: "august-soviet", label: "August · Soviet (Box 0002)" },
   ];

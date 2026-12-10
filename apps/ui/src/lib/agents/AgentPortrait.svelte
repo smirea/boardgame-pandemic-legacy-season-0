@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Affiliation, PassportColor } from "@repo/game";
   import { onMount } from "svelte";
+  import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
   import {
     agentRoster,
-    loadImageAsset,
-    paintAgentPortrait,
-    type DisguiseId,
+    builderImageStore,
+    paintLayeredAppearance,
+    preloadAppearanceAssets,
   } from "#lib/agents/identity.svelte.ts";
   import { affiliationGlyph } from "#lib/board/paint.ts";
   import { AFFILIATION_TOKENS } from "#lib/design/tokens.ts";
@@ -15,11 +16,12 @@
     palette: Palette;
     seat: PassportColor;
     affiliation?: Affiliation;
-    disguise?: DisguiseId;
+    appearance?: AgentAppearance;
     width?: number;
     height?: number;
     drySeal?: boolean;
     eyelets?: boolean;
+    transparent?: boolean;
     class?: string;
   };
 
@@ -27,34 +29,25 @@
     palette,
     seat,
     affiliation,
-    disguise,
+    appearance,
     width = 180,
     height = 224,
     drySeal = false,
     eyelets = false,
+    transparent = false,
     class: className = "",
   }: Props = $props();
 
   let canvasEl = $state<HTMLCanvasElement | null>(null);
-  let loadedImg = $state<HTMLImageElement | null>(null);
 
   const identity = $derived(agentRoster[seat]);
   const activeAffiliation = $derived(affiliation ?? identity.affiliation);
-  const activeDisguise = $derived(disguise ?? (affiliation ? identity.aliases[affiliation].disguise : identity.disguise));
+  const activeAppearance = $derived(
+    appearance ?? (affiliation ? identity.aliases[affiliation].appearance : identity.appearance),
+  );
 
   $effect(() => {
-    const url = identity.portraitUrl;
-    let alive = true;
-    loadImageAsset(url)
-      .then((img) => {
-        if (alive) loadedImg = img;
-      })
-      .catch(() => {
-        if (alive) loadedImg = null;
-      });
-    return () => {
-      alive = false;
-    };
+    void preloadAppearanceAssets(activeAppearance);
   });
 
   function redraw() {
@@ -67,7 +60,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    paintAgentPortrait(ctx, palette, loadedImg, activeDisguise, width, height, identity.landmarks);
+    paintLayeredAppearance(ctx, palette, activeAppearance, width, height, {
+      background: transparent ? "transparent" : "studio",
+    });
 
     if (eyelets) {
       for (const [x, y] of [
@@ -117,14 +112,19 @@
 
   $effect(() => {
     void palette;
-    void loadedImg;
-    void activeDisguise;
+    void builderImageStore.version;
+    void activeAppearance.baseId;
+    void activeAppearance.wardrobe;
+    void activeAppearance.hat;
+    void activeAppearance.eyewear;
+    void activeAppearance.facialHair;
+    void activeAppearance.accessory;
     void activeAffiliation;
-    void identity.landmarks;
     void width;
     void height;
     void drySeal;
     void eyelets;
+    void transparent;
     redraw();
   });
 
@@ -135,7 +135,7 @@
   bind:this={canvasEl}
   class={`agent-portrait ${className}`}
   style:aspect-ratio={`${width} / ${height}`}
-  aria-label={`${identity.given} ${identity.surname} (${activeDisguise})`}
+  aria-label={`${identity.given} ${identity.surname}`}
 ></canvas>
 
 <style>

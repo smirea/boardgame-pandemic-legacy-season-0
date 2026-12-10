@@ -8,7 +8,7 @@
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
   import type { PassportColor, RegionId } from "@repo/game";
-  import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import { agentRoster, builderImageStore } from "#lib/agents/identity.svelte.ts";
   import { CITY_POS, type SheetPoint } from "#lib/board/mapData.ts";
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
@@ -178,8 +178,15 @@
   });
 
   $effect(() => {
+    void builderImageStore.version;
     const built: PassportTextures[] = SEATS.map((seat) => {
       const id = agentRoster[seat];
+      void id.appearance.baseId;
+      void id.appearance.wardrobe;
+      void id.appearance.hat;
+      void id.appearance.eyewear;
+      void id.appearance.facialHair;
+      void id.appearance.accessory;
       return {
         seat,
         leather: palette.affiliation[id.affiliation].cover,

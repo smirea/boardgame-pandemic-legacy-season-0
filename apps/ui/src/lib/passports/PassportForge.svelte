@@ -5,13 +5,25 @@
   import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import {
-    DISGUISES,
-    agentRoster,
-    paintDisguiseOverlay,
-    updateSeatAlias,
-    type DisguiseId,
-  } from "#lib/agents/identity.svelte.ts";
-  import { makeCanvas } from "#lib/board/paint.ts";
+    ACCESSORY_OPTIONS,
+    BASE_OPERATIVES,
+    BUILDER_CATEGORIES,
+    EYEWEAR_OPTIONS,
+    FACIAL_HAIR_OPTIONS,
+    HAT_OPTIONS,
+    WARDROBE_OPTIONS,
+    isUnlockedForStage,
+    type AccessoryId,
+    type AgentAppearance,
+    type BaseOperativeId,
+    type BuilderCategory,
+    type BuilderOption,
+    type EyewearId,
+    type FacialHairId,
+    type HatId,
+    type WardrobeId,
+  } from "#lib/agents/builderCatalog.ts";
+  import { agentRoster, updateSeatAlias } from "#lib/agents/identity.svelte.ts";
   import { AFFILIATION_TOKENS } from "#lib/design/tokens.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -21,6 +33,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import TracedIcon from "#lib/symbols/TracedIcon.svelte";
   import { paintDeskInkPad, paintWoodenStampHandle } from "./passportData.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
@@ -45,8 +58,7 @@
     "january-allied": {
       affiliation: "allied",
       stampDate: "JAN 1962",
-      boxLabel: "01-01 · ALLIED PASSPORT FORGE",
-      // 01-01.md: "Leave the Specialization empty for now." (Avoids spoiling March's Box 0001 plague reveal!)
+      boxLabel: "ALLIED PASSPORT FORGE",
       specializationId: null,
     },
     "april-neutral": {
@@ -71,7 +83,8 @@
   const tierOccupations = $derived(pack.occupations.filter((o) => o.affiliation === affiliation));
 
   let activeSeat = $state<PassportColor>("green");
-  let flyingDisguise = $state<DisguiseId | null>(null);
+  let activeCategory = $state<BuilderCategory>("hat");
+  let flyingImgSrc = $state<string | null>(null);
   let flightPath = $state<{ startX: number; startY: number; endX: number; endY: number; width: number }>({
     startX: 360,
     startY: 220,
@@ -81,7 +94,7 @@
   });
   let forgeDeskEl = $state<HTMLElement | null>(null);
   let photoWellEl = $state<HTMLElement | null>(null);
-  let pendingDisguiseTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
   let sealedSeats = $state<Record<PassportColor, boolean>>({
     green: false,
     black: true,
@@ -99,19 +112,18 @@
     };
   });
 
-  // Read & mutate per-affiliation alias directly inside reactive agentRoster (full two-way sync across routes!)
   const activeIdentity = $derived(agentRoster[activeSeat]);
   const activeAlias = $derived(activeIdentity.aliases[affiliation]);
+  const activeAppearance = $derived(activeAlias.appearance);
   const activeOccupation = $derived(pack.occupationById[activeAlias.occupationId] ?? tierOccupations[0]!);
   const isSealed = $derived(sealedSeats[activeSeat]);
 
-  // Auditable Stage ("action" logs!) for wooden rubber stamp arc/slam (independent of stationary ink pad!) & disguise flight
   const stage = new Stage();
   stage.add("forge", { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, stickerFlight: 0 });
   const detachRaf = attachStageRaf(stage);
   onDestroy(() => {
     detachRaf();
-    if (pendingDisguiseTimer) clearTimeout(pendingDisguiseTimer);
+    if (pendingTimer) clearTimeout(pendingTimer);
   });
 
   $effect(() => {
@@ -138,17 +150,69 @@
     stage.poses.forge ?? { stampImpact: 0, stampX: 0, stampY: 0, stampRot: 0, stickerFlight: 0 },
   );
 
-  function applyDisguise(id: DisguiseId, sourceEl?: HTMLElement | null) {
-    if (pendingDisguiseTimer) {
-      clearTimeout(pendingDisguiseTimer);
-      pendingDisguiseTimer = null;
+  const categoryOptions = $derived.by((): readonly BuilderOption[] => {
+    switch (activeCategory) {
+      case "base":
+        return BASE_OPERATIVES;
+      case "wardrobe":
+        return WARDROBE_OPTIONS;
+      case "hat":
+        return HAT_OPTIONS;
+      case "eyewear":
+        return EYEWEAR_OPTIONS;
+      case "facialHair":
+        return FACIAL_HAIR_OPTIONS;
+      case "accessory":
+        return ACCESSORY_OPTIONS;
     }
-    if (typeof window !== "undefined" && prefersReducedMotion()) {
-      flyingDisguise = null;
-      updateSeatAlias(activeSeat, affiliation, { disguise: id });
+  });
+
+  function currentCategoryValue(cat: BuilderCategory): string {
+    switch (cat) {
+      case "base":
+        return activeAppearance.baseId;
+      case "wardrobe":
+        return activeAppearance.wardrobe;
+      case "hat":
+        return activeAppearance.hat;
+      case "eyewear":
+        return activeAppearance.eyewear;
+      case "facialHair":
+        return activeAppearance.facialHair;
+      case "accessory":
+        return activeAppearance.accessory;
+    }
+  }
+
+  function buildPatch(cat: BuilderCategory, id: string): Partial<AgentAppearance> {
+    switch (cat) {
+      case "base":
+        return { baseId: id as BaseOperativeId };
+      case "wardrobe":
+        return { wardrobe: id as WardrobeId };
+      case "hat":
+        return { hat: id as HatId };
+      case "eyewear":
+        return { eyewear: id as EyewearId };
+      case "facialHair":
+        return { facialHair: id as FacialHairId };
+      case "accessory":
+        return { accessory: id as AccessoryId };
+    }
+  }
+
+  function applyLayer(option: BuilderOption, sourceEl?: HTMLElement | null) {
+    if (!isUnlockedForStage(option.unlockStage, affiliation)) return;
+    const patch = buildPatch(activeCategory, option.id);
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    if (!option.src || (typeof window !== "undefined" && prefersReducedMotion())) {
+      flyingImgSrc = null;
+      updateSeatAlias(activeSeat, affiliation, { appearance: patch });
       return;
     }
-    // Measure exact peel origin and landing well relative to `.forge-desk` so `.flying-sticker` floats above both columns.
     if (forgeDeskEl && sourceEl && photoWellEl) {
       const desk = forgeDeskEl.getBoundingClientRect();
       const src = sourceEl.getBoundingClientRect();
@@ -157,23 +221,40 @@
         startX: src.left + src.width / 2 - desk.left,
         startY: src.top + src.height / 2 - desk.top,
         endX: dst.left + dst.width / 2 - desk.left,
-        endY: dst.top + dst.height * 0.44 - desk.top,
-        width: Math.round(dst.width * 0.68),
+        endY: dst.top + dst.height * 0.45 - desk.top,
+        width: Math.round(dst.width * 0.65),
       };
     }
     if (stage.poses.forge) stage.poses.forge.stickerFlight = 1;
-    flyingDisguise = id;
+    flyingImgSrc = option.src;
     const seatSnapshot = activeSeat;
     const affSnapshot = affiliation;
     stage.play({
-      name: `Peel and press ${id} disguise onto ${seatSnapshot} portrait`,
-      steps: [{ move: "forge", to: { stickerFlight: 0 }, ms: 260, ease: "glide" }],
+      name: `Apply ${option.label} onto ${seatSnapshot} passport portrait`,
+      steps: [{ move: "forge", to: { stickerFlight: 0 }, ms: 240, ease: "glide" }],
     });
-    pendingDisguiseTimer = setTimeout(() => {
-      pendingDisguiseTimer = null;
-      updateSeatAlias(seatSnapshot, affSnapshot, { disguise: id });
-      flyingDisguise = null;
-    }, 240);
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      updateSeatAlias(seatSnapshot, affSnapshot, { appearance: patch });
+      flyingImgSrc = null;
+    }, 220);
+  }
+
+  function shuffleDisguise() {
+    const pick = <T extends BuilderOption>(list: readonly T[]): T["id"] => {
+      const pool = list.filter((o) => isUnlockedForStage(o.unlockStage, affiliation));
+      return pool[Math.floor(Math.random() * pool.length)]!.id;
+    };
+    updateSeatAlias(activeSeat, affiliation, {
+      appearance: {
+        baseId: pick(BASE_OPERATIVES) as BaseOperativeId,
+        wardrobe: pick(WARDROBE_OPTIONS.filter((w) => w.id !== "none")) as WardrobeId,
+        hat: pick(HAT_OPTIONS) as HatId,
+        eyewear: pick(EYEWEAR_OPTIONS) as EyewearId,
+        facialHair: pick(FACIAL_HAIR_OPTIONS) as FacialHairId,
+        accessory: pick(ACCESSORY_OPTIONS) as AccessoryId,
+      },
+    });
   }
 
   function updateSurname(value: string) {
@@ -190,36 +271,8 @@
     updateSeatAlias(activeSeat, affiliation, {});
   }
 
-  function disguiseStickerUrl(id: DisguiseId): string {
-    const w = 88;
-    const h = 62;
-    const { canvas, context: paint } = makeCanvas(w, h, 2);
-    paint.fillStyle = palette.margin;
-    paint.fillRect(0, 0, w, h);
-    if (id === "none") {
-      paint.strokeStyle = palette.inkMuted;
-      paint.lineWidth = 1.6;
-      paint.beginPath();
-      paint.arc(w / 2, h / 2, 16, 0, Math.PI * 2);
-      paint.stroke();
-      paint.beginPath();
-      paint.moveTo(w / 2 - 11, h / 2 + 11);
-      paint.lineTo(w / 2 + 11, h / 2 - 11);
-      paint.stroke();
-    } else {
-      paintDisguiseOverlay(paint, palette, id, w, h, {
-        eyeY: h * 0.52,
-        lipY: h * 0.55,
-        crownY: h * 0.38,
-        faceW: w * 0.66,
-      });
-    }
-    return canvas.toDataURL("image/png");
-  }
+  const stageTag = (s: Affiliation) => (s === "soviet" ? "AUG" : s === "neutral" ? "APR" : null);
 
-  const disguiseUrls = $derived(
-    Object.fromEntries(DISGUISES.map((d) => [d.id, disguiseStickerUrl(d.id)])) as Record<DisguiseId, string>,
-  );
   const leatherBg = $derived(leatherTextureUrl(palette, affiliation));
   const inkPadUrl = $derived(paintDeskInkPad(palette, affiliation).toDataURL("image/png"));
   const stampHandleUrl = $derived(paintWoodenStampHandle(palette, affiliation, isSealed).toDataURL("image/png"));
@@ -233,15 +286,16 @@
     {@attach feedback("PassportForge", () => ({
       milestone,
       activeSeat,
-      disguise: activeAlias.disguise,
+      activeCategory,
+      appearance: activeAppearance,
       occupation: activeOccupation.id,
       sealed: isSealed,
     }))}
   >
-    <!-- LEFT: Open Grained-Leather Security-Paper Passport + Physical Wooden Rubber Stamp Prop on the Desk Below -->
+    <!-- LEFT: Fixed-proportion Open Grained-Leather Security-Paper Passport + Wooden Rubber Stamp -->
     <div class="forge-left-column">
       <div class="leather-frame" style:background-image={`url(${leatherBg})`}>
-        <PaperSheet {palette} stock="security" tilt={-0.35} seed={milestone.length * 13}>
+        <PaperSheet {palette} stock="security" tilt={-0.3} seed={milestone.length * 13}>
           <div class="forge-page">
             <header class="forge-banner" data-affiliation={affiliation}>
               <div class="banner-left">
@@ -253,11 +307,11 @@
                   <p class="slip-copy">
                     Forging {AFFILIATION_TOKENS[affiliation].label} cover credentials for {meta.stampDate}.
                   </p>
-                {#snippet trigger()}
+                  {#snippet trigger()}
                     <span class="aff-trigger">
-                      <InlineSymbol id={affiliation} size="1.25rem" />
+                      <InlineSymbol id={affiliation} size="1.3rem" />
                     </span>
-                {/snippet}
+                  {/snippet}
                 </InspectSlip>
                 <span>{meta.boxLabel}</span>
               </div>
@@ -273,8 +327,8 @@
                     {palette}
                     seat={activeSeat}
                     {affiliation}
-                    width={150}
-                    height={186}
+                    width={164}
+                    height={210}
                     eyelets
                     drySeal
                   />
@@ -305,10 +359,11 @@
                   <span class="micro-label">SPECIALIZATION</span>
                   {#if specialization}
                     <strong>{specialization.name}</strong>
+                  {:else}
+                    <span class="blank-hint">Empty in Jan</span>
                   {/if}
                 </div>
 
-                <!-- Dedicated unobstructed Authorization Seal bay inside the passport page -->
                 <div class="stamp-bay">
                   <span class="micro-label">OFFICIAL AUTHORIZATION SEAL</span>
                   {#if pose.stampImpact > 0.02}
@@ -331,7 +386,6 @@
         </PaperSheet>
       </div>
 
-      <!-- Stationary Brass Ink Pad + Independently Animated Turned-Wood Rubber Stamp on the Walnut Desk -->
       <div class="desk-stamp-prop">
         <img class="ink-pad-prop" src={inkPadUrl} alt="Stationary 1962 brass-cased ink pad" />
         <InspectSlip
@@ -344,7 +398,7 @@
           <p class="slip-copy">
             Dip into the brass ink pad and slam the {meta.stampDate} authorization seal onto {activeAlias.surname}'s open spread.
           </p>
-        {#snippet trigger()}
+          {#snippet trigger()}
             <button
               type="button"
               class="stamp-handle"
@@ -355,17 +409,20 @@
             >
               <img src={stampHandleUrl} alt="1962 turned-wood brass rubber stamp" />
             </button>
-        {/snippet}
+          {/snippet}
         </InspectSlip>
       </div>
     </div>
 
-    <!-- RIGHT: Loose Physical Artifacts (Fanned Polaroids, Peelable Disguise Sheet, Tilted Cut-Paper Occupation Slips) -->
+    <!-- RIGHT: Operative Polaroid Strip + 6-Category Modular Wardrobe/Disguise Kit + Occupation Slips -->
     <div class="artifacts-spread">
       <section class="polaroid-tray" aria-label="Agent seat polaroids">
-        <span class="tray-kicker">
-          {coordination === "solo" ? "SOLO MULTI-HAND · SELECT SEAT" : `4-SEAT TABLE · ${sealedCount}/4 SEALED`}
-        </span>
+        <div class="tray-head">
+          <span class="tray-kicker">
+            {coordination === "solo" ? "SOLO MULTI-HAND · SELECT SEAT" : `4-SEAT TABLE · ${sealedCount}/4 SEALED`}
+          </span>
+          <button type="button" class="shuffle-btn" onclick={shuffleDisguise}>Shuffle Cover</button>
+        </div>
         <div class="polaroid-fan">
           {#each SEATS as seat, idx (seat)}
             {@const alias = agentRoster[seat].aliases[affiliation]}
@@ -374,10 +431,10 @@
               class="polaroid"
               aria-pressed={seat === activeSeat}
               style:--seat-col={`var(--seat-${seat})`}
-              style:--fan-rot={`${(idx - 1.5) * 2.1}deg`}
+              style:--fan-rot={`${(idx - 1.5) * 1.8}deg`}
               onclick={() => (activeSeat = seat)}
             >
-              <AgentPortrait {palette} {seat} {affiliation} width={92} height={106} />
+              <AgentPortrait {palette} {seat} {affiliation} width={96} height={116} />
               <span class="polaroid-name">{alias.surname}</span>
               {#if sealedSeats[seat]}
                 <span class="mini-sealed">SEALED</span>
@@ -387,34 +444,70 @@
         </div>
       </section>
 
-      <!-- Peelable 1962 Disguise Sticker Sheet with InspectSlip era notes -->
-      <PaperSheet {palette} stock="manila" tilt={0.7} seed={83}>
-        <section class="sticker-sheet" aria-label="Peelable disguise sticker sheet">
-          <div class="sheet-head">
-            <span class="micro-label">DISGUISE STICKER SHEET · STANDARD ISSUE 1962</span>
+      <!-- Modular 1962 Gouache Wardrobe & Disguise Dossier Kit -->
+      <PaperSheet {palette} stock="manila" tilt={0.45} seed={83}>
+        <section class="wardrobe-kit" aria-label="Modular character disguise kit">
+          <div class="category-bar" role="tablist" aria-label="Disguise categories">
+            {#each BUILDER_CATEGORIES as cat (cat.id)}
+              <button
+                type="button"
+                role="tab"
+                class="cat-tab"
+                aria-selected={activeCategory === cat.id}
+                onclick={() => (activeCategory = cat.id)}
+              >
+                <TracedIcon id={cat.icon} size="1.05rem" />
+                <span>{cat.label}</span>
+              </button>
+            {/each}
           </div>
-          <div class="disguise-grid">
-            {#each DISGUISES as item (item.id)}
-              <InspectSlip {palette} stock="manila" stamp="DISGUISE STICKER" headline={item.label} placement="top">
-                <p class="slip-copy">{item.eraNote}</p>
-              {#snippet trigger()}
+
+          <div class="option-grid">
+            {#each categoryOptions as option (option.id)}
+              {@const unlocked = isUnlockedForStage(option.unlockStage, affiliation)}
+              {@const selected = currentCategoryValue(activeCategory) === option.id}
+              {@const eraTag = stageTag(option.unlockStage)}
+              <InspectSlip
+                {palette}
+                stock="manila"
+                stamp={unlocked ? option.unlockStage.toUpperCase() : `UNLOCKS ${eraTag ?? ""}`}
+                headline={option.label}
+                placement="top"
+              >
+                <p class="slip-copy">
+                  {unlocked
+                    ? option.eraNote
+                    : `Unlocks in ${option.unlockStage === "soviet" ? "August (Box 0002)" : "April (Box 0007)"}: ${option.eraNote}`}
+                </p>
+                {#snippet trigger()}
                   <button
                     type="button"
-                    class="disguise-sticker"
-                    aria-pressed={activeAlias.disguise === item.id}
-                    onclick={(e) => applyDisguise(item.id, e.currentTarget as HTMLElement)}
+                    class="layer-tile"
+                    class:locked={!unlocked}
+                    aria-pressed={selected}
+                    disabled={!unlocked}
+                    onclick={(e) => applyLayer(option, e.currentTarget as HTMLElement)}
                   >
-                    <img src={disguiseUrls[item.id]} alt="" />
-                    <span>{item.label}</span>
+                    <div class="tile-art">
+                      {#if option.src}
+                        <img src={option.src} alt="" class:base-thumb={activeCategory === "base"} />
+                      {:else}
+                        <span class="none-mark" aria-hidden="true">∅</span>
+                      {/if}
+                      {#if eraTag}
+                        <span class="era-pill" class:locked-pill={!unlocked}>{eraTag}</span>
+                      {/if}
+                    </div>
+                    <span class="tile-label">{option.label}</span>
                   </button>
-              {/snippet}
+                {/snippet}
               </InspectSlip>
             {/each}
           </div>
         </section>
       </PaperSheet>
 
-      <!-- Loose slightly angled Cut-Paper Cover Occupation Slips on the desk -->
+      <!-- Cover Occupation Cut-Paper Slips -->
       <div class="occupation-pile" aria-label="Cover occupation slips">
         {#each tierOccupations as occ, idx (occ.id)}
           {@const selected = activeOccupation.id === occ.id}
@@ -422,7 +515,7 @@
             type="button"
             class="occ-loose-slip"
             aria-pressed={selected}
-            style:--slip-rot={`${(idx % 2 === 0 ? -1 : 1) * (0.45 + idx * 0.2)}deg`}
+            style:--slip-rot={`${(idx % 2 === 0 ? -1 : 1) * (0.4 + idx * 0.15)}deg`}
             onclick={() => selectOccupation(occ.id)}
           >
             <PaperSheet {palette} stock={selected ? "security" : "manila-deep"} tilt={0} seed={120 + idx * 17}>
@@ -436,17 +529,17 @@
       </div>
     </div>
 
-    {#if flyingDisguise && pose.stickerFlight > 0.04}
+    {#if flyingImgSrc && pose.stickerFlight > 0.04}
       {@const t = pose.stickerFlight}
       {@const fx = flightPath.endX + t * (flightPath.startX - flightPath.endX)}
       {@const fy = flightPath.endY + t * (flightPath.startY - flightPath.endY) - Math.sin(t * Math.PI) * 24}
       <img
         class="flying-sticker"
-        src={disguiseUrls[flyingDisguise]}
+        src={flyingImgSrc}
         alt=""
         style:width={`${flightPath.width}px`}
         style:opacity={0.96}
-        style:transform={`translate(${fx}px, ${fy}px) translate(-50%, -50%) scale(${1 + t * 0.18}) rotate(${t * 12}deg)`}
+        style:transform={`translate(${fx}px, ${fy}px) translate(-50%, -50%) scale(${1 + t * 0.18}) rotate(${t * 10}deg)`}
       />
     {/if}
   </div>
@@ -456,20 +549,24 @@
   .forge-desk {
     position: relative;
     display: grid;
-    grid-template-columns: 0.98fr 1.18fr;
-    gap: 1.05rem;
+    grid-template-columns: minmax(0, 33rem) minmax(0, 1fr);
+    gap: 1.15rem;
     align-items: start;
+    max-width: 72rem;
+    margin-inline: auto;
   }
 
   .forge-left-column {
     display: grid;
-    gap: 0.55rem;
+    gap: 0.65rem;
     justify-items: center;
+    width: 100%;
+    max-width: 33rem;
   }
 
   .leather-frame {
     width: 100%;
-    padding: 0.42rem;
+    padding: 0.44rem;
     border-radius: 6px;
     background-size: 200px 200px;
     box-shadow: var(--shadow-document);
@@ -477,9 +574,9 @@
 
   .forge-page {
     position: relative;
-    padding: 0.62rem 0.78rem 0.72rem;
+    padding: 0.72rem 0.88rem 0.82rem;
     display: grid;
-    gap: 0.55rem;
+    gap: 0.65rem;
     color: var(--ink-paper);
   }
 
@@ -488,14 +585,14 @@
     justify-content: space-between;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.34rem 0.58rem;
+    padding: 0.4rem 0.65rem;
     background: var(--surface-passport-allied);
     color: var(--ink-passport-foil);
     border-bottom: 2px solid var(--ink-passport-foil);
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: 0.96rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
   }
 
   .forge-banner[data-affiliation="neutral"] {
@@ -509,7 +606,7 @@
   .banner-left {
     display: flex;
     align-items: center;
-    gap: 0.42rem;
+    gap: 0.45rem;
   }
 
   .aff-trigger {
@@ -521,19 +618,19 @@
   .seat-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.08rem 0.42rem;
+    gap: 0.3rem;
+    padding: 0.14rem 0.5rem;
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.76rem;
     font-weight: 700;
     text-transform: uppercase;
   }
 
   .seat-chip i {
-    width: 0.58rem;
-    height: 0.58rem;
+    width: 0.62rem;
+    height: 0.62rem;
     border-radius: 50%;
     background: var(--seat-col);
     border: 1px solid var(--ink-paper);
@@ -541,23 +638,23 @@
 
   .identity-top {
     display: grid;
-    grid-template-columns: 7.8rem minmax(0, 1fr);
-    gap: 0.78rem;
+    grid-template-columns: 9.6rem minmax(0, 1fr);
+    gap: 0.88rem;
     align-items: start;
   }
 
   .photo-col {
     display: grid;
-    gap: 0.32rem;
+    gap: 0.34rem;
   }
 
   .photo-well {
     position: relative;
-    padding: 0.22rem;
+    padding: 0.24rem;
     background: var(--surface-map-margin);
     border: 1.6px solid var(--ink-paper);
     box-shadow: var(--shadow-slip);
-    transform: rotate(-1.1deg);
+    transform: rotate(-1deg);
   }
 
   .flying-sticker {
@@ -566,38 +663,38 @@
     top: 0;
     z-index: var(--z-flight);
     pointer-events: none;
-    box-shadow: var(--shadow-lifted);
+    filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--ink-paper) 45%, transparent));
   }
 
   .bureau-line {
     font-family: var(--font-typewriter);
-    font-size: 0.58rem;
+    font-size: 0.72rem;
     font-weight: 700;
     line-height: 1.25;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     color: var(--ink-paper-muted);
     text-align: center;
   }
 
   .particulars {
     display: grid;
-    gap: 0.44rem;
+    gap: 0.52rem;
   }
 
   .micro-label {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     color: var(--ink-paper-muted);
   }
 
   .typewriter-line {
     display: grid;
-    gap: 0.1rem;
+    gap: 0.14rem;
     border-bottom: 1.6px solid var(--ink-paper);
-    padding-bottom: 0.1rem;
+    padding-bottom: 0.14rem;
   }
 
   .typewriter-line input {
@@ -607,7 +704,7 @@
     background: transparent;
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 1.18rem;
+    font-size: 1.28rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -619,17 +716,17 @@
   }
 
   .assigned-box {
-    padding: 0.36rem 0.52rem;
+    padding: 0.44rem 0.6rem;
     border: 1.4px dashed var(--ink-paper-muted);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--surface-map-margin) 48%, transparent);
+    background: color-mix(in srgb, var(--surface-map-margin) 52%, transparent);
     display: grid;
-    gap: 0.12rem;
+    gap: 0.16rem;
   }
 
   .assigned-box strong {
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: 1rem;
     font-weight: 800;
     text-transform: uppercase;
     color: var(--ink-paper);
@@ -637,8 +734,8 @@
 
   .assigned-box p {
     margin: 0;
-    font-size: 0.74rem;
-    line-height: 1.28;
+    font-size: 0.84rem;
+    line-height: 1.34;
     color: var(--ink-paper);
   }
 
@@ -646,22 +743,29 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    min-height: 1.85rem;
-    padding: 0.26rem 0.5rem;
+    min-height: 2rem;
+    padding: 0.3rem 0.56rem;
     border: 1.4px dashed var(--ink-paper-muted);
     border-radius: 4px;
   }
 
   .spec-row strong {
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: 0.94rem;
     text-transform: uppercase;
+  }
+
+  .blank-hint {
+    font-family: var(--font-typewriter);
+    font-size: 0.76rem;
+    font-style: italic;
+    color: var(--ink-paper-muted);
   }
 
   .stamp-bay {
     position: relative;
-    height: 4.7rem;
-    padding: 0.28rem 0.52rem;
+    height: 4.9rem;
+    padding: 0.34rem 0.56rem;
     border: 1.4px dotted var(--border-paper);
     border-radius: 4px;
     display: grid;
@@ -671,14 +775,14 @@
 
   .bay-hint {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     font-style: italic;
     color: var(--ink-paper-muted);
   }
 
   .auth-stamp {
     justify-self: center;
-    padding: 0.18rem 0.62rem;
+    padding: 0.2rem 0.68rem;
     border: 3px solid var(--signal-espionage);
     color: var(--signal-espionage);
     background: transparent;
@@ -686,7 +790,7 @@
     text-align: center;
     pointer-events: none;
     display: grid;
-    gap: 0.03rem;
+    gap: 0.04rem;
   }
 
   .auth-stamp[data-affiliation="allied"] {
@@ -696,7 +800,7 @@
 
   .auth-stamp strong {
     font-family: var(--font-display);
-    font-size: 1.18rem;
+    font-size: 1.24rem;
     font-weight: 800;
     letter-spacing: 0.12em;
     line-height: 1;
@@ -704,12 +808,11 @@
 
   .auth-stamp span {
     font-family: var(--font-typewriter);
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
   }
 
-  /* Stationary brass ink pad beside the independently animated turned-wood rubber stamp */
   .desk-stamp-prop {
     display: flex;
     align-items: flex-end;
@@ -745,37 +848,62 @@
 
   .artifacts-spread {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.65rem;
   }
 
   .polaroid-tray {
     display: grid;
-    gap: 0.22rem;
+    gap: 0.3rem;
+  }
+
+  .tray-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .tray-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     color: var(--surface-manila);
+  }
+
+  .shuffle-btn {
+    padding: 0.22rem 0.62rem;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-chrome);
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .shuffle-btn:hover {
+    border-color: var(--signal-attention);
+    color: var(--signal-attention);
   }
 
   .polaroid-fan {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.45rem;
+    gap: 0.55rem;
   }
 
   .polaroid {
     position: relative;
-    padding: 0.18rem 0.18rem 0.26rem;
+    padding: 0.22rem 0.22rem 0.3rem;
     border: 2px solid var(--ink-paper);
     border-bottom: 4px solid var(--seat-col);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.12rem;
+    gap: 0.16rem;
     cursor: pointer;
     box-shadow: var(--shadow-slip);
     transform: rotate(var(--fan-rot));
@@ -794,7 +922,7 @@
 
   .polaroid-name {
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.84rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-align: center;
@@ -802,81 +930,170 @@
 
   .mini-sealed {
     position: absolute;
-    right: 0.2rem;
-    top: 0.2rem;
-    padding: 0.05rem 0.24rem;
+    top: 0.24rem;
+    right: 0.24rem;
+    padding: 0.06rem 0.3rem;
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
-    font-family: var(--font-typewriter);
-    font-size: 0.54rem;
-    font-weight: 700;
-    transform: rotate(-8deg);
-  }
-
-  .sticker-sheet {
-    padding: 0.45rem 0.65rem;
-    display: grid;
-    gap: 0.3rem;
-    color: var(--ink-paper);
-  }
-
-  .sheet-head {
-    border-bottom: 1px dashed var(--border-paper);
-    padding-bottom: 0.2rem;
-  }
-
-  .disguise-grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.28rem;
-  }
-
-  .disguise-grid :global(.inspect-anchor) {
-    width: 100%;
-  }
-
-  .disguise-sticker {
-    width: 100%;
-    padding: 0.16rem;
-    border: 1.4px dashed var(--ink-paper-muted);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    display: grid;
-    gap: 0.12rem;
-    justify-items: center;
-    cursor: pointer;
-  }
-
-  .disguise-sticker:hover {
-    border-style: solid;
-    border-color: var(--ink-paper);
-  }
-
-  .disguise-sticker[aria-pressed="true"] {
-    border-style: solid;
-    border-color: var(--signal-espionage-deep);
-    background: var(--signal-attention);
-  }
-
-  .disguise-sticker img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .disguise-sticker span {
     font-family: var(--font-display);
     font-size: 0.68rem;
     font-weight: 800;
-    text-align: center;
-    line-height: 1.02;
+    letter-spacing: 0.06em;
   }
 
-  /* Loose cut-paper Cover Occupation slips resting organically on the walnut desk */
+  /* 6-Category Modular Wardrobe & Disguise Kit */
+  .wardrobe-kit {
+    padding: 0.65rem 0.78rem 0.75rem;
+    display: grid;
+    gap: 0.6rem;
+    color: var(--ink-paper);
+  }
+
+  .category-bar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.32rem;
+    border-bottom: 1.5px solid var(--border-paper);
+    padding-bottom: 0.45rem;
+  }
+
+  .cat-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28rem;
+    padding: 0.34rem 0.32rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      background var(--duration-fast) var(--ease-mechanical),
+      border-color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .cat-tab:hover {
+    border-color: var(--ink-paper);
+  }
+
+  .cat-tab[aria-selected="true"] {
+    background: var(--ink-paper);
+    border-color: var(--ink-paper);
+    color: var(--surface-map-margin);
+  }
+
+  .option-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.44rem;
+  }
+
+  .option-grid :global(.inspect-anchor) {
+    width: 100%;
+  }
+
+  .layer-tile {
+    width: 100%;
+    padding: 0.28rem 0.24rem 0.32rem;
+    border: 1.6px solid var(--border-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
+    display: grid;
+    justify-items: center;
+    gap: 0.22rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-slip);
+    transition:
+      transform var(--duration-fast) var(--ease-mechanical),
+      border-color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .layer-tile:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--ink-paper);
+  }
+
+  .layer-tile[aria-pressed="true"] {
+    border-color: var(--signal-espionage-deep);
+    outline: 2px solid var(--signal-attention);
+    background: var(--surface-security-paper);
+  }
+
+  .layer-tile.locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: grayscale(0.75);
+  }
+
+  .tile-art {
+    position: relative;
+    width: 100%;
+    height: 4.1rem;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--surface-manila) 45%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--border-paper) 65%, transparent);
+    overflow: hidden;
+  }
+
+  .tile-art img {
+    max-width: 88%;
+    max-height: 88%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .tile-art img.base-thumb {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .none-mark {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    color: var(--ink-paper-muted);
+  }
+
+  .era-pill {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    padding: 0.04rem 0.26rem;
+    background: var(--surface-blueprint-deep);
+    color: var(--surface-map-margin);
+    font-family: var(--font-typewriter);
+    font-size: 0.64rem;
+    font-weight: 700;
+  }
+
+  .era-pill.locked-pill {
+    background: var(--ink-paper);
+  }
+
+  .tile-label {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  /* Cover Occupation Slips */
   .occupation-pile {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.42rem 0.55rem;
+    gap: 0.5rem;
   }
 
   .occ-loose-slip {
@@ -889,38 +1106,37 @@
     transition: transform var(--duration-fast) var(--ease-mechanical);
   }
 
-  .occ-loose-slip:hover {
+  .occ-loose-slip:hover,
+  .occ-loose-slip[aria-pressed="true"] {
     transform: rotate(0deg) translateY(-2px);
   }
 
-  .occ-loose-slip[aria-pressed="true"] {
-    transform: rotate(0deg);
-    outline: 2px solid var(--signal-attention);
+  .occ-loose-slip[aria-pressed="true"] :global(.paper-sheet) {
+    outline: 2.5px solid var(--signal-attention);
   }
 
   .occ-inner {
-    padding: 0.36rem 0.5rem;
-    color: var(--ink-paper);
+    padding: 0.52rem 0.68rem;
     display: grid;
-    gap: 0.12rem;
+    gap: 0.2rem;
+    color: var(--ink-paper);
   }
 
   .occ-inner strong {
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: 0.94rem;
     font-weight: 800;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
   .occ-inner span {
-    font-size: 0.69rem;
-    line-height: 1.24;
+    font-size: 0.82rem;
+    line-height: 1.32;
     color: var(--ink-paper-muted);
   }
 
   .slip-copy {
     margin: 0;
-    font-size: 0.82rem;
-    line-height: 1.35;
   }
 </style>

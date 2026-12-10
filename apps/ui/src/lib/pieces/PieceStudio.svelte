@@ -6,7 +6,7 @@
   import { Canvas } from "@threlte/core";
   import { onMount } from "svelte";
   import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
-  import { agentRoster, DISGUISES, type DisguiseId } from "#lib/agents/identity.svelte.ts";
+  import { agentRoster, applyQuickDisguise, DISGUISES, type DisguiseId } from "#lib/agents/identity.svelte.ts";
   import type { DeskModels } from "#lib/scene/models.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
@@ -117,7 +117,7 @@
   }
 
   function setActiveDisguise(next: DisguiseId) {
-    agentRoster[activeSeat].disguise = next;
+    applyQuickDisguise(activeSeat, next);
   }
 </script>
 

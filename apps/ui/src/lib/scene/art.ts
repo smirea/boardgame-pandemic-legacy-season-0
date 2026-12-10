@@ -1,5 +1,5 @@
 import type { Affiliation, PassportColor } from "@repo/game";
-import { agentRoster, paintAgentPortrait, type DisguiseId } from "#lib/agents/identity.svelte.ts";
+import { agentRoster, paintLayeredAppearance, type DisguiseId } from "#lib/agents/identity.svelte.ts";
 import { affiliationGlyph, makeCanvas, paintGuilloche, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "./palette.ts";
@@ -364,7 +364,10 @@ export function paintPassportBearer(
   paint.rect(0, 0, photo.width, photo.height);
   paint.clip();
   if (portrait) {
-    paintAgentPortrait(paint, palette, portrait, disguise, photo.width, photo.height, agentRoster[seat].landmarks);
+    paintLayeredAppearance(paint, palette, agentRoster[seat].appearance, photo.width, photo.height, {
+      background: "studio",
+      fallbackImage: portrait,
+    });
   } else {
     silhouette(paint, palette, photo.width, photo.height);
   }

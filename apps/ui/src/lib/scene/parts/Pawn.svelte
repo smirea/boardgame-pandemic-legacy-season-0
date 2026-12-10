@@ -4,6 +4,8 @@
   import { onDestroy } from "svelte";
   import { DoubleSide, MeshDepthMaterial, RGBADepthPacking, type CanvasTexture } from "three";
   import {
+    agentRoster,
+    builderImageStore,
     paintHoverCallout,
     paintPilotMedallion,
     paintStandeeCutout,
@@ -80,8 +82,16 @@
   let calloutTex = $state.raw<CanvasTexture>();
 
   $effect(() => {
+    void builderImageStore.version;
+    const appearance = agentRoster[seat].appearance;
+    void appearance.baseId;
+    void appearance.wardrobe;
+    void appearance.hat;
+    void appearance.eyewear;
+    void appearance.facialHair;
+    void appearance.accessory;
     const nextStandee = printed(
-      paintStandeeCutout(palette, seat, cutout ?? portrait, disguise, { hovered: isHovered, selected }),
+      paintStandeeCutout(palette, seat, cutout ?? portrait, disguise, { hovered: isHovered, selected, appearance }),
       anisotropy,
     );
     const nextDepth = new MeshDepthMaterial({
@@ -100,7 +110,15 @@
   });
 
   $effect(() => {
-    const nextPilot = printed(paintPilotMedallion(palette, seat, portrait, disguise), anisotropy);
+    void builderImageStore.version;
+    const appearance = agentRoster[seat].appearance;
+    void appearance.baseId;
+    void appearance.wardrobe;
+    void appearance.hat;
+    void appearance.eyewear;
+    void appearance.facialHair;
+    void appearance.accessory;
+    const nextPilot = printed(paintPilotMedallion(palette, seat, portrait, disguise, appearance), anisotropy);
     pilotTex = nextPilot;
     invalidate();
     return () => nextPilot.dispose();
