@@ -1,10 +1,10 @@
 <script lang="ts">
   import { pack, type Affiliation, type CityId, type RegionId } from "@repo/game";
-  import { T, useThrelte } from "@threlte/core";
+  import { T, useTask, useThrelte } from "@threlte/core";
   import { onDestroy } from "svelte";
   import { DoubleSide, type Group, type Object3D } from "three";
   import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-  import { CITY_POS, type SheetPoint } from "#lib/board/mapData.ts";
+  import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
   import { makeCanvas, medallion } from "#lib/board/paint.ts";
   import { sheetToDesk } from "../layout.ts";
   import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "../models.ts";
@@ -30,11 +30,57 @@
   type Props = {
     pieces: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
-    sharedStandCounts?: Readonly<Record<string, number>>;
     models: DeskModels;
     palette: Palette;
+    onhot?: (hot: boolean) => void;
   };
-  let { pieces, satellites = [], sharedStandCounts = {}, models, palette }: Props = $props();
+  let { pieces, satellites = [], models, palette, onhot }: Props = $props();
+
+  let hoveredKey = $state<string | null>(null);
+  let hoverZoom = $state<Record<string, number>>({});
+
+  function setHovered(key: string, over: boolean) {
+    if (over) {
+      hoveredKey = key;
+      if (hoverZoom[key] === undefined) hoverZoom = { ...hoverZoom, [key]: 1 };
+      onhot?.(true);
+      invalidate();
+    } else {
+      if (hoveredKey === key) hoveredKey = null;
+      onhot?.(false);
+      invalidate();
+    }
+  }
+
+  function tokenZoom(key: string): number {
+    return hoverZoom[key] ?? 1;
+  }
+
+  function tokenLift(key: string): number {
+    return Math.max(0, (tokenZoom(key) - 1) / 0.38) * 0.0042;
+  }
+
+  useTask(
+    (delta) => {
+      const keys = Object.keys(hoverZoom);
+      if (keys.length === 0) return;
+      const step = Math.min(1, delta * 18);
+      let changed = false;
+      const next: Record<string, number> = {};
+      for (const k of keys) {
+        const cur = hoverZoom[k] ?? 1;
+        const target = hoveredKey === k ? 1.38 : 1;
+        const updated = Math.abs(target - cur) < 0.004 ? target : cur + (target - cur) * step;
+        if (updated !== cur) changed = true;
+        if (updated > 1.001 || hoveredKey === k) next[k] = updated;
+      }
+      if (changed || Object.keys(next).length !== keys.length) {
+        hoverZoom = next;
+        invalidate();
+      }
+    },
+    { autoInvalidate: false },
+  );
 
   const { renderer, invalidate } = useThrelte();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -138,19 +184,12 @@
     { dx: 0, dy: -26, rot: 0.08 },
   ] as const;
 
-  // Upper-right flank slots strictly above every city nameplate (dy <= 0) and clear of the top-left medallion;
-  // cities hosting a 2–4 seat shared stand push Eyes further east so the plinth & attention ring never touch an Eye.
-  const EYE_SLOTS: Record<1 | 2 | 3, readonly { dx: number; dy: number }[]> = {
-    1: [{ dx: 27, dy: -6 }],
-    2: [
-      { dx: 24, dy: -20 },
-      { dx: 33, dy: -1 },
-    ],
-    3: [
-      { dx: 24, dy: -29 },
-      { dx: 41, dy: -18 },
-      { dx: 37, dy: 0 },
-    ],
+  // Distribute 1–3 crimson Surveillance Eyes evenly along a gently curved elliptical arc
+  // right where the printed board's three surveillance dots sit, directly underneath the city tokens and above the nameplate.
+  const EYE_ARC_ANGLES: Record<1 | 2 | 3, readonly number[]> = {
+    1: [0],
+    2: [-0.56, 0.56],
+    3: [-1.08, 0, 1.08],
   };
 
   const renderedEyes = $derived.by(() => {
@@ -158,15 +197,19 @@
     for (const entry of pieces) {
       const count = Math.min(3, Math.max(0, entry.surveillance ?? 0)) as 0 | 1 | 2 | 3;
       if (count === 0) continue;
-      const base = CITY_POS[entry.city];
-      const sharing = sharedStandCounts[entry.city] ?? 0;
-      const extraX = sharing >= 4 ? 22 : sharing === 3 ? 18 : sharing === 2 ? 14 : 0;
-      const slots = EYE_SLOTS[count];
-      slots.forEach((slot, i) => {
-        const dropTop = sharing >= 3 && count === 3 && i === 0;
+      const tile = CITY_TILES[entry.city];
+      const leftSlot = tile.slots[0]!;
+      const midSlot = tile.slots[1] ?? leftSlot;
+      const rightSlot = tile.slots[2] ?? midSlot;
+      const cx = (leftSlot.x + rightSlot.x) / 2;
+      const cy = midSlot.y - 2.6;
+      const rx = Math.max(18, (rightSlot.x - leftSlot.x) / 2);
+      const ry = 3.8;
+      const angles = EYE_ARC_ANGLES[count];
+      angles.forEach((theta, i) => {
         const spot = sheetToDesk({
-          x: base.x + slot.dx + extraX - (dropTop ? 2 : 0),
-          y: base.y + slot.dy + (dropTop ? 7 : 0),
+          x: cx + Math.sin(theta) * rx,
+          y: cy + Math.cos(theta) * ry,
         });
         out.push({
           key: `${entry.city}-eye-${i}`,
@@ -282,7 +325,17 @@
 </script>
 
 {#each renderedAgents as agent (agent.key)}
-  <T.Group position={agent.pos} rotation.y={agent.rot} scale={0.96}>
+  {@const z = tokenZoom(agent.key)}
+  <T.Group
+    position={[agent.pos[0], agent.pos[1] + tokenLift(agent.key), agent.pos[2]]}
+    rotation.y={agent.rot}
+    scale={0.96 * z}
+    onpointerenter={(event) => {
+      event.stopPropagation();
+      setHovered(agent.key, true);
+    }}
+    onpointerleave={() => setHovered(agent.key, false)}
+  >
     <!-- Subtle crimson-and-brass contact collar so dark Soviet spy coats pop clearly over any city tile -->
     <T.Mesh position.y={0.0005} castShadow receiveShadow>
       <T.CylinderGeometry args={[0.0072, 0.0076, 0.001, 24]} />
@@ -297,16 +350,36 @@
 {/each}
 
 {#each renderedEyes as eye (eye.key)}
-  <SurveillanceEyeToken position={eye.pos} face={eyeFace} {palette} scale={0.86} />
+  {@const z = tokenZoom(eye.key)}
+  <SurveillanceEyeToken
+    position={[eye.pos[0], eye.pos[1] + tokenLift(eye.key), eye.pos[2]]}
+    face={eyeFace}
+    {palette}
+    scale={0.78 * z}
+    highlighted={hoveredKey === eye.key}
+    onhoverchange={(over) => setHovered(eye.key, over)}
+  />
 {/each}
 
 {#each renderedCubes as cube (cube.key)}
-  <T.Mesh position={cube.pos} rotation.y={cube.rot} castShadow receiveShadow>
+  {@const z = tokenZoom(cube.key)}
+  <T.Mesh
+    position={[cube.pos[0], cube.pos[1] + tokenLift(cube.key), cube.pos[2]]}
+    rotation.y={cube.rot}
+    scale={z}
+    castShadow
+    receiveShadow
+    onpointerenter={(event) => {
+      event.stopPropagation();
+      setHovered(cube.key, true);
+    }}
+    onpointerleave={() => setHovered(cube.key, false)}
+  >
     <T is={medusaCubeGeo} dispose={false} />
     <T.MeshStandardMaterial
       color={palette.medusa}
       emissive={palette.medusa}
-      emissiveIntensity={0.42}
+      emissiveIntensity={hoveredKey === cube.key ? 0.65 : 0.42}
       roughness={0.22}
       metalness={0.08}
       transparent
@@ -316,13 +389,33 @@
 {/each}
 
 {#each renderedSafehouses as house (house.key)}
-  <T.Group position={house.pos} rotation.y={-0.3} scale={0.92}>
+  {@const z = tokenZoom(house.key)}
+  <T.Group
+    position={[house.pos[0], house.pos[1] + tokenLift(house.key), house.pos[2]]}
+    rotation.y={-0.3}
+    scale={0.92 * z}
+    onpointerenter={(event) => {
+      event.stopPropagation();
+      setHovered(house.key, true);
+    }}
+    onpointerleave={() => setHovered(house.key, false)}
+  >
     <T is={house.obj} dispose={false} />
   </T.Group>
 {/each}
 
 {#each renderedVans as van (van.key)}
-  <T.Group position={van.pos} rotation.y={van.rot} scale={0.9}>
+  {@const z = tokenZoom(van.key)}
+  <T.Group
+    position={[van.pos[0], van.pos[1] + tokenLift(van.key), van.pos[2]]}
+    rotation.y={van.rot}
+    scale={0.9 * z}
+    onpointerenter={(event) => {
+      event.stopPropagation();
+      setHovered(van.key, true);
+    }}
+    onpointerleave={() => setHovered(van.key, false)}
+  >
     <T is={van.obj} dispose={false} />
     <T.Mesh position={[-0.002, 0.0095, 0.0079]}>
       <T.CircleGeometry args={[0.0038, 20]} />
@@ -336,8 +429,16 @@
 {/each}
 
 {#each renderedSatellites as sat (sat.key)}
-  <T.Group position={sat.pos}>
-    <T.Group rotation={[0.24, sat.rotY, -0.18]} scale={1.15}>
+  {@const z = tokenZoom(sat.key)}
+  <T.Group
+    position={[sat.pos[0], sat.pos[1] + tokenLift(sat.key), sat.pos[2]]}
+    onpointerenter={(event) => {
+      event.stopPropagation();
+      setHovered(sat.key, true);
+    }}
+    onpointerleave={() => setHovered(sat.key, false)}
+  >
+    <T.Group rotation={[0.24, sat.rotY, -0.18]} scale={1.15 * z}>
       <T is={sat.obj} dispose={false} />
     </T.Group>
     <!-- Translucent cyan orbital reconnaissance beam reaching from satellite down to folded paper -->

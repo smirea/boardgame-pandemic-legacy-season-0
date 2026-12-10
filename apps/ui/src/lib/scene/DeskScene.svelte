@@ -173,10 +173,6 @@
     return groups;
   });
 
-  const sharedStandCounts = $derived(
-    Object.fromEntries(sharedCityStands.map((g) => [g.city, g.seats.length])) as Readonly<Record<string, number>>,
-  );
-
   const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
   $effect(() => {
     void activeSeats;
@@ -230,7 +226,141 @@
 
   let lens = $state<PerspectiveCamera>();
   let hoveredSeat = $state<PassportColor | null>(null);
+  let hoveredGroupCity = $state<string | null>(null);
+  let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
   const projectVec = new Vector3();
+
+  // Smooth hover-zoom state for solo standees and fanned co-located player groups (zero idle GPU frames once settled).
+  type HoverAnim = { zoom: number; dx: number; dy: number; dz: number };
+  let seatHoverAnim = $state<Record<PassportColor, HoverAnim>>({
+    black: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+    green: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+    pink: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+    white: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+  });
+  let groupBaseScale = $state<Record<string, number>>({});
+
+  function clearGroupTimer() {
+    if (groupLeaveTimer) {
+      clearTimeout(groupLeaveTimer);
+      groupLeaveTimer = null;
+    }
+  }
+
+  function handleSeatHover(seat: PassportColor, over: boolean) {
+    const city = table.at[seat];
+    const inShared = seatsOnSharedStand.has(seat);
+    if (over) {
+      clearGroupTimer();
+      hoveredSeat = seat;
+      hoveredGroupCity = inShared ? city : null;
+      invalidate();
+      return;
+    }
+    if (hoveredSeat === seat) hoveredSeat = null;
+    if (inShared && hoveredGroupCity === city) {
+      clearGroupTimer();
+      groupLeaveTimer = setTimeout(() => {
+        if (hoveredSeat === null || table.at[hoveredSeat] !== city) {
+          hoveredGroupCity = null;
+          invalidate();
+        }
+      }, 150);
+    }
+    invalidate();
+  }
+
+  function handleSharedStandHover(city: string, over: boolean) {
+    if (over) {
+      clearGroupTimer();
+      hoveredGroupCity = city;
+      onhot(true);
+      invalidate();
+      return;
+    }
+    onhot(false);
+    if (hoveredGroupCity === city) {
+      clearGroupTimer();
+      groupLeaveTimer = setTimeout(() => {
+        if (hoveredSeat === null || table.at[hoveredSeat] !== city) {
+          hoveredGroupCity = null;
+          invalidate();
+        }
+      }, 150);
+    }
+    invalidate();
+  }
+
+  onDestroy(clearGroupTimer);
+
+  useTask(
+    (delta) => {
+      const step = Math.min(1, delta * 17);
+      let dirty = false;
+      const nextSeats: Record<PassportColor, HoverAnim> = { ...seatHoverAnim };
+      const groupByCity = new Map(sharedCityStands.map((g) => [g.city, g]));
+
+      for (const seat of SEATS) {
+        const cur = seatHoverAnim[seat];
+        const pose = poses[`pawn-${seat}`];
+        const morph = Math.max(pose?.car ?? 0, pose?.ferry ?? 0, pose?.plane ?? 0);
+        const city = table.at[seat];
+        const group = groupByCity.get(city);
+        const inActiveGroup = Boolean(group && hoveredGroupCity === city && morph < 0.08);
+        const isSelf = hoveredSeat === seat && morph < 0.08;
+
+        let tZoom = 1;
+        let tDx = 0;
+        let tDy = 0;
+        let tDz = 0;
+
+        if (inActiveGroup && group && pose) {
+          // Fan the entire co-located group into an evenly spaced, zoomed arc so selecting any individual operative is effortless.
+          const count = group.seats.length;
+          const idx = Math.max(0, group.seats.indexOf(seat));
+          const spanStep = count >= 4 ? 0.022 : count === 3 ? 0.024 : 0.027;
+          const centerOffset = (idx - (count - 1) / 2) * spanStep;
+          const archZ = Math.abs(idx - (count - 1) / 2) * 0.0045;
+          const targetWorldX = group.pos[0] + centerOffset;
+          const targetWorldZ = group.pos[2] + archZ + (isSelf ? 0.01 : 0.002);
+          tDx = targetWorldX - (pose.x ?? group.pos[0]);
+          tDz = targetWorldZ - (pose.z ?? group.pos[2]);
+          tZoom = isSelf ? 1.54 : 1.34;
+          tDy = isSelf ? 0.007 : 0.0035;
+        } else if (isSelf) {
+          tZoom = 1.38;
+          tDy = 0.0042;
+        }
+
+        const lerp = (c: number, t: number) => (Math.abs(t - c) < 0.0008 ? t : c + (t - c) * step);
+        const nz = lerp(cur.zoom, tZoom);
+        const ndx = lerp(cur.dx, tDx);
+        const ndy = lerp(cur.dy, tDy);
+        const ndz = lerp(cur.dz, tDz);
+        if (nz !== cur.zoom || ndx !== cur.dx || ndy !== cur.dy || ndz !== cur.dz) {
+          nextSeats[seat] = { zoom: nz, dx: ndx, dy: ndy, dz: ndz };
+          dirty = true;
+        }
+      }
+
+      const nextBases: Record<string, number> = {};
+      for (const g of sharedCityStands) {
+        const cur = groupBaseScale[g.city] ?? 1;
+        const target = hoveredGroupCity === g.city ? 1.24 : 1;
+        const val = Math.abs(target - cur) < 0.004 ? target : cur + (target - cur) * step;
+        if (val !== cur) dirty = true;
+        if (val > 1.001 || hoveredGroupCity === g.city) nextBases[g.city] = val;
+      }
+      if (Object.keys(nextBases).length !== Object.keys(groupBaseScale).length) dirty = true;
+
+      if (dirty) {
+        seatHoverAnim = nextSeats;
+        groupBaseScale = nextBases;
+        invalidate();
+      }
+    },
+    { autoInvalidate: false },
+  );
 
   $effect(() => {
     const pose = poses.camera!;
@@ -258,8 +388,13 @@
       onhovercallout(null);
       return;
     }
-    // Project standee crown in world space into canvas pixel coordinates for crisp world-map readability.
-    projectVec.set(p.x ?? 0, (p.y ?? 0) + 0.042 * (p.scale ?? 1), (p.z ?? 0) - 0.004);
+    // Project zoomed/fanned standee crown in world space into canvas pixel coordinates for crisp world-map readability.
+    const h = seatHoverAnim[hoveredSeat];
+    projectVec.set(
+      (p.x ?? 0) + h.dx,
+      (p.y ?? 0) + h.dy + 0.042 * (p.scale ?? 1) * h.zoom,
+      (p.z ?? 0) + h.dz - 0.004,
+    );
     projectVec.project(lens);
     const x = ((projectVec.x + 1) / 2) * $size.width;
     const y = ((1 - projectVec.y) / 2) * $size.height;
@@ -401,7 +536,7 @@
 {/each}
 
 {#if effectiveBoardPieces.length > 0 || satellites.length > 0}
-  <BoardPieces pieces={effectiveBoardPieces} {satellites} {sharedStandCounts} {models} {palette} />
+  <BoardPieces pieces={effectiveBoardPieces} {satellites} {models} {palette} {onhot} />
 {/if}
 
 {#each explosions as spec (spec.id)}
@@ -419,11 +554,14 @@
     position={group.pos}
     seats={group.seats}
     {palette}
+    scale={groupBaseScale[group.city] ?? 1}
     selected={group.seats.includes(table.inHand)}
+    onhoverchange={(over) => handleSharedStandHover(group.city, over)}
   />
 {/each}
 
 {#each activeSeats as seat (seat)}
+  {@const h = seatHoverAnim[seat]}
   <Pawn
     pose={poses[`pawn-${seat}`]!}
     {seat}
@@ -435,10 +573,13 @@
     disguise={agentRoster[seat].disguise}
     label={agentRoster[seat].surname}
     selected={table.inHand === seat}
+    hovered={hoveredSeat === seat}
     hideBase={seatsOnSharedStand.has(seat)}
     show3dCallout={false}
+    hoverScale={h.zoom}
+    hoverOffset={[h.dx, h.dy, h.dz]}
     onpick={() => table.pickPawn(seat)}
-    onhoverchange={(h) => (hoveredSeat = h ? seat : hoveredSeat === seat ? null : hoveredSeat)}
+    onhoverchange={(over) => handleSeatHover(seat, over)}
     {onhot}
   />
 {/each}

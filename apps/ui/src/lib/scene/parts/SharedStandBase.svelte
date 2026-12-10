@@ -10,8 +10,9 @@
     palette: Palette;
     scale?: number;
     selected?: boolean;
+    onhoverchange?: (hovered: boolean) => void;
   };
-  let { position, seats, palette, scale = 1, selected = false }: Props = $props();
+  let { position, seats, palette, scale = 1, selected = false, onhoverchange }: Props = $props();
 
   const radius = $derived(seats.length >= 4 ? 0.0172 : seats.length === 3 ? 0.0156 : 0.0132);
   const plinthHeight = 0.0034;
@@ -67,7 +68,15 @@
   });
 </script>
 
-<T.Group {position} {scale}>
+<T.Group
+  {position}
+  {scale}
+  onpointerenter={(event) => {
+    event.stopPropagation();
+    onhoverchange?.(true);
+  }}
+  onpointerleave={() => onhoverchange?.(false)}
+>
   <!-- Grounded dark felt pad beneath the unified shared stand -->
   <T.Mesh position.y={feltHeight / 2} castShadow receiveShadow>
     <T.CylinderGeometry args={[radius + 0.0012, radius + 0.0016, feltHeight, 36]} />

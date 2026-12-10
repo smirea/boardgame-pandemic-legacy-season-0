@@ -30,6 +30,8 @@
     hovered?: boolean;
     hideBase?: boolean;
     show3dCallout?: boolean;
+    hoverScale?: number;
+    hoverOffset?: readonly [number, number, number];
     onpick: () => void;
     onhot: (hot: boolean) => void;
     onhoverchange?: (hovered: boolean) => void;
@@ -48,6 +50,8 @@
     hovered = false,
     hideBase = false,
     show3dCallout = true,
+    hoverScale = 1,
+    hoverOffset = [0, 0, 0],
     onpick,
     onhot,
     onhoverchange,
@@ -169,7 +173,13 @@
   const planeMorph = $derived(Math.max(0, Math.min(1, pose.plane ?? 0)));
   const morph = $derived(Math.max(carMorph, ferryMorph, planeMorph));
   const fanScale = $derived(pose.scale ?? 1);
-  const standeeScale = $derived(Math.max(0.001, 1 - morph) * fanScale);
+  const activeHoverScale = $derived(morph < 0.08 ? hoverScale : 1);
+  const standeeScale = $derived(Math.max(0.001, 1 - morph) * fanScale * activeHoverScale);
+  const groupPos = $derived<[number, number, number]>([
+    (pose.x ?? 0) + (morph < 0.08 ? hoverOffset[0] : 0),
+    (pose.y ?? 0) + (morph < 0.08 ? hoverOffset[1] : 0),
+    (pose.z ?? 0) + (morph < 0.08 ? hoverOffset[2] : 0),
+  ]);
 
   const activeVehicle = $derived.by(
     (): { key: VehicleKey; scale: number; object: ReturnType<typeof cloneTintedModel>["object"] } | null => {
@@ -182,7 +192,7 @@
 </script>
 
 <T.Group
-  position={[pose.x!, pose.y!, pose.z!]}
+  position={groupPos}
   onclick={(event) => {
     event.stopPropagation();
     onpick();

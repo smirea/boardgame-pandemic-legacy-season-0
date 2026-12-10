@@ -114,14 +114,22 @@
         paint.textBaseline = "middle";
         paint.fillText("BIO", cx, cy + 2);
       } else if (kind === "pursuit") {
-        paint.strokeStyle = palette.margin;
-        paint.lineWidth = 4;
+        // Bold classified-orange double-chevron pursuit tracker (distinct from the crimson Surveillance Eye)
+        paint.fillStyle = palette.classified;
         paint.beginPath();
-        paint.ellipse(cx, cy, 36, 20, 0, 0, Math.PI * 2);
-        paint.stroke();
-        paint.beginPath();
-        paint.arc(cx, cy, 11, 0, Math.PI * 2);
+        paint.arc(cx, cy, 52, 0, Math.PI * 2);
         paint.fill();
+        paint.strokeStyle = palette.ink;
+        paint.lineWidth = 8;
+        paint.lineCap = "round";
+        paint.lineJoin = "round";
+        for (const ox of [-14, 10]) {
+          paint.beginPath();
+          paint.moveTo(cx + ox - 14, cy - 22);
+          paint.lineTo(cx + ox + 10, cy);
+          paint.lineTo(cx + ox - 14, cy + 22);
+          paint.stroke();
+        }
       } else if (kind === "checkpoint") {
         // Bold high-contrast Cold War barrier stripes + crisp gate bar readable at tabletop distance.
         paint.save();
