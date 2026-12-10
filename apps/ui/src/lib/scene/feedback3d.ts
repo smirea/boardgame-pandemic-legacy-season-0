@@ -28,7 +28,6 @@ export type ProjectedTarget = ScreenRect & {
   /** Internal projection depth metadata used for 3D-on-3D occlusion culling during capture. */
   minZ?: number;
   maxZ?: number;
-  minDist?: number;
   minSize?: number;
   occludes?: boolean;
   object?: Object3D;
@@ -53,8 +52,6 @@ let teardownQueued = false;
 
 const tmpBox = new Box3();
 const tmpVec = new Vector3();
-const tmpWorld = new Vector3();
-const tmpCamPos = new Vector3();
 const tmpNdc = new Vector2();
 const raycaster = new Raycaster();
 
@@ -102,9 +99,9 @@ function expandBounds(node: Object3D, box: Box3) {
   for (const child of node.children) expandBounds(child, box);
 }
 
-type ProjectedBox = ScreenRect & { minZ: number; maxZ: number; minDist: number };
+type ProjectedBox = ScreenRect & { minZ: number; maxZ: number };
 
-/** Projects 3D world-space points into a clamped canvas-local pixel rectangle with NDC/distance depth bounds. */
+/** Projects 3D world-space points into a clamped canvas-local pixel rectangle with NDC depth bounds. */
 export function projectWorldPoints(
   points: readonly { x: number; y: number; z: number }[],
   camera: Camera,
@@ -118,16 +115,10 @@ export function projectWorldPoints(
   let maxY = -Infinity;
   let minZ = Infinity;
   let maxZ = -Infinity;
-  let minDist = Infinity;
   let inFront = false;
 
-  camera.getWorldPosition(tmpCamPos);
-
   for (const point of points) {
-    tmpWorld.set(point.x, point.y, point.z);
-    const dist = tmpCamPos.distanceTo(tmpWorld);
-    if (dist < minDist) minDist = dist;
-    tmpVec.copy(tmpWorld).project(camera);
+    tmpVec.set(point.x, point.y, point.z).project(camera);
     if (!Number.isFinite(tmpVec.x) || !Number.isFinite(tmpVec.y) || !Number.isFinite(tmpVec.z)) continue;
     if (tmpVec.z >= -1 && tmpVec.z <= 1) inFront = true;
     if (tmpVec.z < minZ) minZ = tmpVec.z;
@@ -148,7 +139,7 @@ export function projectWorldPoints(
   const w = right - x;
   const h = bottom - y;
   if (w < minSize || h < minSize) return null;
-  return { x, y, width: w, height: h, minZ, maxZ, minDist };
+  return { x, y, width: w, height: h, minZ, maxZ };
 }
 
 /** Projects a folded-sheet rectangle (in map sheet units) onto canvas-local CSS pixels. */
@@ -238,6 +229,21 @@ function rectsOverlap(a: ScreenRect, b: ScreenRect): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
+function unionRects(rects: readonly ScreenRect[]): ScreenRect | null {
+  if (rects.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const r of rects) {
+    if (r.x < minX) minX = r.x;
+    if (r.y < minY) minY = r.y;
+    if (r.x + r.width > maxX) maxX = r.x + r.width;
+    if (r.y + r.height > maxY) maxY = r.y + r.height;
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
 /** Returns the largest axis-aligned strip of `target` outside `cover`, or `null` if nothing >= `minSize` remains. */
 function subtractRect(target: ScreenRect, cover: ScreenRect, minSize = 6): ScreenRect | null {
   if (!rectsOverlap(target, cover)) return target;
@@ -283,8 +289,8 @@ function isAncestorObject(ancestor: Object3D | undefined, node: Object3D | undef
 
 /**
  * Culls or trims background 3D targets occluded by closer, larger solid 3D objects (e.g. a lifted
- * `HeldCard` or open `Passport`) so Feedback Engine's smallest-area `hitTest()` never selects a
- * hidden city or token behind a foreground 3D object.
+ * `HeldCard`, open `Passport`, `PlayerDeck`, or `CoffeeCup`) by comparing raycast distances along
+ * the exact same camera ray.
  */
 function apply3DOcclusion(
   targets: ProjectedTarget[],
@@ -292,11 +298,22 @@ function apply3DOcclusion(
   width: number,
   height: number,
 ): ProjectedTarget[] {
+  const meshCache = new WeakMap<Object3D, Object3D[]>();
+  const meshesOf = (obj: Object3D | undefined): Object3D[] => {
+    if (!obj) return [];
+    let cached = meshCache.get(obj);
+    if (!cached) {
+      cached = collectRaycastMeshes(obj);
+      meshCache.set(obj, cached);
+    }
+    return cached;
+  };
+
   const occluders: { target: ProjectedTarget; meshes: Object3D[]; area: number }[] = [];
   const gather = (list: ProjectedTarget[]) => {
     for (const item of list) {
       if (item.occludes && item.object) {
-        const meshes = collectRaycastMeshes(item.object);
+        const meshes = meshesOf(item.object);
         if (meshes.length > 0) occluders.push({ target: item, meshes, area: item.width * item.height });
       }
       if (item.children) gather(item.children);
@@ -305,66 +322,161 @@ function apply3DOcclusion(
   gather(targets);
   if (occluders.length === 0) return targets;
 
-  const rayHitsCloser = (px: number, py: number, occluderMeshes: Object3D[], targetMinDist: number): boolean => {
+  const rayOccludedAt = (px: number, py: number, occluderMeshes: Object3D[], targetMeshes: Object3D[]): boolean => {
     tmpNdc.set((px / width) * 2 - 1, -(py / height) * 2 + 1);
     raycaster.setFromCamera(tmpNdc, camera);
-    const hits = raycaster.intersectObjects(occluderMeshes, false);
-    return hits.length > 0 && hits[0]!.distance < targetMinDist - 0.003;
+    const occHits = raycaster.intersectObjects(occluderMeshes, false);
+    if (occHits.length === 0) return false;
+    if (targetMeshes.length === 0) return true;
+    const targetHits = raycaster.intersectObjects(targetMeshes, false);
+    return targetHits.length === 0 || occHits[0]!.distance < targetHits[0]!.distance - 0.0005;
   };
 
-  const filterList = (list: ProjectedTarget[]): ProjectedTarget[] => {
+  const trimAgainst3D = (
+    rect: ScreenRect,
+    item: ProjectedTarget,
+    targetMeshes: Object3D[],
+    minSize: number,
+  ): ScreenRect | null => {
+    let cur: ScreenRect | null = rect;
+    for (const occ of occluders) {
+      if (!cur) break;
+      if (occ.target === item) continue;
+      if (isAncestorObject(occ.target.object, item.object) || isAncestorObject(item.object, occ.target.object)) {
+        continue;
+      }
+      if (occ.area <= cur.width * cur.height) continue;
+      if (occ.target.minZ !== undefined && item.maxZ !== undefined && occ.target.minZ >= item.maxZ) continue;
+      if (!rectsOverlap(cur, occ.target)) continue;
+
+      const ox0 = Math.max(cur.x, occ.target.x);
+      const oy0 = Math.max(cur.y, occ.target.y);
+      const ox1 = Math.min(cur.x + cur.width, occ.target.x + occ.target.width);
+      const oy1 = Math.min(cur.y + cur.height, occ.target.y + occ.target.height);
+      const samples: [number, number][] = [
+        [(ox0 + ox1) / 2, (oy0 + oy1) / 2],
+        [ox0 + (ox1 - ox0) * 0.25, oy0 + (oy1 - oy0) * 0.25],
+        [ox0 + (ox1 - ox0) * 0.75, oy0 + (oy1 - oy0) * 0.25],
+        [ox0 + (ox1 - ox0) * 0.25, oy0 + (oy1 - oy0) * 0.75],
+        [ox0 + (ox1 - ox0) * 0.75, oy0 + (oy1 - oy0) * 0.75],
+      ];
+      if (samples.some(([sx, sy]) => rayOccludedAt(sx, sy, occ.meshes, targetMeshes))) {
+        cur = subtractRect(cur, occ.target, minSize);
+      }
+    }
+    return cur;
+  };
+
+  const filterList = (list: ProjectedTarget[], inheritedMeshes: Object3D[]): ProjectedTarget[] => {
     const kept: ProjectedTarget[] = [];
     for (const item of list) {
-      let rect: ScreenRect | null = { x: item.x, y: item.y, width: item.width, height: item.height };
+      const ownMeshes = meshesOf(item.object);
+      const targetMeshes = ownMeshes.length > 0 ? ownMeshes : inheritedMeshes;
       const minSize = item.minSize ?? 6;
-      const isContainer = Boolean(item.children && item.children.length > 0);
+      const hasChildren = Boolean(item.children && item.children.length > 0);
+      const children = hasChildren ? filterList(item.children!, targetMeshes) : undefined;
 
-      if (!isContainer && item.minZ !== undefined && item.maxZ !== undefined && item.minDist !== undefined) {
-        for (const occ of occluders) {
-          if (!rect) break;
-          if (occ.target === item) continue;
-          if (isAncestorObject(occ.target.object, item.object) || isAncestorObject(item.object, occ.target.object)) {
-            continue;
-          }
-          const curArea = rect.width * rect.height;
-          if (occ.area <= curArea) continue;
-          if (occ.target.minZ !== undefined && occ.target.minZ >= item.maxZ) continue;
-          if (!rectsOverlap(rect, occ.target)) continue;
-
-          // Verify with a real 3D raycast inside the overlap region that the occluder is physically in front.
-          const ox0 = Math.max(rect.x, occ.target.x);
-          const oy0 = Math.max(rect.y, occ.target.y);
-          const ox1 = Math.min(rect.x + rect.width, occ.target.x + occ.target.width);
-          const oy1 = Math.min(rect.y + rect.height, occ.target.y + occ.target.height);
-          const samples: [number, number][] = [
-            [(ox0 + ox1) / 2, (oy0 + oy1) / 2],
-            [ox0 + (ox1 - ox0) * 0.25, oy0 + (oy1 - oy0) * 0.25],
-            [ox0 + (ox1 - ox0) * 0.75, oy0 + (oy1 - oy0) * 0.75],
-          ];
-          const occluded = samples.some(([sx, sy]) => rayHitsCloser(sx, sy, occ.meshes, item.minDist!));
-          if (occluded) {
-            rect = subtractRect(rect, occ.target, minSize);
-          }
+      if (hasChildren) {
+        if (item.occludes === false) {
+          // Flat background container (e.g. `FoldedMap`): keep as long as it or any child remains.
+          kept.push({ ...item, children: children && children.length > 0 ? children : undefined });
+          continue;
         }
+        // Track/group container (e.g. `MonthTrack`, `ThreatTrack`): refit to surviving children and trim.
+        if (!children || children.length === 0) continue;
+        const union = unionRects(children);
+        const trimmed = union ? trimAgainst3D(union, item, targetMeshes, minSize) : null;
+        if (trimmed) {
+          kept.push({ ...item, ...trimmed, children });
+        } else {
+          kept.push(...children);
+        }
+        continue;
       }
 
-      if (!rect) continue;
-      const children = item.children ? filterList(item.children) : undefined;
-      kept.push({
-        ...item,
-        ...rect,
-        children: children && children.length > 0 ? children : undefined,
-      });
+      const trimmed = trimAgainst3D(
+        { x: item.x, y: item.y, width: item.width, height: item.height },
+        item,
+        targetMeshes,
+        minSize,
+      );
+      if (trimmed) kept.push({ ...item, ...trimmed });
     }
     return kept;
   };
 
-  return filterList(targets);
+  return filterList(targets, []);
+}
+
+function parseColorAlpha(color: string): number {
+  if (!color || color === "transparent") return 0;
+  const rgba = /^rgba?\(([^)]+)\)$/.exec(color);
+  if (rgba) {
+    const parts = rgba[1]!.split(/[,\s/]+/).filter(Boolean);
+    return parts.length >= 4 ? Number(parts[3]) : 1;
+  }
+  const colorFn = /^color\([^/]+\/\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  if (colorFn) {
+    const val = Number(colorFn[1]);
+    return colorFn[2] === "%" ? val / 100 : val;
+  }
+  return 1;
+}
+
+function hasOpaqueBackground(style: CSSStyleDeclaration): boolean {
+  if (style.display === "none" || style.visibility !== "visible") return false;
+  if (Number(style.opacity) <= 0.35 || style.mixBlendMode !== "normal") return false;
+  return parseColorAlpha(style.backgroundColor) >= 0.4 || style.backgroundImage !== "none";
+}
+
+function toCanvasRect(domRect: DOMRect, canvasRect: DOMRect): ScreenRect {
+  return {
+    x: domRect.left - canvasRect.left,
+    y: domRect.top - canvasRect.top,
+    width: domRect.width,
+    height: domRect.height,
+  };
 }
 
 /**
- * Culls or trims projected 3D hit-boxes where opaque/interactive DOM overlays (e.g. `FieldLogSlip`,
- * `CrisisStage` cards/sheets, `TrailerStage` full-screen overlays) sit above `<canvas>` in layer 0.
+ * Collects opaque `pointer-events: none` DOM overlays painted above `<canvas>` (e.g. `TrailerStage`
+ * `.saul-iris` blades, `.super-card`, `.finale-lockup`, `.fade-curtain`) that `elementFromPoint`
+ * passes through.
+ */
+function collectPointerNoneCovers(canvas: HTMLCanvasElement, canvasRect: DOMRect): ScreenRect[] {
+  const covers: ScreenRect[] = [];
+  const canvasBox: ScreenRect = { x: 0, y: 0, width: canvasRect.width, height: canvasRect.height };
+
+  const scanSubtree = (el: Element) => {
+    if (el.hasAttribute("data-feedback-engine")) return;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility !== "visible" || Number(style.opacity) <= 0.35) return;
+    const rect = toCanvasRect(el.getBoundingClientRect(), canvasRect);
+    if (rect.width > 0 && rect.height > 0 && !rectsOverlap(rect, canvasBox) && style.overflow !== "visible") {
+      return;
+    }
+    if (style.pointerEvents === "none" && hasOpaqueBackground(style) && rect.width >= 4 && rect.height >= 4) {
+      if (rectsOverlap(rect, canvasBox)) covers.push(rect);
+      return;
+    }
+    for (const child of el.children) scanSubtree(child);
+  };
+
+  let cur: Element | null = canvas;
+  while (cur && cur !== document.body && cur.parentElement) {
+    let sibling = cur.nextElementSibling;
+    while (sibling) {
+      scanSubtree(sibling);
+      sibling = sibling.nextElementSibling;
+    }
+    cur = cur.parentElement;
+  }
+  return covers;
+}
+
+/**
+ * Culls or trims projected 3D hit-boxes where DOM overlays (`FieldLogSlip`, `CrisisStage` cards/sheets,
+ * `TrailerStage` opaque/iris/title overlays, etc.) sit above `<canvas>` in layer 0.
  * Runs before `capture.ts` scrolls to `(0, 0)`, so `canvasRect` is already in viewport coordinates.
  */
 function applyDOMOcclusion(
@@ -374,75 +486,103 @@ function applyDOMOcclusion(
 ): ProjectedTarget[] {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  const staticCovers = collectPointerNoneCovers(canvas, canvasRect);
+
+  const enclosingOverlayRect = (hit: Element): ScreenRect | null => {
+    let chosen: Element = hit;
+    let cur: Element | null = hit;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur === canvas || cur.contains(canvas)) break;
+      const style = getComputedStyle(cur);
+      if (hasOpaqueBackground(style)) {
+        chosen = cur;
+      }
+      cur = cur.parentElement;
+    }
+    const r = chosen.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    return toCanvasRect(r, canvasRect);
+  };
 
   const coveringRectAt = (cx: number, cy: number): ScreenRect | null => {
+    for (const cover of staticCovers) {
+      if (cx >= cover.x && cx <= cover.x + cover.width && cy >= cover.y && cy <= cover.y + cover.height) {
+        return cover;
+      }
+    }
     const vx = canvasRect.left + cx;
     const vy = canvasRect.top + cy;
     if (vx < 0 || vy < 0 || vx >= vw || vy >= vh) return null;
     const hit = document.elementFromPoint(vx, vy);
     if (!hit || hit === canvas) return null;
-    const r = hit.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) return null;
-    return {
-      x: r.left - canvasRect.left,
-      y: r.top - canvasRect.top,
-      width: r.width,
-      height: r.height,
-    };
+    return enclosingOverlayRect(hit);
+  };
+
+  const trimAgainstDOM = (rect: ScreenRect, minSize: number): ScreenRect | null => {
+    let cur: ScreenRect | null = rect;
+    for (let pass = 0; pass < 8 && cur; pass++) {
+      const probes: [number, number][] = [
+        [cur.x + cur.width * 0.5, cur.y + cur.height * 0.5],
+        [cur.x + cur.width * 0.18, cur.y + cur.height * 0.18],
+        [cur.x + cur.width * 0.82, cur.y + cur.height * 0.18],
+        [cur.x + cur.width * 0.18, cur.y + cur.height * 0.82],
+        [cur.x + cur.width * 0.82, cur.y + cur.height * 0.82],
+      ];
+      let cover: ScreenRect | null = null;
+      for (const [px, py] of probes) {
+        cover = coveringRectAt(px, py);
+        if (cover) break;
+      }
+      if (!cover) break;
+      const next = subtractRect(cur, cover, minSize);
+      if (next === cur) break;
+      cur = next;
+    }
+    return cur;
   };
 
   const filterList = (list: ProjectedTarget[]): ProjectedTarget[] => {
     const kept: ProjectedTarget[] = [];
     for (const item of list) {
-      let rect: ScreenRect | null = { x: item.x, y: item.y, width: item.width, height: item.height };
       const minSize = item.minSize ?? 6;
-      const isContainer = Boolean(item.children && item.children.length > 0);
+      const hasChildren = Boolean(item.children && item.children.length > 0);
+      // Always filter children first so visible edge children are never dropped if a parent is covered.
+      const children = hasChildren ? filterList(item.children!) : undefined;
 
-      if (isContainer) {
-        // Keep a container (such as `FoldedMap` or `MonthTrack`) as long as at least one point reaches `<canvas>`.
-        let inViewport = 0;
-        let visible = 0;
-        for (const fx of [0.15, 0.5, 0.85]) {
-          for (const fy of [0.15, 0.5, 0.85]) {
-            const cx = rect.x + rect.width * fx;
-            const cy = rect.y + rect.height * fy;
-            const vx = canvasRect.left + cx;
-            const vy = canvasRect.top + cy;
-            if (vx < 0 || vy < 0 || vx >= vw || vy >= vh) continue;
-            inViewport += 1;
-            const hit = document.elementFromPoint(vx, vy);
-            if (!hit || hit === canvas) visible += 1;
+      if (hasChildren) {
+        if (item.occludes === false) {
+          // Flat background container (e.g. `FoldedMap`): keep if any child survived OR any sample reaches `<canvas>`.
+          let hasCanvasSample = Boolean(children && children.length > 0);
+          if (!hasCanvasSample) {
+            for (const fx of [0.15, 0.5, 0.85]) {
+              for (const fy of [0.15, 0.5, 0.85]) {
+                if (!coveringRectAt(item.x + item.width * fx, item.y + item.height * fy)) {
+                  hasCanvasSample = true;
+                  break;
+                }
+              }
+              if (hasCanvasSample) break;
+            }
           }
-        }
-        if (inViewport > 0 && visible === 0) continue;
-      } else {
-        for (let pass = 0; pass < 6 && rect; pass++) {
-          const probes: [number, number][] = [
-            [rect.x + rect.width * 0.5, rect.y + rect.height * 0.5],
-            [rect.x + rect.width * 0.2, rect.y + rect.height * 0.2],
-            [rect.x + rect.width * 0.8, rect.y + rect.height * 0.2],
-            [rect.x + rect.width * 0.2, rect.y + rect.height * 0.8],
-            [rect.x + rect.width * 0.8, rect.y + rect.height * 0.8],
-          ];
-          let cover: ScreenRect | null = null;
-          for (const [px, py] of probes) {
-            cover = coveringRectAt(px, py);
-            if (cover) break;
+          if (hasCanvasSample) {
+            kept.push({ ...item, children: children && children.length > 0 ? children : undefined });
           }
-          if (!cover) break;
-          const next = subtractRect(rect, cover, minSize);
-          if (next === rect) break;
-          rect = next;
+          continue;
         }
+        // Non-background container (e.g. `MonthTrack`, `ThreatTrack`): refit to surviving children and trim against DOM overlays.
+        if (!children || children.length === 0) continue;
+        const union = unionRects(children);
+        const trimmed = union ? trimAgainstDOM(union, minSize) : null;
+        if (trimmed) {
+          kept.push({ ...item, ...trimmed, children });
+        } else {
+          kept.push(...children);
+        }
+        continue;
       }
 
-      if (!rect) continue;
-      const children = item.children ? filterList(item.children) : undefined;
-      kept.push({
-        ...item,
-        ...rect,
-        children: children && children.length > 0 ? children : undefined,
-      });
+      const trimmed = trimAgainstDOM({ x: item.x, y: item.y, width: item.width, height: item.height }, minSize);
+      if (trimmed) kept.push({ ...item, ...trimmed });
     }
     return kept;
   };
