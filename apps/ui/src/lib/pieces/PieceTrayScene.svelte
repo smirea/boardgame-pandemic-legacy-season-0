@@ -590,7 +590,7 @@
     position={[0, 0.0014, 0.005]}
     rotation.x={-Math.PI / 2}
     receiveShadow
-    userData={tag3D("InspectionMat", "src/lib/pieces/PieceTrayScene.svelte:587", () => ({ backdrop }))}
+    userData={tag3D("InspectionMat", "src/lib/pieces/PieceTrayScene.svelte:587", () => ({ backdrop }), { occludes: false })}
   >
     <T.PlaneGeometry args={[0.39, 0.195]} />
     <T.MeshStandardMaterial map={matTex} roughness={0.82} />
