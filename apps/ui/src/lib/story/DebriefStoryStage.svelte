@@ -70,24 +70,58 @@
   const activeBeat = $derived(activeScene.beats[activeBeatIdx] ?? activeScene.beats[0]!);
   const isPlayingActiveBeat = $derived(soundscape.auditioningBeatId === activeBeat.voiceBeatId);
 
-  // Drive shared canvas-painted Nagra III tape plate for Narrator scenes (pauses cleanly on blur / reduced motion)
+  // Drive shared canvas-painted Nagra III tape plate for Narrator scenes; completely cancels RAF when unfocused, hidden, or under reduced motion.
   $effect(() => {
     if (mode !== "theater" || activeBeat.speaker !== "narrator" || !isPlayingActiveBeat || prefersReducedMotion()) {
       return;
     }
     let raf = 0;
     let last = performance.now();
-    const tick = (now: number) => {
-      const inactive = document.documentElement.hasAttribute("data-window-inactive");
-      if (!inactive) {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        reelAngle = (reelAngle + dt * 2.4) % (Math.PI * 2);
+
+    const isInactive = () =>
+      document.hidden || !document.hasFocus() || document.documentElement.hasAttribute("data-window-inactive");
+
+    const stopLoop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
       }
+    };
+
+    const tick = (now: number) => {
+      if (isInactive()) {
+        raf = 0;
+        return;
+      }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      reelAngle = (reelAngle + dt * 2.4) % (Math.PI * 2);
       last = now;
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+
+    const syncLoop = () => {
+      if (isInactive()) {
+        stopLoop();
+      } else if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    const observer = new MutationObserver(syncLoop);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-window-inactive"] });
+    window.addEventListener("focus", syncLoop);
+    window.addEventListener("blur", stopLoop);
+    document.addEventListener("visibilitychange", syncLoop);
+    syncLoop();
+
+    return () => {
+      stopLoop();
+      observer.disconnect();
+      window.removeEventListener("focus", syncLoop);
+      window.removeEventListener("blur", stopLoop);
+      document.removeEventListener("visibilitychange", syncLoop);
+    };
   });
 
   $effect(() => {
@@ -429,7 +463,7 @@
               {scene.tabLabel}
             </button>
           {/each}
-          <span class="desk-location-slip">{activeScene.act} · {activeScene.location}</span>
+          <span class="desk-location-slip">{activeScene.location}</span>
         </div>
 
         <section class="tabletop-stage" aria-label="1962 Espionage Story Theater">
@@ -606,7 +640,7 @@
                   </div>
 
                   {#if activeDebrief.flavor}
-                    <div class="debrief-paragraphs">
+                    <div class="debrief-paragraphs" class:two-col={activeDebrief.flavor.length > 520}>
                       {#each paragraphs(activeDebrief.flavor) as para, idx (idx)}
                         <p class="debrief-flavor">{para}</p>
                       {/each}
@@ -800,18 +834,18 @@
   .story-desk {
     display: grid;
     gap: 0.65rem;
-    padding: 0.72rem 1.25rem;
+    padding: 0.48rem 1.25rem;
   }
 
   /* ============================================================== */
   /* 1962 TABLETOP STORY THEATER — OPEN WALNUT DESK + PAPERSHEET    */
   /* ============================================================== */
   .theater-wrap {
-    max-width: 65rem;
+    max-width: 50rem;
     width: 100%;
     margin-inline: auto;
     display: grid;
-    gap: 0.48rem;
+    gap: 0.72rem;
   }
 
   .desk-location-slip {
@@ -830,15 +864,16 @@
 
   .tabletop-stage {
     position: relative;
+    margin-top: 0.85rem;
     display: grid;
-    grid-template-rows: 15.2rem auto;
+    grid-template-rows: 14.4rem auto;
     align-items: end;
     overflow: visible;
   }
 
   .actors-open-desk {
     position: relative;
-    height: 15.6rem;
+    height: 14.4rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -848,8 +883,8 @@
 
   .actor-cutout {
     position: absolute;
-    bottom: -1.15rem;
-    height: 16.8rem;
+    bottom: -1.1rem;
+    height: 15.2rem;
     width: auto;
     max-width: 44%;
     object-fit: contain;
@@ -1071,7 +1106,7 @@
   /* PUNCHED 3-HOLE NEWSPRINT DEBRIEF BOOK N4245.4                  */
   /* ============================================================== */
   .debrief-wrap {
-    max-width: 68rem;
+    max-width: 55rem;
     width: 100%;
     margin-inline: auto;
   }
@@ -1126,7 +1161,7 @@
 
   .book-columns {
     display: grid;
-    grid-template-columns: 11.2rem minmax(0, 1fr);
+    grid-template-columns: 10.6rem minmax(0, 1fr);
     gap: 0.62rem;
     align-items: start;
   }
@@ -1235,7 +1270,18 @@
 
   .debrief-paragraphs {
     display: grid;
-    gap: 0.18rem;
+    gap: 0.24rem;
+  }
+
+  .debrief-paragraphs.two-col {
+    display: block;
+    columns: 2;
+    column-gap: 1.05rem;
+    column-rule: 1px solid color-mix(in srgb, var(--border-paper) 65%, transparent);
+  }
+
+  .debrief-paragraphs.two-col .debrief-flavor + .debrief-flavor {
+    margin-top: 0.26rem;
   }
 
   .debrief-flavor {
@@ -1243,7 +1289,7 @@
     font-family: var(--font-typewriter);
     font-style: italic;
     font-size: 0.84rem;
-    line-height: 1.3;
+    line-height: 1.24;
   }
 
   .debrief-rules {

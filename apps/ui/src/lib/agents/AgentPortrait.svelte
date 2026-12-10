@@ -4,6 +4,7 @@
   import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
   import {
     agentRoster,
+    areAppearanceAssetsLoaded,
     builderImageStore,
     paintLayeredAppearance,
     preloadAppearanceAssets,
@@ -52,6 +53,8 @@
 
   function redraw() {
     if (!canvasEl) return;
+    // Wait until every layer of the active appearance has decoded so partial/un-accessorized composites never paint.
+    if (!areAppearanceAssetsLoaded(activeAppearance)) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvasEl.width = Math.round(width * dpr);
     canvasEl.height = Math.round(height * dpr);

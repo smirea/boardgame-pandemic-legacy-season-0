@@ -398,12 +398,12 @@
 
           <div class="ledger-rows">
             <div class="ledger-line">
-              <span>ACTIVE STROKES</span>
+              <span>MAP ANNOTATIONS</span>
               <strong>{totalStrokes}</strong>
             </div>
             <div class="ledger-line">
-              <span>QUANTIZED WIRE SIZE</span>
-              <strong>{encodedBytes} B</strong>
+              <span>DESK CHANNELS</span>
+              <strong>{peersActive ? `${voteSeats} LIVE` : "LOCAL ONLY"}</strong>
             </div>
           </div>
 

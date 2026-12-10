@@ -419,44 +419,71 @@
       };
 
       if (weapon === "shredder") {
-        // Mechanical 1962 shredder bar slicing the card into 12 cascading vertical paper ribbons!
-        const strips = 12;
-        const sw = cw / strips;
-        for (let s = 0; s < strips; s++) {
-          const drop = activeProg * (26 + ((s * 17) % 28));
-          const sway = activeProg * ((s % 2 === 0 ? -1 : 1) * (2.5 + (s % 3)));
-          const sx = cx0 + s * sw;
+        // Keep the Discretionary Budget intact until dragged into the shredder blades; keep shredded ribbons 100% unclipped inside canvas.
+        const shredCy0 = 26;
+        const shredCh = 284;
+        const paintShredBudget = (ctx: CanvasRenderingContext2D) => {
+          ctx.save();
+          ctx.translate(0, shredCy0);
+          ctx.scale(1, shredCh / ch);
+          ctx.translate(0, -cy0);
+          paintBudgetArtwork(ctx);
+          ctx.restore();
+        };
+
+        if (activeProg <= 0.015) {
           paint.save();
-          paint.translate(sway, drop);
           paint.shadowColor = palette.ink;
-          paint.shadowBlur = 10;
+          paint.shadowBlur = 12;
           paint.shadowOffsetY = 5;
           paint.fillStyle = palette.securityPaper;
-          paint.fillRect(sx + 0.6, cy0, sw - 1.4, ch);
+          paint.fillRect(cx0, shredCy0, cw, shredCh);
           paint.restore();
-
           paint.save();
-          paint.translate(sway, drop);
           paint.beginPath();
-          paint.rect(sx + 0.6, cy0, sw - 1.4, ch);
+          paint.rect(cx0, shredCy0, cw, shredCh);
           paint.clip();
-          paintBudgetArtwork(paint);
+          paintShredBudget(paint);
           paint.restore();
+        } else {
+          const strips = 12;
+          const sw = cw / strips;
+          for (let s = 0; s < strips; s++) {
+            const drop = activeProg * (14 + ((s * 7) % 14));
+            const sway = activeProg * ((s % 2 === 0 ? -1 : 1) * (2.2 + (s % 3)));
+            const sx = cx0 + s * sw;
+            paint.save();
+            paint.translate(sway, drop);
+            paint.shadowColor = palette.ink;
+            paint.shadowBlur = 8;
+            paint.shadowOffsetY = 4;
+            paint.fillStyle = palette.securityPaper;
+            paint.fillRect(sx + 0.6, shredCy0, sw - 1.4, shredCh);
+            paint.restore();
+
+            paint.save();
+            paint.translate(sway, drop);
+            paint.beginPath();
+            paint.rect(sx + 0.6, shredCy0, sw - 1.4, shredCh);
+            paint.clip();
+            paintShredBudget(paint);
+            paint.restore();
+          }
         }
-        // Brushed steel shredder jaw housing across the upper deck
+        // Brushed steel shredder jaw housing seated flush along the top border (clear of card title)
         paint.save();
         paint.shadowColor = palette.ink;
-        paint.shadowBlur = 14;
-        paint.shadowOffsetY = 5;
+        paint.shadowBlur = 12;
+        paint.shadowOffsetY = 4;
         paint.fillStyle = palette.referenceCard;
-        roundedRect(paint, cx0 - 16, cy0 - 14, cw + 32, 30, 5);
+        roundedRect(paint, cx0 - 16, shredCy0 - 21, cw + 32, 22, 5);
         paint.fill();
         paint.strokeStyle = palette.steel;
         paint.lineWidth = 2;
         paint.stroke();
         paint.fillStyle = palette.steel;
-        for (let t = 0; t < strips; t++) {
-          paint.fillRect(cx0 + t * sw + 4, cy0 + 8, sw - 8, 5);
+        for (let t = 0; t < 12; t++) {
+          paint.fillRect(cx0 + t * (cw / 12) + 4, shredCy0 - 5, cw / 12 - 8, 3.5);
         }
         paint.restore();
       } else if (weapon === "match" || weapon === "acid") {
@@ -838,40 +865,55 @@
       const by0 = (h - bh) / 2;
 
       if (weapon === "shredder") {
-        // Physically feed and displace Box 0005 into 10 cascading cardboard/tin strips through the steel shredder jaw!
-        const strips = 10;
-        const sw = bw / strips;
-        for (let s = 0; s < strips; s++) {
-          const drop = activeProg * (24 + ((s * 19) % 30));
-          const sway = activeProg * ((s % 2 === 0 ? -1 : 1) * (2.5 + (s % 3)));
+        // Keep Box 0005 intact until dragged into the shredder blades; keep shredded strips unclipped inside canvas.
+        const shredBy0 = 56;
+        if (activeProg <= 0.015) {
           paint.save();
-          paint.translate(sway, drop);
           paint.shadowColor = palette.ink;
-          paint.shadowBlur = 10;
+          paint.shadowBlur = 14;
           paint.shadowOffsetY = 6;
-          paint.drawImage(
-            box,
-            (s / strips) * box.width,
-            0,
-            box.width / strips,
-            box.height,
-            bx0 + s * sw + 0.8,
-            by0,
-            sw - 1.6,
-            bh,
-          );
+          paint.drawImage(box, bx0, shredBy0, bw, bh);
           paint.restore();
+        } else {
+          const strips = 10;
+          const sw = bw / strips;
+          for (let s = 0; s < strips; s++) {
+            const drop = activeProg * (18 + ((s * 11) % 24));
+            const sway = activeProg * ((s % 2 === 0 ? -1 : 1) * (2.2 + (s % 3)));
+            paint.save();
+            paint.translate(sway, drop);
+            paint.shadowColor = palette.ink;
+            paint.shadowBlur = 9;
+            paint.shadowOffsetY = 5;
+            paint.drawImage(
+              box,
+              (s / strips) * box.width,
+              0,
+              box.width / strips,
+              box.height,
+              bx0 + s * sw + 0.8,
+              shredBy0,
+              sw - 1.6,
+              bh,
+            );
+            paint.restore();
+          }
         }
+        // Brushed steel shredder jaw seated directly over Box 0005's top feed edge with visible blade teeth
         paint.save();
         paint.shadowColor = palette.ink;
         paint.shadowBlur = 12;
         paint.shadowOffsetY = 4;
         paint.fillStyle = palette.referenceCard;
-        roundedRect(paint, bx0 - 16, by0 - 14, bw + 32, 26, 4);
+        roundedRect(paint, bx0 - 16, shredBy0 - 10, bw + 32, 26, 4);
         paint.fill();
         paint.strokeStyle = palette.steel;
         paint.lineWidth = 2;
         paint.stroke();
+        paint.fillStyle = palette.steel;
+        for (let t = 0; t < 10; t++) {
+          paint.fillRect(bx0 + t * (bw / 10) + 4, shredBy0 + 8, bw / 10 - 8, 4);
+        }
         paint.restore();
       } else if (weapon === "match" || weapon === "acid") {
         // Composite real `destination-out` charred or acid-dissolved organic holes straight through Box 0005 to real walnut wood!
@@ -1090,7 +1132,9 @@
         <div class="dossier-slip">
           <header class="slip-head">
             <span class="micro-stamp">{info.code}</span>
-            <span class="state-badge" data-done={completed}>{completed ? "COMMITTED" : "READY"}</span>
+            <span class="state-badge" data-done={completed} data-locked={!completed && !allWitnessesReady}>
+              {completed ? "COMMITTED" : allWitnessesReady ? "READY" : "AWAITING VOTE"}
+            </span>
           </header>
           <h3>{info.title}</h3>
           <div class="rule-block">

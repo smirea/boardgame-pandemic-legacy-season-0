@@ -334,34 +334,41 @@
       </div>
     </div>
 
-    <!-- Direct 3D Player Deck Hover Telemetry & Click-to-Draw (Deck Odds live on the physical deck!) -->
-    <div class="deck-odds-hotspot">
-      <InspectSlip {palette} stamp="PLAYER DECK · 28 CARDS" headline="Deck & Threat Telemetry" placement="top">
-        <p class="slip-text">
-          Player Deck: 28 cards remaining (Escalation odds: 18% next draw). Intensified Threat top stack: East Berlin, Cairo, Lagos, Havana. Click deck to draw.
-        </p>
-        {#snippet trigger()}
-          <button
-            type="button"
-            class="deck-hit-area"
-            aria-label="Click 3D Player Deck to draw a card or hover to inspect Escalation odds"
-            onclick={() => table.clickDeck()}
-          ></button>
-        {/snippet}
-      </InspectSlip>
-    </div>
+    <!-- Direct 3D Player Deck Hover Telemetry & Click-to-Draw (suppressed whenever a drawn 3D card is lifted!) -->
+    {#if table.held === null}
+      <div class="deck-odds-hotspot">
+        <InspectSlip
+          {palette}
+          stamp={`PLAYER DECK · ${table.deck.length} CARDS`}
+          headline="Player & Threat Stack"
+          placement="top"
+        >
+          <p class="slip-text">
+            {table.deck.length} {table.deck.length === 1 ? "card" : "cards"} remaining in Player Deck (Escalation odds: 18% next draw). Intensified Threat top stack: East Berlin, Cairo, Lagos, Havana. Click deck to draw.
+          </p>
+          {#snippet trigger()}
+            <button
+              type="button"
+              class="deck-hit-area"
+              aria-label="Click 3D Player Deck to draw a card or hover to inspect Escalation odds"
+              onclick={() => table.clickDeck()}
+            ></button>
+          {/snippet}
+        </InspectSlip>
+      </div>
+    {/if}
 
-    <!-- Optional Motion Log Slip anchored in lower-left walnut corner over ashtray edge (never covers Moscow or cities!) -->
+    <!-- Optional Turn Event Slip hanging directly beneath the top-right LOG tab (never covers ashtray or South America routes!) -->
     {#if logOpen}
       <div class="log-anchor">
-        <PaperSheet {palette} stock="security" tilt={0.4} seed={71}>
+        <PaperSheet {palette} stock="security" tilt={0.35} seed={71}>
           <div class="log-slip">
-            <span class="obj-kicker">RECENT DESK MOTION</span>
+            <span class="obj-kicker">RECENT FIELD LOG</span>
             {#if lastNotice}
               <p class="log-highlight">{lastNotice}</p>
             {/if}
-            {#each table.stage.log.slice(0, 2) as item (item.id)}
-              <p>{item.lines[0]}</p>
+            {#each table.stage.log.slice(0, 3) as item (item.id)}
+              <p>{item.lines[0]?.replace(/:\s*\d+\s*ms.*$/i, "").trim() ?? ""}</p>
             {:else}
               {#if !lastNotice}
                 <p>Click a 3D passport along the rim or click a hand card to fly.</p>
@@ -423,8 +430,8 @@
       </div>
     </div>
 
-    <!-- BOTTOM-RIGHT WALNUT CORNER: Readable Fanned Real Canvas Hand Cards (city names legible at rest, clear of Sydney & Player Deck!) -->
-    <div class="right-hand-dock">
+    <!-- BOTTOM-RIGHT WALNUT CORNER: Readable Fanned Real Canvas Hand Cards (tucks cleanly aside while a 3D drawn card is lifted!) -->
+    <div class="right-hand-dock" class:card-lifted={table.held !== null}>
       <div class="hand-fan" class:dense={handCards.length >= 6} role="group" aria-label="Active player hand cards">
         {#each handCards as card, idx (card.id)}
           {@const mid = (handCards.length - 1) / 2}
@@ -591,14 +598,14 @@
 
   .deck-odds-hotspot {
     position: absolute;
-    right: 17%;
-    bottom: 13.5%;
+    right: 19.5%;
+    bottom: 18%;
     z-index: var(--z-hud);
   }
 
   .deck-hit-area {
-    width: 4.8rem;
-    height: 6.4rem;
+    width: 4.1rem;
+    height: 5.2rem;
     padding: 0;
     border: 0;
     background: transparent;
@@ -626,17 +633,17 @@
     white-space: nowrap;
   }
 
-  /* Motion Log anchored in far-left Pacific Ocean / ashtray margin (completely clear of Lima & Santiago!) */
+  /* Field Log anchored directly below the top-right LOG ledger button (never covers ashtray or South America routes!) */
   .log-anchor {
     position: absolute;
-    left: 0.36rem;
-    bottom: 4.1rem;
+    top: 2.38rem;
+    right: 8.8rem;
     z-index: var(--z-bar);
-    width: 9.8rem;
+    width: 17rem;
   }
 
   .log-slip {
-    padding: 0.48rem 0.62rem;
+    padding: 0.48rem 0.66rem;
     color: var(--ink-paper);
     display: grid;
     gap: 0.24rem;
@@ -645,8 +652,8 @@
   .log-slip p {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
-    line-height: 1.32;
+    font-size: 0.82rem;
+    line-height: 1.34;
   }
 
   .log-highlight {
@@ -784,30 +791,43 @@
     cursor: not-allowed;
   }
 
-  /* Bottom-Right Corner: Ergonomic Larger Hand Fan (clear of Sydney, Player Deck & center 3D Passports!) */
+  /* Bottom-Right Corner: Ergonomic Hand Fan clear of the 3D Player Deck; tucks cleanly aside while a 3D drawn card is held */
   .right-hand-dock {
     position: absolute;
-    right: 0.48rem;
-    bottom: 0.34rem;
+    right: 0.4rem;
+    bottom: 0.28rem;
     z-index: var(--z-pick);
     display: flex;
     align-items: flex-end;
     pointer-events: none;
+    transition:
+      transform var(--duration-fast) var(--ease-mechanical),
+      opacity var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .right-hand-dock.card-lifted {
+    transform: translateY(72%);
+    opacity: 0.35;
+  }
+
+  .right-hand-dock.card-lifted:hover {
+    transform: translateY(0);
+    opacity: 1;
   }
 
   .hand-fan {
     pointer-events: auto;
     display: flex;
     align-items: flex-end;
-    padding-right: 0.25rem;
+    padding-right: 0.2rem;
   }
 
   .hand-fan :global(.inspect-anchor) {
-    margin-left: -1rem;
+    margin-left: -1.12rem;
   }
 
   .hand-fan.dense :global(.inspect-anchor) {
-    margin-left: -1.35rem;
+    margin-left: -1.42rem;
   }
 
   .hand-fan :global(.inspect-anchor:first-child) {
@@ -815,7 +835,7 @@
   }
 
   .fan-card {
-    width: clamp(3.9rem, 4.35vw, 4.65rem);
+    width: clamp(3.35rem, 3.95vw, 4.35rem);
     padding: 0;
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);

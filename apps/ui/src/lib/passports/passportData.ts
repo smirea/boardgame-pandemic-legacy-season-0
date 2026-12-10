@@ -494,18 +494,18 @@ export function paintContactStrike(
     const steps = 16;
     for (let i = 0; i <= steps; i++) {
       const t = (i / steps) * p1;
-      pts.push([12 + t * (width - 24), height * 0.58 - t * height * 0.24 + Math.sin(i * 1.1) * 2.2]);
+      pts.push([10 + t * (width - 20), height * 0.82 - t * height * 0.66 + Math.sin(i * 1.1) * 2.2]);
     }
-    pencilLine(ctx, pts, { color: palette.ink, width: 3.4, seed: 19, wobble: 1.4 });
+    pencilLine(ctx, pts, { color: palette.ink, width: 3.6, seed: 19, wobble: 1.5 });
   }
   if (p2 > 0.02) {
     const pts: [number, number][] = [];
     const steps = 14;
     for (let i = 0; i <= steps; i++) {
       const t = (i / steps) * p2;
-      pts.push([width - 16 - t * (width - 32), height * 0.44 + t * height * 0.16 + Math.cos(i * 1.3) * 1.8]);
+      pts.push([14 + t * (width - 28), height * 0.22 + t * height * 0.62 + Math.cos(i * 1.3) * 1.9]);
     }
-    pencilLine(ctx, pts, { color: palette.ink, width: 2.6, seed: 37, wobble: 1.5 });
+    pencilLine(ctx, pts, { color: palette.ink, width: 3.0, seed: 37, wobble: 1.5 });
   }
 }
 
@@ -693,17 +693,20 @@ export function paintDeskInkPad(palette: Palette, affiliation: Affiliation): HTM
   paperGrain(paint, 84, 34, 19, 0.32);
   paint.restore();
 
-  // Crisp metallic inner lip highlight
+  // Crisp metallic inner lip highlight (no micro text needed on the inked felt cushion)
   roundedRect(paint, 14, 19, 84, 34, 3);
   paint.strokeStyle = palette.ink;
   paint.lineWidth = 1.4;
   paint.stroke();
 
-  paint.fillStyle = palette.margin;
-  paint.globalAlpha = 0.78;
-  paint.font = `700 8px ${palette.font.typewriter}`;
-  paint.textAlign = "center";
-  paint.fillText("INK PAD", 56, 39);
+  // Subtle brass bevel highlight across front rim
+  paint.strokeStyle = palette.foil;
+  paint.globalAlpha = 0.5;
+  paint.lineWidth = 1;
+  paint.beginPath();
+  paint.moveTo(18, 56);
+  paint.lineTo(94, 56);
+  paint.stroke();
   paint.globalAlpha = 1;
 
   return canvas;
@@ -712,12 +715,12 @@ export function paintDeskInkPad(palette: Palette, affiliation: Affiliation): HTM
 /** Paints a crisp, high-contrast 1962 turned-wood & brass rubber stamp handle (separate from the stationary ink pad). */
 export function paintWoodenStampHandle(palette: Palette, affiliation: Affiliation, pressed: boolean): HTMLCanvasElement {
   const width = 148;
-  const height = 78;
+  const height = 82;
   const { canvas, context: paint } = makeCanvas(width, height, 2);
   const cx = width / 2;
 
   // Rubber die cushion at the bottom
-  roundedRect(paint, 16, 61, 116, 10, 2);
+  roundedRect(paint, 14, 65, 120, 10, 2);
   paint.fillStyle = affiliation === "allied" ? palette.stampBlue : palette.stamp;
   paint.fill();
   paint.strokeStyle = palette.ink;
@@ -725,31 +728,31 @@ export function paintWoodenStampHandle(palette: Palette, affiliation: Affiliatio
   paint.stroke();
 
   // Beveled warm-oak stamp mount block (high contrast against dark walnut desk!)
-  const blockGrad = paint.createLinearGradient(12, 42, 12, 62);
+  const blockGrad = paint.createLinearGradient(10, 41, 10, 66);
   blockGrad.addColorStop(0, palette.manilaDeep);
   blockGrad.addColorStop(0.55, palette.ashtray);
   blockGrad.addColorStop(1, palette.deskWood);
-  roundedRect(paint, 12, 42, 124, 21, 3.5);
+  roundedRect(paint, 10, 41, 128, 25, 3.5);
   paint.fillStyle = blockGrad;
   paint.fill();
   paint.strokeStyle = palette.ink;
   paint.lineWidth = 1.6;
   paint.stroke();
 
-  // Brass engraved front plate on mount block
-  roundedRect(paint, 26, 46, 96, 13, 2);
+  // Prominent brass engraved front plate readable >= 12px on the mount block
+  roundedRect(paint, 16, 44.5, 116, 18, 2);
   paint.fillStyle = palette.ink;
   paint.fill();
   paint.strokeStyle = palette.foil;
-  paint.lineWidth = 1.2;
+  paint.lineWidth = 1.3;
   paint.stroke();
 
   paint.fillStyle = palette.foil;
-  paint.font = `800 9.5px ${palette.font.display}`;
-  spaced(paint, 1.8);
+  paint.font = `800 13.5px ${palette.font.display}`;
+  spaced(paint, 1.4);
   paint.textAlign = "center";
   paint.textBaseline = "middle";
-  paint.fillText(pressed ? "SEALED · LIFT" : "STAMP SEAL", cx, 52.8);
+  paint.fillText(pressed ? "SEALED · LIFT" : "STAMP SEAL", cx, 54);
 
   // Brass collar neck
   const neckGrad = paint.createLinearGradient(cx - 14, 26, cx + 14, 26);

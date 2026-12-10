@@ -385,7 +385,7 @@
                       class="auth-stamp"
                       data-affiliation={affiliation}
                       style:opacity={pose.stampImpact}
-                      style:transform={`rotate(-7deg) scale(${1.42 - pose.stampImpact * 0.42})`}
+                      style:transform={`rotate(-5deg) scale(${1.35 - pose.stampImpact * 0.35})`}
                     >
                       <strong>AUTHORIZED</strong>
                       <span>{affiliation.toUpperCase()} · {meta.stampDate}</span>
@@ -780,12 +780,13 @@
 
   .stamp-bay {
     position: relative;
-    height: 3.65rem;
-    padding: 0.22rem 0.46rem;
+    height: 4.3rem;
+    padding: 0.2rem 0.44rem;
     border: 1.4px dotted var(--border-paper);
     border-radius: 4px;
     display: grid;
-    align-content: space-between;
+    grid-template-rows: auto 1fr;
+    align-items: center;
     justify-items: start;
   }
 
@@ -798,15 +799,15 @@
 
   .auth-stamp {
     justify-self: center;
-    padding: 0.2rem 0.68rem;
-    border: 3px solid var(--signal-espionage);
+    padding: 0.14rem 0.52rem;
+    border: 2.5px solid var(--signal-espionage);
     color: var(--signal-espionage);
     background: transparent;
     mix-blend-mode: multiply;
     text-align: center;
     pointer-events: none;
     display: grid;
-    gap: 0.04rem;
+    gap: 0.02rem;
   }
 
   .auth-stamp[data-affiliation="allied"] {
@@ -816,9 +817,9 @@
 
   .auth-stamp strong {
     font-family: var(--font-display);
-    font-size: 1.24rem;
+    font-size: 1.02rem;
     font-weight: 800;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     line-height: 1;
   }
 
@@ -826,7 +827,8 @@
     font-family: var(--font-typewriter);
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
   }
 
   .desk-stamp-prop {
@@ -838,7 +840,7 @@
 
   .ink-pad-prop {
     display: block;
-    width: 5.4rem;
+    width: 5.5rem;
     height: auto;
     filter: drop-shadow(0 5px 10px color-mix(in srgb, var(--ink-paper) 65%, transparent));
   }
@@ -858,7 +860,7 @@
 
   .stamp-handle img {
     display: block;
-    width: 7.4rem;
+    width: 8.8rem;
     height: auto;
   }
 
@@ -1065,28 +1067,31 @@
   .tile-art {
     position: relative;
     width: 100%;
-    height: 2.55rem;
-    display: grid;
-    place-items: center;
+    height: 3.35rem;
+    padding: 0.14rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: color-mix(in srgb, var(--surface-manila) 45%, transparent);
     border: 1px dashed color-mix(in srgb, var(--border-paper) 65%, transparent);
     overflow: hidden;
   }
 
   .tile-art img {
-    max-width: 88%;
-    max-height: 88%;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
     object-fit: contain;
     display: block;
   }
 
   .tile-art img.base-thumb {
-    width: 100%;
-    height: 100%;
     max-width: 100%;
     max-height: 100%;
-    object-fit: cover;
-    object-position: center top;
+    width: auto;
+    height: auto;
+    object-fit: contain;
   }
 
   .none-mark {

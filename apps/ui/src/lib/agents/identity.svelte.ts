@@ -465,6 +465,14 @@ export function getCachedImage(url: string): HTMLImageElement | null {
   return null;
 }
 
+export function areAppearanceAssetsLoaded(appearance: AgentAppearance): boolean {
+  const specs = appearanceLayerSpecs(appearance);
+  return specs.every((s) => {
+    const img = loadedImages.get(s.src);
+    return Boolean(img && img.complete && img.naturalWidth > 0);
+  });
+}
+
 export function preloadAppearanceAssets(appearance: AgentAppearance): Promise<unknown> {
   const specs = appearanceLayerSpecs(appearance);
   return Promise.all(specs.map((s) => loadImageAsset(s.src).catch(() => null)));

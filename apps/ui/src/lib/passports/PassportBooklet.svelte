@@ -4,7 +4,13 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { agentRoster, builderImageStore, paintStandeeCutout } from "#lib/agents/identity.svelte.ts";
+  import {
+    agentRoster,
+    areAppearanceAssetsLoaded,
+    builderImageStore,
+    paintStandeeCutout,
+    preloadAppearanceAssets,
+  } from "#lib/agents/identity.svelte.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { AFFILIATION_TOKENS, REGION_TOKENS, inkOn } from "#lib/design/tokens.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
@@ -363,12 +369,20 @@
     >,
   );
 
+  $effect(() => {
+    void preloadAppearanceAssets(liveAlias.appearance);
+  });
+
+  let lastStandeeMarkUrl = "";
   const standeeMarkUrl = $derived.by(() => {
     void builderImageStore.version;
-    return paintStandeeCutout(palette, seat, null, liveAlias.disguise, {
+    if (!areAppearanceAssetsLoaded(liveAlias.appearance)) return lastStandeeMarkUrl;
+    const url = paintStandeeCutout(palette, seat, null, liveAlias.disguise, {
       selected: true,
       appearance: liveAlias.appearance,
     }).toDataURL("image/png");
+    lastStandeeMarkUrl = url;
+    return url;
   });
 
   const leatherBg = $derived(leatherTextureUrl(palette, activeAffiliation));
@@ -564,7 +578,9 @@
                       <p class="slip-copy">Binds this passport booklet to the {seat} seat operative and their board standee.</p>
                       {#snippet trigger()}
                         <span class="seat-standee-mark">
-                          <img src={standeeMarkUrl} alt={`${seat} operative standee silhouette`} />
+                          {#if standeeMarkUrl}
+                            <img src={standeeMarkUrl} alt={`${seat} operative standee silhouette`} />
+                          {/if}
                         </span>
                       {/snippet}
                     </InspectSlip>

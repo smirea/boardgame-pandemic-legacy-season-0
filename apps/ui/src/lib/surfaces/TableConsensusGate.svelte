@@ -303,13 +303,13 @@
     background: var(--signal-attention);
   }
 
-  /* Unboxed cutouts stand directly on the bar and lift cleanly past the top hairline without colliding with .gate-head */
+  /* Unboxed cutouts stand directly on the bar and lift cleanly past the top hairline without colliding with .gate-head or neighbors */
   .portrait-vote-bar {
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--seat-count, 4), minmax(0, 1fr));
-    gap: 0.4rem;
-    padding: 0.42rem 0.28rem 0.34rem;
+    gap: 0.34rem;
+    padding: 0.42rem 0.16rem 0.34rem;
     margin-top: 1.75rem;
     border-top: 1.5px solid var(--border-paper);
     border-bottom: 1.5px solid var(--border-paper);
@@ -324,7 +324,7 @@
   .voter-cutout {
     position: relative;
     width: 100%;
-    padding: 0 0.14rem 0.18rem;
+    padding: 0 0.08rem 0.18rem;
     border: 0;
     background: transparent;
     color: var(--ink-paper);
@@ -343,11 +343,11 @@
   }
 
   .voter-cutout.voted {
-    transform: translateY(-16px) scale(1.08);
+    transform: translateY(-14px) scale(1.03);
   }
 
   .voter-cutout.voted:hover:not(:disabled) {
-    transform: translateY(-20px) scale(1.11);
+    transform: translateY(-18px) scale(1.06);
   }
 
   .voter-cutout.minority {
@@ -355,7 +355,7 @@
   }
 
   .voter-cutout.minority:hover:not(:disabled) {
-    transform: translateY(-10px) scale(1.04);
+    transform: translateY(-10px) scale(1.03);
   }
 
   .voter-cutout.missing:hover:not(:disabled) {
@@ -364,8 +364,9 @@
 
   .cutout-stage {
     position: relative;
-    width: 4.1rem;
-    height: 4.65rem;
+    width: 100%;
+    max-width: 4.05rem;
+    height: 4.45rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -373,14 +374,14 @@
   }
 
   .voter-cutout.voted .cutout-stage :global(.agent-portrait) {
-    width: 4.35rem;
+    width: min(100%, 3.95rem);
     height: auto;
     filter: drop-shadow(0 0 2px var(--seat-rim)) drop-shadow(0 6px 8px color-mix(in srgb, var(--ink-paper) 34%, transparent));
   }
 
   /* Minority choice voters remain 100% solid and colorful — NEVER ghosted as unvoted */
   .voter-cutout.minority .cutout-stage :global(.agent-portrait) {
-    width: 4.05rem;
+    width: min(94%, 3.7rem);
     height: auto;
     filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--ink-paper) 28%, transparent));
   }
@@ -393,7 +394,7 @@
   }
 
   .voter-cutout.missing .cutout-stage :global(.agent-portrait) {
-    width: 3.55rem;
+    width: min(86%, 3.35rem);
     height: auto;
     opacity: 0.28;
     filter: grayscale(0.92) contrast(1.15);
@@ -401,10 +402,10 @@
 
   .vote-stamp {
     position: absolute;
-    top: -0.15rem;
-    right: -0.2rem;
-    width: 1.3rem;
-    height: 1.3rem;
+    top: -0.06rem;
+    right: 0;
+    width: 1.18rem;
+    height: 1.18rem;
     border-radius: 50%;
     background: var(--seat-col);
     color: var(--seat-ink);
@@ -413,7 +414,7 @@
     display: grid;
     place-items: center;
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 800;
     line-height: 1;
   }

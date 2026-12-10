@@ -139,7 +139,10 @@
   }
 
   const activeSpeaker = $derived(showBack && hasBack ? card.backSpeaker : card.frontSpeaker);
-  const isFrontGate = $derived(!showBack && (card.marker === "STOP" || card.marker === "PAUSE"));
+  const isBox0005Front = $derived(!showBack && card.branch === "sealed-0005");
+  const isFrontGate = $derived(
+    !showBack && card.branch !== "sealed-0005" && (card.marker === "STOP" || card.marker === "PAUSE"),
+  );
   const isSabikBareNote = $derived(activeSpeaker === "sabik" && card.id === "legacy/11-01" && showBack && hasBack);
 
   // Filter out lines already rendered interactively in Psych Evaluation or Report grids (zero duplicated copy!)
@@ -170,6 +173,9 @@
     if (card.reportOptions && showBack) {
       const optSet = new Set(card.reportOptions.map((o) => o.toLowerCase()));
       return lines.filter((l) => !optSet.has(l.toLowerCase()) && !/^Check (one|1) box/i.test(l)).slice(0, 3);
+    }
+    if (isFrontGate) {
+      return lines.filter((l) => l.toUpperCase() !== card.marker).slice(0, 4);
     }
     return lines.slice(0, 5);
   });
@@ -252,11 +258,11 @@
         >
           {#if !showBack && hasBack}
             <div class="deck-card-turned">
-              <img class="deck-card-art dimmed" src={card.artUrl} alt={`Legacy Deck ${card.monthLabel} gate face`} />
-              <div class="turned-seal">
-                <span>{card.monthName} · 1962</span>
-                <strong>{deckHeaderTitle}</strong>
-                <em>GATE FACE · CLICK TO OPEN</em>
+              <img class="deck-card-art" src={card.artUrl} alt={`Legacy Deck ${card.monthLabel} gate face`} />
+              <div class="deck-card-plate">
+                <span class="plate-kicker">{card.monthName} · 1962</span>
+                <strong class="plate-title">{isBox0005Front ? "RIGHT NOW" : deckHeaderTitle}</strong>
+                <span class="plate-face">{isBox0005Front ? "BOX 0005 · CLICK TO TURN" : "CLICK TO TURN"}</span>
               </div>
             </div>
           {:else}
@@ -297,20 +303,43 @@
       >
         <article class="briefing-card" data-speaker={activeSpeaker}>
           {#if isSabikBareNote}
-            <!-- Bare creased dead-drop slip: NO CIA briefing header! -->
+            <!-- Bare creased dead-drop slip: NO CIA briefing header! Upright printed slip for Operations card directive. -->
             <div class="sabik-bare-wrap">
               {#each activeTextParagraphs as para, idx (idx)}
-                <p class="sabik-hand">{para}</p>
+                {#if /^Read the following Operations card/i.test(para)}
+                  <p class="sabik-ops-strip"><RulesCopy text={para} /></p>
+                {:else}
+                  <p class="sabik-hand">{para}</p>
+                {/if}
               {/each}
             </div>
+          {:else if isBox0005Front}
+            <!-- Box 0005 sealed-11-01 front face: Sabik's immediate RIGHT NOW card (NOT a STOP gate!) -->
+            <header class="card-head">
+              <div class="head-meta">
+                <span class="speaker-line">SEALED BOX 0005 · COVERT DIRECTIVE</span>
+                <div class="code-row">
+                  <strong>BOX 0005 · RIGHT NOW</strong>
+                  <span class="gate-pill" data-marker="continue">TURN CARD</span>
+                </div>
+              </div>
+            </header>
+
+            {#if activeTextParagraphs.length > 0}
+              <div class="prose-body">
+                {#each activeTextParagraphs as para, idx (idx)}
+                  <p><RulesCopy text={para} /></p>
+                {/each}
+              </div>
+            {/if}
           {:else if isFrontGate}
             <!-- Front STOP / PAUSE gate face hides future speaker identity & portrait to prevent spoilers! -->
             <header class="card-head">
               <div class="head-meta">
-                <span class="speaker-line">LEGACY DECK · SEALED GATE FACE</span>
+                <span class="speaker-line">LEGACY DECK · {card.monthName.toUpperCase()} DIVIDER</span>
                 <div class="code-row">
-                  <strong>{card.monthName} · {card.marker}</strong>
-                  <span class="gate-pill" data-marker={card.marker}>{card.marker} GATE</span>
+                  <strong>{card.monthName} · 1962</strong>
+                  <span class="gate-pill" data-marker={card.marker}>{card.marker}</span>
                 </div>
               </div>
             </header>
@@ -533,35 +562,33 @@
           {/if}
 
           <!-- Footer: Canonical Edges + Spoiler-Safe ScanPeek (hidden on sealed front STOP/PAUSE gates) -->
-          <footer class="card-foot">
-            <div class="edge-list">
-              {#if isFrontGate}
-                <span class="edge-quiet">Sealed gate face — turn card only when its trigger condition is met.</span>
-              {:else if card.edges.length > 0}
-                {#each card.edges.slice(0, 4) as edge (edge.targetId)}
-                  <InspectSlip {palette} stamp={edge.type.toUpperCase()} headline={edge.label}>
-                    <p class="slip-text">Archive trigger target: <code>{edge.targetId}</code>.</p>
-                    {#snippet trigger()}
-                      <span class="edge-chip">{edge.type.toUpperCase()} · {edge.label}</span>
-                    {/snippet}
-                  </InspectSlip>
-                {/each}
-              {:else}
-                <span class="edge-quiet">Advance to next card until the next STOP or PAUSE divider.</span>
-              {/if}
-            </div>
+          {#if !isFrontGate}
+            <footer class="card-foot">
+              <div class="edge-list">
+                {#if card.edges.length > 0}
+                  {#each card.edges.slice(0, 4) as edge (edge.targetId)}
+                    <InspectSlip {palette} stamp={edge.type.toUpperCase()} headline={edge.label}>
+                      <p class="slip-text">Archive trigger target: <code>{edge.targetId}</code>.</p>
+                      {#snippet trigger()}
+                        <span class="edge-chip">{edge.type.toUpperCase()} · {edge.label}</span>
+                      {/snippet}
+                    </InspectSlip>
+                  {/each}
+                {/if}
+              </div>
 
-            {#if card.scanPath && !isFrontGate}
-              <ScanPeek
-                {palette}
-                title={`Legacy Briefing · ${card.monthName}`}
-                code={card.monthName}
-                scanPath={card.scanPath}
-                caption={`Printed original scan of Season 0 Legacy Deck card (${card.monthLabel}).`}
-                bind:open={scanOpen}
-              />
-            {/if}
-          </footer>
+              {#if card.scanPath}
+                <ScanPeek
+                  {palette}
+                  title={`Legacy Briefing · ${card.monthName}`}
+                  code={card.monthName}
+                  scanPath={card.scanPath}
+                  caption={`Printed original scan of Season 0 Legacy Deck card (${card.monthLabel}).`}
+                  bind:open={scanOpen}
+                />
+              {/if}
+            </footer>
+          {/if}
         </article>
       </PaperSheet>
     </div>
@@ -664,11 +691,11 @@
     box-shadow: var(--shadow-document);
     overflow: hidden;
     cursor: pointer;
-    transition: transform var(--duration-fast) var(--ease-mechanical);
+    transition: box-shadow var(--duration-fast) var(--ease-mechanical);
   }
 
   .deck-face-btn:hover {
-    transform: translateY(-4px) rotate(-0.7deg);
+    box-shadow: var(--shadow-lifted), 0 0 0 2px var(--signal-attention);
   }
 
   .deck-card-art {
@@ -682,54 +709,18 @@
     position: relative;
     width: 100%;
     height: 100%;
-    display: grid;
-    place-items: center;
-    background: var(--surface-manila);
   }
 
-  .deck-card-art.dimmed {
-    position: absolute;
-    inset: 0;
-    opacity: 0.2;
-    filter: sepia(0.35);
-  }
-
-  .turned-seal {
-    position: relative;
-    z-index: 1;
-    width: 84%;
-    padding: 0.9rem 0.65rem;
-    border: 2px solid var(--ink-paper);
-    outline: 1px solid var(--ink-paper);
-    outline-offset: -5px;
-    background: color-mix(in srgb, var(--surface-map-margin) 92%, transparent);
-    color: var(--ink-paper);
-    display: grid;
-    gap: 0.25rem;
-    text-align: center;
-  }
-
-  .turned-seal span {
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--ink-paper-muted);
-  }
-
-  .turned-seal strong {
-    font-family: var(--font-display);
-    font-size: 1.38rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-  }
-
-  .turned-seal em {
+  .sabik-ops-strip {
+    margin: 0.45rem 0 0;
+    padding: 0.36rem 0.56rem;
+    border: 1.5px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    font-family: var(--font-ui);
     font-style: normal;
-    font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.88rem;
     font-weight: 700;
-    color: var(--signal-espionage-deep);
+    color: var(--ink-paper);
   }
 
   .deck-card-plate {

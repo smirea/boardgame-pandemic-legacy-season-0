@@ -1,7 +1,7 @@
 <script lang="ts">
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster, appearanceLabel } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -25,7 +25,7 @@
 
   $effect(() => {
     void selectedId;
-    stopAudition();
+    untrack(() => stopAudition());
     beatIndex = selectedId === "sabik" && sabikUnmasked ? 1 : 0;
   });
 
@@ -103,17 +103,23 @@
     return 24 + Math.round(Math.abs(Math.sin(elapsedSec * (4.6 + barIndex * 1.15) + barIndex * 0.9)) * 72);
   }
 
-  // Canvas-painted Nagra III tape plate for the unseen Station/Debrief Narrator (frozen under prefers-reduced-motion)
+  // Canvas-painted Nagra III tape plate drawn in place (zero per-tick PNG re-serialization; frozen under prefers-reduced-motion / blur)
+  let nagraCanvasEl = $state<HTMLCanvasElement | null>(null);
   const nagraAnimated = $derived(
     speaking && windowActive && !(typeof window !== "undefined" && prefersReducedMotion()),
   );
-  const nagraUrl = $derived(
-    paintNagraPlate(
+  $effect(() => {
+    const el = nagraCanvasEl;
+    if (!el || character.id !== "narrator") return;
+    const plate = paintNagraPlate(
       palette,
       nagraAnimated ? elapsedSec * 1.6 : 0.35,
       nagraAnimated ? 0.42 + Math.abs(Math.sin(elapsedSec * 5.2)) * 0.48 : speaking ? 0.52 : 0.08,
-    ).toDataURL("image/png"),
-  );
+    );
+    el.width = plate.width;
+    el.height = plate.height;
+    el.getContext("2d")?.drawImage(plate, 0, 0);
+  });
 
   const SEATS = ["black", "green", "pink", "white"] as const;
 </script>
@@ -346,7 +352,11 @@
         <!-- Station / Debrief Narrator: Physical Nagra III field tape deck + open Debrief Book N4245.4 newsprint -->
         <div class="narrator-layout">
           <div class="nagra-unit">
-            <img src={nagraUrl} alt="1962 Nagra III field tape recorder faceplate" />
+            <canvas
+              bind:this={nagraCanvasEl}
+              class="nagra-canvas"
+              aria-label="1962 Nagra III field tape recorder faceplate"
+            ></canvas>
             <button
               type="button"
               class="tape-btn nagra-btn"
@@ -717,7 +727,7 @@
     justify-items: stretch;
   }
 
-  .nagra-unit img {
+  .nagra-unit .nagra-canvas {
     display: block;
     width: 100%;
     height: auto;
