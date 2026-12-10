@@ -15,6 +15,7 @@
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import {
     buildPearlDoorGroups,
     corridorGeometry,
@@ -717,9 +718,11 @@
                   </button>
                 {/snippet}
                 <p class="room-tip-copy">
-                  {isDoor41
-                    ? "Door 41 slammed onto Records Room: flip Operation LION'S TOOTH target card on the World Map immediately."
-                    : def.text}
+                  {#if isDoor41}
+                    Door 41 slammed onto Records Room: flip Operation LION'S TOOTH target card on the World Map immediately.
+                  {:else}
+                    <RulesCopy text={def.text} />
+                  {/if}
                 </p>
                 {#if refusal && !hasPawn}
                   <p class="refusal-line">{refusal}</p>
@@ -1162,8 +1165,12 @@
   }
 
   .room-box:hover {
-    border-color: var(--signal-attention);
+    border-color: var(--ink-blueprint);
     background: color-mix(in srgb, var(--ink-blueprint) 22%, var(--surface-blueprint-deep));
+  }
+
+  .room-box.reachable:hover {
+    border-color: var(--signal-attention);
   }
 
   .room-box.entrance {
@@ -1299,6 +1306,10 @@
   }
 
   .door-flap:hover {
+    border-color: var(--ink-blueprint);
+  }
+
+  .door-flap.reachable:hover {
     border-color: var(--signal-attention);
     color: var(--signal-attention);
   }
@@ -1391,7 +1402,7 @@
     padding-top: 0.25rem;
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: 0.88rem;
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
