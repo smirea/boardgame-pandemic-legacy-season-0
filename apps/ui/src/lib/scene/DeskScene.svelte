@@ -40,7 +40,7 @@
   import ThreatTrack from "./parts/ThreatTrack.svelte";
   import { TRIAL_CARDS } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
-  import { pressed, printed } from "./three.ts";
+  import { captureOnRead, pressed, printed } from "./three.ts";
   import { paintMonthCross, paintMonthTile, paintThreatDisc, paintThreatPlaque } from "./tracks.ts";
 
   type Props = {
@@ -79,8 +79,9 @@
 
   const MAP_RESOLUTION = 2.5;
 
-  const { renderer, scene, size, dpr } = useThrelte();
+  const { renderer, scene, camera, size, dpr } = useThrelte();
   onDestroy(restWhenStill(renderer));
+  onDestroy(captureOnRead(renderer, scene, camera));
   // Destructure `invalidate` after `restWhenStill` wraps the scheduler so `moved()` wakes a sleeping renderer.
   const { invalidate } = useThrelte();
   interactivity();
