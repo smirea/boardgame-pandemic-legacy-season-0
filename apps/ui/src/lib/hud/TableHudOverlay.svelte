@@ -291,7 +291,7 @@
           <InspectSlip {palette} stamp={config.month} headline={obj.title}>
             <p class="slip-text"><strong>{obj.progress}</strong> complete</p>
             {#snippet trigger()}
-              <span class="mission-chip">
+              <span class="mission-chip" {@attach feedback("MissionObjective", () => ({ title: obj.title, progress: obj.progress }))}>
                 <InlineSymbol id="target" size="0.86rem" />
                 <span>{obj.short}</span>
                 <b>{obj.progress}</b>
@@ -303,16 +303,16 @@
           <InspectSlip {palette} stamp="RESTRICTION" headline={config.restriction}>
             <p class="slip-text">Active restriction · bypass with Help from Sabik.</p>
             {#snippet trigger()}
-              <span class="restriction-tag">OVERSIGHT</span>
+              <span class="restriction-tag" {@attach feedback("RestrictionBadge", () => ({ restriction: config.restriction }))}>OVERSIGHT</span>
             {/snippet}
           </InspectSlip>
         {/if}
       </aside>
 
       <div class="desk-ledger" style:background-image={`url(${manilaTex})`} aria-label="Mission ledger and table tools" {@attach feedback("DeskLedger", () => ({ funding: config.funding, incidents: config.incidents, logOpen, muted: soundscape.muted }))}>
-        <span class="ledger-item">FUND <b>{config.funding}</b></span>
+        <span class="ledger-item" {@attach feedback("FundingCounter", () => ({ funding: config.funding }))}>FUND <b>{config.funding}</b></span>
         <span class="strip-sep" aria-hidden="true">|</span>
-        <span class="ledger-item" data-warn={config.incidents >= 4}>INC <b>{config.incidents}/8</b></span>
+        <span class="ledger-item" data-warn={config.incidents >= 4} {@attach feedback("IncidentsCounter", () => ({ incidents: config.incidents }))}>INC <b>{config.incidents}/8</b></span>
         <span class="strip-sep" aria-hidden="true">|</span>
         <InspectSlip {palette} stamp="AUDIO" headline={soundscape.muted ? "Unmute Audio" : "Mute Audio"}>
           <p class="slip-text">Toggle table foley &amp; voices.</p>
@@ -374,7 +374,7 @@
     {#if logOpen}
       <div class="log-anchor">
         <PaperSheet {palette} stock="security" tilt={0.35} seed={71}>
-          <div class="log-slip">
+          <div class="log-slip" {@attach feedback("FieldLogSlip", () => ({ entries: table.stage.log.length }))}>
             <span class="obj-kicker">RECENT FIELD LOG</span>
             {#if lastNotice && lastNotice !== formatFieldLog(table.stage.log[0]?.lines[0] ?? "")}
               <p class="log-highlight">{lastNotice}</p>
@@ -404,7 +404,7 @@
             <InspectSlip {palette} stamp="ACTIONS" headline={`${actionsLeft} / 4 Remaining`}>
               <p class="slip-text">1 coin per action.</p>
               {#snippet trigger()}
-                <div class="action-pips" aria-label={`${actionsLeft} of 4 actions remaining`}>
+                <div class="action-pips" aria-label={`${actionsLeft} of 4 actions remaining`} {@attach feedback("ActionPips", () => ({ actionsLeft }))}>
                   {#each [0, 1, 2, 3] as idx (idx)}
                     <span class="pip" class:spent={idx >= actionsLeft}></span>
                   {/each}
@@ -475,6 +475,7 @@
                 aria-pressed={selectedHandIndex === idx}
                 style:--rot={`${rot}deg`}
                 onclick={() => playHandCard(idx)}
+                {@attach feedback("HandCard", () => ({ id: card.id, label: card.label, symptom: Boolean(card.symptom), stationed: isCurrentCity }))}
               >
                 <img src={card.src} alt={card.label} />
               </button>

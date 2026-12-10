@@ -3,6 +3,7 @@
   import type { Texture } from "three";
   import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
+  import { tag3D } from "../feedback3d.ts";
   import { MAP_YAW, SHEET_SCALE, THREAT_RATES, THREAT_TRACK, threatSlotCenter, tileOnSheet } from "../layout.ts";
   import type { Palette } from "../palette.ts";
   import { rad } from "../three.ts";
@@ -63,8 +64,14 @@
   });
 </script>
 
-<T.Group rotation.y={rad(MAP_YAW)}>
-  <T.Group position={[plaqueLocalX, plaquePose.y, plaqueLocalZ]} rotation.x={plaquePose.rx} rotation.z={plaquePose.rz}>
+<T.Group userData={tag3D("ThreatTrack", "src/lib/scene/parts/ThreatTrack.svelte:67")}>
+  <T.Group rotation.y={rad(MAP_YAW)}>
+    <T.Group
+      position={[plaqueLocalX, plaquePose.y, plaqueLocalZ]}
+      rotation.x={plaquePose.rx}
+      rotation.z={plaquePose.rz}
+      userData={tag3D("ThreatPlaque", "src/lib/scene/parts/ThreatTrack.svelte:69")}
+    >
     <T.Mesh position.y={thickness / 2} castShadow receiveShadow>
       <T.BoxGeometry args={[plaqueW, thickness, plaqueH]} />
       <T.MeshStandardMaterial color={palette.ink} roughness={0.68} />
@@ -87,6 +94,10 @@
       position={[slot.localX, slot.y, slot.localZ]}
       rotation.x={slot.rx}
       rotation.z={slot.rz}
+      userData={tag3D(`ThreatSlot · ${slot.index + 1}`, "src/lib/scene/parts/ThreatTrack.svelte:92", () => ({
+        slot: slot.index + 1,
+        rate: slot.rate,
+      }))}
       onclick={(event) => {
         event.stopPropagation();
         onselect(slot.index);
@@ -106,18 +117,22 @@
   {/each}
 </T.Group>
 
-<!-- Physical 3D brass-and-enamel collar framing the active Threat Level rate without obscuring the numeral. -->
-<T.Group position={[marker.x!, marker.y! + thickness, marker.z!]}>
-  <T.Group rotation.y={rad(MAP_YAW)}>
-    <T.Group rotation.x={marker.rx!} rotation.z={marker.rz!}>
-      <T.Mesh position.y={0.0014} rotation.x={Math.PI / 2} castShadow>
-        <T.TorusGeometry args={[radius * 1.06, 0.0026, 16, 36]} />
-        <T.MeshStandardMaterial color={palette.ink} roughness={0.42} metalness={0.2} />
-      </T.Mesh>
-      <T.Mesh position.y={0.0034} rotation.x={Math.PI / 2} castShadow>
-        <T.TorusGeometry args={[radius * 1.04, 0.0016, 16, 36]} />
-        <T.MeshStandardMaterial color={palette.attention} roughness={0.32} metalness={0.35} />
-      </T.Mesh>
+  <!-- Physical 3D brass-and-enamel collar framing the active Threat Level rate without obscuring the numeral. -->
+  <T.Group
+    position={[marker.x!, marker.y! + thickness, marker.z!]}
+    userData={tag3D("ThreatMarker", "src/lib/scene/parts/ThreatTrack.svelte:119")}
+  >
+    <T.Group rotation.y={rad(MAP_YAW)}>
+      <T.Group rotation.x={marker.rx!} rotation.z={marker.rz!}>
+        <T.Mesh position.y={0.0014} rotation.x={Math.PI / 2} castShadow>
+          <T.TorusGeometry args={[radius * 1.06, 0.0026, 16, 36]} />
+          <T.MeshStandardMaterial color={palette.ink} roughness={0.42} metalness={0.2} />
+        </T.Mesh>
+        <T.Mesh position.y={0.0034} rotation.x={Math.PI / 2} castShadow>
+          <T.TorusGeometry args={[radius * 1.04, 0.0016, 16, 36]} />
+          <T.MeshStandardMaterial color={palette.attention} roughness={0.32} metalness={0.35} />
+        </T.Mesh>
+      </T.Group>
     </T.Group>
   </T.Group>
 </T.Group>

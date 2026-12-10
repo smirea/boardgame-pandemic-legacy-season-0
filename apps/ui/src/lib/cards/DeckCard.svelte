@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { CityId, PassportColor, RegionId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import { CARD } from "./cityCard.ts";
   import {
@@ -107,9 +108,16 @@
     element.height = painted.height;
     element.getContext("2d")!.drawImage(painted, 0, 0);
   });
+  const cardLabel = $derived(title ? `${kind} card: ${title}` : `${kind} card`);
 </script>
 
-<canvas bind:this={element} style:width="{shownAt}px"></canvas>
+<canvas
+  bind:this={element}
+  role="img"
+  aria-label={cardLabel}
+  style:width="{shownAt}px"
+  {@attach feedback("DeckCard", () => ({ kind, title: title || undefined, city, region, seat, code }))}
+></canvas>
 
 <style>
   canvas {

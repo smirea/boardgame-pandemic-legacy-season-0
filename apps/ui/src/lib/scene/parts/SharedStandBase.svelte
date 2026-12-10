@@ -2,17 +2,19 @@
   import type { PassportColor } from "@repo/game";
   import { T } from "@threlte/core";
   import { ExtrudeGeometry, Shape } from "three";
+  import { tag3D } from "../feedback3d.ts";
   import type { Palette } from "../palette.ts";
 
   type Props = {
     position: [number, number, number];
     seats: readonly PassportColor[];
+    city?: string;
     palette: Palette;
     scale?: number | [number, number, number];
     selected?: boolean;
     onhoverchange?: (hovered: boolean) => void;
   };
-  let { position, seats, palette, scale = 1, selected = false, onhoverchange }: Props = $props();
+  let { position, seats, city, palette, scale = 1, selected = false, onhoverchange }: Props = $props();
 
   const radius = $derived(seats.length >= 4 ? 0.0172 : seats.length === 3 ? 0.0156 : 0.0132);
   const plinthHeight = 0.0034;
@@ -71,6 +73,11 @@
 <T.Group
   {position}
   {scale}
+  userData={tag3D("SharedStand", "src/lib/scene/parts/SharedStandBase.svelte:73", () => ({
+    city: city ?? null,
+    seats,
+    selected,
+  }))}
   onpointerenter={(event) => {
     event.stopPropagation();
     onhoverchange?.(true);

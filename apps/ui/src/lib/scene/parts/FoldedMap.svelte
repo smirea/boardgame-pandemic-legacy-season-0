@@ -5,6 +5,7 @@
   import { BufferGeometry, Float32BufferAttribute } from "three";
   import type { Texture } from "three";
   import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+  import { tag3D } from "../feedback3d.ts";
   import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
   import { rad } from "../three.ts";
 
@@ -51,6 +52,7 @@
 
 <T.Mesh
   rotation.y={rad(MAP_YAW)}
+  userData={tag3D("FoldedMap", "src/lib/scene/parts/FoldedMap.svelte:52")}
   castShadow
   receiveShadow
   onpointermove={(event) => onhover(cityUnder(event.uv))}

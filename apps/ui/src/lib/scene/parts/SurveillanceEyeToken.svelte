@@ -1,6 +1,7 @@
 <script lang="ts">
   import { T } from "@threlte/core";
   import type { CanvasTexture } from "three";
+  import { tag3D, type Feedback3DTag } from "../feedback3d.ts";
   import type { Palette } from "../palette.ts";
 
   type Props = {
@@ -10,6 +11,7 @@
     scale?: number;
     rotationY?: number;
     highlighted?: boolean;
+    feedbackTag?: Feedback3DTag;
     onhoverchange?: (hovered: boolean) => void;
   };
   let {
@@ -19,6 +21,7 @@
     scale = 1,
     rotationY = 0,
     highlighted = false,
+    feedbackTag,
     onhoverchange,
   }: Props = $props();
 </script>
@@ -27,6 +30,9 @@
   {position}
   rotation.y={rotationY}
   {scale}
+  userData={feedbackTag
+    ? { feedback: feedbackTag }
+    : tag3D("SurveillanceEye", "src/lib/scene/parts/SurveillanceEyeToken.svelte:29", () => ({ highlighted }))}
   onpointerenter={(event) => {
     event.stopPropagation();
     onhoverchange?.(true);

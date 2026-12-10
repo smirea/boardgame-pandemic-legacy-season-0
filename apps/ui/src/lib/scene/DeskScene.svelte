@@ -10,10 +10,11 @@
   import { pack } from "@repo/game";
   import type { PassportColor, RegionId } from "@repo/game";
   import { agentRoster, builderImageStore } from "#lib/agents/identity.svelte.ts";
-  import { CITY_POS, type SheetPoint } from "#lib/board/mapData.ts";
-  import { paintMap } from "#lib/board/mapTexture.ts";
+  import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
+  import { CITY_NAME_SIZE, paintMap } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
   import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood } from "./art.ts";
+  import { projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
   import {
     agentChannel,
     medusaChannel,
@@ -82,6 +83,62 @@
   const { renderer, scene, camera, size, dpr } = useThrelte();
   onDestroy(restWhenStill(renderer));
   onDestroy(captureOnRead(renderer, scene, camera));
+  onDestroy(
+    registerSceneFeedback({
+      renderer,
+      scene,
+      camera,
+      extra: (activeCamera, width, height, targets) => {
+        const piecesByCity = new Map(effectiveBoardPieces.map((entry) => [entry.city, entry]));
+        const seatsByCity = new Map<string, PassportColor[]>();
+        for (const seat of activeSeats) {
+          const cityId = table.at[seat];
+          const list = seatsByCity.get(cityId) ?? [];
+          list.push(seat);
+          seatsByCity.set(cityId, list);
+        }
+        const cityTargets: ProjectedTarget[] = [];
+        for (const city of pack.cities) {
+          const tile = CITY_TILES[city.id];
+          const rect = projectSheetRect(
+            tile.box.x - 4,
+            tile.box.y,
+            tile.box.x + tile.box.width + 4,
+            Math.max(tile.box.y + tile.box.height, tile.plateTop + CITY_NAME_SIZE + 3),
+            activeCamera,
+            width,
+            height,
+          );
+          if (!rect) continue;
+          const entry = piecesByCity.get(city.id);
+          const operatives = seatsByCity.get(city.id) ?? [];
+          cityTargets.push({
+            name: `City · ${city.name}`,
+            source: "src/lib/board/mapTexture.ts:151",
+            ...rect,
+            data: {
+              id: city.id,
+              name: city.name,
+              region: city.region,
+              affiliation: city.affiliation,
+              surveillance: entry?.surveillance ?? 0,
+              agents: entry?.agents ?? 0,
+              cubes: entry?.cubes ?? 0,
+              safehouse: entry?.safehouse ?? null,
+              vans: entry?.vans ?? [],
+              operatives,
+            },
+          });
+        }
+        const mapNode = targets.find((node) => node.name === "FoldedMap");
+        if (mapNode) {
+          mapNode.children = [...(mapNode.children ?? []), ...cityTargets];
+        } else {
+          targets.push(...cityTargets);
+        }
+      },
+    }),
+  );
   // Destructure `invalidate` after `restWhenStill` wraps the scheduler so `moved()` wakes a sleeping renderer.
   const { invalidate } = useThrelte();
   interactivity();
@@ -193,6 +250,32 @@
   });
 
   const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
+  function cardFeedbackTag(index: number): Feedback3DTag | undefined {
+    const cityId = TRIAL_CARDS[index]!;
+    const cityName = pack.cityById[cityId].name;
+    if (table.held === index) {
+      return {
+        name: `HeldCard · ${cityName}`,
+        source: "src/lib/scene/parts/Card.svelte:29",
+        data: () => ({ city: cityId, cityName, location: "held" }),
+      };
+    }
+    if (table.deck.at(-1) === index) {
+      return {
+        name: "PlayerDeck",
+        source: "src/lib/scene/parts/Card.svelte:29",
+        data: () => ({ count: table.deck.length, topCity: cityId, location: "deck" }),
+      };
+    }
+    if (table.pile.at(-1) === index) {
+      return {
+        name: "DiscardPile",
+        source: "src/lib/scene/parts/Card.svelte:29",
+        data: () => ({ count: table.pile.length, topCity: cityId, location: "discard" }),
+      };
+    }
+    return undefined;
+  }
   $effect(() => {
     void activeSeats;
     moved();
@@ -576,6 +659,7 @@
   <SharedStandBase
     position={[group.pos[0], group.pos[1], group.pos[2] - ex * 0.0095]}
     seats={group.seats}
+    city={group.city}
     {palette}
     scale={[1 + ex * xGain, 1, 1 - ex * 0.08]}
     selected={group.seats.includes(table.inHand)}
@@ -595,6 +679,7 @@
     cutout={models.cutouts[seat]}
     disguise={agentRoster[seat].disguise}
     label={agentRoster[seat].surname}
+    city={table.at[seat]}
     selected={table.inHand === seat}
     hovered={hoveredSeat === seat}
     hideBase={seatsOnSharedStand.has(seat)}
@@ -616,11 +701,23 @@
     relief={passport.relief}
     bearer={passport.bearer}
     identity={passport.identity}
+    seat={passport.seat}
+    owner={agentRoster[passport.seat].surname}
+    affiliation={agentRoster[passport.seat].affiliation}
     onopen={() => table.togglePassport(passport.seat)}
     {onhot}
   />
 {/each}
 
 {#each cardFaces as face, index (index)}
-  <Card pose={poses[`card-${index}`]!} {face} back={cardBack} edge={palette.margin} glow={palette.lamp} onpick={() => table.clickCard(index)} {onhot} />
+  <Card
+    pose={poses[`card-${index}`]!}
+    {face}
+    back={cardBack}
+    edge={palette.margin}
+    glow={palette.lamp}
+    feedbackTag={cardFeedbackTag(index)}
+    onpick={() => table.clickCard(index)}
+    {onhot}
+  />
 {/each}
