@@ -43,9 +43,9 @@ html[data-theme] {
   --border-paper: rgb(28 25 21 / 0.22);
 
   /* Diplomatic passport covers (one distinct booklet per affiliation) & scratch-off foil */
-  --surface-passport-allied: #0e4a2a;
+  --surface-passport-allied: #153e2b;
   --surface-passport-neutral: #1c3350;
-  --surface-passport-soviet: #6a1519;
+  --surface-passport-soviet: #63191d;
   --surface-passport-cover: var(--surface-passport-allied);
   --ink-passport-foil: #d9b443;
   --surface-cover-foil: #a7aeb5;
@@ -56,19 +56,19 @@ html[data-theme] {
   --ink-blueprint: #f0f6fb;
   --border-blueprint: rgb(240 246 251 / 0.65);
 
-  /* Six regions (always paired with their signature geometric pattern in tokens.ts) */
-  --region-north-america: #795488;
-  --region-north-america-tint: #e3d8ea;
-  --region-south-america: #377096;
-  --region-south-america-tint: #cde0ec;
-  --region-europe: #c2aa3d;
-  --region-europe-tint: #f3ecc8;
-  --region-africa: #487d56;
-  --region-africa-tint: #d0e2d3;
-  --region-asia: #874f34;
-  --region-asia-tint: #dfc4b4;
-  --region-pacific-rim: #ae3c4a;
-  --region-pacific-rim-tint: #efd3d7;
+  /* Six regions (1962 modernist cartographic palette, always paired with signature geometric pattern) */
+  --region-north-america: #5c4b86;
+  --region-north-america-tint: #ebe5f6;
+  --region-south-america: #246a87;
+  --region-south-america-tint: #dceef5;
+  --region-europe: #bf9128;
+  --region-europe-tint: #f8efd2;
+  --region-africa: #2e7550;
+  --region-africa-tint: #d9ece0;
+  --region-asia: #b35a30;
+  --region-asia-tint: #f4dfd3;
+  --region-pacific-rim: #b33849;
+  --region-pacific-rim-tint: #f6dce0;
 
   /* Three affiliations (dark medallion + high-contrast emblem) */
   --affiliation-medallion: #1b1f1e;
@@ -76,13 +76,13 @@ html[data-theme] {
   --affiliation-neutral: #c8ccc2;
   --affiliation-soviet: #df5430;
 
-  /* Four passport / pawn seat identities */
-  --seat-black: #25292b;
-  --seat-black-rim: #c9cfc8;
-  --seat-green: #3fcf94;
-  --seat-pink: #f0647f;
-  --seat-white: #f2eedf;
-  --seat-white-rim: #6b737a;
+  /* Four passport / pawn seat identities (restrained 1962 enamel — never neon under 3D lamp light) */
+  --seat-black: #23272a;
+  --seat-black-rim: #cfd4cd;
+  --seat-green: #2e7c5a;
+  --seat-pink: #c95a70;
+  --seat-white: #ede8d8;
+  --seat-white-rim: #5d666e;
 
   /* Semantic signals & campaign accents */
   --signal-espionage: #dc3222;

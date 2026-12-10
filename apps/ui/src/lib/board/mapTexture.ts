@@ -11,7 +11,6 @@ import {
   ROUTE_LINES,
   SHEET_H,
   SHEET_W,
-  SLOT_RADIUS,
 } from "./mapData.ts";
 import { makeCanvas, medallion, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
@@ -134,26 +133,6 @@ function edgeSigns(paint: Paint, palette: Palette) {
   paint.restore();
 }
 
-function eye(paint: Paint, palette: Palette, x: number, y: number, radius: number) {
-  paint.save();
-  paint.strokeStyle = palette.stamp;
-  paint.fillStyle = palette.stamp;
-  paint.lineWidth = 1.8;
-  paint.beginPath();
-  paint.arc(x, y, radius - 0.9, 0, Math.PI * 2);
-  paint.stroke();
-  paint.lineWidth = 1.5;
-  paint.beginPath();
-  paint.moveTo(x - radius * 0.66, y);
-  paint.quadraticCurveTo(x, y - radius * 0.72, x + radius * 0.66, y);
-  paint.quadraticCurveTo(x, y + radius * 0.72, x - radius * 0.66, y);
-  paint.stroke();
-  paint.beginPath();
-  paint.arc(x, y, radius * 0.24, 0, Math.PI * 2);
-  paint.fill();
-  paint.restore();
-}
-
 function safehouse(paint: Paint, palette: Palette, x: number, y: number) {
   paint.save();
   paint.fillStyle = palette.margin;
@@ -189,19 +168,7 @@ function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<Regio
   paint.strokeStyle = palette.ink;
   paint.stroke();
 
-  tile.slots.forEach((at, index) => {
-    paint.beginPath();
-    paint.arc(at.x, at.y, SLOT_RADIUS, 0, Math.PI * 2);
-    paint.fillStyle = palette.margin;
-    paint.globalAlpha = 0.94;
-    paint.fill();
-    paint.globalAlpha = 0.5;
-    paint.lineWidth = 1;
-    paint.stroke();
-    paint.globalAlpha = 1;
-    if (index < def.startingSurveillance) eye(paint, palette, at.x, at.y, SLOT_RADIUS);
-  });
-
+  // Clean map tile with no empty surveillance holes — sculptural 3D Surveillance Eye tokens sit directly on active cities.
   const name = def.name.toUpperCase();
   paint.font = `800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
   spaced(paint, 0.5);

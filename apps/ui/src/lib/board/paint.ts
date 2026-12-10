@@ -34,117 +34,119 @@ const TILE_RESOLUTION = 4;
 
 const PATTERN_TILES: Record<RegionPatternKind, { width: number; height: number; draw: (paint: Paint, color: string, tint: string) => void }> = {
   stripes: {
-    width: 14,
-    height: 14,
+    // Bold 1962 diagonal twill stripes (North America)
+    width: 16,
+    height: 16,
     draw(paint, color, tint) {
-      paint.fillStyle = tint;
-      paint.fillRect(0, 0, 14, 14);
       paint.fillStyle = color;
+      paint.fillRect(0, 0, 16, 16);
+      paint.strokeStyle = tint;
+      paint.lineWidth = 4.2;
       paint.beginPath();
-      paint.moveTo(0, 7);
-      paint.lineTo(7, 0);
-      paint.lineTo(14, 0);
-      paint.lineTo(0, 14);
-      paint.closePath();
-      paint.moveTo(7, 14);
-      paint.lineTo(14, 7);
-      paint.lineTo(14, 14);
-      paint.closePath();
-      paint.fill();
+      paint.moveTo(-4, 12);
+      paint.lineTo(12, -4);
+      paint.moveTo(0, 20);
+      paint.lineTo(20, 0);
+      paint.stroke();
     },
   },
   chevrons: {
-    width: 16,
-    height: 11,
+    // Crisp architectural herringbone chevrons (South America)
+    width: 18,
+    height: 12,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 16, 11);
+      paint.fillRect(0, 0, 18, 12);
       paint.strokeStyle = tint;
-      paint.lineWidth = 2.5;
+      paint.lineWidth = 2.8;
       paint.lineJoin = "miter";
-      for (const dy of [-11, 0, 11]) {
+      for (const dy of [-12, 0, 12]) {
         paint.beginPath();
-        paint.moveTo(-4, 11.5 + dy);
-        paint.lineTo(0, 8.5 + dy);
-        paint.lineTo(8, 2.5 + dy);
-        paint.lineTo(16, 8.5 + dy);
-        paint.lineTo(20, 11.5 + dy);
+        paint.moveTo(-4, 12 + dy);
+        paint.lineTo(0, 9.2 + dy);
+        paint.lineTo(9, 2.8 + dy);
+        paint.lineTo(18, 9.2 + dy);
+        paint.lineTo(22, 12 + dy);
         paint.stroke();
       }
     },
   },
   diamonds: {
-    width: 14,
+    // Mid-century harlequin lozenges (Europe)
+    width: 16,
     height: 18,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 14, 18);
+      paint.fillRect(0, 0, 16, 18);
       paint.fillStyle = tint;
       paint.beginPath();
-      paint.moveTo(7, 1);
-      paint.lineTo(13, 9);
-      paint.lineTo(7, 17);
-      paint.lineTo(1, 9);
+      paint.moveTo(8, 2);
+      paint.lineTo(14.2, 9);
+      paint.lineTo(8, 16);
+      paint.lineTo(1.8, 9);
       paint.closePath();
       paint.fill();
     },
   },
   crosses: {
-    width: 14,
-    height: 14,
+    // Clean Swiss architectural plus-grid (Africa)
+    width: 16,
+    height: 16,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 14, 14);
+      paint.fillRect(0, 0, 16, 16);
       paint.strokeStyle = tint;
-      paint.lineWidth = 1.9;
+      paint.lineWidth = 2.4;
       paint.lineCap = "square";
       for (const [cx, cy] of [
-        [3.5, 3.5],
-        [10.5, 10.5],
+        [4, 4],
+        [12, 12],
       ] as const) {
         paint.beginPath();
-        paint.moveTo(cx, cy - 2.6);
-        paint.lineTo(cx, cy + 2.6);
-        paint.moveTo(cx - 2.6, cy);
-        paint.lineTo(cx + 2.6, cy);
+        paint.moveTo(cx, cy - 3.2);
+        paint.lineTo(cx, cy + 3.2);
+        paint.moveTo(cx - 3.2, cy);
+        paint.lineTo(cx + 3.2, cy);
         paint.stroke();
       }
     },
   },
   scallops: {
-    width: 16,
-    height: 11,
+    // Bold mid-century terracotta arch fans (Asia)
+    width: 18,
+    height: 12,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 16, 11);
+      paint.fillRect(0, 0, 18, 12);
       paint.strokeStyle = tint;
-      paint.lineWidth = 2.4;
+      paint.lineWidth = 2.6;
       for (const [cx, cy] of [
-        [8, 11],
-        [0, 5.5],
-        [16, 5.5],
-        [8, 0],
+        [9, 12],
+        [0, 6],
+        [18, 6],
+        [9, 0],
       ] as const) {
         paint.beginPath();
-        paint.arc(cx, cy, 8, Math.PI, 0);
+        paint.arc(cx, cy, 8.8, Math.PI, 0);
         paint.stroke();
       }
     },
   },
   waves: {
-    width: 20,
-    height: 10,
+    // Crisp Pacific lacquer sine ripples (Pacific Rim)
+    width: 22,
+    height: 12,
     draw(paint, color, tint) {
       paint.fillStyle = color;
-      paint.fillRect(0, 0, 20, 10);
+      paint.fillRect(0, 0, 22, 12);
       paint.strokeStyle = tint;
-      paint.lineWidth = 2.6;
+      paint.lineWidth = 2.9;
       paint.beginPath();
-      paint.moveTo(-10, 5);
-      paint.quadraticCurveTo(-5, 9, 0, 5);
-      paint.quadraticCurveTo(5, 1, 10, 5);
-      paint.quadraticCurveTo(15, 9, 20, 5);
-      paint.quadraticCurveTo(25, 1, 30, 5);
+      paint.moveTo(-11, 6);
+      paint.quadraticCurveTo(-5.5, 10.5, 0, 6);
+      paint.quadraticCurveTo(5.5, 1.5, 11, 6);
+      paint.quadraticCurveTo(16.5, 10.5, 22, 6);
+      paint.quadraticCurveTo(27.5, 1.5, 33, 6);
       paint.stroke();
     },
   },
