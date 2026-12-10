@@ -2,6 +2,7 @@
   import { pack, type CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, onMount, untrack } from "svelte";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster, loadImageAsset } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { paintCityCard } from "#lib/cards/cityCard.ts";
@@ -54,10 +55,11 @@
     HudEra,
     {
       month: string;
+      shortMonth: string;
       funding: number;
       threatSlot: number;
       incidents: number;
-      objectives: readonly { title: string; progress: string }[];
+      objectives: readonly { title: string; short: string; progress: string }[];
       restriction?: string;
       handCities: readonly CityId[];
       includeSymptom: boolean;
@@ -67,10 +69,11 @@
   > = {
     prologue: {
       month: "PROLOGUE · ATTEMPT 1",
+      shortMonth: "PROLOGUE",
       funding: 5,
       threatSlot: 0,
       incidents: 0,
-      objectives: [{ title: "Locate MEDUSA sample in Europe", progress: "1 / 2" }],
+      objectives: [{ title: "Locate MEDUSA sample in Europe", short: "MEDUSA Europe", progress: "1 / 2" }],
       handCities: ["washington", "london", "paris", "madrid"],
       includeSymptom: false,
       pieces: [
@@ -83,12 +86,13 @@
     },
     april: {
       month: "APRIL 1962 · ATTEMPT 1",
+      shortMonth: "APR 1962",
       funding: 6,
       threatSlot: 3,
       incidents: 2,
       objectives: [
-        { title: "Disrupt African MEDUSA Trials", progress: "1 / 2" },
-        { title: "Assemble Neutral Team", progress: "Ready" },
+        { title: "Disrupt African MEDUSA Trials", short: "African Trials", progress: "1 / 2" },
+        { title: "Assemble Neutral Team", short: "Neutral Team", progress: "Ready" },
       ],
       handCities: ["washington", "london", "cairo", "algiers"],
       includeSymptom: true,
@@ -103,13 +107,14 @@
     },
     september: {
       month: "SEPTEMBER 1962 · ATTEMPT 1",
+      shortMonth: "SEP 1962",
       funding: 4,
       threatSlot: 5,
       incidents: 4,
       objectives: [
-        { title: "Infiltrate PEARL (Novosibirsk)", progress: "3 / 14" },
-        { title: "Stop North American Trials", progress: "1 / 2" },
-        { title: "Contain Siberian Outbreaks", progress: "Active" },
+        { title: "Infiltrate PEARL (Novosibirsk)", short: "PEARL", progress: "3/14" },
+        { title: "Stop North American Trials", short: "NA Trials", progress: "1/2" },
+        { title: "Contain Siberian Outbreaks", short: "Siberia", progress: "Active" },
       ],
       restriction: "EVALUATION: OVERSIGHT REQUIRED",
       handCities: ["washington", "tokyo", "novosibirsk", "moscow", "sydney"],
@@ -131,6 +136,10 @@
 
   const config = $derived(ERA_CONFIG[era]);
   const visibleSeats = $derived(SEATS.slice(0, seatCount));
+  const activeIdentity = $derived(agentRoster[table.inHand]);
+  const activeCityName = $derived(
+    pack.cities.find((c) => c.id === table.at[table.inHand])?.name ?? table.at[table.inHand],
+  );
 
   // Keep the 3D Threat Level track synchronized with the active campaign era without subscribing to table.open
   $effect(() => {
@@ -180,10 +189,9 @@
       return;
     }
     if (!card.city) return;
-    // Single legality check: refuse Direct Flight if operative already stands in that city or has 0 actions
     if (table.at[table.inHand] === card.city) {
       soundscape.playFoley("radio-click");
-      lastNotice = `${agentRoster[table.inHand].surname} is already stationed in ${card.label} — choose another city.`;
+      lastNotice = `${activeIdentity.surname} is already stationed in ${card.label} — choose another city.`;
       return;
     }
     if (actionsLeft <= 0) {
@@ -252,18 +260,18 @@
   />
 
   {#if !hudHidden}
-    <!-- Top Walnut Margin: Physical Manila Mission & Ledger Strips (100% above Month Track, Threat Track & left of Coffee Cup!) -->
+    <!-- TOP WALNUT MARGIN: Legible Brass-Pinned Mission Objectives & Telemetry Ledger (100% above Month/Threat & left of Coffee Cup!) -->
     <div class="top-walnut-band">
       <aside class="mission-strip" aria-label="Active mission objectives">
-        <span class="strip-month">{config.month.split(" · ")[0]}</span>
+        <span class="strip-month">{config.shortMonth}</span>
         <span class="strip-sep" aria-hidden="true">·</span>
         {#each config.objectives as obj (obj.title)}
           <InspectSlip {palette} stamp={config.month} headline={obj.title}>
-            <p class="slip-text">Mission objective status: <strong>{obj.progress}</strong>. Complete before month end to achieve a Succeeding evaluation.</p>
+            <p class="slip-text">Mission objective status: <strong>{obj.progress}</strong>. Complete before month end to earn a Succeeding evaluation.</p>
             {#snippet trigger()}
               <span class="mission-chip">
-                <InlineSymbol id="target" size="0.72rem" />
-                <span>{obj.title.replace("Locate MEDUSA sample in Europe", "MEDUSA Europe").replace("Disrupt African MEDUSA Trials", "African Trials").replace("Assemble Neutral Team", "Neutral Team").replace("Infiltrate PEARL (Novosibirsk)", "PEARL").replace("Stop North American Trials", "NA Trials").replace("Contain Siberian Outbreaks", "Siberia")}</span>
+                <InlineSymbol id="target" size="0.86rem" />
+                <span>{obj.short}</span>
                 <b>{obj.progress}</b>
               </span>
             {/snippet}
@@ -271,7 +279,7 @@
         {/each}
         {#if config.restriction}
           <InspectSlip {palette} stamp="RESTRICTION" headline={config.restriction}>
-            <p class="slip-text">Active Oversight restriction from Psych Evaluation 03-06. Ignore once per turn using Help from Sabik.</p>
+            <p class="slip-text">Active Oversight restriction from your Psychological Evaluation. Ignore once per turn using Help from Sabik.</p>
             {#snippet trigger()}
               <span class="restriction-tag">OVERSIGHT</span>
             {/snippet}
@@ -280,9 +288,7 @@
       </aside>
 
       <div class="desk-ledger" aria-label="Mission ledger and table tools">
-        <span class="ledger-item">ACTIVE <b>{agentRoster[table.inHand].surname}</b></span>
-        <span class="strip-sep" aria-hidden="true">|</span>
-        <span class="ledger-item">FUNDING <b>{config.funding}</b></span>
+        <span class="ledger-item">FUND <b>{config.funding}</b></span>
         <span class="strip-sep" aria-hidden="true">|</span>
         <span class="ledger-item" data-warn={config.incidents >= 4}>INC <b>{config.incidents}/8</b></span>
         <InspectSlip {palette} stamp="DECK ODDS" headline="Player & Threat Deck Telemetry">
@@ -307,20 +313,28 @@
           {/snippet}
         </InspectSlip>
         <InspectSlip {palette} stamp="DESK MOTION" headline={logOpen ? "Hide Motion Log Slip" : "Inspect Motion Log Slip"}>
-          <p class="slip-text">Reveals recent pawn flights, passport throws, and rule refusals tucked in the lower-left walnut corner.</p>
+          <p class="slip-text">Reveals recent operative flights, passport opens, and rule refusals tucked in the upper walnut margin.</p>
           {#snippet trigger()}
             <button type="button" class="ledger-btn" aria-pressed={logOpen} onclick={() => (logOpen = !logOpen)}>
               LOG
             </button>
           {/snippet}
         </InspectSlip>
+        <InspectSlip {palette} stamp="DESK VIEW" headline="Clear Peripheral Slips">
+          <p class="slip-text">Tucks all HUD slips aside so the full 3D board and passports are unobstructed.</p>
+          {#snippet trigger()}
+            <button type="button" class="ledger-btn" onclick={() => (hudHidden = true)}>
+              CLEAR
+            </button>
+          {/snippet}
+        </InspectSlip>
       </div>
     </div>
 
-    <!-- Motion Log Slip tucked strictly in lower-left walnut corner below the 3D ashtray & left of Santiago -->
+    <!-- Optional Motion Log Slip anchored below top-right ledger when opened -->
     {#if logOpen}
       <div class="log-anchor">
-        <PaperSheet {palette} stock="security" tilt={0.45} seed={71}>
+        <PaperSheet {palette} stock="security" tilt={0.4} seed={71}>
           <div class="log-slip">
             <span class="obj-kicker">RECENT DESK MOTION</span>
             {#if lastNotice}
@@ -338,12 +352,68 @@
       </div>
     {/if}
 
-    <!-- Bottom-Right Corner: Active Hand Fan & Turn Controls (100% clear of the 4 clickable 3D passports in center!) -->
+    <!-- BOTTOM-LEFT WALNUT CORNER: Compact Active Operative Portrait Medallion + Brass Action Coins + Turn Controls (100% clear of ashtray & A.E. Voss passport!) -->
+    <div class="operative-dock" style:--seat-col={`var(--seat-${table.inHand})`}>
+      <div class="operative-card">
+        <div class="portrait-riser" aria-hidden="true">
+          <AgentPortrait {palette} seat={table.inHand} width={68} height={82} transparent />
+        </div>
+
+        <div class="operative-body">
+          <div class="operative-head">
+            <strong class="operative-name">{activeIdentity.surname}</strong>
+            <span class="operative-station">
+              <InlineSymbol id={activeIdentity.affiliation} size="0.74rem" />
+              <span>{activeCityName}</span>
+            </span>
+          </div>
+
+          <InspectSlip {palette} stamp="TURN ACTIONS" headline={`${actionsLeft} of 4 Actions Remaining`}>
+            <p class="slip-text">Each move, treat, safehouse build, or direct flight spends 1 brass action coin.</p>
+            {#snippet trigger()}
+              <div class="action-pips" aria-label={`${actionsLeft} of 4 actions remaining`}>
+                {#each [0, 1, 2, 3] as idx (idx)}
+                  <span class="pip" class:spent={idx >= actionsLeft}></span>
+                {/each}
+                <span class="pip-count">{actionsLeft}/4</span>
+              </div>
+            {/snippet}
+          </InspectSlip>
+
+          <div class="turn-row">
+            <InspectSlip {palette} stamp="SHORTCUT · Z" headline="Reverse Last Move">
+              <p class="slip-text">Plays the previous operative move backwards along its route and refunds the spent action coin.</p>
+              {#snippet trigger()}
+                <button
+                  type="button"
+                  class="turn-btn"
+                  disabled={!table.stage.canUndo}
+                  onclick={handleUndo}
+                >
+                  Undo Z
+                </button>
+              {/snippet}
+            </InspectSlip>
+
+            <InspectSlip {palette} stamp="NEXT SEAT" headline="End Current Turn">
+              <p class="slip-text">Refreshes all 4 brass action coins and passes active control to the next seated operative.</p>
+              {#snippet trigger()}
+                <button type="button" class="turn-btn primary" onclick={endTurn}>
+                  End Turn
+                </button>
+              {/snippet}
+            </InspectSlip>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM-RIGHT WALNUT CORNER: Ergonomic Fanned Real Canvas Hand Cards (100% clear of Sydney, Player Deck & Passports!) -->
     <div class="right-hand-dock">
       <div class="hand-fan" role="group" aria-label="Active player hand cards">
         {#each handCards as card, idx (card.id)}
           {@const mid = (handCards.length - 1) / 2}
-          {@const rot = (idx - mid) * 3.2}
+          {@const rot = (idx - mid) * 3.8}
           {@const isCurrentCity = card.city !== undefined && table.at[table.inHand] === card.city}
           <InspectSlip
             {palette}
@@ -356,8 +426,8 @@
                 {card.symptom
                   ? "Symptom cards count toward your hand limit and cannot be discarded or played."
                   : isCurrentCity
-                    ? `${agentRoster[table.inHand].surname} already stands in ${card.label}. Pick another destination.`
-                    : `Click to Direct Flight ${agentRoster[table.inHand].surname} to ${card.label} on the 3D desk (1 action).`}
+                    ? `${activeIdentity.surname} already stands in ${card.label}. Pick another destination.`
+                    : `Click to Direct Flight ${activeIdentity.surname} to ${card.label} on the 3D desk (1 action).`}
               </p>
             </div>
             {#snippet trigger()}
@@ -375,51 +445,6 @@
             {/snippet}
           </InspectSlip>
         {/each}
-      </div>
-
-      <div class="turn-controls">
-        <InspectSlip {palette} stamp="TURN ACTIONS" headline={`${actionsLeft} of 4 Actions Remaining`}>
-          <p class="slip-text">Each move, treat, safehouse build, or direct flight spends 1 brass action pip.</p>
-          {#snippet trigger()}
-            <div class="action-pips" aria-label={`${actionsLeft} of 4 actions remaining`}>
-              {#each [0, 1, 2, 3] as idx (idx)}
-                <span class="pip" class:spent={idx >= actionsLeft}></span>
-              {/each}
-            </div>
-          {/snippet}
-        </InspectSlip>
-
-        <InspectSlip {palette} stamp="SHORTCUT · Z" headline="Reverse Last Move">
-          <p class="slip-text">Plays the previous pawn move backwards along its route and refunds the spent action pip.</p>
-          {#snippet trigger()}
-            <button
-              type="button"
-              class="turn-btn"
-              disabled={!table.stage.canUndo}
-              onclick={handleUndo}
-            >
-              Undo Z
-            </button>
-          {/snippet}
-        </InspectSlip>
-
-        <InspectSlip {palette} stamp="NEXT SEAT" headline="End Current Turn">
-          <p class="slip-text">Refreshes all 4 action pips and passes active control to the next seated operative.</p>
-          {#snippet trigger()}
-            <button type="button" class="turn-btn primary" onclick={endTurn}>
-              End Turn
-            </button>
-          {/snippet}
-        </InspectSlip>
-
-        <InspectSlip {palette} stamp="DESK VIEW" headline="Clear Peripheral Slips">
-          <p class="slip-text">Tucks all HUD slips aside so the full 3D board and passports are unobstructed.</p>
-          {#snippet trigger()}
-            <button type="button" class="turn-btn" onclick={() => (hudHidden = true)}>
-              Clear Map
-            </button>
-          {/snippet}
-        </InspectSlip>
       </div>
     </div>
   {:else}
@@ -439,17 +464,17 @@
     overflow: hidden;
   }
 
-  /* Top walnut band: 1962 manila mission & ledger strips completely above Month Track & left of Coffee Cup */
+  /* Top walnut band: crisp 1962 manila mission & ledger slips completely clear of Month/Threat tracks & Coffee Cup */
   .top-walnut-band {
     position: absolute;
     left: 0.42rem;
-    right: 9.2rem;
+    right: 8.8rem;
     top: 0.24rem;
     z-index: var(--z-hud);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.45rem;
+    gap: 0.36rem;
     pointer-events: none;
   }
 
@@ -458,28 +483,28 @@
     pointer-events: auto;
     display: flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.16rem 0.46rem;
+    gap: 0.28rem;
+    padding: 0.2rem 0.44rem;
     background: var(--surface-manila);
-    border: 1.4px solid var(--ink-paper);
+    border: 1.5px solid var(--ink-paper);
     color: var(--ink-paper);
     box-shadow: var(--shadow-slip);
   }
 
   .mission-strip {
-    transform: rotate(-0.22deg);
+    transform: rotate(-0.2deg);
   }
 
   .desk-ledger {
-    transform: rotate(0.2deg);
+    transform: rotate(0.18deg);
     flex-shrink: 0;
   }
 
   .strip-month {
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: 0.84rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     color: var(--surface-blueprint-deep);
     white-space: nowrap;
   }
@@ -493,26 +518,27 @@
   .mission-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
-    padding: 0.05rem 0.26rem;
+    gap: 0.22rem;
+    padding: 0.08rem 0.3rem;
     background: var(--surface-map-margin);
-    border: 1px solid var(--border-paper);
+    border: 1.2px solid var(--border-paper);
     color: var(--ink-paper);
-    font-size: 0.68rem;
-    line-height: 1.15;
+    font-size: 0.77rem;
+    font-weight: 600;
+    line-height: 1.18;
     white-space: nowrap;
     cursor: help;
   }
 
   .mission-chip b {
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     color: var(--surface-blueprint-deep);
   }
 
   .ledger-item {
     font-family: var(--font-typewriter);
-    font-size: 0.61rem;
+    font-size: 0.74rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper-muted);
@@ -521,6 +547,7 @@
 
   .ledger-item b {
     color: var(--ink-paper);
+    font-size: 0.8rem;
   }
 
   .ledger-item[data-warn="true"] b {
@@ -528,14 +555,14 @@
   }
 
   .ledger-btn {
-    padding: 0.12rem 0.38rem;
+    padding: 0.14rem 0.36rem;
     background: var(--surface-map-margin);
-    border: 1.2px solid var(--ink-paper);
+    border: 1.3px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     cursor: pointer;
   }
 
@@ -547,7 +574,7 @@
 
   .obj-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.56rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -555,38 +582,38 @@
 
   .restriction-tag {
     display: inline-block;
-    padding: 0.06rem 0.3rem;
+    padding: 0.1rem 0.4rem;
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.64rem;
+    font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     cursor: help;
     white-space: nowrap;
   }
 
-  /* Motion Log tucked strictly into bottom-left walnut corner below the ashtray & left of Santiago */
+  /* Motion Log tucked neatly below the top-right telemetry strip */
   .log-anchor {
     position: absolute;
-    left: 0.38rem;
-    bottom: 0.32rem;
+    right: 9.6rem;
+    top: 2.75rem;
     z-index: var(--z-bar);
-    width: 10.4rem;
+    width: 17.5rem;
   }
 
   .log-slip {
-    padding: 0.32rem 0.44rem;
+    padding: 0.48rem 0.62rem;
     color: var(--ink-paper);
     display: grid;
-    gap: 0.16rem;
+    gap: 0.24rem;
   }
 
   .log-slip p {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.58rem;
-    line-height: 1.22;
+    font-size: 0.76rem;
+    line-height: 1.32;
   }
 
   .log-highlight {
@@ -594,124 +621,134 @@
     color: var(--signal-espionage-deep);
   }
 
-  /* Bottom-Right hand fan & physical manila turn strip: clear of Sydney, 3D Player Deck & center 3D Passports */
-  .right-hand-dock {
+  /* Bottom-Left Walnut Corner: Compact Active Operative Portrait Medallion + Brass Action Coins + Turn Controls */
+  .operative-dock {
     position: absolute;
-    right: 0.38rem;
-    bottom: 0.28rem;
+    left: 0.42rem;
+    bottom: 0.32rem;
     z-index: var(--z-pick);
-    display: grid;
-    justify-items: end;
-    gap: 0.18rem;
-    pointer-events: none;
-  }
-
-  .hand-fan {
     pointer-events: auto;
-    display: flex;
-    align-items: flex-end;
-    padding-right: 0.15rem;
-    margin-bottom: -0.32rem;
+    overflow: visible;
   }
 
-  .hand-fan :global(.inspect-anchor) {
-    margin-left: -1.48rem;
-  }
-
-  .hand-fan :global(.inspect-anchor:first-child) {
-    margin-left: 0;
-  }
-
-  .fan-card {
-    width: clamp(2.9rem, 3.25vw, 3.55rem);
-    padding: 0;
-    border: 1.4px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    box-shadow: var(--shadow-slip);
-    cursor: pointer;
-    transform: rotate(var(--rot));
-    transition: transform var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .fan-card:hover,
-  .fan-card[aria-pressed="true"] {
-    transform: translateY(-24px) rotate(0deg) scale(1.36);
-    outline: 2px solid var(--signal-attention);
-    z-index: 1;
-  }
-
-  .fan-card.symptom {
-    outline: 1.6px solid var(--signal-medusa);
-  }
-
-  .fan-card.stationed {
-    opacity: 0.82;
-  }
-
-  .fan-card img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .card-inspect-body {
+  .operative-card {
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.55rem;
-    align-items: start;
+    align-items: end;
+    gap: 0.4rem;
+    padding: 0.24rem 0.42rem 0.28rem 0.34rem;
+    background: var(--surface-manila);
+    border: 1.6px solid var(--ink-paper);
+    border-left: 4.5px solid var(--seat-col);
+    color: var(--ink-paper);
+    box-shadow: var(--shadow-document);
+    transform: rotate(-0.3deg);
+    overflow: visible;
   }
 
-  .inspect-card-art {
-    width: 6.2rem;
+  .portrait-riser {
+    width: 2.75rem;
+    height: 3.25rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: color-mix(in srgb, var(--seat-col) 22%, var(--surface-map-margin));
+    border: 1.4px solid var(--ink-paper);
+    overflow: visible;
+  }
+
+  .portrait-riser :global(.agent-portrait) {
+    width: 3.1rem;
     height: auto;
-    border: 1.2px solid var(--ink-paper);
-    box-shadow: var(--shadow-slip);
+    transform: translateY(-2px);
+    filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--ink-paper) 34%, transparent));
   }
 
-  .turn-controls {
-    pointer-events: auto;
+  .operative-body {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .operative-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.34rem;
+  }
+
+  .operative-name {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .operative-station {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.16rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--ink-paper-muted);
+    white-space: nowrap;
+  }
+
+  .turn-row {
     display: flex;
     align-items: center;
-    gap: 0.24rem;
-    padding: 0.18rem 0.34rem;
-    background: var(--surface-manila);
-    border: 1.4px solid var(--ink-paper);
-    box-shadow: var(--shadow-slip);
-    transform: rotate(-0.2deg);
+    gap: 0.26rem;
   }
 
   .action-pips {
-    display: flex;
-    gap: 0.2rem;
-    padding: 0.18rem 0.32rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0.16rem 0.34rem;
     background: var(--surface-manila-deep);
-    border: 1px solid var(--border-paper);
+    border: 1.2px solid var(--ink-paper);
     cursor: help;
   }
 
   .pip {
-    width: 0.48rem;
-    height: 0.48rem;
+    width: 0.64rem;
+    height: 0.64rem;
     border-radius: 50%;
     background: var(--signal-attention);
-    border: 1.2px solid var(--ink-paper);
+    border: 1.4px solid var(--ink-paper);
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink-paper) 36%, transparent);
   }
 
   .pip.spent {
     background: transparent;
+    border-style: dashed;
     border-color: var(--ink-paper-muted);
+    box-shadow: none;
+  }
+
+  .pip-count {
+    margin-left: 0.16rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-paper);
   }
 
   .turn-btn,
   .restore-hud {
     padding: 0.18rem 0.44rem;
     background: var(--surface-map-margin);
-    border: 1.2px solid var(--ink-paper);
+    border: 1.4px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
     cursor: pointer;
   }
 
@@ -726,6 +763,78 @@
     cursor: not-allowed;
   }
 
+  /* Bottom-Right Corner: Ergonomic Larger Hand Fan (clear of Sydney, Player Deck & center 3D Passports!) */
+  .right-hand-dock {
+    position: absolute;
+    right: 0.48rem;
+    bottom: 0.34rem;
+    z-index: var(--z-pick);
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
+  .hand-fan {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-end;
+    padding-right: 0.25rem;
+  }
+
+  .hand-fan :global(.inspect-anchor) {
+    margin-left: -2rem;
+  }
+
+  .hand-fan :global(.inspect-anchor:first-child) {
+    margin-left: 0;
+  }
+
+  .fan-card {
+    width: clamp(3.55rem, 4vw, 4.4rem);
+    padding: 0;
+    border: 1.5px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    box-shadow: var(--shadow-document);
+    cursor: pointer;
+    transform: rotate(var(--rot));
+    transition: transform var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .fan-card:hover,
+  .fan-card[aria-pressed="true"] {
+    transform: translateY(-28px) rotate(0deg) scale(1.32);
+    outline: 2.2px solid var(--signal-attention);
+    z-index: 1;
+  }
+
+  .fan-card.symptom {
+    outline: 1.8px solid var(--signal-medusa);
+  }
+
+  .fan-card.stationed {
+    opacity: 0.85;
+  }
+
+  .fan-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .card-inspect-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.58rem;
+    align-items: start;
+  }
+
+  .inspect-card-art {
+    width: 6.4rem;
+    height: auto;
+    border: 1.2px solid var(--ink-paper);
+    box-shadow: var(--shadow-slip);
+  }
+
   .restore-hud {
     position: absolute;
     right: 0.65rem;
@@ -737,7 +846,7 @@
 
   .slip-text {
     margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.35;
+    font-size: 0.84rem;
+    line-height: 1.38;
   }
 </style>
