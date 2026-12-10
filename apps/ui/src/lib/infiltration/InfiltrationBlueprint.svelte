@@ -96,8 +96,8 @@
   function pawnAnchorPct(roomId: RoomId): { x: number; y: number } {
     const box = SITE_LAYOUTS[siteId].rooms.find((r) => r.id === roomId) ?? SITE_LAYOUTS[siteId].rooms[0]!;
     return {
-      x: ((box.x + box.w - 26) / SITE_LAYOUTS[siteId].viewW) * 100,
-      y: ((box.y + box.h - 24) / SITE_LAYOUTS[siteId].viewH) * 100,
+      x: ((box.x + box.w - 34) / SITE_LAYOUTS[siteId].viewW) * 100,
+      y: ((box.y + box.h - 26) / SITE_LAYOUTS[siteId].viewH) * 100,
     };
   }
 
@@ -118,10 +118,10 @@
       steps: [
         {
           move: "blueprint",
-          to: stepAside ? { tx: 78, rot: 2.2, scale: 0.92, mapFade: 1 } : { tx: 0, rot: 0, scale: 1, mapFade: 0 },
+          to: stepAside ? { tx: 118, rot: 1.2, scale: 0.96, mapFade: 1 } : { tx: 0, rot: 0, scale: 1, mapFade: 0 },
           ms: 340,
           ease: "glide",
-          as: stepAside ? "slides right across the map" : "centers back over the table",
+          as: stepAside ? "slides off right edge revealing full World Map" : "centers back over the table",
         },
       ],
     });
@@ -499,6 +499,53 @@
     return canvas.toDataURL("image/png");
   });
 
+  // Canvas-painted perforated cyanotype cardstock texture for sealed PEARL door flaps (no flat CSS tint boxes).
+  const doorFlapTexture = $derived.by(() => {
+    const w = 220;
+    const h = 132;
+    const { canvas, context: paint } = makeCanvas(w, h, 2);
+    paint.fillStyle = palette.blueprintSurface;
+    paint.fillRect(0, 0, w, h);
+    paint.fillStyle = palette.ink;
+    paint.globalAlpha = 0.24;
+    paint.fillRect(0, 0, w, h);
+    paint.globalAlpha = 1;
+
+    // Subtle cardstock cross-grain and drafted blueprint hatching
+    paint.strokeStyle = palette.blueprintInk;
+    paint.globalAlpha = 0.09;
+    paint.lineWidth = 0.8;
+    for (let x = 14; x < w; x += 22) {
+      paint.beginPath();
+      paint.moveTo(x, 0);
+      paint.lineTo(x, h);
+      paint.stroke();
+    }
+    for (let y = 14; y < h; y += 22) {
+      paint.beginPath();
+      paint.moveTo(0, y);
+      paint.lineTo(w, y);
+      paint.stroke();
+    }
+
+    // Perforated punch-out tear seam along the top hinge edge & subtle recessed border
+    paint.globalAlpha = 0.65;
+    paint.fillStyle = palette.ink;
+    for (let x = 10; x <= w - 10; x += 12) {
+      paint.beginPath();
+      paint.arc(x, 6, 1.6, 0, Math.PI * 2);
+      paint.fill();
+    }
+    paint.globalAlpha = 0.34;
+    paint.strokeStyle = palette.blueprintInk;
+    paint.lineWidth = 1.2;
+    paint.strokeRect(7, 11, w - 14, h - 18);
+
+    paint.globalAlpha = 1;
+    paperGrain(paint, w, h, 313, 0.32);
+    return canvas.toDataURL("image/png");
+  });
+
   const tokenSize = $derived(siteId === "pearl" ? "2.3cqw" : "2.8cqw");
   const tokenBox = $derived<"0003" | "0006">(siteId === "pearl" ? "0003" : "0006");
   const door41Allowed = $derived(siteId === "pearl" && door41Slammed && openedPearlDoors.includes(8 as PearlDoorNumber));
@@ -522,7 +569,7 @@
     <div class="viewport-frame">
       <!-- Real painted cartographic World Map resting underneath the cyanotype blueprint -->
       <div class="under-map" style:opacity={sheetPose.mapFade} aria-hidden={!stepAside}>
-        <div class="map-plate">
+        <div class="map-plate" style:aspect-ratio={`${SHEET_W} / ${SHEET_H}`}>
           <img src={paintedWorldMapUrl} alt="Cartographic World Map underneath blueprint" />
           <div class="host-pin" style:left={`${hostPinPct.x}%`} style:top={`${hostPinPct.y}%`}>
             <span class="pin-ring"></span>
@@ -534,9 +581,9 @@
         </div>
       </div>
 
-      {#if showAsideTab}
-        <button type="button" class="aside-tab" aria-pressed={stepAside} onclick={toggleStepAside}>
-          {stepAside ? "Return to Blueprint" : "Step Aside to World Map"}
+      {#if showAsideTab && stepAside}
+        <button type="button" class="aside-tab return-tab" aria-pressed={true} onclick={toggleStepAside}>
+          Return to Blueprint
         </button>
       {/if}
 
@@ -555,6 +602,12 @@
           </h2>
           <span class="sheet-kicker">{layout.sheetCode}</span>
         </div>
+
+        {#if showAsideTab && !stepAside}
+          <button type="button" class="aside-tab sheet-aside-tab" aria-pressed={false} onclick={toggleStepAside}>
+            Step Aside to World Map
+          </button>
+        {/if}
 
         <svg class="corridors" viewBox={`0 0 ${layout.viewW} ${layout.viewH}`} aria-hidden="true">
           {#each site.edges as edge (edge.id)}
@@ -713,6 +766,7 @@
                       class="door-flap"
                       class:reachable={canEnter}
                       class:deep-fog={!entry.frontier && !canEnter}
+                      style:background-image={`url(${doorFlapTexture})`}
                       onclick={() => entry.targetRoom && attemptInfiltrate(entry.targetRoom)}
                     >
                       <span class="flap-tag">{canEnter ? "OPEN & ENTER" : "SEALED DOOR"}</span>
@@ -824,6 +878,7 @@
                       <div
                         class="token-wrap"
                         class:peekable
+                        class:swappable
                         class:swap-picked={swapPendingKey === key}
                       >
                         <SecurityToken
@@ -831,7 +886,7 @@
                           symbol={tok}
                           box={tokenBox}
                           {flipped}
-                          {matched}
+                          matched={swapCharges > 0 ? false : matched}
                           size={tokenSize}
                           onclick={() => handleTokenClick(edge.id, ti, tok)}
                         />
@@ -887,20 +942,28 @@
 
   .aside-tab {
     position: absolute;
-    top: 0.45rem;
-    right: 0.85rem;
     z-index: var(--z-hud);
-    padding: 0.24rem 0.62rem;
+    padding: 0.2rem 0.56rem;
     border: 1.5px solid var(--border-blueprint);
     background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--ink-blueprint);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     box-shadow: var(--shadow-slip);
     cursor: pointer;
+  }
+
+  .sheet-aside-tab {
+    top: 1.35cqw;
+    right: 2.2cqw;
+  }
+
+  .return-tab {
+    top: 0.65rem;
+    right: 0.65rem;
   }
 
   .aside-tab:hover,
@@ -913,16 +976,18 @@
   .under-map {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
   }
 
   .map-plate {
     position: relative;
     height: 100%;
-    aspect-ratio: 16 / 9;
+    width: auto;
     max-width: 100%;
+    max-height: 100%;
     box-shadow: var(--shadow-document);
   }
 
@@ -1199,7 +1264,7 @@
     pointer-events: none;
   }
 
-  /* Unified Sealed PEARL Door Flap: opaque blueprint paper flap completely concealing hidden rooms */
+  /* Unified Sealed PEARL Door Flap: canvas-textured perforated blueprint cardstock concealing hidden rooms */
   .door-flap {
     width: 100%;
     height: 100%;
@@ -1208,8 +1273,10 @@
     justify-items: center;
     gap: 0.18cqw;
     border: 2px dashed var(--border-blueprint);
-    background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
+    background-color: var(--surface-blueprint-deep);
+    background-size: 100% 100%;
     color: var(--ink-blueprint);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink-blueprint) 22%, transparent), var(--shadow-slip);
     cursor: pointer;
     transition:
       border-color var(--duration-fast) var(--ease-mechanical),
@@ -1260,13 +1327,23 @@
 
   .token-wrap {
     border-radius: 50%;
+    transition: transform var(--duration-fast) var(--ease-mechanical);
   }
 
   .token-wrap.peekable,
-  .token-wrap.swap-picked {
+  .token-wrap.swappable {
     box-shadow:
       0 0 0 2.5px var(--signal-attention),
       0 0 10px var(--signal-attention-halo);
+  }
+
+  .token-wrap.swap-picked {
+    transform: scale(1.16);
+    outline: 2.5px dashed var(--ink-blueprint);
+    outline-offset: 3px;
+    box-shadow:
+      0 0 0 3px var(--signal-attention),
+      0 0 14px var(--signal-attention-halo);
   }
 
   .hatch-anchor {

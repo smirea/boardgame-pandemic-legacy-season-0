@@ -335,23 +335,23 @@
 
   const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
 
-  // Fan-out poses emerging directly out of ONE unified multicolor shared stand centered at (-0.115, -0.005).
+  // Fan-out poses seated cleanly inside ONE unified multicolor shared stand centered at (-0.115, -0.004).
   const FAN_LAYOUT: readonly (readonly { x: number; z: number; ry: number; rz: number; scale: number }[])[] = [
     [{ x: -0.115, z: -0.005, ry: 0, rz: 0, scale: 1.55 }],
     [
-      { x: -0.125, z: -0.005, ry: -13, rz: 10, scale: 1.48 },
-      { x: -0.105, z: -0.005, ry: 13, rz: -10, scale: 1.48 },
+      { x: -0.124, z: -0.004, ry: -13, rz: 9, scale: 1.46 },
+      { x: -0.106, z: -0.004, ry: 13, rz: -9, scale: 1.46 },
     ],
     [
-      { x: -0.131, z: -0.002, ry: -20, rz: 16, scale: 1.42 },
-      { x: -0.115, z: -0.01, ry: 0, rz: 0, scale: 1.42 },
-      { x: -0.099, z: -0.002, ry: 20, rz: -16, scale: 1.42 },
+      { x: -0.128, z: -0.001, ry: -18, rz: 13, scale: 1.38 },
+      { x: -0.115, z: -0.009, ry: 0, rz: 0, scale: 1.38 },
+      { x: -0.102, z: -0.001, ry: 18, rz: -13, scale: 1.38 },
     ],
     [
-      { x: -0.129, z: -0.002, ry: -20, rz: 16, scale: 1.32 },
-      { x: -0.12, z: -0.01, ry: -7, rz: 6, scale: 1.32 },
-      { x: -0.11, z: -0.01, ry: 7, rz: -6, scale: 1.32 },
-      { x: -0.101, z: -0.002, ry: 20, rz: -16, scale: 1.32 },
+      { x: -0.129, z: -0.001, ry: -18, rz: 13, scale: 1.3 },
+      { x: -0.12, z: -0.009, ry: -7, rz: 5, scale: 1.3 },
+      { x: -0.11, z: -0.009, ry: 7, rz: -5, scale: 1.3 },
+      { x: -0.101, z: -0.001, ry: 18, rz: -13, scale: 1.3 },
     ],
   ];
 

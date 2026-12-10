@@ -52,14 +52,38 @@
   let attended = $state(false);
   let hoverCallout = $state<{ seat: PassportColor; x: number; y: number } | null>(null);
   let deskEl = $state<HTMLElement | null>(null);
+  let calloutEl = $state<HTMLElement | null>(null);
 
   const clampedCallout = $derived.by(() => {
     if (!hoverCallout) return null;
     const rect = deskEl?.getBoundingClientRect();
-    const maxW = rect?.width ?? 1280;
-    const x = Math.max(96, Math.min(maxW - 96, hoverCallout.x));
-    const y = Math.max(54, hoverCallout.y);
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+    const rawX = (rect?.left ?? 0) + hoverCallout.x;
+    const rawY = (rect?.top ?? 0) + hoverCallout.y;
+    const x = Math.max(96, Math.min(vw - 96, rawX));
+    const y = Math.max(54, Math.min(vh - 16, rawY));
     return { seat: hoverCallout.seat, x, y, identity: agentRoster[hoverCallout.seat] };
+  });
+
+  $effect(() => {
+    const el = calloutEl;
+    if (!el) return;
+    if (clampedCallout) {
+      if (!el.matches(":popover-open")) {
+        try {
+          el.showPopover();
+        } catch {
+          // Ignore when detached mid-transition
+        }
+      }
+    } else if (el.matches(":popover-open")) {
+      try {
+        el.hidePopover();
+      } catch {
+        // Ignore when detached
+      }
+    }
   });
   onMount(() => {
     const look = () => (attended = document.hasFocus() && !document.hidden && !prefersReducedMotion());
@@ -117,21 +141,27 @@
     </div>
   </Canvas>
 
-  {#if clampedCallout}
-    <div
-      class="standee-callout"
-      role="status"
-      aria-live="polite"
-      style:left={`${clampedCallout.x}px`}
-      style:top={`${clampedCallout.y}px`}
-      style:--seat-col={clampedCallout.seat === "white"
+  <div
+    bind:this={calloutEl}
+    popover="manual"
+    class="standee-callout"
+    role="status"
+    aria-live="polite"
+    style:left={clampedCallout ? `${clampedCallout.x}px` : "0px"}
+    style:top={clampedCallout ? `${clampedCallout.y}px` : "0px"}
+    style:--seat-col={clampedCallout
+      ? clampedCallout.seat === "white"
         ? "var(--seat-white-rim)"
-        : `var(--seat-${clampedCallout.seat})`}
-    >
+        : clampedCallout.seat === "black"
+          ? "var(--seat-black-rim)"
+          : `var(--seat-${clampedCallout.seat})`
+      : "var(--seat-black-rim)"}
+  >
+    {#if clampedCallout}
       <InlineSymbol id={clampedCallout.identity.affiliation} size="1.15rem" />
       <span class="callout-name">{clampedCallout.identity.surname}</span>
-    </div>
-  {/if}
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -147,9 +177,11 @@
   }
 
   .standee-callout {
-    position: absolute;
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow: visible;
     transform: translate(-50%, calc(-100% - 14px));
-    z-index: var(--z-hover);
     pointer-events: none;
     display: inline-flex;
     align-items: center;
@@ -163,6 +195,10 @@
     border-radius: 5px;
     box-shadow: var(--shadow-lifted);
     white-space: nowrap;
+  }
+
+  .standee-callout:not(:popover-open) {
+    display: none;
   }
 
   .standee-callout::after {

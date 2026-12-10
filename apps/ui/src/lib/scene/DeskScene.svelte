@@ -167,11 +167,15 @@
     for (const [city, seats] of byCity) {
       if (seats.length < 2) continue;
       const cid = city as (typeof pack.cities)[number]["id"];
-      const spot = sharedStandSpot(cid);
+      const spot = sharedStandSpot(cid, seats.length);
       groups.push({ city: cid, seats, pos: [spot.x, spot.y, spot.z] });
     }
     return groups;
   });
+
+  const sharedStandCounts = $derived(
+    Object.fromEntries(sharedCityStands.map((g) => [g.city, g.seats.length])) as Readonly<Record<string, number>>,
+  );
 
   const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
   $effect(() => {
@@ -397,7 +401,7 @@
 {/each}
 
 {#if effectiveBoardPieces.length > 0 || satellites.length > 0}
-  <BoardPieces pieces={effectiveBoardPieces} {satellites} {models} {palette} />
+  <BoardPieces pieces={effectiveBoardPieces} {satellites} {sharedStandCounts} {models} {palette} />
 {/if}
 
 {#each explosions as spec (spec.id)}

@@ -537,10 +537,10 @@ export function paintLayeredAppearance(
       cCtx.fillStyle = palette.ink;
       cCtx.beginPath();
       cCtx.moveTo(0, oy + frameH * 0.61);
-      cCtx.lineTo(ox + frameW * 0.33, oy + frameH * 0.61);
-      cCtx.lineTo(ox + frameW * 0.38, oy + frameH * 0.73);
-      cCtx.lineTo(ox + frameW * 0.62, oy + frameH * 0.73);
-      cCtx.lineTo(ox + frameW * 0.67, oy + frameH * 0.61);
+      cCtx.lineTo(ox + frameW * 0.34, oy + frameH * 0.61);
+      cCtx.lineTo(ox + frameW * 0.4, oy + frameH * 0.745);
+      cCtx.lineTo(ox + frameW * 0.6, oy + frameH * 0.745);
+      cCtx.lineTo(ox + frameW * 0.66, oy + frameH * 0.61);
       cCtx.lineTo(width, oy + frameH * 0.61);
       cCtx.lineTo(width, height);
       cCtx.lineTo(0, height);

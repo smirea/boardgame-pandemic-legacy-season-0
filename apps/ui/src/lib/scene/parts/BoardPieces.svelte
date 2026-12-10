@@ -30,10 +30,11 @@
   type Props = {
     pieces: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
+    sharedStandCounts?: Readonly<Record<string, number>>;
     models: DeskModels;
     palette: Palette;
   };
-  let { pieces, satellites = [], models, palette }: Props = $props();
+  let { pieces, satellites = [], sharedStandCounts = {}, models, palette }: Props = $props();
 
   const { renderer, invalidate } = useThrelte();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -137,17 +138,18 @@
     { dx: 0, dy: -26, rot: 0.08 },
   ] as const;
 
-  // Right-flank crescent slots clear of both the top-left affiliation medallion and standing operative standees.
+  // Upper-right flank slots strictly above every city nameplate (dy <= 0) and clear of the top-left medallion;
+  // cities hosting a 2–4 seat shared stand push Eyes further east so the plinth & attention ring never touch an Eye.
   const EYE_SLOTS: Record<1 | 2 | 3, readonly { dx: number; dy: number }[]> = {
-    1: [{ dx: 25, dy: -6 }],
+    1: [{ dx: 27, dy: -6 }],
     2: [
-      { dx: 25, dy: -13 },
-      { dx: 27, dy: 2 },
+      { dx: 24, dy: -20 },
+      { dx: 33, dy: -1 },
     ],
     3: [
-      { dx: 24, dy: -17 },
-      { dx: 31, dy: -3 },
-      { dx: 24, dy: 11 },
+      { dx: 24, dy: -29 },
+      { dx: 41, dy: -18 },
+      { dx: 37, dy: 0 },
     ],
   };
 
@@ -157,9 +159,11 @@
       const count = Math.min(3, Math.max(0, entry.surveillance ?? 0)) as 0 | 1 | 2 | 3;
       if (count === 0) continue;
       const base = CITY_POS[entry.city];
+      const sharing = sharedStandCounts[entry.city] ?? 0;
+      const extraX = sharing >= 4 ? 22 : sharing === 3 ? 18 : sharing === 2 ? 14 : 0;
       const slots = EYE_SLOTS[count];
       slots.forEach((slot, i) => {
-        const spot = sheetToDesk({ x: base.x + slot.dx, y: base.y + slot.dy });
+        const spot = sheetToDesk({ x: base.x + slot.dx + extraX, y: base.y + slot.dy });
         out.push({
           key: `${entry.city}-eye-${i}`,
           pos: [spot.x, spot.y, spot.z],

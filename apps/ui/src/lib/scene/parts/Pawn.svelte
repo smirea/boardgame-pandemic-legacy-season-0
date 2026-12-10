@@ -236,11 +236,15 @@
         </T.Mesh>
       {/if}
 
-      <!-- Transparent-background character silhouette plane tilted gently toward the seat -->
-      <T.Group position.y={STAND.feltHeight + STAND.baseHeight + 0.001} rotation.x={STAND.cutoutTilt}>
+      <!-- Transparent-background character silhouette plane seated cleanly above the plinth & brass collar -->
+      <T.Group
+        position.y={hideBase ? STAND.feltHeight + STAND.baseHeight + 0.0018 : STAND.feltHeight + STAND.baseHeight + 0.001}
+        rotation.x={STAND.cutoutTilt}
+      >
         {#if standeeTex && depthMat}
           <T.Mesh
-            position.y={STAND.cutoutH / 2 - 0.0012}
+            position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
+            renderOrder={5}
             castShadow
             customDepthMaterial={depthMat}
           >

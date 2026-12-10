@@ -13,8 +13,8 @@
   };
   let { position, seats, palette, scale = 1, selected = false }: Props = $props();
 
-  const radius = $derived(seats.length >= 4 ? 0.0218 : seats.length === 3 ? 0.0178 : 0.0144);
-  const plinthHeight = 0.0046;
+  const radius = $derived(seats.length >= 4 ? 0.0172 : seats.length === 3 ? 0.0156 : 0.0132);
+  const plinthHeight = 0.0034;
   const feltHeight = 0.001;
 
   // Build beveled solid pie-wedge geometries spanning the entire camera-facing front half [-PI, 0] left-to-right
@@ -22,21 +22,24 @@
   const wedges = $derived.by(() => {
     const count = Math.max(1, seats.length);
     const frontStep = Math.PI / count;
-    const gap = count > 1 ? 0.045 : 0;
+    const gap = count > 1 ? 0.055 : 0;
+    const r = radius - 0.00045;
     const built: { key: string; color: string; geo: ExtrudeGeometry }[] = [];
 
     const makeWedge = (a0: number, a1: number) => {
       const shape = new Shape();
       shape.moveTo(0, 0);
-      shape.absarc(0, 0, radius - 0.0005, a0, a1, false);
+      shape.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+      shape.absarc(0, 0, r, a0, a1, false);
+      shape.lineTo(0, 0);
       shape.closePath();
       return new ExtrudeGeometry(shape, {
         depth: plinthHeight,
         bevelEnabled: true,
-        bevelThickness: 0.00045,
-        bevelSize: 0.00035,
+        bevelThickness: 0.00032,
+        bevelSize: 0.00024,
         bevelSegments: 2,
-        curveSegments: 16,
+        curveSegments: 20,
       });
     };
 
@@ -71,10 +74,10 @@
     <T.MeshStandardMaterial color={palette.medallion} roughness={1} />
   </T.Mesh>
 
-  <!-- Charcoal recessed divider core visible as crisp hairlines between colored wedges -->
-  <T.Mesh position.y={feltHeight + plinthHeight / 2 - 0.0002} receiveShadow>
-    <T.CylinderGeometry args={[radius - 0.0003, radius + 0.0002, plinthHeight - 0.0002, 36]} />
-    <T.MeshStandardMaterial color={palette.ink} roughness={0.62} />
+  <!-- Recessed charcoal base core strictly smaller and lower than the beveled wedges so radial seams read cleanly with zero Z-fighting -->
+  <T.Mesh position.y={feltHeight + (plinthHeight - 0.0012) / 2} receiveShadow>
+    <T.CylinderGeometry args={[radius - 0.0015, radius - 0.0013, plinthHeight - 0.0012, 36]} />
+    <T.MeshStandardMaterial color={palette.ink} roughness={0.68} />
   </T.Mesh>
 
   <!-- Solid enameled pie wedges (front & symmetric rear) for every operative sharing this city -->
@@ -85,15 +88,15 @@
     </T.Mesh>
   {/each}
 
-  <!-- Slim turned brass collar framing the multicolored shared stand -->
-  <T.Mesh position.y={feltHeight + plinthHeight + 0.0002} rotation.x={Math.PI / 2}>
-    <T.TorusGeometry args={[radius - 0.0002, 0.00055, 8, 36]} />
+  <!-- Slim turned brass collar framing the multicolored shared stand rim -->
+  <T.Mesh position.y={feltHeight + plinthHeight + 0.00025} rotation.x={Math.PI / 2}>
+    <T.TorusGeometry args={[radius - 0.00015, 0.00048, 8, 36]} />
     <T.MeshStandardMaterial color={palette.foil} roughness={0.28} metalness={0.74} />
   </T.Mesh>
 
   {#if selected}
-    <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2}>
-      <T.RingGeometry args={[radius + 0.0022, radius + 0.0042, 40]} />
+    <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2} renderOrder={-1}>
+      <T.RingGeometry args={[radius + 0.002, radius + 0.0038, 40]} />
       <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.92} depthWrite={false} />
     </T.Mesh>
   {/if}

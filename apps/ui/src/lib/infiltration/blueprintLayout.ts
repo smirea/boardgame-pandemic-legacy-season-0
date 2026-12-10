@@ -83,7 +83,7 @@ export const SITE_LAYOUTS: Record<InfiltrationSiteId, SiteBlueprintLayout> = {
   },
   pearl: {
     siteId: "pearl",
-    viewW: 1264,
+    viewW: 1296,
     viewH: 640,
     sheetCode: "BOX 0003 · NOVOSIBIRSK",
     // Open upper-left corner clear of all 14 areas and every corridor.
@@ -117,9 +117,9 @@ export const SITE_LAYOUTS: Record<InfiltrationSiteId, SiteBlueprintLayout> = {
       { id: "pearl-clinical-trial-room", x: 768, y: 510, w: 188, h: 100 },
 
       // Col 4: Area 10 (unified vertical door: Medical Ward top + Director's Office bottom) + Laboratory (D14)
-      { id: "pearl-medical-ward", x: 1020, y: 74, w: 188, h: 100 },
-      { id: "pearl-directors-office", x: 1020, y: 190, w: 188, h: 100 },
-      { id: "pearl-laboratory", x: 1020, y: 364, w: 188, h: 110, objective: true },
+      { id: "pearl-medical-ward", x: 1016, y: 74, w: 186, h: 100 },
+      { id: "pearl-directors-office", x: 1016, y: 190, w: 186, h: 100 },
+      { id: "pearl-laboratory", x: 1016, y: 364, w: 186, h: 110, objective: true },
     ],
   },
 };
@@ -315,15 +315,36 @@ export type CorridorPath = {
 /**
  * Computes exact doorway wall-to-wall polyline endpoints and midpoint between two room boxes so corridor lines
  * terminate cleanly at drafted doorway jambs and security token clusters sit dead-center in open gutter space.
- * Handles PEARL `p-h4` (Medical Ward -> Laboratory) via a clean outer-right L-corridor clear of Director's Office.
+ * Handles PEARL `p-e8` (Courtyard -> Monitoring Room) orthogonally clear of Entrance, and `p-h4` (Medical Ward -> Laboratory)
+ * via a dedicated outer-right lane cleanly clear of Director's Office and the outer dashed border.
  */
 export function corridorGeometry(edgeId: string, a: RoomBox, b: RoomBox): CorridorPath {
+  if (edgeId === "p-e8") {
+    const startX = a.x + a.w;
+    const startY = a.y + 16;
+    const gutterX = a.x + a.w + 32;
+    const shelfY = Math.round((b.y + b.h + a.y) / 2);
+    const endX = Math.round(b.x + b.w * 0.48);
+    const endY = b.y + b.h;
+    return {
+      points: [
+        [startX, startY],
+        [gutterX, startY],
+        [gutterX, shelfY],
+        [endX, shelfY],
+        [endX, endY],
+      ],
+      mx: Math.round((gutterX + endX) / 2 + 12),
+      my: shelfY,
+    };
+  }
+
   if (edgeId === "p-h4") {
     const startX = a.x + a.w;
     const startY = a.y + a.h * 0.5;
     const endX = b.x + b.w;
     const endY = b.y + b.h * 0.5;
-    const laneX = Math.max(startX, endX) + 26;
+    const laneX = Math.max(startX, endX) + 42;
     return {
       points: [
         [startX, startY],

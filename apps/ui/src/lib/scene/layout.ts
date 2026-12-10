@@ -90,30 +90,31 @@ export type StandingPose = Spot & { ry: number; rz: number; scale: number };
 
 /**
  * Fan-out arrangements when 1–4 transparent character cutouts share a city tile.
- * Co-located operatives fan directly out of ONE unified multicolored shared stand centered at `{ x: 0, y: -9 }`.
+ * Co-located operatives sit cleanly on top of ONE unified multicolored shared stand positioned above the city nameplate.
  */
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
-  [{ x: 0, y: -9, ry: 0, rz: 0, scale: 1 }],
+  [{ x: 0, y: -10, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -8, y: -8, ry: -13, rz: 9, scale: 0.96 },
-    { x: 8, y: -8, ry: 13, rz: -9, scale: 0.96 },
+    { x: -7.5, y: -15.5, ry: -13, rz: 9, scale: 0.94 },
+    { x: 7.5, y: -15.5, ry: 13, rz: -9, scale: 0.94 },
   ],
   [
-    { x: -13, y: -6, ry: -19, rz: 14, scale: 0.92 },
-    { x: 0, y: -12, ry: 0, rz: 0, scale: 0.92 },
-    { x: 13, y: -6, ry: 19, rz: -14, scale: 0.92 },
+    { x: -11.5, y: -16.5, ry: -19, rz: 14, scale: 0.88 },
+    { x: 0, y: -22, ry: 0, rz: 0, scale: 0.88 },
+    { x: 11.5, y: -16.5, ry: 19, rz: -14, scale: 0.88 },
   ],
   [
-    { x: -12.5, y: -5.5, ry: -20, rz: 14, scale: 0.86 },
-    { x: -4.2, y: -11, ry: -7, rz: 5, scale: 0.86 },
-    { x: 4.2, y: -11, ry: 7, rz: -5, scale: 0.86 },
-    { x: 12.5, y: -5.5, ry: 20, rz: -14, scale: 0.86 },
+    { x: -11.5, y: -19, ry: -19, rz: 14, scale: 0.82 },
+    { x: -4, y: -24, ry: -7, rz: 5, scale: 0.82 },
+    { x: 4, y: -24, ry: 7, rz: -5, scale: 0.82 },
+    { x: 11.5, y: -19, ry: 19, rz: -14, scale: 0.82 },
   ],
 ];
 
-export function sharedStandSpot(city: CityId): Spot {
+export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
   const at = CITY_POS[city];
-  return sheetToDesk({ x: at.x, y: at.y - 9 });
+  const liftY = seatCount >= 4 ? -22 : seatCount === 3 ? -19 : -16;
+  return sheetToDesk({ x: at.x, y: at.y + liftY });
 }
 
 export function standingPose(city: CityId, place: number, sharing: number): StandingPose {
