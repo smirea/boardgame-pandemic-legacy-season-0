@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Affiliation, PassportColor } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount } from "svelte";
   import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
   import {
@@ -9,8 +10,6 @@
     paintLayeredAppearance,
     preloadAppearanceAssets,
   } from "#lib/agents/identity.svelte.ts";
-  import { affiliationGlyph } from "#lib/board/paint.ts";
-  import { AFFILIATION_TOKENS } from "#lib/design/tokens.ts";
   import type { Palette } from "#lib/scene/palette.ts";
 
   type Props = {
@@ -20,8 +19,6 @@
     appearance?: AgentAppearance;
     width?: number;
     height?: number;
-    drySeal?: boolean;
-    eyelets?: boolean;
     transparent?: boolean;
     class?: string;
   };
@@ -31,10 +28,8 @@
     seat,
     affiliation,
     appearance,
-    width = 180,
-    height = 224,
-    drySeal = false,
-    eyelets = false,
+    width = 220,
+    height = 276,
     transparent = false,
     class: className = "",
   }: Props = $props();
@@ -53,7 +48,6 @@
 
   function redraw() {
     if (!canvasEl) return;
-    // Wait until every layer of the active appearance has decoded so partial/un-accessorized composites never paint.
     if (!areAppearanceAssetsLoaded(activeAppearance)) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvasEl.width = Math.round(width * dpr);
@@ -66,51 +60,6 @@
     paintLayeredAppearance(ctx, palette, activeAppearance, width, height, {
       background: transparent ? "transparent" : "studio",
     });
-
-    if (eyelets) {
-      for (const [x, y] of [
-        [9, 9],
-        [width - 9, height - 9],
-      ] as const) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(x, y, 5, 0, Math.PI * 2);
-        ctx.fillStyle = palette.steel;
-        ctx.fill();
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = palette.ink;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(x, y, 2, 0, Math.PI * 2);
-        ctx.fillStyle = palette.ink;
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    if (drySeal) {
-      const cx = width - 22;
-      const cy = height - 22;
-      const radius = Math.min(width, height) * 0.21;
-      for (const [dx, dy, color, alpha] of [
-        [0.9, 1.1, palette.ink, 0.34],
-        [-0.7, -0.9, palette.margin, 0.72],
-      ] as const) {
-        ctx.save();
-        ctx.translate(dx, dy);
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 1.4;
-        for (const r of [radius, radius - 4.5, radius * 0.52]) {
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        affiliationGlyph(ctx, AFFILIATION_TOKENS[activeAffiliation].icon, cx, cy, radius * 0.36, color);
-        ctx.restore();
-      }
-    }
   }
 
   $effect(() => {
@@ -125,8 +74,6 @@
     void activeAffiliation;
     void width;
     void height;
-    void drySeal;
-    void eyelets;
     void transparent;
     redraw();
   });
@@ -139,6 +86,13 @@
   class={`agent-portrait ${className}`}
   style:aspect-ratio={`${width} / ${height}`}
   aria-label={`${identity.given} ${identity.surname}`}
+  {@attach feedback("AgentPortrait", () => ({
+    seat,
+    affiliation: activeAffiliation,
+    base: activeAppearance.baseId,
+    hat: activeAppearance.hat,
+    wardrobe: activeAppearance.wardrobe,
+  }))}
 ></canvas>
 
 <style>

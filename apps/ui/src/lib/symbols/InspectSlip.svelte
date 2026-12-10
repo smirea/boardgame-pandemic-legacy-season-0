@@ -16,6 +16,7 @@
     placement = "bottom",
     pinned = false,
     interactive = false,
+    compact = false,
     ondismiss,
     trigger,
     children,
@@ -29,6 +30,7 @@
     placement?: "top" | "bottom";
     pinned?: boolean;
     interactive?: boolean;
+    compact?: boolean;
     ondismiss?: () => void;
     trigger: Snippet;
     children: Snippet;
@@ -37,9 +39,14 @@
   let anchorEl = $state<HTMLElement | null>(null);
   let popoverEl = $state<HTMLElement | null>(null);
   let open = $state(false);
+  let openTimer: ReturnType<typeof setTimeout> | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   function dismissAll() {
+    if (openTimer) {
+      clearTimeout(openTimer);
+      openTimer = null;
+    }
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
@@ -54,11 +61,24 @@
       clearTimeout(closeTimer);
       closeTimer = null;
     }
-    claimActiveSlip(dismissAll);
-    open = true;
+    if (open || interactive || pinned) {
+      claimActiveSlip(dismissAll);
+      open = true;
+      return;
+    }
+    if (openTimer) clearTimeout(openTimer);
+    openTimer = setTimeout(() => {
+      openTimer = null;
+      claimActiveSlip(dismissAll);
+      open = true;
+    }, 110);
   }
 
   function scheduleClose() {
+    if (openTimer) {
+      clearTimeout(openTimer);
+      openTimer = null;
+    }
     if (closeTimer) clearTimeout(closeTimer);
     if (!interactive) {
       open = false;
@@ -112,6 +132,7 @@
       bind:this={popoverEl}
       class="slip-popover"
       class:passthrough={!interactive}
+      class:compact
       role="tooltip"
       onpointerenter={interactive ? show : undefined}
       onpointerleave={interactive ? scheduleClose : undefined}
@@ -158,6 +179,16 @@
 
   .slip-popover.passthrough {
     pointer-events: none;
+  }
+
+  .slip-popover.compact {
+    min-width: 0;
+    max-width: 19rem;
+  }
+
+  .slip-popover.compact .slip-body {
+    padding: 0.45rem 0.68rem 0.52rem;
+    gap: 0.25rem;
   }
 
   .slip-body {

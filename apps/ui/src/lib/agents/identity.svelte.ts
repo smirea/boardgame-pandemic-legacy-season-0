@@ -521,11 +521,29 @@ export function paintLayeredAppearance(
   paint.save();
 
   if (options.background !== "transparent") {
-    const bgGrad = paint.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, palette.manila);
-    bgGrad.addColorStop(1, palette.manilaDeep);
-    paint.fillStyle = bgGrad;
+    // 1962 dark tungsten studio photographic backdrop (matching the printed portrait sticker sheet) so skin tones & disguises pop cleanly off passport paper.
+    const studio = paint.createRadialGradient(
+      width * 0.48,
+      height * 0.34,
+      width * 0.08,
+      width * 0.5,
+      height * 0.46,
+      Math.max(width, height) * 0.72,
+    );
+    studio.addColorStop(0, palette.photoBackdrop);
+    studio.addColorStop(0.72, palette.photoBackdropEdge);
+    studio.addColorStop(1, palette.ink);
+    paint.fillStyle = studio;
     paint.fillRect(0, 0, width, height);
+
+    paint.save();
+    const lampHighlight = paint.createRadialGradient(width * 0.2, height * 0.14, 2, width * 0.22, height * 0.16, width * 0.65);
+    lampHighlight.addColorStop(0, palette.lamp);
+    lampHighlight.addColorStop(1, "transparent");
+    paint.globalAlpha = 0.14;
+    paint.fillStyle = lampHighlight;
+    paint.fillRect(0, 0, width, height);
+    paint.restore();
   }
 
   // Fit canonical 3:4 portrait frame (480x640) cleanly anchored to bottom-center.

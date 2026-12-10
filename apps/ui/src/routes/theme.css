@@ -32,14 +32,25 @@ html[data-theme] {
   --surface-map-margin: #e5dfd0;
   --line-map-crease: rgb(229 223 208 / 0.48);
 
-  /* Manila dossiers, newsprint manuals, luggage tags & security paper */
+  /* Manila dossiers, newsprint manuals, luggage tags, stickers & security paper */
   --surface-manila: #e2dcc8;
   --surface-manila-deep: #d6c8a8;
   --surface-security-paper: #e3e0cb;
+  --surface-sticker: #f2ede1;
+  --surface-passport-page-allied: #dde4d5;
+  --surface-passport-page-neutral: #e2dfd0;
+  --surface-passport-page-soviet: #e6dcd4;
+  --surface-photo-backdrop: #314143;
+  --surface-photo-backdrop-edge: #172022;
+  --surface-valise-felt: #1a2123;
+  --surface-valise-well: #111618;
   --surface-liability: #4d3417;
   --ink-paper: #1c1915;
   --ink-paper-muted: #575042;
   --ink-liability: #d8a94e;
+  --ink-stamp-allied: #1d4e6e;
+  --ink-stamp-neutral: #2b4a3c;
+  --ink-stamp-soviet: #96221c;
   --border-paper: rgb(28 25 21 / 0.22);
 
   /* Diplomatic passport covers (one distinct booklet per affiliation) & scratch-off foil */

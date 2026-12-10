@@ -367,8 +367,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     title: "Characters, Cast & Voices",
     shortTitle: "Characters & Cast",
     status: "in-progress",
-    summary:
-      "Review and tune every recurring 1962 character's painted-poster portrait (distinct silhouettes with light period caricature, never cartoons), stationery treatment, and crisp voice direction.",
+    summary: "Recurring cast busts, multi-pose dialogue scenes, and voice playback.",
     metrics: [
       { label: "Named Cast", value: "3 + Narrator" },
       { label: "Agent Seats", value: "4" },
@@ -401,8 +400,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     title: "Passports, Cover & Travel Stamps",
     shortTitle: "Passports",
     status: "in-progress",
-    summary:
-      "Design and tune the separate affiliation leather diplomatic passports (Allied, Neutral, Soviet), embossed covers with seat bands, 2-page security-paper spreads, scratch-off cover tracks, assets/liabilities, and living 1962 visa travel-stamp pages.",
+    summary: "Allied, Neutral, and Soviet passports, scratch-off cover tracks, assets, liabilities, and visa stamp pages.",
     metrics: [
       { label: "Affiliations", value: String(pack.affiliations.length) },
       { label: "Assets / Liabilities", value: `${pack.assets.length} / ${pack.liabilities.length}` },
@@ -437,8 +435,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     title: "Character Builder & Passport Forge",
     shortTitle: "Character Builder",
     status: "in-progress",
-    summary:
-      "The tactile Showstopper passport-forging workbench—never a web form—used to forge each agent's Allied Passport in January, their surprise Neutral Passport in April (Box 0007), and their Soviet Passport in August (Box 0002).",
+    summary: "Passport forging bench for January Allied, April Neutral (Box 0007), and August Soviet (Box 0002) aliases.",
     metrics: [
       { label: "Forge Milestones", value: "3 (Jan/Apr/Aug)" },
       { label: "Occupations / Tier", value: "4 per affiliation" },

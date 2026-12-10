@@ -375,12 +375,164 @@ export function paintNagraPlate(
   paint.stroke();
 
   paint.fillStyle = palette.ink;
-  paint.font = `700 8px ${palette.font.typewriter}`;
+  paint.font = `700 10.5px ${palette.font.typewriter}`;
   paint.textAlign = "left";
-  paint.fillText("NAGRA III", 42, 148);
+  paint.fillText("NAGRA III", 40, 149);
   paint.textAlign = "right";
   paint.fillStyle = palette.stampDeep;
-  paint.fillText("N4245.4", 178, 148);
+  paint.fillText("N4245.4", 180, 149);
 
   return canvas;
+}
+
+/**
+ * Canvas-painted dark 1962 wool-felt disguise valise interior with woven nap fibers
+ * and soft directional upper-left lamp illumination so painted gouache disguise props gleam.
+ */
+export function valiseFeltTextureUrl(palette: Palette): string {
+  return memo(palette, "valise-felt", () => {
+    const width = 512;
+    const height = 512;
+    const { canvas, context: paint } = makeCanvas(width, height, 1);
+
+    paint.fillStyle = palette.valiseFelt;
+    paint.fillRect(0, 0, width, height);
+
+    const random = seeded(809);
+    paint.save();
+    for (let i = 0; i < 1600; i++) {
+      const x = random() * width;
+      const y = random() * height;
+      const len = 2 + random() * 6;
+      const ang = random() * Math.PI;
+      paint.strokeStyle = i % 3 === 0 ? palette.margin : palette.valiseWell;
+      paint.globalAlpha = i % 3 === 0 ? 0.035 + random() * 0.035 : 0.16 + random() * 0.18;
+      paint.lineWidth = 0.9;
+      paint.beginPath();
+      paint.moveTo(x, y);
+      paint.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      paint.stroke();
+    }
+    paint.restore();
+
+    // Subtle upper-left lamp pool across the felt baize.
+    paint.save();
+    const glow = paint.createRadialGradient(width * 0.22, height * 0.16, 12, width * 0.32, height * 0.28, width * 0.8);
+    glow.addColorStop(0, palette.lamp);
+    glow.addColorStop(0.55, "transparent");
+    glow.addColorStop(1, palette.ink);
+    paint.globalAlpha = 0.09;
+    paint.fillStyle = glow;
+    paint.fillRect(0, 0, width, height);
+    paint.restore();
+
+    return canvas;
+  });
+}
+
+/**
+ * Affiliation-tinted 1962 passport security paper (pale sage Allied, archival ivory Neutral,
+ * faint rose-parchment Soviet) with delicate guilloché wave lines and paper fiber flecks.
+ */
+export function passportPageTextureUrl(palette: Palette, affiliation: Affiliation, seed = 19): string {
+  return memo(palette, `passport-page-${affiliation}-${seed}`, () => {
+    const width = 560;
+    const height = 680;
+    const { canvas, context: paint } = makeCanvas(width, height, 1);
+
+    paint.fillStyle = palette.passportPage[affiliation];
+    paint.fillRect(0, 0, width, height);
+
+    const primaryWave =
+      affiliation === "allied"
+        ? palette.affiliation.allied.cover
+        : affiliation === "soviet"
+          ? palette.stampDeep
+          : palette.stampBlue;
+    const secondaryWave = affiliation === "soviet" ? palette.foil : palette.stamp;
+
+    paintGuilloche(paint, width, height, primaryWave, secondaryWave, {
+      rings: 28,
+      step: 11,
+      scaleX: 1,
+      scaleY: 1,
+    });
+
+    // Subtle central security rosette watermark in lower-middle paper field (never under the portrait).
+    paint.save();
+    paint.translate(width * 0.56, height * 0.62);
+    paint.strokeStyle = primaryWave;
+    paint.globalAlpha = 0.08;
+    paint.lineWidth = 1.1;
+    for (let r = 34; r <= 96; r += 16) {
+      paint.beginPath();
+      paint.arc(0, 0, r, 0, Math.PI * 2);
+      paint.stroke();
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      paint.beginPath();
+      paint.moveTo(Math.cos(a) * 34, Math.sin(a) * 34);
+      paint.lineTo(Math.cos(a) * 96, Math.sin(a) * 96);
+      paint.stroke();
+    }
+    paint.restore();
+
+    paperGrain(paint, width, height, seed, 0.14);
+
+    // Warm edge darkening so bound pages feel tactile and authentic.
+    paint.save();
+    const edge = paint.createRadialGradient(width * 0.5, height * 0.5, width * 0.34, width * 0.5, height * 0.5, height * 0.66);
+    edge.addColorStop(0, "transparent");
+    edge.addColorStop(1, palette.manilaDeep);
+    paint.globalCompositeOperation = "multiply";
+    paint.globalAlpha = 0.24;
+    paint.fillStyle = edge;
+    paint.fillRect(0, 0, width, height);
+    paint.restore();
+
+    return canvas;
+  });
+}
+
+/**
+ * Canvas-painted open-book center gutter valley shadow with stitched linen binding threads.
+ */
+export function bookGutterTextureUrl(palette: Palette): string {
+  return memo(palette, "book-gutter", () => {
+    const width = 44;
+    const height = 560;
+    const { canvas, context: paint } = makeCanvas(width, height, 1);
+
+    const drawStrip = (x: number, w: number, color: string, alpha: number) => {
+      paint.save();
+      paint.globalAlpha = alpha;
+      paint.fillStyle = color;
+      paint.fillRect(x, 0, w, height);
+      paint.restore();
+    };
+
+    // Soft stepped paper-fold shadow valley deepening smoothly toward the stitched spine crease.
+    for (let x = 0; x < width; x++) {
+      const u = x / (width - 1);
+      const dist = Math.abs(u - 0.5) * 2;
+      const shade = Math.pow(1 - dist, 2.4) * 0.42;
+      if (shade > 0.01) drawStrip(x, 1, palette.ink, shade);
+    }
+    drawStrip(width * 0.5 - 1, 2, palette.ink, 0.34);
+    drawStrip(width * 0.5 + 1.5, 2.5, palette.margin, 0.22);
+
+    // 4 stitched linen thread marks along the fold seam.
+    paint.strokeStyle = palette.margin;
+    paint.lineWidth = 1.6;
+    paint.globalAlpha = 0.68;
+    for (const y of [86, 214, 346, 474]) {
+      paint.beginPath();
+      paint.moveTo(width / 2, y - 14);
+      paint.lineTo(width / 2, y + 14);
+      paint.stroke();
+    }
+
+    return canvas;
+  });
 }

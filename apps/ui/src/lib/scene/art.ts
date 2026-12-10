@@ -333,35 +333,6 @@ function silhouette(paint: Paint, palette: Palette, width: number, height: numbe
   paint.fill();
 }
 
-/** A dry seal: no ink, only the paper pushed up from behind, so it is drawn as the light and shade on a ridge. */
-function drySeal(paint: Paint, palette: Palette, cx: number, cy: number, radius: number) {
-  for (const [dx, dy, color, alpha] of [
-    [0.8, 1, palette.ink, 0.34],
-    [-0.7, -0.9, palette.margin, 0.85],
-  ] as const) {
-    paint.save();
-    paint.translate(dx, dy);
-    paint.globalAlpha = alpha;
-    paint.strokeStyle = color;
-    paint.fillStyle = color;
-    paint.lineWidth = 1.5;
-    for (const ring of [radius, radius - 5, radius * 0.5]) {
-      paint.beginPath();
-      paint.arc(cx, cy, ring, 0, Math.PI * 2);
-      paint.stroke();
-    }
-    for (let tick = 0; tick < 36; tick++) {
-      const angle = (tick / 36) * Math.PI * 2;
-      paint.beginPath();
-      paint.moveTo(cx + Math.cos(angle) * (radius - 9), cy + Math.sin(angle) * (radius - 9));
-      paint.lineTo(cx + Math.cos(angle) * (radius - 15), cy + Math.sin(angle) * (radius - 15));
-      paint.stroke();
-    }
-    affiliationGlyph(paint, "compass-star", cx, cy, radius * 0.36, color);
-    paint.restore();
-  }
-}
-
 export function paintPassportBearer(
   palette: Palette,
   seat: PassportColor,
@@ -372,15 +343,16 @@ export function paintPassportBearer(
   const { canvas, context: paint } = securityPage(palette, 3);
   pageHeader(paint, palette, identity, `${palette.affiliation[identity.affiliation].label.toUpperCase()} ALIAS`, "");
 
-  const photo = { x: 40, y: 54, width: 124, height: 150 };
+  const photo = { x: 28, y: 48, width: 150, height: 184 };
   paint.save();
   paint.translate(photo.x + photo.width / 2, photo.y + photo.height / 2);
-  paint.rotate(-0.025);
+  paint.rotate(-0.022);
   paint.translate(-photo.width / 2, -photo.height / 2);
   paint.save();
   paint.shadowColor = palette.ink;
-  paint.shadowBlur = 6;
-  paint.shadowOffsetY = 2;
+  paint.shadowBlur = 7;
+  paint.shadowOffsetX = 2;
+  paint.shadowOffsetY = 3;
   paint.fillStyle = palette.margin;
   paint.fillRect(-6, -6, photo.width + 12, photo.height + 12);
   paint.restore();
@@ -400,22 +372,23 @@ export function paintPassportBearer(
   paint.lineWidth = 1.2;
   paint.strokeStyle = palette.ink;
   paint.strokeRect(0, 0, photo.width, photo.height);
-  for (const [x, y] of [
-    [1, 1],
-    [photo.width - 1, photo.height - 1],
+  // Crisp outer photographic album corner mounts (zero eyelets or watermark logos covering the portrait).
+  paint.fillStyle = palette.ink;
+  const corner = 11;
+  for (const [cx0, cy0, dx, dy] of [
+    [-6, -6, 1, 1],
+    [photo.width + 6, -6, -1, 1],
+    [-6, photo.height + 6, 1, -1],
+    [photo.width + 6, photo.height + 6, -1, -1],
   ] as const) {
     paint.beginPath();
-    paint.arc(x, y, 4.4, 0, Math.PI * 2);
-    paint.fillStyle = palette.steel;
-    paint.fill();
-    paint.stroke();
-    paint.beginPath();
-    paint.arc(x, y, 1.6, 0, Math.PI * 2);
-    paint.fillStyle = palette.ink;
+    paint.moveTo(cx0, cy0);
+    paint.lineTo(cx0 + dx * corner, cy0);
+    paint.lineTo(cx0, cy0 + dy * corner);
+    paint.closePath();
     paint.fill();
   }
   paint.restore();
-  drySeal(paint, palette, photo.x + photo.width - 6, photo.y + photo.height - 10, 36);
 
   paint.fillStyle = palette.seat[seat].color;
   paint.strokeStyle = palette.ink;

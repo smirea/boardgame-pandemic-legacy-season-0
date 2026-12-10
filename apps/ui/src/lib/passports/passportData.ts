@@ -35,31 +35,31 @@ export function burnPipIndex(track: readonly CoverPip[]): number {
 export function coverPipSummary(pip: CoverPip, scratched: boolean): { title: string; body: string } {
   if (!scratched) {
     return {
-      title: "Unscratched Cover Foil",
-      body: "Drag across or click to rub off metallic silver foil and reveal what lies underneath.",
+      title: "Unscratched Foil",
+      body: "Drag or click to scratch.",
     };
   }
   if (pip === "liability") {
     return {
-      title: "Liability (Handcuffs)",
-      body: "Attach a Liability sticker to this alias page (two dark-brown slots on the right).",
+      title: "Liability",
+      body: "Attach 1 Liability sticker to this alias.",
     };
   }
   if (pip === "discard") {
     return {
-      title: "Discard (Crossed Card)",
-      body: "Discard 1 card from your hand immediately.",
+      title: "Discard",
+      body: "Discard 1 card from your hand.",
     };
   }
   if (pip === "burned") {
     return {
-      title: "Alias Burned (Flame)",
-      body: "Discard your hand, return your pawn to Washington, and take an unused Temporary Alias next turn.",
+      title: "Alias Burned",
+      body: "Discard hand, return to Washington, take Temporary Alias.",
     };
   }
   return {
-    title: "Clean Security Paper",
-    body: "Cover holds — no additional penalty on this scratch.",
+    title: "Clear",
+    body: "Cover holds.",
   };
 }
 
@@ -570,7 +570,7 @@ export function paintVisaPage(
   paint.textAlign = "left";
   paint.fillText(`VISAS · STAMP PAGE ${pageNumber} OF ${totalStampPages}`, 14, 22);
   paint.textAlign = "right";
-  paint.font = `700 12px ${palette.font.typewriter}`;
+  paint.font = `700 13.5px ${palette.font.typewriter}`;
   spaced(paint, 0.5);
   paint.fillText(serial, width - 14, 22);
 
@@ -681,9 +681,9 @@ export function paintDeskInkPad(palette: Palette, affiliation: Affiliation): HTM
     paint.stroke();
   }
 
-  // Inked felt cushion
+  // Inked felt cushion tinted to the active passport affiliation's archival stamp ink
   roundedRect(paint, 14, 19, 84, 34, 3);
-  paint.fillStyle = affiliation === "allied" ? palette.stampBlue : palette.stampDeep;
+  paint.fillStyle = palette.stampInk[affiliation];
   paint.fill();
   paint.save();
   paint.translate(14, 19);
@@ -709,22 +709,22 @@ export function paintDeskInkPad(palette: Palette, affiliation: Affiliation): HTM
   return canvas;
 }
 
-/** Paints a crisp, high-contrast 1962 turned-wood & brass rubber stamp handle (separate from the stationary ink pad). */
+/** Paints a crisp 1962 turned-wood & brass rubber stamp handle (chased brass plaque, no button text). */
 export function paintWoodenStampHandle(palette: Palette, affiliation: Affiliation, pressed: boolean): HTMLCanvasElement {
   const width = 148;
   const height = 82;
   const { canvas, context: paint } = makeCanvas(width, height, 2);
   const cx = width / 2;
 
-  // Rubber die cushion at the bottom
+  // Rubber die cushion at the bottom carrying affiliation stamp ink
   roundedRect(paint, 14, 65, 120, 10, 2);
-  paint.fillStyle = affiliation === "allied" ? palette.stampBlue : palette.stamp;
+  paint.fillStyle = palette.stampInk[affiliation];
   paint.fill();
   paint.strokeStyle = palette.ink;
   paint.lineWidth = 1.4;
   paint.stroke();
 
-  // Beveled warm-oak stamp mount block (high contrast against dark walnut desk!)
+  // Beveled warm-oak stamp mount block
   const blockGrad = paint.createLinearGradient(10, 41, 10, 66);
   blockGrad.addColorStop(0, palette.manilaDeep);
   blockGrad.addColorStop(0.55, palette.ashtray);
@@ -736,20 +736,40 @@ export function paintWoodenStampHandle(palette: Palette, affiliation: Affiliatio
   paint.lineWidth = 1.6;
   paint.stroke();
 
-  // Prominent brass engraved front plate readable >= 12px on the mount block
-  roundedRect(paint, 16, 44.5, 116, 18, 2);
-  paint.fillStyle = palette.ink;
+  // Chased brass front plaque with twin rivets and affiliation diamond ornament
+  roundedRect(paint, 18, 45.5, 112, 16, 2);
+  paint.fillStyle = pressed ? palette.affiliation[affiliation].cover : palette.deskWoodGrain;
   paint.fill();
   paint.strokeStyle = palette.foil;
-  paint.lineWidth = 1.3;
+  paint.lineWidth = 1.4;
   paint.stroke();
 
-  paint.fillStyle = palette.foil;
-  paint.font = `800 13.5px ${palette.font.display}`;
-  spaced(paint, 1.4);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText(pressed ? "SEALED · LIFT" : "STAMP SEAL", cx, 54);
+  paint.strokeStyle = palette.foil;
+  paint.globalAlpha = 0.65;
+  paint.lineWidth = 0.9;
+  roundedRect(paint, 22, 48.5, 104, 10, 1);
+  paint.stroke();
+  paint.globalAlpha = 1;
+
+  for (const rx of [29, width - 29]) {
+    paint.beginPath();
+    paint.arc(rx, 53.5, 2.2, 0, Math.PI * 2);
+    paint.fillStyle = palette.foil;
+    paint.fill();
+  }
+
+  // Center stamped diamond crest (brightened when sealed)
+  paint.save();
+  paint.translate(cx, 53.5);
+  paint.fillStyle = pressed ? palette.attention : palette.foil;
+  paint.beginPath();
+  paint.moveTo(0, -4.5);
+  paint.lineTo(7, 0);
+  paint.lineTo(0, 4.5);
+  paint.lineTo(-7, 0);
+  paint.closePath();
+  paint.fill();
+  paint.restore();
 
   // Brass collar neck
   const neckGrad = paint.createLinearGradient(cx - 14, 26, cx + 14, 26);
