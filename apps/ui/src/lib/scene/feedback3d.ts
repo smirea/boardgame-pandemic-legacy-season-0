@@ -30,6 +30,7 @@ export type ProjectedTarget = ScreenRect & {
   maxZ?: number;
   minSize?: number;
   occludes?: boolean;
+  background?: boolean;
   object?: Object3D;
 };
 
@@ -214,6 +215,7 @@ function collectFromTree(
         data: tag.data?.(),
         minSize: tag.minSize,
         occludes: tag.occludes ?? children.length === 0,
+        background: tag.occludes === false,
         object: node,
         children: children.length > 0 ? children : undefined,
       });
@@ -329,7 +331,7 @@ function apply3DOcclusion(
     if (occHits.length === 0) return false;
     if (targetMeshes.length === 0) return true;
     const targetHits = raycaster.intersectObjects(targetMeshes, false);
-    return targetHits.length === 0 || occHits[0]!.distance < targetHits[0]!.distance - 0.0005;
+    return targetHits.length > 0 && occHits[0]!.distance < targetHits[0]!.distance - 0.0005;
   };
 
   const trimAgainst3D = (
@@ -377,7 +379,7 @@ function apply3DOcclusion(
       const children = hasChildren ? filterList(item.children!, targetMeshes) : undefined;
 
       if (hasChildren) {
-        if (item.occludes === false) {
+        if (item.background) {
           // Flat background container (e.g. `FoldedMap`): keep as long as it or any child remains.
           kept.push({ ...item, children: children && children.length > 0 ? children : undefined });
           continue;
@@ -550,7 +552,7 @@ function applyDOMOcclusion(
       const children = hasChildren ? filterList(item.children!) : undefined;
 
       if (hasChildren) {
-        if (item.occludes === false) {
+        if (item.background) {
           // Flat background container (e.g. `FoldedMap`): keep if any child survived OR any sample reaches `<canvas>`.
           let hasCanvasSample = Boolean(children && children.length > 0);
           if (!hasCanvasSample) {
