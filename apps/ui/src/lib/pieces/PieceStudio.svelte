@@ -69,11 +69,11 @@
 
   const SUPPLY_MANIFEST = [
     { symbol: "allied" as const, label: "Allied / Neutral / Soviet Vans", count: "3", note: "1 per affiliation; side medallions match printed board." },
-    { symbol: "agent" as const, label: "Enemy Spy Agents", count: "36", note: "Noir trenchcoat & tilted fedora on brass plinth." },
+    { symbol: "agent" as const, label: "Enemy Spy Agents", count: "36", note: "Charcoal-slate trenchcoat, crimson hatband, and brass plinth rim." },
+    { symbol: "surveillance" as const, label: "3D Surveillance Eye Tokens", count: "48", note: "Turned brass & glossy enamel medallions placed directly on monitored cities." },
     { symbol: "medusa" as const, label: "MEDUSA Cubes", count: "24", note: "Translucent emerald resin — never confuses with red espionage." },
     { symbol: "safehouse" as const, label: "Safehouses (Perm / Temp)", count: "12", note: "Flat-roofed modernist 2×3 building; temporary renders translucent." },
     { symbol: "satellite" as const, label: "Recon Satellites", count: "5", note: "Sputnik/Corona orbital tokens entering play from Box 0008 (Player deck)." },
-    { symbol: "incident" as const, label: "Incident / Pursuit / Checkpoints", count: "18", note: "Printed 3D wooden tokens with raised paper faces." },
   ];
 
   const SAMPLE_SECURITY_TOKENS: { key: string; box: "0006" | "0003"; symbol: SecuritySymbol }[] = [
@@ -155,8 +155,8 @@
       </div>
 
       <div class="stage-labels" aria-hidden="true">
-        <span>Passport-Disguise Standees &amp; Travel Vehicle Morph</span>
-        <span>Vans · Agent · MEDUSA · Safehouses · Satellite · Tokens</span>
+        <span>Cutout Standees on Shared Multicolor Stand &amp; Vehicle Morph (Hover any operative)</span>
+        <span>Vans · Agents · MEDUSA · Safehouses · Satellite · 3D Surveillance Eye &amp; Tokens</span>
       </div>
     </section>
 
@@ -344,13 +344,13 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.35rem 0.9rem;
+    padding: 0.42rem 0.9rem;
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border-top: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    letter-spacing: 0.05em;
-    color: var(--ink-muted);
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-primary);
   }
 
   .control-deck {
@@ -498,9 +498,9 @@
   }
 
   .item-copy span {
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     color: var(--ink-paper-muted);
-    line-height: 1.3;
+    line-height: 1.35;
   }
 
   .qty {
@@ -527,7 +527,8 @@
 
   .disc-box {
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: 0.76rem;
+    font-weight: 700;
     color: var(--ink-paper-muted);
   }
 

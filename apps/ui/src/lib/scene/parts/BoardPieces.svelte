@@ -7,14 +7,17 @@
   import { CITY_POS, type SheetPoint } from "#lib/board/mapData.ts";
   import { makeCanvas, medallion } from "#lib/board/paint.ts";
   import { sheetToDesk } from "../layout.ts";
-  import { cloneTintedModel, type DeskModels } from "../models.ts";
+  import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import { printed } from "../three.ts";
+  import { paintSurveillanceEyeFace } from "./surveillanceEye.ts";
+  import SurveillanceEyeToken from "./SurveillanceEyeToken.svelte";
 
   export type BoardCityPieces = {
     city: CityId;
     agents?: number;
     cubes?: number;
+    surveillance?: number;
     safehouse?: "permanent" | "temporary" | null;
     vans?: readonly Affiliation[];
   };
@@ -39,7 +42,7 @@
   // One shared geometry and one pre-tinted template per piece type so rapid scene changes stay zero-allocation on GPU materials.
   const medusaCubeGeo = new RoundedBoxGeometry(0.0112, 0.0112, 0.0112, 3, 0.0018);
 
-  const vanBadges = (() => {
+  const { vanBadges, eyeFace } = (() => {
     const paintBadge = (aff: Affiliation) => {
       const { canvas, context: paint } = makeCanvas(96, 96, 2);
       const spec = palette.affiliation[aff];
@@ -47,14 +50,17 @@
       return print(canvas);
     };
     return {
-      allied: paintBadge("allied"),
-      neutral: paintBadge("neutral"),
-      soviet: paintBadge("soviet"),
+      vanBadges: {
+        allied: paintBadge("allied"),
+        neutral: paintBadge("neutral"),
+        soviet: paintBadge("soviet"),
+      },
+      eyeFace: print(paintSurveillanceEyeFace(palette)),
     };
   })();
 
   const templates = $derived({
-    agent: cloneTintedModel(models.pieces.agent),
+    agent: cloneEnemyAgentModel(models.pieces.agent, palette),
     safePerm: cloneTintedModel(models.pieces.safehouse, palette.margin),
     safeTemp: cloneTintedModel(models.pieces.safehouse, palette.blueprint, { opacity: 0.68 }),
     satellite: cloneTintedModel(models.pieces.satellite, palette.blueprint),
@@ -81,6 +87,7 @@
 
   onDestroy(() => {
     medusaCubeGeo.dispose();
+    eyeFace.dispose();
     vanBadges.allied.dispose();
     vanBadges.neutral.dispose();
     vanBadges.soviet.dispose();
@@ -129,6 +136,37 @@
     { dx: -28, dy: -16, rot: 0.48 },
     { dx: 0, dy: -26, rot: 0.08 },
   ] as const;
+
+  const EYE_SLOTS: Record<1 | 2 | 3, readonly { dx: number; dy: number }[]> = {
+    1: [{ dx: 0, dy: -25 }],
+    2: [
+      { dx: -11, dy: -24 },
+      { dx: 11, dy: -24 },
+    ],
+    3: [
+      { dx: -19, dy: -22 },
+      { dx: 0, dy: -26 },
+      { dx: 19, dy: -22 },
+    ],
+  };
+
+  const renderedEyes = $derived.by(() => {
+    const out: { key: string; pos: [number, number, number] }[] = [];
+    for (const entry of pieces) {
+      const count = Math.min(3, Math.max(0, entry.surveillance ?? 0)) as 0 | 1 | 2 | 3;
+      if (count === 0) continue;
+      const base = CITY_POS[entry.city];
+      const slots = EYE_SLOTS[count];
+      slots.forEach((slot, i) => {
+        const spot = sheetToDesk({ x: base.x + slot.dx, y: base.y + slot.dy });
+        out.push({
+          key: `${entry.city}-eye-${i}`,
+          pos: [spot.x, spot.y, spot.z],
+        });
+      });
+    }
+    return out;
+  });
 
   const renderedAgents = $derived.by(() => {
     const out: { key: string; pos: [number, number, number]; rot: number; obj: Object3D }[] = [];
@@ -226,6 +264,7 @@
   $effect(() => {
     void renderedAgents;
     void renderedCubes;
+    void renderedEyes;
     void renderedSafehouses;
     void renderedVans;
     void renderedSatellites;
@@ -234,9 +273,22 @@
 </script>
 
 {#each renderedAgents as agent (agent.key)}
-  <T.Group position={agent.pos} rotation.y={agent.rot} scale={0.94}>
+  <T.Group position={agent.pos} rotation.y={agent.rot} scale={0.96}>
+    <!-- Subtle crimson-and-brass contact collar so dark Soviet spy coats pop clearly over any city tile -->
+    <T.Mesh position.y={0.0005} castShadow receiveShadow>
+      <T.CylinderGeometry args={[0.0072, 0.0076, 0.001, 24]} />
+      <T.MeshStandardMaterial color={palette.stampDeep} roughness={0.42} />
+    </T.Mesh>
+    <T.Mesh position.y={0.0011} rotation.x={Math.PI / 2}>
+      <T.TorusGeometry args={[0.0071, 0.00045, 8, 24]} />
+      <T.MeshStandardMaterial color={palette.foil} roughness={0.26} metalness={0.78} />
+    </T.Mesh>
     <T is={agent.obj} dispose={false} />
   </T.Group>
+{/each}
+
+{#each renderedEyes as eye (eye.key)}
+  <SurveillanceEyeToken position={eye.pos} face={eyeFace} {palette} scale={0.86} />
 {/each}
 
 {#each renderedCubes as cube (cube.key)}

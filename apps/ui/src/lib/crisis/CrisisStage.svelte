@@ -232,32 +232,32 @@
   const boardPieces = $derived.by((): readonly BoardCityPieces[] => {
     if (crisis === "outbreak") {
       return [
-        { city: "cairo", cubes: 3 },
-        { city: "istanbul", cubes: 3 },
+        { city: "cairo", cubes: 3, surveillance: 1 },
+        { city: "istanbul", cubes: 3, surveillance: 1 },
         { city: "baghdad", cubes: 2 },
         { city: "riyadh", cubes: 1 },
       ];
     }
     if (crisis === "incident") {
       return [
-        { city: "east-berlin", agents: 3 },
-        { city: "paris", agents: 3, vans: ["allied"] },
+        { city: "east-berlin", agents: 3, surveillance: 2 },
+        { city: "paris", agents: 3, vans: ["allied"], surveillance: 1 },
         { city: "london", agents: 2, safehouse: "permanent" },
       ];
     }
     if (crisis === "escalation") {
       return [
         { city: "washington", safehouse: "permanent" },
-        { city: "east-berlin", agents: escalationStep >= 1 ? 3 : 1 },
-        { city: "cairo", agents: 2, cubes: 2 },
-        { city: "moscow", agents: escalationStep >= 3 ? 3 : 2 },
+        { city: "east-berlin", agents: escalationStep >= 1 ? 3 : 1, surveillance: 2 },
+        { city: "cairo", agents: 2, cubes: 2, surveillance: 1 },
+        { city: "moscow", agents: escalationStep >= 3 ? 3 : 2, surveillance: 2 },
       ];
     }
     return [
       { city: "washington", safehouse: "permanent" },
-      { city: "east-berlin", agents: 3 },
-      { city: "cairo", agents: 2, cubes: 2 },
-      { city: "moscow", agents: 2 },
+      { city: "east-berlin", agents: 3, surveillance: 2 },
+      { city: "cairo", agents: 2, cubes: 2, surveillance: 1 },
+      { city: "moscow", agents: 2, surveillance: 2 },
     ];
   });
 
@@ -692,7 +692,7 @@
 
   .meta-text {
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -700,17 +700,17 @@
   .step-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.28rem;
+    gap: 0.34rem;
   }
 
   .step-pill,
   .action-btn {
-    padding: 0.22rem 0.48rem;
+    padding: 0.28rem 0.56rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.84rem;
     font-weight: 800;
     cursor: pointer;
   }
@@ -724,16 +724,16 @@
 
   .solo-copy {
     margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.36;
+    font-size: 0.88rem;
+    line-height: 1.4;
   }
 
   .played-stamp {
-    padding: 0.2rem 0.45rem;
+    padding: 0.24rem 0.52rem;
     border: 1.6px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     font-weight: 700;
   }
 

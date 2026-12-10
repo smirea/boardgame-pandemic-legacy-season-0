@@ -1,9 +1,14 @@
 <script lang="ts">
-  import type { PassportColor } from "@repo/game";
+  import type { Affiliation, PassportColor } from "@repo/game";
   import { T, useThrelte } from "@threlte/core";
   import { onDestroy } from "svelte";
-  import { DoubleSide, type CanvasTexture } from "three";
-  import { paintPilotMedallion, paintStandeeFace, type DisguiseId } from "#lib/agents/identity.svelte.ts";
+  import { DoubleSide, MeshDepthMaterial, RGBADepthPacking, type CanvasTexture } from "three";
+  import {
+    paintHoverCallout,
+    paintPilotMedallion,
+    paintStandeeCutout,
+    type DisguiseId,
+  } from "#lib/agents/identity.svelte.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { cloneTintedModel, type DeskModels, type VehicleKey } from "../models.ts";
   import type { Palette } from "../palette.ts";
@@ -12,19 +17,41 @@
   type Props = {
     pose: Channels;
     seat: PassportColor;
+    affiliation: Affiliation;
     palette: Palette;
     models: DeskModels;
     portrait?: HTMLImageElement | null;
+    cutout?: HTMLImageElement | null;
     disguise: DisguiseId;
     label: string;
     selected?: boolean;
+    hovered?: boolean;
+    hideBase?: boolean;
     onpick: () => void;
     onhot: (hot: boolean) => void;
   };
-  let { pose, seat, palette, models, portrait = null, disguise, label, selected = false, onpick, onhot }: Props = $props();
+  let {
+    pose,
+    seat,
+    affiliation,
+    palette,
+    models,
+    portrait = null,
+    cutout = null,
+    disguise,
+    label,
+    selected = false,
+    hovered = false,
+    hideBase = false,
+    onpick,
+    onhot,
+  }: Props = $props();
 
   const { renderer, invalidate } = useThrelte();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+  let localHover = $state(false);
+  const isHovered = $derived(hovered || localHover);
 
   // Standee physical dimensions in metres (calibrated for the 0.99 m folded world map).
   const STAND = {
@@ -32,11 +59,12 @@
     feltHeight: 0.001,
     baseRadiusTop: 0.0074,
     baseRadiusBottom: 0.0084,
-    baseHeight: 0.0036,
-    cardW: 0.0205,
-    cardH: 0.0258,
-    cardThick: 0.0014,
-    cardTilt: -0.44,
+    baseHeight: 0.0034,
+    cutoutW: 0.0255,
+    cutoutH: 0.0308,
+    cutoutTilt: -0.42,
+    calloutW: 0.056,
+    calloutH: 0.0162,
   };
 
   // Pilot/driver/skipper portrait medallion sockets inside each normalized 3D vehicle (metres, +X forward, +Y up).
@@ -47,18 +75,47 @@
   };
 
   let standeeTex = $state.raw<CanvasTexture>();
+  let depthMat = $state.raw<MeshDepthMaterial>();
   let pilotTex = $state.raw<CanvasTexture>();
+  let calloutTex = $state.raw<CanvasTexture>();
 
   $effect(() => {
-    const nextStandee = printed(paintStandeeFace(palette, seat, portrait, disguise, label), anisotropy);
-    const nextPilot = printed(paintPilotMedallion(palette, seat, portrait, disguise), anisotropy);
+    const nextStandee = printed(
+      paintStandeeCutout(palette, seat, cutout ?? portrait, disguise, { hovered: isHovered, selected }),
+      anisotropy,
+    );
+    const nextDepth = new MeshDepthMaterial({
+      depthPacking: RGBADepthPacking,
+      map: nextStandee,
+      alphaTest: 0.42,
+      side: DoubleSide,
+    });
     standeeTex = nextStandee;
-    pilotTex = nextPilot;
+    depthMat = nextDepth;
     invalidate();
     return () => {
       nextStandee.dispose();
-      nextPilot.dispose();
+      nextDepth.dispose();
     };
+  });
+
+  $effect(() => {
+    const nextPilot = printed(paintPilotMedallion(palette, seat, portrait, disguise), anisotropy);
+    pilotTex = nextPilot;
+    invalidate();
+    return () => nextPilot.dispose();
+  });
+
+  $effect(() => {
+    if (!isHovered) {
+      calloutTex = undefined;
+      invalidate();
+      return;
+    }
+    const nextCallout = printed(paintHoverCallout(palette, seat, label, affiliation), anisotropy);
+    calloutTex = nextCallout;
+    invalidate();
+    return () => nextCallout.dispose();
   });
 
   // Clone each seat's three tinted travel vehicles once per seat color so vehicle morphs stay zero-allocation.
@@ -80,7 +137,9 @@
 
   onDestroy(() => {
     standeeTex?.dispose();
+    depthMat?.dispose();
     pilotTex?.dispose();
+    calloutTex?.dispose();
   });
 
   const carMorph = $derived(Math.max(0, Math.min(1, pose.car ?? 0)));
@@ -90,12 +149,14 @@
   const fanScale = $derived(pose.scale ?? 1);
   const standeeScale = $derived(Math.max(0.001, 1 - morph) * fanScale);
 
-  const activeVehicle = $derived.by((): { key: VehicleKey; scale: number; object: ReturnType<typeof cloneTintedModel>["object"] } | null => {
-    if (planeMorph > 0.01) return { key: "plane", scale: planeMorph, object: planeClone.object };
-    if (ferryMorph > 0.01) return { key: "ferry", scale: ferryMorph, object: ferryClone.object };
-    if (carMorph > 0.01) return { key: "car", scale: carMorph, object: carClone.object };
-    return null;
-  });
+  const activeVehicle = $derived.by(
+    (): { key: VehicleKey; scale: number; object: ReturnType<typeof cloneTintedModel>["object"] } | null => {
+      if (planeMorph > 0.01) return { key: "plane", scale: planeMorph, object: planeClone.object };
+      if (ferryMorph > 0.01) return { key: "ferry", scale: ferryMorph, object: ferryClone.object };
+      if (carMorph > 0.01) return { key: "car", scale: carMorph, object: carClone.object };
+      return null;
+    },
+  );
 </script>
 
 <T.Group
@@ -104,62 +165,94 @@
     event.stopPropagation();
     onpick();
   }}
-  onpointerenter={() => onhot(true)}
-  onpointerleave={() => onhot(false)}
+  onpointerenter={(event) => {
+    event.stopPropagation();
+    localHover = true;
+    onhot(true);
+  }}
+  onpointerleave={() => {
+    localHover = false;
+    onhot(false);
+  }}
 >
-  <!-- Weighted seat-colored Passport-Disguise Standee -->
+  <!-- Background-free Character Silhouette Cutout Standee -->
   {#if morph < 0.99}
     <T.Group rotation={[rad(pose.rx ?? 0), rad(pose.ry ?? 0), rad(pose.rz ?? 0)]} scale={standeeScale}>
-      <!-- Dark felt foot pad so pale seat colors keep a crisp dark edge against light map paper -->
-      <T.Mesh position.y={STAND.feltHeight / 2} castShadow receiveShadow>
-        <T.CylinderGeometry args={[STAND.feltRadius, STAND.feltRadius, STAND.feltHeight, 28]} />
-        <T.MeshStandardMaterial color={palette.medallion} roughness={1} />
-      </T.Mesh>
-
-      <!-- Weighted enameled seat-color circular plinth -->
-      <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight / 2} castShadow receiveShadow>
-        <T.CylinderGeometry args={[STAND.baseRadiusTop, STAND.baseRadiusBottom, STAND.baseHeight, 28]} />
-        <T.MeshStandardMaterial color={seatColor} roughness={0.34} metalness={0.08} />
-      </T.Mesh>
-
-      <!-- Slotted clip grip holding the laminated passport card -->
-      <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight + 0.0012} castShadow>
-        <T.BoxGeometry args={[STAND.cardW * 0.72, 0.0028, 0.0036]} />
-        <T.MeshStandardMaterial color={seatColor} roughness={0.38} metalness={0.12} />
-      </T.Mesh>
-
-      <!-- Subtle active-seat ring around the base -->
-      {#if selected}
-        <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2}>
-          <T.RingGeometry args={[STAND.feltRadius + 0.0014, STAND.feltRadius + 0.0032, 32]} />
-          <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.9} depthWrite={false} />
+      {#if !hideBase}
+        <!-- Dark felt foot pad so pale seat colors keep a crisp dark edge against light map paper -->
+        <T.Mesh position.y={STAND.feltHeight / 2} castShadow receiveShadow>
+          <T.CylinderGeometry args={[STAND.feltRadius, STAND.feltRadius, STAND.feltHeight, 28]} />
+          <T.MeshStandardMaterial color={palette.medallion} roughness={1} />
         </T.Mesh>
+
+        <!-- Weighted enameled seat-color circular plinth -->
+        <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight / 2} castShadow receiveShadow>
+          <T.CylinderGeometry args={[STAND.baseRadiusTop, STAND.baseRadiusBottom, STAND.baseHeight, 28]} />
+          <T.MeshStandardMaterial color={seatColor} roughness={0.34} metalness={0.08} />
+        </T.Mesh>
+
+        <!-- Slim turned brass collar accent on the stand rim -->
+        <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight} rotation.x={Math.PI / 2}>
+          <T.TorusGeometry args={[STAND.baseRadiusTop, 0.00045, 8, 28]} />
+          <T.MeshStandardMaterial color={palette.foil} roughness={0.28} metalness={0.74} />
+        </T.Mesh>
+
+        <!-- Subtle active-seat ring around the base -->
+        {#if selected}
+          <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2}>
+            <T.RingGeometry args={[STAND.feltRadius + 0.0014, STAND.feltRadius + 0.0032, 32]} />
+            <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.9} depthWrite={false} />
+          </T.Mesh>
+        {/if}
       {/if}
 
-      <!-- Upright laminated Passport-Disguise portrait card tilted subtly toward the camera -->
-      <T.Group
-        position.y={STAND.feltHeight + STAND.baseHeight + 0.0018}
-        rotation.x={STAND.cardTilt}
-      >
-        <!-- Card core & cream edge thickness -->
-        <T.Mesh position.y={STAND.cardH / 2} castShadow receiveShadow>
-          <T.BoxGeometry args={[STAND.cardW, STAND.cardH, STAND.cardThick]} />
-          <T.MeshStandardMaterial color={palette.margin} roughness={0.62} />
-        </T.Mesh>
-        {#if standeeTex}
-          <!-- Front portrait face -->
-          <T.Mesh position={[0, STAND.cardH / 2, STAND.cardThick / 2 + 0.00015]}>
-            <T.PlaneGeometry args={[STAND.cardW - 0.0005, STAND.cardH - 0.0005]} />
-            <T.MeshStandardMaterial map={standeeTex} roughness={0.42} metalness={0.02} />
-          </T.Mesh>
-          <!-- Back portrait face -->
-          <T.Mesh position={[0, STAND.cardH / 2, -(STAND.cardThick / 2 + 0.00015)]} rotation.y={Math.PI}>
-            <T.PlaneGeometry args={[STAND.cardW - 0.0005, STAND.cardH - 0.0005]} />
-            <T.MeshStandardMaterial map={standeeTex} roughness={0.42} metalness={0.02} />
+      <!-- Compact slot clip anchoring the cutout silhouette cleanly into the stand -->
+      <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight + 0.0008} castShadow>
+        <T.BoxGeometry args={[0.009, 0.0022, 0.0026]} />
+        <T.MeshStandardMaterial color={seatColor} roughness={0.36} metalness={0.14} />
+      </T.Mesh>
+
+      <!-- Transparent-background character silhouette plane tilted gently toward the seat -->
+      <T.Group position.y={STAND.feltHeight + STAND.baseHeight + 0.001} rotation.x={STAND.cutoutTilt}>
+        {#if standeeTex && depthMat}
+          <T.Mesh
+            position.y={STAND.cutoutH / 2 - 0.0012}
+            castShadow
+            customDepthMaterial={depthMat}
+          >
+            <T.PlaneGeometry args={[STAND.cutoutW, STAND.cutoutH]} />
+            <T.MeshStandardMaterial
+              map={standeeTex}
+              transparent
+              alphaTest={0.12}
+              side={DoubleSide}
+              roughness={0.44}
+              metalness={0.02}
+            />
           </T.Mesh>
         {/if}
       </T.Group>
     </T.Group>
+
+    <!-- Floating Hover Callout Plate: Alias Surname + Passport/Affiliation Emblem above the hovered character -->
+    {#if isHovered && calloutTex && morph < 0.25}
+      <T.Group
+        position={[0, (STAND.feltHeight + STAND.baseHeight + STAND.cutoutH + 0.0085) * standeeScale, -0.004]}
+        rotation.x={-0.55}
+        scale={Math.max(0.92, standeeScale)}
+      >
+        <T.Mesh renderOrder={25}>
+          <T.PlaneGeometry args={[STAND.calloutW, STAND.calloutH]} />
+          <T.MeshBasicMaterial
+            map={calloutTex}
+            transparent
+            depthTest={false}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </T.Mesh>
+      </T.Group>
+    {/if}
   {/if}
 
   <!-- Morphed 3D Travel Vehicle (Roadster / Coastal Launch / Twin-Prop Airliner) with live driver/pilot face -->

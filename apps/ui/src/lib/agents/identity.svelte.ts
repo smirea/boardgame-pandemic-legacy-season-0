@@ -1,6 +1,6 @@
 import { pack, type Affiliation, type OccupationId, type PassportColor } from "@repo/game";
 import type { Paint } from "#lib/board/paint.ts";
-import { makeCanvas, roundedRect } from "#lib/board/paint.ts";
+import { makeCanvas, medallion, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
 export type DisguiseId = "none" | "glasses" | "fedora" | "ushanka" | "scarf" | "mustache" | "shades";
@@ -46,6 +46,7 @@ export type PortraitLandmarks = {
 export type AgentIdentity = {
   seat: PassportColor;
   portraitUrl: string;
+  cutoutUrl: string;
   landmarks: PortraitLandmarks;
   disguise: DisguiseId;
   surname: string;
@@ -64,6 +65,7 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   black: {
     seat: "black",
     portraitUrl: "/art/agents/agent-black.webp",
+    cutoutUrl: "/art/agents/agent-black-cutout.webp",
     landmarks: { eyeY: 0.34, lipY: 0.455, crownY: 0.165, faceW: 0.44 },
     disguise: "fedora",
     surname: "VOSS",
@@ -86,6 +88,7 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   green: {
     seat: "green",
     portraitUrl: "/art/agents/agent-green.webp",
+    cutoutUrl: "/art/agents/agent-green-cutout.webp",
     landmarks: { eyeY: 0.37, lipY: 0.48, crownY: 0.175, faceW: 0.41 },
     disguise: "glasses",
     surname: "HARGREAVE",
@@ -108,6 +111,7 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   pink: {
     seat: "pink",
     portraitUrl: "/art/agents/agent-pink.webp",
+    cutoutUrl: "/art/agents/agent-pink-cutout.webp",
     landmarks: { eyeY: 0.382, lipY: 0.486, crownY: 0.205, faceW: 0.38 },
     disguise: "shades",
     surname: "DELACROIX",
@@ -130,6 +134,7 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   white: {
     seat: "white",
     portraitUrl: "/art/agents/agent-white.webp",
+    cutoutUrl: "/art/agents/agent-white-cutout.webp",
     landmarks: { eyeY: 0.285, lipY: 0.392, crownY: 0.12, faceW: 0.42 },
     disguise: "mustache",
     surname: "LINDQVIST",
@@ -213,6 +218,14 @@ export async function loadAgentPortraits(): Promise<Record<PassportColor, HTMLIm
   const seats: PassportColor[] = ["black", "green", "pink", "white"];
   const entries = await Promise.all(
     seats.map(async (seat) => [seat, await loadImageAsset(agentRoster[seat].portraitUrl)] as const),
+  );
+  return Object.fromEntries(entries) as Record<PassportColor, HTMLImageElement>;
+}
+
+export async function loadAgentCutouts(): Promise<Record<PassportColor, HTMLImageElement>> {
+  const seats: PassportColor[] = ["black", "green", "pink", "white"];
+  const entries = await Promise.all(
+    seats.map(async (seat) => [seat, await loadImageAsset(agentRoster[seat].cutoutUrl)] as const),
   );
   return Object.fromEntries(entries) as Record<PassportColor, HTMLImageElement>;
 }
@@ -501,48 +514,144 @@ export function paintAgentPortrait(
   paint.restore();
 }
 
-/** Paints a crisp laminated portrait card texture for 3D board standees and vehicle pilot windows. */
-export function paintStandeeFace(
+/**
+ * Paints a background-free character silhouette cutout texture for 3D board standees.
+ * No rectangular photo card or tiny nameplate — when hovered, paints a crisp alpha-dilated
+ * silhouette outline in the player's seat color around the operative's exact contour.
+ */
+export function paintStandeeCutout(
   palette: Palette,
   seat: PassportColor,
-  image: HTMLImageElement | null | undefined,
+  cutout: HTMLImageElement | null | undefined,
   disguise: DisguiseId,
-  label: string,
+  options: { hovered?: boolean; selected?: boolean } = {},
 ): HTMLCanvasElement {
-  const width = 180;
-  const height = 224;
+  const width = 256;
+  const height = 310;
   const { canvas, context: paint } = makeCanvas(width, height, 2);
 
-  // Cream archival photo card mat with seat-colored bottom name tab.
-  paint.fillStyle = palette.margin;
-  paint.fillRect(0, 0, width, height);
+  // Render the transparent character + disguise into an un-outlined subject buffer first.
+  const subject = makeCanvas(width, height, 2);
+  const sCtx = subject.context;
+  const padX = 24;
+  const padTop = 30;
+  const drawBoxW = width - padX * 2;
+  const drawBoxH = height - padTop;
+  const landmarks = agentRoster[seat].landmarks;
 
-  const pad = 10;
-  const photoW = width - pad * 2;
-  const photoH = height - 46;
+  let mapped: { eyeY: number; lipY: number; crownY: number; faceW: number } | undefined;
+  if (cutout) {
+    const scale = Math.min(drawBoxW / cutout.naturalWidth, drawBoxH / cutout.naturalHeight);
+    const drawW = cutout.naturalWidth * scale;
+    const drawH = cutout.naturalHeight * scale;
+    const ox = (width - drawW) / 2;
+    const oy = height - drawH;
+    sCtx.drawImage(cutout, ox, oy, drawW, drawH);
+    mapped = {
+      eyeY: oy + drawH * landmarks.eyeY,
+      lipY: oy + drawH * landmarks.lipY,
+      crownY: oy + drawH * landmarks.crownY,
+      faceW: drawW * landmarks.faceW,
+    };
+  }
+  paintDisguiseOverlay(sCtx, palette, disguise, width, height, mapped);
+
+  // Build tinted alpha masks for clean pixel-accurate silhouette outlines.
+  const stampOutline = (color: string, radius: number, steps = 20) => {
+    const tint = makeCanvas(width, height, 2);
+    const tCtx = tint.context;
+    tCtx.drawImage(subject.canvas, 0, 0, width, height);
+    tCtx.globalCompositeOperation = "source-in";
+    tCtx.fillStyle = color;
+    tCtx.fillRect(0, 0, width, height);
+    tCtx.globalCompositeOperation = "source-over";
+
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      paint.drawImage(tint.canvas, Math.cos(a) * radius, Math.sin(a) * radius, width, height);
+    }
+  };
+
+  if (options.hovered) {
+    // Dark outer contrast hairline so pale seat colors (white) remain unmistakable over light regions.
+    stampOutline(palette.ink, 11.5, 24);
+    stampOutline(palette.seat[seat].color, 8.5, 24);
+  } else if (options.selected) {
+    stampOutline(palette.ink, 6.2, 18);
+    stampOutline(palette.seat[seat].color, 4.2, 18);
+  } else {
+    // Subtle dark silhouette edge so light hair/collars separate cleanly from bright map tiles and teammates.
+    stampOutline(palette.ink, 2.8, 14);
+  }
+
+  paint.drawImage(subject.canvas, 0, 0, width, height);
+  return canvas;
+}
+
+/**
+ * Paints a crisp floating hover callout plate placed above a hovered 3D standee:
+ * affiliation/passport emblem medallion + large legible alias surname framed in player seat color.
+ */
+export function paintHoverCallout(
+  palette: Palette,
+  seat: PassportColor,
+  label: string,
+  affiliation: Affiliation,
+): HTMLCanvasElement {
+  const width = 360;
+  const height = 104;
+  const { canvas, context: paint } = makeCanvas(width, height, 2);
+  const bodyH = 84;
+  const seatColor = palette.seat[seat].color;
+  const affSpec = palette.affiliation[affiliation];
+
+  // Drop shadow behind plaque
   paint.save();
-  paint.beginPath();
-  paint.rect(pad, pad, photoW, photoH);
-  paint.clip();
-  paint.translate(pad, pad);
-  paintAgentPortrait(paint, palette, image, disguise, photoW, photoH, agentRoster[seat].landmarks);
+  paint.fillStyle = palette.ink;
+  paint.globalAlpha = 0.42;
+  roundedRect(paint, 10, 10, width - 20, bodyH - 4, 12);
+  paint.fill();
   paint.restore();
 
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 2.4;
-  paint.strokeRect(pad, pad, photoW, photoH);
+  // Pointer triangle anchored at bottom center
+  paint.fillStyle = seatColor;
+  paint.beginPath();
+  paint.moveTo(width / 2 - 14, bodyH - 2);
+  paint.lineTo(width / 2 + 14, bodyH - 2);
+  paint.lineTo(width / 2, height - 3);
+  paint.closePath();
+  paint.fill();
 
-  // Seat-colored identification strip at bottom of the standee card.
-  paint.fillStyle = palette.seat[seat].color;
-  paint.fillRect(0, height - 30, width, 30);
+  // Deep espresso-charcoal plaque framed in the operative's seat color
+  roundedRect(paint, 6, 4, width - 12, bodyH - 4, 12);
   paint.fillStyle = palette.ink;
-  paint.fillRect(0, height - 32, width, 2);
+  paint.fill();
+  paint.lineWidth = 5;
+  paint.strokeStyle = seatColor;
+  paint.stroke();
 
-  paint.fillStyle = seat === "black" ? palette.margin : palette.ink;
-  paint.font = `800 18px ${palette.font.display}`;
-  paint.textAlign = "center";
+  // Inner brass hairline accent
+  roundedRect(paint, 13, 11, width - 26, bodyH - 18, 7);
+  paint.lineWidth = 1.4;
+  paint.strokeStyle = palette.foil;
+  paint.globalAlpha = 0.55;
+  paint.stroke();
+  paint.globalAlpha = 1;
+
+  // Affiliation / passport emblem medallion on the left
+  medallion(paint, affSpec.icon, 52, bodyH / 2 + 2, 26, {
+    disc: affSpec.cover,
+    glyph: palette.foil,
+    rim: palette.foil,
+  });
+
+  // Alias surname in large crisp uppercase display lettering
+  paint.fillStyle = palette.margin;
+  paint.font = `800 34px ${palette.font.display}`;
+  spaced(paint, 2.2);
+  paint.textAlign = "left";
   paint.textBaseline = "middle";
-  paint.fillText(label.toUpperCase(), width / 2, height - 14.5);
+  paint.fillText(label.toUpperCase(), 92, bodyH / 2 + 4);
 
   return canvas;
 }

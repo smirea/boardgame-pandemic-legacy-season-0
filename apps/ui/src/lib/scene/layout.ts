@@ -89,27 +89,32 @@ export const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white
 export type StandingPose = Spot & { ry: number; rz: number; scale: number };
 
 /**
- * Fan-out arrangements when 1–4 passport-disguise standees share a city tile.
- * Agents fan open in a gentle horseshoe arc behind the city name plate so every face stays unobstructed from the seat.
+ * Fan-out arrangements when 1–4 transparent character cutouts share a city tile.
+ * Co-located operatives fan directly out of ONE unified multicolored shared stand centered at `{ x: 0, y: -9 }`.
  */
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
   [{ x: 0, y: -9, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -16, y: -11, ry: -13, rz: 7, scale: 0.97 },
-    { x: 16, y: -11, ry: 13, rz: -7, scale: 0.97 },
+    { x: -8, y: -8, ry: -13, rz: 9, scale: 0.96 },
+    { x: 8, y: -8, ry: 13, rz: -9, scale: 0.96 },
   ],
   [
-    { x: -23, y: -6, ry: -19, rz: 11, scale: 0.93 },
-    { x: 0, y: -15, ry: 0, rz: 0, scale: 0.93 },
-    { x: 23, y: -6, ry: 19, rz: -11, scale: 0.93 },
+    { x: -13, y: -6, ry: -19, rz: 14, scale: 0.92 },
+    { x: 0, y: -12, ry: 0, rz: 0, scale: 0.92 },
+    { x: 13, y: -6, ry: 19, rz: -14, scale: 0.92 },
   ],
   [
-    { x: -27, y: -3, ry: -24, rz: 13, scale: 0.88 },
-    { x: -9, y: -14, ry: -8, rz: 4, scale: 0.88 },
-    { x: 9, y: -14, ry: 8, rz: -4, scale: 0.88 },
-    { x: 27, y: -3, ry: 24, rz: -13, scale: 0.88 },
+    { x: -16, y: -5, ry: -24, rz: 17, scale: 0.88 },
+    { x: -5.5, y: -11.5, ry: -8, rz: 6, scale: 0.88 },
+    { x: 5.5, y: -11.5, ry: 8, rz: -6, scale: 0.88 },
+    { x: 16, y: -5, ry: 24, rz: -17, scale: 0.88 },
   ],
 ];
+
+export function sharedStandSpot(city: CityId): Spot {
+  const at = CITY_POS[city];
+  return sheetToDesk({ x: at.x, y: at.y - 9 });
+}
 
 export function standingPose(city: CityId, place: number, sharing: number): StandingPose {
   const at = CITY_POS[city];

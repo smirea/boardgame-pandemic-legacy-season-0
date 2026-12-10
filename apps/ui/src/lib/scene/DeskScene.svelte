@@ -21,7 +21,7 @@
     TRACKED_MEDUSA_CITIES,
     TRACKED_SAT_REGIONS,
   } from "./dread.ts";
-  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, THREAT_RATES } from "./layout.ts";
+  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, THREAT_RATES } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
@@ -34,6 +34,7 @@
   import MonthTrack from "./parts/MonthTrack.svelte";
   import Passport from "./parts/Passport.svelte";
   import Pawn from "./parts/Pawn.svelte";
+  import SharedStandBase from "./parts/SharedStandBase.svelte";
   import TensionRing from "./parts/TensionRing.svelte";
   import ThreatTrack from "./parts/ThreatTrack.svelte";
   import { TRIAL_CARDS } from "./table.svelte.ts";
@@ -140,6 +141,37 @@
   let passports = $state.raw<PassportTextures[]>([]);
   const activeSeats = $derived(visibleSeats ?? SEATS);
   const visiblePassports = $derived(passports.filter((p) => activeSeats.includes(p.seat)));
+
+  // Default starting 3D Surveillance Eye tokens when no explicit boardPieces list overrides the board.
+  const DEFAULT_SURVEILLANCE_PIECES: readonly BoardCityPieces[] = pack.cities
+    .filter((city) => city.startingSurveillance > 0)
+    .map((city) => ({ city: city.id, surveillance: city.startingSurveillance }));
+
+  const effectiveBoardPieces = $derived(boardPieces.length > 0 ? boardPieces : DEFAULT_SURVEILLANCE_PIECES);
+
+  // Co-located standing operatives share ONE unified multicolor stand base.
+  const sharedCityStands = $derived.by(() => {
+    const byCity = new Map<string, PassportColor[]>();
+    for (const seat of activeSeats) {
+      const pose = poses[`pawn-${seat}`];
+      const morph = Math.max(pose?.car ?? 0, pose?.ferry ?? 0, pose?.plane ?? 0);
+      if (morph > 0.25) continue;
+      const city = table.at[seat];
+      const list = byCity.get(city) ?? [];
+      list.push(seat);
+      byCity.set(city, list);
+    }
+    const groups: { city: (typeof pack.cities)[number]["id"]; seats: PassportColor[]; pos: [number, number, number] }[] = [];
+    for (const [city, seats] of byCity) {
+      if (seats.length < 2) continue;
+      const cid = city as (typeof pack.cities)[number]["id"];
+      const spot = sharedStandSpot(cid);
+      groups.push({ city: cid, seats, pos: [spot.x, spot.y, spot.z] });
+    }
+    return groups;
+  });
+
+  const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
   $effect(() => {
     void activeSeats;
     moved();
@@ -327,8 +359,8 @@
   <TensionRing center={SAT_CENTERS[region]} color={palette.blueprint} kind="satellite" drawn={dreadPose[satChannel(region)] ?? 0} {ambient} phase={0.3 + index} {clockSec} />
 {/each}
 
-{#if boardPieces.length > 0 || satellites.length > 0}
-  <BoardPieces pieces={boardPieces} {satellites} {models} {palette} />
+{#if effectiveBoardPieces.length > 0 || satellites.length > 0}
+  <BoardPieces pieces={effectiveBoardPieces} {satellites} {models} {palette} />
 {/if}
 
 {#each explosions as spec (spec.id)}
@@ -341,16 +373,28 @@
 <CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
 
+{#each sharedCityStands as group (group.city)}
+  <SharedStandBase
+    position={group.pos}
+    seats={group.seats}
+    {palette}
+    selected={group.seats.includes(table.inHand)}
+  />
+{/each}
+
 {#each activeSeats as seat (seat)}
   <Pawn
     pose={poses[`pawn-${seat}`]!}
     {seat}
+    affiliation={agentRoster[seat].affiliation}
     {palette}
     {models}
     portrait={models.portraits[seat]}
+    cutout={models.cutouts[seat]}
     disguise={agentRoster[seat].disguise}
     label={agentRoster[seat].surname}
     selected={table.inHand === seat}
+    hideBase={seatsOnSharedStand.has(seat)}
     onpick={() => table.pickPawn(seat)}
     {onhot}
   />

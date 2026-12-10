@@ -2,7 +2,8 @@ import type { PassportColor } from "@repo/game";
 import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import type { Material, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { loadAgentPortraits } from "#lib/agents/identity.svelte.ts";
+import { loadAgentCutouts, loadAgentPortraits } from "#lib/agents/identity.svelte.ts";
+import type { Palette } from "./palette.ts";
 import ashtrayUrl from "./models/cigar-ashtray.glb?url";
 import cupUrl from "./models/coffee-cup.glb?url";
 import pieceAgentUrl from "./models/piece-agent.glb?url";
@@ -25,6 +26,7 @@ export type DeskModels = {
   vehicles: Record<VehicleKey, Group>;
   pieces: Record<PieceModelKey, Group>;
   portraits: Record<PassportColor, HTMLImageElement>;
+  cutouts: Record<PassportColor, HTMLImageElement>;
 };
 
 const meshes = (root: Object3D) => {
@@ -129,6 +131,62 @@ export function cloneTintedModel(
   };
 }
 
+/**
+ * Clones the noir Enemy Agent miniature with calibrated charcoal-slate coat readability,
+ * crimson hatband, crisp ivory collar, and bright brass plinth rim so black spies stay
+ * unmistakable in dark shadows and across all six region colors.
+ */
+export function cloneEnemyAgentModel(template: Group, palette: Palette): { object: Group; dispose: () => void } {
+  const object = template.clone(true);
+  const clonedMaterials: Material[] = [];
+  const coatColor = new Color(palette.seat.black.color).lerp(new Color(palette.margin), 0.035);
+  const coatEmissive = new Color(palette.window);
+  const crimson = new Color(palette.stamp);
+  const brass = new Color(palette.foil);
+  const collar = new Color(palette.margin);
+
+  for (const mesh of meshes(object)) {
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const nextMats = mats.map((mat) => {
+      const copy = mat.clone();
+      clonedMaterials.push(copy);
+      if (copy instanceof MeshStandardMaterial) {
+        if (copy.name === "PrimaryBody") {
+          copy.color.copy(coatColor);
+          copy.roughness = 0.34;
+          copy.metalness = 0.24;
+          copy.emissive.copy(coatEmissive);
+          copy.emissiveIntensity = 0.045;
+        } else if (copy.name === "HatBand") {
+          copy.color.copy(crimson);
+          copy.emissive.copy(crimson);
+          copy.emissiveIntensity = 0.28;
+          copy.roughness = 0.32;
+        } else if (copy.name === "PlinthRim") {
+          copy.color.copy(brass);
+          copy.metalness = 0.82;
+          copy.roughness = 0.2;
+        } else if (copy.name === "ShirtCollar") {
+          copy.color.copy(collar);
+          copy.emissive.copy(collar);
+          copy.emissiveIntensity = 0.14;
+        }
+      }
+      return copy;
+    });
+    mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0]!;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+
+  return {
+    object,
+    dispose: () => {
+      for (const m of clonedMaterials) m.dispose();
+    },
+  };
+}
+
 const point = (vector: Vector3): Point => [vector.x, vector.y, vector.z];
 
 let cachedModels: Promise<DeskModels> | null = null;
@@ -148,6 +206,7 @@ export function loadDeskModels(): Promise<DeskModels> {
       safehouseFile,
       satelliteFile,
       portraits,
+      cutouts,
     ] = await Promise.all([
       loader.loadAsync(cupUrl),
       loader.loadAsync(ashtrayUrl),
@@ -159,6 +218,7 @@ export function loadDeskModels(): Promise<DeskModels> {
       loader.loadAsync(pieceSafehouseUrl),
       loader.loadAsync(pieceSatelliteUrl),
       loadAgentPortraits(),
+      loadAgentCutouts(),
     ]);
 
     for (const mesh of meshes(cupFile.scene)) {
@@ -212,6 +272,7 @@ export function loadDeskModels(): Promise<DeskModels> {
       vehicles,
       pieces,
       portraits,
+      cutouts,
     };
   })();
   return cachedModels;

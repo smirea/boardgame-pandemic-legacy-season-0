@@ -2,6 +2,7 @@
   import type { Affiliation, PassportColor, RegionId } from "@repo/game";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
+  import { interactivity } from "@threlte/extras";
   import { onDestroy } from "svelte";
   import { DoubleSide, PMREMGenerator, RepeatWrapping, type CanvasTexture } from "three";
   import type { Object3D, PerspectiveCamera, SpotLight } from "three";
@@ -11,9 +12,12 @@
   import { makeCanvas, medallion, paperGrain, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { paintBlinds, paintWood } from "#lib/scene/art.ts";
-  import { cloneTintedModel, type DeskModels } from "#lib/scene/models.ts";
+  import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "#lib/scene/models.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import Pawn from "#lib/scene/parts/Pawn.svelte";
+  import SharedStandBase from "#lib/scene/parts/SharedStandBase.svelte";
+  import { paintSurveillanceEyeFace } from "#lib/scene/parts/surveillanceEye.ts";
+  import SurveillanceEyeToken from "#lib/scene/parts/SurveillanceEyeToken.svelte";
   import { printed } from "#lib/scene/three.ts";
 
   export type MatBackdrop = RegionId | "ocean" | "blueprint";
@@ -48,10 +52,11 @@
   onDestroy(restWhenStill(renderer));
   // Read `invalidate` after `restWhenStill` wraps the scheduler so prop/effect changes wake a sleeping renderer.
   const { invalidate } = useThrelte();
+  interactivity();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const print = (c: HTMLCanvasElement) => printed(c, anisotropy);
 
-  const { wood, blinds, vanBadges, tokenFaces } = (() => {
+  const { wood, blinds, vanBadges, tokenFaces, eyeFace } = (() => {
     const wood = print(paintWood(palette));
     wood.wrapS = wood.wrapT = RepeatWrapping;
     const blinds = print(paintBlinds());
@@ -175,6 +180,7 @@
         checkpoint: paintTokenFace("checkpoint"),
         objective: paintTokenFace("objective"),
       },
+      eyeFace: print(paintSurveillanceEyeFace(palette)),
     };
   })();
 
@@ -267,7 +273,7 @@
   const vanAllied = $derived(cloneTintedModel(models.pieces.van, palette.affiliation.allied.color));
   const vanNeutral = $derived(cloneTintedModel(models.pieces.van, palette.affiliation.neutral.color));
   const vanSoviet = $derived(cloneTintedModel(models.pieces.van, palette.affiliation.soviet.color));
-  const enemyAgent = $derived(cloneTintedModel(models.pieces.agent));
+  const enemyAgent = $derived(cloneEnemyAgentModel(models.pieces.agent, palette));
   const safePerm = $derived(cloneTintedModel(models.pieces.safehouse, palette.margin));
   const safeTemp = $derived(cloneTintedModel(models.pieces.safehouse, palette.blueprint, { opacity: 0.62 }));
   const satellite = $derived(cloneTintedModel(models.pieces.satellite, palette.blueprint));
@@ -297,6 +303,7 @@
     vanBadges.allied.dispose();
     vanBadges.neutral.dispose();
     vanBadges.soviet.dispose();
+    eyeFace.dispose();
     for (const tex of Object.values(tokenFaces)) tex.dispose();
   });
 
@@ -328,28 +335,29 @@
 
   const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
 
-  // Compute exact fan-out poses for 1–4 Passport-Disguise Standees on the left city tile (or vehicle morph!).
+  // Fan-out poses emerging directly out of ONE unified multicolor shared stand centered at (-0.115, -0.005).
   const FAN_LAYOUT: readonly (readonly { x: number; z: number; ry: number; rz: number; scale: number }[])[] = [
     [{ x: -0.115, z: -0.005, ry: 0, rz: 0, scale: 1.55 }],
     [
-      { x: -0.142, z: -0.006, ry: -14, rz: 7, scale: 1.5 },
-      { x: -0.088, z: -0.006, ry: 14, rz: -7, scale: 1.5 },
+      { x: -0.125, z: -0.005, ry: -13, rz: 10, scale: 1.48 },
+      { x: -0.105, z: -0.005, ry: 13, rz: -10, scale: 1.48 },
     ],
     [
-      { x: -0.156, z: 0.004, ry: -20, rz: 11, scale: 1.44 },
-      { x: -0.115, z: -0.015, ry: 0, rz: 0, scale: 1.44 },
-      { x: -0.074, z: 0.004, ry: 20, rz: -11, scale: 1.44 },
+      { x: -0.131, z: -0.002, ry: -20, rz: 16, scale: 1.42 },
+      { x: -0.115, z: -0.01, ry: 0, rz: 0, scale: 1.42 },
+      { x: -0.099, z: -0.002, ry: 20, rz: -16, scale: 1.42 },
     ],
     [
-      { x: -0.165, z: 0.008, ry: -24, rz: 13, scale: 1.35 },
-      { x: -0.132, z: -0.014, ry: -8, rz: 4, scale: 1.35 },
-      { x: -0.098, z: -0.014, ry: 8, rz: -4, scale: 1.35 },
-      { x: -0.065, z: 0.008, ry: 24, rz: -13, scale: 1.35 },
+      { x: -0.134, z: -0.001, ry: -24, rz: 20, scale: 1.32 },
+      { x: -0.121, z: -0.011, ry: -8, rz: 7, scale: 1.32 },
+      { x: -0.109, z: -0.011, ry: 8, rz: -7, scale: 1.32 },
+      { x: -0.096, z: -0.001, ry: 24, rz: -20, scale: 1.32 },
     ],
   ];
 
   // Always include `activeSeat` first so reducing `fanCount` or switching travel morphs never leaves the city blank.
   const visibleSeats = $derived([activeSeat, ...SEATS.filter((s) => s !== activeSeat)].slice(0, fanCount));
+  const useSharedStand = $derived(morphMode === "standee" && visibleSeats.length > 1);
 
   function poseForSeat(seat: PassportColor, index: number): Channels {
     const slot = FAN_LAYOUT[fanCount - 1]![index]!;
@@ -406,18 +414,32 @@
   </T.Mesh>
 {/if}
 
-<!-- Left Half: Passport-Disguise Standees (fanned out 1..4) OR active seat morphed into 3D Travel Vehicle -->
+<!-- Left Half: Transparent Character Silhouette Standees fanning from ONE unified multicolor stand (or 3D Vehicle Morph) -->
+{#if useSharedStand}
+  <SharedStandBase
+    position={[-0.115, 0.002, -0.004]}
+    seats={visibleSeats}
+    {palette}
+    scale={1.48}
+    selected={true}
+  />
+{/if}
+
 {#each visibleSeats as seat, index (seat)}
   {#if morphMode === "standee" || seat === activeSeat}
     <Pawn
       pose={poseForSeat(seat, index)}
       {seat}
+      affiliation={agentRoster[seat].affiliation}
       {palette}
       {models}
       portrait={models.portraits[seat]}
+      cutout={models.cutouts[seat]}
       disguise={agentRoster[seat].disguise}
       label={agentRoster[seat].surname}
       selected={seat === activeSeat}
+      hovered={highlighted && seat === activeSeat}
+      hideBase={useSharedStand}
       onpick={() => onselectseat(seat)}
       onhot={() => {}}
     />
@@ -450,8 +472,16 @@
   {/if}
 {/each}
 
-<!-- Right Half, Middle Row: Enemy Spy Agent, Translucent MEDUSA Cube, Permanent & Temporary Safehouses, Recon Satellite -->
+<!-- Right Half, Middle Row: Legible Noir Enemy Spy Agent, Translucent MEDUSA Cube, Permanent & Temporary Safehouses, Recon Satellite -->
 <T.Group position={[0.002, 0.0018, 0.012]} rotation.y={0.28 + spin * 0.75} scale={1.55}>
+  <T.Mesh position.y={0.0005} castShadow receiveShadow>
+    <T.CylinderGeometry args={[0.0072, 0.0076, 0.001, 24]} />
+    <T.MeshStandardMaterial color={palette.stampDeep} roughness={0.42} />
+  </T.Mesh>
+  <T.Mesh position.y={0.0011} rotation.x={Math.PI / 2}>
+    <T.TorusGeometry args={[0.0071, 0.00045, 8, 24]} />
+    <T.MeshStandardMaterial color={palette.foil} roughness={0.26} metalness={0.78} />
+  </T.Mesh>
   <T is={enemyAgent.object} dispose={false} />
 </T.Group>
 
@@ -500,26 +530,35 @@
   {/each}
 {/if}
 
-<!-- Front Strip: Physical 3D Tabletop Tokens (Incident, Outbreak, Pursuit, Checkpoint, Objective) -->
+<!-- Front Strip: Sculpted 3D Surveillance Eye Medallion + Physical Tabletop Tokens -->
+<SurveillanceEyeToken
+  position={[-0.006, 0.0018, 0.068]}
+  face={eyeFace}
+  {palette}
+  scale={1.85}
+  rotationY={spin * 0.5}
+  {highlighted}
+/>
+
 {#each [
-  { key: "incident", x: 0.006, tex: tokenFaces.incident, edge: palette.ink },
-  { key: "outbreak", x: 0.044, tex: tokenFaces.outbreak, edge: palette.medusa },
-  { key: "pursuit", x: 0.082, tex: tokenFaces.pursuit, edge: palette.stamp },
-  { key: "checkpoint", x: 0.12, tex: tokenFaces.checkpoint, edge: palette.classified },
-  { key: "objective", x: 0.158, tex: tokenFaces.objective, edge: palette.stampBlue },
+  { key: "incident", x: 0.028, tex: tokenFaces.incident, edge: palette.ink },
+  { key: "outbreak", x: 0.062, tex: tokenFaces.outbreak, edge: palette.medusa },
+  { key: "pursuit", x: 0.096, tex: tokenFaces.pursuit, edge: palette.stamp },
+  { key: "checkpoint", x: 0.13, tex: tokenFaces.checkpoint, edge: palette.classified },
+  { key: "objective", x: 0.164, tex: tokenFaces.objective, edge: palette.stampBlue },
 ] as tok (tok.key)}
   <T.Group position={[tok.x, 0.0018, 0.068]}>
     <T.Mesh position.y={0.0026} castShadow receiveShadow>
-      <T.CylinderGeometry args={[0.013, 0.013, 0.0052, 28]} />
+      <T.CylinderGeometry args={[0.0122, 0.0122, 0.0052, 28]} />
       <T.MeshStandardMaterial color={tok.edge} roughness={0.62} />
     </T.Mesh>
     <T.Mesh position.y={0.0053} rotation.x={-Math.PI / 2}>
-      <T.CircleGeometry args={[0.0126, 28]} />
+      <T.CircleGeometry args={[0.0118, 28]} />
       <T.MeshStandardMaterial map={tok.tex} roughness={0.48} />
     </T.Mesh>
     {#if highlighted}
       <T.Mesh position.y={0.0005} rotation.x={-Math.PI / 2}>
-        <T.RingGeometry args={[0.0145, 0.0176, 36]} />
+        <T.RingGeometry args={[0.0138, 0.0168, 36]} />
         <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.94} depthWrite={false} />
       </T.Mesh>
     {/if}
