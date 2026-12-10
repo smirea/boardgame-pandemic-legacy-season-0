@@ -101,7 +101,7 @@ export type SampleHandCard = {
   affiliation: Affiliation;
 };
 
-const SAMPLE_HAND_IDS: readonly CityId[] = ["moscow", "paris", "cairo", "tokyo"];
+const SAMPLE_HAND_IDS: readonly CityId[] = ["moscow", "paris", "cairo", "tokyo", "london"];
 
 /** Derived directly from `@repo/game` `pack.cities` so keypad, region, and affiliation match printed CityCard faces 1:1. */
 export const SAMPLE_INFILTRATION_HAND: readonly SampleHandCard[] = SAMPLE_HAND_IDS.map((cityId) => {
@@ -134,6 +134,42 @@ export function cardSatisfiesToken(card: SampleHandCard, token: SecuritySymbol, 
   }
   if (token.kind === "region") return card.region === token.region;
   return card.affiliation === token.affiliation;
+}
+
+/**
+ * Exact `@repo/game` Rule R check: each selected City card may simultaneously satisfy up to ONE keypad token,
+ * ONE region token, AND ONE affiliation token (never two tokens of the same kind from a single card).
+ */
+export function cardsSatisfyTokens(
+  cards: readonly SampleHandCard[],
+  tokens: readonly SecuritySymbol[],
+  portableComputer: boolean,
+): boolean {
+  if (tokens.length === 0) return true;
+  if (cards.length === 0) return false;
+  const used = cards.map(() => ({ keypad: false, region: false, affiliation: false }));
+
+  function assign(idx: number): boolean {
+    if (idx === tokens.length) return true;
+    const tok = tokens[idx]!;
+    for (let c = 0; c < cards.length; c++) {
+      if (used[c]![tok.kind]) continue;
+      if (!cardSatisfiesToken(cards[c]!, tok, portableComputer)) continue;
+      used[c]![tok.kind] = true;
+      if (assign(idx + 1)) return true;
+      used[c]![tok.kind] = false;
+    }
+    return false;
+  }
+
+  return assign(0);
+}
+
+/** Readable summary of a Security token symbol for non-blocking rule feedback. */
+export function describeSecurityToken(token: SecuritySymbol): string {
+  if (token.kind === "keypad") return `Keypad ${token.value}`;
+  if (token.kind === "region") return pack.regionNames[token.region];
+  return `${token.affiliation[0]!.toUpperCase()}${token.affiliation.slice(1)} City`;
 }
 
 /**

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { pack } from "@repo/game";
-  import type { InfiltrationSiteId, RoomId } from "@repo/game";
+  import type { InfiltrationSiteId, PearlDoorNumber, RoomId, SecuritySymbol } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
-  import { agentRoster, paintAgentPortrait } from "#lib/agents/identity.svelte.ts";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { makeCanvas, paperGrain } from "#lib/board/paint.ts";
@@ -16,43 +16,45 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import {
     cardSatisfiesToken,
+    cardsSatisfyTokens,
     corridorGeometry,
+    describeSecurityToken,
     SAMPLE_INFILTRATION_HAND,
     securityTokensForEdge,
     SITE_LAYOUTS,
     type RoomBox,
   } from "./blueprintLayout.ts";
 
+  export type InfiltrationStagePreset = "fresh" | "mid-raid" | "revealed";
+
   type Props = {
     palette: Palette;
     mapBase: HTMLImageElement;
-    agentImage?: HTMLImageElement;
     siteId?: InfiltrationSiteId;
-    openedPearlDoors?: number;
+    stagePreset?: InfiltrationStagePreset;
     door41Slammed?: boolean;
     portableComputer?: boolean;
+    showAsideTab?: boolean;
+    controlledOpenedDoors?: number;
     controlledPawnRoom?: RoomId;
     controlledRevealedTokens?: Record<string, boolean>;
     controlledTunnels?: Record<string, boolean>;
     controlledHandIndex?: number;
-    showAsideTab?: boolean;
-    onopenpearldoor?: (door: number) => void;
   };
 
   let {
     palette,
     mapBase,
-    agentImage,
     siteId = "pearl",
-    openedPearlDoors = 14,
+    stagePreset = "fresh",
     door41Slammed = false,
     portableComputer = false,
+    showAsideTab = true,
+    controlledOpenedDoors,
     controlledPawnRoom,
     controlledRevealedTokens,
     controlledTunnels,
     controlledHandIndex,
-    showAsideTab = true,
-    onopenpearldoor,
   }: Props = $props();
 
   const site = $derived(pack.sites[siteId]);
@@ -61,12 +63,18 @@
   const boxById = $derived(Object.fromEntries(layout.rooms.map((r) => [r.id, r])) as Record<RoomId, RoomBox>);
 
   let stepAside = $state(false);
-  let selectedHandIndex = $state(0);
+  let selectedCardIndices = $state<number[]>([0]);
   let pawnRoom = $state<RoomId>("pearl-entrance");
+  let openedPearlDoors = $state<number[]>([1]);
   let revealedTokens = $state<Record<string, boolean>>({});
+  let tokenOverrides = $state<Record<string, SecuritySymbol>>({});
   let tunnels = $state<Record<string, boolean>>({});
+  let peekCharges = $state(0);
+  let swapPendingKey = $state<string | null>(null);
+  let swapCharges = $state(0);
+  let statusNotice = $state<string>("Entered site: adjacent corridor Security tokens flipped face up.");
 
-  // Drive Step-Aside blueprint sheet motion through the shared `Stage`/`Sequence` engine (no raw CSS transitions).
+  // Drive Step-Aside blueprint sheet motion through the shared `Stage`/`Sequence` engine.
   const sheetStage = new Stage();
   sheetStage.add("blueprint", { tx: 0, rot: 0, scale: 1, mapFade: 0 });
   let rafId = 0;
@@ -112,45 +120,250 @@
 
   const sheetPose = $derived(sheetStage.poses.blueprint!);
 
-  $effect(() => {
-    pawnRoom = controlledPawnRoom ?? site.entrance;
-  });
-
-  $effect(() => {
-    if (controlledRevealedTokens !== undefined) revealedTokens = controlledRevealedTokens;
-  });
-
-  $effect(() => {
-    if (controlledTunnels !== undefined) tunnels = controlledTunnels;
-  });
-
-  $effect(() => {
-    if (controlledHandIndex !== undefined) selectedHandIndex = controlledHandIndex;
-  });
-
-  const activeCard = $derived(SAMPLE_INFILTRATION_HAND[selectedHandIndex]!);
-
-  function isRoomUnlocked(roomId: RoomId): boolean {
-    if (siteId !== "pearl") return true;
-    const def = roomDefById[roomId];
-    return !def?.pearlDoor || def.pearlDoor <= openedPearlDoors;
-  }
-
   function tokenKey(edgeId: string, index: number) {
     return `${siteId}:${edgeId}:${index}`;
   }
 
-  function toggleToken(edgeId: string, index: number) {
-    const k = tokenKey(edgeId, index);
-    revealedTokens = { ...revealedTokens, [k]: !revealedTokens[k] };
+  function revealTokensTouchingRooms(rooms: readonly RoomId[], base: Record<string, boolean>): Record<string, boolean> {
+    const next = { ...base };
+    for (const edge of site.edges) {
+      if (edge.hatchway) continue;
+      if (!rooms.includes(edge.a) && !rooms.includes(edge.b)) continue;
+      for (let i = 0; i < edge.securitySlots; i++) {
+        next[tokenKey(edge.id, i)] = true;
+      }
+    }
+    return next;
   }
 
-  function toggleTunnel(edgeId: string) {
-    const k = `${siteId}:${edgeId}`;
-    tunnels = { ...tunnels, [k]: !tunnels[k] };
+  // Re-initialize strictly legal hidden-vs-revealed state whenever the site or stage preset changes.
+  $effect(() => {
+    const curSite = site;
+    const preset = stagePreset;
+    peekCharges = 0;
+    swapCharges = 0;
+    swapPendingKey = null;
+    tokenOverrides = {};
+    tunnels = {};
+
+    if (curSite.id === "pearl") {
+      if (preset === "fresh") {
+        pawnRoom = "pearl-entrance";
+        openedPearlDoors = [1];
+        revealedTokens = revealTokensTouchingRooms(["pearl-entrance"], {});
+        statusNotice = "PEARL Entrance (Door 1): Doors 2–14 sealed & hidden. Select cards to infiltrate adjacent Door 2 or Door 6.";
+      } else if (preset === "mid-raid") {
+        pawnRoom = "pearl-monitoring-room";
+        openedPearlDoors = [1, 2, 3, 6, 7, 8];
+        revealedTokens = revealTokensTouchingRooms(
+          ["pearl-entrance", "pearl-gatehouse", "pearl-loading-dock", "pearl-courtyard", "pearl-monitoring-room"],
+          {},
+        );
+        peekCharges = 2;
+        statusNotice = "Monitoring Room (Door 7): Doors 4–5 & 9–14 remain sealed. Click any 2 facedown Security tokens to peek.";
+      } else {
+        pawnRoom = "pearl-directors-office";
+        openedPearlDoors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+        const allRevealed: Record<string, boolean> = {};
+        for (const edge of curSite.edges) {
+          for (let i = 0; i < edge.securitySlots; i++) {
+            allRevealed[tokenKey(edge.id, i)] = true;
+          }
+        }
+        revealedTokens = allRevealed;
+        tunnels = { [`${curSite.id}:p-h1`]: true };
+        statusNotice = "Full PEARL Blueprint revealed (all 14 areas uncovered, 1 hatchway tunnel open).";
+      }
+    } else {
+      pawnRoom = curSite.entrance;
+      openedPearlDoors = [1];
+      if (preset === "revealed") {
+        const allRevealed: Record<string, boolean> = {};
+        for (const edge of curSite.edges) {
+          for (let i = 0; i < edge.securitySlots; i++) {
+            allRevealed[tokenKey(edge.id, i)] = true;
+          }
+        }
+        revealedTokens = allRevealed;
+        statusNotice = `${curSite.name}: all corridor Security tokens revealed for inspection.`;
+      } else {
+        // Fresh & Mid-Raid on Ops cards: ONLY corridors touching Entrance start face up!
+        revealedTokens = revealTokensTouchingRooms([curSite.entrance], {});
+        statusNotice = `${curSite.name} Entrance: adjacent Security tokens flipped face up; deeper corridors stay facedown until entered.`;
+      }
+    }
+
+    // Optional scripted overrides (used by TrailerStage choreography).
+    if (controlledOpenedDoors !== undefined) {
+      openedPearlDoors = Array.from({ length: controlledOpenedDoors }, (_, i) => i + 1);
+    }
+    if (controlledPawnRoom !== undefined) pawnRoom = controlledPawnRoom;
+    if (controlledRevealedTokens !== undefined) revealedTokens = controlledRevealedTokens;
+    if (controlledTunnels !== undefined) tunnels = controlledTunnels;
+    if (controlledHandIndex !== undefined) selectedCardIndices = [controlledHandIndex];
+  });
+
+  const selectedCards = $derived(selectedCardIndices.map((idx) => SAMPLE_INFILTRATION_HAND[idx]!));
+  const selectedKeypadSum = $derived(selectedCards.reduce((sum, c) => sum + c.keypad, 0));
+
+  function toggleHandCard(idx: number) {
+    if (selectedCardIndices.includes(idx)) {
+      selectedCardIndices = selectedCardIndices.length > 1 ? selectedCardIndices.filter((i) => i !== idx) : selectedCardIndices;
+    } else {
+      selectedCardIndices = [...selectedCardIndices, idx].toSorted((a, b) => a - b);
+    }
   }
 
-  // Real painted cartographic World Map (shared `paintMap`) revealed beneath the blueprint on Step Aside.
+  function isRoomUnlocked(roomId: RoomId): boolean {
+    if (siteId !== "pearl") return true;
+    const def = roomDefById[roomId];
+    return !def?.pearlDoor || openedPearlDoors.includes(def.pearlDoor);
+  }
+
+  function tokensForEdge(edgeId: string, slots: number): SecuritySymbol[] {
+    const base = securityTokensForEdge(edgeId, slots, siteId);
+    return base.map((sym, i) => tokenOverrides[tokenKey(edgeId, i)] ?? sym);
+  }
+
+  function edgeBetween(a: RoomId, b: RoomId) {
+    return site.edges.find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a)) ?? null;
+  }
+
+  function canInfiltrateTo(targetRoom: RoomId): { ok: boolean; reason?: string } {
+    if (targetRoom === pawnRoom) return { ok: false, reason: "Already inside this room." };
+    const edge = edgeBetween(pawnRoom, targetRoom);
+    if (!edge) return { ok: false, reason: "Must move across a directly connected corridor or tunneled hatchway." };
+    if (edge.hatchway) {
+      if (!tunnels[`${siteId}:${edge.id}`]) {
+        return { ok: false, reason: "Sealed hatchway: discard City cards totaling ≥10 keypad on the hatch first (Rule U)." };
+      }
+      if (selectedCards.length < 1) {
+        return { ok: false, reason: "Select 1 City card to infiltrate through an open Tunnel (Rule S)." };
+      }
+      return { ok: true };
+    }
+    const tokens = tokensForEdge(edge.id, edge.securitySlots);
+    const anyHidden = tokens.some((_, i) => !revealedTokens[tokenKey(edge.id, i)]);
+    if (anyHidden) return { ok: false, reason: "Corridor Security tokens must be revealed first." };
+    if (!cardsSatisfyTokens(selectedCards, tokens, portableComputer)) {
+      const needed = tokens.map(describeSecurityToken).join(" + ");
+      return { ok: false, reason: `Reveal cards matching ${needed} (Rule R) to infiltrate.` };
+    }
+    return { ok: true };
+  }
+
+  function attemptInfiltrate(targetRoom: RoomId) {
+    const check = canInfiltrateTo(targetRoom);
+    if (!check.ok) {
+      statusNotice = check.reason ?? "Cannot infiltrate into that room.";
+      return;
+    }
+
+    const def = roomDefById[targetRoom]!;
+    let openedText = "";
+    if (siteId === "pearl" && def.pearlDoor && !openedPearlDoors.includes(def.pearlDoor)) {
+      openedPearlDoors = [...openedPearlDoors, def.pearlDoor];
+      const doorRooms = pack.sites.pearl.rooms.filter((r) => r.pearlDoor === def.pearlDoor);
+      openedText = `Peeled Sealed Door ${def.pearlDoor} (${doorRooms.map((r) => r.name).join(" & ")})! `;
+    }
+
+    pawnRoom = targetRoom;
+    revealedTokens = revealTokensTouchingRooms([targetRoom], revealedTokens);
+
+    if (targetRoom === "pearl-monitoring-room") {
+      peekCharges = 2;
+      statusNotice = `${openedText}Entered Monitoring Room: click any 2 facedown Security tokens on the blueprint to reveal them.`;
+    } else if (targetRoom === "pearl-access-panel") {
+      swapCharges = 1;
+      swapPendingKey = null;
+      statusNotice = `${openedText}Entered Access Panel: click any 2 faceup Security tokens to swap them.`;
+    } else if (targetRoom === "pearl-holding-cells") {
+      statusNotice = `${openedText}Entered Holding Cells — immediate ambush: scratch 3 Cover pips!`;
+    } else if (targetRoom === "hq-security") {
+      statusNotice = `${openedText}Entered Security — immediate trigger: scratch 1 Cover pip!`;
+    } else if (targetRoom === "pearl-loading-dock") {
+      statusNotice = `${openedText}Entered Loading Dock: you may take 1 card under a Disrupt Trial objective (triggers Debrief 105).`;
+    } else {
+      statusNotice = `${openedText}Infiltrated ${def.name}. Adjacent Security tokens flipped face up.`;
+    }
+  }
+
+  function handleHatchwayClick(edgeId: string, a: RoomId, b: RoomId) {
+    const key = `${siteId}:${edgeId}`;
+    if (tunnels[key]) {
+      const dest = pawnRoom === a ? b : pawnRoom === b ? a : null;
+      if (dest) attemptInfiltrate(dest);
+      else statusNotice = "Tunnel open: move into either adjoining room to infiltrate through it.";
+      return;
+    }
+    if (pawnRoom !== a && pawnRoom !== b) {
+      statusNotice = "Move into a room adjacent to this hatchway before unlocking it (Rule U).";
+      return;
+    }
+    if (selectedKeypadSum < 10) {
+      statusNotice = `Hatchway requires discarding City cards with keypad total ≥ 10 (currently ${selectedKeypadSum}). Select another card below.`;
+      return;
+    }
+    tunnels = { ...tunnels, [key]: true };
+    statusNotice = `Unlocked Hatchway (keypad total ${selectedKeypadSum} ≥ 10) — PEARL Tunnel sticker placed! Click the adjacent room or door to infiltrate.`;
+  }
+
+  function handleTokenClick(edgeId: string, idx: number, sym: SecuritySymbol) {
+    const key = tokenKey(edgeId, idx);
+    const isRevealed = Boolean(revealedTokens[key]);
+
+    // Legal Monitoring Room peek: flip up to 2 facedown Security tokens anywhere in PEARL.
+    if (!isRevealed) {
+      if (peekCharges > 0) {
+        revealedTokens = { ...revealedTokens, [key]: true };
+        peekCharges -= 1;
+        statusNotice = `Monitoring Room peek revealed ${describeSecurityToken(sym)} (${peekCharges} peek${peekCharges === 1 ? "" : "s"} remaining).`;
+      } else {
+        statusNotice = "Facedown Security token: enter an adjacent room (or use PEARL Monitoring Room) to reveal it.";
+      }
+      return;
+    }
+
+    // Legal Access Panel swap: swap any 2 faceup Security tokens.
+    if (swapCharges > 0) {
+      if (!swapPendingKey) {
+        swapPendingKey = key;
+        statusNotice = `Access Panel: selected ${describeSecurityToken(sym)}. Click a second faceup Security token to swap.`;
+      } else if (swapPendingKey === key) {
+        swapPendingKey = null;
+        statusNotice = "Access Panel swap cancelled.";
+      } else {
+        const prevKey = swapPendingKey;
+        const [_, prevEdgeId, prevIdxStr] = prevKey.split(":");
+        const prevIdx = Number(prevIdxStr);
+        const prevEdge = site.edges.find((e) => e.id === prevEdgeId);
+        if (prevEdge) {
+          const prevSym = tokensForEdge(prevEdge.id, prevEdge.securitySlots)[prevIdx]!;
+          tokenOverrides = { ...tokenOverrides, [prevKey]: sym, [key]: prevSym };
+          swapPendingKey = null;
+          swapCharges -= 1;
+          statusNotice = `Access Panel swapped ${describeSecurityToken(prevSym)} ↔ ${describeSecurityToken(sym)}.`;
+        }
+      }
+      return;
+    }
+
+    statusNotice = `Faceup Security token: requires ${describeSecurityToken(sym)}${portableComputer && sym.kind === "keypad" ? " (±1 with Portable Computer)" : ""}.`;
+  }
+
+  // Check whether an edge touches at least one unlocked room (corridors between two sealed PEARL doors stay completely hidden!).
+  function isEdgeVisible(edge: (typeof site.edges)[number]): boolean {
+    return isRoomUnlocked(edge.a) || isRoomUnlocked(edge.b);
+  }
+
+  // Check whether a sealed PEARL door is adjacent to at least one unlocked room (hidden deeper doors stay completely sealed in fog!).
+  function isDoorReachableByFrontier(roomId: RoomId): boolean {
+    if (isRoomUnlocked(roomId)) return true;
+    return site.edges.some(
+      (e) => (e.a === roomId && isRoomUnlocked(e.b)) || (e.b === roomId && isRoomUnlocked(e.a)),
+    );
+  }
+
   const paintedWorldMapUrl = $derived.by(() => {
     const canvas = paintMap(palette, mapBase, 1);
     return canvas.toDataURL("image/jpeg", 0.9);
@@ -161,7 +374,6 @@
     return { x: (pos.x / SHEET_W) * 100, y: (pos.y / SHEET_H) * 100 };
   });
 
-  // Real canvas-painted cyanotype blueprint background sheet (grid, title band rule, creases, compass rose, rag grain).
   const blueprintBackdrop = $derived.by(() => {
     const w = layout.viewW;
     const h = layout.viewH;
@@ -170,7 +382,6 @@
     paint.fillStyle = palette.blueprintSurface;
     paint.fillRect(0, 0, w, h);
 
-    // Darker cyanotype margin bands matching printed PEARL scans.
     paint.fillStyle = palette.stampBlue;
     paint.globalAlpha = 0.4;
     paint.fillRect(0, 0, w, 20);
@@ -179,7 +390,6 @@
     paint.fillRect(w - 20, 0, 20, h);
     paint.globalAlpha = 1;
 
-    // Fine drafting grid.
     paint.strokeStyle = palette.blueprintInk;
     paint.globalAlpha = 0.13;
     paint.lineWidth = 0.8;
@@ -196,7 +406,6 @@
       paint.stroke();
     }
 
-    // Subtle header drafting rule beneath the dedicated top titleblock band.
     paint.globalAlpha = 0.35;
     paint.strokeStyle = palette.blueprintInk;
     paint.lineWidth = 1.2;
@@ -205,7 +414,6 @@
     paint.lineTo(w - 22, 64);
     paint.stroke();
 
-    // Folded blueprint paper creases.
     paint.globalAlpha = 0.18;
     paint.lineWidth = 2;
     paint.strokeStyle = palette.ink;
@@ -225,7 +433,6 @@
     paint.lineTo(w, h * 0.5 + 1.8);
     paint.stroke();
 
-    // Double white dashed security border matching pearl/1 scan.
     paint.globalAlpha = 0.72;
     paint.strokeStyle = palette.blueprintInk;
     paint.lineWidth = 2;
@@ -233,7 +440,6 @@
     paint.strokeRect(12, 12, w - 24, h - 24);
     paint.setLineDash([]);
 
-    // Architectural compass rose anchored in guaranteed open sheet quadrant (`layout.compass`).
     const { x: cx, y: cy } = layout.compass;
     paint.globalAlpha = 0.82;
     paint.strokeStyle = palette.blueprintInk;
@@ -258,29 +464,24 @@
     return canvas.toDataURL("image/png");
   });
 
-  // Live disguise avatar badge painted from the shared agent roster.
-  const agentAvatarUrl = $derived.by(() => {
-    const { canvas, context: paint } = makeCanvas(72, 72, 2);
-    paintAgentPortrait(
-      paint,
-      palette,
-      agentImage,
-      agentRoster.green.disguise,
-      72,
-      72,
-      agentRoster.green.landmarks,
-    );
-    return canvas.toDataURL("image/png");
-  });
-
-  const tokenSize = $derived(siteId === "pearl" ? "2.3cqw" : "2.75cqw");
+  const tokenSize = $derived(siteId === "pearl" ? "2.4cqw" : "2.85cqw");
   const tokenBox = $derived<"0003" | "0006">(siteId === "pearl" ? "0003" : "0006");
+  const door41Allowed = $derived(siteId === "pearl" && door41Slammed && openedPearlDoors.includes(8 as PearlDoorNumber));
 </script>
 
 <DeskSurface {palette}>
   <div
     class="stage"
-    {@attach feedback("InfiltrationStage", () => ({ siteId, openedPearlDoors, door41Slammed, stepAside, pawnRoom }))}
+    {@attach feedback("InfiltrationStage", () => ({
+      siteId,
+      stagePreset,
+      openedPearlDoors,
+      door41Allowed,
+      stepAside,
+      pawnRoom,
+      peekCharges,
+      selectedKeypadSum,
+    }))}
   >
     <div class="viewport-frame">
       <!-- Real painted cartographic World Map resting underneath the cyanotype blueprint -->
@@ -297,14 +498,8 @@
         </div>
       </div>
 
-      <!-- Tactile blueprint corner tab to slide sheet aside and inspect the live World Map -->
       {#if showAsideTab}
-        <button
-          type="button"
-          class="aside-tab"
-          aria-pressed={stepAside}
-          onclick={toggleStepAside}
-        >
+        <button type="button" class="aside-tab" aria-pressed={stepAside} onclick={toggleStepAside}>
           {stepAside ? "Return to Blueprint" : "Step Aside to World Map"}
         </button>
       {/if}
@@ -329,20 +524,13 @@
           {#each site.edges as edge (edge.id)}
             {@const a = boxById[edge.a]}
             {@const b = boxById[edge.b]}
-            {#if a && b && isRoomUnlocked(edge.a) && isRoomUnlocked(edge.b)}
+            {#if a && b && isEdgeVisible(edge)}
               {@const g = corridorGeometry(a, b)}
               {#if edge.hatchway}
                 {@const tunneled = Boolean(tunnels[`${siteId}:${edge.id}`])}
-                <line
-                  x1={g.x1}
-                  y1={g.y1}
-                  x2={g.x2}
-                  y2={g.y2}
-                  class={tunneled ? "edge-tunnel" : "edge-hatch"}
-                />
+                <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} class={tunneled ? "edge-tunnel" : "edge-hatch"} />
               {:else}
                 <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} class="edge-corridor" />
-                <!-- Drafted architectural doorway jamb ticks at each wall entry -->
                 <circle cx={g.x1} cy={g.y1} r="4.5" class="jamb-dot" />
                 <circle cx={g.x2} cy={g.y2} r="4.5" class="jamb-dot" />
               {/if}
@@ -350,12 +538,14 @@
           {/each}
         </svg>
 
-        <!-- Drafted Cyanotype Rooms -->
+        <!-- Drafted Cyanotype Rooms: Strictly Hidden Sealed Doors vs Revealed Open Rooms -->
         {#each layout.rooms as box (box.id)}
           {@const def = roomDefById[box.id]!}
           {@const unlocked = isRoomUnlocked(box.id)}
           {@const hasPawn = pawnRoom === box.id}
-          {@const isDoor41 = siteId === "pearl" && box.id === "pearl-records-room" && door41Slammed}
+          {@const canEnter = canInfiltrateTo(box.id).ok}
+          {@const frontier = isDoorReachableByFrontier(box.id)}
+          {@const isDoor41 = box.id === "pearl-records-room" && door41Allowed}
           <div
             class="room-slot"
             style:left={`${(box.x / layout.viewW) * 100}%`}
@@ -366,7 +556,7 @@
             {#if unlocked}
               <InspectSlip
                 {palette}
-                stamp={def.pearlDoor ? `DOOR ${def.pearlDoor}` : def.entrance ? "ENTRANCE" : "ROOM"}
+                stamp={def.pearlDoor ? `AREA ${def.pearlDoor}` : def.entrance ? "ENTRANCE" : "ROOM"}
                 headline={isDoor41 ? "RECORDS ROOM · DOOR 41 OVERLAY" : def.name}
                 tone={isDoor41 ? "refusal" : box.objective ? "classified" : "normal"}
                 stock={isDoor41 ? "manila" : "security"}
@@ -378,8 +568,9 @@
                     class:entrance={def.entrance}
                     class:objective={box.objective}
                     class:occupied={hasPawn}
+                    class:reachable={canEnter}
                     class:door41={isDoor41}
-                    onclick={() => (pawnRoom = box.id)}
+                    onclick={() => attemptInfiltrate(box.id)}
                   >
                     <span class="room-head">
                       <span class="room-name">{def.name}</span>
@@ -401,8 +592,8 @@
                     </span>
 
                     {#if hasPawn}
-                      <span class="pawn-chip" aria-label="Green agent inside room">
-                        <img src={agentAvatarUrl} alt="" />
+                      <span class="pawn-chip" aria-label="Active operative inside room">
+                        <AgentPortrait {palette} seat="green" width={48} height={58} />
                       </span>
                     {/if}
                   </button>
@@ -414,58 +605,83 @@
                 </p>
               </InspectSlip>
             {:else}
-              <button
-                type="button"
-                class="door-flap"
-                onclick={() => {
-                  if (def.pearlDoor) onopenpearldoor?.(def.pearlDoor);
-                }}
+              <!-- Sealed PEARL Door: ZERO room name, ZERO badges, ZERO spoilers revealed until legally infiltrated! -->
+              <InspectSlip
+                {palette}
+                stamp={`SEALED AREA ${def.pearlDoor}`}
+                headline={canEnter ? `Infiltrate & Open Door ${def.pearlDoor}` : `Sealed Door ${def.pearlDoor}`}
+                stock="manila"
               >
-                <span class="flap-tag">SEALED DOOR</span>
-                <strong class="flap-num">{def.pearlDoor}</strong>
-              </button>
+                <p class="room-tip-copy">
+                  {canEnter
+                    ? `Corridor Security matched! Click Door ${def.pearlDoor} to infiltrate and peel open this sealed PEARL area.`
+                    : frontier
+                      ? `Contents classified until an operative legally crosses the Security corridor (or tunneled hatchway) into Door ${def.pearlDoor}.`
+                      : `Deep sealed PEARL area — inaccessible until adjoining areas are uncovered.`}
+                </p>
+                {#snippet trigger()}
+                  <button
+                    type="button"
+                    class="door-flap"
+                    class:reachable={canEnter}
+                    class:deep-fog={!frontier}
+                    onclick={() => attemptInfiltrate(box.id)}
+                  >
+                    <span class="flap-tag">{canEnter ? "OPEN & ENTER" : "SEALED DOOR"}</span>
+                    <strong class="flap-num">{def.pearlDoor}</strong>
+                  </button>
+                {/snippet}
+              </InspectSlip>
             {/if}
           </div>
         {/each}
 
-        <!-- Proportional Circular Security Tokens (canonical shared SecurityToken) & Hatchways -->
+        <!-- Security Tokens (strictly hidden facedown vs revealed faceup) & Hatchways (Rule U >= 10) -->
         {#each site.edges as edge (edge.id)}
           {@const a = boxById[edge.a]}
           {@const b = boxById[edge.b]}
-          {#if a && b && isRoomUnlocked(edge.a) && isRoomUnlocked(edge.b)}
+          {#if a && b && isEdgeVisible(edge)}
             {@const g = corridorGeometry(a, b)}
             {#if edge.hatchway}
               {@const tunneled = Boolean(tunnels[`${siteId}:${edge.id}`])}
+              {@const adjacentToPawn = pawnRoom === edge.a || pawnRoom === edge.b}
+              {@const canUnlockHatch = !tunneled && adjacentToPawn && selectedKeypadSum >= 10}
               <button
                 type="button"
                 class="hatch-node"
                 class:tunneled
+                class:unlockable={canUnlockHatch}
                 style:left={`${(g.mx / layout.viewW) * 100}%`}
                 style:top={`${(g.my / layout.viewH) * 100}%`}
-                aria-label={tunneled ? "Remove PEARL Tunnel sticker" : "Place PEARL Tunnel sticker"}
-                onclick={() => toggleTunnel(edge.id)}
+                aria-label={tunneled ? "Infiltrate through PEARL Tunnel" : "Unlock Hatchway (discard keypad sum >= 10)"}
+                onclick={() => handleHatchwayClick(edge.id, edge.a, edge.b)}
               >
-                {tunneled ? "TUNNEL" : "HATCH"}
+                {tunneled ? "TUNNEL" : canUnlockHatch ? "UNLOCK ≥10" : "HATCH"}
               </button>
             {:else}
-              {@const tokens = securityTokensForEdge(edge.id, edge.securitySlots, siteId)}
+              {@const tokens = tokensForEdge(edge.id, edge.securitySlots)}
               <div
                 class="token-cluster"
                 style:left={`${(g.mx / layout.viewW) * 100}%`}
                 style:top={`${(g.my / layout.viewH) * 100}%`}
               >
                 {#each tokens as tok, ti (ti)}
-                  {@const flipped = Boolean(revealedTokens[tokenKey(edge.id, ti)])}
-                  {@const matched = flipped && cardSatisfiesToken(activeCard, tok, portableComputer)}
-                  <SecurityToken
-                    {palette}
-                    symbol={tok}
-                    box={tokenBox}
-                    {flipped}
-                    {matched}
-                    size={tokenSize}
-                    onclick={() => toggleToken(edge.id, ti)}
-                  />
+                  {@const key = tokenKey(edge.id, ti)}
+                  {@const flipped = Boolean(revealedTokens[key])}
+                  {@const matched =
+                    flipped && selectedCards.some((card) => cardSatisfiesToken(card, tok, portableComputer))}
+                  {@const peekable = !flipped && peekCharges > 0}
+                  <div class="token-wrap" class:peekable class:swap-picked={swapPendingKey === key}>
+                    <SecurityToken
+                      {palette}
+                      symbol={tok}
+                      box={tokenBox}
+                      {flipped}
+                      {matched}
+                      size={tokenSize}
+                      onclick={() => handleTokenClick(edge.id, ti, tok)}
+                    />
+                  </div>
                 {/each}
               </div>
             {/if}
@@ -474,25 +690,38 @@
       </div>
     </div>
 
-    <!-- Physical miniature CityCard slips laid directly on the walnut desk edge for Rule R matching -->
-    <div
-      class="desk-hand-spread"
-      role="group"
-      aria-label="Hand cards laid on desk for Rule R corridor matching"
-      {@attach feedback("InfiltrationHandSpread", () => ({ activeCard: activeCard.cityId, portableComputer }))}
-    >
-      {#each SAMPLE_INFILTRATION_HAND as card, idx (card.cityId)}
-        <button
-          type="button"
-          class="hand-card-slip"
-          style:--tilt={`${(idx - 1.5) * 1.4}deg`}
-          aria-pressed={selectedHandIndex === idx}
-          aria-label={`Select ${card.name} (Keypad ${card.keypad}) for Rule R matching`}
-          onclick={() => (selectedHandIndex = idx)}
-        >
-          <CityCard {palette} {mapBase} city={card.cityId} shownAt={84} />
-        </button>
-      {/each}
+    <!-- Live Rules Status Ribbon + Multi-Selectable CityCard Hand Spread on the Walnut Desk Edge -->
+    <div class="infil-footer">
+      <div class="status-slip" role="status" aria-live="polite">
+        <span class="status-text">{statusNotice}</span>
+        <span class="keypad-tally" data-ready={selectedKeypadSum >= 10}>
+          SELECTED KEYPAD SUM: <strong>{selectedKeypadSum}</strong>{selectedKeypadSum >= 10 ? " (HATCH ≥10 READY)" : ""}
+        </span>
+      </div>
+
+      <div
+        class="desk-hand-spread"
+        role="group"
+        aria-label="Hand cards laid on desk for Rule R corridor matching and Rule U hatchways"
+        {@attach feedback("InfiltrationHandSpread", () => ({
+          selectedCards: selectedCards.map((c) => c.cityId),
+          selectedKeypadSum,
+          portableComputer,
+        }))}
+      >
+        {#each SAMPLE_INFILTRATION_HAND as card, idx (card.cityId)}
+          <button
+            type="button"
+            class="hand-card-slip"
+            style:--tilt={`${(idx - 2) * 1.2}deg`}
+            aria-pressed={selectedCardIndices.includes(idx)}
+            aria-label={`Toggle ${card.name} (Keypad ${card.keypad}) for Rule R or Hatchway`}
+            onclick={() => toggleHandCard(idx)}
+          >
+            <CityCard {palette} {mapBase} city={card.cityId} shownAt={84} />
+          </button>
+        {/each}
+      </div>
     </div>
   </div>
 </DeskSurface>
@@ -500,7 +729,9 @@
 <style>
   .stage {
     display: grid;
-    gap: 0.65rem;
+    gap: 0.6rem;
+    max-width: 72rem;
+    margin-inline: auto;
   }
 
   .viewport-frame {
@@ -513,12 +744,12 @@
     top: 0.85rem;
     right: 1.4rem;
     z-index: var(--z-hud);
-    padding: 0.24rem 0.62rem;
+    padding: 0.3rem 0.72rem;
     border: 1.5px solid var(--border-blueprint);
     background: color-mix(in srgb, var(--surface-blueprint-deep) 92%, var(--surface-desk));
     color: var(--ink-blueprint);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -577,19 +808,19 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.38rem 0.75rem;
+    padding: 0.42rem 0.78rem;
     background: var(--surface-manila);
     color: var(--ink-paper);
     border: 1.5px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     box-shadow: var(--shadow-slip);
   }
 
   .blueprint-sheet {
     position: relative;
     container-type: inline-size;
-    width: min(100%, calc(56vh * var(--sheet-aspect, 1.82)));
+    width: min(100%, calc(50vh * var(--sheet-aspect, 1.82)));
     margin: 0 auto;
     background-size: cover;
     background-position: center;
@@ -604,7 +835,7 @@
 
   .sheet-titleblock {
     position: absolute;
-    top: 2.2cqw;
+    top: 2.1cqw;
     left: 2.6cqw;
     display: flex;
     align-items: baseline;
@@ -614,11 +845,11 @@
 
   .sheet-kicker {
     font-family: var(--font-typewriter);
-    font-size: clamp(0.62rem, 1.02cqw, 0.78rem);
+    font-size: clamp(0.72rem, 1.05cqw, 0.84rem);
     font-weight: 700;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     color: var(--ink-blueprint);
-    opacity: 0.88;
+    opacity: 0.9;
   }
 
   h2 {
@@ -627,7 +858,7 @@
     align-items: center;
     gap: 0.45cqw;
     font-family: var(--font-display);
-    font-size: clamp(0.86rem, 1.55cqw, 1.2rem);
+    font-size: clamp(0.95rem, 1.6cqw, 1.28rem);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -645,7 +876,7 @@
   .edge-corridor {
     stroke: var(--ink-blueprint);
     stroke-width: 4;
-    opacity: 0.82;
+    opacity: 0.86;
   }
 
   .jamb-dot {
@@ -656,14 +887,14 @@
 
   .edge-hatch {
     stroke: var(--signal-classified);
-    stroke-width: 2.8;
+    stroke-width: 3;
     stroke-dasharray: 6 5;
-    opacity: 0.88;
+    opacity: 0.9;
   }
 
   .edge-tunnel {
     stroke: var(--signal-attention);
-    stroke-width: 5;
+    stroke-width: 5.5;
   }
 
   .room-slot {
@@ -676,7 +907,6 @@
     height: 100%;
   }
 
-  /* Authentic cyanotype architectural floor-plan room drafting (white blueprint double-walls, translucent wash). */
   .room-box {
     position: relative;
     width: 100%;
@@ -714,7 +944,12 @@
   }
 
   .room-box.occupied {
-    box-shadow: 0 0 0 2.5px var(--signal-attention);
+    box-shadow: 0 0 0 3px var(--signal-attention);
+  }
+
+  .room-box.reachable {
+    border-color: var(--signal-positive);
+    box-shadow: 0 0 0 2px var(--signal-positive);
   }
 
   .room-box.door41 {
@@ -733,7 +968,7 @@
 
   .room-name {
     font-family: var(--font-display);
-    font-size: clamp(0.58rem, 1.02cqw, 0.88rem);
+    font-size: clamp(0.72rem, 1.12cqw, 0.96rem);
     font-weight: 800;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -744,9 +979,9 @@
   .door-num {
     flex-shrink: 0;
     font-family: var(--font-typewriter);
-    font-size: clamp(0.58rem, 0.92cqw, 0.72rem);
+    font-size: clamp(0.68rem, 0.95cqw, 0.78rem);
     font-weight: 700;
-    opacity: 0.85;
+    opacity: 0.9;
   }
 
   .room-badges {
@@ -761,9 +996,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
-    padding: 0.08cqw 0.42cqw;
+    padding: 0.1cqw 0.44cqw;
     font-family: var(--font-typewriter);
-    font-size: clamp(0.56rem, 0.86cqw, 0.7rem);
+    font-size: clamp(0.66rem, 0.9cqw, 0.76rem);
     font-weight: 700;
     border: 1px solid var(--border-paper);
     background: var(--surface-manila);
@@ -777,33 +1012,45 @@
 
   .pawn-chip {
     position: absolute;
-    right: 0.45cqw;
-    bottom: 0.45cqw;
-    width: clamp(1.55rem, 2.55cqw, 2.05rem);
-    height: clamp(1.55rem, 2.55cqw, 2.05rem);
+    right: 0.4cqw;
+    bottom: 0.4cqw;
+    width: clamp(1.7rem, 2.7cqw, 2.2rem);
+    height: clamp(1.7rem, 2.7cqw, 2.2rem);
     border-radius: 50%;
     overflow: hidden;
     border: 2.5px solid var(--seat-green);
+    background: var(--surface-map-margin);
     box-shadow: var(--shadow-slip);
   }
 
-  .pawn-chip img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
+  /* Sealed PEARL Door Flap: opaque blueprint paper flap completely concealing hidden rooms */
   .door-flap {
     width: 100%;
     height: 100%;
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 0.15cqw;
+    gap: 0.18cqw;
     border: 2px dashed var(--border-blueprint);
-    background: color-mix(in srgb, var(--surface-blueprint-deep) 92%, var(--surface-desk));
+    background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--ink-blueprint);
     cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-mechanical),
+      box-shadow var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .door-flap.deep-fog {
+    opacity: 0.68;
+    border-style: dotted;
+  }
+
+  .door-flap.reachable {
+    opacity: 1;
+    border-style: solid;
+    border-color: var(--signal-attention);
+    box-shadow: 0 0 0 2px var(--signal-attention);
+    color: var(--signal-attention);
   }
 
   .door-flap:hover {
@@ -813,13 +1060,14 @@
 
   .flap-tag {
     font-family: var(--font-typewriter);
-    font-size: clamp(0.54rem, 0.82cqw, 0.68rem);
-    letter-spacing: 0.08em;
+    font-size: clamp(0.64rem, 0.88cqw, 0.76rem);
+    font-weight: 700;
+    letter-spacing: 0.06em;
   }
 
   .flap-num {
     font-family: var(--font-display);
-    font-size: clamp(1.05rem, 1.85cqw, 1.5rem);
+    font-size: clamp(1.15rem, 1.95cqw, 1.65rem);
     font-weight: 800;
     line-height: 1;
   }
@@ -831,17 +1079,36 @@
     gap: 0.25cqw;
   }
 
+  .token-wrap {
+    border-radius: 50%;
+  }
+
+  .token-wrap.peekable {
+    box-shadow: 0 0 0 2.5px var(--signal-attention);
+  }
+
+  .token-wrap.swap-picked {
+    box-shadow: 0 0 0 3px var(--signal-medusa);
+  }
+
   .hatch-node {
     position: absolute;
     transform: translate(-50%, -50%);
-    padding: 0.12cqw 0.44cqw;
-    border: 1.5px dashed var(--signal-classified);
+    padding: 0.16cqw 0.48cqw;
+    border: 1.6px dashed var(--signal-classified);
     background: var(--surface-blueprint-deep);
     color: var(--ink-blueprint);
     font-family: var(--font-typewriter);
-    font-size: clamp(0.5rem, 0.78cqw, 0.66rem);
+    font-size: clamp(0.64rem, 0.86cqw, 0.76rem);
     font-weight: 700;
     cursor: pointer;
+  }
+
+  .hatch-node.unlockable {
+    border-style: solid;
+    border-color: var(--signal-positive);
+    background: var(--signal-positive);
+    color: var(--ink-paper);
   }
 
   .hatch-node.tunneled {
@@ -855,13 +1122,40 @@
     margin: 0;
   }
 
-  /* Physical CityCard slips fanned casually along the desk edge — no SaaS footer box. */
+  .infil-footer {
+    display: grid;
+    gap: 0.42rem;
+  }
+
+  .status-slip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.3rem 0.85rem;
+    padding: 0.32rem 0.72rem;
+    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-typewriter);
+    font-size: 0.8rem;
+    color: var(--ink-primary);
+  }
+
+  .keypad-tally {
+    font-size: 0.8rem;
+    color: var(--surface-manila);
+  }
+
+  .keypad-tally[data-ready="true"] {
+    color: var(--signal-attention);
+  }
+
   .desk-hand-spread {
     display: flex;
     justify-content: center;
     align-items: flex-end;
     gap: 0.75rem;
-    padding: 0.15rem 0 0;
+    padding: 0.1rem 0 0;
   }
 
   .hand-card-slip {

@@ -308,9 +308,8 @@
           <InfiltrationBlueprint
             {palette}
             {mapBase}
-            agentImage={models.portraits.green}
             siteId="pearl"
-            openedPearlDoors={frame.pearlView.openedDoors}
+            controlledOpenedDoors={frame.pearlView.openedDoors}
             door41Slammed={frame.pearlView.door41Slammed}
             portableComputer={true}
             controlledPawnRoom={frame.pearlView.pawnRoom}
