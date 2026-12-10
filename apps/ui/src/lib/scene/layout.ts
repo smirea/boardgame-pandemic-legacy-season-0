@@ -93,27 +93,27 @@ export type StandingPose = Spot & { ry: number; rz: number; scale: number };
  * Co-located operatives sit cleanly on top of ONE unified multicolored shared stand positioned above the city nameplate.
  */
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
-  [{ x: 0, y: -10, ry: 0, rz: 0, scale: 1 }],
+  [{ x: 0, y: -17, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -7.5, y: -15.5, ry: -13, rz: 9, scale: 0.94 },
-    { x: 7.5, y: -15.5, ry: 13, rz: -9, scale: 0.94 },
+    { x: -7.5, y: -22.5, ry: -13, rz: 9, scale: 0.94 },
+    { x: 7.5, y: -22.5, ry: 13, rz: -9, scale: 0.94 },
   ],
   [
-    { x: -11.5, y: -16.5, ry: -19, rz: 14, scale: 0.88 },
-    { x: 0, y: -22, ry: 0, rz: 0, scale: 0.88 },
-    { x: 11.5, y: -16.5, ry: 19, rz: -14, scale: 0.88 },
+    { x: -11.5, y: -23.5, ry: -19, rz: 14, scale: 0.88 },
+    { x: 0, y: -29, ry: 0, rz: 0, scale: 0.88 },
+    { x: 11.5, y: -23.5, ry: 19, rz: -14, scale: 0.88 },
   ],
   [
-    { x: -11.5, y: -19, ry: -19, rz: 14, scale: 0.82 },
-    { x: -4, y: -24, ry: -7, rz: 5, scale: 0.82 },
-    { x: 4, y: -24, ry: 7, rz: -5, scale: 0.82 },
-    { x: 11.5, y: -19, ry: 19, rz: -14, scale: 0.82 },
+    { x: -11.5, y: -26, ry: -19, rz: 14, scale: 0.82 },
+    { x: -4, y: -31, ry: -7, rz: 5, scale: 0.82 },
+    { x: 4, y: -31, ry: 7, rz: -5, scale: 0.82 },
+    { x: 11.5, y: -26, ry: 19, rz: -14, scale: 0.82 },
   ],
 ];
 
 export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
   const at = CITY_POS[city];
-  const liftY = seatCount >= 4 ? -22 : seatCount === 3 ? -19 : -16;
+  const liftY = seatCount >= 4 ? -28.5 : seatCount === 3 ? -25.5 : -22.5;
   return sheetToDesk({ x: at.x, y: at.y + liftY });
 }
 

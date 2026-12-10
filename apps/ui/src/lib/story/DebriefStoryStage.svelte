@@ -412,8 +412,8 @@
           {palette}
           beats={theaterBeats}
           bind:beatIndex={activeBeatIdx}
-          actLabel={activeScene.act}
-          locationLabel={activeScene.location}
+          actLabel={activeBeat.act ?? activeScene.act}
+          locationLabel={activeBeat.location ?? activeScene.location}
           onselectbeat={(idx) => (activeBeatIdx = idx)}
           onstep={stepTheaterBeat}
         />

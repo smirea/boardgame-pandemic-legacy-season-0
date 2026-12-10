@@ -232,6 +232,17 @@ export const CAST_ROSTER: readonly CastMember[] = [
           "Bitter dark laugh on the opening line turning into raw fierce resolve on the ultimatum",
         unmasked: true,
       },
+      {
+        id: "sabik-standoff",
+        month: "DECEMBER",
+        code: "DEBRIEF 181",
+        title: "Reckoning",
+        pose: "intense",
+        line: "You signed the cable, Coop! Look at what your arithmetic did to a human being — and tell these rookies who the real monster is.",
+        direction:
+          "Fierce desperate confrontation, voice tight and ragged with righteous fury on 'You signed the cable, Coop!', urgent dramatic pause before 'who the real monster is'",
+        unmasked: true,
+      },
     ],
   },
   {

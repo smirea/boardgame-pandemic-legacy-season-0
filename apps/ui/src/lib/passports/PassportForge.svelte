@@ -34,6 +34,7 @@
     passportPageTextureUrl,
     stickerPaperTextureUrl,
     valiseFeltTextureUrl,
+    valiseLeatherTextureUrl,
   } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -205,11 +206,10 @@
     }
   });
 
-  // Spoiler-free: show ONLY items unlocked at this milestone (never leak APR/AUG names or Soviet props in January).
+  // Spoiler-free: show ONLY items unlocked at this milestone (never leak future months or pad with blank dark grid cells).
   const unlockedOptions = $derived(
     categoryOptions.filter((o) => o.id !== "none" && isUnlockedForStage(o.unlockStage, affiliation)),
   );
-  const blankFeltBays = $derived(Math.max(0, 6 - unlockedOptions.length));
 
   function currentCategoryValue(cat: BuilderCategory): string {
     switch (cat) {
@@ -450,7 +450,7 @@
   }
 
   const leatherBg = $derived(leatherTextureUrl(palette, affiliation));
-  const valiseLeatherBg = $derived(leatherTextureUrl(palette, "neutral"));
+  const valiseLeatherBg = $derived(valiseLeatherTextureUrl(palette));
   const pageBg = $derived(passportPageTextureUrl(palette, affiliation, milestone.length * 13 + activeSeat.length * 5));
   const feltBg = $derived(valiseFeltTextureUrl(palette));
   const glassineBg = $derived(glassineSheetTextureUrl(palette, 59));
@@ -588,9 +588,6 @@
               >
                 <TracedIcon id={cat.icon} size="0.96rem" />
                 <span>{TAB_LABELS[cat.id]}</span>
-                {#if equipped}
-                  <i class="brass-pin" aria-hidden="true"></i>
-                {/if}
               </button>
             {/each}
           </div>
@@ -624,7 +621,7 @@
                   <span></span>
                 {/each}
               </div>
-              <div class="contact-grid">
+              <div class="contact-grid" data-count={unlockedOptions.length}>
                 {#each unlockedOptions as option, idx (option.id)}
                   {@const selected = activeAppearance.baseId === option.id}
                   <button
@@ -656,12 +653,6 @@
                     {/if}
                   </button>
                 {/each}
-                {#each Array.from({ length: blankFeltBays }, (_, i) => i) as bIdx (bIdx)}
-                  <div class="contact-frame unexposed" aria-hidden="true">
-                    <span class="frame-num">{`${String(unlockedOptions.length + bIdx + 1).padStart(2, "0")}A`}</span>
-                    <div class="contact-img-wrap unexposed-film"></div>
-                  </div>
-                {/each}
               </div>
               <div class="film-sprockets" aria-hidden="true">
                 {#each Array.from({ length: 14 }, (_, i) => i) as idx (idx)}
@@ -670,8 +661,8 @@
               </div>
             </div>
           {:else}
-            <!-- Uniform 6-Bay Recessed Wool-Felt Compartments (Zero Clipping, Zero Spoilers, Sculpted Worn Imprints!) -->
-            <div class="felt-compartments">
+            <!-- Open Woven Wool-Felt Disguise Tray sized cleanly to unlocked items (zero empty tile grid, zero prop clipping!) -->
+            <div class="felt-compartments" data-count={unlockedOptions.length}>
               {#each unlockedOptions as option (option.id)}
                 {@const worn = currentCategoryValue(activeCategory) === option.id}
                 <button
@@ -697,18 +688,9 @@
                     {#if option.src}
                       <img src={option.src} alt="" class:debossed-imprint={worn} />
                     {/if}
-                    {#if worn}
-                      <span class="worn-badge" aria-hidden="true">WORN</span>
-                    {/if}
                   </div>
-                  <span class="well-label">{option.label}</span>
+                  <span class="well-label">{option.label}{worn ? " · ON FACE" : ""}</span>
                 </button>
-              {/each}
-              <!-- Blank fitted wool-felt reserve compartments (reveal silently in Apr/Aug without spoiling!) -->
-              {#each Array.from({ length: blankFeltBays }, (_, i) => i) as bIdx (bIdx)}
-                <div class="felt-well blank-plug" aria-hidden="true">
-                  <div class="well-recess blank-recess"></div>
-                </div>
               {/each}
             </div>
           {/if}
@@ -730,43 +712,52 @@
           <div class="sheet-grid">
             {#each tierOccupations as occ, idx (occ.id)}
               {@const applied = activeOccupation.id === occ.id}
-              <InspectSlip
-                {palette}
-                compact
-                stamp={applied ? "ON PASSPORT" : AFFILIATION_TOKENS[affiliation].label.toUpperCase()}
-                headline={occ.name}
-                placement="top"
-              >
-                <p class="slip-copy"><RulesCopy text={occ.text} /></p>
-                {#snippet trigger()}
-                  <button
-                    type="button"
-                    class="die-cut-sticker"
-                    class:peeled={applied}
-                    aria-pressed={applied}
-                    aria-label={applied ? `${occ.name} (pasted on passport)` : `Apply ${occ.name}`}
-                    style:background-image={applied ? "none" : `url(${stickerBg})`}
-                    style:--cut-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.9}deg`}
-                    onpointerenter={() => {
-                      if (!applied) hoveredOccId = occ.id;
-                    }}
-                    onpointerleave={() => {
-                      if (hoveredOccId === occ.id) hoveredOccId = null;
-                    }}
-                    onclick={(e) => selectOccupation(occ.id, e.currentTarget as HTMLElement)}
-                    {@attach feedback("OccupationDieCut", () => ({
-                      id: occ.id,
-                      name: occ.name,
-                      peeled: applied,
-                    }))}
-                  >
-                    {#if !applied}
+              {#if applied}
+                <div
+                  class="die-cut-sticker peeled"
+                  aria-label={`${occ.name} (pasted on passport)`}
+                  {@attach feedback("OccupationDieCut", () => ({
+                    id: occ.id,
+                    name: occ.name,
+                    peeled: true,
+                  }))}
+                ></div>
+              {:else}
+                <InspectSlip
+                  {palette}
+                  compact
+                  stamp={AFFILIATION_TOKENS[affiliation].label.toUpperCase()}
+                  headline={occ.name}
+                  placement="top"
+                >
+                  <p class="slip-copy"><RulesCopy text={occ.text} /></p>
+                  {#snippet trigger()}
+                    <button
+                      type="button"
+                      class="die-cut-sticker"
+                      aria-pressed={false}
+                      aria-label={`Apply ${occ.name}`}
+                      style:background-image={`url(${stickerBg})`}
+                      style:--cut-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.9}deg`}
+                      onpointerenter={() => {
+                        hoveredOccId = occ.id;
+                      }}
+                      onpointerleave={() => {
+                        if (hoveredOccId === occ.id) hoveredOccId = null;
+                      }}
+                      onclick={(e) => selectOccupation(occ.id, e.currentTarget as HTMLElement)}
+                      {@attach feedback("OccupationDieCut", () => ({
+                        id: occ.id,
+                        name: occ.name,
+                        peeled: false,
+                      }))}
+                    >
                       <InlineSymbol id={occupationRoleIcon(occ.id)} size="0.98rem" />
                       <strong>{occ.name}</strong>
-                    {/if}
-                  </button>
-                {/snippet}
-              </InspectSlip>
+                    </button>
+                  {/snippet}
+                </InspectSlip>
+              {/if}
             {/each}
           </div>
         </section>
@@ -982,13 +973,15 @@
   .valise-shell {
     position: relative;
     min-width: 0;
-    padding: 0.56rem 0.62rem 0.62rem;
-    border-radius: 8px;
-    border: 2px solid var(--ink-paper);
+    padding: 0.62rem 0.68rem 0.68rem;
+    border-radius: 9px;
+    border: 2.5px solid var(--ink-paper);
+    outline: 1px dashed color-mix(in srgb, var(--ink-passport-foil) 46%, transparent);
+    outline-offset: -6px;
     background-size: 220px 220px;
     box-shadow: var(--shadow-document);
     display: grid;
-    gap: 0.44rem;
+    gap: 0;
   }
 
   /* Brass luggage corner brackets framing the leather disguise valise */
@@ -1038,17 +1031,20 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
     gap: 0.34rem;
-    padding-inline: 0.14rem;
+    padding: 0.24rem 0.26rem 0;
+    border-bottom: 2px solid color-mix(in srgb, var(--ink-passport-foil) 55%, var(--ink-paper) 45%);
+    background: color-mix(in srgb, var(--ink-paper) 34%, transparent);
+    border-radius: 5px 5px 0 0;
   }
 
   .valise-tabs {
     min-width: 0;
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.2rem;
+    gap: 0.22rem;
   }
 
-  /* Slim leather/parchment index pull-tabs along the open case lid (no yellow selection fill!) */
+  /* Leather & cloth index pull-tabs rising out of the open attaché case lid (zero dots, zero yellow fill!) */
   .valise-tab {
     position: relative;
     min-width: 0;
@@ -1056,11 +1052,11 @@
     justify-items: center;
     align-content: center;
     gap: 0.12rem;
-    padding: 0.32rem 0.12rem 0.28rem;
-    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 36%, transparent);
+    padding: 0.34rem 0.12rem 0.28rem;
+    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 34%, transparent);
     border-bottom: 0;
     border-radius: 5px 5px 0 0;
-    background: color-mix(in srgb, var(--surface-desk) 68%, transparent);
+    background: color-mix(in srgb, var(--surface-liability) 76%, var(--surface-desk) 24%);
     color: var(--surface-manila);
     font-family: var(--font-display);
     font-size: 0.75rem;
@@ -1084,30 +1080,17 @@
     border-color: var(--ink-passport-foil);
     color: var(--ink-paper);
     transform: translateY(-2px);
-    box-shadow: 0 -2px 6px color-mix(in srgb, var(--ink-paper) 38%, transparent);
-  }
-
-  .brass-pin {
-    position: absolute;
-    top: 0.24rem;
-    right: 0.24rem;
-    width: 0.32rem;
-    height: 0.32rem;
-    border-radius: 50%;
-    background: var(--ink-passport-foil);
-  }
-
-  .valise-tab[aria-selected="true"] .brass-pin {
-    background: var(--ink-paper);
+    box-shadow: 0 -2px 6px color-mix(in srgb, var(--ink-paper) 42%, transparent);
   }
 
   .shuffle-icon-btn {
-    width: 2.35rem;
-    height: 2.35rem;
+    width: 2.3rem;
+    height: 2.3rem;
+    margin-bottom: 0.18rem;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 52%, transparent);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--surface-valise-well) 82%, transparent);
+    background: color-mix(in srgb, var(--surface-liability) 72%, var(--surface-desk) 28%);
     color: var(--ink-passport-foil);
     display: grid;
     place-items: center;
@@ -1120,15 +1103,14 @@
     color: var(--ink-paper);
   }
 
-  /* Real woven dark wool-felt interior flowing visibly behind translucent molded bays */
+  /* Continuous woven dark wool-felt baize interior (visible wool texture across the entire tray!) */
   .valise-interior {
-    padding: 0.62rem;
-    border-radius: 4px;
+    padding: 0.72rem;
+    border-radius: 0 0 5px 5px;
     border: 1.5px solid var(--ink-paper);
-    outline: 1px solid color-mix(in srgb, var(--ink-passport-foil) 32%, transparent);
-    outline-offset: -4px;
+    border-top: 0;
     background-size: 240px 240px;
-    box-shadow: inset 0 5px 16px color-mix(in srgb, var(--ink-paper) 62%, transparent);
+    box-shadow: inset 0 7px 20px color-mix(in srgb, var(--ink-paper) 68%, transparent);
   }
 
   /* ── 1962 Darkroom 35mm Film Contact Sheet ────────────────────────── */
@@ -1162,6 +1144,11 @@
     gap: 0.46rem;
   }
 
+  .contact-grid[data-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 1.2rem;
+  }
+
   .contact-frame {
     position: relative;
     padding: 0.2rem 0.24rem 0.24rem;
@@ -1173,13 +1160,8 @@
     cursor: pointer;
   }
 
-  .contact-frame:hover:not(.unexposed) {
+  .contact-frame:hover {
     border-color: var(--ink-passport-foil);
-  }
-
-  .contact-frame.unexposed {
-    cursor: default;
-    opacity: 0.45;
   }
 
   .frame-num {
@@ -1203,10 +1185,6 @@
     overflow: hidden;
   }
 
-  .contact-img-wrap.unexposed-film {
-    background: color-mix(in srgb, var(--surface-valise-well) 85%, transparent);
-  }
-
   .contact-img-wrap img {
     display: block;
     width: 100%;
@@ -1223,95 +1201,95 @@
     pointer-events: none;
   }
 
-  /* ── Uniform 6-Bay Translucent Wool-Felt Prop Compartments ────────── */
+  /* ── Open Woven Wool-Felt Cradle Compartments (Sized to Unlocked Items, Zero Box Borders, Zero Clipping!) ── */
 
   .felt-compartments {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.56rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.72rem;
+    min-height: 15.8rem;
   }
 
   .felt-well {
+    flex: 0 1 calc(33.33% - 0.5rem);
+    min-width: 0;
     position: relative;
-    padding: 0.4rem 0.42rem 0.36rem;
-    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 24%, transparent);
-    border-radius: 5px;
-    background: color-mix(in srgb, var(--surface-valise-well) 56%, transparent);
-    box-shadow: inset 0 4px 12px color-mix(in srgb, var(--ink-paper) 68%, transparent);
-    display: grid;
+    padding: 0.34rem 0.42rem 0.3rem;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-valise-well) 36%, transparent);
+    box-shadow:
+      inset 0 5px 14px color-mix(in srgb, var(--ink-paper) 62%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--ink-passport-foil) 16%, transparent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     gap: 0.24rem;
-    justify-items: center;
     cursor: pointer;
     transition:
-      border-color var(--duration-fast) var(--ease-mechanical),
+      background var(--duration-fast) var(--ease-mechanical),
       transform var(--duration-fast) var(--ease-mechanical);
   }
 
-  .felt-well:hover:not(.blank-plug) {
-    border-color: var(--ink-passport-foil);
+  .felt-compartments[data-count="2"] .felt-well {
+    flex: 0 1 calc(46% - 0.4rem);
+    padding: 0.58rem 0.65rem 0.46rem;
+  }
+
+  .felt-compartments[data-count="4"] .felt-well {
+    flex: 0 1 calc(44% - 0.4rem);
+  }
+
+  .felt-well:hover {
+    background: color-mix(in srgb, var(--surface-valise-well) 52%, transparent);
     transform: translateY(-2px);
   }
 
   .felt-well.worn {
-    border-color: color-mix(in srgb, var(--ink-passport-foil) 58%, transparent);
-    background: color-mix(in srgb, var(--surface-valise-well) 78%, transparent);
+    background: color-mix(in srgb, var(--surface-valise-well) 62%, transparent);
     box-shadow:
-      inset 0 6px 16px color-mix(in srgb, var(--ink-paper) 82%, transparent),
-      inset 0 -1px 0 color-mix(in srgb, var(--ink-passport-foil) 26%, transparent);
+      inset 0 8px 20px color-mix(in srgb, var(--ink-paper) 82%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--ink-passport-foil) 28%, transparent);
   }
 
-  .felt-well.blank-plug {
-    cursor: default;
-    border-color: color-mix(in srgb, var(--ink-paper) 55%, transparent);
-    background: color-mix(in srgb, var(--surface-valise-well) 36%, transparent);
-    box-shadow: inset 0 3px 10px color-mix(in srgb, var(--ink-paper) 55%, transparent);
-  }
-
+  /* Flex centering + explicit height + min-height: 0 guarantees tall props (Leica, Crest Pin, Van Dyke, Ushanka) NEVER clip */
   .well-recess {
     position: relative;
     width: 100%;
-    height: 6.75rem;
-    display: grid;
-    place-items: center;
+    height: 6.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
     overflow: hidden;
   }
 
-  .well-recess.blank-recess {
-    height: 8.1rem;
+  .felt-compartments[data-count="2"] .well-recess {
+    height: 11.4rem;
   }
 
   .well-recess img {
-    max-width: 88%;
-    max-height: 88%;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 86%;
+    max-height: 86%;
+    min-height: 0;
     object-fit: contain;
-    filter: drop-shadow(0 5px 8px color-mix(in srgb, var(--ink-paper) 65%, transparent));
-    transition: opacity var(--duration-fast) var(--ease-mechanical);
+    filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-paper) 72%, transparent));
+    transition: filter var(--duration-fast) var(--ease-mechanical);
   }
 
-  /* Clearly legible debossed felt cavity silhouette for currently worn props (never vanishes into black!) */
+  /* Sculpted dark-velvet cutout silhouette pressed into the wool felt when the prop is worn on the face */
   .well-recess img.debossed-imprint {
-    opacity: 0.42;
+    opacity: 0.68;
     filter:
-      grayscale(1)
-      contrast(0.75)
-      brightness(1.38)
-      drop-shadow(1px 1px 0 var(--ink-paper))
-      drop-shadow(-1px -1px 0 color-mix(in srgb, var(--ink-passport-foil) 55%, transparent));
-  }
-
-  .worn-badge {
-    position: absolute;
-    top: 0.14rem;
-    right: 0.14rem;
-    padding: 0.06rem 0.34rem;
-    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 62%, transparent);
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
-    color: var(--ink-passport-foil);
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+      brightness(0.18)
+      contrast(1.35)
+      drop-shadow(0 1.5px 0 color-mix(in srgb, var(--ink-passport-foil) 42%, transparent))
+      drop-shadow(0 -2px 3px var(--ink-paper));
   }
 
   .well-label {
@@ -1321,6 +1299,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--surface-manila);
+    white-space: nowrap;
   }
 
   .felt-well.worn .well-label {
@@ -1539,15 +1518,20 @@
     }
 
     .valise-interior {
-      padding: 0.42rem;
+      padding: 0.44rem;
+    }
+
+    .felt-compartments {
+      min-height: 11.8rem;
+      gap: 0.48rem;
     }
 
     .well-recess {
-      height: 5.05rem;
+      height: 4.8rem;
     }
 
-    .well-recess.blank-recess {
-      height: 6.35rem;
+    .felt-compartments[data-count="2"] .well-recess {
+      height: 8.6rem;
     }
 
     .contact-img-wrap {

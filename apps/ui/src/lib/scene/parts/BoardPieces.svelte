@@ -202,9 +202,10 @@
       const midSlot = tile.slots[1] ?? leftSlot;
       const rightSlot = tile.slots[2] ?? midSlot;
       const cx = (leftSlot.x + rightSlot.x) / 2;
-      const cy = midSlot.y - 2.6;
-      const rx = Math.max(18, (rightSlot.x - leftSlot.x) / 2);
-      const ry = 3.8;
+      // Anchor the curved crimson Surveillance Eye arc directly above the city nameplate and clear of 1-4 standing operatives.
+      const cy = tile.plateTop - 9.4;
+      const rx = Math.max(19, (rightSlot.x - leftSlot.x) / 2);
+      const ry = 3.2;
       const angles = EYE_ARC_ANGLES[count];
       angles.forEach((theta, i) => {
         const spot = sheetToDesk({

@@ -662,6 +662,7 @@
     display: block;
     width: 9.4rem;
     height: auto;
+    margin-top: 0.45rem;
     opacity: 0.86;
   }
 
@@ -678,13 +679,15 @@
     font-weight: 700;
     letter-spacing: 0.12em;
     color: var(--ink-paper-muted);
+    margin-top: 0.06rem;
   }
 
+  /* Position oval date/affiliation seal cleanly over the signature wave so SIGNATURE OF BEARER reads unobstructed */
   .rubber-seal-canvas {
     position: absolute;
     left: 52%;
-    top: 48%;
-    width: 9.6rem;
+    top: 22%;
+    width: 8.2rem;
     height: auto;
     mix-blend-mode: multiply;
     pointer-events: none;
@@ -738,11 +741,11 @@
 
   .printed-well {
     position: relative;
-    padding: 0.18rem 0.24rem 0.12rem;
+    padding: 0.22rem 0.26rem 0.16rem;
     border: 1.4px dashed color-mix(in srgb, var(--ink-paper-muted) 72%, transparent);
     border-radius: 7px;
     display: grid;
-    gap: 0.1rem;
+    gap: 0.26rem;
   }
 
   .spec-well.empty {
@@ -760,18 +763,18 @@
     line-height: 1.05;
   }
 
-  /* Real glued die-cut 1962 sticker: textured ivory stock, rounded die-cut corners, hairline print rim, minimal 1px glue shadow, visible tilt */
+  /* Real glued die-cut 1962 sticker: textured ivory stock, rounded corners, minimal glue shadow, gentle tilt clearing caption */
   .glued-sticker {
-    padding: 0.3rem 0.5rem 0.3rem;
+    padding: 0.28rem 0.48rem 0.28rem;
     border-radius: 5px;
     background-size: cover;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     outline: 1px solid color-mix(in srgb, var(--ink-paper) 14%, transparent);
     outline-offset: -3px;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink-paper) 30%, transparent);
+    box-shadow: 0 1px 1.5px color-mix(in srgb, var(--ink-paper) 26%, transparent);
     display: grid;
     gap: 0.08rem;
-    transform: rotate(-0.85deg);
+    transform: rotate(-0.45deg);
     transition: opacity var(--duration-fast) var(--ease-mechanical);
   }
 
@@ -781,7 +784,7 @@
   }
 
   .glued-sticker.spec-glued {
-    transform: rotate(0.75deg);
+    transform: rotate(0.42deg);
   }
 
   .sticker-head {
@@ -935,7 +938,13 @@
     }
 
     .signature-canvas {
-      width: 7.8rem;
+      width: 7.4rem;
+      margin-top: 0.35rem;
+    }
+
+    .rubber-seal-canvas {
+      top: 25%;
+      width: 6.4rem;
     }
 
     .typed-initials,
@@ -945,8 +954,8 @@
     }
 
     .printed-well {
-      padding: 0.14rem 0.2rem 0.08rem;
-      gap: 0.06rem;
+      padding: 0.16rem 0.2rem 0.1rem;
+      gap: 0.22rem;
     }
 
     .spec-well.empty {

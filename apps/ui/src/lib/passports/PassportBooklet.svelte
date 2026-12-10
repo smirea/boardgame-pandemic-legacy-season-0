@@ -90,6 +90,18 @@
   const effectiveScratched = $derived(Math.min(coverScratched, coverTrack.length));
   const isBurned = $derived(effectiveScratched >= burnAt);
 
+  // Track which affiliations have been burned for this seat so closed covers carry their crimson BURNED stamp.
+  let burnedAffiliations = $state<Partial<Record<Affiliation, boolean>>>({});
+  $effect(() => {
+    void seat;
+    burnedAffiliations = {};
+  });
+  $effect(() => {
+    if (isBurned && !burnedAffiliations[activeAffiliation]) {
+      burnedAffiliations = { ...burnedAffiliations, [activeAffiliation]: true };
+    }
+  });
+
   const initials = $derived(
     rosterIdentity.given
       .split(" ")
@@ -349,7 +361,7 @@
       visas: preset.stamps.slice(0, 2).map((s) => [s.city, s.date] as [string, string]),
     };
     return paintPassportCover(palette, seat, coverIdentity, {
-      burned: aff === activeAffiliation && isBurned,
+      burned: Boolean(burnedAffiliations[aff]),
     }).toDataURL("image/png");
   }
 
@@ -607,7 +619,7 @@
                             data-murdered={isMurdered}
                             aria-pressed={isMurdered}
                             style:background-image={`url(${stickerBg})`}
-                            style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.85}deg`}
+                            style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.42}deg`}
                             onclick={() => (contactCrossedOut = !contactCrossedOut)}
                             {@attach feedback("AssetSticker", () => ({
                               id: slot.assetId,
@@ -634,7 +646,7 @@
                           <div
                             class="glued-asset"
                             style:background-image={`url(${stickerBg})`}
-                            style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.85}deg`}
+                            style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.42}deg`}
                             {@attach feedback("AssetSticker", () => ({
                               id: slot.assetId,
                               category: def.category,
@@ -1131,7 +1143,7 @@
 
   .right-page {
     position: relative;
-    padding: 0.56rem 0.94rem 2.25rem 1.35rem;
+    padding: 0.5rem 0.94rem 2.75rem 1.35rem;
     display: grid;
     min-height: 0;
     overflow: hidden;
@@ -1139,20 +1151,22 @@
 
   .dossier-wells {
     display: grid;
-    grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.92fr));
-    gap: 0.38rem;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.86fr));
+    gap: 0.34rem;
     height: 100%;
+    min-height: 0;
   }
 
   .printed-asset-well {
     position: relative;
-    padding: 0.22rem 0.26rem 0.16rem;
+    padding: 0.2rem 0.26rem 0.14rem;
     border: 1.4px dashed color-mix(in srgb, var(--ink-paper-muted) 70%, transparent);
     border-radius: 7px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.14rem;
+    gap: 0.26rem;
+    min-height: 0;
   }
 
   .well-caption {
@@ -1168,17 +1182,17 @@
   .glued-asset {
     position: relative;
     flex: 1;
-    padding: 0.32rem 0.5rem 0.34rem;
+    padding: 0.26rem 0.48rem 0.26rem;
     border-radius: 5px;
     background-size: cover;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     outline: 1px solid color-mix(in srgb, var(--ink-paper) 14%, transparent);
     outline-offset: -3px;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink-paper) 28%, transparent);
+    box-shadow: 0 1px 1.5px color-mix(in srgb, var(--ink-paper) 24%, transparent);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.12rem;
+    gap: 0.08rem;
     text-align: left;
     color: var(--ink-paper);
     transform: rotate(var(--sticker-rot, 0deg));
@@ -1494,8 +1508,8 @@
     position: absolute;
     right: 0;
     bottom: 0;
-    width: 6.4rem;
-    height: 3.1rem;
+    width: 5.6rem;
+    height: 2.3rem;
     padding: 0;
     border: 0;
     background: transparent;
@@ -1564,56 +1578,57 @@
     }
 
     .spread-pages {
-      height: clamp(30.6rem, calc(100vh - 11.4rem), 34.4rem);
+      height: clamp(30.2rem, calc(100vh - 11.7rem), 34.2rem);
     }
 
     .right-page {
-      padding: 0.34rem 0.7rem 1.85rem 1.02rem;
+      padding: 0.28rem 0.68rem 2.25rem 1rem;
     }
 
     .dossier-wells {
-      grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.86fr));
-      gap: 0.18rem;
+      grid-template-rows: auto auto auto auto auto;
+      align-content: space-between;
+      gap: 0.16rem;
     }
 
     .printed-asset-well {
-      padding: 0.12rem 0.18rem 0.08rem;
-      gap: 0.06rem;
+      padding: 0.1rem 0.16rem 0.08rem;
+      gap: 0.2rem;
     }
 
     .glued-asset {
-      padding: 0.18rem 0.38rem 0.18rem;
-      gap: 0.04rem;
+      padding: 0.15rem 0.34rem 0.15rem;
+      gap: 0.03rem;
     }
 
     .asset-title strong,
     .liability-head strong {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     .liability-strip {
-      padding: 0.2rem 0.4rem 0.16rem;
-      gap: 0.04rem;
+      padding: 0.16rem 0.38rem 0.14rem;
+      gap: 0.03rem;
     }
 
     .slot-rules,
     .liability-rules {
       font-size: 0.8125rem;
-      line-height: 1.15;
+      line-height: 1.13;
     }
 
     .suitcase-row {
-      margin-top: 0.06rem;
+      margin-top: 0.04rem;
     }
 
     .money-box {
-      width: 1.08rem;
-      height: 1.08rem;
+      width: 1.02rem;
+      height: 1.02rem;
     }
 
     .dog-ear-corner {
-      width: 5.8rem;
-      height: 2.4rem;
+      width: 5.2rem;
+      height: 1.98rem;
     }
 
     .visa-stamp-canvas {

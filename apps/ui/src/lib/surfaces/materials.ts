@@ -400,14 +400,14 @@ export function valiseFeltTextureUrl(palette: Palette): string {
 
     const random = seeded(809);
     paint.save();
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 2400; i++) {
       const x = random() * width;
       const y = random() * height;
-      const len = 2 + random() * 6;
+      const len = 2.5 + random() * 6.5;
       const ang = random() * Math.PI;
       paint.strokeStyle = i % 3 === 0 ? palette.margin : palette.valiseWell;
-      paint.globalAlpha = i % 3 === 0 ? 0.035 + random() * 0.035 : 0.16 + random() * 0.18;
-      paint.lineWidth = 0.9;
+      paint.globalAlpha = i % 3 === 0 ? 0.06 + random() * 0.05 : 0.2 + random() * 0.2;
+      paint.lineWidth = 1.05;
       paint.beginPath();
       paint.moveTo(x, y);
       paint.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
@@ -421,9 +421,36 @@ export function valiseFeltTextureUrl(palette: Palette): string {
     glow.addColorStop(0, palette.lamp);
     glow.addColorStop(0.55, "transparent");
     glow.addColorStop(1, palette.ink);
-    paint.globalAlpha = 0.09;
+    paint.globalAlpha = 0.12;
     paint.fillStyle = glow;
     paint.fillRect(0, 0, width, height);
+    paint.restore();
+
+    return canvas;
+  });
+}
+
+/** Rich saddle-brown pebbled 1962 attaché suitcase leather for the disguise valise exterior rim. */
+export function valiseLeatherTextureUrl(palette: Palette): string {
+  return memo(palette, "valise-leather", () => {
+    const size = 256;
+    const { canvas, context: paint } = makeCanvas(size, size, 1);
+    paint.fillStyle = palette.liability;
+    paint.fillRect(0, 0, size, size);
+    paperGrain(paint, size, size, 97, 0.56);
+
+    const rand = seeded(613);
+    paint.save();
+    for (let i = 0; i < 520; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 1.1 + rand() * 2.4;
+      paint.fillStyle = rand() < 0.56 ? palette.ink : palette.manilaDeep;
+      paint.globalAlpha = rand() < 0.56 ? 0.18 : 0.08;
+      paint.beginPath();
+      paint.arc(x, y, r, 0, Math.PI * 2);
+      paint.fill();
+    }
     paint.restore();
 
     return canvas;

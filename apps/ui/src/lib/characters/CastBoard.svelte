@@ -83,10 +83,12 @@
         poseOverride = null;
         beatIndex = idx;
       }}
-      onstep={(delta) => {
-        poseOverride = null;
-        beatIndex = (beatIndex + delta + character.beats.length) % character.beats.length;
-      }}
+      onstep={character.beats.length > 1
+        ? (delta) => {
+            poseOverride = null;
+            beatIndex = (beatIndex + delta + character.beats.length) % character.beats.length;
+          }
+        : undefined}
     />
 
     <!-- Compact Operative Roster Strip along the dark walnut lower edge (transparent cutouts, zero beige boxes) -->
@@ -169,5 +171,27 @@
     font-family: var(--font-ui);
     font-size: 0.78rem;
     color: var(--ink-muted);
+  }
+
+  @media (max-height: 780px), (max-width: 1340px) {
+    .agent-rail {
+      gap: 0.48rem;
+      padding: 0.42rem 0.72rem 0.54rem;
+    }
+
+    .agent-chip {
+      gap: 0.42rem;
+      padding: 0.3rem 0.46rem 0.3rem 0.34rem;
+    }
+
+    .chip-name {
+      gap: 0.22rem;
+      font-size: 0.84rem;
+      letter-spacing: 0.03em;
+    }
+
+    .chip-occ {
+      font-size: 0.75rem;
+    }
   }
 </style>

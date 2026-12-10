@@ -15,6 +15,8 @@ export type TheaterBeat = {
   partnerSide?: "left" | "right";
   partnerName?: string;
   month: string;
+  act?: string;
+  location?: string;
   title: string;
   line: string;
   tone: "amber" | "crimson" | "steel" | "medusa";
@@ -194,7 +196,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
       },
       {
         id: "sabik-standoff",
-        voiceBeatId: "sabik-unmasked",
+        voiceBeatId: "sabik-standoff",
         speaker: "sabik",
         speakerName: "Agent Charles Sabik",
         speakerRole: "SAN FRANCISCO · D181",
@@ -204,8 +206,10 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         partnerSide: "left",
         partnerName: 'John Cooper ("Coop")',
         month: "DECEMBER · 1962",
+        act: "ACT III · DECEMBER",
+        location: "SAN FRANCISCO · DEBRIEF 181",
         title: "Reckoning",
-        line: "You signed the cable, Coop! Look at what your arithmetic did to a human being — and tell these rookies who the real monster is.",
+        line: beatLine("sabik", "sabik-standoff"),
         tone: "crimson",
         jumpToFork: "standoff",
       },

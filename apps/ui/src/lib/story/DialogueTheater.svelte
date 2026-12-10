@@ -221,7 +221,7 @@
         class:listener={!leftBust.active}
         style:transform={leftBust.active
           ? `translateX(${-(1 - enterPose) * 28}px) scale(${0.98 + enterPose * 0.04})`
-          : "translateY(14px) scale(0.92)"}
+          : undefined}
         {@attach feedback("SpeakerBust", () => ({ side: "left", name: leftBust.name, active: leftBust.active, src: leftBust.src }))}
       >
         <img class="bust-img" src={leftBust.src} alt={leftBust.name} draggable="false" />
@@ -237,7 +237,7 @@
         class:listener={!rightBust.active}
         style:transform={rightBust.active
           ? `translateX(${(1 - enterPose) * 28}px) scale(${0.98 + enterPose * 0.04})`
-          : "translateY(14px) scale(0.92)"}
+          : undefined}
         {@attach feedback("SpeakerBust", () => ({ side: "right", name: rightBust.name, active: rightBust.active, src: rightBust.src }))}
       >
         <img class="bust-img" src={rightBust.src} alt={rightBust.name} draggable="false" />
@@ -247,7 +247,11 @@
 
   <!-- Center Nagra III Reel-to-Reel Tape Deck for unseen Archive Narrator -->
   {#if beat.speaker === "narrator"}
-    <div class="nagra-center" {@attach feedback("NagraDeck", () => ({ playing: isPlaying }))}>
+    <div
+      class="nagra-center"
+      class:has-meta={Boolean(actLabel || locationLabel)}
+      {@attach feedback("NagraDeck", () => ({ playing: isPlaying }))}
+    >
       <canvas bind:this={nagraCanvasEl} class="nagra-canvas" aria-label="Nagra III field tape recorder"></canvas>
     </div>
   {/if}
@@ -428,7 +432,10 @@
     align-items: flex-end;
     transform-origin: bottom center;
     pointer-events: auto;
-    transition: filter var(--duration-base) var(--ease-mechanical), opacity var(--duration-base) var(--ease-mechanical);
+    transition:
+      filter var(--duration-standard) var(--ease-mechanical),
+      opacity var(--duration-standard) var(--ease-mechanical),
+      transform var(--duration-standard) var(--ease-mechanical);
   }
 
   .bust-img {
@@ -447,25 +454,55 @@
   }
 
   .bust-wrap.listener {
-    opacity: 0.68;
-    filter: brightness(0.26) contrast(1.22) saturate(0.24)
+    opacity: 0.78;
+    transform: translateY(10px) scale(0.92);
+    filter: brightness(0.44) contrast(1.16) saturate(0.32)
+      drop-shadow(0 0 12px color-mix(in srgb, var(--signal-blueprint) 28%, transparent))
       drop-shadow(0 12px 24px color-mix(in srgb, var(--ink-paper) 82%, transparent));
   }
 
+  /* Flow Nagra III reel-to-reel deck cleanly above the speech card so the VU meter is never occluded */
   .nagra-center {
-    position: absolute;
-    top: 2.8rem;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 0;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem 1rem 0.65rem;
+    z-index: 1;
     pointer-events: auto;
+  }
+
+  .nagra-center.has-meta {
+    padding-top: 2.45rem;
   }
 
   .nagra-canvas {
     display: block;
-    width: 17.5rem;
-    height: 14.8rem;
-    filter: drop-shadow(0 14px 26px color-mix(in srgb, var(--ink-paper) 82%, transparent));
+    width: auto;
+    height: 100%;
+    max-height: 13.4rem;
+    min-height: 0;
+    aspect-ratio: 220 / 186;
+    filter: drop-shadow(0 12px 24px color-mix(in srgb, var(--ink-paper) 82%, transparent));
+  }
+
+  @media (max-height: 780px), (max-width: 1340px) {
+    .bust-wrap.listener {
+      transform: translateY(0) scale(0.93);
+    }
+
+    .nagra-center {
+      padding: 0.65rem 1rem 0.5rem;
+    }
+
+    .nagra-center.has-meta {
+      padding-top: 2.55rem;
+    }
+
+    .nagra-canvas {
+      max-height: 10.6rem;
+    }
   }
 
   /* === 1962 Dialogue Speech Bubble Dock === */
