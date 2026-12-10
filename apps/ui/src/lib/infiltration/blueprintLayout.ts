@@ -254,14 +254,16 @@ export function createInfiltrationOracle(params: {
   for (const c of SAMPLE_INFILTRATION_HAND) {
     game.playerCards[c.cardId] = { id: c.cardId, kind: "city", city: c.cityId };
   }
-  const passportColor = playerState.passport;
-  const activeAff = playerState.activeAlias;
-  const aliasPage = passportColor && activeAff ? world.campaign.passports[passportColor].aliases[activeAff] : null;
-  if (aliasPage) {
-    aliasPage.assets = params.portableComputer
-      ? [{ id: "portable-computing-device", city: null, dead: false, boxesChecked: 0 }]
-      : [];
-  }
+  const passportColor = playerState.passport ?? "green";
+  const activeAff = siteDef.requiredAffiliation;
+  playerState.passport = passportColor;
+  playerState.activeAlias = activeAff;
+  const aliasPage = world.campaign.passports[passportColor].aliases[activeAff];
+  aliasPage.created = true;
+  aliasPage.burned = false;
+  aliasPage.assets = params.portableComputer
+    ? [{ id: "portable-computing-device", city: null, dead: false, boxesChecked: 0 }]
+    : [];
 
   // Populate active site tokens matching current revealed & swapped state.
   const tokens: { id: string; edgeId: string; slotIndex: number; symbol: SecuritySymbol; revealed: boolean }[] = [];
