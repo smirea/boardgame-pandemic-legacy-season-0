@@ -1,12 +1,25 @@
 export type CharacterId = "coop" | "morris" | "sabik" | "narrator";
 export type StationeryKind = "coop-memo" | "morris-update" | "sabik-note" | "debrief-tape";
 
+export type VoiceBrief = {
+  label: string;
+  displayName: string;
+  gender: "male" | "female";
+  languageCode: string;
+  accent: string;
+  tone: string;
+  designPrompt: string;
+  defaultDelivery: string;
+  radioEffect?: boolean;
+};
+
 export type CharacterBeat = {
   id: string;
   month: string;
   code: string;
   title: string;
   line: string;
+  direction: string;
   unmasked?: boolean;
 };
 
@@ -19,12 +32,15 @@ export type CastMember = {
   stationery: StationeryKind;
   stationeryLabel: string;
   portraitUrl?: string;
+  cutoutUrl?: string;
   unmaskedPortraitUrl?: string;
+  unmaskedCutoutUrl?: string;
   silhouette: string;
   vocalRegister: string;
   deliveryPace: string;
   speechRate: number;
   speechPitch: number;
+  voiceBrief: VoiceBrief;
   traits: readonly [string, string];
   beats: readonly CharacterBeat[];
 };
@@ -37,18 +53,31 @@ export const CAST_ROSTER: readonly CastMember[] = [
     id: "coop",
     name: 'John Cooper ("Coop")',
     callsign: "CMO · LANGLEY DESK 4",
-    role: "Initial CIA Case Management Officer & mentor",
+    role: "Initial CIA Case Management Officer & desk chief",
     eraSpan: "PROLOGUE – APRIL",
     stationery: "coop-memo",
     stationeryLabel: "Coffee-ringed manila briefing card with paper-clipped warm portrait",
     portraitUrl: "/art/characters/coop.webp",
-    silhouette: "Late 40s–50s · rumpled tweed, modest bowtie, thick mustache, kindly tired eyes",
-    vocalRegister: "Warm mid-baritone, subtle Mid-Atlantic / Heartland gravel",
-    deliveryPace: "Conversational-brisk — easygoing hallway handler, never drawls",
-    speechRate: 1.08,
-    speechPitch: 0.88,
+    cutoutUrl: "/art/characters/coop-cutout.webp",
+    silhouette: "Late 40s–50s · flat-top crew cut with silver temples, crisp mustache, rolled sleeves, suspenders, unlit cigar",
+    vocalRegister: "Barkeeping 1960s newsroom baritone — punchy, staccato, cigar-gravel edge",
+    deliveryPace: "Rapid-fire desk-chief bark (classic J. Jonah Jameson snap) with dry loyalty underneath",
+    speechRate: 1.15,
+    speechPitch: 0.9,
+    voiceBrief: {
+      label: "Staccato 1962 Desk Chief",
+      displayName: "PLS0 John Cooper",
+      gender: "male",
+      languageCode: "en-US",
+      accent: "New York American",
+      tone: "gruff rapid-fire gravelly mid-baritone office chief with punchy staccato energy",
+      designPrompt:
+        "A boisterous, gruff American man in his early 50s with a gravelly, booming mid-baritone voice and crisp New York / Mid-Atlantic snap. Fast staccato newsroom-editor cadence, sharp humorous impatience, emphatic punch on key words, and warm fiercely protective loyalty beneath a loud exterior.",
+      defaultDelivery:
+        "rapid-fire staccato chief bark, punchy gravelly emphasis, energetic brisk phrasing, never slow",
+    },
     traits: [
-      "Avuncular mentor who shields rookies from Langley red tape and slips off-the-books budget.",
+      "Blustery, cigar-chewing desk chief who snaps at red tape while quietly sliding off-the-books safehouse money to his rookies.",
       "Hardened post-war utilitarian underneath — cancelled Sabik's 1961 Siberian extraction for cold strategic math.",
     ],
     beats: [
@@ -57,14 +86,18 @@ export const CAST_ROSTER: readonly CastMember[] = [
         month: "PROLOGUE",
         code: "00-01",
         title: "Welcome to Desk Four",
-        line: "Coffee's burnt and Langley forgot your clearances again, so keep your passports dry and watch Prague. Call me Coop — let's get you kids into the field before brass changes their mind.",
+        line: "Coffee's burnt, accounting lost your clearances again, and Moscow's already moving pieces in Prague! Keep your passports dry, call me Coop, and get on that plane before brass changes their mind!",
+        direction:
+          "Brisk, barky, impatient desk chief barking orders across a cluttered 1962 office with gruff affectionate energy",
       },
       {
         id: "coop-budget",
         month: "MARCH",
         code: "03-07",
         title: "Off-the-Books Discretionary Budget",
-        line: "Don't tell accounting where this came from. Buy yourselves a safehouse or two where the Soviets aren't looking — I'd rather take heat from a committee than read your names on a casualty slip.",
+        line: "Don't ask accounting where this cash came from — just buy yourselves a safehouse where the Soviets aren't looking! I'll chew out a Senate committee before I read your names on a casualty slip.",
+        direction:
+          "Conspiratorial gruff growl rising into fierce loyal bark, fast emphatic rhythm",
       },
       {
         id: "coop-d123",
@@ -72,6 +105,8 @@ export const CAST_ROSTER: readonly CastMember[] = [
         code: "D123",
         title: "Cancelled Extraction Memo",
         line: "Request to extract Agent C. Sabik from Novosibirsk sector is hereby denied. Asset value inside Soviet lab exceeds recovery odds. Risk deemed acceptable, given the time of great need.",
+        direction:
+          "Sober, clipped, flatly official dictation — all bluster stripped away into cold quiet steel",
       },
     ],
   },
@@ -84,14 +119,27 @@ export const CAST_ROSTER: readonly CastMember[] = [
     stationery: "morris-update",
     stationeryLabel: "Immaculate manila UPDATE with crimson hairline rule & crisp red-framed portrait",
     portraitUrl: "/art/characters/morris.webp",
-    silhouette: "Mid 40s · tailored dark blazer, neat 1962 bob, pearl studs, resolute observant gaze",
-    vocalRegister: "Crisp, cool alto; precise East Coast academic diction, zero filler",
-    deliveryPace: "Clipped & brisk — economical authority, never wastes a syllable",
-    speechRate: 1.16,
-    speechPitch: 1.06,
+    cutoutUrl: "/art/characters/morris-cutout.webp",
+    silhouette: "Mid 40s · sculpted silver-streaked chignon, tortoiseshell cat-eye frames, tailored charcoal blazer, pearl pin",
+    vocalRegister: "Razor-crisp cool alto; immaculate East Coast academic precision, icy dry wit",
+    deliveryPace: "Surgical & clipped — Hitchcock-cool authority that never raises its voice",
+    speechRate: 1.14,
+    speechPitch: 1.04,
+    voiceBrief: {
+      label: "Surgical 1962 Directorate Alto",
+      displayName: "PLS0 Dr Helen Morris",
+      gender: "female",
+      languageCode: "en-US",
+      accent: "Mid-Atlantic American",
+      tone: "cool incisive Mid-Atlantic alto with razor-dry composed executive authority",
+      designPrompt:
+        "A poised, formidable American woman in her mid-40s with a smooth, cool, impeccably articulated Mid-Atlantic alto voice. Crisp academic precision, understated executive command, calm surgical rhythm, and razor-dry wit without ever raising her volume.",
+      defaultDelivery:
+        "cool surgical precision, crisp diction, calm authoritative cadence, subtle razor-dry wit",
+    },
     traits: [
-      "Formidable executive scientist who burns Cooper's slush fund on day one and demands discipline.",
-      "Fiercely competent under catastrophe with razor-dry respect for results — undone by technocratic hubris over COdA.",
+      "Formidable executive scientist who torches Cooper's slush fund on day one and runs operations like an operating theater.",
+      "Fiercely competent under catastrophe with understated respect for results — undone by technocratic hubris over COdA.",
     ],
     beats: [
       {
@@ -99,14 +147,18 @@ export const CAST_ROSTER: readonly CastMember[] = [
         month: "MAY",
         code: "05-01",
         title: "UPDATE: Change of Command",
-        line: "Cooper's informal arrangements end today. Langley has been breached, a rogue operative is loose, and you have three objectives this month. Be aware that I have high expectations.",
+        line: "Cooper's sentimental improvisations conclude this morning. Langley has been breached, a rogue asset is loose, and you have three objectives before month's end. I suggest you stop blinking and get to work.",
+        direction:
+          "Ice-cold executive poise, sharp understated sting on the final sentence, crisp tempo",
       },
       {
         id: "morris-oct",
         month: "OCTOBER",
         code: "10-06",
         title: "Authorization: Infrared Goggles",
-        line: "Your field discipline in Leningrad was commendable. I have personally signed off on prototype night optics for your dossier — do not make me regret expediting them.",
+        line: "Your field discipline in Leningrad was... unexpectedly thorough. I have personally signed off on prototype night optics for your dossier. Do not give me cause to regret expediting them.",
+        direction:
+          "Cool measured approval with a brief dry pause before 'unexpectedly thorough', crisp warning at the close",
       },
     ],
   },
@@ -119,12 +171,26 @@ export const CAST_ROSTER: readonly CastMember[] = [
     stationery: "sabik-note",
     stationeryLabel: "Creased folded dead-drop paper, bare dark ink script — face unseen until November Ops 76",
     portraitUrl: "/art/characters/sabik-hidden.webp",
+    cutoutUrl: "/art/characters/sabik-hidden-cutout.webp",
     unmaskedPortraitUrl: "/art/characters/sabik-unmasked.webp",
-    silhouette: "Late 30s · unseen early dead-drop notes → gaunt translucent skin & visible veins Nov+",
-    vocalRegister: "Raspy, taut tenor-baritone; frayed edges, dry cough early, wired lucidity",
-    deliveryPace: "Urgent & tight — punchy clauses, brief tense stops only on shock lines",
+    unmaskedCutoutUrl: "/art/characters/sabik-unmasked-cutout.webp",
+    silhouette: "Late 30s · shadowed trenchcoat & damp fedora in winter snow → gaunt translucent skin & haunted eyes Nov+",
+    vocalRegister: "Raspy, smoke-frayed tenor-baritone; wired lucidity & dark gallows humor",
+    deliveryPace: "Taut & urgent — quiet coiled intensity with sudden biting flashes",
     speechRate: 1.12,
     speechPitch: 0.94,
+    voiceBrief: {
+      label: "Haunted Wired Cold War Rogue",
+      displayName: "PLS0 Agent Charles Sabik",
+      gender: "male",
+      languageCode: "en-US",
+      accent: "American",
+      tone: "raspy frayed tenor-baritone carrying taut sardonic wit and haunted resolve",
+      designPrompt:
+        "A weathered, intense American man in his late 30s with a low, raspy, winter-frayed tenor-baritone voice. Close-mic coiled urgency, bitter dry gallows humor, sharp lucid delivery, and raw haunted grit from surviving years in isolation.",
+      defaultDelivery:
+        "taut close-mic rasp, coiled urgent intensity, bitter sardonic bite, haunted lucidity",
+    },
     traits: [
       "Volatile one-man wrecking crew willing to torch Langley stockpiles to stop MEDUSA.",
       "Lucid veteran tactician carrying bitter gallows humor and raw human grief over Cooper's betrayal.",
@@ -135,7 +201,9 @@ export const CAST_ROSTER: readonly CastMember[] = [
         month: "JULY",
         code: "DEAD DROP",
         title: "Folded Note Under Door",
-        line: "Check the dates on your Langley cables before you trust Doc Morris. MEDUSA isn't a flu — it's an iron cage, and your good buddy Coop signed the lock. Please meet me. I'd like to talk.",
+        line: "Check the dates on your Langley cables before you salute Doc Morris. MEDUSA isn't a flu — it's an iron cage, and good old Coop signed the lock. Meet me alone. I'd like to talk.",
+        direction:
+          "Low urgent whisper-rasp from the shadows, sardonic sting on 'good old Coop', taut warning",
         unmasked: false,
       },
       {
@@ -143,7 +211,9 @@ export const CAST_ROSTER: readonly CastMember[] = [
         month: "NOVEMBER",
         code: "OPS 76",
         title: "AN OFFER · COdA Unmasking",
-        line: "Go ahead — stare at this pretty face. That's what Siberian 'research' buys when Langley cancels your ticket home. Help me burn PEARL to ash, or step aside.",
+        line: "Go ahead — stare at this pretty face. That's what Siberian 'research' buys when Langley cancels your ticket home. Help me burn PEARL to ash, or get out of my way.",
+        direction:
+          "Bitter dark laugh on the opening line turning into raw fierce resolve on the ultimatum",
         unmasked: true,
       },
     ],
@@ -156,11 +226,24 @@ export const CAST_ROSTER: readonly CastMember[] = [
     eraSpan: "FULL CAMPAIGN",
     stationery: "debrief-tape",
     stationeryLabel: "Nagra III field reel-to-reel plate paired with Debrief Book N4245.4 newsprint",
-    silhouette: "Unseen — physical tape-reel plate & archive typescript (never competes with cast portraits)",
-    vocalRegister: "Clean, understated mid-century intelligence-tape / newsreel neutrality",
-    deliveryPace: "Crisp & brisk — clear, matter-of-fact tempo that gets out of the way",
-    speechRate: 1.14,
+    silhouette: "Unseen — physical Nagra III tape-reel plate & archive typescript (never competes with cast portraits)",
+    vocalRegister: "Crisp 1962 Nagra III archival briefing voice — warm broadcast neutrality",
+    deliveryPace: "Measured-brisk — clean intelligence-tape clarity with zero melodrama",
+    speechRate: 1.12,
     speechPitch: 0.98,
+    voiceBrief: {
+      label: "1962 Nagra III Archive Tape",
+      displayName: "PLS0 Debrief Narrator",
+      gender: "male",
+      languageCode: "en-US",
+      accent: "Transatlantic American",
+      tone: "restrained crisp 1960s archival documentary narrator with broadcast clarity",
+      designPrompt:
+        "A composed, clear American male documentary narrator in his late 40s with clean mid-century broadcast baritone diction. Calm, objective, crisp articulation with understated gravitas, sounding like a classic 1960s archival tape briefing.",
+      defaultDelivery:
+        "calm crisp archival briefing narration, clear matter-of-fact broadcast diction",
+      radioEffect: true,
+    },
     traits: [
       "Restrained archival clarity keeping mechanical rulings and debrief consequences crystal clear.",
       "Zero theatrical melodrama — lets character voices and table silence carry the dramatic peaks.",
@@ -171,7 +254,9 @@ export const CAST_ROSTER: readonly CastMember[] = [
         month: "SEPTEMBER",
         code: "D182",
         title: "PEARL Clinical Log · Subject Alpha",
-        line: "August 10, 1961. Testing of Chuma 0 (COdA). Subject Alpha: Sabik. American. Day 30, trial 3: near complete transparentization of dermis. Proceed with pathogen retrieved from Lake Baikal for PROJEKT MEDUSA.",
+        line: "August 10, 1961. Testing of Chuma Zero, codename COdA. Subject Alpha: Sabik. American. Day thirty, trial three: near complete transparentization of dermis. Proceed with pathogen retrieved from Lake Baikal for Projekt Medusa.",
+        direction:
+          "Clinical, matter-of-fact 1962 magnetic-tape archival recording, chillingly calm and unhurried yet crisp",
       },
     ],
   },

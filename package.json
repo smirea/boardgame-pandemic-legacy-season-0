@@ -29,9 +29,10 @@
     "packages/*"
   ],
   "devDependencies": {
+    "@google/genai": "^3.9.0",
     "@stefan.inc/boardgame-engine": "^0.4.1",
-    "@types/node": "^26.6.6",
     "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.6",
     "concurrently": "^10.0.7",
     "lefthook": "^2.2.2",
     "oxlint": "^1.95.0",

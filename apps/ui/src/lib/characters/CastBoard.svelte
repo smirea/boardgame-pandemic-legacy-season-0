@@ -4,6 +4,7 @@
   import { onDestroy, onMount } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster, disguiseLabel } from "#lib/agents/identity.svelte.ts";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import { paintNagraPlate } from "#lib/surfaces/materials.ts";
@@ -11,6 +12,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { CAST_ROSTER, type CharacterId } from "./cast.ts";
+  import { voiceManifest } from "./voices.generated.ts";
 
   type Props = {
     palette: Palette;
@@ -63,9 +65,7 @@
   });
 
   function stopAudition() {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    soundscape.stopVoice();
     if (timerId) {
       clearInterval(timerId);
       timerId = null;
@@ -78,7 +78,7 @@
     speaking = true;
     elapsedSec = 0;
     const estWords = activeBeat.line.split(/\s+/).length;
-    estDuration = Math.max(3.2, Math.round((estWords / (2.75 * character.speechRate)) * 10) / 10);
+    estDuration = Math.max(4.0, Math.round((estWords / (2.5 * character.speechRate)) * 10) / 10);
 
     timerId = setInterval(() => {
       if (typeof document !== "undefined" && (document.hidden || !document.hasFocus())) {
@@ -86,24 +86,17 @@
         return;
       }
       elapsedSec = Math.round((elapsedSec + 0.1) * 10) / 10;
-      if (elapsedSec >= estDuration) {
+      if (elapsedSec >= estDuration + 2.5 && soundscape.auditioningBeatId !== activeBeat.id) {
         stopAudition();
       }
     }, 100);
 
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        const utter = new SpeechSynthesisUtterance(activeBeat.line);
-        utter.rate = character.speechRate;
-        utter.pitch = character.speechPitch;
-        utter.onend = () => stopAudition();
-        // Deliberately do NOT stopAudition on onerror so cadence timer + Nagra VU meter keep running in muted/headless environments.
-        window.speechSynthesis.speak(utter);
-      } catch {
-        // Fallback cadence meter completes automatically on estDuration.
-      }
-    }
+    soundscape.playBeatVoice(character.id, activeBeat.id, () => {
+      stopAudition();
+    });
   }
+
+  const activeVoiceReady = $derived(Boolean(voiceManifest[activeBeat.id]));
 
   onDestroy(stopAudition);
 
@@ -155,7 +148,7 @@
             <div class="artifact-body">
               <header class="coop-head">
                 <div class="doc-meta">
-                  <span class="doc-code">MISSION BRIEFING · {activeBeat.month} {activeBeat.code}</span>
+                  <span class="doc-code">MISSION BRIEFING · {activeBeat.month} · {activeBeat.title.toUpperCase()}</span>
                   <InspectSlip {palette} stock="manila" stamp="CAST FILE" headline={character.name} align="right">
                     <div class="cast-slip">
                       <p><strong>Silhouette:</strong> {character.silhouette}</p>
@@ -182,7 +175,7 @@
                       beatIndex = idx;
                     }}
                   >
-                    {beat.month} {beat.code}
+                    {beat.month}: {beat.title}
                   </button>
                 {/each}
               </div>
@@ -204,6 +197,8 @@
                       <span style:height={`${vuBarHeight(barIdx)}%`}></span>
                     {/each}
                   </span>
+                {:else if activeVoiceReady}
+                  <span class="voice-tag">VOICE TAPE READY · {character.voiceBrief.label}</span>
                 {/if}
               </div>
             </div>
@@ -216,7 +211,7 @@
             <div class="morris-body">
               <header class="morris-head">
                 <div class="doc-meta">
-                  <span class="update-stamp">UPDATE · {activeBeat.month} {activeBeat.code}</span>
+                  <span class="update-stamp">UPDATE · {activeBeat.month}</span>
                   <InspectSlip {palette} stock="manila" stamp="CAST FILE" headline={character.name} align="right">
                     <div class="cast-slip">
                       <p><strong>Silhouette:</strong> {character.silhouette}</p>
@@ -243,7 +238,7 @@
                       beatIndex = idx;
                     }}
                   >
-                    {beat.month} · {beat.code}
+                    {beat.month}: {beat.title}
                   </button>
                 {/each}
               </div>
@@ -265,6 +260,8 @@
                       <span style:height={`${vuBarHeight(barIdx)}%`}></span>
                     {/each}
                   </span>
+                {:else if activeVoiceReady}
+                  <span class="voice-tag">VOICE TAPE READY · {character.voiceBrief.label}</span>
                 {/if}
               </div>
             </div>
@@ -347,6 +344,8 @@
                       <span style:height={`${vuBarHeight(barIdx)}%`}></span>
                     {/each}
                   </span>
+                {:else if activeVoiceReady}
+                  <span class="voice-tag">VOICE TAPE READY · {character.voiceBrief.label}</span>
                 {/if}
               </div>
             </article>
@@ -432,7 +431,15 @@
 <style>
   .cast-stage {
     display: grid;
-    gap: 0.9rem;
+    gap: 0.95rem;
+    max-width: 66rem;
+    margin-inline: auto;
+  }
+
+  .featured-wrap {
+    width: 100%;
+    max-width: 60rem;
+    margin-inline: auto;
   }
 
   .artifact {
@@ -483,12 +490,12 @@
   .morris-photo figcaption,
   .sabik-unmasked-frame figcaption,
   .sabik-shadow-peek figcaption {
-    margin-top: 0.28rem;
+    margin-top: 0.34rem;
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.76rem;
     font-weight: 700;
     text-align: center;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--ink-paper-muted);
   }
 
@@ -496,7 +503,7 @@
   .morris-body,
   .debrief-page {
     display: grid;
-    gap: 0.52rem;
+    gap: 0.62rem;
   }
 
   .doc-meta {
@@ -508,18 +515,18 @@
 
   .doc-code {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
   }
 
   .dossier-chip {
-    padding: 0.14rem 0.48rem;
-    border: 1px dashed var(--ink-paper-muted);
+    padding: 0.22rem 0.58rem;
+    border: 1.5px dashed var(--ink-paper-muted);
     background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: var(--ink-paper);
     cursor: help;
@@ -527,9 +534,9 @@
 
   .cast-slip {
     display: grid;
-    gap: 0.3rem;
-    font-size: 0.82rem;
-    line-height: 1.34;
+    gap: 0.36rem;
+    font-size: 0.88rem;
+    line-height: 1.4;
   }
 
   .cast-slip p {
@@ -539,7 +546,7 @@
   h2 {
     margin: 0.05rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.6rem;
+    font-size: 1.72rem;
     font-weight: 800;
     line-height: 1;
     text-transform: uppercase;
@@ -549,16 +556,16 @@
   .beat-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.32rem;
+    gap: 0.38rem;
   }
 
   .stamp-tab {
-    padding: 0.18rem 0.52rem;
+    padding: 0.26rem 0.62rem;
     border: 1.5px solid var(--border-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -578,12 +585,12 @@
   .morris-quote,
   .debrief-copy {
     margin: 0;
-    padding: 0.68rem 0.88rem;
-    border-left: 3px solid var(--ink-paper);
+    padding: 0.78rem 0.96rem;
+    border-left: 3.5px solid var(--ink-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 76%, transparent);
     font-family: var(--font-typewriter);
-    font-size: 0.88rem;
-    line-height: 1.46;
+    font-size: 0.98rem;
+    line-height: 1.5;
     color: var(--ink-paper);
   }
 
@@ -675,18 +682,18 @@
 
   .sabik-mark {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.07em;
     color: var(--signal-classified-deep);
   }
 
   .sabik-hand {
     margin: 0;
-    padding: 0.45rem 0.25rem;
+    padding: 0.5rem 0.3rem;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.94rem;
+    font-size: 1rem;
     line-height: 1.54;
     color: var(--ink-paper);
   }
@@ -796,7 +803,7 @@
 
   .rail-caption {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.09em;
     color: var(--surface-manila);
@@ -850,14 +857,21 @@
 
   .agent-disguise {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
 
   .agent-trade {
-    font-size: 0.72rem;
-    line-height: 1.2;
+    font-size: 0.8rem;
+    line-height: 1.25;
+    color: var(--ink-paper-muted);
+  }
+
+  .voice-tag {
+    font-family: var(--font-typewriter);
+    font-size: 0.78rem;
+    font-weight: 700;
     color: var(--ink-paper-muted);
   }
 </style>

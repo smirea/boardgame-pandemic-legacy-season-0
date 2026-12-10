@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
+import { voiceManifest } from "#lib/characters/voices.generated.ts";
 
 export type FoleyKind =
   | "paper-slide"
@@ -74,6 +75,7 @@ class SoundscapeEngine {
   volume = $state(0.75);
   ducked = $state(false);
   auditioningCast = $state<CharacterId | null>(null);
+  auditioningBeatId = $state<string | null>(null);
   lastFoley = $state<FoleyKind | null>(null);
   lastFoleyAt = $state(0);
   meterLevel = $state(0);
@@ -96,6 +98,8 @@ class SoundscapeEngine {
   #noiseBuffer: AudioBuffer | null = null;
   #stepTimer: ReturnType<typeof setInterval> | null = null;
   #voiceTimer: ReturnType<typeof setTimeout> | null = null;
+  #voicePulseTimer: ReturnType<typeof setInterval> | null = null;
+  #voiceAudio: HTMLAudioElement | null = null;
   #meterDecay: ReturnType<typeof setInterval> | null = null;
   #droneOscA: OscillatorNode | null = null;
   #droneOscB: OscillatorNode | null = null;
@@ -192,6 +196,9 @@ class SoundscapeEngine {
     this.#master.gain.setTargetAtTime(masterGain, now, 0.03);
     this.#scoreBus.gain.setTargetAtTime(0.68 * duckFactor * hushFactor * dropFactor, now, 0.06);
     this.#foleyBus.gain.setTargetAtTime(0.92 * hushFactor, now, 0.03);
+    if (this.#voiceAudio) {
+      this.#voiceAudio.volume = this.muted ? 0 : this.volume;
+    }
     if (this.#droneGain) {
       const targetDrone = this.playing ? (this.mix.medusaIntensity * 0.14 + this.mix.primedCities * 0.03) : 0;
       this.#droneGain.gain.setTargetAtTime(targetDrone, now, 0.18);
@@ -376,21 +383,69 @@ class SoundscapeEngine {
     else this.startScore();
   }
 
-  auditionVoice(memberId: CharacterId) {
-    if (this.auditioningCast === memberId) {
+  auditionVoice(memberId: CharacterId, beatId?: string) {
+    const member = CAST_ROSTER.find((c) => c.id === memberId);
+    if (!member) return;
+    const targetBeat = (beatId ? member.beats.find((b) => b.id === beatId) : undefined) ?? member.beats[0]!;
+    if (this.auditioningCast === memberId && this.auditioningBeatId === targetBeat.id) {
       this.stopVoice();
       return;
     }
+    this.playBeatVoice(memberId, targetBeat.id);
+  }
+
+  /** Plays a designed Gemini 3.8 MP3 clip (ducking the live score and halting immediately on window blur). */
+  playBeatVoice(memberId: CharacterId, beatId: string, onEnd?: () => void) {
     this.stopVoice();
     this.#bindFocusGuards();
     this.#ensureContext();
     const member = CAST_ROSTER.find((c) => c.id === memberId);
     if (!member) return;
-    const beat = member.beats[0]!;
+    const beat = member.beats.find((b) => b.id === beatId) ?? member.beats[0]!;
+    const clip = voiceManifest[beat.id];
+
     this.auditioningCast = memberId;
+    this.auditioningBeatId = beat.id;
     this.#syncGains();
     this.playFoley("radio-click");
     this.#bumpMeter(0.84);
+
+    this.#voicePulseTimer = setInterval(() => {
+      if (this.auditioningCast === memberId) {
+        this.#bumpMeter(0.48 + Math.random() * 0.36);
+      }
+    }, 180);
+
+    const finish = () => {
+      if (this.auditioningBeatId !== beat.id) return;
+      this.stopVoice();
+      onEnd?.();
+    };
+
+    const fallbackDurationMs = Math.max(3200, Math.min(12000, Math.round(beat.line.length * 52)));
+
+    if (typeof window !== "undefined" && clip?.src) {
+      try {
+        const audio = new Audio(clip.src);
+        audio.volume = this.muted ? 0 : this.volume;
+        this.#voiceAudio = audio;
+        audio.onended = () => finish();
+        audio.onerror = () => {
+          // Keep visual cadence timer running if headless environment blocks decoding.
+        };
+        const playPromise = audio.play();
+        if (playPromise) {
+          playPromise.catch(() => {
+            // Autoplay or muted headless fallback: cadence timer completes cleanly below.
+          });
+        }
+        // Safety ceiling slightly above clip duration in case audio element never fires ended in headless Chrome.
+        this.#voiceTimer = setTimeout(finish, fallbackDurationMs + 2500);
+        return;
+      } catch {
+        // Fall through to Web Speech / cadence fallback.
+      }
+    }
 
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
@@ -399,29 +454,35 @@ class SoundscapeEngine {
         utter.rate = member.speechRate;
         utter.pitch = member.speechPitch;
         utter.volume = this.muted ? 0 : this.volume;
-        utter.onend = () => {
-          if (this.auditioningCast === memberId) this.stopVoice();
-        };
-        utter.onerror = () => {
-          if (this.auditioningCast === memberId) this.stopVoice();
-        };
+        utter.onend = () => finish();
         window.speechSynthesis.speak(utter);
       } catch {
-        // Fallback cadence timer below completes playback cleanly.
+        // Fallback cadence timer completes playback cleanly.
       }
     }
 
-    const durationMs = Math.max(2400, Math.min(6200, Math.round(beat.line.length * 42)));
-    this.#voiceTimer = setTimeout(() => {
-      if (this.auditioningCast === memberId) this.stopVoice();
-    }, durationMs);
+    this.#voiceTimer = setTimeout(finish, fallbackDurationMs);
   }
 
   stopVoice() {
     this.auditioningCast = null;
+    this.auditioningBeatId = null;
+    if (this.#voiceAudio) {
+      try {
+        this.#voiceAudio.pause();
+        this.#voiceAudio.currentTime = 0;
+      } catch {
+        // Ignore audio stop issues.
+      }
+      this.#voiceAudio = null;
+    }
     if (this.#voiceTimer) {
       clearTimeout(this.#voiceTimer);
       this.#voiceTimer = null;
+    }
+    if (this.#voicePulseTimer) {
+      clearInterval(this.#voicePulseTimer);
+      this.#voicePulseTimer = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
