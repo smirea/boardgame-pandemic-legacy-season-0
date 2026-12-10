@@ -83,19 +83,19 @@ export const CAST_ROSTER: readonly CastMember[] = [
       { id: "warm", label: "Mentor", src: "/art/characters/coop-warm.webp" },
       { id: "grim", label: "Grim", src: "/art/characters/coop-grim.webp" },
     ],
-    speechRate: 1.08,
-    speechPitch: 0.78,
+    speechRate: 1.22,
+    speechPitch: 0.92,
     voiceBrief: {
-      label: "Deep Gravelly Desk Chief",
-      displayName: "PLS0 John Cooper Bass",
+      label: "Barking Staccato Desk Chief",
+      displayName: "PLS0 John Cooper Desk Chief",
       gender: "male",
       languageCode: "en-US",
       accent: "American",
-      tone: "deep, resonant, authoritative manly baritone-bass with rich low chest gravel and cigar-weathered command",
+      tone: "punchy, gravelly, brassy mid-baritone newsroom bark with cigar-weathered grit, sharp nasal edge, and rapid-fire staccato authority",
       designPrompt:
-        "A deeply masculine, authoritative American man in his early 50s with a rich, low, booming baritone-bass chest voice, rough cigar-weathered gravel, and commanding WWII-veteran intelligence-chief gravitas. Heavy resonant low register, crisp confident delivery, dry gruff warmth underneath a tough exterior — unmistakably manly, deep, grounded, never shrill or high-pitched.",
+        "An abrasive, high-energy, fast-talking American man in his early 50s with the iconic barking voice of a cigar-chomping 1962 big-city newspaper editor and hard-boiled desk chief. Punchy, gravelly mid-baritone with a tight, brassy, slightly nasal projection that cuts across a noisy room, crisp hard consonants, and theatrical stage presence. Speaks in rapid-fire, clipped staccato bursts with zero patience and zero slow movie-trailer drawl — sudden dynamic snaps, biting dry wit, and commanding gruff authority.",
       defaultDelivery:
-        "deep booming manly baritone-bass, crisp authoritative chest resonance, gruff steady punch, zero shrillness",
+        "fast rapid-fire staccato newsroom-editor bark, clipped hard consonants, gravelly high-energy mid-baritone projection, brisk impatient tempo, sudden punchy emphasis, never slow or drawling",
     },
     beats: [
       {
@@ -106,7 +106,7 @@ export const CAST_ROSTER: readonly CastMember[] = [
         pose: "commanding",
         line: "Coffee's burnt, accounting lost your clearances again, and Moscow's already moving pieces in Prague! Keep your passports dry, call me Coop, and get on that plane before brass changes their mind!",
         direction:
-          "Deep booming masculine desk-chief command, warm gruff gravel, crisp authoritative punch",
+          "Fast, clipped, exasperated rapid-fire bark — firing complaints off like bullets, accelerating impatiently and snapping hard on 'get on that plane' with loud brassy gruff energy",
       },
       {
         id: "coop-budget",
@@ -116,7 +116,7 @@ export const CAST_ROSTER: readonly CastMember[] = [
         pose: "warm",
         line: "Don't ask accounting where this cash came from — just buy yourselves a safehouse where the Soviets aren't looking! I'll chew out a Senate committee before I read your names on a casualty slip.",
         direction:
-          "Low conspiratorial masculine rumble warming into fierce gruff loyalty, rich deep chest voice",
+          "Brisk, conspiratorial gravelly growl snapping rapidly into fierce, loud desk-pounding loyalty — fast staccato rhythm, sharp sardonic bite on 'Senate committee'",
       },
       {
         id: "coop-d123",
@@ -126,7 +126,7 @@ export const CAST_ROSTER: readonly CastMember[] = [
         pose: "grim",
         line: "Request to extract Agent C. Sabik from Novosibirsk sector is hereby denied. Asset value inside Soviet lab exceeds recovery odds. Risk deemed acceptable, given the time of great need.",
         direction:
-          "Heavy, stone-cold low bass dictation — quiet, grim, authoritative steel with zero bluster",
+          "Ice-cold, deadpan, lowered grim voice — sudden chilling drop out of his usual bluster into quiet, clipped, brisk bureaucratic steel; no yelling; pronounce 'Sabik' as 'SAH-bik'",
       },
     ],
   },

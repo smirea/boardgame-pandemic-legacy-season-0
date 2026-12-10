@@ -15,9 +15,9 @@ export type VoiceEntry = {
 
 export const designedVoices: Record<string, DesignedVoiceEntry> = {
   "coop": {
-    "voiceId": "voice_lpu33b1uhtti",
-    "displayName": "PLS0 John Cooper Bass",
-    "designHash": "200c3710c519014d"
+    "voiceId": "voice_z6xn36wh7yfa",
+    "displayName": "PLS0 John Cooper Desk Chief",
+    "designHash": "29555953d6da96f0"
   },
   "morris": {
     "voiceId": "voice_bb4yqbaj8mf0",
@@ -40,23 +40,23 @@ export const voiceManifest: Record<string, VoiceEntry> = {
   "coop-budget": {
     "src": "/voices/coop-budget.mp3",
     "speaker": "coop",
-    "voiceId": "voice_lpu33b1uhtti",
-    "hash": "fbe5965ae25dec37",
-    "bytes": 133101
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "8cb22480d91373dd",
+    "bytes": 112077
   },
   "coop-d123": {
     "src": "/voices/coop-d123.mp3",
     "speaker": "coop",
-    "voiceId": "voice_lpu33b1uhtti",
-    "hash": "907e9686420256a5",
-    "bytes": 184653
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "a2935c16bb9a42cb",
+    "bytes": 128493
   },
   "coop-prologue": {
     "src": "/voices/coop-prologue.mp3",
     "speaker": "coop",
-    "voiceId": "voice_lpu33b1uhtti",
-    "hash": "98fc3148d564fc49",
-    "bytes": 152685
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "3c77ef00a8e51b2a",
+    "bytes": 121293
   },
   "morris-may": {
     "src": "/voices/morris-may.mp3",
