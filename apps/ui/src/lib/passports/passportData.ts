@@ -108,8 +108,11 @@ export const PASSPORT_PRESETS: Record<PassportColor, Record<Affiliation, AliasDo
         { city: "WASHINGTON", date: "04 JAN 62", region: "north-america", shape: "box", tilt: -0.08 },
         { city: "PARIS", date: "11 JAN 62", region: "europe", shape: "round", tilt: 0.14 },
         { city: "LONDON", date: "19 JAN 62", region: "europe", shape: "oval", tilt: -0.11 },
+        { city: "NEW YORK", date: "02 FEB 62", region: "north-america", shape: "hex", tilt: 0.08 },
+        { city: "ROME", date: "16 FEB 62", region: "europe", shape: "round", tilt: -0.06 },
         { city: "ISTANBUL", date: "02 MAR 62", region: "europe", shape: "hex", tilt: 0.06 },
         { city: "CAIRO", date: "14 MAR 62", region: "africa", shape: "round", tilt: -0.09 },
+        { city: "BOMBAY", date: "29 MAR 62", region: "asia", shape: "box", tilt: 0.1 },
       ],
     },
     neutral: {
@@ -506,24 +509,64 @@ export function paintContactStrike(
   }
 }
 
-/** Paints the living 1962 passport back visa-stamp page directly onto transparent canvas for multiply ink soaking. */
+export const VISA_STAMPS_PER_PAGE = 6;
+
+export const REGION_ORDER: readonly RegionId[] = [
+  "north-america",
+  "south-america",
+  "europe",
+  "africa",
+  "asia",
+  "pacific-rim",
+];
+
+function normalizeCityName(name: string): string {
+  return name.toUpperCase().replace(/[^A-Z]/g, "");
+}
+
+/** Groups every unvisited board city cleanly by the 6 regions for the final passport Visa page. */
+export function missingCitiesByRegion(stamps: readonly TravelStamp[]): {
+  region: RegionId;
+  label: string;
+  total: number;
+  missing: string[];
+}[] {
+  const stampedSet = new Set(stamps.map((s) => normalizeCityName(s.city)));
+  return REGION_ORDER.map((region) => {
+    const cities = pack.cities.filter((c) => c.region === region);
+    const missing = cities
+      .filter((c) => !stampedSet.has(normalizeCityName(c.name)))
+      .map((c) => c.name);
+    return {
+      region,
+      label: pack.regionNames[region],
+      total: cities.length,
+      missing,
+    };
+  });
+}
+
+/** Paints one spacious 1962 passport visa-stamp page (up to 6 stamps) directly onto transparent canvas for multiply ink soaking. */
 export function paintVisaPage(
   palette: Palette,
   stamps: readonly TravelStamp[],
   serial: string,
+  pageNumber: number,
+  totalStampPages: number,
   newestScale = 1,
+  isLastStampPage = true,
 ): HTMLCanvasElement {
   const width = 420;
-  const height = 430;
+  const height = 396;
   const { canvas, context: paint } = makeCanvas(width, height, 2);
 
   paint.fillStyle = palette.inkMuted;
-  paint.font = `800 13px ${palette.font.display}`;
-  spaced(paint, 3);
+  paint.font = `800 14px ${palette.font.display}`;
+  spaced(paint, 2.5);
   paint.textAlign = "left";
-  paint.fillText("VISAS · BORDER CONTROL", 14, 22);
+  paint.fillText(`VISAS · PAGE ${pageNumber} OF ${totalStampPages}`, 14, 22);
   paint.textAlign = "right";
-  paint.font = `700 11px ${palette.font.typewriter}`;
+  paint.font = `700 12px ${palette.font.typewriter}`;
   spaced(paint, 0.5);
   paint.fillText(serial, width - 14, 22);
 
@@ -531,65 +574,63 @@ export function paintVisaPage(
   paint.globalAlpha = 0.28;
   paint.lineWidth = 1;
   paint.beginPath();
-  paint.moveTo(12, 32);
-  paint.lineTo(width - 12, 32);
+  paint.moveTo(12, 33);
+  paint.lineTo(width - 12, 33);
   paint.stroke();
   paint.globalAlpha = 1;
 
   const slots: readonly [number, number][] = [
-    [110, 98],
-    [304, 108],
-    [118, 204],
-    [302, 214],
-    [112, 308],
-    [304, 316],
-    [126, 390],
-    [296, 392],
+    [110, 96],
+    [306, 106],
+    [116, 214],
+    [304, 224],
+    [112, 330],
+    [306, 336],
   ];
 
   stamps.slice(0, slots.length).forEach((stamp, idx) => {
     const [sx, sy] = slots[idx]!;
     const color = stamp.region === "europe" ? palette.liability : palette.region[stamp.region].color;
-    const isNewest = idx === stamps.length - 1;
+    const isNewest = isLastStampPage && idx === stamps.length - 1;
     const sc = isNewest ? newestScale : 1;
     paint.save();
     paint.translate(sx, sy);
     paint.scale(sc, sc);
     paint.rotate(stamp.tilt);
     paint.globalCompositeOperation = "multiply";
-    paint.globalAlpha = 0.86;
+    paint.globalAlpha = 0.88;
     paint.strokeStyle = color;
     paint.fillStyle = color;
-    paint.lineWidth = 2.4;
+    paint.lineWidth = 2.5;
 
     if (stamp.shape === "round") {
       paint.beginPath();
-      paint.arc(0, 0, 42, 0, Math.PI * 2);
+      paint.arc(0, 0, 44, 0, Math.PI * 2);
       paint.stroke();
-      paint.lineWidth = 1;
+      paint.lineWidth = 1.1;
       paint.beginPath();
-      paint.arc(0, 0, 36, 0, Math.PI * 2);
+      paint.arc(0, 0, 38, 0, Math.PI * 2);
       paint.stroke();
     } else if (stamp.shape === "box") {
-      roundedRect(paint, -62, -28, 124, 56, 5);
+      roundedRect(paint, -64, -30, 128, 60, 5);
       paint.stroke();
-      paint.lineWidth = 1;
-      roundedRect(paint, -56, -22, 112, 44, 3);
+      paint.lineWidth = 1.1;
+      roundedRect(paint, -58, -24, 116, 48, 3);
       paint.stroke();
     } else if (stamp.shape === "oval") {
       paint.beginPath();
-      paint.ellipse(0, 0, 60, 32, 0, 0, Math.PI * 2);
+      paint.ellipse(0, 0, 62, 34, 0, 0, Math.PI * 2);
       paint.stroke();
-      paint.lineWidth = 1;
+      paint.lineWidth = 1.1;
       paint.beginPath();
-      paint.ellipse(0, 0, 53, 26, 0, 0, Math.PI * 2);
+      paint.ellipse(0, 0, 55, 28, 0, 0, Math.PI * 2);
       paint.stroke();
     } else {
       paint.beginPath();
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        const rx = Math.cos(a) * 54;
-        const ry = Math.sin(a) * 32;
+        const rx = Math.cos(a) * 56;
+        const ry = Math.sin(a) * 34;
         if (i === 0) paint.moveTo(rx, ry);
         else paint.lineTo(rx, ry);
       }
@@ -599,16 +640,16 @@ export function paintVisaPage(
 
     paint.textAlign = "center";
     paint.textBaseline = "middle";
-    paint.font = `800 13px ${palette.font.display}`;
-    spaced(paint, 1.5);
-    paint.fillText(stamp.city, 0, -9);
-    paint.fillRect(-30, 0, 60, 1.2);
-    paint.font = `700 11px ${palette.font.typewriter}`;
+    paint.font = `800 14px ${palette.font.display}`;
+    spaced(paint, 1.4);
+    paint.fillText(stamp.city, 0, -10);
+    paint.fillRect(-32, 0, 64, 1.3);
+    paint.font = `700 12px ${palette.font.typewriter}`;
     spaced(paint, 0.3);
     paint.fillText(stamp.date, 0, 11);
-    paint.font = `700 8px ${palette.font.display}`;
+    paint.font = `700 9px ${palette.font.display}`;
     spaced(paint, 1.4);
-    paint.fillText("ADMITTED", 0, 22);
+    paint.fillText("ADMITTED", 0, 24);
     paint.restore();
   });
 

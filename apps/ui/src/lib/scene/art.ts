@@ -112,28 +112,69 @@ export function coverName(identity: CoverIdentity): string {
   return `${initials} ${identity.surname}`;
 }
 
-const NAME_PANEL = { x: 46, y: 22, width: 150, height: 42 };
-const BAND = { x: 13, width: 20 };
-const CREST = { x: 121, y: 136, radius: 30 };
+const NAME_BAND_Y = 44;
+const BAND = { x: 13, width: 15 };
+const CREST = { x: 120, y: 136, radius: 30 };
 
 function wreath(paint: Paint, cx: number, cy: number, radius: number) {
   for (const side of [-1, 1]) {
-    for (let leaf = 0; leaf < 9; leaf++) {
-      const angle = Math.PI / 2 + side * (0.32 + leaf * 0.27);
+    for (let leaf = 0; leaf < 8; leaf++) {
+      const angle = Math.PI / 2 + side * (0.35 + leaf * 0.28);
       const x = cx + Math.cos(angle) * radius;
       const y = cy + Math.sin(angle) * radius;
       paint.save();
       paint.translate(x, y);
       paint.rotate(angle + side * 1.05);
       paint.beginPath();
-      paint.ellipse(0, 0, 8.5, 3.1, 0, 0, Math.PI * 2);
+      paint.ellipse(0, 0, 8, 2.9, 0, 0, Math.PI * 2);
       paint.fill();
       paint.restore();
     }
   }
 }
 
-/** Everything pressed into the leather, in one colour: drawn in foil for the print and in white for the relief. */
+/**
+ * Distinct 1962 cover heraldry per affiliation (no repeated circle+wreath formula):
+ * - Allied: freestanding compass-star framed by clean geometric corner brackets (no circle, no wreath)
+ * - Neutral: meridian globe inside a single fine ring (no wreath)
+ * - Soviet: hammer & sickle framed by a subtle laurel wreath only (no ring)
+ */
+function paintAffiliationHeraldry(paint: Paint, palette: Palette, affiliation: Affiliation, color: string) {
+  const look = palette.affiliation[affiliation];
+  paint.strokeStyle = color;
+  paint.fillStyle = color;
+
+  if (affiliation === "allied") {
+    const r = CREST.radius + 11;
+    const arm = 13;
+    paint.lineWidth = 2.2;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const) {
+      paint.beginPath();
+      paint.moveTo(CREST.x + sx * r, CREST.y + sy * (r - arm));
+      paint.lineTo(CREST.x + sx * r, CREST.y + sy * r);
+      paint.lineTo(CREST.x + sx * (r - arm), CREST.y + sy * r);
+      paint.stroke();
+    }
+    affiliationGlyph(paint, look.icon, CREST.x, CREST.y, CREST.radius * 0.88, color);
+  } else if (affiliation === "neutral") {
+    paint.lineWidth = 2.2;
+    paint.beginPath();
+    paint.arc(CREST.x, CREST.y, CREST.radius + 7, 0, Math.PI * 2);
+    paint.stroke();
+    affiliationGlyph(paint, look.icon, CREST.x, CREST.y, CREST.radius * 0.78, color);
+  } else {
+    affiliationGlyph(paint, look.icon, CREST.x, CREST.y, CREST.radius * 0.74, color);
+    paint.fillStyle = color;
+    wreath(paint, CREST.x, CREST.y, CREST.radius + 12);
+  }
+}
+
+/** Everything pressed directly into the leather: gold foil for print, white height for relief. */
 function coverPressing(paint: Paint, palette: Palette, identity: CoverIdentity, color: string) {
   const look = palette.affiliation[identity.affiliation];
   paint.strokeStyle = color;
@@ -142,6 +183,7 @@ function coverPressing(paint: Paint, palette: Palette, identity: CoverIdentity, 
   roundedRect(paint, 8, 8, PAGE.width - 16, PAGE.height - 16, 7);
   paint.stroke();
 
+  // Operative name embossed directly into the pebbled leather (no flat tag/box container).
   paint.textAlign = "center";
   paint.textBaseline = "middle";
   const name = coverName(identity);
@@ -150,16 +192,11 @@ function coverPressing(paint: Paint, palette: Palette, identity: CoverIdentity, 
     size -= 1;
     paint.font = `800 ${size}px ${palette.font.display}`;
     spaced(paint, 2.4);
-  } while (paint.measureText(name).width > NAME_PANEL.width - 16);
-  paint.fillText(name, NAME_PANEL.x + NAME_PANEL.width / 2 + 1.2, NAME_PANEL.y + NAME_PANEL.height / 2 + 1.5);
+  } while (paint.measureText(name).width > 142);
+  paint.fillText(name, CREST.x + 1.2, NAME_BAND_Y);
+  paint.fillRect(CREST.x - 54, NAME_BAND_Y + 20, 108, 1.4);
 
-  paint.lineWidth = 2.2;
-  paint.beginPath();
-  paint.arc(CREST.x, CREST.y, CREST.radius, 0, Math.PI * 2);
-  paint.stroke();
-  affiliationGlyph(paint, look.icon, CREST.x, CREST.y, CREST.radius * 0.66, color);
-  paint.fillStyle = color;
-  wreath(paint, CREST.x, CREST.y, CREST.radius + 15);
+  paintAffiliationHeraldry(paint, palette, identity.affiliation, color);
 
   paint.font = `800 31px ${palette.font.display}`;
   spaced(paint, 7);
@@ -170,19 +207,22 @@ function coverPressing(paint: Paint, palette: Palette, identity: CoverIdentity, 
   paint.fillText(look.label.toUpperCase(), CREST.x + 3, 256);
 }
 
-/** The owner's colour, as a cloth band bound round the cover by the spine, so four closed passports tell apart from across the desk. */
+/** Refined woven cloth spine ribbon identifying the seat owner without neon glare. */
 function seatBand(paint: Paint, palette: Palette, seat: PassportColor) {
   paint.save();
   paint.fillStyle = palette.seat[seat].color;
   paint.fillRect(BAND.x, 0, BAND.width, PAGE.height);
-  paint.globalAlpha = 0.16;
+  // Subtle woven linen grain + gentle darkening glaze so spine ribbon harmonizes with pebbled leather.
+  paint.globalAlpha = seat === "white" ? 0.14 : 0.24;
   paint.fillStyle = palette.ink;
+  paint.fillRect(BAND.x, 0, BAND.width, PAGE.height);
+  paint.globalAlpha = 0.2;
   for (let thread = 0; thread < PAGE.height; thread += 3) paint.fillRect(BAND.x, thread, BAND.width, 1);
-  paint.globalAlpha = 0.9;
+  paint.globalAlpha = 0.82;
   paint.strokeStyle = palette.foil;
-  paint.lineWidth = 1.4;
-  paint.setLineDash([5, 3.5]);
-  for (const edge of [BAND.x + 2.4, BAND.x + BAND.width - 2.4]) {
+  paint.lineWidth = 1.2;
+  paint.setLineDash([4.5, 3.5]);
+  for (const edge of [BAND.x + 2, BAND.x + BAND.width - 2]) {
     paint.beginPath();
     paint.moveTo(edge, 0);
     paint.lineTo(edge, PAGE.height);
@@ -197,21 +237,10 @@ export function paintPassportCover(palette: Palette, seat: PassportColor, identi
   paint.fillRect(0, 0, PAGE.width, PAGE.height);
   paperGrain(paint, PAGE.width, PAGE.height, 7, 0.46);
 
-  // The name sits in a panel pressed a little deeper than the rest, the way a binder leaves room for a title.
-  paint.save();
-  roundedRect(paint, NAME_PANEL.x, NAME_PANEL.y, NAME_PANEL.width, NAME_PANEL.height, 5);
-  paint.globalAlpha = 0.3;
-  paint.fillStyle = palette.ink;
-  paint.fill();
-  paint.globalAlpha = 0.55;
-  paint.lineWidth = 1.4;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
-  paint.restore();
-
+  // Subtle debossed leather highlight + cast shadow + pressed gold foil directly on the leather surface.
   for (const [dx, dy, color, alpha] of [
-    [0.9, 1.3, palette.ink, 0.6],
-    [-0.6, -0.8, palette.margin, 0.4],
+    [1.1, 1.5, palette.ink, 0.68],
+    [-0.6, -0.8, palette.margin, 0.34],
     [0, 0, palette.foil, 1],
   ] as const) {
     paint.save();
@@ -224,22 +253,18 @@ export function paintPassportCover(palette: Palette, seat: PassportColor, identi
   return canvas;
 }
 
-/** Height for the cover's bump map: the pressing stands proud, the name panel sits below the leather. */
+/** Height for the cover's bump map: embossed name, heraldry, and title stand proud directly out of the leather grain. */
 export function paintPassportRelief(palette: Palette, identity: CoverIdentity): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(PAGE.width, PAGE.height, 3);
   paint.fillStyle = "gray";
   paint.fillRect(0, 0, PAGE.width, PAGE.height);
   paperGrain(paint, PAGE.width, PAGE.height, 7, 0.5);
-  paint.fillStyle = "black";
-  paint.globalAlpha = 0.5;
-  roundedRect(paint, NAME_PANEL.x, NAME_PANEL.y, NAME_PANEL.width, NAME_PANEL.height, 5);
-  paint.fill();
   paint.globalAlpha = 1;
   paint.filter = "blur(0.5px)";
   coverPressing(paint, palette, identity, "white");
   paint.filter = "none";
   paint.fillStyle = "white";
-  paint.globalAlpha = 0.5;
+  paint.globalAlpha = 0.45;
   paint.fillRect(BAND.x, 0, BAND.width, PAGE.height);
   return canvas;
 }

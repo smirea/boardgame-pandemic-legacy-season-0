@@ -20,6 +20,7 @@
     BONUS_STAMP_CITIES,
     PASSPORT_PRESETS,
     UNLOCKED_BY_ERA,
+    VISA_STAMPS_PER_PAGE,
     burnPipIndex,
     coverPipSummary,
     getAsset,
@@ -27,6 +28,7 @@
     getLiability,
     getOccupation,
     getSpecialization,
+    missingCitiesByRegion,
     paintContactStrike,
     paintCoverPipCanvas,
     paintVisaPage,
@@ -91,6 +93,7 @@
 
   let suitcaseChecked = $state(1);
   let bonusStamps = $state<TravelStamp[]>([]);
+  let visaPageIndex = $state(0);
   let scratchingPip = $state<number | null>(null);
   let wipingPip = $state<number | null>(null);
   let rubProgress = $state<Record<number, number>>({});
@@ -121,6 +124,7 @@
     const suitcase = dossier.assets.find((a) => a.assetId === "suitcase-full-of-money");
     suitcaseChecked = suitcase?.checkedBoxes ?? 0;
     bonusStamps = [];
+    visaPageIndex = 0;
     rubProgress = {};
     wipingPip = null;
   });
@@ -148,7 +152,17 @@
   });
 
   const allStamps = $derived([...dossier.stamps, ...bonusStamps]);
-  const visitedRegions = $derived(new Set(allStamps.map((s) => s.region)).size);
+  const totalBoardCities = pack.cities.length;
+  const stampPageCount = $derived(Math.max(1, Math.ceil(allStamps.length / VISA_STAMPS_PER_PAGE)));
+  // Multi-page Visa section: N stamp pages followed ALWAYS by the Missing Cities Index grouped by region.
+  const totalVisaPages = $derived(stampPageCount + 1);
+  const clampedVisaPage = $derived(Math.min(visaPageIndex, totalVisaPages - 1));
+  const isMissingCitiesPage = $derived(clampedVisaPage === stampPageCount);
+  const activeVisaStamps = $derived(
+    allStamps.slice(clampedVisaPage * VISA_STAMPS_PER_PAGE, (clampedVisaPage + 1) * VISA_STAMPS_PER_PAGE),
+  );
+  const missingByRegion = $derived(missingCitiesByRegion(allStamps));
+  const missingTotal = $derived(missingByRegion.reduce((sum, r) => sum + r.missing.length, 0));
 
   // Auditable Stage ("action" logs!) driving booklet swap, cover scratch reveal, ALIAS BURNED stamp, contact pen strike, page flip, and visa stamp drop
   const stage = new Stage();
@@ -218,6 +232,10 @@
   function stampBonusCity(stamp: TravelStamp) {
     if (allStamps.some((s) => s.city === stamp.city)) return;
     bonusStamps = [...bonusStamps, stamp];
+    // Jump cleanly onto the stamp page receiving the new border ink stamp if viewing a stamp page.
+    const nextStampCount = dossier.stamps.length + bonusStamps.length;
+    const targetStampPage = Math.max(0, Math.ceil(nextStampCount / VISA_STAMPS_PER_PAGE) - 1);
+    if (!isMissingCitiesPage) visaPageIndex = targetStampPage;
     stage.play({
       name: `Stamp ${stamp.city} border entry visa`,
       steps: [
@@ -225,6 +243,21 @@
         { move: "booklet", to: { stampDrop: 1 }, ms: 220, ease: "drop" },
       ],
     });
+  }
+
+  function turnVisaPage(nextIdx: number) {
+    const clamped = Math.max(0, Math.min(totalVisaPages - 1, nextIdx));
+    if (clamped === clampedVisaPage) return;
+    stage.play({
+      name: `Turn passport visa booklet to page ${clamped + 1}`,
+      steps: [
+        { move: "booklet", to: { pageCurl: 1 }, ms: 110, ease: "snap" },
+        { move: "booklet", to: { pageCurl: 0 }, ms: 150, ease: "settle" },
+      ],
+    });
+    scheduleAction(() => {
+      visaPageIndex = clamped;
+    }, 105);
   }
 
   // True sequential pointer-coupled metallic silver foil scratch-off on Cover Track pips
@@ -332,7 +365,19 @@
   // Fixed persistent case leather across all three booklets so Chronic Infection clearly belongs to the agent's shared outer case.
   const sharedCaseLeatherBg = $derived(leatherTextureUrl(palette, "neutral"));
   const liabilityPaperBg = $derived(paperTextureUrl(palette, "liability", { seed: 73 }));
-  const visaCanvasUrl = $derived(paintVisaPage(palette, allStamps, liveAlias.serial, pose.stampDrop).toDataURL("image/png"));
+  const visaCanvasUrl = $derived(
+    isMissingCitiesPage
+      ? ""
+      : paintVisaPage(
+          palette,
+          activeVisaStamps,
+          liveAlias.serial,
+          clampedVisaPage + 1,
+          stampPageCount,
+          pose.stampDrop,
+          clampedVisaPage === stampPageCount - 1,
+        ).toDataURL("image/png"),
+  );
 
   // Svelte attachments painting each Cover Track pip canvas & hand-drawn Contact strike-through canvas
   function drawPipCanvas(idx: number) {
@@ -504,20 +549,21 @@
 
                 <div class="emblem-column">
                   <div class="printed-marks">
-                    <!-- Printed seat-colored pawn silhouette matching docs/game/records/passport/green-allied.md -->
-                    <InspectSlip {palette} stamp="SEAT PAWN" headline={`${seat.toUpperCase()} Operative`}>
+                    <!-- Live seat-colored operative silhouette emblem matching board standee -->
+                    <InspectSlip {palette} stamp="SEAT OPERATIVE" headline={`${seat.toUpperCase()} Operative`}>
                       <p class="slip-copy">Binds this passport booklet to the {seat} seat operative and their board standee.</p>
-                    {#snippet trigger()}
-                        <svg class="pawn-silhouette" viewBox="0 0 36 58" aria-label={`${seat} pawn emblem`}>
-                          <circle cx="18" cy="12" r="9.5" fill={`var(--seat-${seat})`} stroke="var(--ink-paper)" stroke-width="1.8" />
-                          <path
-                            d="M11 22 C11 26 6 46 6 51 C6 54 11 55 18 55 C25 55 30 54 30 51 C30 46 25 26 25 22 Z"
-                            fill={`var(--seat-${seat})`}
-                            stroke="var(--ink-paper)"
-                            stroke-width="1.8"
+                      {#snippet trigger()}
+                        <span class="seat-standee-badge" style:--seat-col={`var(--seat-${seat})`}>
+                          <AgentPortrait
+                            {palette}
+                            {seat}
+                            affiliation={activeAffiliation}
+                            width={52}
+                            height={64}
+                            transparent
                           />
-                        </svg>
-                    {/snippet}
+                        </span>
+                      {/snippet}
                     </InspectSlip>
 
                     <InspectSlip
@@ -743,9 +789,67 @@
                 </div>
               {:else}
                 <div class="visa-page-wrap">
-                  <img class="visa-canvas" src={visaCanvasUrl} alt="1962 customs and border visa stamps" />
+                  <!-- Stamped City Counter & Multi-Page Booklet Navigator -->
+                  <div class="visa-counter-bar">
+                    <span class="visa-count-pill">
+                      <strong>{allStamps.length} / {totalBoardCities}</strong> CITIES STAMPED
+                    </span>
+                    <div class="visa-pager" role="group" aria-label="Visa booklet pages">
+                      <button
+                        type="button"
+                        class="pager-btn"
+                        disabled={clampedVisaPage === 0}
+                        onclick={() => turnVisaPage(clampedVisaPage - 1)}
+                      >
+                        ← Prev
+                      </button>
+                      <span class="pager-pos">
+                        {isMissingCitiesPage ? `Missing (${missingTotal})` : `Pg ${clampedVisaPage + 1}/${totalVisaPages}`}
+                      </span>
+                      <button
+                        type="button"
+                        class="pager-btn"
+                        disabled={clampedVisaPage >= totalVisaPages - 1}
+                        onclick={() => turnVisaPage(clampedVisaPage + 1)}
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  </div>
+
+                  {#if isMissingCitiesPage}
+                    <div class="missing-cities-page" aria-label="Unstamped cities grouped by region">
+                      <div class="missing-head">
+                        <strong>UNVISITED CITIES INDEX</strong>
+                        <span>{missingTotal} REMAINING</span>
+                      </div>
+                      <div class="missing-region-grid">
+                        {#each missingByRegion as group (group.region)}
+                          {@const regColor = palette.region[group.region].color}
+                          <div class="missing-region-card">
+                            <div
+                              class="missing-region-bar"
+                              style:background-color={regColor}
+                              style:color={inkOn(regColor)}
+                            >
+                              <svg class="region-pattern-swatch" viewBox="0 0 18 14" aria-hidden="true">
+                                <rect width="18" height="14" fill={`url(#pass-${REGION_TOKENS[group.region].patternId})`} />
+                              </svg>
+                              <strong>{group.label}</strong>
+                              <span>{group.missing.length}/{group.total}</span>
+                            </div>
+                            <p class="missing-city-list">
+                              {group.missing.length > 0 ? group.missing.join(" · ") : "All cities stamped ✓"}
+                            </p>
+                          </div>
+                        {/each}
+                      </div>
+                    </div>
+                  {:else}
+                    <img class="visa-canvas" src={visaCanvasUrl} alt="1962 customs and border visa stamps" />
+                  {/if}
+
                   <div class="visa-ribbon">
-                    <strong>{visitedRegions} / 6 REGIONS STAMPED</strong>
                     <div class="stamp-adds">
                       {#each BONUS_STAMP_CITIES as bonus (bonus.city)}
                         {@const stamped = allStamps.some((s) => s.city === bonus.city)}
@@ -758,6 +862,15 @@
                           {stamped ? `✓ ${bonus.city}` : `+ ${bonus.city}`}
                         </button>
                       {/each}
+                      {#if !isMissingCitiesPage}
+                        <button
+                          type="button"
+                          class="stamp-add-btn missing-jump-btn"
+                          onclick={() => turnVisaPage(totalVisaPages - 1)}
+                        >
+                          Missing ({missingTotal}) →
+                        </button>
+                      {/if}
                     </div>
                   </div>
                 </div>
@@ -805,9 +918,12 @@
 
   .passport-desk {
     display: grid;
-    grid-template-columns: 10.6rem minmax(0, 1fr);
-    gap: 1.2rem;
+    grid-template-columns: 10.6rem minmax(0, 56rem);
+    justify-content: center;
+    gap: 1.25rem;
     align-items: start;
+    max-width: 68.5rem;
+    margin-inline: auto;
   }
 
   .booklet-rail {
@@ -874,9 +990,9 @@
 
   .case-stitch {
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     color: var(--ink-passport-foil);
   }
 
@@ -903,8 +1019,8 @@
   }
 
   .case-rule {
-    font-size: 0.68rem;
-    line-height: 1.24;
+    font-size: 0.78rem;
+    line-height: 1.28;
     color: var(--surface-manila);
   }
 
@@ -914,10 +1030,10 @@
   }
 
   .temp-inner {
-    padding: 0.32rem 0.46rem;
+    padding: 0.36rem 0.5rem;
     color: var(--ink-paper);
     display: grid;
-    gap: 0.1rem;
+    gap: 0.14rem;
   }
 
   .temp-head {
@@ -925,7 +1041,7 @@
     align-items: center;
     gap: 0.3rem;
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 800;
     letter-spacing: 0.05em;
   }
@@ -933,13 +1049,15 @@
   .temp-occ {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
-    line-height: 1.26;
+    font-size: 0.76rem;
+    line-height: 1.28;
     color: var(--ink-paper-muted);
   }
 
   .spread-frame {
     position: relative;
+    width: 100%;
+    max-width: 56rem;
   }
 
   .leather-binding {
@@ -1015,11 +1133,18 @@
     gap: 0.7rem;
   }
 
-  .pawn-silhouette {
-    width: 2.1rem;
-    height: 3.1rem;
+  .seat-standee-badge {
+    width: 3rem;
+    height: 3.5rem;
+    padding: 0.12rem;
+    border-radius: 6px;
+    border: 2px solid var(--seat-col);
+    border-bottom-width: 5px;
+    background: color-mix(in srgb, var(--seat-col) 16%, var(--surface-map-margin));
+    display: grid;
+    place-items: end center;
     cursor: help;
-    filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink-paper) 35%, transparent));
+    box-shadow: var(--shadow-slip);
   }
 
   .aff-seal {
@@ -1030,7 +1155,7 @@
 
   .serial-code {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: 0.82rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1038,7 +1163,7 @@
 
   .name-field {
     border-bottom: 1.6px solid var(--ink-paper);
-    padding-bottom: 0.08rem;
+    padding-bottom: 0.1rem;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -1047,7 +1172,7 @@
 
   .typed-value {
     font-family: var(--font-typewriter);
-    font-size: 1.06rem;
+    font-size: 1.14rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--ink-paper);
@@ -1055,7 +1180,7 @@
 
   .field-caption {
     font-family: var(--font-display);
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1102,7 +1227,7 @@
 
   .slot-header strong {
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: 0.96rem;
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -1112,23 +1237,23 @@
   .slot-header em {
     font-style: normal;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     color: var(--signal-espionage-deep);
   }
 
   .slot-label {
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--ink-paper-muted);
     white-space: nowrap;
   }
 
   .slot-rules {
     margin: 0;
-    font-size: 0.75rem;
-    line-height: 1.28;
+    font-size: 0.84rem;
+    line-height: 1.32;
     color: var(--ink-paper);
   }
 
@@ -1188,7 +1313,7 @@
 
   .cover-foot span {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.76rem;
     color: var(--ink-paper-muted);
   }
 
@@ -1249,7 +1374,7 @@
 
   .box-note {
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     color: var(--ink-paper-muted);
   }
 
@@ -1279,7 +1404,7 @@
 
   .liability-head strong {
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: 0.94rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1290,10 +1415,10 @@
     display: inline-flex;
     align-items: center;
     gap: 0.28rem;
-    padding: 0.06rem 0.36rem 0.06rem 0.14rem;
+    padding: 0.08rem 0.4rem 0.08rem 0.16rem;
     border: 1px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.72rem;
     font-weight: 700;
   }
 
@@ -1306,29 +1431,142 @@
 
   .liability-rules {
     margin: 0;
-    font-size: 0.73rem;
-    line-height: 1.26;
+    font-size: 0.82rem;
+    line-height: 1.3;
     color: var(--surface-manila);
   }
 
   .liability-caption {
     font-family: var(--font-typewriter);
-    font-size: 0.6rem;
+    font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     color: var(--ink-liability);
   }
 
   .visa-page-wrap {
     display: grid;
-    gap: 0.35rem;
-    padding-bottom: 1.45rem;
+    gap: 0.42rem;
+    padding-bottom: 1.65rem;
+  }
+
+  .visa-counter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1.5px solid var(--border-paper);
+  }
+
+  .visa-count-pill {
+    font-family: var(--font-typewriter);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink-paper);
+  }
+
+  .visa-count-pill strong {
+    color: var(--signal-espionage-deep);
+  }
+
+  .visa-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+  }
+
+  .pager-btn {
+    padding: 0.16rem 0.44rem;
+    border: 1.4px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pager-btn:disabled {
+    opacity: 0.42;
+    cursor: default;
+  }
+
+  .pager-pos {
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ink-paper-muted);
+    padding-inline: 0.16rem;
+  }
+
+  .missing-cities-page {
+    display: grid;
+    gap: 0.36rem;
+  }
+
+  .missing-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    letter-spacing: 0.05em;
+  }
+
+  .missing-head span {
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--signal-espionage-deep);
+  }
+
+  .missing-region-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.36rem;
+  }
+
+  .missing-region-card {
+    border: 1.2px solid var(--border-paper);
+    background: color-mix(in srgb, var(--surface-map-margin) 62%, transparent);
+    display: grid;
+    align-content: start;
+  }
+
+  .missing-region-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.14rem 0.34rem;
+    border-bottom: 1px solid var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .missing-region-bar span {
+    margin-left: auto;
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .missing-city-list {
+    margin: 0;
+    padding: 0.24rem 0.38rem 0.3rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+    line-height: 1.34;
+    color: var(--ink-paper);
   }
 
   .visa-canvas {
     display: block;
     width: 100%;
-    max-height: 19.6rem;
+    max-height: 18.2rem;
     object-fit: contain;
     mix-blend-mode: multiply;
   }
@@ -1336,30 +1574,23 @@
   .visa-ribbon {
     display: grid;
     gap: 0.28rem;
-    padding-top: 0.28rem;
+    padding-top: 0.3rem;
     border-top: 1px dashed var(--border-paper);
-  }
-
-  .visa-ribbon strong {
-    font-family: var(--font-typewriter);
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
-    color: var(--ink-paper);
   }
 
   .stamp-adds {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 0.28rem;
   }
 
   .stamp-add-btn {
-    padding: 0.12rem 0.4rem;
-    border: 1px solid var(--ink-paper);
+    padding: 0.18rem 0.48rem;
+    border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -1367,6 +1598,12 @@
   .stamp-add-btn:disabled {
     opacity: 0.55;
     cursor: default;
+  }
+
+  .missing-jump-btn {
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
+    margin-left: auto;
   }
 
   /* Folded paper dog-ear page turn corner */
@@ -1378,7 +1615,7 @@
 
   .dog-ear-flip {
     position: relative;
-    padding: 0.42rem 0.68rem 0.26rem 1.05rem;
+    padding: 0.44rem 0.74rem 0.28rem 1.05rem;
     border: 0;
     border-top: 1.5px solid var(--border-paper);
     border-left: 1.5px solid var(--border-paper);
@@ -1386,9 +1623,9 @@
     background: var(--surface-manila-deep);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.76rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     cursor: pointer;
     box-shadow: -3px -3px 8px color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
