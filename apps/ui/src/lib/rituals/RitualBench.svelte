@@ -13,6 +13,8 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import TableConsensusGate from "#lib/surfaces/TableConsensusGate.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import TracedIcon from "#lib/symbols/TracedIcon.svelte";
+  import type { TracedIconId } from "#lib/symbols/tracedIcons.generated.ts";
 
   export type RitualKind =
     | "card-tear"
@@ -21,6 +23,16 @@
     | "sticker-press"
     | "nz-briefcase"
     | "heavy-destroy";
+
+  export type DestructionWeapon = "hands" | "scissors" | "shredder" | "match" | "acid";
+
+  const WEAPONS: readonly { id: DestructionWeapon; icon: TracedIconId; label: string; verb: string }[] = [
+    { id: "hands", icon: "weapon-hands", label: "Bare Hands", verb: "Rip Apart" },
+    { id: "scissors", icon: "weapon-scissors", label: "Shears", verb: "Slice Clean" },
+    { id: "shredder", icon: "weapon-shredder", label: "Shredder", verb: "Shred Strips" },
+    { id: "match", icon: "weapon-match", label: "Match", verb: "Incinerate" },
+    { id: "acid", icon: "weapon-acid", label: "Acid Flask", verb: "Dissolve" },
+  ];
 
   let {
     palette,
@@ -40,6 +52,8 @@
   let dragging = $state(false);
   let progress = $state(0);
   let completed = $state(false);
+  let weapon = $state<DestructionWeapon>("scissors");
+  let pointerPt = $state<{ x: number; y: number }>({ x: 260, y: 186 });
   let briefcaseOutcome = $state<"closed" | "opened" | "detonated">("closed");
   let witnessVotes = $state<Record<PassportColor, boolean>>({
     green: true,
@@ -47,6 +61,9 @@
     pink: true,
     white: true,
   });
+
+  const isDestructionRitual = $derived(ritual === "card-tear" || ritual === "heavy-destroy");
+  const activeWeaponMeta = $derived(WEAPONS.find((w) => w.id === weapon) ?? WEAPONS[0]!);
 
   const JAG_OFFSETS = Array.from({ length: 21 }, (_, i) => Math.sin(i * 2.13 + 0.6) * 7.5 + Math.cos(i * 4.1) * 3.5);
   let dustFlakes = $state<{ x: number; y: number; r: number }[]>([]);
@@ -92,61 +109,62 @@
 
   const RITUAL_INFO: Record<
     RitualKind,
-    { code: string; title: string; instruction: string; ruleText: string; commitLabel: string }
+    { code: string; title: string; ruleText: string; commitLabel: string }
   > = {
     "card-tear": {
-      code: "MARCH · 03-07 / MAY · 05-01",
-      title: "Tear Discretionary Budget",
-      instruction: "Drag horizontally across Coop's 03-07b Discretionary Budget card to tear it cleanly along the paper fibers.",
-      ruleText: "Keep this card in the reserve. Destroy it once all 3 boxes are checked — or immediately when Morris's 05-01 directive orders its destruction.",
-      commitLabel: "Tear Card in Half",
+      code: "MAY · CHANGE OF COMMAND",
+      title: "Destroy Discretionary Budget",
+      ruleText: "Keep this card in the reserve. Destroy it once all 3 boxes are checked — or immediately when Dr. Morris's May directive orders its destruction.",
+      commitLabel: "Destroy Card",
     },
     "foil-burn": {
       code: "COVER TRACK · FINAL 3 PIPS",
-      title: "Scratch Cover Foil & Burn Alias",
-      instruction: "Rub across the last three metallic silver pips on the security paper track until the flame exposes and ALIAS BURNED slams down.",
+      title: "Cover Foil & Burned Alias",
       ruleText: "When your final cover pip reveals the flame, discard your hand, return to Washington, and take a Temporary Alias next turn.",
-      commitLabel: "Scratch Final Foil & Burn",
+      commitLabel: "Burn Compromised Alias",
     },
     "contact-strike": {
       code: "NOVEMBER · DEBRIEF 139",
       title: "Cross Out Murdered Contact",
-      instruction: `Drag your pen across ${CANONICAL_CONTACT.name} (${CONTACT_CITY}) to strike the murdered operative permanently off your alias.`,
       ruleText: "Choose one contact on any alias and cross it out. That contact is dead and can no longer be used.",
       commitLabel: "Cross Out Contact",
     },
     "sticker-press": {
       code: "SEPTEMBER · DEBRIEF 105 · DOOR 43",
-      title: "Press Chronic Infection Sticker",
-      instruction: "Drag or press the Door 43 Chronic Infection sticker flat onto the leather passport cover until it seals permanently.",
+      title: "Chronic Infection Sticker",
       ruleText: "Place a Chronic Infection sticker onto your shared passport case. Relapse forces extra Symptom cards.",
       commitLabel: "Seal Sticker onto Leather",
     },
     "nz-briefcase": {
       code: "ANYTIME · DOOR 14",
       title: "The New Zealand Briefcase",
-      instruction: "A knock at the safe house door leaves a black leather briefcase marked with a New Zealand flag. Agree as a table to Open or Detonate.",
       ruleText: "Open the briefcase: Open Door 19 (+6 budget). Blow it up: Open Door 24 (Counter-Surveillance stickers).",
       commitLabel: "Confirm Briefcase Order",
     },
     "heavy-destroy": {
       code: "NOVEMBER · SAFE DEPOSIT BOX 0005",
-      title: "Crush Unopened Box 0005",
-      instruction: "Drag diagonally across sealed Safe Deposit Box 0005 to crush it unopened without looking inside.",
+      title: "Destroy Unopened Box 0005",
       ruleText: "On the CIA branch at the end of November, destroy Safe Deposit Box 0005 without opening it.",
-      commitLabel: "Crush Box 0005 Unopened",
+      commitLabel: "Destroy Box 0005 Unopened",
     },
   };
+
+  function weaponFoley(): "paper-rip" | "foil-scratch" | "briefcase-blast" | "stamp-thump" {
+    if (weapon === "match") return "briefcase-blast";
+    if (weapon === "acid" || weapon === "shredder") return "foil-scratch";
+    if (weapon === "scissors") return "stamp-thump";
+    return "paper-rip";
+  }
 
   function completeInteractiveRitual() {
     if (completed || !allWitnessesReady) return;
     completed = true;
     progress = 1;
     if (ritual === "card-tear") {
-      soundscape.playFoley("paper-rip");
+      soundscape.playFoley(weaponFoley());
       stage.play({
-        name: "Shear torn Discretionary Budget halves across desk",
-        steps: [{ move: "ritual", to: { split: 1 }, ms: 380, ease: "toss" }],
+        name: `${activeWeaponMeta.verb} Discretionary Budget card across desk`,
+        steps: [{ move: "ritual", to: { split: 1, stamp: 1 }, ms: 380, ease: "toss" }],
       });
     } else if (ritual === "foil-burn") {
       soundscape.playFoley("stamp-thump");
@@ -167,9 +185,9 @@
         steps: [{ move: "ritual", to: { press: 1 }, ms: 240, ease: "drop" }],
       });
     } else if (ritual === "heavy-destroy") {
-      soundscape.playFoley("paper-rip");
+      soundscape.playFoley(weaponFoley());
       stage.play({
-        name: "Crush unopened Safe Deposit Box 0005",
+        name: `${activeWeaponMeta.verb} unopened Safe Deposit Box 0005`,
         steps: [{ move: "ritual", to: { split: 1, stamp: 1 }, ms: 340, ease: "drop" }],
       });
     }
@@ -201,12 +219,16 @@
     const rect = el.getBoundingClientRect();
     const nx = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     const ny = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    pointerPt = { x: nx * 520, y: ny * 356 };
 
     if (ritual === "card-tear") {
-      const next = Math.max(progress, Math.min(1, (nx - 0.14) / 0.72));
-      if (next > progress + 0.05) soundscape.playFoley("paper-slide");
+      const next =
+        weapon === "match" || weapon === "acid" || weapon === "shredder"
+          ? Math.min(1, progress + 0.085)
+          : Math.max(progress, Math.min(1, (nx - 0.14) / 0.72));
+      if (next > progress + 0.05) soundscape.playFoley(weapon === "acid" ? "foil-scratch" : "paper-slide");
       progress = next;
-      if (progress >= 0.74) completeInteractiveRitual();
+      if (progress >= 0.76) completeInteractiveRitual();
     } else if (ritual === "foil-burn") {
       const gain = progress > 0.45 ? 0.036 : 0.058;
       progress = Math.min(1, progress + gain);
@@ -223,8 +245,8 @@
       progress = Math.min(1, progress + 0.08);
       if (progress >= 0.84) completeInteractiveRitual();
     } else if (ritual === "heavy-destroy") {
-      progress = Math.min(1, progress + 0.065);
-      if (progress >= 0.84) completeInteractiveRitual();
+      progress = Math.min(1, progress + 0.085);
+      if (progress >= 0.82) completeInteractiveRitual();
     }
   }
 
@@ -291,77 +313,17 @@
     paint.clearRect(0, 0, w, h);
 
     if (ritual === "card-tear") {
-      // Canonical 03-07b DISCRETIONARY BUDGET card (y: 44..312, seam y: 186, sep <= 22px -> always inside 0..356)
       const cx0 = 56;
       const cy0 = 40;
       const cw = 408;
       const ch = 276;
       const seamY = 194;
-      const sep = pose.split * 20;
-      const rot = pose.split * 0.05;
-      const tearX = cx0 + 20 + progress * (cw - 40);
+      const activeProg = Math.max(progress, pose.split);
+      const sep = pose.split * 22;
+      const rot = pose.split * (weapon === "scissors" ? 0.032 : 0.055);
+      const tearX = cx0 + 20 + activeProg * (cw - 40);
 
-      const drawCardHalf = (side: "top" | "bottom") => {
-        paint.save();
-        paint.translate(w / 2, seamY + (side === "top" ? -sep : sep));
-        paint.rotate(side === "top" ? -rot : rot);
-        paint.translate(-w / 2, -seamY);
-
-        // Soft cast shadow on real DeskSurface walnut beneath this paper half
-        paint.save();
-        paint.shadowColor = palette.ink;
-        paint.shadowBlur = 16;
-        paint.shadowOffsetY = 7;
-        paint.beginPath();
-        if (side === "top") {
-          paint.moveTo(cx0, cy0);
-          paint.lineTo(cx0 + cw, cy0);
-          paint.lineTo(cx0 + cw, seamY);
-          for (let i = JAG_OFFSETS.length - 1; i >= 0; i--) {
-            const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
-            const jag = px <= tearX ? JAG_OFFSETS[i]! : 0;
-            paint.lineTo(px, seamY + jag);
-          }
-        } else {
-          paint.moveTo(cx0, cy0 + ch);
-          paint.lineTo(cx0 + cw, cy0 + ch);
-          paint.lineTo(cx0 + cw, seamY);
-          for (let i = JAG_OFFSETS.length - 1; i >= 0; i--) {
-            const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
-            const jag = px <= tearX ? JAG_OFFSETS[i]! : 0;
-            paint.lineTo(px, seamY + jag);
-          }
-        }
-        paint.closePath();
-        paint.fillStyle = palette.securityPaper;
-        paint.fill();
-        paint.restore();
-
-        // Clip to paper silhouette (including jagged torn fibers)
-        paint.beginPath();
-        if (side === "top") {
-          paint.moveTo(cx0, cy0);
-          paint.lineTo(cx0 + cw, cy0);
-          paint.lineTo(cx0 + cw, seamY);
-          for (let i = JAG_OFFSETS.length - 1; i >= 0; i--) {
-            const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
-            const jag = px <= tearX ? JAG_OFFSETS[i]! : 0;
-            paint.lineTo(px, seamY + jag);
-          }
-        } else {
-          paint.moveTo(cx0, cy0 + ch);
-          paint.lineTo(cx0 + cw, cy0 + ch);
-          paint.lineTo(cx0 + cw, seamY);
-          for (let i = JAG_OFFSETS.length - 1; i >= 0; i--) {
-            const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
-            const jag = px <= tearX ? JAG_OFFSETS[i]! : 0;
-            paint.lineTo(px, seamY + jag);
-          }
-        }
-        paint.closePath();
-        paint.clip();
-
-        // Pale security-sage paper card matching scan 03-07b
+      const paintBudgetArtwork = () => {
         paint.fillStyle = palette.securityPaper;
         paint.fillRect(cx0, cy0, cw, ch);
         paperGrain(paint, w, h, 307, 0.14);
@@ -370,7 +332,6 @@
         paint.lineWidth = 2;
         paint.strokeRect(cx0 + 5, cy0 + 5, cw - 10, ch - 10);
 
-        // Dark charcoal banner header + 03-07b printed corner code
         paint.fillStyle = palette.referenceCard;
         paint.fillRect(cx0 + 11, cy0 + 11, cw - 22, 34);
         paint.fillStyle = palette.margin;
@@ -378,27 +339,18 @@
         spaced(paint, 1.4);
         paint.textAlign = "center";
         paint.textBaseline = "middle";
-        paint.fillText("DISCRETIONARY BUDGET", cx0 + cw / 2 - 14, cy0 + 29);
-
-        roundedRect(paint, cx0 + cw - 58, cy0 + 16, 42, 17, 2);
-        paint.fillStyle = palette.margin;
-        paint.fill();
-        paint.fillStyle = palette.ink;
-        paint.font = `700 9.5px ${palette.font.typewriter}`;
+        paint.fillText("DISCRETIONARY BUDGET", cx0 + cw / 2, cy0 + 29);
         spaced(paint, 0);
-        paint.fillText("03-07b", cx0 + cw - 37, cy0 + 25);
 
-        // Verbatim quote on left + paper-clipped Coop portrait on right (matching 03-07b)
         paint.textAlign = "left";
         paint.textBaseline = "top";
         paint.fillStyle = palette.ink;
-        paint.font = `600 10.4px ${palette.font.typewriter}`;
+        paint.font = `600 10.6px ${palette.font.typewriter}`;
         const quote =
           '"I appreciate what y\'all are doin\' out there. I\'ve tapped into a...somewhat idle internal fund, and I want you to use it in your mission. Just, uh, don\'t mention it to anyone, all right? This ain\'t exactly by the book."';
         const qLines = wrapCanvasText(paint, quote, 258);
         qLines.forEach((line, idx) => paint.fillText(line, cx0 + 15, cy0 + 52 + idx * 13.5));
 
-        // Paper-clipped Coop portrait frame sized cleanly above the horizontal tear seam
         const px = cx0 + cw - 114;
         const py = cy0 + 52;
         paint.fillStyle = palette.margin;
@@ -412,13 +364,11 @@
           paint.fillStyle = palette.manilaDeep;
           paint.fillRect(px, py, 88, 94);
         }
-        // Metallic wire paperclip gripping right edge
         paint.strokeStyle = palette.steel;
         paint.lineWidth = 2.4;
         roundedRect(paint, px + 68, py + 7, 30, 10, 5);
         paint.stroke();
 
-        // Lower half: verbatim rules + 3 checkboxes + verbatim reserve footer
         paint.fillStyle = palette.ink;
         paint.font = `600 11px ${palette.font.ui}`;
         const rule1 = "During step 7 of setup, for each box you check, you may add an additional event card to the player deck. (This does not affect your funding.)";
@@ -438,33 +388,301 @@
         paint.fillStyle = palette.inkMuted;
         paint.font = `italic 600 10.4px ${palette.font.ui}`;
         paint.fillText("Keep this card in the reserve. Destroy it once all 3 boxes are checked.", cx0 + 18, cy0 + ch - 22);
-
-        paint.restore();
       };
 
-      drawCardHalf("top");
-      drawCardHalf("bottom");
+      if (weapon === "shredder") {
+        // Mechanical 1962 shredder bar slicing the card into 12 cascading vertical paper ribbons!
+        const strips = 12;
+        const sw = cw / strips;
+        for (let s = 0; s < strips; s++) {
+          const drop = activeProg * (26 + ((s * 17) % 28));
+          const sway = activeProg * ((s % 2 === 0 ? -1 : 1) * (2.5 + (s % 3)));
+          const sx = cx0 + s * sw;
+          paint.save();
+          paint.translate(sway, drop);
+          paint.shadowColor = palette.ink;
+          paint.shadowBlur = 10;
+          paint.shadowOffsetY = 5;
+          paint.fillStyle = palette.securityPaper;
+          paint.fillRect(sx + 0.6, cy0, sw - 1.4, ch);
+          paint.restore();
 
-      if (!completed) {
-        paint.strokeStyle = palette.stamp;
-        paint.setLineDash([5, 4]);
-        paint.lineWidth = 1.5;
-        paint.beginPath();
-        paint.moveTo(cx0, seamY);
-        paint.lineTo(cx0 + cw, seamY);
-        paint.stroke();
-        paint.setLineDash([]);
-        if (progress > 0.02) {
-          paint.strokeStyle = palette.margin;
-          paint.lineWidth = 2.6;
+          paint.save();
+          paint.translate(sway, drop);
           paint.beginPath();
-          for (let i = 0; i < JAG_OFFSETS.length; i++) {
-            const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
-            if (px > tearX) break;
-            if (i === 0) paint.moveTo(px, seamY + JAG_OFFSETS[i]!);
-            else paint.lineTo(px, seamY + JAG_OFFSETS[i]!);
+          paint.rect(sx + 0.6, cy0, sw - 1.4, ch);
+          paint.clip();
+          paintBudgetArtwork();
+          paint.restore();
+        }
+        // Brushed steel shredder jaw housing across the upper deck
+        paint.save();
+        paint.shadowColor = palette.ink;
+        paint.shadowBlur = 14;
+        paint.shadowOffsetY = 5;
+        paint.fillStyle = palette.referenceCard;
+        roundedRect(paint, cx0 - 16, cy0 - 14, cw + 32, 30, 5);
+        paint.fill();
+        paint.strokeStyle = palette.steel;
+        paint.lineWidth = 2;
+        paint.stroke();
+        paint.fillStyle = palette.steel;
+        for (let t = 0; t < strips; t++) {
+          paint.fillRect(cx0 + t * sw + 4, cy0 + 8, sw - 8, 5);
+        }
+        paint.restore();
+      } else if (weapon === "match" || weapon === "acid") {
+        // Organic irregular burned ash crater OR bubbling emerald acid holes dissolving straight through to real walnut wood!
+        const traceOrganicHole = (cx: number, cy: number, radius: number, seed: number) => {
+          const pts = 28;
+          paint.beginPath();
+          for (let i = 0; i <= pts; i++) {
+            const a = (i / pts) * Math.PI * 2;
+            const wobble =
+              1 +
+              0.16 * Math.sin(a * 3 + seed) +
+              0.11 * Math.cos(a * 5 - seed * 1.4) +
+              0.06 * Math.sin(a * 8 + seed * 0.7);
+            const r = radius * wobble;
+            const px = cx + Math.cos(a) * r;
+            const py = cy + Math.sin(a) * r * 0.86;
+            if (i === 0) paint.moveTo(px, py);
+            else paint.lineTo(px, py);
           }
+          paint.closePath();
+        };
+
+        // Paint card onto an offscreen canvas so `destination-out` punches TRUE transparent holes showing walnut DeskSurface!
+        const cardBuf = makeCanvas(w, h, dpr);
+        const cp = cardBuf.context;
+        cp.save();
+        cp.beginPath();
+        cp.rect(cx0, cy0, cw, ch);
+        cp.clip();
+
+        // Draw authentic card artwork onto offscreen buffer
+        cp.fillStyle = palette.securityPaper;
+        cp.fillRect(cx0, cy0, cw, ch);
+        paperGrain(cp, w, h, 307, 0.14);
+        cp.strokeStyle = palette.ink;
+        cp.lineWidth = 2;
+        cp.strokeRect(cx0 + 5, cy0 + 5, cw - 10, ch - 10);
+        cp.fillStyle = palette.referenceCard;
+        cp.fillRect(cx0 + 11, cy0 + 11, cw - 22, 34);
+        cp.fillStyle = palette.margin;
+        cp.font = `800 20px ${palette.font.display}`;
+        spaced(cp, 1.4);
+        cp.textAlign = "center";
+        cp.textBaseline = "middle";
+        cp.fillText("DISCRETIONARY BUDGET", cx0 + cw / 2, cy0 + 29);
+        spaced(cp, 0);
+        cp.textAlign = "left";
+        cp.textBaseline = "top";
+        cp.fillStyle = palette.ink;
+        cp.font = `600 10.6px ${palette.font.typewriter}`;
+        const quote =
+          '"I appreciate what y\'all are doin\' out there. I\'ve tapped into a...somewhat idle internal fund, and I want you to use it in your mission. Just, uh, don\'t mention it to anyone, all right? This ain\'t exactly by the book."';
+        wrapCanvasText(cp, quote, 258).forEach((line, idx) => cp.fillText(line, cx0 + 15, cy0 + 52 + idx * 13.5));
+        const px = cx0 + cw - 114;
+        const py = cy0 + 52;
+        cp.fillStyle = palette.margin;
+        cp.fillRect(px - 3, py - 3, 94, 100);
+        cp.strokeStyle = palette.inkMuted;
+        cp.lineWidth = 1.2;
+        cp.strokeRect(px - 3, py - 3, 94, 100);
+        if (coopPortrait) cp.drawImage(coopPortrait, px, py, 88, 94);
+        cp.strokeStyle = palette.steel;
+        cp.lineWidth = 2.4;
+        roundedRect(cp, px + 68, py + 7, 30, 10, 5);
+        cp.stroke();
+        cp.fillStyle = palette.ink;
+        cp.font = `600 11px ${palette.font.ui}`;
+        wrapCanvasText(
+          cp,
+          "During step 7 of setup, for each box you check, you may add an additional event card to the player deck. (This does not affect your funding.)",
+          cw - 32,
+        ).forEach((line, idx) => cp.fillText(line, cx0 + 16, seamY + 12 + idx * 14));
+        for (let b = 0; b < 3; b++) {
+          const bx = cx0 + 18 + b * 34;
+          const by = seamY + 54;
+          cp.fillStyle = palette.margin;
+          cp.fillRect(bx, by, 24, 21);
+          cp.strokeStyle = palette.ink;
+          cp.lineWidth = 1.6;
+          cp.strokeRect(bx, by, 24, 21);
+        }
+        cp.fillStyle = palette.inkMuted;
+        cp.font = `italic 600 10.4px ${palette.font.ui}`;
+        cp.fillText("Keep this card in the reserve. Destroy it once all 3 boxes are checked.", cx0 + 18, cy0 + ch - 22);
+
+        if (activeProg > 0.02) {
+          const holes =
+            weapon === "match"
+              ? [
+                  { x: cx0 + cw * 0.52, y: cy0 + ch * 0.52, r: activeProg * 96, s: 1.2 },
+                  { x: cx0 + cw * 0.32, y: cy0 + ch * 0.44, r: Math.max(0, activeProg - 0.14) * 74, s: 2.7 },
+                  { x: cx0 + cw * 0.72, y: cy0 + ch * 0.62, r: Math.max(0, activeProg - 0.22) * 68, s: 4.1 },
+                ]
+              : [
+                  { x: cx0 + cw * 0.34, y: cy0 + ch * 0.52, r: activeProg * 68, s: 0.9 },
+                  { x: cx0 + cw * 0.62, y: cy0 + ch * 0.44, r: Math.max(0, activeProg - 0.1) * 74, s: 2.3 },
+                  { x: cx0 + cw * 0.48, y: cy0 + ch * 0.72, r: Math.max(0, activeProg - 0.2) * 58, s: 3.8 },
+                  { x: cx0 + cw * 0.76, y: cy0 + ch * 0.68, r: Math.max(0, activeProg - 0.32) * 42, s: 5.1 },
+                ];
+
+          const traceOn = (ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, seed: number) => {
+            const pts = 28;
+            ctx.beginPath();
+            for (let i = 0; i <= pts; i++) {
+              const a = (i / pts) * Math.PI * 2;
+              const wobble =
+                1 +
+                0.17 * Math.sin(a * 3 + seed) +
+                0.12 * Math.cos(a * 5 - seed * 1.4) +
+                0.06 * Math.sin(a * 8 + seed * 0.7);
+              const r = radius * wobble;
+              const hx = cx + Math.cos(a) * r;
+              const hy = cy + Math.sin(a) * r * 0.86;
+              if (i === 0) ctx.moveTo(hx, hy);
+              else ctx.lineTo(hx, hy);
+            }
+            ctx.closePath();
+          };
+
+          // 1. Soot / dark acid soak halo
+          for (const hole of holes) {
+            if (hole.r <= 2) continue;
+            traceOn(cp, hole.x, hole.y, hole.r + 12, hole.s);
+            cp.fillStyle = weapon === "match" ? palette.ink : palette.medusa;
+            cp.globalAlpha = 0.68;
+            cp.fill();
+            traceOn(cp, hole.x, hole.y, hole.r + 4.5, hole.s);
+            cp.fillStyle = weapon === "match" ? palette.attention : palette.positive;
+            cp.globalAlpha = 0.9;
+            cp.fill();
+            cp.globalAlpha = 1;
+          }
+
+          // 2. Punch transparent irregular holes right through the paper so walnut wood shines through!
+          cp.globalCompositeOperation = "destination-out";
+          for (const hole of holes) {
+            if (hole.r <= 2) continue;
+            traceOn(cp, hole.x, hole.y, Math.max(2, hole.r - 2), hole.s);
+            cp.fill();
+          }
+          cp.globalCompositeOperation = "source-over";
+        }
+        cp.restore();
+
+        // Draw card buffer onto main transparent desk canvas with realistic drop shadow (including inner hole edges!)
+        paint.save();
+        paint.shadowColor = palette.ink;
+        paint.shadowBlur = 16;
+        paint.shadowOffsetY = 7;
+        paint.drawImage(cardBuf.canvas, 0, 0, w, h);
+        paint.restore();
+
+        if (activeProg > 0.04) {
+          // Subtle glowing embers or fizzing droplets along dissolved rims
+          for (let i = 0; i < 14; i++) {
+            const ang = (i / 14) * Math.PI * 2 + activeProg * 2.5;
+            const dist = 42 + activeProg * 96 + (i % 3) * 14;
+            const bx = cx0 + cw * 0.52 + Math.cos(ang) * dist;
+            const by = cy0 + ch * 0.54 + Math.sin(ang) * (dist * 0.58);
+            paint.fillStyle = weapon === "match" ? palette.attention : palette.positive;
+            paint.globalAlpha = 0.85;
+            paint.beginPath();
+            paint.arc(bx, by, 2 + (i % 3), 0, Math.PI * 2);
+            paint.fill();
+          }
+          paint.globalAlpha = 1;
+        }
+        void traceOrganicHole;
+      } else {
+        // Bare Hands (jagged organic tear) OR Giant Shears (razor-straight metallic cut with scissor glint)
+        const useStraightCut = weapon === "scissors";
+        const drawCardHalf = (side: "top" | "bottom") => {
+          paint.save();
+          paint.translate(w / 2, seamY + (side === "top" ? -sep : sep));
+          paint.rotate(side === "top" ? -rot : rot);
+          paint.translate(-w / 2, -seamY);
+
+          const traceHalf = () => {
+            paint.beginPath();
+            if (side === "top") {
+              paint.moveTo(cx0, cy0);
+              paint.lineTo(cx0 + cw, cy0);
+              paint.lineTo(cx0 + cw, seamY);
+              if (useStraightCut) {
+                paint.lineTo(cx0, seamY);
+              } else {
+                for (let i = JAG_OFFSETS.length - 1; i >= 0; i--) {
+                  const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
+                  const jag = px <= tearX ? JAG_OFFSETS[i]! : 0;
+                  paint.lineTo(px, seamY + jag);
+                }
+              }
+            } else {
+              paint.moveTo(cx0, cy0 + ch);
+              paint.lineTo(cx0 + cw, cy0 + ch);
+              paint.lineTo(cx0 + cw, seamY);
+              if (useStraightCut) {
+                paint.lineTo(cx0, seamY);
+              } else {
+                for (let i = JAG_OFFSETS.length - 1; i >= 0; i--) {
+                  const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
+                  const jag = px <= tearX ? JAG_OFFSETS[i]! : 0;
+                  paint.lineTo(px, seamY + jag);
+                }
+              }
+            }
+            paint.closePath();
+          };
+
+          paint.save();
+          paint.shadowColor = palette.ink;
+          paint.shadowBlur = 16;
+          paint.shadowOffsetY = 7;
+          traceHalf();
+          paint.fillStyle = palette.securityPaper;
+          paint.fill();
+          paint.restore();
+
+          traceHalf();
+          paint.clip();
+          paintBudgetArtwork();
+          paint.restore();
+        };
+
+        drawCardHalf("top");
+        drawCardHalf("bottom");
+
+        if (!completed) {
+          paint.strokeStyle = useStraightCut ? palette.steel : palette.stamp;
+          paint.setLineDash(useStraightCut ? [8, 4] : [5, 4]);
+          paint.lineWidth = useStraightCut ? 2.2 : 1.5;
+          paint.beginPath();
+          paint.moveTo(cx0, seamY);
+          paint.lineTo(cx0 + cw, seamY);
           paint.stroke();
+          paint.setLineDash([]);
+          if (activeProg > 0.02) {
+            paint.strokeStyle = useStraightCut ? palette.ink : palette.margin;
+            paint.lineWidth = 2.6;
+            paint.beginPath();
+            if (useStraightCut) {
+              paint.moveTo(cx0, seamY);
+              paint.lineTo(tearX, seamY);
+            } else {
+              for (let i = 0; i < JAG_OFFSETS.length; i++) {
+                const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
+                if (px > tearX) break;
+                if (i === 0) paint.moveTo(px, seamY + JAG_OFFSETS[i]!);
+                else paint.lineTo(px, seamY + JAG_OFFSETS[i]!);
+              }
+            }
+            paint.stroke();
+          }
         }
       }
     } else if (ritual === "foil-burn") {
@@ -496,8 +714,6 @@
       paint.font = `700 11px ${palette.font.typewriter}`;
       paint.textAlign = "left";
       paint.fillText("PASSPORT COVER TRACK · FINAL THREE PIPS", sx + 18, sy + 30);
-      paint.textAlign = "right";
-      paint.fillText("RUB ACROSS FOIL", sx + sw - 18, sy + 30);
 
       const pipOutcomes: readonly CoverPip[] = ["empty", "liability", "burned"];
       const pipSubtitles = ["CLEAN PAPER", "LIABILITY", "ALIAS BURNED"];
@@ -586,13 +802,11 @@
       const lines = wrapCanvasText(paint, CANONICAL_CONTACT.text, cw - 38);
       lines.forEach((line, idx) => paint.fillText(line, cx + 18, cy + 108 + idx * 18));
 
-      paint.fillStyle = palette.stampDeep;
-      paint.font = `700 10px ${palette.font.typewriter}`;
-      paint.fillText(
-        completed ? "DEBRIEF 139: CONTACT KILLED — PERMANENTLY CROSSED OUT" : "DEBRIEF 139: DRAG INK PEN ACROSS CONTACT TO CROSS OUT",
-        cx + 18,
-        cy + ch - 22,
-      );
+      if (completed) {
+        paint.fillStyle = palette.stampDeep;
+        paint.font = `700 10.5px ${palette.font.typewriter}`;
+        paint.fillText("DEBRIEF 139 · CONTACT KILLED", cx + 18, cy + ch - 22);
+      }
 
       if (progress > 0.03) {
         const strikeCanvas = makeCanvas(cw - 16, 96, 2);
@@ -662,26 +876,55 @@
       paint.restore();
     } else if (ritual === "heavy-destroy") {
       const box = paintSafeDepositBox(palette, "0005", completed ? "destroyed" : "sealed");
-      const squish = 1 - progress * 0.14;
+      const activeProg = Math.max(progress, pose.split);
+      const squish = 1 - activeProg * 0.14;
       paint.save();
       paint.shadowColor = palette.ink;
       paint.shadowBlur = 20;
       paint.shadowOffsetY = 10;
       paint.translate(w / 2, h / 2);
       paint.scale(1.85, 1.85 * squish);
-      paint.rotate(progress * 0.06);
+      paint.rotate(activeProg * 0.06);
       paint.drawImage(box, -box.width / 4, -box.height / 4, box.width / 2, box.height / 2);
       paint.restore();
-      if (progress > 0.08 && !completed) {
-        pencilLine(
-          paint,
-          [
-            [114, 72],
-            [114 + progress * 145, 178],
-            [114 + progress * 290, 282],
-          ],
-          { color: palette.stampDeep, width: 3.4, seed: 55 },
-        );
+      if (activeProg > 0.04) {
+        if (weapon === "match" || weapon === "acid") {
+          for (let i = 0; i < 4; i++) {
+            const hx = 175 + i * 54;
+            const hy = 152 + (i % 2 === 0 ? -18 : 28);
+            const r = activeProg * (44 + (i % 2) * 16);
+            paint.fillStyle = weapon === "match" ? palette.attention : palette.positive;
+            paint.globalAlpha = 0.84;
+            paint.beginPath();
+            paint.arc(hx, hy, r + 5, 0, Math.PI * 2);
+            paint.fill();
+            paint.fillStyle = palette.deskWood;
+            paint.globalAlpha = 0.94;
+            paint.beginPath();
+            paint.arc(hx, hy, Math.max(2, r - 3), 0, Math.PI * 2);
+            paint.fill();
+            paint.globalAlpha = 1;
+          }
+        } else if (weapon === "shredder") {
+          paint.strokeStyle = palette.deskWood;
+          paint.lineWidth = 4;
+          for (let x = 135; x <= 385; x += 26) {
+            paint.beginPath();
+            paint.moveTo(x, 82);
+            paint.lineTo(x, 82 + activeProg * 195);
+            paint.stroke();
+          }
+        } else {
+          pencilLine(
+            paint,
+            [
+              [114, 72],
+              [114 + activeProg * 145, 178],
+              [114 + activeProg * 290, 282],
+            ],
+            { color: weapon === "scissors" ? palette.steel : palette.stampDeep, width: 3.6, seed: 55 },
+          );
+        }
       }
     }
 
@@ -744,6 +987,28 @@
         </div>
       {:else}
         <div class="artifact-well">
+          {#if isDestructionRitual}
+            <!-- Wacky Destruction Weapon Tray directly on the desk edge (zero text tutorials!) -->
+            <div class="weapon-tray" role="radiogroup" aria-label="Choose destruction implement">
+              {#each WEAPONS as item (item.id)}
+                <button
+                  type="button"
+                  role="radio"
+                  class="weapon-btn"
+                  aria-checked={weapon === item.id}
+                  onclick={() => {
+                    weapon = item.id;
+                    if (completed) resetRitual();
+                    soundscape.playFoley("radio-click");
+                  }}
+                >
+                  <TracedIcon id={item.icon} size="1.55rem" />
+                  <span>{item.label}</span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+
           <canvas
             bind:this={canvasEl}
             class="ritual-canvas"
@@ -754,16 +1019,14 @@
             onpointerup={onPointerUp}
             onpointercancel={onPointerUp}
           ></canvas>
-          <div class="desk-edge-actions">
-            {#if completed}
-              <button type="button" class="desk-act" onclick={resetRitual}>Restore Fresh Material</button>
-            {:else if !allWitnessesReady}
-              <span class="hold-note">Awaiting all 4 seats to sign off on the right dossier.</span>
-            {:else}
-              <span class="hold-note">Drag directly across the piece on the desk — or confirm on the dossier.</span>
-              <button type="button" class="desk-act" onclick={resetRitual}>Reset</button>
-            {/if}
-          </div>
+
+          {#if completed || progress > 0.05}
+            <div class="desk-edge-actions">
+              <button type="button" class="desk-act" onclick={resetRitual}>
+                {completed ? "Restore Fresh Material" : "Reset"}
+              </button>
+            </div>
+          {/if}
         </div>
       {/if}
     </div>
@@ -774,10 +1037,9 @@
         <div class="dossier-slip">
           <header class="slip-head">
             <span class="micro-stamp">{info.code}</span>
-            <span class="state-badge" data-done={completed}>{completed ? "COMMITTED" : "AWAITING HANDS"}</span>
+            <span class="state-badge" data-done={completed}>{completed ? "COMMITTED" : "READY"}</span>
           </header>
           <h3>{info.title}</h3>
-          <p class="instruction">{info.instruction}</p>
           <div class="rule-block">
             <span class="micro-stamp">PRINTED RULE CONSEQUENCE</span>
             <p><RulesCopy text={info.ruleText} /></p>
@@ -788,7 +1050,7 @@
             mode="unanimous"
             enabled={syncedWitness}
             bind:unanimousVotes={witnessVotes}
-            commitLabel={info.commitLabel}
+            commitLabel={isDestructionRitual ? `${activeWeaponMeta.verb} (${activeWeaponMeta.label})` : info.commitLabel}
             {completed}
             onCommitUnanimous={ritual === "nz-briefcase" ? undefined : completeInteractiveRitual}
           />
@@ -804,17 +1066,63 @@
 
 <style>
   .ritual-desk {
+    max-width: 66rem;
+    margin-inline: auto;
     display: grid;
-    grid-template-columns: 1.24fr 0.94fr;
-    gap: 1.05rem;
+    grid-template-columns: minmax(0, 34rem) minmax(0, 30rem);
+    justify-content: center;
+    gap: 1.35rem;
     align-items: center;
-    min-height: 26.5rem;
+    min-height: 27rem;
   }
 
   .artifact-well {
     display: grid;
-    gap: 0.4rem;
+    gap: 0.55rem;
     justify-items: center;
+  }
+
+  .weapon-tray {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.36rem;
+    width: 100%;
+    max-width: 34rem;
+    padding: 0.36rem;
+    border: 1.5px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
+    box-shadow: var(--shadow-slip);
+  }
+
+  .weapon-btn {
+    padding: 0.42rem 0.24rem;
+    border: 1.4px solid var(--border-strong);
+    background: var(--surface-reference-card);
+    color: var(--ink-primary);
+    display: grid;
+    justify-items: center;
+    gap: 0.22rem;
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--ease-mechanical),
+      background var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .weapon-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--signal-attention);
+  }
+
+  .weapon-btn[aria-checked="true"] {
+    background: var(--signal-attention);
+    border-color: var(--ink-paper);
+    color: var(--ink-paper);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-slip);
   }
 
   .ritual-canvas {
@@ -899,10 +1207,11 @@
   }
 
   .dossier-slip {
-    padding: 0.78rem 0.94rem;
+    padding: 0.9rem 1.08rem;
     display: grid;
-    gap: 0.56rem;
+    gap: 0.66rem;
     color: var(--ink-paper);
+    overflow: visible;
   }
 
   .slip-head {
@@ -910,22 +1219,22 @@
     justify-content: space-between;
     align-items: center;
     border-bottom: 1.4px solid var(--border-paper);
-    padding-bottom: 0.28rem;
+    padding-bottom: 0.34rem;
   }
 
   .micro-stamp {
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
   }
 
   .state-badge {
-    padding: 0.08rem 0.44rem;
+    padding: 0.14rem 0.5rem;
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.72rem;
     font-weight: 700;
   }
 
@@ -938,29 +1247,23 @@
   h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.22rem;
+    font-size: 1.38rem;
     font-weight: 800;
     text-transform: uppercase;
   }
 
-  .instruction {
-    margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.38;
-  }
-
   .rule-block {
-    padding: 0.44rem 0.58rem;
+    padding: 0.56rem 0.7rem;
     border-left: 3px solid var(--signal-espionage-deep);
-    background: color-mix(in srgb, var(--surface-map-margin) 72%, transparent);
+    background: color-mix(in srgb, var(--surface-map-margin) 76%, transparent);
     display: grid;
-    gap: 0.2rem;
+    gap: 0.24rem;
   }
 
   .rule-block p {
     margin: 0;
-    font-size: 0.81rem;
-    line-height: 1.38;
+    font-size: 0.9rem;
+    line-height: 1.44;
   }
 
   .reset-link {

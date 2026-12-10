@@ -11,12 +11,12 @@
   let syncedWitness = $state(true);
 
   const RITUALS: readonly { id: RitualKind; label: string }[] = [
-    { id: "card-tear", label: "Card Tear (05-01)" },
+    { id: "card-tear", label: "Destroy Budget Card" },
     { id: "foil-burn", label: "Cover Foil & Burn" },
     { id: "contact-strike", label: "Dead Contact (D139)" },
     { id: "sticker-press", label: "Infection Sticker (D105)" },
     { id: "nz-briefcase", label: "NZ Briefcase (Door 14)" },
-    { id: "heavy-destroy", label: "Crush Box 0005" },
+    { id: "heavy-destroy", label: "Destroy Box 0005" },
   ];
 
   onMount(async () => {

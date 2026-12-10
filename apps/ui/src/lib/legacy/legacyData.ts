@@ -18,7 +18,9 @@ export type LegacyCardView = {
   id: string;
   code: string;
   branch: LegacyBranch;
+  monthName: string;
   monthLabel: string;
+  artUrl: string;
   marker: "STOP" | "PAUSE" | "continue";
   frontSpeaker: LegacySpeaker;
   backSpeaker: LegacySpeaker;
@@ -32,15 +34,15 @@ export type LegacyCardView = {
 };
 
 export const LEGACY_SHOWCASE_IDS: readonly { id: string; label: string; branch: LegacyBranch }[] = [
-  { id: "legacy/00-01", label: "00-01 Prologue", branch: "part-1" },
-  { id: "legacy/01-05", label: "01-05 Psych", branch: "part-1" },
-  { id: "legacy/03-06", label: "03-06 Tally", branch: "part-1" },
-  { id: "legacy/04-01", label: "04-01 Report", branch: "part-1" },
-  { id: "legacy/05-01", label: "05-01 Morris", branch: "part-1" },
-  { id: "legacy/07-05", label: "07-05 Eval", branch: "part-2" },
-  { id: "legacy/08-10", label: "08-10 MEDUSA", branch: "part-2" },
-  { id: "legacy/11-01", label: "11-01 Sabik", branch: "part-2" },
-  { id: "legacy/sealed-11-01", label: "0005 Sealed", branch: "sealed-0005" },
+  { id: "legacy/00-01", label: "Prologue · Desk 4", branch: "part-1" },
+  { id: "legacy/01-05", label: "January · Psych Eval", branch: "part-1" },
+  { id: "legacy/03-06", label: "March · Score Tally", branch: "part-1" },
+  { id: "legacy/04-01", label: "April · Field Report", branch: "part-1" },
+  { id: "legacy/05-01", label: "May · Dr. Morris", branch: "part-1" },
+  { id: "legacy/07-05", label: "July · Evaluation", branch: "part-2" },
+  { id: "legacy/08-10", label: "August · MEDUSA", branch: "part-2" },
+  { id: "legacy/11-01", label: "November · Sabik", branch: "part-2" },
+  { id: "legacy/sealed-11-01", label: "Box 0005 · Sealed", branch: "sealed-0005" },
 ];
 
 const VERIFIED_SCANS: Record<string, string> = {
@@ -84,10 +86,10 @@ const PSYCH_FORM_BY_CARD: Record<string, PsychFormSpec> = {
   "legacy/03-06": {
     kind: "tally-03-06",
     rows: [
-      { label: "Question 1 (01-05)", agreeScore: 1, disagreeScore: 0 },
-      { label: "Question 2 (01-05)", agreeScore: 1, disagreeScore: 0 },
-      { label: "Question 3 (01-05)", agreeScore: 0, disagreeScore: 1 },
-      { label: "Question 4 (02-09)", agreeScore: 0, disagreeScore: 1 },
+      { label: "Question 1 (January)", agreeScore: 1, disagreeScore: 0 },
+      { label: "Question 2 (January)", agreeScore: 1, disagreeScore: 0 },
+      { label: "Question 3 (January)", agreeScore: 0, disagreeScore: 1 },
+      { label: "Question 4 (February)", agreeScore: 0, disagreeScore: 1 },
     ],
     outcomes: [
       { range: "0–2", min: 0, max: 2, debrief: 143, summary: "Read Debrief 143" },
@@ -134,6 +136,33 @@ function inferSpeaker(id: string, text: string, monthNum: number, face: "front" 
   return "coop";
 }
 
+export function legacyCardArtUrl(branch: LegacyBranch, marker: "STOP" | "PAUSE" | "continue"): string {
+  if (marker === "STOP") return "/art/legacy/stop-card.webp";
+  if (marker === "PAUSE") return "/art/legacy/pause-card.webp";
+  if (branch === "sealed-0005") return "/art/legacy/sealed-0005.webp";
+  if (branch === "part-2") return "/art/legacy/part2-back.webp";
+  return "/art/legacy/part1-back.webp";
+}
+
+function thematicBeatSubtitle(id: string, branch: LegacyBranch, marker: "STOP" | "PAUSE" | "continue"): string {
+  const explicit: Record<string, string> = {
+    "legacy/00-01": "BRIEFING · DESK 4",
+    "legacy/01-05": "PSYCHOLOGICAL EVALUATION",
+    "legacy/03-06": "EVALUATION SCORE TALLY",
+    "legacy/04-01": "INTELLIGENCE REPORT",
+    "legacy/05-01": "CHANGE OF COMMAND",
+    "legacy/07-05": "DIRECTORATE EVALUATION",
+    "legacy/08-10": "PROJECT MEDUSA REPORT",
+    "legacy/11-01": "COVERT DEAD DROP",
+    "legacy/sealed-11-01": "SEALED BOX 0005",
+  };
+  if (explicit[id]) return explicit[id]!;
+  if (branch === "sealed-0005") return "SEALED BOX 0005";
+  if (marker === "STOP") return "STOP GATE";
+  if (marker === "PAUSE") return "MID-MONTH PAUSE";
+  return "CAMPAIGN BRIEFING";
+}
+
 export function resolveLegacyCard(id: string): LegacyCardView {
   const raw = pack.legacyArchive[id] ?? pack.legacyArchive["legacy/00-01"]!;
   const isSealed = id.startsWith("legacy/sealed-");
@@ -141,11 +170,15 @@ export function resolveLegacyCard(id: string): LegacyCardView {
   const monthNum = Number(monthPrefix);
   const branch: LegacyBranch = isSealed ? "sealed-0005" : monthNum >= 7 ? "part-2" : "part-1";
   const report = REPORT_OPTIONS_BY_CARD[id];
+  const monthName = MONTH_NAMES[monthPrefix] ?? "CAMPAIGN";
+  const subtitle = thematicBeatSubtitle(id, branch, raw.marker);
   return {
     id,
     code: raw.code,
     branch,
-    monthLabel: `${MONTH_NAMES[monthPrefix] ?? "CAMPAIGN"} · ${raw.code}`,
+    monthName,
+    monthLabel: `${monthName} · ${subtitle}`,
+    artUrl: legacyCardArtUrl(branch, raw.marker),
     marker: raw.marker,
     frontSpeaker: inferSpeaker(id, raw.front, monthNum, "front"),
     backSpeaker: inferSpeaker(id, raw.back, monthNum, "back"),
@@ -291,13 +324,6 @@ export function paintLegacyCardFront(palette: Palette, card: LegacyCardView): HT
     const excerpt = firstCompleteSentences(stripped, 136);
     wrapCenter(paint, excerpt, w / 2, pad + 140, innerW - 44, 14.5, 7);
   }
-
-  paint.fillStyle = palette.margin;
-  paint.fillRect(w - 64, 12, 52, 18);
-  paint.fillStyle = palette.ink;
-  paint.textAlign = "center";
-  paint.font = `700 10px ${palette.font.typewriter}`;
-  paint.fillText(`${card.code}f`, w - 38, 25);
 
   return canvas;
 }

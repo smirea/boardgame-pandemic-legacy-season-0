@@ -1,6 +1,203 @@
 import { pack } from "@repo/game";
+import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
 
-export type StoryMode = "debrief" | "reports" | "forks";
+export type StoryMode = "theater" | "debrief" | "reports" | "forks";
+
+export type TheaterBeat = {
+  id: string;
+  voiceBeatId: string;
+  speaker: CharacterId;
+  speakerName: string;
+  speakerRole: string;
+  side: "left" | "right" | "center";
+  cutoutUrl?: string;
+  partnerCutoutUrl?: string;
+  partnerSide?: "left" | "right";
+  partnerName?: string;
+  month: string;
+  title: string;
+  line: string;
+  tone: "amber" | "crimson" | "steel" | "medusa";
+  jumpToFork?: "schism" | "standoff";
+};
+
+export type TheaterScene = {
+  id: string;
+  tabLabel: string;
+  act: string;
+  location: string;
+  backdropUrl: string;
+  beats: readonly TheaterBeat[];
+};
+
+function beatLine(speakerId: CharacterId, beatId: string): string {
+  const member = CAST_ROSTER.find((c) => c.id === speakerId);
+  return member?.beats.find((b) => b.id === beatId)?.line ?? "";
+}
+
+export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
+  {
+    id: "desk-four",
+    tabLabel: "I · Desk Four",
+    act: "ACT I · PROLOGUE & MARCH",
+    location: "LANGLEY · BASEMENT DESK FOUR",
+    backdropUrl: "/art/legacy/part1-back.webp",
+    beats: [
+      {
+        id: "prologue-welcome",
+        voiceBeatId: "coop-prologue",
+        speaker: "coop",
+        speakerName: 'John Cooper ("Coop")',
+        speakerRole: "CMO · LANGLEY DESK 4",
+        side: "left",
+        cutoutUrl: "/art/characters/coop-cutout.webp",
+        month: "PROLOGUE · 1962",
+        title: "Welcome to Desk Four",
+        line: beatLine("coop", "coop-prologue"),
+        tone: "amber",
+      },
+      {
+        id: "march-budget",
+        voiceBeatId: "coop-budget",
+        speaker: "coop",
+        speakerName: 'John Cooper ("Coop")',
+        speakerRole: "CMO · LANGLEY DESK 4",
+        side: "left",
+        cutoutUrl: "/art/characters/coop-cutout.webp",
+        month: "MARCH · 1962",
+        title: "Off-the-Books Discretionary Budget",
+        line: beatLine("coop", "coop-budget"),
+        tone: "amber",
+      },
+    ],
+  },
+  {
+    id: "command",
+    tabLabel: "II · Command",
+    act: "ACT I → II · MAY",
+    location: "LANGLEY · OPERATIONS DIRECTORATE",
+    backdropUrl: "/art/legacy/stop-card.webp",
+    beats: [
+      {
+        id: "morris-takeover",
+        voiceBeatId: "morris-may",
+        speaker: "morris",
+        speakerName: "Dr. Helen Morris",
+        speakerRole: "DIRECTORATE · OPERATIONS COMMAND",
+        side: "right",
+        cutoutUrl: "/art/characters/morris-cutout.webp",
+        partnerCutoutUrl: "/art/characters/coop-cutout.webp",
+        partnerSide: "left",
+        partnerName: "John Cooper (Relieved)",
+        month: "MAY · 1962",
+        title: "UPDATE: Change of Command",
+        line: beatLine("morris", "morris-may"),
+        tone: "crimson",
+      },
+    ],
+  },
+  {
+    id: "betrayal",
+    tabLabel: "III · Betrayal",
+    act: "ACT II · JULY – AUGUST",
+    location: "SAFEHOUSE CORRIDOR · 1961 ARCHIVE",
+    backdropUrl: "/art/legacy/pause-card.webp",
+    beats: [
+      {
+        id: "sabik-dead-drop",
+        voiceBeatId: "sabik-hidden",
+        speaker: "sabik",
+        speakerName: "Agent Charles Sabik",
+        speakerRole: "EX-CIA · DEAD-DROP ROGUE",
+        side: "right",
+        cutoutUrl: "/art/characters/sabik-hidden-cutout.webp",
+        partnerCutoutUrl: "/art/characters/coop-cutout.webp",
+        partnerSide: "left",
+        partnerName: "John Cooper",
+        month: "JULY · 1962",
+        title: "Folded Note Under the Door",
+        line: beatLine("sabik", "sabik-hidden"),
+        tone: "steel",
+      },
+      {
+        id: "coop-cancelled-extraction",
+        voiceBeatId: "coop-d123",
+        speaker: "coop",
+        speakerName: 'John Cooper ("Coop")',
+        speakerRole: "AUGUST 1961 ARCHIVE · DEBRIEF 123",
+        side: "left",
+        cutoutUrl: "/art/characters/coop-cutout.webp",
+        partnerCutoutUrl: "/art/characters/sabik-hidden-cutout.webp",
+        partnerSide: "right",
+        partnerName: "Agent Charles Sabik",
+        month: "AUGUST · 1962",
+        title: "Cancelled Extraction Memo",
+        line: beatLine("coop", "coop-d123"),
+        tone: "amber",
+      },
+    ],
+  },
+  {
+    id: "pearl",
+    tabLabel: "IV · PEARL",
+    act: "ACT II · SEPTEMBER – OCTOBER",
+    location: "LAKE BAIKAL · PEARL COMPOUND",
+    backdropUrl: "/art/legacy/part2-back.webp",
+    beats: [
+      {
+        id: "pearl-clinical-log",
+        voiceBeatId: "narrator-d182",
+        speaker: "narrator",
+        speakerName: "Station Archive Tape",
+        speakerRole: "DEBRIEF BOOK N4245.4 · ENTRY 182",
+        side: "center",
+        month: "SEPTEMBER · 1962",
+        title: "PEARL Clinical Log · Subject Alpha",
+        line: beatLine("narrator", "narrator-d182"),
+        tone: "medusa",
+      },
+      {
+        id: "morris-night-optics",
+        voiceBeatId: "morris-oct",
+        speaker: "morris",
+        speakerName: "Dr. Helen Morris",
+        speakerRole: "DIRECTORATE · OPERATIONS COMMAND",
+        side: "right",
+        cutoutUrl: "/art/characters/morris-cutout.webp",
+        month: "OCTOBER · 1962",
+        title: "Authorization: Infrared Goggles",
+        line: beatLine("morris", "morris-oct"),
+        tone: "crimson",
+      },
+    ],
+  },
+  {
+    id: "schism",
+    tabLabel: "V · Schism",
+    act: "ACT III · NOVEMBER",
+    location: "SOVIET BORDER · OPERATIONS 76",
+    backdropUrl: "/art/legacy/sealed-0005.webp",
+    beats: [
+      {
+        id: "sabik-unmasking",
+        voiceBeatId: "sabik-unmasked",
+        speaker: "sabik",
+        speakerName: "Agent Charles Sabik",
+        speakerRole: "COdA SUBJECT ALPHA · OPERATIONS 76",
+        side: "right",
+        cutoutUrl: "/art/characters/sabik-unmasked-cutout.webp",
+        partnerCutoutUrl: "/art/characters/morris-cutout.webp",
+        partnerSide: "left",
+        partnerName: "Dr. Helen Morris",
+        month: "NOVEMBER · 1962",
+        title: "AN OFFER · COdA Unmasking",
+        line: beatLine("sabik", "sabik-unmasked"),
+        tone: "medusa",
+        jumpToFork: "schism",
+      },
+    ],
+  },
+];
 
 export type StoryHighlight = {
   number: number;
@@ -53,7 +250,7 @@ export type MoralForkSpec = {
 export const MORAL_FORKS: readonly MoralForkSpec[] = [
   {
     id: "schism",
-    badge: "NOVEMBER · 11-01 → OPERATIONS 76",
+    badge: "NOVEMBER · OPERATIONS 76",
     title: "The Great Schism — Sabik's Unmasking & Box 0005",
     portraitUrl: "/art/characters/sabik-unmasked.webp",
     prompt:

@@ -10,7 +10,7 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import ScanPeek from "#lib/symbols/ScanPeek.svelte";
-  import { deckIdsForBranch, paintLegacyCardFront, resolveLegacyCard } from "./legacyData.ts";
+  import { deckIdsForBranch, resolveLegacyCard } from "./legacyData.ts";
 
   let {
     palette,
@@ -25,8 +25,19 @@
   const card = $derived(resolveLegacyCard(cardId));
   const branchDeck = $derived(deckIdsForBranch(card.branch));
   const deckPos = $derived(Math.max(0, branchDeck.indexOf(card.id)));
-  const cardFrontUrl = $derived(paintLegacyCardFront(palette, card).toDataURL("image/png"));
   const boardMapUrl = $derived(mapBase ? paintMap(palette, mapBase, 1).toDataURL("image/jpeg", 0.88) : null);
+
+  const deckHeaderTitle = $derived(
+    card.marker === "STOP"
+      ? "STOP"
+      : card.marker === "PAUSE"
+        ? "PAUSE"
+        : card.branch === "sealed-0005"
+          ? "SEALED 0005"
+          : card.branch === "part-2"
+            ? "LEGACY · PART II"
+            : "LEGACY · PART I",
+  );
 
   let showBack = $state(true);
   let boardGlance = $state(false);
@@ -193,11 +204,11 @@
 
     {#if boardGlance}
       <button type="button" class="return-briefing" onclick={toggleGlance}>
-        Return Briefing ({card.code}) to Desk Center
+        Return {card.monthName} Briefing to Desk Center
       </button>
     {/if}
 
-    <!-- LEFT: Physical Layered Legacy Deck Stack (direct card click flips; corner edge tabs step prev/next) -->
+    <!-- LEFT: Physical Layered Legacy Deck Stack backed by bold 1962 Grok card art (zero card ordering codes) -->
     <div
       class="stack-column"
       style:transform={`translateX(${pose.glance * -140}%)`}
@@ -210,16 +221,23 @@
         <button
           type="button"
           class="deck-face-btn"
+          data-marker={card.marker}
+          data-branch={card.branch}
           onclick={flipFace}
-          aria-label={`Turn Legacy card ${card.code} between front gate and back`}
+          aria-label={`Turn ${card.monthName} Legacy card between gate face and briefing`}
         >
-          <img class="deck-card-img" src={cardFrontUrl} alt={`Legacy Deck card ${card.code} front`} />
+          <img class="deck-card-art" src={card.artUrl} alt={`Legacy Deck ${card.monthLabel} illustrated card`} />
+          <div class="deck-card-plate">
+            <span class="plate-kicker">{card.monthName} · 1962</span>
+            <strong class="plate-title">{deckHeaderTitle}</strong>
+            <span class="plate-face">{showBack ? "BRIEFING FACE OPEN" : "GATE FACE"}</span>
+          </div>
         </button>
       </div>
 
       <div class="deck-edge-strip">
         <button type="button" class="edge-tab" onclick={() => stepDeck(-1)} aria-label="Previous Legacy card">← Prev</button>
-        <span class="deck-counter">{deckPos + 1} / {branchDeck.length}</span>
+        <span class="deck-era">{card.monthName}</span>
         <button type="button" class="edge-tab" onclick={() => stepDeck(1)} aria-label="Next Legacy card">Next →</button>
       </div>
       <button type="button" class="map-peek-slip" onclick={toggleGlance}>
@@ -482,10 +500,10 @@
             {#if card.scanPath}
               <ScanPeek
                 {palette}
-                title={`Legacy Card ${card.code}`}
-                code={card.code}
+                title={`Legacy Briefing · ${card.monthName}`}
+                code={card.monthName}
                 scanPath={card.scanPath}
-                caption={`Printed original scan of Season 0 Legacy Deck card ${card.code}.`}
+                caption={`Printed original scan of Season 0 Legacy Deck card (${card.monthLabel}).`}
                 bind:open={scanOpen}
               />
             {/if}
@@ -499,11 +517,14 @@
 <style>
   .legacy-desk {
     position: relative;
+    max-width: 66rem;
+    margin-inline: auto;
     display: grid;
-    grid-template-columns: 15.6rem minmax(0, 1fr);
-    gap: 1.15rem;
+    grid-template-columns: 16.2rem minmax(0, 44rem);
+    justify-content: center;
+    gap: 1.35rem;
     align-items: start;
-    min-height: 25rem;
+    min-height: 27rem;
     overflow: hidden;
   }
 
@@ -554,7 +575,8 @@
 
   .deck-stack {
     position: relative;
-    width: 12.6rem;
+    width: 15.2rem;
+    aspect-ratio: 3 / 4;
   }
 
   .stack-depth-2,
@@ -562,78 +584,135 @@
     position: absolute;
     inset: 0;
     background: var(--surface-manila-deep);
-    border: 1.4px solid var(--ink-paper);
+    border: 1.5px solid var(--ink-paper);
+    border-radius: 6px;
     box-shadow: var(--shadow-slip);
   }
 
   .stack-depth-2 {
-    transform: translate(6px, 6px) rotate(1.3deg);
+    transform: translate(7px, 7px) rotate(1.4deg);
   }
 
   .stack-depth-1 {
-    transform: translate(3px, 3px) rotate(-0.8deg);
+    transform: translate(3.5px, 3.5px) rotate(-0.8deg);
   }
 
   .deck-face-btn {
     position: relative;
     display: block;
     width: 100%;
+    height: 100%;
     padding: 0;
-    border: 1.6px solid var(--ink-paper);
-    background: var(--surface-map-margin);
+    border: 3px solid var(--surface-map-margin);
+    outline: 1.8px solid var(--ink-paper);
+    border-radius: 6px;
+    background: var(--surface-reference-card);
     box-shadow: var(--shadow-document);
+    overflow: hidden;
     cursor: pointer;
     transition: transform var(--duration-fast) var(--ease-mechanical);
   }
 
   .deck-face-btn:hover {
-    transform: translateY(-3px) rotate(-0.6deg);
+    transform: translateY(-4px) rotate(-0.7deg);
   }
 
-  .deck-card-img {
+  .deck-card-art {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .deck-card-plate {
+    position: absolute;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: 0.6rem;
+    padding: 0.44rem 0.62rem;
+    border: 1.6px solid var(--ink-paper);
+    background: color-mix(in srgb, var(--surface-map-margin) 93%, transparent);
+    color: var(--ink-paper);
+    display: grid;
+    gap: 0.1rem;
+    text-align: center;
+    box-shadow: var(--shadow-slip);
+  }
+
+  .deck-face-btn[data-marker="STOP"] .deck-card-plate {
+    background: color-mix(in srgb, var(--signal-espionage-deep) 94%, transparent);
+    border-color: var(--surface-map-margin);
+    color: var(--surface-map-margin);
+  }
+
+  .deck-face-btn[data-marker="PAUSE"] .deck-card-plate {
+    background: color-mix(in srgb, var(--signal-attention) 95%, transparent);
+    border-color: var(--ink-paper);
+    color: var(--ink-paper);
+  }
+
+  .plate-kicker {
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    opacity: 0.88;
+  }
+
+  .plate-title {
+    font-family: var(--font-display);
+    font-size: 1.38rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.05;
+  }
+
+  .plate-face {
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.82;
   }
 
   .deck-edge-strip {
-    width: 12.6rem;
+    width: 15.2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.22rem 0.36rem;
+    padding: 0.28rem 0.42rem;
     background: var(--surface-manila-deep);
-    border: 1.4px solid var(--ink-paper);
+    border: 1.5px solid var(--ink-paper);
     box-shadow: var(--shadow-slip);
   }
 
   .edge-tab {
-    padding: 0.12rem 0.42rem;
-    border: 1px solid var(--ink-paper);
+    padding: 0.18rem 0.52rem;
+    border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.82rem;
     font-weight: 800;
     cursor: pointer;
   }
 
-  .deck-counter {
+  .deck-era {
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: 0.76rem;
     font-weight: 700;
+    letter-spacing: 0.06em;
     color: var(--ink-paper);
-    font-variant-numeric: tabular-nums;
   }
 
   .map-peek-slip {
-    width: 12.6rem;
-    padding: 0.24rem 0.5rem;
-    border: 1.4px solid var(--ink-paper);
+    width: 15.2rem;
+    padding: 0.34rem 0.56rem;
+    border: 1.5px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.76rem;
+    font-size: 0.84rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     box-shadow: var(--shadow-slip);
@@ -648,9 +727,9 @@
   }
 
   .briefing-card {
-    padding: 0.76rem 0.96rem;
+    padding: 0.92rem 1.15rem;
     display: grid;
-    gap: 0.54rem;
+    gap: 0.68rem;
     color: var(--ink-paper);
   }
 
@@ -683,7 +762,7 @@
 
   .speaker-line {
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -693,22 +772,22 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.5rem;
   }
 
   .code-row strong {
     font-family: var(--font-display);
-    font-size: 1.22rem;
+    font-size: 1.44rem;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
   }
 
   .gate-pill {
-    padding: 0.08rem 0.44rem;
-    border: 1.4px solid var(--ink-paper);
+    padding: 0.14rem 0.52rem;
+    border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.08em;
   }
@@ -779,13 +858,13 @@
 
   .prose-body {
     display: grid;
-    gap: 0.42rem;
+    gap: 0.52rem;
   }
 
   .prose-body p {
     margin: 0;
-    font-size: 0.88rem;
-    line-height: 1.42;
+    font-size: 0.96rem;
+    line-height: 1.48;
   }
 
   .prose-body.sabik-note p {
@@ -837,8 +916,8 @@
   }
 
   .psych-q {
-    font-size: 0.82rem;
-    line-height: 1.28;
+    font-size: 0.88rem;
+    line-height: 1.32;
   }
 
   .bubble {
@@ -1010,24 +1089,24 @@
 
   .edge-chip {
     display: inline-block;
-    padding: 0.12rem 0.46rem;
+    padding: 0.16rem 0.52rem;
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: 0.74rem;
     font-weight: 700;
     cursor: help;
   }
 
   .edge-quiet {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.76rem;
     color: var(--ink-paper-muted);
   }
 
   .slip-text {
     margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.35;
+    font-size: 0.84rem;
+    line-height: 1.38;
   }
 </style>

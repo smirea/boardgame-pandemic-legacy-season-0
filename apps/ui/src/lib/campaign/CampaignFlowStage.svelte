@@ -9,7 +9,7 @@
   import { paintMap } from "#lib/board/mapTexture.ts";
   import DeckCard from "#lib/cards/DeckCard.svelte";
   import type { DeckArtSet } from "#lib/cards/deckCards.ts";
-  import { paintLegacyCardFront, resolveLegacyCard } from "#lib/legacy/legacyData.ts";
+  import { resolveLegacyCard } from "#lib/legacy/legacyData.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import { paintPassportCover } from "#lib/scene/art.ts";
   import { SEATS } from "#lib/scene/layout.ts";
@@ -167,11 +167,10 @@
   const draftEvents = $derived(pack.events.slice(0, 6));
   const mapUrl = $derived(mapBase ? paintMap(palette, mapBase, 1).toDataURL("image/jpeg", 0.88) : null);
 
-  // Real production prior art: painted Legacy 04-01 STOP / 04-02 OPEN 0007 cards + live embossed leather Passports
+  // Real production prior art: Grok-illustrated Legacy cards + live embossed leather Passports
   const aprilStopCard = resolveLegacyCard("legacy/04-01");
   const aprilBriefingCard = resolveLegacyCard("legacy/04-02");
   const activeLegacyCard = $derived(legacyDrawn ? aprilBriefingCard : aprilStopCard);
-  const activeLegacyCardUrl = $derived(paintLegacyCardFront(palette, activeLegacyCard).toDataURL("image/png"));
   const passportCoverUrls = $derived(
     Object.fromEntries(
       activeSeats.map((seat) => [
@@ -264,6 +263,8 @@
               <button
                 type="button"
                 class="lobby-polaroid"
+                class:ready={soloMultiHand || readySeats[seat]}
+                class:missing={!soloMultiHand && !readySeats[seat]}
                 style:--seat-col={`var(--seat-${seat})`}
                 style:--tilt={`${tilt}deg`}
                 aria-pressed={soloMultiHand || readySeats[seat]}
@@ -274,11 +275,11 @@
                 }}
               >
                 <div class="seat-photo">
-                  <AgentPortrait {palette} {seat} affiliation="allied" width={180} height={216} />
+                  <AgentPortrait {palette} {seat} affiliation="allied" width={180} height={216} transparent />
                 </div>
                 <strong>{id.surname}</strong>
                 <span class="seat-ready">
-                  {soloMultiHand ? "LOCAL OPERATIVE" : readySeats[seat] ? "READY ✓" : "CLICK TO READY"}
+                  {soloMultiHand ? "LOCAL OPERATIVE" : readySeats[seat] ? "READY ✓" : "AWAITING SEAT"}
                 </span>
               </button>
             {/each}
@@ -380,16 +381,16 @@
                 >
                   <img
                     class="legacy-card-art"
-                    src={activeLegacyCardUrl}
-                    alt={`Printed Legacy Deck card ${activeLegacyCard.code}`}
+                    src={activeLegacyCard.artUrl}
+                    alt={`Legacy Deck ${activeLegacyCard.monthLabel} illustrated card`}
                   />
                 </button>
                 <div class="legacy-reading-slip" class:drawn={legacyDrawn}>
                   <span class="micro-stamp">LEGACY DECK · {activeLegacyCard.monthLabel}</span>
                   <strong>
                     {legacyDrawn
-                      ? "04-02f · MISSION BRIEFING · OPEN BOX 0007"
-                      : "04-01f · STOP · DRAW BEFORE APRIL"}
+                      ? "APRIL · MISSION BRIEFING · OPEN BOX 0007"
+                      : "STOP · DRAW BEFORE APRIL"}
                   </strong>
                   <p>
                     <RulesCopy
@@ -406,7 +407,7 @@
                       soundscape.playFoley("paper-slide");
                     }}
                   >
-                    {legacyDrawn ? "Return to 04-01 STOP Gate" : "Advance to 04-02 (Open 0007)"}
+                    {legacyDrawn ? "Return to April STOP Gate" : "Draw April Briefing (Open Box 0007)"}
                   </button>
                 </div>
               </div>
@@ -644,7 +645,7 @@
                 <section class="panel-pad finale-pad" aria-label="December Grand Finale and Annual Review">
                   <header class="panel-head">
                     <div>
-                      <span class="micro-stamp">LEGACY 12-08 · DECEMBER 1962 ANNUAL REVIEW & EPILOGUE</span>
+                      <span class="micro-stamp">DECEMBER 1962 · ANNUAL REVIEW & EPILOGUE</span>
                       <h3>FINAL CAMPAIGN RETROSPECTIVE</h3>
                     </div>
                     <div class="mini-pills">
@@ -679,7 +680,7 @@
                     <!-- Left: Canonical 12-08 Annual Review Score Tally & Untruncated D236–D240 Bracket -->
                     <div class="finale-card">
                       <div class="score-head">
-                        <span class="micro-stamp">12-08 SCORE TALLY · TOTAL {BRACKET_SCORES[scoreBracket].sample} PTS</span>
+                        <span class="micro-stamp">ANNUAL SCORE TALLY · TOTAL {BRACKET_SCORES[scoreBracket].sample} PTS</span>
                         <div class="bracket-row">
                           {#each ([236, 237, 238, 239, 240] as const) as num (num)}
                             <button
@@ -732,7 +733,7 @@
             <div class="personnel-pocket-lip" style:opacity={Math.max(finaleFiled ? 1 : 0, pose.tuck)}>
               <div class="pocket-left">
                 <span class="pocket-tab-ear">PERSONNEL FILE · 1962 ARCHIVE</span>
-                <span class="pocket-status">ANNUAL REVIEW 12-08 FILED INSIDE POCKET</span>
+                <span class="pocket-status">ANNUAL REVIEW FILED INSIDE PERSONNEL POCKET</span>
               </div>
               <button type="button" class="stamp-cta" onclick={fileAnnualReview}>
                 Pull Back onto Desk
@@ -848,42 +849,68 @@
   }
 
   .lobby-polaroid {
-    padding: 0.42rem 0.42rem 0.5rem;
+    padding: 0.42rem 0.48rem 0.56rem;
     border: 2px solid var(--ink-paper);
     border-bottom: 5px solid var(--seat-col);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
     justify-items: center;
-    gap: 0.22rem;
+    gap: 0.26rem;
     box-shadow: var(--shadow-document);
     transform: rotate(var(--tilt));
     cursor: pointer;
-    transition: transform var(--duration-fast) var(--ease-mechanical);
+    overflow: visible;
+    transition:
+      transform var(--duration-fast) var(--ease-mechanical),
+      opacity var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .lobby-polaroid.ready {
+    transform: translateY(-7px) rotate(var(--tilt));
+    outline: 2.5px solid var(--signal-attention);
+  }
+
+  .lobby-polaroid.ready .seat-photo :global(.agent-portrait) {
+    transform: translateY(-10px) scale(1.06);
+    filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--ink-paper) 34%, transparent));
+  }
+
+  .lobby-polaroid.missing {
+    border-style: dashed;
+    border-color: var(--seat-col);
+    background: color-mix(in srgb, var(--surface-map-margin) 82%, transparent);
+    box-shadow: var(--shadow-slip);
+  }
+
+  .lobby-polaroid.missing .seat-ready {
+    color: var(--ink-paper);
+  }
+
+  .lobby-polaroid.missing .seat-photo :global(.agent-portrait) {
+    opacity: 0.34;
+    filter: grayscale(0.88) contrast(1.1);
   }
 
   .lobby-polaroid:hover {
-    transform: translateY(-4px) rotate(0deg);
-  }
-
-  .lobby-polaroid[aria-pressed="true"] {
-    outline: 2.5px solid var(--signal-attention);
+    transform: translateY(-11px) rotate(0deg);
   }
 
   .seat-photo {
     width: 100%;
     max-width: 9.8rem;
+    overflow: visible;
   }
 
   .lobby-polaroid strong {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: 1rem;
     font-weight: 800;
   }
 
   .seat-ready {
     font-family: var(--font-typewriter);
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }

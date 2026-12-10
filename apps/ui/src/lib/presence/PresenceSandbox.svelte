@@ -9,7 +9,7 @@
     type UiPingView,
   } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { pingable, SketchOverlay2D, SvelteSketch, UiPings, VoteButton } from "@stefan.inc/boardgame-engine/svelte";
+  import { pingable, SketchOverlay2D, SvelteSketch, UiPings } from "@stefan.inc/boardgame-engine/svelte";
   import { onDestroy, onMount } from "svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -18,6 +18,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import TableConsensusGate from "#lib/surfaces/TableConsensusGate.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
   let {
@@ -218,16 +219,9 @@
 
   const activeSeatList = $derived(SEATS.slice(0, voteSeats));
   const idleSeat = $derived(voteSeats > 1 ? activeSeatList[activeSeatList.length - 1] : null);
-  const consensusVoters = $derived(
-    activeSeatList.map((seat) => ({
-      player: seat,
-      name: agentRoster[seat].surname,
-      color: palette.seat[seat].color,
-      voted: idleOverride && seat === idleSeat ? false : votedBySeat[seat],
-    })),
+  const votedCount = $derived(
+    activeSeatList.filter((seat) => !(idleOverride && seat === idleSeat) && votedBySeat[seat]).length,
   );
-  const votedCount = $derived(consensusVoters.filter((v) => v.voted).length);
-  const voteOn = $derived(!idleOverride && votedBySeat[activeSeat]);
   const voteLabel = $derived.by(() => {
     if (voteSeats === 1) return "Commit Sabik Branch (Solo)";
     if (idleOverride) return `Override Idle Peer (${votedCount}/${voteSeats})`;
@@ -343,25 +337,25 @@
             </div>
           </header>
 
-          <div class="vote-host">
-            <VoteButton
-              label={voteLabel}
-              caption={idleOverride && idleSeat ? `${agentRoster[idleSeat].surname} idle — table may proceed` : undefined}
-              tally="agreed"
-              voters={consensusVoters}
-              on={voteOn}
-              warn={idleOverride}
-              ping="consensus-gate"
-              onclick={() => {
-                if (idleOverride) {
-                  idleOverride = false;
-                } else {
-                  votedBySeat = { ...votedBySeat, [activeSeat]: !votedBySeat[activeSeat] };
-                }
-                soundscape.playFoley("radio-click");
-              }}
-            />
-          </div>
+          <TableConsensusGate
+            {palette}
+            mode="unanimous"
+            seats={activeSeatList}
+            enabled={voteSeats > 1}
+            idleSeat={idleOverride ? idleSeat : null}
+            bind:unanimousVotes={votedBySeat}
+            commitLabel={voteLabel}
+            caption={idleOverride && idleSeat ? `${agentRoster[idleSeat].surname} idle — table may proceed` : undefined}
+            ping="consensus-gate"
+            onCommitUnanimous={() => {
+              if (idleOverride) {
+                idleOverride = false;
+              } else {
+                votedBySeat = { ...votedBySeat, [activeSeat]: !votedBySeat[activeSeat] };
+              }
+              soundscape.playFoley("radio-click");
+            }}
+          />
 
           <div class="mini-row">
             <InspectSlip {palette} stamp="IDLE GUARD" headline="Idle Peer Override">
@@ -429,8 +423,8 @@
 <style>
   .presence-desk {
     display: grid;
-    grid-template-columns: 1.72fr 0.78fr;
-    gap: 0.9rem;
+    grid-template-columns: 1.56fr 0.94fr;
+    gap: 0.95rem;
     align-items: start;
   }
 
@@ -540,7 +534,7 @@
 
   .micro-label {
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -549,16 +543,16 @@
   .mini-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.26rem;
+    gap: 0.28rem;
   }
 
   .mini-btn {
-    padding: 0.2rem 0.46rem;
+    padding: 0.24rem 0.52rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.73rem;
+    font-size: 0.78rem;
     font-weight: 800;
     cursor: pointer;
   }
@@ -573,23 +567,12 @@
     cursor: not-allowed;
   }
 
-  /* High-contrast diplomatic forest green for active VoteButton + distinct green seat pip */
-  .vote-host {
-    display: grid;
-    --signal-positive: var(--surface-passport-allied);
-  }
-
-  .vote-host :global(button) {
-    width: 100%;
-    padding: 0.48rem 0.72rem;
-  }
-
   .ledger-rows {
     display: grid;
-    gap: 0.22rem;
+    gap: 0.24rem;
     border-top: 1px dashed var(--border-paper);
     border-bottom: 1px dashed var(--border-paper);
-    padding: 0.32rem 0;
+    padding: 0.36rem 0;
   }
 
   .ledger-line {
@@ -597,13 +580,13 @@
     justify-content: space-between;
     align-items: baseline;
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     color: var(--ink-paper-muted);
   }
 
   .ledger-line strong {
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: 1rem;
     font-weight: 800;
     color: var(--ink-paper);
     font-variant-numeric: tabular-nums;
@@ -622,11 +605,11 @@
   }
 
   .beacon-badge {
-    padding: 0.22rem 0.44rem;
+    padding: 0.26rem 0.48rem;
     border: 1.2px solid var(--border-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--ink-paper);
     white-space: nowrap;
@@ -634,7 +617,7 @@
 
   .slip-text {
     margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.35;
+    font-size: 0.84rem;
+    line-height: 1.38;
   }
 </style>

@@ -8,7 +8,7 @@
 
   const entry = DEBUG_ENDPOINT_BY_SLUG.story;
   let palette = $state<Palette>();
-  let mode = $state<StoryMode>("debrief");
+  let mode = $state<StoryMode>("theater");
   let debriefNumber = $state(123);
   let spoilerMask = $state(true);
 
@@ -28,6 +28,9 @@
 
   <div class="bench-controls">
     <div class="ctrl-group" role="group" aria-label="Story surface mode">
+      <button type="button" class="ctrl" aria-pressed={mode === "theater"} onclick={() => (mode = "theater")}>
+        Espionage Story Theater
+      </button>
       <button type="button" class="ctrl" aria-pressed={mode === "debrief"} onclick={() => (mode = "debrief")}>
         Debrief Book N4245.4
       </button>
