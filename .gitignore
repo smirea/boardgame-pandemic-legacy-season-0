@@ -24,4 +24,5 @@ __pycache__/
 # other
 .DS_Store
 .audit/
+.orchestrator
 apps/playtest/runs/
