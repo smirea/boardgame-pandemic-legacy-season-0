@@ -238,7 +238,8 @@
     return entries[0] ? completeSentences(entries[0], 240) : "";
   });
   const currentFolio = $derived(DOSSIER_FOLIOS.find((f) => f.id === activeFolio) ?? DOSSIER_FOLIOS[0]!);
-  const folioStockUrl = $derived(paperTextureUrl(palette, "manila-deep", { seed: 61, crease: true }));
+  const folioCoverUrl = $derived(paperTextureUrl(palette, "manila-deep", { seed: 47, crease: true }));
+  const folioStockUrl = $derived(paperTextureUrl(palette, "manila", { seed: 61, crease: true }));
   const activeDoorItems = $derived(
     (pack.doorArchive[selectedDoor] ?? [])
       .map((entry) => entry.replace(/\n+/g, " ").replace(/\s+/g, " ").trim())
@@ -423,7 +424,7 @@
           {/each}
         </div>
 
-        <div class="folio-board">
+        <div class="folio-board" style:background-image={`url(${folioCoverUrl})`}>
           <div class="folio-pockets" style:background-image={`url(${folioStockUrl})`}>
             {#each currentFolio.doors as doorId, idx (doorId ?? `blank-${idx}`)}
               {#if doorId}
@@ -791,13 +792,16 @@
   }
 
   .folio-board {
-    background-image: url("/art/packages/dossier-folio.webp");
+    position: relative;
+    background-color: var(--surface-manila-deep);
     background-size: cover;
     background-position: center;
     border: 2px solid var(--ink-paper);
+    outline: 1px solid color-mix(in srgb, var(--ink-passport-foil) 55%, transparent);
+    outline-offset: -6px;
     box-shadow: var(--shadow-document);
     transform: rotate(-0.35deg);
-    padding: 1.2rem 1.3rem;
+    padding: 0.95rem 1.05rem;
   }
 
   .folio-pockets {

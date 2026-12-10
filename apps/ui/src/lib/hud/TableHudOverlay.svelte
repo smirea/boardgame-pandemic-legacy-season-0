@@ -39,7 +39,7 @@
   const table = new Table();
   let hudHidden = $state(false);
   let actionsLeft = $state(4);
-  let actionHistory = $state<number[]>([]);
+  let actionHistory = $state<{ prevActions: number; seqName: string }[]>([]);
   let selectedHandIndex = $state<number | null>(null);
   let logOpen = $state(false);
   let lastNotice = $state<string | null>(null);
@@ -208,23 +208,35 @@
       return;
     }
     selectedHandIndex = idx;
-    actionHistory = [...actionHistory, actionsLeft];
+    const prevActions = actionsLeft;
     table.clickCity(card.city);
+    const seqName = table.stage.log[0]?.lines[0]?.split(":")[0]?.trim() ?? "";
+    actionHistory = [...actionHistory, { prevActions, seqName }];
     actionsLeft = actionsLeft - 1;
     lastNotice = `Direct Flight to ${card.label} (${actionsLeft} of 4 actions left)`;
     soundscape.playFoley("paper-slide");
   }
 
+  function formatFieldLog(raw: string): string {
+    const undoMatch = raw.match(/^Undo:\s*"([^"]+)"/i);
+    if (undoMatch) return `Reversed: ${undoMatch[1]}`;
+    return raw.replace(/:\s*\d+\s*ms.*$/i, "").trim();
+  }
+
   function handleUndo() {
     if (!table.stage.canUndo) return;
     table.undo();
-    if (actionHistory.length > 0) {
-      const prev = actionHistory[actionHistory.length - 1]!;
+    const undoneLine = table.stage.log[0]?.lines[0] ?? "";
+    const undoneName = undoneLine.match(/^Undo:\s*"([^"]+)"/i)?.[1]?.trim() ?? "";
+    const top = actionHistory[actionHistory.length - 1];
+    if (top && (!top.seqName || top.seqName === undoneName)) {
       actionHistory = actionHistory.slice(0, -1);
-      actionsLeft = prev;
+      actionsLeft = top.prevActions;
+      lastNotice = `Action reversed (${actionsLeft} of 4 actions remaining)`;
+    } else {
+      lastNotice = undoneName ? `Reversed: ${undoneName}` : "Last desk step reversed";
     }
     selectedHandIndex = null;
-    lastNotice = `Action reversed (${actionsLeft} of 4 actions remaining)`;
     soundscape.playFoley("paper-slide");
   }
 
@@ -364,11 +376,11 @@
         <PaperSheet {palette} stock="security" tilt={0.35} seed={71}>
           <div class="log-slip">
             <span class="obj-kicker">RECENT FIELD LOG</span>
-            {#if lastNotice}
+            {#if lastNotice && lastNotice !== formatFieldLog(table.stage.log[0]?.lines[0] ?? "")}
               <p class="log-highlight">{lastNotice}</p>
             {/if}
             {#each table.stage.log.slice(0, 3) as item (item.id)}
-              <p>{item.lines[0]?.replace(/:\s*\d+\s*ms.*$/i, "").trim() ?? ""}</p>
+              <p>{formatFieldLog(item.lines[0] ?? "")}</p>
             {:else}
               {#if !lastNotice}
                 <p>Click a 3D passport along the rim or click a hand card to fly.</p>
@@ -806,8 +818,8 @@
   }
 
   .right-hand-dock.card-lifted {
-    transform: translateY(72%);
-    opacity: 0.35;
+    transform: translateY(94%);
+    opacity: 0.12;
   }
 
   .right-hand-dock.card-lifted:hover {

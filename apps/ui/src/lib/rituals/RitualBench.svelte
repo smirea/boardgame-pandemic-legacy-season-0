@@ -635,35 +635,42 @@
           paint.restore();
         };
 
-        drawCardHalf("top");
-        drawCardHalf("bottom");
+        if (activeProg <= 0.015 && !completed) {
+          paint.save();
+          paint.shadowColor = palette.ink;
+          paint.shadowBlur = 16;
+          paint.shadowOffsetY = 7;
+          paint.fillStyle = palette.securityPaper;
+          paint.fillRect(cx0, cy0, cw, ch);
+          paint.restore();
 
-        if (!completed) {
-          paint.strokeStyle = useStraightCut ? palette.steel : palette.stamp;
-          paint.setLineDash(useStraightCut ? [8, 4] : [5, 4]);
-          paint.lineWidth = useStraightCut ? 2.2 : 1.5;
+          paint.save();
           paint.beginPath();
-          paint.moveTo(cx0, seamY);
-          paint.lineTo(cx0 + cw, seamY);
-          paint.stroke();
-          paint.setLineDash([]);
-          if (activeProg > 0.02) {
-            paint.strokeStyle = useStraightCut ? palette.ink : palette.margin;
-            paint.lineWidth = 2.6;
-            paint.beginPath();
-            if (useStraightCut) {
-              paint.moveTo(cx0, seamY);
-              paint.lineTo(tearX, seamY);
-            } else {
-              for (let i = 0; i < JAG_OFFSETS.length; i++) {
-                const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
-                if (px > tearX) break;
-                if (i === 0) paint.moveTo(px, seamY + JAG_OFFSETS[i]!);
-                else paint.lineTo(px, seamY + JAG_OFFSETS[i]!);
-              }
+          paint.rect(cx0, cy0, cw, ch);
+          paint.clip();
+          paintBudgetArtwork(paint);
+          paint.restore();
+        } else {
+          drawCardHalf("top");
+          drawCardHalf("bottom");
+        }
+
+        if (!completed && activeProg > 0.015) {
+          paint.strokeStyle = useStraightCut ? palette.ink : palette.margin;
+          paint.lineWidth = 2.6;
+          paint.beginPath();
+          if (useStraightCut) {
+            paint.moveTo(cx0, seamY);
+            paint.lineTo(tearX, seamY);
+          } else {
+            for (let i = 0; i < JAG_OFFSETS.length; i++) {
+              const px = cx0 + (i / (JAG_OFFSETS.length - 1)) * cw;
+              if (px > tearX) break;
+              if (i === 0) paint.moveTo(px, seamY + JAG_OFFSETS[i]!);
+              else paint.lineTo(px, seamY + JAG_OFFSETS[i]!);
             }
-            paint.stroke();
           }
+          paint.stroke();
         }
       }
     } else if (ritual === "foil-burn") {
@@ -899,20 +906,20 @@
             paint.restore();
           }
         }
-        // Brushed steel shredder jaw seated directly over Box 0005's top feed edge with visible blade teeth
+        // Brushed steel shredder jaw seated cleanly flush above Box 0005's top edge (never slicing the SEALED banner)
         paint.save();
         paint.shadowColor = palette.ink;
         paint.shadowBlur = 12;
         paint.shadowOffsetY = 4;
         paint.fillStyle = palette.referenceCard;
-        roundedRect(paint, bx0 - 16, shredBy0 - 10, bw + 32, 26, 4);
+        roundedRect(paint, bx0 - 16, shredBy0 - 22, bw + 32, 22, 4);
         paint.fill();
         paint.strokeStyle = palette.steel;
         paint.lineWidth = 2;
         paint.stroke();
         paint.fillStyle = palette.steel;
         for (let t = 0; t < 10; t++) {
-          paint.fillRect(bx0 + t * (bw / 10) + 4, shredBy0 + 8, bw / 10 - 8, 4);
+          paint.fillRect(bx0 + t * (bw / 10) + 4, shredBy0 - 6, bw / 10 - 8, 3.5);
         }
         paint.restore();
       } else if (weapon === "match" || weapon === "acid") {
@@ -1132,9 +1139,11 @@
         <div class="dossier-slip">
           <header class="slip-head">
             <span class="micro-stamp">{info.code}</span>
-            <span class="state-badge" data-done={completed} data-locked={!completed && !allWitnessesReady}>
-              {completed ? "COMMITTED" : allWitnessesReady ? "READY" : "AWAITING VOTE"}
-            </span>
+            {#if !syncedWitness}
+              <span class="state-badge" data-done={completed}>
+                {completed ? "COMMITTED" : "READY"}
+              </span>
+            {/if}
           </header>
           <h3>{info.title}</h3>
           <div class="rule-block">

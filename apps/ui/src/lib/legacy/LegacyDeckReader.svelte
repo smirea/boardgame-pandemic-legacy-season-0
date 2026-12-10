@@ -174,6 +174,9 @@
       const optSet = new Set(card.reportOptions.map((o) => o.toLowerCase()));
       return lines.filter((l) => !optSet.has(l.toLowerCase()) && !/^Check (one|1) box/i.test(l)).slice(0, 3);
     }
+    if (isBox0005Front) {
+      return lines.filter((l) => l.toUpperCase() !== "RIGHT NOW").slice(0, 5);
+    }
     if (isFrontGate) {
       return lines.filter((l) => l.toUpperCase() !== card.marker).slice(0, 4);
     }
@@ -363,12 +366,14 @@
                 </span>
                 <div class="code-row">
                   <strong>{card.monthLabel}</strong>
-                  <span class="gate-pill" data-marker={card.marker}>
-                    {card.marker === "continue"
-                      ? activeSpeaker === "morris"
-                        ? "UPDATE"
-                        : "BRIEFING"
-                      : `${card.marker} GATE`}
+                  <span class="gate-pill" data-marker={card.branch === "sealed-0005" ? "continue" : card.marker}>
+                    {card.branch === "sealed-0005"
+                      ? "SEALED 0005"
+                      : card.marker === "continue"
+                        ? activeSpeaker === "morris"
+                          ? "UPDATE"
+                          : "BRIEFING"
+                        : `${card.marker} GATE`}
                   </span>
                   {#if isFiled}
                     <span class="filed-stamp">FILED</span>
@@ -561,8 +566,8 @@
             </div>
           {/if}
 
-          <!-- Footer: Canonical Edges + Spoiler-Safe ScanPeek (hidden on sealed front STOP/PAUSE gates) -->
-          {#if !isFrontGate}
+          <!-- Footer: Canonical Edges + Spoiler-Safe ScanPeek (hidden on sealed front gates and Box 0005 front to prevent reverse-side spoilers) -->
+          {#if !isFrontGate && !isBox0005Front}
             <footer class="card-foot">
               <div class="edge-list">
                 {#if card.edges.length > 0}
