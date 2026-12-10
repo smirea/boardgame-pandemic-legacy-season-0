@@ -113,12 +113,15 @@ function beatStyleInstruction(actor: CastMember, beat: CharacterBeat): string {
   return parts.join("; ");
 }
 
+const ENCODE_FILTER_VERSION = 2;
+
 function beatHash(voiceId: string, actor: CastMember, beat: CharacterBeat): string {
   return createHash("sha256")
     .update(
       JSON.stringify({
         model: TTS_MODEL,
         voiceId,
+        filterVersion: ENCODE_FILTER_VERSION,
         radioEffect: Boolean(actor.voiceBrief.radioEffect),
         styleInstruction: beatStyleInstruction(actor, beat),
         text: beat.line,
@@ -131,9 +134,11 @@ function beatHash(voiceId: string, actor: CastMember, beat: CharacterBeat): stri
 function encodeAudioToMp3(audioBytes: Buffer, mimeType: string, radioEffect: boolean): Uint8Array {
   const isPcm = /audio\/L16|pcm/i.test(mimeType);
   const inputArgs = isPcm ? ["-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0"] : ["-i", "pipe:0"];
+  const trimSilence =
+    "silenceremove=start_periods=1:start_silence=0.05:start_threshold=-42dB:stop_periods=-1:stop_duration=0.28:stop_threshold=-38dB";
   const filters = radioEffect
-    ? "highpass=f=280,lowpass=f=3600,acompressor=threshold=-18dB:ratio=3.2:attack=10:release=120,loudnorm=I=-16:TP=-1.5:LRA=9"
-    : "loudnorm=I=-16:TP=-1.5:LRA=11";
+    ? `${trimSilence},highpass=f=280,lowpass=f=3600,acompressor=threshold=-18dB:ratio=3.2:attack=10:release=120,loudnorm=I=-16:TP=-1.5:LRA=9`
+    : `${trimSilence},loudnorm=I=-16:TP=-1.5:LRA=11`;
 
   const result = spawnSync(
     "ffmpeg",

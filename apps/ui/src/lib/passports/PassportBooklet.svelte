@@ -4,7 +4,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import { agentRoster, builderImageStore, paintStandeeCutout } from "#lib/agents/identity.svelte.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { AFFILIATION_TOKENS, REGION_TOKENS, inkOn } from "#lib/design/tokens.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
@@ -17,7 +17,6 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import {
-    BONUS_STAMP_CITIES,
     PASSPORT_PRESETS,
     UNLOCKED_BY_ERA,
     VISA_STAMPS_PER_PAGE,
@@ -46,6 +45,7 @@
     chronicInfections?: number;
     showTempAlias?: boolean;
     pageMode?: "dossier" | "visas";
+    extraStamps?: readonly TravelStamp[];
   };
 
   let {
@@ -58,6 +58,7 @@
     chronicInfections = 1,
     showTempAlias = $bindable(false),
     pageMode = $bindable("dossier"),
+    extraStamps = [],
   }: Props = $props();
 
   const unlockedAffiliations = $derived(UNLOCKED_BY_ERA[era]);
@@ -92,7 +93,6 @@
   });
 
   let suitcaseChecked = $state(1);
-  let bonusStamps = $state<TravelStamp[]>([]);
   let visaPageIndex = $state(0);
   let scratchingPip = $state<number | null>(null);
   let wipingPip = $state<number | null>(null);
@@ -123,7 +123,6 @@
     void activeAffiliation;
     const suitcase = dossier.assets.find((a) => a.assetId === "suitcase-full-of-money");
     suitcaseChecked = suitcase?.checkedBoxes ?? 0;
-    bonusStamps = [];
     visaPageIndex = 0;
     rubProgress = {};
     wipingPip = null;
@@ -151,9 +150,10 @@
     }
   });
 
-  const allStamps = $derived([...dossier.stamps, ...bonusStamps]);
+  const allStamps = $derived([...dossier.stamps, ...extraStamps]);
   const totalBoardCities = pack.cities.length;
   const stampPageCount = $derived(Math.max(1, Math.ceil(allStamps.length / VISA_STAMPS_PER_PAGE)));
+  const stampPages = $derived(Array.from({ length: stampPageCount }, (_, i) => i));
   // Multi-page Visa section: N stamp pages followed ALWAYS by the Missing Cities Index grouped by region.
   const totalVisaPages = $derived(stampPageCount + 1);
   const clampedVisaPage = $derived(Math.min(visaPageIndex, totalVisaPages - 1));
@@ -229,21 +229,23 @@
     }, 140);
   }
 
-  function stampBonusCity(stamp: TravelStamp) {
-    if (allStamps.some((s) => s.city === stamp.city)) return;
-    bonusStamps = [...bonusStamps, stamp];
-    // Jump cleanly onto the stamp page receiving the new border ink stamp if viewing a stamp page.
-    const nextStampCount = dossier.stamps.length + bonusStamps.length;
-    const targetStampPage = Math.max(0, Math.ceil(nextStampCount / VISA_STAMPS_PER_PAGE) - 1);
-    if (!isMissingCitiesPage) visaPageIndex = targetStampPage;
-    stage.play({
-      name: `Stamp ${stamp.city} border entry visa`,
-      steps: [
-        { move: "booklet", to: { stampDrop: 1.45 }, ms: 1, ease: "linear" },
-        { move: "booklet", to: { stampDrop: 1 }, ms: 220, ease: "drop" },
-      ],
-    });
-  }
+  let prevExtraCount = 0;
+  $effect(() => {
+    const count = extraStamps.length;
+    if (count > prevExtraCount) {
+      const latest = extraStamps[count - 1];
+      const targetStampPage = Math.max(0, Math.ceil((dossier.stamps.length + count) / VISA_STAMPS_PER_PAGE) - 1);
+      if (!isMissingCitiesPage) visaPageIndex = targetStampPage;
+      stage.play({
+        name: `Stamp ${latest?.city ?? "border"} entry visa`,
+        steps: [
+          { move: "booklet", to: { stampDrop: 1.45 }, ms: 1, ease: "linear" },
+          { move: "booklet", to: { stampDrop: 1 }, ms: 220, ease: "drop" },
+        ],
+      });
+    }
+    prevExtraCount = count;
+  });
 
   function turnVisaPage(nextIdx: number) {
     const clamped = Math.max(0, Math.min(totalVisaPages - 1, nextIdx));
@@ -360,6 +362,14 @@
       Record<Affiliation, string>
     >,
   );
+
+  const standeeMarkUrl = $derived.by(() => {
+    void builderImageStore.version;
+    return paintStandeeCutout(palette, seat, null, liveAlias.disguise, {
+      selected: true,
+      appearance: liveAlias.appearance,
+    }).toDataURL("image/png");
+  });
 
   const leatherBg = $derived(leatherTextureUrl(palette, activeAffiliation));
   // Fixed persistent case leather across all three booklets so Chronic Infection clearly belongs to the agent's shared outer case.
@@ -549,19 +559,12 @@
 
                 <div class="emblem-column">
                   <div class="printed-marks">
-                    <!-- Live seat-colored operative silhouette emblem matching board standee -->
+                    <!-- Unboxed transparent operative silhouette mark matching 3D board standee -->
                     <InspectSlip {palette} stamp="SEAT OPERATIVE" headline={`${seat.toUpperCase()} Operative`}>
                       <p class="slip-copy">Binds this passport booklet to the {seat} seat operative and their board standee.</p>
                       {#snippet trigger()}
-                        <span class="seat-standee-badge" style:--seat-col={`var(--seat-${seat})`}>
-                          <AgentPortrait
-                            {palette}
-                            {seat}
-                            affiliation={activeAffiliation}
-                            width={52}
-                            height={64}
-                            transparent
-                          />
+                        <span class="seat-standee-mark">
+                          <img src={standeeMarkUrl} alt={`${seat} operative standee silhouette`} />
                         </span>
                       {/snippet}
                     </InspectSlip>
@@ -789,30 +792,29 @@
                 </div>
               {:else}
                 <div class="visa-page-wrap">
-                  <!-- Stamped City Counter & Multi-Page Booklet Navigator -->
+                  <!-- Stamped City Counter & Paper-Native Booklet Index Tabs -->
                   <div class="visa-counter-bar">
                     <span class="visa-count-pill">
-                      <strong>{allStamps.length} / {totalBoardCities}</strong> CITIES STAMPED
+                      <strong>{allStamps.length} / {totalBoardCities}</strong> STAMPED
                     </span>
                     <div class="visa-pager" role="group" aria-label="Visa booklet pages">
+                      {#each stampPages as pageIdx (pageIdx)}
+                        <button
+                          type="button"
+                          class="pager-tab"
+                          aria-pressed={clampedVisaPage === pageIdx}
+                          onclick={() => turnVisaPage(pageIdx)}
+                        >
+                          P. {pageIdx + 1}
+                        </button>
+                      {/each}
                       <button
                         type="button"
-                        class="pager-btn"
-                        disabled={clampedVisaPage === 0}
-                        onclick={() => turnVisaPage(clampedVisaPage - 1)}
+                        class="pager-tab"
+                        aria-pressed={isMissingCitiesPage}
+                        onclick={() => turnVisaPage(stampPageCount)}
                       >
-                        ← Prev
-                      </button>
-                      <span class="pager-pos">
-                        {isMissingCitiesPage ? `Missing (${missingTotal})` : `Pg ${clampedVisaPage + 1}/${totalVisaPages}`}
-                      </span>
-                      <button
-                        type="button"
-                        class="pager-btn"
-                        disabled={clampedVisaPage >= totalVisaPages - 1}
-                        onclick={() => turnVisaPage(clampedVisaPage + 1)}
-                      >
-                        Next →
+                        Unvisited ({missingTotal})
                       </button>
                     </div>
                   </div>
@@ -848,31 +850,6 @@
                   {:else}
                     <img class="visa-canvas" src={visaCanvasUrl} alt="1962 customs and border visa stamps" />
                   {/if}
-
-                  <div class="visa-ribbon">
-                    <div class="stamp-adds">
-                      {#each BONUS_STAMP_CITIES as bonus (bonus.city)}
-                        {@const stamped = allStamps.some((s) => s.city === bonus.city)}
-                        <button
-                          type="button"
-                          class="stamp-add-btn"
-                          disabled={stamped}
-                          onclick={() => stampBonusCity(bonus)}
-                        >
-                          {stamped ? `✓ ${bonus.city}` : `+ ${bonus.city}`}
-                        </button>
-                      {/each}
-                      {#if !isMissingCitiesPage}
-                        <button
-                          type="button"
-                          class="stamp-add-btn missing-jump-btn"
-                          onclick={() => turnVisaPage(totalVisaPages - 1)}
-                        >
-                          Missing ({missingTotal}) →
-                        </button>
-                      {/if}
-                    </div>
-                  </div>
                 </div>
               {/if}
 
@@ -1071,6 +1048,7 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: 29rem;
     color: var(--ink-paper);
   }
 
@@ -1133,18 +1111,19 @@
     gap: 0.7rem;
   }
 
-  .seat-standee-badge {
-    width: 3rem;
-    height: 3.5rem;
-    padding: 0.12rem;
-    border-radius: 6px;
-    border: 2px solid var(--seat-col);
-    border-bottom-width: 5px;
-    background: color-mix(in srgb, var(--seat-col) 16%, var(--surface-map-margin));
-    display: grid;
+  .seat-standee-mark {
+    display: inline-grid;
     place-items: end center;
+    width: 3.1rem;
+    height: 3.7rem;
     cursor: help;
-    box-shadow: var(--shadow-slip);
+  }
+
+  .seat-standee-mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
   .aff-seal {
@@ -1446,24 +1425,26 @@
 
   .visa-page-wrap {
     display: grid;
-    gap: 0.42rem;
-    padding-bottom: 1.65rem;
+    gap: 0.32rem;
+    align-content: start;
+    padding-bottom: 1.95rem;
   }
 
   .visa-counter-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.4rem;
-    padding-bottom: 0.3rem;
+    gap: 0.35rem;
+    padding-bottom: 0.24rem;
     border-bottom: 1.5px solid var(--border-paper);
   }
 
   .visa-count-pill {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
     color: var(--ink-paper);
   }
 
@@ -1474,36 +1455,36 @@
   .visa-pager {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
+    gap: 0.24rem;
   }
 
-  .pager-btn {
-    padding: 0.16rem 0.44rem;
-    border: 1.4px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
+  .pager-tab {
+    padding: 0.14rem 0.4rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--ink-paper-muted);
     font-family: var(--font-typewriter);
     font-size: 0.74rem;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
   }
 
-  .pager-btn:disabled {
-    opacity: 0.42;
-    cursor: default;
+  .pager-tab:hover {
+    color: var(--ink-paper);
+    border-bottom-color: var(--border-paper);
   }
 
-  .pager-pos {
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--ink-paper-muted);
-    padding-inline: 0.16rem;
+  .pager-tab[aria-pressed="true"] {
+    color: var(--ink-paper);
+    border-bottom-color: var(--signal-espionage-deep);
+    background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
   }
 
   .missing-cities-page {
     display: grid;
-    gap: 0.36rem;
+    gap: 0.22rem;
   }
 
   .missing-head {
@@ -1511,7 +1492,7 @@
     justify-content: space-between;
     align-items: baseline;
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: 0.86rem;
     letter-spacing: 0.05em;
   }
 
@@ -1525,7 +1506,7 @@
   .missing-region-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.36rem;
+    gap: 0.24rem;
   }
 
   .missing-region-card {
@@ -1538,11 +1519,11 @@
   .missing-region-bar {
     display: flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.14rem 0.34rem;
+    gap: 0.24rem;
+    padding: 0.1rem 0.28rem;
     border-bottom: 1px solid var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -1556,54 +1537,19 @@
 
   .missing-city-list {
     margin: 0;
-    padding: 0.24rem 0.38rem 0.3rem;
+    padding: 0.14rem 0.26rem 0.16rem;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    line-height: 1.34;
+    font-size: 0.72rem;
+    line-height: 1.18;
     color: var(--ink-paper);
   }
 
   .visa-canvas {
     display: block;
     width: 100%;
-    max-height: 18.2rem;
+    max-height: 22.6rem;
     object-fit: contain;
     mix-blend-mode: multiply;
-  }
-
-  .visa-ribbon {
-    display: grid;
-    gap: 0.28rem;
-    padding-top: 0.3rem;
-    border-top: 1px dashed var(--border-paper);
-  }
-
-  .stamp-adds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.28rem;
-  }
-
-  .stamp-add-btn {
-    padding: 0.18rem 0.48rem;
-    border: 1.2px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .stamp-add-btn:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-
-  .missing-jump-btn {
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
-    margin-left: auto;
   }
 
   /* Folded paper dog-ear page turn corner */

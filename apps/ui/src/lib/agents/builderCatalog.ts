@@ -171,7 +171,7 @@ export const HAT_OPTIONS: readonly BuilderOption<HatId>[] = [
     eraNote: "April ivory-and-camel tailored diplomatic pillbox with subtle veil trim.",
     unlockStage: "neutral",
     src: "/art/builder/hat-pillbox.webp",
-    anchor: { cx: 0.5, cy: 0.305, widthFrac: 0.49, alignY: "bottom" },
+    anchor: { cx: 0.5, cy: 0.32, widthFrac: 0.51, alignY: "bottom" },
   },
   {
     id: "hat-ushanka",

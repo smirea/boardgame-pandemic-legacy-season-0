@@ -4,7 +4,14 @@
   import BenchHeader from "#lib/debug/BenchHeader.svelte";
   import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
-  import { burnPipIndex, getCoverTrack, type PassportEra } from "#lib/passports/passportData.ts";
+  import {
+    BONUS_STAMP_CITIES,
+    PASSPORT_PRESETS,
+    burnPipIndex,
+    getCoverTrack,
+    type PassportEra,
+    type TravelStamp,
+  } from "#lib/passports/passportData.ts";
   import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
 
   const entry = DEBUG_ENDPOINT_BY_SLUG.passports;
@@ -18,6 +25,20 @@
   let chronicInfections = $state(1);
   let showTempAlias = $state(false);
   let pageMode = $state<"dossier" | "visas">("dossier");
+  let extraStamps = $state<TravelStamp[]>([]);
+
+  $effect(() => {
+    void seat;
+    void activeAffiliation;
+    extraStamps = [];
+  });
+
+  function addTestStamp(stamp: TravelStamp) {
+    const baseStamps = PASSPORT_PRESETS[seat][activeAffiliation].stamps;
+    if (baseStamps.some((s) => s.city === stamp.city) || extraStamps.some((s) => s.city === stamp.city)) return;
+    extraStamps = [...extraStamps, stamp];
+    pageMode = "visas";
+  }
 
   const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
   const ERAS: readonly { id: PassportEra; label: string }[] = [
@@ -125,6 +146,19 @@
         Temp Alias
       </button>
     </div>
+
+    {#if pageMode === "visas"}
+      <div class="btn-group" role="group" aria-label="Test border entry stamps">
+        {#each BONUS_STAMP_CITIES as bonus (bonus.city)}
+          {@const stamped =
+            PASSPORT_PRESETS[seat][activeAffiliation].stamps.some((s) => s.city === bonus.city) ||
+            extraStamps.some((s) => s.city === bonus.city)}
+          <button type="button" class="bench-btn" disabled={stamped} onclick={() => addTestStamp(bonus)}>
+            {stamped ? `✓ ${bonus.city}` : `+ ${bonus.city}`}
+          </button>
+        {/each}
+      </div>
+    {/if}
   </div>
 
   {#if palette}
@@ -138,6 +172,7 @@
       {chronicInfections}
       bind:showTempAlias
       bind:pageMode
+      {extraStamps}
     />
   {/if}
 </div>
@@ -176,8 +211,13 @@
     cursor: pointer;
   }
 
-  .bench-btn:hover {
+  .bench-btn:hover:not(:disabled) {
     border-color: var(--signal-attention);
+  }
+
+  .bench-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
   .bench-btn[aria-pressed="true"] {

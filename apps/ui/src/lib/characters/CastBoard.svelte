@@ -12,7 +12,6 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { CAST_ROSTER, type CharacterId } from "./cast.ts";
-  import { voiceManifest } from "./voices.generated.ts";
 
   type Props = {
     palette: Palette;
@@ -95,8 +94,6 @@
       stopAudition();
     });
   }
-
-  const activeVoiceReady = $derived(Boolean(voiceManifest[activeBeat.id]));
 
   onDestroy(stopAudition);
 
@@ -197,8 +194,6 @@
                       <span style:height={`${vuBarHeight(barIdx)}%`}></span>
                     {/each}
                   </span>
-                {:else if activeVoiceReady}
-                  <span class="voice-tag">VOICE TAPE READY · {character.voiceBrief.label}</span>
                 {/if}
               </div>
             </div>
@@ -260,8 +255,6 @@
                       <span style:height={`${vuBarHeight(barIdx)}%`}></span>
                     {/each}
                   </span>
-                {:else if activeVoiceReady}
-                  <span class="voice-tag">VOICE TAPE READY · {character.voiceBrief.label}</span>
                 {/if}
               </div>
             </div>
@@ -344,8 +337,6 @@
                       <span style:height={`${vuBarHeight(barIdx)}%`}></span>
                     {/each}
                   </span>
-                {:else if activeVoiceReady}
-                  <span class="voice-tag">VOICE TAPE READY · {character.voiceBrief.label}</span>
                 {/if}
               </div>
             </article>
@@ -407,7 +398,10 @@
               <p><strong>Aliases:</strong> {id.aliases.allied.surname} / {id.aliases.neutral.surname} / {id.aliases.soviet.surname}</p>
             </div>
           {#snippet trigger()}
-              <div class="agent-polaroid" style:--seat-bar={`var(--seat-${seat})`}>
+              <div
+                class="agent-polaroid"
+                style:--seat-bar={seat === "white" ? "var(--seat-white-rim)" : `var(--seat-${seat})`}
+              >
                 <div class="agent-thumb">
                   <AgentPortrait {palette} {seat} width={96} height={116} />
                 </div>
@@ -449,7 +443,7 @@
 
   .coop-memo {
     display: grid;
-    grid-template-columns: 10.6rem minmax(0, 1fr);
+    grid-template-columns: 11.4rem minmax(0, 1fr);
     gap: 1.35rem;
     padding: 1.05rem 1.3rem;
     align-items: start;
@@ -492,10 +486,11 @@
   .sabik-shadow-peek figcaption {
     margin-top: 0.34rem;
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: 0.72rem;
     font-weight: 700;
     text-align: center;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
     color: var(--ink-paper-muted);
   }
 
@@ -596,7 +591,7 @@
 
   .morris-update {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 10.2rem;
+    grid-template-columns: minmax(0, 1fr) 11.4rem;
     gap: 1.35rem;
     padding: 1.15rem 1.3rem 1rem;
     align-items: start;
@@ -636,13 +631,13 @@
   /* Agent Charles Sabik: Bare creased folded dead-drop slip (face obscured until November Ops 76) */
   .sabik-desk-layout {
     display: grid;
-    grid-template-columns: 8.6rem minmax(0, 1fr);
+    grid-template-columns: 9.6rem minmax(0, 1fr);
     gap: 1.35rem;
     align-items: center;
   }
 
   .sabik-desk-layout.unmasked {
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: 11.6rem minmax(0, 1fr);
   }
 
   .sabik-shadow-peek {
@@ -813,14 +808,18 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.7rem;
+    align-items: stretch;
   }
 
   .agent-strip :global(.inspect-anchor) {
     width: 100%;
+    height: 100%;
+    display: flex;
   }
 
   .agent-polaroid {
     width: 100%;
+    height: 100%;
     display: grid;
     grid-template-columns: 3.8rem minmax(0, 1fr);
     align-items: center;
@@ -865,13 +864,6 @@
   .agent-trade {
     font-size: 0.8rem;
     line-height: 1.25;
-    color: var(--ink-paper-muted);
-  }
-
-  .voice-tag {
-    font-family: var(--font-typewriter);
-    font-size: 0.78rem;
-    font-weight: 700;
     color: var(--ink-paper-muted);
   }
 </style>

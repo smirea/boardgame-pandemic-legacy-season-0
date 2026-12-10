@@ -135,7 +135,7 @@ export const CAST_ROSTER: readonly CastMember[] = [
       designPrompt:
         "A poised, formidable American woman in her mid-40s with a smooth, cool, impeccably articulated Mid-Atlantic alto voice. Crisp academic precision, understated executive command, calm surgical rhythm, and razor-dry wit without ever raising her volume.",
       defaultDelivery:
-        "cool surgical precision, crisp diction, calm authoritative cadence, subtle razor-dry wit",
+        "brisk clipped surgical precision, crisp rapid executive diction, zero hesitation or heavy breathing, subtle dry wit",
     },
     traits: [
       "Formidable executive scientist who torches Cooper's slush fund on day one and runs operations like an operating theater.",
@@ -149,16 +149,16 @@ export const CAST_ROSTER: readonly CastMember[] = [
         title: "UPDATE: Change of Command",
         line: "Cooper's sentimental improvisations conclude this morning. Langley has been breached, a rogue asset is loose, and you have three objectives before month's end. I suggest you stop blinking and get to work.",
         direction:
-          "Ice-cold executive poise, sharp understated sting on the final sentence, crisp tempo",
+          "Brisk, clipped, rapid executive command delivered cleanly with zero long pauses or heavy inhales, sharp dry sting on the close",
       },
       {
         id: "morris-oct",
         month: "OCTOBER",
         code: "10-06",
         title: "Authorization: Infrared Goggles",
-        line: "Your field discipline in Leningrad was... unexpectedly thorough. I have personally signed off on prototype night optics for your dossier. Do not give me cause to regret expediting them.",
+        line: "Your field discipline in Leningrad was, unexpectedly, thorough. I have personally signed off on prototype night optics for your dossier. Do not give me cause to regret expediting them.",
         direction:
-          "Cool measured approval with a brief dry pause before 'unexpectedly thorough', crisp warning at the close",
+          "Brisk, clipped executive poise with zero drawn-out pauses or audible inhales, concise measured approval turning into a crisp warning",
       },
     ],
   },
@@ -241,7 +241,7 @@ export const CAST_ROSTER: readonly CastMember[] = [
       designPrompt:
         "A composed, clear American male documentary narrator in his late 40s with clean mid-century broadcast baritone diction. Calm, objective, crisp articulation with understated gravitas, sounding like a classic 1960s archival tape briefing.",
       defaultDelivery:
-        "calm crisp archival briefing narration, clear matter-of-fact broadcast diction",
+        "brisk crisp 1962 archival dictation, tight clean broadcast cadence around 180 words per minute, zero long pauses or dead air",
       radioEffect: true,
     },
     traits: [
@@ -256,7 +256,7 @@ export const CAST_ROSTER: readonly CastMember[] = [
         title: "PEARL Clinical Log · Subject Alpha",
         line: "August 10, 1961. Testing of Chuma Zero, codename COdA. Subject Alpha: Sabik. American. Day thirty, trial three: near complete transparentization of dermis. Proceed with pathogen retrieved from Lake Baikal for Projekt Medusa.",
         direction:
-          "Clinical, matter-of-fact 1962 magnetic-tape archival recording, chillingly calm and unhurried yet crisp",
+          "Brisk, clipped, matter-of-fact 1962 magnetic-tape archival dictation at a brisk steady broadcast tempo with zero drawn-out pauses between sentences",
       },
     ],
   },

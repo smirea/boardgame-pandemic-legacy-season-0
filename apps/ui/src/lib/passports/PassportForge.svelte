@@ -203,12 +203,17 @@
 
   function applyLayer(option: BuilderOption, sourceEl?: HTMLElement | null) {
     if (!isUnlockedForStage(option.unlockStage, affiliation)) return;
+    const prevId = currentCategoryValue(activeCategory);
+    const prevOption = categoryOptions.find((o) => o.id === prevId);
     const patch = buildPatch(activeCategory, option.id);
     if (pendingTimer) {
       clearTimeout(pendingTimer);
       pendingTimer = null;
     }
-    if (!option.src || (typeof window !== "undefined" && prefersReducedMotion())) {
+    const reduced = typeof window !== "undefined" && prefersReducedMotion();
+    const isRemoving = !option.src && Boolean(prevOption?.src);
+    const animSrc = option.src ?? (isRemoving ? prevOption?.src : undefined);
+    if (!animSrc || reduced) {
       flyingImgSrc = null;
       updateSeatAlias(activeSeat, affiliation, { appearance: patch });
       return;
@@ -217,27 +222,36 @@
       const desk = forgeDeskEl.getBoundingClientRect();
       const src = sourceEl.getBoundingClientRect();
       const dst = photoWellEl.getBoundingClientRect();
+      const tileX = src.left + src.width / 2 - desk.left;
+      const tileY = src.top + src.height / 2 - desk.top;
+      const wellX = dst.left + dst.width / 2 - desk.left;
+      const wellY = dst.top + dst.height * 0.45 - desk.top;
       flightPath = {
-        startX: src.left + src.width / 2 - desk.left,
-        startY: src.top + src.height / 2 - desk.top,
-        endX: dst.left + dst.width / 2 - desk.left,
-        endY: dst.top + dst.height * 0.45 - desk.top,
+        startX: isRemoving ? wellX : tileX,
+        startY: isRemoving ? wellY : tileY,
+        endX: isRemoving ? tileX : wellX,
+        endY: isRemoving ? tileY : wellY,
         width: Math.round(dst.width * 0.65),
       };
     }
     if (stage.poses.forge) stage.poses.forge.stickerFlight = 1;
-    flyingImgSrc = option.src;
+    flyingImgSrc = animSrc;
     const seatSnapshot = activeSeat;
     const affSnapshot = affiliation;
+    if (isRemoving) {
+      updateSeatAlias(seatSnapshot, affSnapshot, { appearance: patch });
+    }
     stage.play({
-      name: `Apply ${option.label} onto ${seatSnapshot} passport portrait`,
-      steps: [{ move: "forge", to: { stickerFlight: 0 }, ms: 240, ease: "glide" }],
+      name: isRemoving
+        ? `Peel ${prevOption?.label ?? "layer"} off ${seatSnapshot} passport portrait`
+        : `Apply ${option.label} onto ${seatSnapshot} passport portrait`,
+      steps: [{ move: "forge", to: { stickerFlight: 0 }, ms: 230, ease: "glide" }],
     });
     pendingTimer = setTimeout(() => {
       pendingTimer = null;
-      updateSeatAlias(seatSnapshot, affSnapshot, { appearance: patch });
+      if (!isRemoving) updateSeatAlias(seatSnapshot, affSnapshot, { appearance: patch });
       flyingImgSrc = null;
-    }, 220);
+    }, 215);
   }
 
   function shuffleDisguise() {
@@ -327,8 +341,8 @@
                     {palette}
                     seat={activeSeat}
                     {affiliation}
-                    width={164}
-                    height={210}
+                    width={136}
+                    height={172}
                     eyelets
                     drySeal
                   />
@@ -434,7 +448,7 @@
               style:--fan-rot={`${(idx - 1.5) * 1.8}deg`}
               onclick={() => (activeSeat = seat)}
             >
-              <AgentPortrait {palette} {seat} {affiliation} width={96} height={116} />
+              <AgentPortrait {palette} {seat} {affiliation} width={54} height={64} />
               <span class="polaroid-name">{alias.surname}</span>
               {#if sealedSeats[seat]}
                 <span class="mini-sealed">SEALED</span>
@@ -549,8 +563,8 @@
   .forge-desk {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 33rem) minmax(0, 1fr);
-    gap: 1.15rem;
+    grid-template-columns: minmax(0, 28.5rem) minmax(0, 1fr);
+    gap: 0.9rem;
     align-items: start;
     max-width: 72rem;
     margin-inline: auto;
@@ -558,15 +572,15 @@
 
   .forge-left-column {
     display: grid;
-    gap: 0.65rem;
+    gap: 0.42rem;
     justify-items: center;
     width: 100%;
-    max-width: 33rem;
+    max-width: 28.5rem;
   }
 
   .leather-frame {
     width: 100%;
-    padding: 0.44rem;
+    padding: 0.34rem;
     border-radius: 6px;
     background-size: 200px 200px;
     box-shadow: var(--shadow-document);
@@ -574,9 +588,9 @@
 
   .forge-page {
     position: relative;
-    padding: 0.72rem 0.88rem 0.82rem;
+    padding: 0.5rem 0.68rem 0.58rem;
     display: grid;
-    gap: 0.65rem;
+    gap: 0.44rem;
     color: var(--ink-paper);
   }
 
@@ -638,8 +652,8 @@
 
   .identity-top {
     display: grid;
-    grid-template-columns: 9.6rem minmax(0, 1fr);
-    gap: 0.88rem;
+    grid-template-columns: 8.6rem minmax(0, 1fr);
+    gap: 0.68rem;
     align-items: start;
   }
 
@@ -678,7 +692,7 @@
 
   .particulars {
     display: grid;
-    gap: 0.52rem;
+    gap: 0.36rem;
   }
 
   .micro-label {
@@ -716,17 +730,17 @@
   }
 
   .assigned-box {
-    padding: 0.44rem 0.6rem;
+    padding: 0.3rem 0.48rem;
     border: 1.4px dashed var(--ink-paper-muted);
     border-radius: 4px;
     background: color-mix(in srgb, var(--surface-map-margin) 52%, transparent);
     display: grid;
-    gap: 0.16rem;
+    gap: 0.1rem;
   }
 
   .assigned-box strong {
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: 0.94rem;
     font-weight: 800;
     text-transform: uppercase;
     color: var(--ink-paper);
@@ -734,8 +748,8 @@
 
   .assigned-box p {
     margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.34;
+    font-size: 0.78rem;
+    line-height: 1.26;
     color: var(--ink-paper);
   }
 
@@ -743,15 +757,15 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    min-height: 2rem;
-    padding: 0.3rem 0.56rem;
+    min-height: 1.7rem;
+    padding: 0.2rem 0.46rem;
     border: 1.4px dashed var(--ink-paper-muted);
     border-radius: 4px;
   }
 
   .spec-row strong {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: 0.9rem;
     text-transform: uppercase;
   }
 
@@ -764,8 +778,8 @@
 
   .stamp-bay {
     position: relative;
-    height: 4.9rem;
-    padding: 0.34rem 0.56rem;
+    height: 3.65rem;
+    padding: 0.22rem 0.46rem;
     border: 1.4px dotted var(--border-paper);
     border-radius: 4px;
     display: grid;
@@ -817,12 +831,12 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 1.15rem;
+    gap: 0.9rem;
   }
 
   .ink-pad-prop {
     display: block;
-    width: 6.4rem;
+    width: 5.4rem;
     height: auto;
     filter: drop-shadow(0 5px 10px color-mix(in srgb, var(--ink-paper) 65%, transparent));
   }
@@ -842,18 +856,19 @@
 
   .stamp-handle img {
     display: block;
-    width: 8.6rem;
+    width: 7.4rem;
     height: auto;
   }
 
   .artifacts-spread {
     display: grid;
-    gap: 0.65rem;
+    gap: 0.34rem;
+    min-width: 0;
   }
 
   .polaroid-tray {
     display: grid;
-    gap: 0.3rem;
+    gap: 0.16rem;
   }
 
   .tray-head {
@@ -865,45 +880,47 @@
 
   .tray-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.07em;
     color: var(--surface-manila);
   }
 
   .shuffle-btn {
-    padding: 0.22rem 0.62rem;
-    border: 1.5px solid var(--border-strong);
-    background: var(--surface-chrome);
-    color: var(--ink-primary);
+    padding: 0.16rem 0.56rem;
+    border: 1.5px solid var(--ink-paper);
+    border-bottom: 3px solid var(--ink-passport-foil);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
-    font-weight: 700;
+    font-size: 0.78rem;
+    font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;
+    box-shadow: var(--shadow-slip);
   }
 
   .shuffle-btn:hover {
-    border-color: var(--signal-attention);
-    color: var(--signal-attention);
+    background: var(--signal-attention);
   }
 
   .polaroid-fan {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.55rem;
+    gap: 0.44rem;
   }
 
   .polaroid {
     position: relative;
-    padding: 0.22rem 0.22rem 0.3rem;
+    padding: 0.12rem 0.16rem 0.16rem;
     border: 2px solid var(--ink-paper);
     border-bottom: 4px solid var(--seat-col);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.16rem;
+    justify-items: center;
+    gap: 0.08rem;
     cursor: pointer;
     box-shadow: var(--shadow-slip);
     transform: rotate(var(--fan-rot));
@@ -922,7 +939,7 @@
 
   .polaroid-name {
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-align: center;
@@ -930,46 +947,50 @@
 
   .mini-sealed {
     position: absolute;
-    top: 0.24rem;
-    right: 0.24rem;
-    padding: 0.06rem 0.3rem;
+    top: 0.18rem;
+    right: 0.18rem;
+    padding: 0.06rem 0.28rem;
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    line-height: 1.05;
+    letter-spacing: 0.05em;
   }
 
   /* 6-Category Modular Wardrobe & Disguise Kit */
   .wardrobe-kit {
-    padding: 0.65rem 0.78rem 0.75rem;
+    padding: 0.32rem 0.48rem 0.36rem;
     display: grid;
-    gap: 0.6rem;
+    gap: 0.28rem;
     color: var(--ink-paper);
   }
 
   .category-bar {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.32rem;
+    gap: 0.24rem;
     border-bottom: 1.5px solid var(--border-paper);
-    padding-bottom: 0.45rem;
+    padding-bottom: 0.24rem;
   }
 
   .cat-tab {
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.28rem;
-    padding: 0.34rem 0.32rem;
+    gap: 0.08rem;
+    min-width: 0;
+    padding: 0.18rem 0.12rem;
     border: 1.5px solid var(--border-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: 0.72rem;
     font-weight: 800;
-    letter-spacing: 0.03em;
+    line-height: 1.04;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
     cursor: pointer;
     transition:
@@ -990,22 +1011,24 @@
   .option-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.44rem;
+    gap: 0.32rem;
   }
 
   .option-grid :global(.inspect-anchor) {
     width: 100%;
+    min-width: 0;
   }
 
   .layer-tile {
     width: 100%;
-    padding: 0.28rem 0.24rem 0.32rem;
+    min-width: 0;
+    padding: 0.2rem 0.14rem 0.24rem;
     border: 1.6px solid var(--border-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
     justify-items: center;
-    gap: 0.22rem;
+    gap: 0.16rem;
     cursor: pointer;
     box-shadow: var(--shadow-slip);
     transition:
@@ -1033,7 +1056,7 @@
   .tile-art {
     position: relative;
     width: 100%;
-    height: 4.1rem;
+    height: 2.55rem;
     display: grid;
     place-items: center;
     background: color-mix(in srgb, var(--surface-manila) 45%, transparent);
@@ -1059,7 +1082,7 @@
 
   .none-mark {
     font-family: var(--font-display);
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     color: var(--ink-paper-muted);
   }
 
@@ -1067,12 +1090,13 @@
     position: absolute;
     top: 2px;
     right: 2px;
-    padding: 0.04rem 0.26rem;
+    padding: 0.06rem 0.26rem;
     background: var(--surface-blueprint-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.72rem;
     font-weight: 700;
+    line-height: 1.05;
   }
 
   .era-pill.locked-pill {
@@ -1081,19 +1105,21 @@
 
   .tile-label {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.06;
     text-align: center;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   /* Cover Occupation Slips */
   .occupation-pile {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.28rem;
   }
 
   .occ-loose-slip {
@@ -1116,23 +1142,24 @@
   }
 
   .occ-inner {
-    padding: 0.52rem 0.68rem;
+    padding: 0.24rem 0.42rem;
     display: grid;
-    gap: 0.2rem;
+    gap: 0.04rem;
     color: var(--ink-paper);
   }
 
   .occ-inner strong {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: 0.82rem;
     font-weight: 800;
-    letter-spacing: 0.04em;
+    line-height: 1.08;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
   }
 
   .occ-inner span {
-    font-size: 0.82rem;
-    line-height: 1.32;
+    font-size: 0.72rem;
+    line-height: 1.18;
     color: var(--ink-paper-muted);
   }
 

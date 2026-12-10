@@ -521,7 +521,11 @@ export const REGION_ORDER: readonly RegionId[] = [
 ];
 
 function normalizeCityName(name: string): string {
-  return name.toUpperCase().replace(/[^A-Z]/g, "");
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z]/g, "");
 }
 
 /** Groups every unvisited board city cleanly by the 6 regions for the final passport Visa page. */
@@ -564,7 +568,7 @@ export function paintVisaPage(
   paint.font = `800 14px ${palette.font.display}`;
   spaced(paint, 2.5);
   paint.textAlign = "left";
-  paint.fillText(`VISAS · PAGE ${pageNumber} OF ${totalStampPages}`, 14, 22);
+  paint.fillText(`VISAS · STAMP PAGE ${pageNumber} OF ${totalStampPages}`, 14, 22);
   paint.textAlign = "right";
   paint.font = `700 12px ${palette.font.typewriter}`;
   spaced(paint, 0.5);

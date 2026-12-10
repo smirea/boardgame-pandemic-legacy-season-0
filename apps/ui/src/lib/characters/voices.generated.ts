@@ -62,22 +62,22 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/morris-may.mp3",
     "speaker": "morris",
     "voiceId": "voice_bb4yqbaj8mf0",
-    "hash": "7447d5c9608a3c6f",
-    "bytes": 175725
+    "hash": "8192cc34ee886cc6",
+    "bytes": 132525
   },
   "morris-oct": {
     "src": "/voices/morris-oct.mp3",
     "speaker": "morris",
     "voiceId": "voice_bb4yqbaj8mf0",
-    "hash": "63015f306807168e",
-    "bytes": 176877
+    "hash": "bc5eac298949bc38",
+    "bytes": 113229
   },
   "narrator-d182": {
     "src": "/voices/narrator-d182.mp3",
     "speaker": "narrator",
     "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "dbf2d828c6b0e60b",
-    "bytes": 254637
+    "hash": "71cf3bfb2490093e",
+    "bytes": 176877
   },
   "sabik-hidden": {
     "src": "/voices/sabik-hidden.mp3",

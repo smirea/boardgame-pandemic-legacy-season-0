@@ -422,25 +422,36 @@ class SoundscapeEngine {
       onEnd?.();
     };
 
-    const fallbackDurationMs = Math.max(3200, Math.min(12000, Math.round(beat.line.length * 52)));
+    const fallbackDurationMs = Math.max(3200, Math.min(18000, Math.round(beat.line.length * 60)));
 
     if (typeof window !== "undefined" && clip?.src) {
       try {
         const audio = new Audio(clip.src);
         audio.volume = this.muted ? 0 : this.volume;
         this.#voiceAudio = audio;
+        const armSafetyTimer = (ms: number) => {
+          if (this.#voiceTimer) clearTimeout(this.#voiceTimer);
+          this.#voiceTimer = setTimeout(finish, ms);
+        };
+        audio.onloadedmetadata = () => {
+          if (this.#voiceAudio !== audio) return;
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            armSafetyTimer(Math.ceil(audio.duration * 1000) + 1500);
+          }
+        };
         audio.onended = () => finish();
         audio.onerror = () => {
-          // Keep visual cadence timer running if headless environment blocks decoding.
+          if (this.#voiceAudio !== audio) return;
+          armSafetyTimer(fallbackDurationMs);
         };
         const playPromise = audio.play();
         if (playPromise) {
           playPromise.catch(() => {
-            // Autoplay or muted headless fallback: cadence timer completes cleanly below.
+            if (this.#voiceAudio !== audio) return;
+            armSafetyTimer(fallbackDurationMs);
           });
         }
-        // Safety ceiling slightly above clip duration in case audio element never fires ended in headless Chrome.
-        this.#voiceTimer = setTimeout(finish, fallbackDurationMs + 2500);
+        armSafetyTimer(Math.max(30000, fallbackDurationMs + 10000));
         return;
       } catch {
         // Fall through to Web Speech / cadence fallback.
