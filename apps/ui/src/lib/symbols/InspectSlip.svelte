@@ -17,6 +17,7 @@
     pinned = false,
     interactive = false,
     compact = false,
+    disabled = false,
     ondismiss,
     trigger,
     children,
@@ -31,6 +32,7 @@
     pinned?: boolean;
     interactive?: boolean;
     compact?: boolean;
+    disabled?: boolean;
     ondismiss?: () => void;
     trigger: Snippet;
     children: Snippet;
@@ -57,6 +59,7 @@
   }
 
   function show() {
+    if (disabled) return;
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
@@ -94,11 +97,25 @@
   }
 
   $effect(() => {
+    if (disabled) {
+      dismissAll();
+      return;
+    }
     if (pinned) claimActiveSlip(dismissAll);
-    return () => releaseActiveSlip(dismissAll);
+    return () => {
+      if (openTimer) {
+        clearTimeout(openTimer);
+        openTimer = null;
+      }
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      releaseActiveSlip(dismissAll);
+    };
   });
 
-  const visible = $derived(pinned || open);
+  const visible = $derived(!disabled && (pinned || open));
 
   function handleWindowKeydown(event: KeyboardEvent) {
     if (visible && event.key === "Escape") {

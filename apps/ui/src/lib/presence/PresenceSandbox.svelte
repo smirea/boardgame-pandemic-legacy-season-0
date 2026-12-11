@@ -19,7 +19,6 @@
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import TableConsensusGate from "#lib/surfaces/TableConsensusGate.svelte";
-  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
   let {
     palette,
@@ -298,14 +297,9 @@
             <button type="button" class="tool-btn" aria-pressed={tool === "pen"} onclick={() => (tool = "pen")}>
               Pencil
             </button>
-            <InspectSlip {palette} stamp="ERASER" headline="Erase Own Marks">
-              <p class="slip-text">Splits and erases only this seat's strokes.</p>
-              {#snippet trigger()}
-                <button type="button" class="tool-btn" aria-pressed={tool === "eraser"} onclick={() => (tool = "eraser")}>
-                  Eraser
-                </button>
-              {/snippet}
-            </InspectSlip>
+            <button type="button" class="tool-btn" aria-pressed={tool === "eraser"} onclick={() => (tool = "eraser")}>
+              Eraser
+            </button>
             <button type="button" class="tool-btn" aria-pressed={tool === "ping"} onclick={() => (tool = "ping")}>
               Ping
             </button>
@@ -359,20 +353,15 @@
           />
 
           <div class="mini-row">
-            <InspectSlip {palette} stamp="IDLE GUARD" headline="Idle Peer Override">
-              <p class="slip-text">Lets active players proceed when one seat is away.</p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="mini-btn"
-                  disabled={voteSeats === 1}
-                  aria-pressed={idleOverride}
-                  onclick={() => (idleOverride = !idleOverride)}
-                >
-                  {idleOverride ? "Clear Idle State" : "Simulate Idle Peer"}
-                </button>
-              {/snippet}
-            </InspectSlip>
+            <button
+              type="button"
+              class="mini-btn"
+              disabled={voteSeats === 1}
+              aria-pressed={idleOverride}
+              onclick={() => (idleOverride = !idleOverride)}
+            >
+              {idleOverride ? "Clear Idle State" : "Simulate Idle Peer"}
+            </button>
             <button type="button" class="mini-btn" onclick={() => fireUiPing("consensus-gate")}>
               Ping Vote
             </button>
@@ -612,11 +601,5 @@
     font-weight: 700;
     color: var(--ink-paper);
     white-space: nowrap;
-  }
-
-  .slip-text {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.38;
   }
 </style>

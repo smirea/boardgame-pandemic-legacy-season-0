@@ -762,15 +762,12 @@
                 <InspectSlip
                   {palette}
                   stamp={`SEALED DOOR ${group.door}`}
-                  headline={canEnter ? `Infiltrate & Open Door ${group.door}` : `Sealed Door ${group.door}`}
-                  tone={canEnter ? "normal" : "refusal"}
+                  headline={`Sealed Door ${group.door}`}
+                  tone="refusal"
                   stock="manila"
+                  disabled={canEnter}
                 >
-                  <p class="room-tip-copy">
-                    {canEnter
-                      ? `Security matched — click Door ${group.door} to peel open this sealed PEARL area.`
-                      : entry.refusal}
-                  </p>
+                  <p class="room-tip-copy">{entry.refusal}</p>
                   {#snippet trigger()}
                     <button
                       type="button"

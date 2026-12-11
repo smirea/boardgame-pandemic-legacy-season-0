@@ -8,7 +8,6 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import ScanPeek from "#lib/symbols/ScanPeek.svelte";
   import { deckIdsForBranch, resolveLegacyCard } from "./legacyData.ts";
@@ -569,12 +568,7 @@
               <div class="edge-list">
                 {#if card.edges.length > 0}
                   {#each card.edges.slice(0, 4) as edge (edge.targetId)}
-                    <InspectSlip {palette} stamp={edge.type.toUpperCase()} headline={edge.label}>
-                      <p class="slip-text">Archive trigger target: <code>{edge.targetId}</code>.</p>
-                      {#snippet trigger()}
-                        <span class="edge-chip">{edge.type.toUpperCase()} · {edge.label}</span>
-                      {/snippet}
-                    </InspectSlip>
+                    <span class="edge-chip">{edge.type.toUpperCase()} · {edge.label}</span>
                   {/each}
                 {/if}
               </div>
@@ -1171,18 +1165,11 @@
     font-family: var(--font-typewriter);
     font-size: 0.74rem;
     font-weight: 700;
-    cursor: help;
   }
 
   .edge-quiet {
     font-family: var(--font-typewriter);
     font-size: 0.76rem;
     color: var(--ink-paper-muted);
-  }
-
-  .slip-text {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.38;
   }
 </style>

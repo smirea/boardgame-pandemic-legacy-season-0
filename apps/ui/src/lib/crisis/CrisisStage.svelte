@@ -16,7 +16,6 @@
   import type { ExplosionSpec } from "#lib/scene/parts/ExplosionBurst.svelte";
   import { Table } from "#lib/scene/table.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
   export type CrisisKind =
@@ -370,18 +369,8 @@
               />
             </button>
             <div class="f-arrows">
-              <InspectSlip {palette} stamp="FORECAST ORDER" headline={`Move ${cityName(cid)} Earlier`}>
-                <p class="slip-text">Shifts {cityName(cid)} one slot closer to the top of the Threat deck (drawn sooner).</p>
-                {#snippet trigger()}
-                  <button type="button" disabled={idx === 0} onclick={() => shiftForecast(idx, -1)} aria-label={`Move ${cityName(cid)} earlier`}>←</button>
-                {/snippet}
-              </InspectSlip>
-              <InspectSlip {palette} stamp="FORECAST ORDER" headline={`Move ${cityName(cid)} Later`}>
-                <p class="slip-text">Delays {cityName(cid)} one slot deeper inside the top 6 Threat cards.</p>
-                {#snippet trigger()}
-                  <button type="button" disabled={idx === forecastOrder.length - 1} onclick={() => shiftForecast(idx, 1)} aria-label={`Move ${cityName(cid)} later`}>→</button>
-                {/snippet}
-              </InspectSlip>
+              <button type="button" disabled={idx === 0} onclick={() => shiftForecast(idx, -1)} aria-label={`Move ${cityName(cid)} earlier`}>←</button>
+              <button type="button" disabled={idx === forecastOrder.length - 1} onclick={() => shiftForecast(idx, 1)} aria-label={`Move ${cityName(cid)} later`}>→</button>
             </div>
           </div>
         {/each}
@@ -469,30 +458,25 @@
         {#if crisis === "escalation"}
           <DeckCard {palette} {mapBase} art={deckArt} kind="escalation" shownAt={114} />
           {#if escalationStep === 2}
-            <InspectSlip {palette} stamp="OUT-OF-TURN EVENT" headline="Counter-Intelligence">
-              <p class="slip-text">Play before Intensify reshuffles the Threat discard pile to remove 1 dangerous city to the Game End area.</p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="event-peek"
-                  aria-pressed={counterIntelUsed}
-                  onclick={() => {
-                    counterIntelUsed = !counterIntelUsed;
-                    soundscape.playFoley("stamp-thump");
-                  }}
-                >
-                  <DeckCard
-                    {palette}
-                    {mapBase}
-                    art={deckArt}
-                    kind="event"
-                    title="Counter-Intelligence"
-                    body="Put 1 card from the Threat discard pile into the game end area. Play any time. You may play this between the Add Agents and Intensify steps of an escalation. Not an action."
-                    shownAt={110}
-                  />
-                </button>
-              {/snippet}
-            </InspectSlip>
+            <button
+              type="button"
+              class="event-peek"
+              aria-pressed={counterIntelUsed}
+              onclick={() => {
+                counterIntelUsed = !counterIntelUsed;
+                soundscape.playFoley("stamp-thump");
+              }}
+            >
+              <DeckCard
+                {palette}
+                {mapBase}
+                art={deckArt}
+                kind="event"
+                title="Counter-Intelligence"
+                body="Put 1 card from the Threat discard pile into the game end area. Play any time. You may play this between the Add Agents and Intensify steps of an escalation. Not an action."
+                shownAt={110}
+              />
+            </button>
           {/if}
         {:else if crisis === "satellite"}
           <DeckCard {palette} {mapBase} art={deckArt} kind="satellite" region="europe" shownAt={118} />
@@ -844,11 +828,5 @@
     border-color: var(--border-paper);
     color: var(--ink-paper-muted);
     cursor: not-allowed;
-  }
-
-  .slip-text {
-    margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.35;
   }
 </style>
