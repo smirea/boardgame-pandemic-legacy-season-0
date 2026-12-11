@@ -181,10 +181,6 @@ export function monthTileCenter(index: number): SheetPoint {
 export const THREAT_RATES = [2, 2, 2, 3, 3, 4] as const;
 
 export const THREAT_TRACK = {
-  plaqueX: 1084,
-  plaqueY: 49,
-  plaqueW: 78,
-  plaqueH: 44,
   firstSlotX: 1152,
   slotY: 49,
   pitch: 45,

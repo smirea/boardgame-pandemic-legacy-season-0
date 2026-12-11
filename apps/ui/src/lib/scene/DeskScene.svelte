@@ -42,7 +42,7 @@
   import { TRIAL_CARDS } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
   import { captureOnRead, pressed, printed } from "./three.ts";
-  import { paintMonthCross, paintMonthTile, paintThreatDisc, paintThreatPlaque } from "./tracks.ts";
+  import { paintMonthCross, paintMonthTile, paintThreatDisc } from "./tracks.ts";
 
   type Props = {
     table: Table;
@@ -181,7 +181,7 @@
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
 
-  const { sheet, wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatPlaque, threatDiscs } = (() => {
+  const { sheet, wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatDiscs } = (() => {
     const wood = print(paintWood(palette));
     wood.wrapS = wood.wrapT = RepeatWrapping;
     return {
@@ -192,7 +192,6 @@
       cardFaces: TRIAL_CARDS.map((city) => print(paintCityCard(palette, mapBase, city))),
       monthFaces: CAMPAIGN_MONTHS.map((month) => print(paintMonthTile(palette, month.short, month.stars))),
       monthCross: print(paintMonthCross(palette)),
-      threatPlaque: print(paintThreatPlaque(palette)),
       threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
     };
   })();
@@ -321,7 +320,7 @@
   onDestroy(() => {
     scene.environment = null;
     room.dispose();
-    for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces, ...monthFaces, monthCross, threatPlaque, ...threatDiscs]) {
+    for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces, ...monthFaces, monthCross, ...threatDiscs]) {
       texture.dispose();
     }
   });
@@ -648,7 +647,7 @@
 {/each}
 
 <MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => table.toggleMonth(index)} {onhot} />
-<ThreatTrack plaque={threatPlaque} discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => table.selectThreat(index)} {onhot} />
+<ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => table.selectThreat(index)} {onhot} />
 
 <CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />

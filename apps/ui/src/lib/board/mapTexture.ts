@@ -112,17 +112,17 @@ function regionNames(paint: Paint, palette: Palette) {
 
 function edgeSigns(paint: Paint, palette: Palette) {
   paint.save();
-  paint.font = `700 13px ${palette.font.display}`;
-  spaced(paint, 1);
-  paint.textAlign = "center";
+  paint.font = `700 12px ${palette.font.display}`;
+  spaced(paint, 0.15);
   paint.textBaseline = "middle";
   for (const sign of EDGE_SIGNS) {
     paint.save();
     paint.translate(sign.at.x, sign.at.y);
     paint.rotate((sign.angle * Math.PI) / 180);
+    paint.textAlign = sign.align;
     paint.lineWidth = 3.6;
     paint.lineJoin = "round";
-    paint.globalAlpha = 0.78;
+    paint.globalAlpha = 0.88;
     paint.strokeStyle = palette.margin;
     paint.strokeText(sign.text, 0, 0);
     paint.globalAlpha = 1;
@@ -274,7 +274,6 @@ export function paintMap(palette: Palette, mapBase: HTMLImageElement, resolution
   regionBorders(paint, palette);
   regionNames(paint, palette);
   paintRoutes(paint, palette, 1);
-  edgeSigns(paint, palette);
 
   const patterns = Object.fromEntries(
     (Object.keys(palette.region) as RegionId[]).map((id) => {
@@ -285,6 +284,7 @@ export function paintMap(palette: Palette, mapBase: HTMLImageElement, resolution
   // Far cities first, so a name plate is never painted over by the tile of the city in front of it.
   const order = [...pack.cities].sort((a, b) => CITY_POS[a.id].y - CITY_POS[b.id].y);
   for (const entry of order) city(paint, palette, entry.id, patterns);
+  edgeSigns(paint, palette);
 
   coffeeStains(paint, palette);
   creases(paint, palette);
