@@ -9,8 +9,37 @@ import {
   type SpecializationId,
 } from "@repo/game";
 import { makeCanvas, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
+import { TRACED_ICONS, type TracedIconId } from "#lib/symbols/tracedIcons.generated.ts";
 import type { SymbolId } from "#lib/symbols/symbols.ts";
 import type { Palette } from "#lib/scene/palette.ts";
+
+const tracedPathCache = new Map<TracedIconId, Path2D>();
+
+function paintTracedIcon(
+  ctx: CanvasRenderingContext2D,
+  id: TracedIconId,
+  cx: number,
+  cy: number,
+  drawSize: number,
+  color: string,
+) {
+  const icon = TRACED_ICONS[id];
+  if (!icon) return;
+  let path = tracedPathCache.get(id);
+  if (!path) {
+    path = new Path2D(icon.d);
+    tracedPathCache.set(id, path);
+  }
+  ctx.save();
+  ctx.translate(cx - drawSize / 2, cy - drawSize / 2);
+  const scale = drawSize / 512;
+  ctx.scale(scale, scale);
+  ctx.translate(0, 512);
+  ctx.scale(0.1, -0.1);
+  ctx.fillStyle = color;
+  ctx.fill(path);
+  ctx.restore();
+}
 
 export type CoverPip = (typeof pack.passportTracks)[keyof typeof pack.passportTracks][number];
 
@@ -361,7 +390,6 @@ export function paintCoverPipCanvas(
       ctx.clip();
     }
 
-    const k = size / 56;
     if (outcome === "empty") {
       ctx.beginPath();
       ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
@@ -371,47 +399,11 @@ export function paintCoverPipCanvas(
       ctx.setLineDash([4, 3.5]);
       ctx.stroke();
     } else if (outcome === "liability") {
-      ctx.strokeStyle = palette.liability;
-      ctx.lineWidth = 3.1 * k;
-      ctx.beginPath();
-      ctx.arc(cx - 10.5 * k, cy + 2.5 * k, 8.6 * k, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx + 10.5 * k, cy + 2.5 * k, 8.6 * k, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 2.5 * k;
-      ctx.beginPath();
-      ctx.moveTo(cx - 4.5 * k, cy - 6 * k);
-      ctx.lineTo(cx + 4.5 * k, cy - 6 * k);
-      ctx.stroke();
+      paintTracedIcon(ctx, "cover-liability", cx, cy, size * 0.94, palette.liability);
     } else if (outcome === "discard") {
-      ctx.strokeStyle = palette.ink;
-      ctx.lineWidth = 2.3 * k;
-      roundedRect(ctx, cx - 10.5 * k, cy - 13.5 * k, 21 * k, 27 * k, 2.5 * k);
-      ctx.stroke();
-      ctx.strokeStyle = palette.stamp;
-      ctx.lineWidth = 3.2 * k;
-      ctx.beginPath();
-      ctx.moveTo(cx - 13.5 * k, cy - 12 * k);
-      ctx.lineTo(cx + 13.5 * k, cy + 12 * k);
-      ctx.moveTo(cx + 13.5 * k, cy - 12 * k);
-      ctx.lineTo(cx - 13.5 * k, cy + 12 * k);
-      ctx.stroke();
+      paintTracedIcon(ctx, "cover-discard", cx, cy, size * 0.92, palette.stampDeep);
     } else if (outcome === "burned") {
-      ctx.fillStyle = palette.stamp;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 16 * k);
-      ctx.bezierCurveTo(cx + 12 * k, cy - 4 * k, cx + 14 * k, cy + 9 * k, cx, cy + 16 * k);
-      ctx.bezierCurveTo(cx - 14 * k, cy + 9 * k, cx - 12 * k, cy - 4 * k, cx, cy - 16 * k);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = palette.attention;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 5.5 * k);
-      ctx.bezierCurveTo(cx + 5.5 * k, cy + 1 * k, cx + 5.5 * k, cy + 8.5 * k, cx, cy + 12.5 * k);
-      ctx.bezierCurveTo(cx - 5.5 * k, cy + 8.5 * k, cx - 5.5 * k, cy + 1 * k, cx, cy - 5.5 * k);
-      ctx.closePath();
-      ctx.fill();
+      paintTracedIcon(ctx, "cover-burned", cx, cy, size * 0.94, palette.stamp);
     }
     ctx.restore();
   }

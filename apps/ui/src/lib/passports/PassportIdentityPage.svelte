@@ -26,7 +26,6 @@
     initials: string;
     surname: string;
     onSurnameChange?: (value: string) => void;
-    serial: string;
     appearance?: AgentAppearance;
     previewingAppearance?: boolean;
     occupation: { id: OccupationId; name: string; text: string };
@@ -61,7 +60,6 @@
     initials,
     surname,
     onSurnameChange,
-    serial,
     appearance,
     previewingAppearance = false,
     occupation,
@@ -172,10 +170,9 @@
     <header
       class="identity-band"
       data-affiliation={affiliation}
-      {@attach feedback("PassportHeader", () => ({ affiliation, seat, serial }))}
+      {@attach feedback("PassportHeader", () => ({ affiliation, seat }))}
     >
       <span class="seat-wedge" style:--seat-col={`var(--seat-${seat})`} aria-hidden="true"></span>
-      <span class="band-serial">{serial}</span>
     </header>
   {/if}
 
@@ -235,6 +232,7 @@
               <span class="surname-sizer" data-value={surname || "SURNAME"}>
                 <input
                   type="text"
+                  size={1}
                   class="surname-input"
                   autocomplete="off"
                   spellcheck="false"
@@ -449,14 +447,6 @@
     clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
-  .band-serial {
-    font-family: var(--font-typewriter);
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--surface-map-margin);
-  }
-
   /* ── Identity Interior ─────────────────────────────────────────────── */
 
   .identity-body {
@@ -633,7 +623,7 @@
     display: inline-flex;
     align-items: baseline;
     justify-content: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.36rem;
     max-width: 100%;
     padding: 0 0.24rem 0.14rem;
@@ -657,8 +647,8 @@
   .identity-page[data-mode="forge"] .typed-initials,
   .identity-page[data-mode="forge"] .surname-input,
   .identity-page[data-mode="forge"] .surname-sizer::after {
-    font-size: 1.04rem;
-    letter-spacing: 0.04em;
+    font-size: 0.98rem;
+    letter-spacing: 0.03em;
   }
 
   .typed-initials {
@@ -669,12 +659,12 @@
   .surname-sizer {
     display: inline-grid;
     align-items: baseline;
-    min-width: 4ch;
+    min-width: 3ch;
     max-width: 100%;
   }
 
   .surname-sizer::after {
-    content: attr(data-value) " ";
+    content: attr(data-value);
     grid-area: 1 / 1;
     visibility: hidden;
     white-space: pre;
@@ -683,8 +673,8 @@
 
   .surname-input {
     grid-area: 1 / 1;
-    width: 100%;
-    min-width: 0;
+    width: 0;
+    min-width: 100%;
     padding: 0;
     border: 0;
     background: transparent;
@@ -821,7 +811,7 @@
   .burned-stamp-canvas {
     position: absolute;
     left: 4.8rem;
-    top: 25%;
+    top: 29%;
     width: 21.5rem;
     height: auto;
     pointer-events: none;
@@ -900,7 +890,8 @@
     .identity-page[data-mode="forge"] .typed-initials,
     .identity-page[data-mode="forge"] .surname-input,
     .identity-page[data-mode="forge"] .surname-sizer::after {
-      font-size: 0.92rem;
+      font-size: 0.88rem;
+      letter-spacing: 0.02em;
     }
 
     .spec-slot.empty {
@@ -928,7 +919,7 @@
     .burned-stamp-canvas {
       width: 17.5rem;
       left: 3.4rem;
-      top: 22%;
+      top: 27%;
     }
   }
 </style>

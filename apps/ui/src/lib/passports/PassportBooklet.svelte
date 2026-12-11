@@ -561,7 +561,6 @@
               {@attach feedback("PassportHeader", () => ({
                 affiliation: activeAffiliation,
                 seat,
-                serial: liveAlias.serial,
                 pageMode,
               }))}
             >
@@ -578,8 +577,6 @@
                   >
                     DOSSIER
                   </button>
-                {:else}
-                  <span class="header-serial">{liveAlias.serial}</span>
                 {/if}
               </div>
             </header>
@@ -595,7 +592,6 @@
               affiliation={activeAffiliation}
               {initials}
               surname={liveAlias.surname}
-              serial={liveAlias.serial}
               {occupation}
               {specialization}
               {coverTrack}
@@ -1138,14 +1134,6 @@
     padding-left: 1.35rem;
   }
 
-  .header-serial {
-    font-family: var(--font-typewriter);
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--surface-map-margin);
-  }
-
   .header-dossier-btn {
     padding: 0.14rem 0.56rem;
     border: 1.2px solid color-mix(in srgb, var(--ink-passport-foil) 72%, transparent);
@@ -1202,7 +1190,7 @@
   }
 
   .right-page.visas-mode {
-    padding: 0.42rem 0.94rem 2.25rem 1.38rem;
+    padding: 0.56rem 0.94rem 2.38rem 1.38rem;
   }
 
   .dossier-wells {
@@ -1426,7 +1414,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.52rem;
+    gap: 0.42rem;
     height: 100%;
     min-height: 0;
   }
@@ -1463,11 +1451,11 @@
     z-index: 1;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
-    padding: 0.24rem 0.08rem;
+    padding: 0.14rem 0.06rem;
     font-family: var(--font-display);
     font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     line-height: 1;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1485,9 +1473,9 @@
 
   .tally-city {
     font-family: var(--font-ui);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    line-height: 1.08;
+    line-height: 1.04;
     color: var(--ink-paper);
   }
 
@@ -1512,8 +1500,8 @@
     position: absolute;
     right: 0;
     bottom: 0;
-    width: 5.4rem;
-    height: 2.2rem;
+    width: 5.1rem;
+    height: 1.82rem;
     padding: 0;
     border: 0;
     background: transparent;
@@ -1544,8 +1532,8 @@
 
   .dog-ear-label {
     position: absolute;
-    right: 0.44rem;
-    bottom: 0.28rem;
+    right: 0.38rem;
+    bottom: 0.2rem;
     font-family: var(--font-typewriter);
     font-size: 0.74rem;
     font-weight: 700;
@@ -1639,7 +1627,7 @@
     }
 
     .right-page.visas-mode {
-      padding: 0.24rem 0.68rem 1.92rem 1.05rem;
+      padding: 0.44rem 0.68rem 2.12rem 1.05rem;
     }
 
     .dossier-wells {
@@ -1678,12 +1666,22 @@
     }
 
     .dog-ear-corner {
-      width: 4.8rem;
-      height: 1.9rem;
+      width: 4.5rem;
+      height: 1.56rem;
     }
 
     .dog-ear-corner.prev-corner {
       left: 0.65rem;
+    }
+
+    .dog-ear-label {
+      font-size: 0.72rem;
+      bottom: 0.14rem;
+      right: 0.34rem;
+    }
+
+    .dog-ear-corner.prev-corner .dog-ear-label {
+      left: 0.34rem;
     }
 
     .visa-stamp-canvas {
@@ -1695,7 +1693,7 @@
     }
 
     .tally-column {
-      gap: 0.32rem;
+      gap: 0.24rem;
     }
 
     .tally-region {
@@ -1705,13 +1703,13 @@
 
     .region-spine-name {
       font-size: 0.72rem;
-      letter-spacing: 0.04em;
-      padding: 0.1rem 0.06rem;
+      letter-spacing: 0.03em;
+      padding: 0.08rem 0.06rem;
     }
 
     .tally-city {
       font-size: 0.8125rem;
-      line-height: 1.04;
+      line-height: 1;
     }
   }
 </style>
