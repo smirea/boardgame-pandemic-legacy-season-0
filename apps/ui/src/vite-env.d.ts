@@ -1,3 +1,10 @@
 /// <reference types="vite/client" />
 
-declare const __SIGNAL_URL__: string;
+import type { DebugApi } from "#lib/session/session.svelte.ts";
+
+declare global {
+  const __SIGNAL_URL__: string;
+  interface Window {
+    DEBUG?: DebugApi;
+  }
+}

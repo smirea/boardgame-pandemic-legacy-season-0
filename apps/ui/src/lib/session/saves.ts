@@ -1,0 +1,83 @@
+import { pack, parseSave, phaseOf, type PlayerView, type Save } from "@repo/game";
+import { createSaveLibrary } from "@stefan.inc/boardgame-engine/browser";
+import { DEBUG_ID } from "#lib/storage.ts";
+
+export type CampaignSaveMeta = {
+  month: number;
+  attempt: 1 | 2;
+  phase: string;
+  branch: "cia" | "sabik";
+  succeeding: number;
+  adequate: number;
+  failing: number;
+};
+
+export function monthLabel(month: number): string {
+  return pack.monthNames[month] ?? (month > 12 ? "Campaign Complete" : `Month ${month}`);
+}
+
+export function describePhase(view: Pick<PlayerView, "phase" | "campaign" | "game">): string {
+  const { phase, campaign, game } = view;
+  if (phase === "finished") return "1962 Campaign Complete";
+  const m = monthLabel(campaign.month);
+  const attempt = campaign.month > 0 && campaign.attempt === 2 ? " (2nd Attempt)" : "";
+  if (phase === "lobby") return `${m}${attempt} · Briefing Room`;
+  if (phase === "upkeep") return `${m}${attempt} · Spend Budget`;
+  if (phase === "over" || phase === "postgame") {
+    const evalLabel = game?.outcome?.evaluation ?? "Debrief";
+    return `${m}${attempt} · ${evalLabel}`;
+  }
+  if (phase.startsWith("setup")) return `${m}${attempt} · Mission Setup`;
+  return `${m}${attempt} · Turn ${game?.turn ?? 1}`;
+}
+
+function describeSave(save: Save) {
+  const { campaign, table, game } = save.world;
+  const phase = phaseOf(save.world);
+  const m = monthLabel(campaign.month);
+  const seatNames = [...new Set(table.seats.map((entry) => entry.name.trim()).filter(Boolean))];
+  let succeeding = 0;
+  let adequate = 0;
+  let failing = 0;
+  for (const res of campaign.results) {
+    if (res.month === 0) continue;
+    if (res.evaluation === "SUCCEEDING") succeeding += 1;
+    else if (res.evaluation === "ADEQUATE") adequate += 1;
+    else failing += 1;
+  }
+  const subtitle =
+    phase === "finished"
+      ? "1962 Campaign Complete"
+      : `${m}${campaign.month > 0 && campaign.attempt === 2 ? " (2nd Attempt)" : ""} · ${
+          phase === "lobby"
+            ? "Briefing Room"
+            : phase === "upkeep"
+              ? "Spend Budget"
+              : phase.startsWith("setup")
+                ? "Mission Setup"
+                : `Turn ${game?.turn ?? 1}`
+        }`;
+
+  return {
+    defaultName: campaign.month === 0 ? "Operation MEDUSA — 1962" : `${m} · Season 0`,
+    subtitle,
+    players: seatNames,
+    meta: {
+      month: campaign.month,
+      attempt: campaign.attempt,
+      phase,
+      branch: campaign.branch,
+      succeeding,
+      adequate,
+      failing,
+    } satisfies CampaignSaveMeta,
+  };
+}
+
+export const saveLibrary = createSaveLibrary<Save, CampaignSaveMeta>({
+  dbName: "season0-saves",
+  debugId: DEBUG_ID || null,
+  parseSave,
+  describe: describeSave,
+  debounceMs: 400,
+});
