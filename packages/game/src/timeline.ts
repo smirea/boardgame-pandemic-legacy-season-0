@@ -1,19 +1,26 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
-import { phaseOf } from "./helpers";
+import { pack } from "./content/pack";
+import { cityOfCard, phaseOf } from "./helpers";
 import type {
   Affiliation,
+  AssetId,
   BoxId,
   CardId,
   CityId,
   DoorId,
   EventId,
   InfiltrationSiteId,
+  LiabilityId,
+  OccupationId,
   PassportColor,
+  PearlDoorNumber,
   RegionId,
+  RestrictionId,
   RoomId,
   SeatId,
   TeamId,
 } from "./ids";
+import { PASSPORT_COLORS } from "./ids";
 import type { LogEntry, Phase, ReadingKind, World } from "./state";
 
 /**
@@ -25,6 +32,7 @@ export type AnimationCue =
   | { cue: "turn-changed"; turn: number; seat: SeatId }
   | { cue: "reading-modal"; readingId: number; kind: ReadingKind; ref: string; title: string }
   | { cue: "box-opened"; box: BoxId }
+  | { cue: "box-destroyed"; box: BoxId }
   | { cue: "door-opened"; door: DoorId }
   | { cue: "pawn-move"; seat: SeatId; from: CityId; to: CityId; by: string }
   | { cue: "team-move"; team: TeamId; from: CityId | null; to: CityId; by: string }
@@ -35,18 +43,43 @@ export type AnimationCue =
   | { cue: "agents-changed"; city: CityId; from: number; to: number }
   | { cue: "cubes-changed"; city: CityId; from: number; to: number }
   | { cue: "safehouse-changed"; city: CityId; present: boolean }
+  | { cue: "permanent-safehouse-changed"; city: CityId; present: boolean }
   | { cue: "surveillance-changed"; city: CityId; from: number; to: number }
   | { cue: "city-exposed"; city: CityId; intensity: number }
+  | { cue: "city-quarantined"; city: CityId }
   | { cue: "city-contaminated"; city: CityId }
   | { cue: "control-center-changed"; city: CityId; present: boolean }
+  | { cue: "control-center-bugged"; city: CityId }
   | { cue: "checkpoint-changed"; edge: [CityId, CityId]; present: boolean }
   | { cue: "pursuit-changed"; city: CityId; present: boolean }
+  | { cue: "pursuit-spread"; detail: string }
   | { cue: "incident"; city: CityId; bottomCard: string; title: string; detail: string }
   | { cue: "outbreak"; city: CityId; chain: boolean }
   | { cue: "escalation"; step: string; detail: string }
   | { cue: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
   | { cue: "cover-scratch"; seat: SeatId; result: string; source: string }
   | { cue: "alias-burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
+  | { cue: "alias-created"; passport: PassportColor; alias: Affiliation; name: string }
+  | { cue: "alias-changed"; seat: SeatId; from: Affiliation | null; to: Affiliation | null }
+  | { cue: "temp-alias-picked"; seat: SeatId; occupation: OccupationId }
+  | { cue: "chronic-infection-added"; passport: PassportColor; total: number }
+  | { cue: "contact-killed"; passport: PassportColor; alias: Affiliation; asset: AssetId }
+  | { cue: "asset-acquired"; passport: PassportColor; alias: Affiliation; asset: AssetId; city: CityId | null }
+  | { cue: "liability-added"; passport: PassportColor; alias: Affiliation; liability: LiabilityId }
+  | { cue: "restriction-changed"; restriction: RestrictionId; action: "added" | "removed" }
+  | { cue: "card-destroyed"; ref: string; title: string }
+  | { cue: "intel-filed"; id: string; title: string }
+  | { cue: "personnel-filed"; id: string; title: string }
+  | { cue: "security-token-revealed"; site: InfiltrationSiteId; tokenId: string }
+  | { cue: "pearl-door-opened"; door: PearlDoorNumber }
+  | { cue: "pearl-tunnel-unlocked"; edgeId: string }
+  | { cue: "pearl-door41-placed" }
+  | { cue: "target-revealed"; objectiveId: string; city: CityId }
+  | { cue: "funding-changed"; from: number; to: number }
+  | { cue: "action-tokens-changed"; seat: SeatId; from: number; to: number }
+  | { cue: "threat-level-changed"; from: number; to: number }
+  | { cue: "branch-chosen"; branch: "cia" | "sabik" }
+  | { cue: "relapse-triggered" }
   | { cue: "infiltration-step"; seat: SeatId; site: InfiltrationSiteId; room: RoomId; detail: string }
   | { cue: "objective-resolved"; objective: string; status: "completed" | "failed"; detail: string }
   | { cue: "game-ended"; reason: string };
@@ -66,9 +99,135 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
       cues.push({ cue: "box-opened", box });
     }
   }
+  if (!before.campaign.destroyedBox0005 && after.campaign.destroyedBox0005) {
+    cues.push({ cue: "box-destroyed", box: "0005" });
+  }
   for (const door of after.campaign.openedDoors) {
     if (!before.campaign.openedDoors.includes(door)) {
       cues.push({ cue: "door-opened", door });
+    }
+  }
+  if (before.campaign.branch !== after.campaign.branch) {
+    cues.push({ cue: "branch-chosen", branch: after.campaign.branch });
+  }
+  if (before.campaign.funding !== after.campaign.funding) {
+    cues.push({ cue: "funding-changed", from: before.campaign.funding, to: after.campaign.funding });
+  }
+
+  // Emit reading modals cleanly in BOTH lobby (`game === null`) and in-game transitions
+  const prevMaxReading = before.campaign.readings.at(-1)?.id ?? 0;
+  for (const r of after.campaign.readings) {
+    if (r.id > prevMaxReading) {
+      cues.push({
+        cue: "reading-modal",
+        readingId: r.id,
+        kind: r.kind,
+        ref: r.ref,
+        title: r.title,
+      });
+    }
+  }
+
+  for (const item of after.campaign.intelFile) {
+    if (!before.campaign.intelFile.some((x) => x.id === item.id)) {
+      cues.push({ cue: "intel-filed", id: item.id, title: item.title });
+    }
+  }
+  for (const item of after.campaign.personnelFile) {
+    if (!before.campaign.personnelFile.some((x) => x.id === item.id)) {
+      cues.push({ cue: "personnel-filed", id: item.id, title: item.title });
+    }
+  }
+  for (const r of after.campaign.restrictions) {
+    if (!before.campaign.restrictions.includes(r)) {
+      cues.push({ cue: "restriction-changed", restriction: r, action: "added" });
+    }
+  }
+  for (const r of before.campaign.restrictions) {
+    if (!after.campaign.restrictions.includes(r)) {
+      cues.push({ cue: "restriction-changed", restriction: r, action: "removed" });
+    }
+  }
+  for (const opsNum of after.campaign.destroyedOpsCards) {
+    if (!before.campaign.destroyedOpsCards.includes(opsNum)) {
+      cues.push({
+        cue: "card-destroyed",
+        ref: `operations/${opsNum}`,
+        title: `Operations Card ${opsNum}`,
+      });
+    }
+  }
+  if (
+    before.campaign.discretionaryBudgetBoxesLeft !== null &&
+    after.campaign.discretionaryBudgetBoxesLeft === null
+  ) {
+    cues.push({ cue: "card-destroyed", ref: "legacy/03-07", title: "Discretionary Budget" });
+  }
+  if (
+    before.campaign.helpFromSabikBoxesLeft !== null &&
+    after.campaign.helpFromSabikBoxesLeft === null
+  ) {
+    cues.push({ cue: "card-destroyed", ref: "operations/81", title: "Help from Sabik" });
+  }
+
+  for (const doorNum of after.campaign.pearlOpenedDoors) {
+    if (!before.campaign.pearlOpenedDoors.includes(doorNum)) {
+      cues.push({ cue: "pearl-door-opened", door: doorNum });
+    }
+  }
+  for (const edgeId of after.campaign.pearlTunnels) {
+    if (!before.campaign.pearlTunnels.includes(edgeId)) {
+      cues.push({ cue: "pearl-tunnel-unlocked", edgeId });
+    }
+  }
+  if (!before.campaign.pearlDoor41Placed && after.campaign.pearlDoor41Placed) {
+    cues.push({ cue: "pearl-door41-placed" });
+  }
+
+  for (const color of PASSPORT_COLORS) {
+    const prevP = before.campaign.passports[color];
+    const nextP = after.campaign.passports[color];
+    if (nextP.chronicInfections > prevP.chronicInfections) {
+      cues.push({
+        cue: "chronic-infection-added",
+        passport: color,
+        total: nextP.chronicInfections,
+      });
+    }
+    for (const aff of pack.affiliations) {
+      const prevA = prevP.aliases[aff];
+      const nextA = nextP.aliases[aff];
+      if (!prevA.created && nextA.created) {
+        cues.push({ cue: "alias-created", passport: color, alias: aff, name: nextA.name });
+      }
+      for (let i = prevA.assets.length; i < nextA.assets.length; i++) {
+        const asset = nextA.assets[i]!;
+        cues.push({
+          cue: "asset-acquired",
+          passport: color,
+          alias: aff,
+          asset: asset.id,
+          city: asset.city,
+        });
+      }
+      for (let i = 0; i < Math.min(prevA.assets.length, nextA.assets.length); i++) {
+        if (!prevA.assets[i]!.dead && nextA.assets[i]!.dead) {
+          cues.push({
+            cue: "contact-killed",
+            passport: color,
+            alias: aff,
+            asset: nextA.assets[i]!.id,
+          });
+        }
+      }
+      for (let i = prevA.liabilities.length; i < nextA.liabilities.length; i++) {
+        cues.push({
+          cue: "liability-added",
+          passport: color,
+          alias: aff,
+          liability: nextA.liabilities[i]!.id,
+        });
+      }
     }
   }
 
@@ -79,15 +238,6 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     switch (entry.t) {
       case "turn":
         cues.push({ cue: "turn-changed", turn: entry.turn, seat: entry.seat });
-        break;
-      case "reading":
-        cues.push({
-          cue: "reading-modal",
-          readingId: entry.readingId,
-          kind: entry.kind,
-          ref: entry.ref,
-          title: entry.title,
-        });
         break;
       case "move":
         cues.push({
@@ -177,6 +327,9 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
           detail: entry.detail,
         });
         break;
+      case "pursuit":
+        cues.push({ cue: "pursuit-spread", detail: entry.detail });
+        break;
       case "objective":
         cues.push({
           cue: "objective-resolved",
@@ -184,6 +337,11 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
           status: entry.status,
           detail: entry.detail,
         });
+        break;
+      case "note":
+        if (entry.text.startsWith("RELAPSE triggered")) {
+          cues.push({ cue: "relapse-triggered" });
+        }
         break;
       case "end":
         cues.push({ cue: "game-ended", reason: entry.reason });
@@ -204,8 +362,19 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
         to: nextC.surveillance,
       });
     }
-    if (prevC.exposedIntensity === null && nextC.exposedIntensity !== null) {
-      cues.push({ cue: "city-exposed", city, intensity: nextC.exposedIntensity });
+    if (prevC.permanentSafehouse !== nextC.permanentSafehouse) {
+      cues.push({
+        cue: "permanent-safehouse-changed",
+        city,
+        present: nextC.permanentSafehouse,
+      });
+    }
+    if (prevC.exposedIntensity !== nextC.exposedIntensity) {
+      if (nextC.exposedIntensity !== null) {
+        cues.push({ cue: "city-exposed", city, intensity: nextC.exposedIntensity });
+      } else {
+        cues.push({ cue: "city-quarantined", city });
+      }
     }
     if (!prevC.contaminated && nextC.contaminated) {
       cues.push({ cue: "city-contaminated", city });
@@ -213,9 +382,71 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     if (prevC.controlCenter !== nextC.controlCenter) {
       cues.push({ cue: "control-center-changed", city, present: nextC.controlCenter });
     }
+    if (!prevC.bugged && nextC.bugged) {
+      cues.push({ cue: "control-center-bugged", city });
+    }
   }
 
   if (before.game && after.game) {
+    if (before.game.threatLevelIndex !== after.game.threatLevelIndex) {
+      cues.push({
+        cue: "threat-level-changed",
+        from: pack.threatTrack[before.game.threatLevelIndex]!,
+        to: pack.threatTrack[after.game.threatLevelIndex]!,
+      });
+    }
+
+    for (const seat of after.game.seats) {
+      const prevPl = before.game.players[seat];
+      const nextPl = after.game.players[seat];
+      if (!prevPl || !nextPl) continue;
+      if (prevPl.activeAlias !== nextPl.activeAlias) {
+        cues.push({
+          cue: "alias-changed",
+          seat,
+          from: prevPl.activeAlias,
+          to: nextPl.activeAlias,
+        });
+      }
+      if (prevPl.tempAlias !== nextPl.tempAlias && nextPl.tempAlias !== null) {
+        cues.push({ cue: "temp-alias-picked", seat, occupation: nextPl.tempAlias });
+      }
+      if (prevPl.actionTokens !== nextPl.actionTokens) {
+        cues.push({
+          cue: "action-tokens-changed",
+          seat,
+          from: prevPl.actionTokens,
+          to: nextPl.actionTokens,
+        });
+      }
+    }
+
+    for (const obj of after.game.objectives) {
+      const prevObj = before.game.objectives.find((o) => o.id === obj.id);
+      if (prevObj && !prevObj.targetRevealed && obj.targetRevealed) {
+        const revealedCity =
+          obj.revealedTargetCity ?? (obj.hiddenCardId ? cityOfCard(after.game, obj.hiddenCardId) : null);
+        if (revealedCity) {
+          cues.push({ cue: "target-revealed", objectiveId: obj.id, city: revealedCity });
+        }
+      }
+    }
+
+    for (const [siteId, site] of Object.entries(after.game.infiltrationSites)) {
+      const prevSite = before.game.infiltrationSites[siteId as InfiltrationSiteId];
+      if (!prevSite || !site) continue;
+      for (const tok of site.tokens) {
+        const prevTok = prevSite.tokens.find((t) => t.id === tok.id);
+        if (prevTok && !prevTok.revealed && tok.revealed) {
+          cues.push({
+            cue: "security-token-revealed",
+            site: siteId as InfiltrationSiteId,
+            tokenId: tok.id,
+          });
+        }
+      }
+    }
+
     for (const city of Object.keys(after.game.locations) as CityId[]) {
       const prev = before.game.locations[city];
       const next = after.game.locations[city];

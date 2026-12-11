@@ -64,7 +64,7 @@ function addIfLegal(
 }
 
 /** Finds minimal valid subset of cards from `handCityCards` satisfying `required` security symbols. */
-function findSatisfyingCardSubset(
+export function findSatisfyingCardSubset(
   world: World,
   seat: SeatId,
   required: readonly import("./ids").SecuritySymbol[],
@@ -91,7 +91,7 @@ function findSatisfyingCardSubset(
 }
 
 /** Finds a minimal-card subset of `handCityCards` whose keypad numbers sum to >= 10, minimizing wasted keypad value. */
-function findHatchwayCards(world: World, handCityCards: CardId[]): CardId[] | null {
+export function findHatchwayCards(world: World, handCityCards: CardId[]): CardId[] | null {
   const game = world.game!;
   const items = handCityCards.map((id) => ({ id, kp: cityDef(cityOfCard(game, id)!).keypad }));
   for (let size = 2; size <= items.length; size++) {

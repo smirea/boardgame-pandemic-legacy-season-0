@@ -14,5 +14,7 @@ export * from "./options";
 export * from "./invariants";
 export * from "./record";
 export * from "./view";
+export * from "./odds";
+export * from "./ui";
 export * from "./timeline";
 export * from "./scenarios";

@@ -549,6 +549,12 @@ export type EffectFrame =
   | { t: "close-game" }
   | { t: "finished" };
 
+export type PlayerDeckPile = {
+  size: number;
+  escalations: number;
+  satellites: number;
+};
+
 export type Game = {
   seats: SeatId[];
   players: Record<SeatId, PlayerState>;
@@ -588,8 +594,10 @@ export type Game = {
   };
   playerCards: Record<CardId, PlayerCard>;
   playerDeck: CardId[];
+  playerDeckPiles: PlayerDeckPile[];
   playerDiscard: CardId[];
   threatDeck: ThreatCard[];
+  threatStrataSizes: number[];
   threatDiscard: ThreatCard[];
   gameEndArea: ThreatCard[];
   pickedEvents: EventId[];

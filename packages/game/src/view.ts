@@ -1,5 +1,6 @@
 import { pack } from "./content/pack";
 import { stackSummary } from "./engine";
+import { eligibleCitiesForUnknownObjective } from "./flow";
 import {
   cityOfCard,
   effectiveSurveillance,
@@ -21,6 +22,9 @@ import type {
   SecuritySymbol,
 } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
+import type { CampaignStats, GameInsights } from "./odds";
+import { computeCampaignStats, computeGameInsights } from "./odds";
+import { decisionOwner } from "./plays";
 import type {
   AliasPage,
   Campaign,
@@ -59,9 +63,14 @@ export type ObjectiveView = {
   unknownRegion?: RegionId;
   unknownAffiliation?: Affiliation;
   unknownControlCentersOnly?: boolean;
+  noIdentifyAction?: boolean;
   targetRevealed: boolean;
   revealedTargetCity: CityId | null;
+  remainingCandidates?: CityId[];
   trialCities: CityId[];
+  trialRequireAll?: boolean;
+  trialIntensity?: number;
+  pursuitStartCity?: CityId;
   eliminatedCities: CityId[];
   infiltrationSite?: InfiltrationSiteId;
   infiltrationRoom?: RoomId;
@@ -84,6 +93,10 @@ export type PlayerView = {
   stack: string[];
   viewer: PlayerId;
   viewerSeat: SeatId | null;
+  canUndo: boolean;
+  undoDepth: number;
+  decisionOwner: SeatId | null;
+  campaignStats: CampaignStats;
   campaign: {
     month: number;
     monthName: string;
@@ -99,6 +112,7 @@ export type PlayerView = {
     helpFromSabikBoxesLeft: number | null;
     door14State: Campaign["door14State"];
     door19BonusPending: boolean;
+    door24CounterSurvPending: number;
     relapseInDeck: boolean;
     diseaseCubeSupplyMax: number;
     destroyedSatellites: RegionId[];
@@ -114,6 +128,7 @@ export type PlayerView = {
     pearlTunnels: string[];
     pearlDoor41Placed: boolean;
     passports: Record<PassportColor, PassportView>;
+    seating: Campaign["seating"];
     intelFile: Campaign["intelFile"];
     personnelFile: Campaign["personnelFile"];
     psychAnswers: Campaign["psychAnswers"];
@@ -136,6 +151,7 @@ export type PlayerView = {
     threatLevelIndex: number;
     openingThreatsLeft: number;
     threatsLeft: number;
+    threatsDrawnThisTurn: number;
     skipThreat: boolean;
     coverOfDarknessActive: boolean;
     ignoredRestrictionsThisTurn: Campaign["restrictions"];
@@ -147,7 +163,10 @@ export type PlayerView = {
     gameEndArea: ThreatCard[];
     peekedThreatCards: ThreatCard[];
     pickedEvents: Campaign["unlockedEvents"];
+    discretionaryCheckedThisGame: number;
+    aliasesChosen: SeatId[];
     satellites: RegionId[];
+    removedSatellites: number;
     checkpoints: [CityId, CityId][];
     supplies: NonNullable<World["game"]>["supplies"];
     teams: TeamPiece[];
@@ -174,6 +193,7 @@ export type PlayerView = {
         location: CityId;
         infiltration: { site: InfiltrationSiteId; room: RoomId } | null;
         actionTokens: number;
+        usedThisTurn: string[];
         handLimit: number;
         hand: { id: string; card: PlayerCard }[];
       }
@@ -182,24 +202,37 @@ export type PlayerView = {
     infiltrationSites: Partial<Record<InfiltrationSiteId, { site: InfiltrationSiteId; tokens: PublicTokenView[] }>>;
     pendingTop: Decision | null;
     pendingCount: number;
+    stats: NonNullable<World["game"]>["stats"];
+    insights: GameInsights;
     outcome: NonNullable<World["game"]>["outcome"];
     upkeep: UpkeepState | null;
+    totalLogCount: number;
     recentLog: LogEntry[];
   } | null;
 };
 
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */
-export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): PlayerView {
+export function viewFor(
+  world: World,
+  viewer: PlayerId,
+  recentLogLimit = 30,
+  undoDepth = 0,
+): PlayerView {
   const c = world.campaign;
   const g = world.game;
   const viewerSeat = seatOfPlayer(world, viewer);
   const pending = pendingDecisions(world);
+  const phase = phaseOf(world);
 
   return {
-    phase: phaseOf(world),
+    phase,
     stack: stackSummary(world),
     viewer,
     viewerSeat,
+    canUndo: phase === "playing.actions" && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
+    undoDepth,
+    decisionOwner: decisionOwner(world),
+    campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,
       monthName: pack.monthNames[c.month] ?? `Month ${c.month}`,
@@ -215,6 +248,7 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
       helpFromSabikBoxesLeft: c.helpFromSabikBoxesLeft,
       door14State: c.door14State,
       door19BonusPending: c.door19BonusPending,
+      door24CounterSurvPending: c.door24CounterSurvPending ?? 0,
       relapseInDeck: c.relapseInDeck,
       diseaseCubeSupplyMax: c.diseaseCubeSupplyMax,
       destroyedSatellites: c.destroyedSatellites,
@@ -248,6 +282,7 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
           return [color, { ...p, aliases }];
         }),
       ) as Record<PassportColor, PassportView>,
+      seating: c.seating,
       intelFile: c.intelFile,
       personnelFile: c.personnelFile,
       psychAnswers: c.psychAnswers,
@@ -271,6 +306,7 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
           threatLevelIndex: g.threatLevelIndex,
           openingThreatsLeft: g.openingThreatsLeft,
           threatsLeft: g.threatsLeft,
+          threatsDrawnThisTurn: g.threatsDrawnThisTurn,
           skipThreat: g.skipThreat,
           coverOfDarknessActive: g.coverOfDarknessActive,
           ignoredRestrictionsThisTurn: g.ignoredRestrictionsThisTurn,
@@ -282,7 +318,10 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
           gameEndArea: g.gameEndArea,
           peekedThreatCards: g.peekedThreatCards,
           pickedEvents: g.pickedEvents,
+          discretionaryCheckedThisGame: g.discretionaryCheckedThisGame,
+          aliasesChosen: g.aliasesChosen,
           satellites: g.satellites,
+          removedSatellites: g.removedSatellites,
           checkpoints: g.checkpoints,
           supplies: g.supplies,
           teams: Object.values(g.teams),
@@ -315,6 +354,7 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
                   location: p.location,
                   infiltration: p.infiltration,
                   actionTokens: p.actionTokens,
+                  usedThisTurn: p.usedThisTurn,
                   handLimit: handLimit(world, s),
                   // In Pandemic Legacy, player hands are open information on the table!
                   hand: p.hand.map((id) => ({ id, card: g.playerCards[id]! })),
@@ -322,33 +362,46 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
               ];
             }),
           ) as NonNullable<PlayerView["game"]>["players"],
-          objectives: g.objectives.map((o) => ({
-            id: o.id,
-            cardCode: o.cardCode,
-            title: o.title,
-            description: o.description,
-            kind: o.kind,
-            status: o.status,
-            targetCities: o.targetCities,
-            requiredTeamsPerCity: o.requiredTeamsPerCity,
-            unknownRegion: o.unknownRegion,
-            unknownAffiliation: o.unknownAffiliation,
-            unknownControlCentersOnly: o.unknownControlCentersOnly,
-            targetRevealed: o.targetRevealed,
-            revealedTargetCity: o.targetRevealed
-              ? (o.revealedTargetCity ?? (o.hiddenCardId ? cityOfCard(g, o.hiddenCardId) : null))
-              : null,
-            trialCities: o.trialCardIds
-              .map((id) => cityOfCard(g, id))
-              .filter((ct): ct is CityId => ct !== null),
-            eliminatedCities: o.eliminatedCities,
-            infiltrationSite: o.infiltrationSite,
-            infiltrationRoom: o.infiltrationRoom,
-            infiltrationDiscardCount: o.infiltrationDiscardCount,
-            infiltrationDiscardAffiliation: o.infiltrationDiscardAffiliation,
-            region: o.region,
-            hint: o.hint,
-          })),
+          objectives: g.objectives.map((o) => {
+            const remainingCandidates =
+              o.kind === "unknown-city" && !o.targetRevealed
+                ? eligibleCitiesForUnknownObjective(world, o).filter(
+                    (cid) => !o.eliminatedCities.includes(cid),
+                  )
+                : undefined;
+            return {
+              id: o.id,
+              cardCode: o.cardCode,
+              title: o.title,
+              description: o.description,
+              kind: o.kind,
+              status: o.status,
+              targetCities: o.targetCities,
+              requiredTeamsPerCity: o.requiredTeamsPerCity,
+              unknownRegion: o.unknownRegion,
+              unknownAffiliation: o.unknownAffiliation,
+              unknownControlCentersOnly: o.unknownControlCentersOnly,
+              noIdentifyAction: o.noIdentifyAction,
+              targetRevealed: o.targetRevealed,
+              revealedTargetCity: o.targetRevealed
+                ? (o.revealedTargetCity ?? (o.hiddenCardId ? cityOfCard(g, o.hiddenCardId) : null))
+                : null,
+              ...(remainingCandidates !== undefined ? { remainingCandidates } : {}),
+              trialCities: o.trialCardIds
+                .map((id) => cityOfCard(g, id))
+                .filter((ct): ct is CityId => ct !== null),
+              trialRequireAll: o.trialRequireAll,
+              trialIntensity: o.trialIntensity,
+              pursuitStartCity: o.pursuitStartCity,
+              eliminatedCities: o.eliminatedCities,
+              infiltrationSite: o.infiltrationSite,
+              infiltrationRoom: o.infiltrationRoom,
+              infiltrationDiscardCount: o.infiltrationDiscardCount,
+              infiltrationDiscardAffiliation: o.infiltrationDiscardAffiliation,
+              region: o.region,
+              hint: o.hint,
+            };
+          }),
           infiltrationSites: Object.fromEntries(
             Object.entries(g.infiltrationSites).map(([siteId, site]) => [
               siteId,
@@ -366,8 +419,11 @@ export function viewFor(world: World, viewer: PlayerId, recentLogLimit = 30): Pl
           ),
           pendingTop: topDecision(world),
           pendingCount: pending.length,
+          stats: g.stats,
+          insights: computeGameInsights(world)!,
           outcome: g.outcome,
           upkeep: g.upkeep,
+          totalLogCount: g.log.length,
           recentLog: g.log.slice(-recentLogLimit),
         }
       : null,

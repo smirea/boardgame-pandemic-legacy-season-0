@@ -46,6 +46,7 @@ import {
   refundPurchase,
   resolveGameEndSteps,
 } from "./legacy";
+import { normalizePlayerDeckPiles, normalizeThreatStrataSizes } from "./odds";
 import type { Answer, Play } from "./plays";
 import {
   applyDecide,
@@ -65,6 +66,7 @@ export type Command =
   | { type: "JOIN"; player: PlayerId; name: string; seat?: SeatId }
   | { type: "LEAVE"; player: PlayerId }
   | { type: "SEAT"; player: PlayerId; seat: SeatId }
+  | { type: "TAKE_SEAT"; player: PlayerId; name: string; seat: SeatId }
   | { type: "ASSIGN_PASSPORT"; player: PlayerId; seat: SeatId; passport: PassportColor }
   | { type: "BEGIN_JANUARY"; player: PlayerId }
   | { type: "START_GAME"; player: PlayerId }
@@ -334,6 +336,16 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (!SEAT_IDS.includes(cmd.seat)) return "Invalid seat";
       if (world.table.seats.some((s) => s.seat === cmd.seat && s.player !== cmd.player)) {
         return `${cmd.seat} is taken`;
+      }
+      return null;
+    }
+
+    case "TAKE_SEAT": {
+      if (!cmd.name.trim()) return "Player name cannot be empty";
+      if (!SEAT_IDS.includes(cmd.seat)) return "Invalid seat";
+      if (!world.table.seats.some((s) => s.seat === cmd.seat)) return `${cmd.seat} is not in this game`;
+      if (world.table.seats.some((s) => s.player === cmd.player && s.seat !== cmd.seat)) {
+        return "Already seated at another seat";
       }
       return null;
     }
@@ -645,6 +657,21 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       break;
     }
 
+    case "TAKE_SEAT": {
+      const entry = world.table.seats.find((s) => s.seat === cmd.seat);
+      if (entry) {
+        const prevPlayer = entry.player;
+        entry.player = cmd.player;
+        entry.name = cmd.name.trim();
+        if (world.game?.upkeep) {
+          world.game.upkeep.done = world.game.upkeep.done.map((id) =>
+            id === prevPlayer ? cmd.player : id,
+          );
+        }
+      }
+      break;
+    }
+
     case "ASSIGN_PASSPORT": {
       const existing = world.campaign.seating.find((s) => s.seat === cmd.seat);
       if (existing) existing.passport = cmd.passport;
@@ -836,6 +863,7 @@ export const gameEngine = createStackEngine<
       cmd.type === "JOIN" ||
       cmd.type === "LEAVE" ||
       cmd.type === "SEAT" ||
+      cmd.type === "TAKE_SEAT" ||
       cmd.type === "ASSIGN_PASSPORT" ||
       cmd.type === "BEGIN_JANUARY" ||
       cmd.type === "PICK_EVENTS" ||
@@ -897,6 +925,9 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     if (typeof game.removedSatellites !== "number") {
       game.removedSatellites = 0;
     }
+    const typedGame = game as unknown as NonNullable<World["game"]>;
+    typedGame.playerDeckPiles = normalizePlayerDeckPiles(typedGame);
+    typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
   }
   return world as unknown as World;
 }

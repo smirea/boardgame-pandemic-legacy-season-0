@@ -36,6 +36,12 @@ import type {
   TeamId,
 } from "./ids";
 import { readDebrief, readLegacySetup } from "./legacy";
+import {
+  popThreatBottom,
+  popThreatTop,
+  pushThreatTopStratum,
+  shiftPlayerDeckCard,
+} from "./odds";
 import { nextInt, shuffle } from "./rng";
 import type {
   ActiveInfiltrationSite,
@@ -146,7 +152,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
       log(game, { t: "note", text: "Threat deck empty; no bottom card to draw for incident effect" });
       return;
     }
-    const bottom = game.threatDeck.pop()!;
+    const bottom = popThreatBottom(game)!;
     game.gameEndArea.push(bottom);
     game.peekedThreatCards = [];
 
@@ -421,8 +427,10 @@ export function createGame(world: World, seating: SeatingInput[]): void {
     },
     playerCards: {},
     playerDeck: [],
+    playerDeckPiles: [],
     playerDiscard: [],
     threatDeck: [],
+    threatStrataSizes: [],
     threatDiscard: [],
     gameEndArea: [],
     pickedEvents: [],
@@ -493,6 +501,7 @@ export function prepareThreatAndBoardSetup(world: World): void {
     city: ct.id,
   }));
   game.threatDeck = shuffle(c.rng, cityThreats);
+  game.threatStrataSizes = game.threatDeck.length > 0 ? [game.threatDeck.length] : [];
   game.threatDiscard = [];
   game.openingThreatsLeft = 9;
 
@@ -626,7 +635,7 @@ export function flipOpeningThreat(world: World): void {
   if (game.openingThreatsLeft <= 0 || game.outcome) return;
   const idx = 9 - game.openingThreatsLeft; // 0..8
   const agentsToAdd = idx < 3 ? 3 : idx < 6 ? 2 : 1;
-  const card = game.threatDeck.shift()!;
+  const card = popThreatTop(game)!;
   game.threatDiscard.push(card);
   game.openingThreatsLeft -= 1;
 
@@ -641,7 +650,7 @@ export function flipOpeningThreat(world: World): void {
   }
 }
 
-function eligibleCitiesForUnknownObjective(world: World, obj: ActiveObjective): CityId[] {
+export function eligibleCitiesForUnknownObjective(world: World, obj: ActiveObjective): CityId[] {
   return pack.cities
     .filter((ct) => {
       if (obj.unknownRegion && ct.region !== obj.unknownRegion) return false;
@@ -804,7 +813,15 @@ export function setupPlayerDeck(world: World): void {
   }
 
   // Shuffle each pile independently and stack left (0) on top to right (4) on bottom
-  game.playerDeck = piles.flatMap((pile) => shuffle(c.rng, pile));
+  const shuffledPiles = piles.map((pile) => shuffle(c.rng, pile));
+  game.playerDeck = shuffledPiles.flat();
+  game.playerDeckPiles = shuffledPiles
+    .filter((pile) => pile.length > 0)
+    .map((pile) => ({
+      size: pile.length,
+      escalations: pile.filter((id) => game.playerCards[id]?.kind === "escalation").length,
+      satellites: pile.filter((id) => game.playerCards[id]?.kind === "satellite").length,
+    }));
 
   // Randomly select starting player (Rulebook Step 11)
   game.active = game.seats[nextInt(c.rng, game.seats.length)]!;
@@ -947,7 +964,7 @@ export function drawTwoPlayerCards(world: World): void {
     return;
   }
 
-  const drawn = [game.playerDeck.shift()!, game.playerDeck.shift()!];
+  const drawn = [shiftPlayerDeckCard(game)!, shiftPlayerDeckCard(game)!];
   log(game, { t: "draw", seat, cards: drawn });
 
   const satellites: RegionId[] = [];
@@ -1055,7 +1072,7 @@ export function advanceEscalationStep(
       });
       return;
     }
-    const bottom = game.threatDeck.pop()!;
+    const bottom = popThreatBottom(game)!;
     game.threatDiscard.push(bottom);
     if (bottom.kind === "city") {
       const loc = game.locations[bottom.city];
@@ -1119,7 +1136,7 @@ export function advanceEscalationStep(
 
   if (dec.step === "intensify") {
     const reshuffled = shuffle(world.campaign.rng, game.threatDiscard);
-    game.threatDeck = [...reshuffled, ...game.threatDeck];
+    pushThreatTopStratum(game, reshuffled);
     game.threatDiscard = [];
     game.peekedThreatCards = [];
     log(game, {
@@ -1259,7 +1276,7 @@ export function drawOneThreatCard(world: World): void {
     return;
   }
 
-  const card = game.threatDeck.shift()!;
+  const card = popThreatTop(game)!;
   game.threatDiscard.push(card);
   if (game.peekedThreatCards.length > 0 && game.peekedThreatCards[0]?.id === card.id) {
     game.peekedThreatCards.shift();

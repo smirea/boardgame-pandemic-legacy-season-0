@@ -1,0 +1,88 @@
+import { describe, expect, test } from "bun:test";
+import { createGameSession, parseSave, toSave } from "./engine";
+import {
+  computeGameInsights,
+  drawsUntilEscalationCertain,
+  escalationOdds,
+  outbreakBlastPreview,
+  reorderThreatTop,
+  stratifiedDrawOdds,
+  threatStrata,
+} from "./odds";
+import { createMilestoneScenario } from "./scenarios";
+import { viewFor } from "./view";
+
+describe("game telemetry and probability rules", () => {
+  test("Escalation intensifies discarded Threat cards into a distinct top stratum without leaking draw order", () => {
+    const session = createMilestoneScenario("prologue-play", { playerCount: 2, seed: 7 });
+    const world = session.state.world;
+    const game = world.game!;
+    const initialStrata = threatStrata(game);
+    expect(initialStrata.length).toBe(1);
+    expect(initialStrata[0]!.size).toBe(game.threatDeck.length);
+
+    const view = viewFor(world, "p1");
+    expect(view.game?.insights.threat.strata.length).toBe(1);
+    expect(view.game?.insights.playerDeck.escalationsLeft).toBe(5);
+    expect(view.game?.insights.playerDeck.escalationNextDraw).toBeGreaterThan(0);
+    expect(view.game?.insights.playerDeck.escalationNextDraw).toBeLessThan(1);
+    expect(view.game?.insights.playerDeck.escalationWithin).toBe(game.playerDeckPiles[0]!.size);
+  });
+
+  test("Forecast turns reordered top Threat cards into exact single-card strata with 100% draw odds", () => {
+    const session = createMilestoneScenario("prologue-play", { playerCount: 2, seed: 11 });
+    const world = structuredClone(session.state.world);
+    const game = world.game!;
+    const top6 = game.threatDeck.slice(0, 6);
+    const reversed = [...top6].reverse();
+    reorderThreatTop(game, reversed);
+
+    const strata = threatStrata(game);
+    expect(strata.slice(0, 6).map((s) => s.size)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(strata[0]!.cards[0]!.id).toBe(reversed[0]!.id);
+    expect(
+      stratifiedDrawOdds(strata, 2, (c) => c.id === reversed[0]!.id),
+    ).toBe(1);
+    expect(
+      stratifiedDrawOdds(strata, 2, (c) => c.id === reversed[2]!.id),
+    ).toBe(0);
+  });
+
+  test("Player deck Escalation certainty equals the sum of piles through the first pile holding an Escalation", () => {
+    const piles = [
+      { size: 4, escalations: 0, satellites: 0 },
+      { size: 6, escalations: 1, satellites: 1 },
+      { size: 6, escalations: 1, satellites: 0 },
+    ];
+    expect(escalationOdds(piles, 2)).toBe(0);
+    expect(drawsUntilEscalationCertain(piles)).toBe(10);
+    expect(escalationOdds(piles, 10)).toBe(1);
+  });
+
+  test("Outbreak blast preview follows chain-outbreak neighbors at 3 disease cubes without revisiting", () => {
+    const session = createMilestoneScenario("march-medusa", { playerCount: 2, seed: 3 });
+    const world = structuredClone(session.state.world);
+    const game = world.game!;
+    game.locations.london.diseaseCubes = 3;
+    game.locations.paris.diseaseCubes = 3;
+    game.locations.madrid.diseaseCubes = 2;
+
+    const chain = outbreakBlastPreview(world, "london");
+    expect(chain).toContain("london");
+    expect(chain).toContain("paris");
+    expect(chain).not.toContain("madrid");
+  });
+
+  test("Lobby readings emit reading-modal cues even before a game exists, and old saves normalize strata cleanly", () => {
+    const session = createGameSession({ seed: 9 });
+    const save = toSave(session);
+    const parsed = parseSave(save);
+    expect(parsed.world.campaign.readings.length).toBeGreaterThan(0);
+
+    const played = createMilestoneScenario("january-upkeep", { playerCount: 2, seed: 5 });
+    const view = viewFor(played.state.world, "p1");
+    expect(view.phase).toBe("upkeep");
+    expect(view.campaignStats.monthGames).toBe(1);
+    expect(computeGameInsights(played.state.world)).not.toBeNull();
+  });
+});

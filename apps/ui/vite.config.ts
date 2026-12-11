@@ -7,6 +7,9 @@ import { defineConfig } from "vite";
 import env from "./env.ts";
 
 export default defineConfig({
+  define: {
+    __SIGNAL_URL__: JSON.stringify("/signal"),
+  },
   plugins: [
     tailwindcss(),
     sveltekit({
@@ -70,6 +73,12 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: env.API_URL,
+        changeOrigin: true,
+        secure: false,
+      },
+      "/signal": {
+        target: env.API_URL,
+        ws: true,
         changeOrigin: true,
         secure: false,
       },

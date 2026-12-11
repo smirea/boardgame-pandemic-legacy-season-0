@@ -1,20 +1,28 @@
 import { resolve, sep } from "node:path";
 import type { StatusResponse } from "@repo/shared";
 import { config } from "./config";
+import { type SignalSocketData, signalWebSocket, upgradeSignalRequest } from "./signal";
 
 const uiBuildPath = new URL("../../ui/build/", import.meta.url);
 const mediaRootPath = resolve(new URL("../../../docs/game/media/", import.meta.url).pathname);
 
-const server = Bun.serve({
+const server = Bun.serve<SignalSocketData>({
   development: config.environment === "development",
   idleTimeout: 120,
   port: config.port,
+  websocket: signalWebSocket,
   routes: {
     "/api/status": () =>
       Response.json({ ok: true, now: new Date().toISOString() } satisfies StatusResponse),
   },
-  async fetch(request) {
+  async fetch(request, srv) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/signal" || url.pathname === "/signal/") {
+      const failed = upgradeSignalRequest(request, srv);
+      if (failed) return failed;
+      return undefined as unknown as Response;
+    }
 
     if (url.pathname.startsWith("/api/scans/")) {
       return scanFile(url.pathname.slice("/api/scans/".length));

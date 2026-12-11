@@ -18,6 +18,8 @@
     "@repo/game": "workspace:*",
     "@repo/shared": "workspace:*",
     "@stefan.inc/boardgame-engine": "^0.4.1",
+    "@stefan.inc/game-networking": "^0.5.0",
+    "@stefan.inc/local-storage": "^0.1.0",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.4.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",

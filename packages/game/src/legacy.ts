@@ -24,6 +24,7 @@ import type {
   SeatId,
 } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
+import { removeThreatCardsMatching } from "./odds";
 import { createRng } from "./rng";
 import type {
   ActiveObjective,
@@ -679,8 +680,9 @@ function quarantineCity(world: World, city: CityId): void {
   if (idx !== -1) {
     const removed = c.infectionCards.splice(idx, 1)[0]!;
     if (world.game) {
-      world.game.threatDeck = world.game.threatDeck.filter(
-        (t) => !(t.kind === "infection" && t.infectionId === removed.id),
+      removeThreatCardsMatching(
+        world.game,
+        (t) => t.kind === "infection" && t.infectionId === removed.id,
       );
       world.game.threatDiscard = world.game.threatDiscard.filter(
         (t) => !(t.kind === "infection" && t.infectionId === removed.id),

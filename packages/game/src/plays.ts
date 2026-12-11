@@ -57,6 +57,7 @@ import {
   openDoor,
   readDebrief,
 } from "./legacy";
+import { removePlayerDeckCard, reorderThreatTop } from "./odds";
 import { popFrame } from "./stack";
 import type { DeploymentAnswer, EffectFrame, TransmissionMethod, World } from "./state";
 
@@ -1438,7 +1439,7 @@ export function applyDecide(world: World, answer: Answer): void {
       popFrame(world.stack);
       const byId = new Map(top.cards.map((card) => [card.id, card]));
       const reordered = ans.order.map((id) => byId.get(id)!);
-      game.threatDeck = [...reordered, ...game.threatDeck.slice(top.cards.length)];
+      reorderThreatTop(game, reordered);
       game.peekedThreatCards = reordered.slice(0, 2);
       log(game, {
         t: "note",
@@ -1523,7 +1524,7 @@ export function applyDecide(world: World, answer: Answer): void {
           game.supplies.satellites += 1;
           if (!c.destroyedSatellites.includes(reg)) c.destroyedSatellites.push(reg);
           const satId = `satellite:${reg}`;
-          game.playerDeck = game.playerDeck.filter((id) => id !== satId);
+          removePlayerDeckCard(game, satId);
           game.playerDiscard = game.playerDiscard.filter((id) => id !== satId);
           log(game, { t: "satellite", region: reg, action: "destroyed" });
           log(game, {

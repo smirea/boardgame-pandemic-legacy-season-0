@@ -25,9 +25,14 @@ export type MilestoneId =
   | "july-satellites"
   | "august-soviet"
   | "september-pearl"
+  | "october-play"
   | "november-offer"
+  | "november-cia"
+  | "november-sabik"
   | "december-cia"
-  | "december-sabik";
+  | "december-sabik"
+  | "january-upkeep"
+  | "january-postgame";
 
 export type MilestoneMeta = {
   id: MilestoneId;
@@ -50,9 +55,14 @@ export const MILESTONES: readonly MilestoneMeta[] = [
   { id: "july-satellites", label: "July — Recon Satellites", month: 7, summary: "Box 0008 Satellites overhead" },
   { id: "august-soviet", label: "August — Box 0002 Soviet Passport", month: 8, summary: "Paused at Soviet Passport reveal" },
   { id: "september-pearl", label: "September — PEARL Compound", month: 9, summary: "Box 0003 false bottom & 17-room PEARL" },
+  { id: "october-play", label: "October — Cuban Missile Crisis", month: 10, summary: "PEARL Medical Ward, Infrared Goggles" },
   { id: "november-offer", label: "November — Sabik's Offer", month: 11, summary: "Paused at CIA vs Sabik branch vote" },
+  { id: "november-cia", label: "November — CIA Branch", month: 11, summary: "Declined Sabik, Tunnels & Box 0005 sealed" },
+  { id: "november-sabik", label: "November — Sabik Branch", month: 11, summary: "Opened Box 0005, Langley HQ Infiltration" },
   { id: "december-cia", label: "December — CIA Finale", month: 12, summary: "One Chance Only on CIA branch" },
   { id: "december-sabik", label: "December — Sabik Finale", month: 12, summary: "One Chance Only on Sabik branch" },
+  { id: "january-upkeep", label: "January — Spend Budget (Upkeep)", month: 1, summary: "Post-mission Spend Budget shop" },
+  { id: "january-postgame", label: "January — Postgame Evaluation", month: 1, summary: "End-of-game mission evaluation" },
 ] as const;
 
 /**
@@ -312,15 +322,21 @@ export function createMilestoneScenario(
     "july-satellites": 7,
     "august-soviet": 8,
     "september-pearl": 9,
+    "october-play": 10,
     "november-offer": 11,
+    "november-cia": 11,
+    "november-sabik": 11,
     "december-cia": 12,
     "december-sabik": 12,
+    "january-upkeep": 1,
+    "january-postgame": 1,
   };
   const targetMonth = targetMonthMap[milestone];
   if (targetMonth === undefined) {
     throw new Error(`Unknown milestone scenario: ${String(milestone)}`);
   }
-  const sabikChoice: "accept" | "decline" = milestone === "december-sabik" ? "accept" : "decline";
+  const sabikChoice: "accept" | "decline" =
+    milestone === "december-sabik" || milestone === "november-sabik" ? "accept" : "decline";
 
   if (targetMonth >= 1 && session.state.world.campaign.month === 0) {
     const lead = session.state.world.table.seats[0]!.player;
@@ -348,6 +364,64 @@ export function createMilestoneScenario(
   if (milestone === "november-offer") {
     advanceUntil(session, (_p, dec) => dec?.t === "sabik-offer");
     return session;
+  }
+  if (milestone === "january-upkeep" || milestone === "january-postgame") {
+    const targetPhase: Phase = milestone === "january-upkeep" ? "upkeep" : "over";
+    let stepGuard = 0;
+    while (stepGuard++ < 4000) {
+      const { world, undo } = session.state;
+      const ph = phaseOf(world);
+      if (ph === targetPhase) return session;
+      const lead = world.table.seats[0]!.player;
+      if (ph === "lobby") {
+        session.dispatch({ type: "START_GAME", player: lead });
+        continue;
+      }
+      if (ph === "over") {
+        session.dispatch({ type: "CONTINUE", player: lead });
+        continue;
+      }
+      let acted = false;
+      for (const ts of world.table.seats) {
+        const opts = optionsFor(world, ts.player, undo.length);
+        const dec = opts.find((o) => o.category === "decision");
+        if (dec) {
+          session.dispatch(dec.command);
+          acted = true;
+          break;
+        }
+      }
+      if (acted) continue;
+      if (ph === "setup.threat") {
+        const opts = optionsFor(world, lead, undo.length);
+        if (opts[0]) session.dispatch(opts[0].command);
+        continue;
+      }
+      if (ph === "setup.events") {
+        session.dispatch({ type: "CONFIRM_EVENTS", player: lead });
+        continue;
+      }
+      if (ph === "setup.aliases") {
+        for (const ts of world.table.seats) {
+          const opts = optionsFor(world, ts.player, undo.length);
+          if (opts[0]) {
+            session.dispatch(opts[0].command);
+            break;
+          }
+        }
+        continue;
+      }
+      if (ph.startsWith("playing.")) {
+        const activePlayer = world.table.seats.find((s) => s.seat === world.game!.active)!.player;
+        if (ph === "playing.surveillance") session.dispatch({ type: "BEGIN_TURN", player: activePlayer });
+        else if (ph === "playing.actions") session.dispatch({ type: "END_ACTIONS", player: activePlayer });
+        else if (ph === "playing.draw") session.dispatch({ type: "DRAW_PLAYER_CARDS", player: activePlayer });
+        else if (ph === "playing.threat") session.dispatch({ type: "DRAW_THREAT", player: activePlayer });
+        continue;
+      }
+      throw new Error(`Unexpected phase while staging ${milestone}: ${ph}`);
+    }
+    throw new Error(`Exceeded guard staging ${milestone}`);
   }
 
   advanceUntil(session, (phase, dec) => phase === "playing.actions" && dec === null, sabikChoice);
