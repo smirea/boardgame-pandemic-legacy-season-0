@@ -77,7 +77,10 @@ describe("architecture boundary lints", () => {
     `;
     const pages = new Map<string, string>([
       ["cards", `<script>import CityCard from "#lib/cards/CityCard.svelte";</script>`],
-      ["crisis", `<script>import DeadStage from "#lib/crisis/DeadStage.svelte";</script>`],
+      [
+        "crisis",
+        `<script>import CityCard from "#lib/cards/CityCard.svelte"; import CrisisDebug from "#lib/crisis/CrisisDebug.svelte";</script>`,
+      ],
       ["stubbed", `<script>const inlineOnly = true;</script>`],
       ["unlisted", `<script>import x from "#lib/design/tokens.ts";</script>`],
     ]);
@@ -85,14 +88,13 @@ describe("architecture boundary lints", () => {
       ["apps/ui/src/routes/+page.svelte", `<script>import Game from "#lib/game/Game.svelte";</script>`],
       ["apps/ui/src/lib/game/Game.svelte", `<script>import CityCard from "#lib/cards/CityCard.svelte";</script>`],
       ["apps/ui/src/lib/cards/CityCard.svelte", `<div />`],
-      ["apps/ui/src/lib/crisis/DeadStage.svelte", `<div />`],
+      ["apps/ui/src/lib/crisis/CrisisDebug.svelte", `<div />`],
     ]);
     const liveGraph = computeLiveProductionGraph(uiFiles);
 
     const issues = lintDebugCatalogParity(catalog, pages, liveGraph);
     expect(issues.map((v) => `${v.rule}:${v.file}:${v.text}`)).toEqual([
-      `debug-isolation-parity:apps/ui/src/routes/debug/crisis/+page.svelte:subsystem /debug/crisis mounts no production .svelte component reachable from live routes`,
-      `debug-isolation-parity:apps/ui/src/routes/debug/crisis/+page.svelte:#lib/crisis/DeadStage.svelte is mounted by subsystem /debug/crisis but has 0 live production callers`,
+      `debug-isolation-parity:apps/ui/src/routes/debug/crisis/+page.svelte:#lib/crisis/CrisisDebug.svelte is mounted by subsystem /debug/crisis but has 0 live production callers`,
       `debug-catalog-parity:apps/ui/src/lib/debug/catalog.ts:/debug/stubbed has a built page but catalog status is still "stub"`,
       `debug-catalog-parity:apps/ui/src/routes/debug/stubbed/+page.svelte:/debug/stubbed must mount a production module from #lib/ (no standalone debug doppelgängers)`,
       `debug-catalog-parity:apps/ui/src/routes/debug/unlisted/+page.svelte:/debug/unlisted has a built page but no entry in catalog.ts`,

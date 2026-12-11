@@ -558,11 +558,11 @@ export class BrowserHarness {
       }
 
       const newDeskSequences = (desk.stage.recent ?? [])
-        .filter((e) => e.id > prevDeskMaxId)
+        .filter((e) => e.id > prevDeskMaxId && Array.isArray(e.actors) && e.actors.includes(actor))
         .map((e) => e.name)
         .reverse();
       const newSequencerSequences = (seqStage?.recent ?? [])
-        .filter((e) => e.id > prevSeqMaxId)
+        .filter((e) => e.id > prevSeqMaxId && Array.isArray(e.actors) && e.actors.includes(actor))
         .map((e) => e.name)
         .reverse();
 
@@ -588,7 +588,9 @@ export class BrowserHarness {
     const totalNewSeqs = measurement.newDeskSequences.length + measurement.newSequencerSequences.length;
 
     if (requireSequenceLog && totalNewSeqs === 0) {
-      throw new Error(`Motion expectation failed for "${expectation.actor}": 0 new Stage sequences logged (likely silent snap).`);
+      throw new Error(
+        `Motion expectation failed for "${expectation.actor}": 0 new Stage sequences moved actor "${expectation.actor}" (likely silent snap).`,
+      );
     }
     if (measurement.totalDelta < minDelta) {
       throw new Error(

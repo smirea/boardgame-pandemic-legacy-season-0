@@ -32,7 +32,6 @@
   } = $props();
 
   let readingIdx = $state(0);
-  let beatIdx = $state(0);
 
   const stage = new Stage();
   stage.add("overlay", { aside: 0 });
@@ -191,7 +190,6 @@
     if (r.id === lastReadingId) return;
     lastReadingId = r.id;
     untrack(() => {
-      beatIdx = 0;
       steppedAside = false;
       if (stage.poses.overlay) stage.poses.overlay.aside = 0;
       const chillRef =
@@ -235,7 +233,6 @@
     if (!currentReading) return;
     if (readingIdx + 1 < readings.length) {
       readingIdx += 1;
-      beatIdx = 0;
     } else {
       soundscape.updateSnapshot({ confrontationDrop: false });
       onack(readings[readings.length - 1]!.id);
@@ -310,18 +307,19 @@
         </div>
       {/if}
 
-      <DialogueTheater
-        {palette}
-        beats={liveBeats}
-        bind:beatIndex={beatIdx}
-        autoPlay
-        stepAsideLabel="Inspect Board"
-        onstepaside={toggleAside}
-        continueLabel={readingIdx + 1 < readings.length ? "Next Dispatch" : "Proceed"}
-        oncontinue={advanceReading}
-        skipAllLabel={readings.length > 1 ? "Skip Briefing" : undefined}
-        onskipall={readings.length > 1 ? skipAllReadings : undefined}
-      />
+      {#key currentReading.id}
+        <DialogueTheater
+          {palette}
+          beats={liveBeats}
+          autoPlay
+          stepAsideLabel="Inspect Board"
+          onstepaside={toggleAside}
+          continueLabel={readingIdx + 1 < readings.length ? "Next Dispatch" : "Proceed"}
+          oncontinue={advanceReading}
+          skipAllLabel={readings.length > 1 ? "Skip Briefing" : undefined}
+          onskipall={readings.length > 1 ? skipAllReadings : undefined}
+        />
+      {/key}
     </div>
   </div>
 {/if}

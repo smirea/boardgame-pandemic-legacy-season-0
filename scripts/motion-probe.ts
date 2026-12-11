@@ -114,7 +114,7 @@ const cases: readonly InteractionCase[] = [
   },
 
   {
-    name: "Live player card draw peels card off 3D deck via cardDrawn sequence",
+    name: "Live player card draw deals face-down cards off 3D deck via cardsDealtToHand",
     run: async (h) => {
       await h.gotoLiveGame("prologue-play", 2);
       const cardActor = await h.evaluate<string>(`(() => {
@@ -145,7 +145,11 @@ const cases: readonly InteractionCase[] = [
          if (err) return { error: err };`,
         { actor: cardActor, channels: ["x", "y", "z"], minDelta: 0.02, sampleMs: 850 },
       );
-      return `${cardActor} drawn (${m.frames}f, delta=${m.totalDelta}, mid=${m.midSampleProgress}, seq=[${m.newDeskSequences.join(", ")}])`;
+      const heldAfterDraw = await h.evaluate<number | null>(`window.__desk.held`);
+      if (heldAfterDraw !== null) {
+        throw new Error(`Live card draw left demo card ${heldAfterDraw} hovering in front of camera (held !== null)`);
+      }
+      return `${cardActor} dealt face-down (${m.frames}f, delta=${m.totalDelta}, mid=${m.midSampleProgress}, seq=[${m.newDeskSequences.join(", ")}])`;
     },
   },
 
@@ -210,7 +214,9 @@ const cases: readonly InteractionCase[] = [
       await h.gotoLiveGame("prologue-play", 2);
       const color = await h.evaluate<string>(`(() => {
         const view = window.DEBUG.getView();
-        return view.campaign.seating.find((s) => s.seat === view.game.active)?.passport ?? "green";
+        const found = view.campaign.seating.find((s) => s.seat === view.game.active)?.passport;
+        if (!found) throw new Error("Missing active seat passport color in prologue-play");
+        return found;
       })()`);
 
       const openM = await h.measureMotion(

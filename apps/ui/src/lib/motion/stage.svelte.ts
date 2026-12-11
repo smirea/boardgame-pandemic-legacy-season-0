@@ -8,7 +8,13 @@ const LOG_LENGTH = 6;
 const RECENT_LENGTH = 24;
 
 export type LogEntry = { id: number; lines: string[] };
-export type RecentSequence = { id: number; name: string; kind: "action" | "passing"; lines: string[] };
+export type RecentSequence = {
+  id: number;
+  name: string;
+  kind: "action" | "passing";
+  actors: readonly string[];
+  lines: string[];
+};
 
 /**
  * The desk's live poses, as state components can read, with a running log of what each sequence said it would do.
@@ -39,7 +45,8 @@ export class Stage {
     return untrack(() => {
       const timeline = this.#playback.play(sequence, kind);
       const lines = describe(timeline);
-      this.recent = [{ id: ++this.#recentId, name: sequence.name, kind, lines }, ...this.recent].slice(
+      const actors = [...new Set(timeline.segments.map((s) => s.actor))];
+      this.recent = [{ id: ++this.#recentId, name: sequence.name, kind, actors, lines }, ...this.recent].slice(
         0,
         RECENT_LENGTH,
       );

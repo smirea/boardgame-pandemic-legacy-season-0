@@ -23,7 +23,9 @@ import {
 import {
   cardDiscarded,
   cardDrawn,
+  cardsDealtToHand,
   cardsRestacked,
+  cardTossedToDiscard,
   dreadShifted,
   monthToggled,
   passportClose,
@@ -382,40 +384,28 @@ export class Table {
     }
   }
 
-  /** Live-play cue choreography: animates a card peeling off the 3D Player Deck onto the table. */
-  animateCardDraw() {
-    if (this.deck.length === 0) {
-      const returning = [...(this.held === null ? [] : [this.held]), ...this.pile.toReversed()];
-      if (returning.length > 0) {
-        this.stage.play(
-          cardsRestacked(returning.map((index, position) => ({ card: this.#card(index), deck: this.#onDeck(position) }))),
-          "passing",
-        );
-        this.deck = returning;
-        this.pile = [];
-        this.held = null;
-      }
+  /** Live-play cue choreography: deals `count` face-down cards off the 3D Player Deck toward the hand dock. */
+  animateCardDraw(count = 1) {
+    // Keep bottom card (`deck[0]`) reserved for discard-pile staging so dealt cards never collide with it.
+    const maxDeal = Math.max(1, this.deck.length - 1);
+    const dealCount = Math.min(Math.max(1, count), maxDeal);
+    if (this.deck.length === 0) return;
+    const cards: { actor: string; deckRest: Channels }[] = [];
+    for (let i = 0; i < dealCount; i++) {
+      const pos = this.deck.length - 1 - i;
+      const cardIdx = this.deck[pos]!;
+      cards.push({ actor: `card-${cardIdx}`, deckRest: this.#onDeck(pos) });
     }
-    const top = this.deck.at(-1);
-    if (top === undefined) return;
-    const held = this.held === null ? null : { card: this.#card(this.held), pile: this.#onPile(this.pile.length) };
-    this.stage.play(cardDrawn(this.#card(top), this.#onDeck(this.deck.length - 1).y!, readingPose(), held), "passing");
-    if (this.held !== null) this.pile.push(this.held);
-    this.deck.pop();
-    this.held = top;
+    const handTarget: Channels = { x: 0.02, y: 0.04, z: MAP_D / 2 + 0.16, rx: 12, ry: 0, rz: 180 };
+    this.stage.play(cardsDealtToHand(cards, handTarget), "passing");
   }
 
-  /** Live-play cue choreography: tosses the active card onto the 3D discard pile. */
+  /** Live-play cue choreography: tosses a face-down card from the hand dock onto the 3D discard pile. */
   animateCardDiscard() {
-    const index = this.held ?? this.deck.at(-1);
-    if (index === undefined) return;
-    this.stage.play(cardDiscarded(this.#card(index), this.#onPile(this.pile.length)), "passing");
-    if (index === this.held) {
-      this.held = null;
-    } else {
-      this.deck.pop();
-    }
-    this.pile.push(index);
+    const cardIdx = this.deck[0];
+    if (cardIdx === undefined) return;
+    const fromHand: Channels = { x: 0.02, y: 0.04, z: MAP_D / 2 + 0.14, rx: 10, ry: 0, rz: 180 };
+    this.stage.play(cardTossedToDiscard(`card-${cardIdx}`, fromHand, this.#onPile(0)), "passing");
   }
 
   /** Live-play cue choreography: glides the 3D Threat Level marker along the track. */
@@ -577,7 +567,16 @@ export class Table {
       slot !== undefined && rate !== undefined && slot !== this.threatSlot
         ? { to: threatSlotPose(slot), slot, rate }
         : undefined;
-    const seq = dreadShifted(dreadChannels(next), label, threat);
+    const targetChannels = dreadChannels(next);
+    const currentDread = this.stage.poses.dread;
+    const dreadChanged =
+      !currentDread ||
+      Object.entries(targetChannels).some(([k, v]) => Math.abs((currentDread[k] ?? 0) - v) > 1e-6);
+    if (!threat && !dreadChanged) {
+      this.dread = next;
+      return;
+    }
+    const seq = dreadShifted(targetChannels, label, threat);
     const apply = () => {
       this.dread = next;
       if (threat) this.threatSlot = threat.slot;

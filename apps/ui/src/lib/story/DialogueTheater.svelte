@@ -69,7 +69,16 @@
     onskipall,
   }: Props = $props();
 
-  const beat = $derived(beats[beatIndex] ?? beats[0]!);
+  const beat = $derived.by<DialogueBeat>(() => {
+    if (beats.length === 0) {
+      throw new Error("DialogueTheater requires at least one DialogueBeat");
+    }
+    const resolved = beats[beatIndex];
+    if (!resolved) {
+      throw new Error(`DialogueTheater beatIndex ${beatIndex} out of bounds for ${beats.length} beats`);
+    }
+    return resolved;
+  });
   const isPlaying = $derived(soundscape.auditioningBeatId === beat.voiceBeatId);
 
   let nagraCanvasEl = $state<HTMLCanvasElement | null>(null);

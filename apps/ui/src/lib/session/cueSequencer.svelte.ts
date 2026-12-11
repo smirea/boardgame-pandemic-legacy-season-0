@@ -132,7 +132,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "stage-sequence",
     run: (item, ctx) => {
       foley(ctx, "card-deal");
-      if (item.cards.length > 0) ctx.table?.animateCardDraw();
+      if (item.cards.length > 0) ctx.table?.animateCardDraw(item.cards.length);
     },
   },
   "threat-drawn": {
@@ -606,8 +606,24 @@ export class LiveCueSequencer {
     this.recentLines = [line, ...this.recentLines].slice(0, 12);
   }
 
+  #pruneCompletedBursts(): void {
+    const remaining: Record<string, { city: CityId; kind: ExplosionKind }> = {};
+    let pruned = false;
+    for (const [id, meta] of Object.entries(this.#burstMeta)) {
+      const p = this.#stage.poses[id]?.p ?? 1;
+      if (p < 1) {
+        remaining[id] = meta;
+      } else {
+        pruned = true;
+        delete this.#stage.poses[id];
+      }
+    }
+    if (pruned) this.#burstMeta = remaining;
+  }
+
   #triggerExplosion(city: CityId, kind: ExplosionKind): void {
     if (typeof window !== "undefined" && prefersReducedMotion()) return;
+    this.#pruneCompletedBursts();
     const id = `burst-${this.#nextId++}`;
     this.#burstMeta = { ...this.#burstMeta, [id]: { city, kind } };
     this.#stage.add(id, { p: 0.02 });

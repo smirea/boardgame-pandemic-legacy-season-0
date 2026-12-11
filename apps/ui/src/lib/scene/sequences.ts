@@ -268,6 +268,44 @@ export function cardDiscarded(card: CardMove, pile: Channels): Sequence {
   return { name: `Discard ${card.name}`, steps: discard(card, pile) };
 }
 
+/**
+ * Live-play deal choreography: peels `cards.length` face-down cards off the 3D Player Deck and
+ * glides them toward the bottom hand dock before resetting them face-down onto the deck stack
+ * so live play never displays placeholder demo faces or leaves a card hovering in front of the lens.
+ */
+export function cardsDealtToHand(
+  cards: readonly { actor: string; deckRest: Channels }[],
+  handTarget: Channels,
+): Sequence {
+  return {
+    name: cards.length === 1 ? "Deal 1 card to hand" : `Deal ${cards.length} cards to hand`,
+    steps: [
+      {
+        together: cards.map(({ actor, deckRest }, index) => ({
+          inOrder: [
+            ...(index === 0 ? [] : [{ wait: index * 90, why: "second card follows behind the first" }]),
+            { move: actor, to: deckRest, ms: 0, as: "starts at the top of the deck" },
+            { move: actor, to: { y: (deckRest.y ?? 0.01) + 0.032 }, ms: 100, ease: "snap", as: "peels face-down off the deck" },
+            { move: actor, to: handTarget, ms: 340, ease: "glide", arc: 0.035, place: "the active hand dock" },
+            { move: actor, to: deckRest, ms: 0, as: "returns to the deck stack off-edge" },
+          ] satisfies Step[],
+        })),
+      },
+    ],
+  };
+}
+
+/** Live-play discard choreography: tosses a face-down card from the hand edge onto the 3D discard pile. */
+export function cardTossedToDiscard(actor: string, fromHand: Channels, pileRest: Channels): Sequence {
+  return {
+    name: "Discard card to pile",
+    steps: [
+      { move: actor, to: fromHand, ms: 0, as: "leaves the hand dock" },
+      { move: actor, to: { ...pileRest, rz: 180 }, ms: 340, ease: "toss", arc: 0.04, place: "the discard pile" },
+    ],
+  };
+}
+
 /** The discard pile goes back on the deck one card at a time, each a beat behind the last. */
 export function cardsRestacked(cards: { card: CardMove; deck: Channels }[]): Sequence {
   return {

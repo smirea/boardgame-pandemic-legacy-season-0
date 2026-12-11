@@ -36,10 +36,12 @@
   const activeReadings = $derived.by<readonly ReadingEntry[]>(() => {
     const meta = STORY_BEAT_MANIFEST[selectedRef];
     if (!meta) throw new Error(`Missing story manifest entry "${selectedRef}"`);
+    const selectionId = STORY_REFS.indexOf(selectedRef) + 1;
+    if (selectionId <= 0) throw new Error(`Story ref "${selectedRef}" is not in STORY_REFS`);
     const kind = selectedRef.split("/")[0] as ReadingKind;
     return [
       {
-        id: 1,
+        id: selectionId,
         kind,
         ref: selectedRef,
         title: meta.locationLabel ?? selectedRef,

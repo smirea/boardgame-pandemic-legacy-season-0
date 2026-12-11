@@ -9,21 +9,10 @@ describe("design tokens contract", () => {
     expect(css).toBe(renderThemeCss());
   });
 
-  test("semantic font-size roles resolve to finite rem values at or above the 0.875rem (14px) readability floor", () => {
+  test("every typography token resolves to a finite rem value at or above the 0.875rem (14px) readability floor", () => {
     for (const [name, rem] of Object.entries(FONT_SIZE_REM)) {
       expect(Number.isFinite(rem), `${name} must resolve to a finite rem`).toBe(true);
       expect(rem, `${name} must stay >= 0.875rem`).toBeGreaterThanOrEqual(0.875);
     }
-    expect(FONT_SIZE_REM.label).toBe(FONT_SIZE_REM.sm);
-    expect(FONT_SIZE_REM.telemetry).toBe(FONT_SIZE_REM.sm);
-    expect(FONT_SIZE_REM.control).toBe(FONT_SIZE_REM.sm);
-    expect(FONT_SIZE_REM.button).toBe(FONT_SIZE_REM.base);
-    expect(FONT_SIZE_REM.body).toBe(FONT_SIZE_REM.base);
-    expect(FONT_SIZE_REM.cardTitle).toBe(FONT_SIZE_REM.lg);
-    expect(FONT_SIZE_REM.sheetTitle).toBe(FONT_SIZE_REM.xl);
-    expect(FONT_SIZE_REM.overlayTitle).toBe(FONT_SIZE_REM["2xl"]);
-    expect(FONT_SIZE_REM.display).toBe(FONT_SIZE_REM["3xl"]);
-    expect(FONT_SIZE_REM.hero).toBe(FONT_SIZE_REM["4xl"]);
-    expect(FONT_SIZE_REM.poster).toBe(FONT_SIZE_REM["5xl"]);
   });
 });

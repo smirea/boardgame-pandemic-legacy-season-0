@@ -130,7 +130,11 @@ export function lintArchSource(file: string, source: string): ArchViolation[] {
   return violations.sort((a, b) => a.line - b.line);
 }
 
-const DEBUG_SHELL_COMPONENT = /(?:^|\/)(?:BenchHeader|[^/]+Debug)\.svelte$/;
+const DEBUG_SHELL_COMPONENTS = new Set([
+  "apps/ui/src/lib/debug/BenchHeader.svelte",
+  "apps/ui/src/lib/debug/StubWorkbenchDebug.svelte",
+  "apps/ui/src/lib/game/GameDebug.svelte",
+]);
 
 function resolveUiImport(fromFile: string, specifier: string): string | null {
   if (specifier.startsWith("#lib/")) {
@@ -238,7 +242,7 @@ export function lintDebugCatalogParity(
         .map((i) => ({ imp: i, resolved: resolveUiImport(pageFile, i.specifier) }))
         .filter(
           (x): x is { imp: { specifier: string; index: number; raw: string }; resolved: string } =>
-            Boolean(x.resolved && x.resolved.endsWith(".svelte") && !DEBUG_SHELL_COMPONENT.test(x.resolved)),
+            Boolean(x.resolved && x.resolved.endsWith(".svelte") && !DEBUG_SHELL_COMPONENTS.has(x.resolved)),
         );
 
       const liveMounts = svelteTargets.filter((x) => liveGraph.has(x.resolved));

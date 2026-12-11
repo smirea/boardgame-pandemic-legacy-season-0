@@ -4,6 +4,8 @@
  *
  * Uses `scripts/interaction-harness.ts` so capture and live-motion probes share one CDP driver.
  */
+import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,7 +19,16 @@ import {
 
 const STOP_FOR_USER_EXIT_CODE = 42;
 const MAX_CONSECUTIVE_FAILS = 3;
-const VERDICT_STATE_FILE = join(tmpdir(), "season0-design-critic-verdicts.json");
+
+const repoRoot = resolve(dirname(new URL(import.meta.url).pathname), "../../../..");
+
+function resolveVerdictStateFile(explicit?: string): string {
+  if (explicit) return resolve(explicit);
+  const gitBranch = spawnSync("git", ["branch", "--show-current"], { cwd: repoRoot, encoding: "utf8" });
+  const branch = gitBranch.status === 0 ? gitBranch.stdout.trim() || "detached" : "unknown";
+  const scopeHash = createHash("sha256").update(`${repoRoot}\0${branch}`).digest("hex").slice(0, 12);
+  return join(tmpdir(), `season0-design-critic-verdicts-${scopeHash}.json`);
+}
 
 const USAGE = `Capture laptop screenshots + layout audits, or enforce the 3-FAIL review stop rule.
 
@@ -32,7 +43,6 @@ const USAGE = `Capture laptop screenshots + layout audits, or enforce the 3-FAIL
                <slug>              Any /debug/<slug> endpoint (e.g. hud, crisis, campaign-flow, cards)
              Default: game:prologue-play game:lobby cards`;
 
-const repoRoot = resolve(dirname(new URL(import.meta.url).pathname), "../../../..");
 const catalogPath = join(repoRoot, "apps/ui/src/lib/debug/catalog.ts");
 const knownSlugs = new Set<string>();
 if (existsSync(catalogPath)) {
@@ -56,6 +66,7 @@ const { values, positionals } = parseArgs({
     swiftshader: { type: "boolean", default: false },
     "record-verdict": { type: "string" },
     target: { type: "string" },
+    "state-file": { type: "string" },
     "reset-verdicts": { type: "boolean", default: false },
     help: { type: "boolean", short: "h" },
   },
@@ -68,14 +79,16 @@ if (values.help) {
 
 type VerdictState = Record<string, { consecutiveFails: number; lastVerdict: "PASS" | "FAIL"; updatedAt: string }>;
 
+const verdictStateFile = resolveVerdictStateFile(values["state-file"]);
+
 function loadVerdicts(): VerdictState {
-  if (!existsSync(VERDICT_STATE_FILE)) return {};
-  return JSON.parse(readFileSync(VERDICT_STATE_FILE, "utf8")) as VerdictState;
+  if (!existsSync(verdictStateFile)) return {};
+  return JSON.parse(readFileSync(verdictStateFile, "utf8")) as VerdictState;
 }
 
 if (values["reset-verdicts"]) {
-  writeFileSync(VERDICT_STATE_FILE, "{}\n", "utf8");
-  console.log(`Reset verdict history at ${VERDICT_STATE_FILE}`);
+  writeFileSync(verdictStateFile, "{}\n", "utf8");
+  console.log(`Reset verdict history at ${verdictStateFile}`);
   process.exit(0);
 }
 
@@ -92,7 +105,7 @@ if (values["record-verdict"]) {
   const prev = state[targetName]?.consecutiveFails ?? 0;
   const nextFails = verdict === "PASS" ? 0 : prev + 1;
   state[targetName] = { consecutiveFails: nextFails, lastVerdict: verdict, updatedAt: new Date().toISOString() };
-  writeFileSync(VERDICT_STATE_FILE, JSON.stringify(state, null, 2) + "\n", "utf8");
+  writeFileSync(verdictStateFile, JSON.stringify(state, null, 2) + "\n", "utf8");
 
   if (nextFails >= MAX_CONSECUTIVE_FAILS) {
     console.error(
@@ -113,7 +126,14 @@ type ParsedTarget = {
   milestone?: string;
 };
 
-const playerCount: 2 | 3 | 4 = values.players === "3" ? 3 : values.players === "4" ? 4 : 2;
+function parsePlayerCount(raw: string): 2 | 3 | 4 {
+  if (raw === "2") return 2;
+  if (raw === "3") return 3;
+  if (raw === "4") return 4;
+  throw new Error(`--players must be 2, 3, or 4, got "${raw}"`);
+}
+
+const playerCount = parsePlayerCount(values.players);
 
 function parseTarget(raw: string): ParsedTarget {
   if (raw === "debug") return { raw, fileStem: "debug", path: "/debug", fullPage: true, isLiveGame: false };
@@ -165,17 +185,22 @@ try {
     }
 
     const audit = await harness.auditLayout();
-    const scrollFlag =
-      !target.fullPage && (audit.pageScroll.horizontal || ((target.path === "/" || target.isLiveGame) && audit.pageScroll.vertical))
-        ? `  PAGE SCROLLS (DESIGN.md${audit.pageScroll.horizontal ? ", horizontal" : ""})`
-        : "";
+    const scrolls =
+      !target.fullPage &&
+      (audit.pageScroll.horizontal || ((target.path === "/" || target.isLiveGame) && audit.pageScroll.vertical));
+    const scrollFlag = scrolls
+      ? `  PAGE SCROLLS (DESIGN.md${audit.pageScroll.horizontal ? ", horizontal" : ""})`
+      : "";
     console.log(`${outFile}${scrollFlag}`);
 
+    if (scrolls) process.exitCode = 1;
     for (const o of audit.overflows) {
-      console.log(`  AUDIT OVERFLOW: "${o.text}" (${o.scrollW}px > ${o.clientW}px)`);
+      console.error(`  AUDIT OVERFLOW: "${o.text}" (${o.scrollW}px > ${o.clientW}px)`);
+      process.exitCode = 1;
     }
     for (const issue of audit.topLayerIssues) {
-      console.log(`  AUDIT LAYER: ${issue.kind} (${issue.detail})`);
+      console.error(`  AUDIT LAYER: ${issue.kind} (${issue.detail})`);
+      process.exitCode = 1;
     }
     if (harness.errors.length > 0) {
       console.error(`  PAGE ERRORS (${harness.errors.length}): ${harness.errors[0]}`);

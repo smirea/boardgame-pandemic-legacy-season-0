@@ -345,9 +345,10 @@
 
   const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
   function cardFeedbackTag(index: number): Feedback3DTag | undefined {
+    const liveMode = Boolean(ondeckclick);
     const cityId = TRIAL_CARDS[index]!;
     const cityName = pack.cityById[cityId].name;
-    if (table.held === index) {
+    if (!liveMode && table.held === index) {
       return {
         name: `HeldCard · ${cityName}`,
         source: "src/lib/scene/parts/Card.svelte:29",
@@ -358,10 +359,10 @@
       return {
         name: "PlayerDeck",
         source: "src/lib/scene/parts/Card.svelte:29",
-        data: () => ({ count: table.deck.length, topCity: cityId, location: "deck" }),
+        data: () => (liveMode ? { location: "deck" } : { count: table.deck.length, topCity: cityId, location: "deck" }),
       };
     }
-    if (table.pile.at(-1) === index) {
+    if (!liveMode && table.pile.at(-1) === index) {
       return {
         name: "DiscardPile",
         source: "src/lib/scene/parts/Card.svelte:29",

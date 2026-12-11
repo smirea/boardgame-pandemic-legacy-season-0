@@ -22,9 +22,11 @@
   const activeReadings = $derived.by<readonly ReadingEntry[]>(() => {
     const card = pack.legacyArchive[selectedId];
     if (!card) throw new Error(`Missing legacy card "${selectedId}"`);
+    const selectionId = STORY_LEGACY_IDS.indexOf(selectedId) + 1;
+    if (selectionId <= 0) throw new Error(`Legacy card "${selectedId}" is not in STORY_LEGACY_IDS`);
     return [
       {
-        id: 1,
+        id: selectionId,
         kind: "legacy",
         ref: selectedId,
         title: card.code,
