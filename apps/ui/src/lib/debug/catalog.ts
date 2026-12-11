@@ -215,8 +215,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Interactive dread slider combining Threat Level, primed cities, MEDUSA presence, cover remaining, and December mode",
     ],
     designRefs: [
-      "DESIGN.md §2 (Object permanence & spreads), §3 (Pacing), §8 (Motion & Ambient Life)",
-      "docs/CAMPAIGN-BEATS.md §1 (Pacing Tiers) & §2 (Living Tension & Dread)",
+      "DESIGN.md",
       "apps/ui/src/lib/motion/ (sequence, playback, stage)",
       "packages/game/src/timeline.ts & @stefan.inc/boardgame-engine/svelte (CueSequencer)",
     ],
@@ -357,8 +356,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "PEARL blueprint fit check at 1440×900 and 1280×720 with zero scrollbars as all 14 doors unfold",
     ],
     designRefs: [
-      "DESIGN.md §5 (Infiltration Blueprint), §7 (Always let players see the board)",
-      "docs/CAMPAIGN-BEATS.md §4 (June, August, September, November, December)",
+      "DESIGN.md",
       "packages/game/src/content/pack.ts (INFILTRATION_SITES)",
     ],
   },
@@ -390,9 +388,9 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Arc-beat entrance preview (Prologue Coop, May 05-01 Morris takeover, Nov 11-01 Sabik note & Ops 76 reveal)",
     ],
     designRefs: [
-      "DESIGN.md §4 (Story, Character & Voice Direction)",
-      "docs/CHARACTERS.md (Full Profiles & Roster Distinctness Matrix)",
-      "docs/CAMPAIGN-BEATS.md §3 (Character Introductions & Signatures)",
+      "DESIGN.md",
+      "apps/ui/src/lib/characters/cast.ts (CAST_ROSTER & CharacterPoseMap)",
+      "apps/ui/src/lib/story/storyManifest.generated.ts",
     ],
   },
   {
@@ -424,9 +422,8 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Original scan comparison against docs/game/records/passport/ and sticker-sheet/",
     ],
     designRefs: [
-      "DESIGN.md §3 (Separate passports + travel-stamp pages), §5 (Diplomatic Passport Leather & Foil)",
+      "DESIGN.md",
       "apps/ui/src/lib/scene/art.ts & apps/ui/src/lib/scene/parts/Passport.svelte",
-      "docs/CAMPAIGN-BEATS.md §1 & §3 (Your Field Agents)",
       "packages/game/src/state.ts (Passport, AliasPage) & pack.ts (OCCUPATIONS, ASSETS, LIABILITIES)",
     ],
   },
@@ -459,8 +456,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Solo multi-hand vs 4-seat simultaneous forging state preview",
     ],
     designRefs: [
-      "DESIGN.md §2, §3 (Forging rituals), §11 (Reject sterile form UI)",
-      "docs/CAMPAIGN-BEATS.md §4 (January 01-01, April Box 0007, August Box 0002)",
+      "DESIGN.md",
       "packages/game/src/scenarios.ts (january-forge, april-passport2, august-soviet)",
     ],
   },
@@ -524,8 +520,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Step-aside-to-board toggle verification during active briefings and Psych tests",
     ],
     designRefs: [
-      "DESIGN.md §3 (Storyboarded progression), §7 (Always let players see the board)",
-      "docs/CAMPAIGN-BEATS.md §4 (Prologue → December)",
+      "DESIGN.md",
       "packages/game/src/content/archive.generated.ts (LEGACY_ARCHIVE, LEGACY_DRAW_ORDER, SEALED_LEGACY_ORDER)",
     ],
   },
@@ -558,8 +553,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Keep / Drop / Translate audit checklist view comparing physical archive box contents to digital unlock beats",
     ],
     designRefs: [
-      "DESIGN.md §3 (Give players the physical ritual — especially the Game Box; Translating Physical Unlocks)",
-      "docs/CAMPAIGN-BEATS.md §1 (Persistent Physical Rituals & Storyboard Checklist)",
+      "DESIGN.md",
       "packages/game/src/content/archive.generated.ts (BOX_ARCHIVE, DOOR_ARCHIVE)",
     ],
   },
@@ -593,8 +587,8 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Foley trigger synchronization markers for tear, metallic scrape, stamp thump, briefcase clasp, and detonation",
     ],
     designRefs: [
-      "DESIGN.md §3 (Make irreversible acts chunky, unhurried, and shared)",
-      "docs/CAMPAIGN-BEATS.md §1 (Persistent Physical Rituals)",
+      "DESIGN.md",
+      "apps/ui/src/lib/rituals/RitualBench.svelte",
     ],
   },
   {
@@ -626,8 +620,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Step-aside-to-board transition test from every story overlay",
     ],
     designRefs: [
-      "DESIGN.md §3, §4, §7 (Always let players see the board)",
-      "docs/CAMPAIGN-BEATS.md §4 (Complete Campaign Beat Map)",
+      "DESIGN.md",
       "packages/game/src/content/archive.generated.ts (DEBRIEF_ARCHIVE)",
     ],
   },
@@ -660,8 +653,8 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Offline synthesis / asset verification panel ensuring zero broken audio buffers",
     ],
     designRefs: [
-      "DESIGN.md §1 (One crafted default: sound on with persisted mute/volume), §4 (Tactful voice pacing), §8 (Period soundscape)",
-      "docs/CAMPAIGN-BEATS.md §2 (Soundscape Shift) & docs/CHARACTERS.md §1",
+      "DESIGN.md",
+      "apps/ui/src/lib/audio/contract.ts & apps/ui/src/lib/characters/cast.ts",
     ],
   },
   {
@@ -727,8 +720,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Pacing & dramatic pause tuning so routine turns stay brisk while crises register clearly",
     ],
     designRefs: [
-      "DESIGN.md §3, §8 (Scale duration to dramatic stakes)",
-      "docs/CAMPAIGN-BEATS.md §2 (Living Tension & Dread)",
+      "DESIGN.md",
       "packages/game/src/state.ts (Decision, EffectFrame) & packages/game/src/flow.ts",
     ],
   },
@@ -760,8 +752,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Calendar specimen showing full 12-month history including failed Attempt 1, retried Attempt 2, and December single-slot warning",
     ],
     designRefs: [
-      "DESIGN.md §1 (Spoiler-safe unlocked rules & Debrief archives), §2 (Object permanence — papers slip into folders), §5",
-      "docs/CAMPAIGN-BEATS.md §1 (Dossier Doors & Folder Filing)",
+      "DESIGN.md",
       "packages/game/src/content/archive.generated.ts (RULE_STICKER_ARCHIVE)",
     ],
   },
@@ -792,8 +783,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Step-aside-to-board check from Setup, Post-Game, and Upkeep overlays",
     ],
     designRefs: [
-      "DESIGN.md §2, §3, §7 (Always let players see the board)",
-      "docs/CAMPAIGN-BEATS.md §4 (December Grand Finale Showstopper)",
+      "DESIGN.md",
       "packages/game/src/state.ts (UpkeepState, GameResult, Evaluation)",
     ],
   },
@@ -846,7 +836,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     inventory: [
       "Deterministic Milestone Scenario Launcher for all 16 MILESTONES in packages/game/src/scenarios.ts (lobby, prologue-play, january-forge … december-cia, december-sabik)",
       "Studio viewport stage hosting the live table at exact 1440×900 and 1280×720 frames with window.STUDIO / window.__desk state & pose inspection",
-      "Calibrated design-critic capture.ts wired to /debug endpoints, 3D desk motion logs, and pose-continuity sampling against docs/design/reference/",
+      "Visual reference comparison against docs/design/reference/ captures and 3D desk motion pose logs",
       "Dual-mode Replay viewer (ReplaySession + ReplayTransport + ReplayCaption) and Playtest Lab recorded-run browser",
       "Feedback Engine diagnostic trigger (Alt+Meta+click, programmatic capture preview, and tap-target audit helper)",
       "Raw archive scan & metadata browser for docs/game/media/ and docs/game/CATALOG.md",
@@ -855,11 +845,11 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "One-click launch into any of the 16 milestones with selectable player count (2p / 3p / 4p) and RNG seed",
       "Live World / PlayerView JSON inspector, AnimationCue stream log, and save import/export",
       "Replay scrubber & playback speed verification (ensuring audio hushes cleanly on fast-forward)",
-      "Run calibrated design-critic captures on every built /debug surface at 1440×900 and 1280×720",
+      "Verify built /debug surfaces at 1440×900 and 1280×720 with zero page scroll",
     ],
     designRefs: [
-      "DESIGN.md §9 (Built-in /debug workbench & Independent design review)",
-      ".agents/skills/design-critic/SKILL.md & scripts/capture.ts",
+      "DESIGN.md",
+      "docs/design/reference/",
       "packages/game/src/scenarios.ts & packages/game/src/record.ts",
     ],
   },
@@ -878,7 +868,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       { label: "Audio", value: "48 kHz Stereo" },
     ],
     inventory: [
-      "10-shot blockbuster director's storyboard (docs/TRAILER-STORYBOARD.md) driven deterministically at any millisecond",
+      "10-shot director's storyboard (apps/ui/src/lib/trailer/storyboard.ts) driven deterministically at any millisecond",
       "Real 3D Desk with live GLB miniatures (Team Vans, Enemy Agents, MEDUSA cubes, Safehouses, Recon Satellites) and 3D pyrotechnic ExplosionBurst shockwaves",
       "Live 3D vehicle morphs (Spy Roadster, Coastal Launch, Twin-Prop Airliner), embossed 3D passport throw, PassportBooklet alias/burn showcase, CAST_ROSTER handler montage, DeckCard ESCALATION slam, and 17-room PEARL InfiltrationBlueprint breach",
       "Unified 48 kHz procedural 1962 Cold War espionage soundtrack + frame-locked analog foley running identically in Web Audio and CLI WAV export",
@@ -890,7 +880,6 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Run ./scripts/export-trailer.ts (bun run trailer:export) to render docs/media/trailer.mp4 and poster",
     ],
     designRefs: [
-      "docs/TRAILER-STORYBOARD.md",
       "apps/ui/src/lib/trailer/ (storyboard, audioScore, director, TrailerStage)",
       "scripts/export-trailer.ts",
     ],

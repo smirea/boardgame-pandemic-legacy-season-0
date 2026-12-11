@@ -2,7 +2,7 @@ import type { CityId, RegionId } from "@repo/game";
 import type { Channels } from "#lib/motion/sequence.ts";
 
 /**
- * Living dread atmosphere channels driven by live campaign & board state (DESIGN.md §3, CAMPAIGN-BEATS.md §2).
+ * Living dread atmosphere channels driven by live campaign & board state.
  * Every lighting and tension-ring channel animates smoothly through Stage/Sequence on the real 3D Desk.
  */
 export type DreadState = {

@@ -1,26 +1,19 @@
 # Pandemic Legacy: Season 0
 
-A digital tabletop implementation of **Pandemic Legacy: Season 0** (2–4 players, Prologue through December, CIA & Sabik branches, 3D 1962 Situation Room desk, live diplomatic passports & disguises, 3D vehicle morphs, PEARL infiltration blueprints, and full Effect Stack rules engine).
+Digital tabletop implementation of **Pandemic Legacy: Season 0** (2–4 players, Prologue through December, CIA & Sabik branches, 3D 1962 Situation Room desk, live diplomatic passports, PEARL infiltration blueprints, and deterministic Effect Stack engine).
 
-## Quick Start
+## Commands
 
 ```sh
-bun install            # installs dependencies and git hooks
-bun run env:generate   # after editing .env or .env.local
-bun run dev            # UI and API, with reload
-bun run trailer:export # deterministically renders docs/media/trailer.mp4 + poster
+bun install            # install deps + lefthook pre-commit hooks
+bun run env:generate   # regenerate env readers after editing .env / .env.local
+bun run dev            # UI (14240) + API (14241)
+bun run lint:ci        # oxlint
+bun run lint:design    # UI design-token & tabletop layout rules
+bun run lint:arch      # package determinism & boundary rules
+bun run typecheck      # Svelte + TypeScript checks across all workspaces
+bun run test           # in-process millisecond logic & archive checks
+bun run build          # production UI + server build
 ```
 
-The UI runs at `http://boardgame-pandemic-legacy-season-0.localhost` and proxies `/api/*` to the API.
-
-## Workspace Layout
-
-- `packages/game/`: Full Pandemic Legacy: Season 0 Effect Stack game engine (2–4 players, Prologue + Months 1–12, CIA & Sabik branches, all cards/boxes/doors/rules/infiltration sites)
-- `packages/archive/`: Extracted Season 0 archive verifier
-- `packages/shared/`: Types and helpers shared across UI and server
-- `apps/playtest/`: Multi-agent playtest daemon, CLI, verbatim reading delivery, and rules coverage auditor
-- `apps/ui/`: SvelteKit 5 + Threlte 3D + Tailwind v4 client (`DESIGN.md` semantic tokens, `/debug` component workbench, `/debug/trailer` director)
-- `apps/server/`: Bun API serving the built UI and `/api/scans/*` original archive scans
-- `docs/game/`: Extracted component archive ([docs/game/README.md](docs/game/README.md)) and canonical rulebook ([docs/game/rules/rulebook.md](docs/game/rules/rulebook.md)) with inline BGG errata ([docs/game/SOURCES.md](docs/game/SOURCES.md))
-
-Configuration lives in the root `.env` (tracked schema and defaults) and `.env.local` (ignored local values), managed by `env-manager`. `AGENTS.md` and each folder's `AGENTS.md` cover conventions, environment setup, and agent worktrees.
+Local host: `http://boardgame-pandemic-legacy-season-0.localhost` (`/api/*` proxied to API).
