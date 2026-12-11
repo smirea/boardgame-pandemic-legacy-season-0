@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     pack,
+    type Affiliation,
     type BoxId,
     type CityId,
     type PassportColor,
@@ -13,6 +14,7 @@
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
+  import LiveCampaignOverlay from "#lib/campaign/LiveCampaignOverlay.svelte";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import FoldersArchive, { type FolderTab } from "#lib/folders/FoldersArchive.svelte";
   import type {
@@ -32,6 +34,8 @@
   import OperativeCorner from "#lib/hud/OperativeCorner.svelte";
   import OperativeHandDock from "#lib/hud/OperativeHandDock.svelte";
   import PackageVault from "#lib/packages/PackageVault.svelte";
+  import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
+  import PassportForge from "#lib/passports/PassportForge.svelte";
   import type { CoverPip } from "#lib/passports/passportData.ts";
   import Desk from "#lib/scene/Desk.svelte";
   import {
@@ -78,6 +82,9 @@
   let vaultAllowFalseBottom = $state(false);
   let foldersOpen = $state(false);
   let foldersInitialTab = $state<FolderTab>("intelligence");
+  let openBookletSeat = $state<PassportColor | null>(null);
+  let openBookletAff = $state<Affiliation>("allied");
+  let forgeSteppedAside = $state(false);
   let seenReadingId = $state<number | null>(null);
   let readingSteppedAside = $state(false);
   let actionsBtnEl = $state<HTMLElement | null>(null);
@@ -142,6 +149,30 @@
     queuedReadings.some((r) => r.kind === "box" || r.kind === "door") ||
       campaign?.door14State === "pending",
   );
+
+  const unlockedAffiliations = $derived.by<readonly Affiliation[]>(() => {
+    const out: Affiliation[] = ["allied"];
+    if (campaign?.openedBoxes.includes("0007")) out.push("neutral");
+    if (campaign?.openedBoxes.includes("0002")) out.push("soviet");
+    return out;
+  });
+
+  const isCampaignOverlayStep = $derived(
+    view !== null &&
+      (view.phase === "setup.threat" ||
+        view.phase === "setup.events" ||
+        view.phase === "setup.aliases" ||
+        pendingTop?.t === "pick-temp-alias" ||
+        view.phase === "over" ||
+        view.phase === "upkeep"),
+  );
+
+  // Reset forge step-aside when create-aliases finishes.
+  $effect(() => {
+    if (pendingTop?.t !== "create-aliases") {
+      forgeSteppedAside = false;
+    }
+  });
 
   const era = $derived<HudEra>(
     !campaign || campaign.month === 0
@@ -487,6 +518,7 @@
       actionsOpen = !actionsOpen;
     } else if (event.key === "Escape") {
       if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
+      else if (openBookletSeat) openBookletSeat = null;
       else if (vaultOpen) vaultOpen = false;
       else if (foldersOpen) foldersOpen = false;
       else if (table.open) table.closePassport();
@@ -677,7 +709,10 @@
                   soundscape.playFoley("radio-click");
                 }}
                 onopenpassport={() => {
-                  table.togglePassport(pColor);
+                  const sId = seatByPassport[pColor];
+                  const activeAff = sId && game ? (game.players[sId]?.activeAlias ?? "allied") : "allied";
+                  openBookletAff = activeAff;
+                  openBookletSeat = pColor;
                   soundscape.playFoley("paper-slide");
                 }}
               />
@@ -811,8 +846,10 @@
         </div>
       {/if}
 
-      <!-- Setup / Decision / Postgame / Upkeep live prompt slip (upgraded to full physical rituals in M3–M5) -->
-      {#if !spectator && !vaultOpen && !foldersOpen && (queuedReadings.length === 0 || readingSteppedAside) && (pendingTop || view.phase.startsWith("setup") || view.phase === "over" || view.phase === "upkeep")}
+      <!-- Live Setup / Postgame / Upkeep physical overlays -->
+      {#if !spectator && !vaultOpen && !foldersOpen && !openBookletSeat && (queuedReadings.length === 0 || readingSteppedAside) && isCampaignOverlayStep}
+        <LiveCampaignOverlay {view} {session} palette={assets.palette} />
+      {:else if !spectator && !vaultOpen && !foldersOpen && !openBookletSeat && (queuedReadings.length === 0 || readingSteppedAside) && pendingTop && pendingTop.t !== "create-aliases"}
         <section
           class="phase-slip"
           aria-label="Current operation step"
@@ -823,141 +860,22 @@
         >
           <PaperSheet palette={assets.palette} stock="security" elevated tilt={0.25} seed={53}>
             <div class="phase-slip-inner">
-              {#if pendingTop?.t === "pick-temp-alias"}
-                <span class="slip-kicker">TEMPORARY COVER · {pendingTop.seat.toUpperCase()}</span>
-                <h2 class="slip-title">Choose Temporary Alias</h2>
-                <div class="slip-actions-wrap">
-                  {#each options.filter((o) => o.command.type === "DECIDE" && o.command.answer.t === "pick-temp-alias") as opt (opt.key)}
-                    <button
-                      type="button"
-                      class="slip-primary"
-                      onclick={() => {
-                        soundscape.playFoley("stamp-thump");
-                        session.send(opt.command);
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  {/each}
-                </div>
-              {:else if pendingTop}
-                <span class="slip-kicker">{pendingTop.t.toUpperCase()}</span>
-                <h2 class="slip-title">Resolve Pending Decision</h2>
-                <div class="slip-actions-wrap">
-                  {#each options.filter((o) => o.category === "decision") as opt (opt.key)}
-                    <button
-                      type="button"
-                      class="slip-primary"
-                      onclick={() => {
-                        soundscape.playFoley("stamp-thump");
-                        session.send(opt.command);
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  {/each}
-                </div>
-              {:else if view.phase === "setup.threat"}
-                <span class="slip-kicker">OPENING THREAT DEPLOYMENT</span>
-                <h2 class="slip-title">Reveal Threat Cards ({game?.openingThreatsLeft ?? 0} left)</h2>
-                <div class="slip-actions">
+              <span class="slip-kicker">{pendingTop.t.toUpperCase()}</span>
+              <h2 class="slip-title">Resolve Pending Decision</h2>
+              <div class="slip-actions-wrap">
+                {#each options.filter((o) => o.category === "decision") as opt (opt.key)}
                   <button
                     type="button"
                     class="slip-primary"
-                    data-testid="flip-opening-threat"
-                    onclick={() => {
-                      soundscape.playFoley("card-flip");
-                      session.sendAsActive((player) => ({ type: "FLIP_OPENING_THREAT", player }));
-                    }}
-                  >
-                    Flip Threat Card
-                  </button>
-                </div>
-              {:else if view.phase === "setup.events"}
-                {@const pickOpts = options.filter((o) => o.command.type === "PICK_EVENTS")}
-                {@const confirmOpt = options.find((o) => o.command.type === "CONFIRM_EVENTS")}
-                <span class="slip-kicker">BRIEFING PREPARATION · FUNDING {campaign?.funding ?? 0}</span>
-                <h2 class="slip-title">Select & Confirm Operations Events</h2>
-                <div class="slip-actions-wrap">
-                  {#each pickOpts as opt (opt.key)}
-                    <button
-                      type="button"
-                      class="slip-primary"
-                      onclick={() => {
-                        soundscape.playFoley("card-deal");
-                        session.send(opt.command);
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  {/each}
-                  {#if confirmOpt}
-                    <button
-                      type="button"
-                      class="slip-primary"
-                      data-testid="confirm-events"
-                      onclick={() => {
-                        soundscape.playFoley("deck-shuffle");
-                        session.send(confirmOpt.command);
-                      }}
-                    >
-                      Shuffle Player Deck
-                    </button>
-                  {/if}
-                </div>
-              {:else if view.phase === "setup.aliases"}
-                <span class="slip-kicker">COVER IDENTITY SELECTION</span>
-                <h2 class="slip-title">Choose Starting Alias</h2>
-                <div class="slip-actions-wrap">
-                  {#each options.filter((o) => o.command.type === "CHOOSE_ALIAS") as opt (opt.key)}
-                    <button
-                      type="button"
-                      class="slip-primary"
-                      onclick={() => {
-                        soundscape.playFoley("stamp-thump");
-                        session.send(opt.command);
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  {/each}
-                </div>
-              {:else if view.phase === "over"}
-                <span class="slip-kicker">OPERATION COMPLETE</span>
-                <h2 class="slip-title">{game?.outcome?.evaluation ?? "Mission Debrief"}</h2>
-                <div class="slip-actions">
-                  <button
-                    type="button"
-                    class="slip-primary"
-                    data-testid="continue-postgame"
-                    onclick={() => {
-                      soundscape.playFoley("folder-tuck");
-                      session.sendAsActive((player) => ({ type: "CONTINUE", player }));
-                    }}
-                  >
-                    Proceed to Debrief
-                  </button>
-                </div>
-              {:else if view.phase === "upkeep"}
-                <span class="slip-kicker">SPEND BUDGET · FUNDING {campaign?.funding ?? 0}</span>
-                <h2 class="slip-title">Between-Months Upkeep</h2>
-                <div class="slip-actions">
-                  <button
-                    type="button"
-                    class="slip-primary"
-                    data-testid="finish-upkeep"
                     onclick={() => {
                       soundscape.playFoley("stamp-thump");
-                      session.sendAsActive((player) => ({ type: "FINISH_UPKEEP", player }));
+                      session.send(opt.command);
                     }}
                   >
-                    Finish Upkeep
+                    {opt.label}
                   </button>
-                </div>
-              {:else}
-                <span class="slip-kicker">{view.phase.toUpperCase()}</span>
-                <h2 class="slip-title">{activeSeatEntry?.name ?? describePhase(view)}</h2>
-              {/if}
+                {/each}
+              </div>
             </div>
           </PaperSheet>
         </section>
@@ -1024,7 +942,35 @@
       </button>
     {/if}
 
-    {#if !spectator && vaultOpen && campaign}
+    {#if !spectator && openBookletSeat && campaign}
+      {@const bookletSeatId = seatByPassport[openBookletSeat]}
+      {@const bookletPlayer = bookletSeatId && game ? game.players[bookletSeatId] : null}
+      <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Diplomatic Passport Dossier">
+        <PassportBooklet
+          palette={assets.palette}
+          seat={openBookletSeat}
+          bind:activeAffiliation={openBookletAff}
+          live={{
+            passport: campaign.passports[openBookletSeat],
+            unlockedAffiliations,
+            tempAlias: bookletPlayer?.tempAlias ?? null,
+            canScratch:
+              pendingTop?.t === "cover-mitigation" && pendingTop.seat === bookletSeatId,
+            onscratch: () => {
+              soundscape.playFoley("foil-scratch");
+              session.sendAsActive((player) => ({
+                type: "DECIDE",
+                player,
+                answer: { t: "cover-mitigation", choice: "scratch" },
+              }));
+            },
+            onclose: () => {
+              openBookletSeat = null;
+            },
+          }}
+        />
+      </div>
+    {:else if !spectator && vaultOpen && campaign}
       <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Campaign Game Box and Dossier Doors">
         <PackageVault
           palette={assets.palette}
@@ -1071,6 +1017,46 @@
           soundscape.playFoley("box-lid");
         }}
       />
+    {:else if !spectator && pendingTop?.t === "create-aliases" && campaign}
+      {#if forgeSteppedAside}
+        <button
+          type="button"
+          class="forge-return-btn"
+          data-testid="forge-return"
+          onclick={() => {
+            forgeSteppedAside = false;
+            soundscape.playFoley("paper-slide");
+          }}
+        >
+          Return to Passport Forge ({pendingTop.affiliation.toUpperCase()})
+        </button>
+      {:else}
+        <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Passport Forge">
+          <PassportForge
+            palette={assets.palette}
+            live={{
+              affiliation: pendingTop.affiliation,
+              seats: visibleSeats,
+              onstepaside: () => {
+                forgeSteppedAside = true;
+                soundscape.playFoley("paper-slide");
+              },
+              oncommit: (entries) => {
+                const aff = pendingTop.affiliation;
+                for (const col of SEATS) {
+                  session.syncAppearance(col, aff, agentRoster[col].aliases[aff].appearance);
+                }
+                soundscape.playFoley("stamp-thump");
+                session.sendAsActive((player) => ({
+                  type: "DECIDE",
+                  player,
+                  answer: { t: "create-aliases", entries },
+                }));
+              },
+            }}
+          />
+        </div>
+      {/if}
     {/if}
 
     {#if session.notice}
@@ -1445,5 +1431,24 @@
     width: 100%;
     max-width: 74rem;
     max-height: 100%;
+  }
+
+  .forge-return-btn {
+    position: fixed;
+    bottom: 1.1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-modal);
+    padding: 0.5rem 1.05rem;
+    border: 1.5px solid var(--ink-passport-foil);
+    background: var(--surface-desk);
+    color: var(--surface-map-margin);
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-document);
+    cursor: pointer;
   }
 </style>

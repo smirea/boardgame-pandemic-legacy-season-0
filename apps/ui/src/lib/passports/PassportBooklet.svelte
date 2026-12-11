@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { pack, type Affiliation, type PassportColor } from "@repo/game";
+  import {
+    pack,
+    type Affiliation,
+    type OccupationId,
+    type PassportColor,
+    type PassportView,
+  } from "@repo/game";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
@@ -43,6 +49,15 @@
     type TravelStamp,
   } from "./passportData.ts";
 
+  export type LiveBookletProps = {
+    passport: PassportView;
+    unlockedAffiliations: readonly Affiliation[];
+    tempAlias?: OccupationId | null;
+    canScratch?: boolean;
+    onscratch?: () => void;
+    onclose?: () => void;
+  };
+
   type Props = {
     palette: Palette;
     seat?: PassportColor;
@@ -54,6 +69,7 @@
     showTempAlias?: boolean;
     pageMode?: "dossier" | "visas";
     extraStamps?: readonly TravelStamp[];
+    live?: LiveBookletProps;
   };
 
   let {
@@ -67,12 +83,21 @@
     showTempAlias = $bindable(false),
     pageMode = $bindable("dossier"),
     extraStamps = [],
+    live,
   }: Props = $props();
 
-  const unlockedAffiliations = $derived(UNLOCKED_BY_ERA[era]);
+  const unlockedAffiliations = $derived(
+    live
+      ? live.unlockedAffiliations.length > 0
+        ? live.unlockedAffiliations
+        : (["allied"] as readonly Affiliation[])
+      : UNLOCKED_BY_ERA[era],
+  );
   // Object permanence: the currently open booklet leaves the closed stack on the left.
   const closedAffiliations = $derived(unlockedAffiliations.filter((aff) => aff !== activeAffiliation));
-  const hasLeftRail = $derived(closedAffiliations.length > 0 || chronicInfections > 0 || showTempAlias);
+  const effectiveChronic = $derived(live ? live.passport.chronicInfections : chronicInfections);
+  const effectiveShowTemp = $derived(live ? Boolean(live.tempAlias) : showTempAlias);
+  const hasLeftRail = $derived(closedAffiliations.length > 0 || effectiveChronic > 0 || effectiveShowTemp);
 
   $effect(() => {
     if (!unlockedAffiliations.includes(activeAffiliation)) {
@@ -82,14 +107,39 @@
 
   const rosterIdentity = $derived(agentRoster[seat]);
   const liveAlias = $derived(rosterIdentity.aliases[activeAffiliation]);
+  const engineAlias = $derived(live ? live.passport.aliases[activeAffiliation] : null);
   const dossier = $derived(PASSPORT_PRESETS[seat][activeAffiliation]);
-  const occupation = $derived(getOccupation(liveAlias.occupationId));
-  const specialization = $derived(era === "january" ? null : getSpecialization(dossier.specializationId));
+  const occupation = $derived(
+    engineAlias?.occupation
+      ? getOccupation(engineAlias.occupation)
+      : live?.tempAlias
+        ? getOccupation(live.tempAlias)
+        : getOccupation(liveAlias.occupationId),
+  );
+  const specialization = $derived(
+    live
+      ? engineAlias?.specialization
+        ? getSpecialization(engineAlias.specialization)
+        : null
+      : era === "january"
+        ? null
+        : getSpecialization(dossier.specializationId),
+  );
 
-  const coverTrack = $derived(getCoverTrack(seat, activeAffiliation));
+  const coverTrack = $derived.by(() => {
+    if (!engineAlias) return getCoverTrack(seat, activeAffiliation);
+    return Array.from({ length: engineAlias.coverTrackLength }, (_, idx) => {
+      const pip = engineAlias.revealedCoverTrack[idx];
+      if (pip === "liability" || pip === "burned" || pip === "discard") return pip;
+      return "empty" as const;
+    });
+  });
   const burnAt = $derived(burnPipIndex(coverTrack));
-  const effectiveScratched = $derived(Math.min(coverScratched, coverTrack.length));
-  const isBurned = $derived(effectiveScratched >= burnAt);
+  const effectiveScratched = $derived(
+    engineAlias ? Math.min(engineAlias.coverScratched, coverTrack.length) : Math.min(coverScratched, coverTrack.length),
+  );
+  const isBurned = $derived(engineAlias ? engineAlias.burned : effectiveScratched >= burnAt);
+  const effectiveSurname = $derived(engineAlias?.name?.trim() || liveAlias.surname);
 
   // Track which affiliations have been burned for this seat so closed covers carry their crimson BURNED stamp.
   let burnedAffiliations = $state<Partial<Record<Affiliation, boolean>>>({});
@@ -182,8 +232,32 @@
   const tallyByRegion = $derived(citiesByRegion(allStamps));
 
   // Pad printed wells cleanly to 3 asset slots + 2 liability slots matching the physical passport
-  const assetWells = $derived([dossier.assets[0] ?? null, dossier.assets[1] ?? null, dossier.assets[2] ?? null]);
-  const liabilityWells = $derived([dossier.liabilities[0] ?? null, dossier.liabilities[1] ?? null]);
+  const assetWells = $derived.by(() => {
+    if (engineAlias) {
+      const mapped = engineAlias.assets.map((a) => ({
+        assetId: a.id,
+        city: a.city ? pack.cityById[a.city]?.name : undefined,
+        checkedBoxes: a.boxesChecked,
+        dead: a.dead,
+      }));
+      return [mapped[0] ?? null, mapped[1] ?? null, mapped[2] ?? null];
+    }
+    return [
+      dossier.assets[0] ? { ...dossier.assets[0], dead: false } : null,
+      dossier.assets[1] ? { ...dossier.assets[1], dead: false } : null,
+      dossier.assets[2] ? { ...dossier.assets[2], dead: false } : null,
+    ];
+  });
+  const liabilityWells = $derived.by(() => {
+    if (engineAlias) {
+      const mapped = engineAlias.liabilities.map((l) => ({
+        liabilityId: l.id,
+        region: l.region ?? undefined,
+      }));
+      return [mapped[0] ?? null, mapped[1] ?? null];
+    }
+    return [dossier.liabilities[0] ?? null, dossier.liabilities[1] ?? null];
+  });
 
   const stage = new Stage();
   stage.add("booklet", {
@@ -295,8 +369,17 @@
     }, 115);
   }
 
+  function commitScratch(idx: number) {
+    if (live) {
+      if (live.canScratch) live.onscratch?.();
+      return;
+    }
+    coverScratched = idx + 1;
+  }
+
   // Forward-only sequential coin-rub scratch (never rewinds an open pip or scratches past a burned alias!)
   function beginScratch(idx: number, e: PointerEvent) {
+    if (live && !live.canScratch) return;
     if (isBurned || idx !== effectiveScratched) return;
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     scratchingPip = idx;
@@ -317,7 +400,7 @@
     if (next >= 0.92 && idx === effectiveScratched) {
       scratchingPip = null;
       lastPointer = null;
-      coverScratched = idx + 1;
+      commitScratch(idx);
       stage.play({
         name: `Scratch metallic cover foil pip ${idx + 1}`,
         steps: [{ move: "booklet", to: { scratchAnim: 1 }, ms: 140, ease: "settle" }],
@@ -340,12 +423,13 @@
       });
       scheduleAction(() => {
         if (wipingPip === idx) wipingPip = null;
-        if (effectiveScratched === idx) coverScratched = idx + 1;
+        if (effectiveScratched === idx) commitScratch(idx);
       }, 260);
     }
   }
 
   function scratchByKeyboard(idx: number, e: KeyboardEvent) {
+    if (live && !live.canScratch) return;
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     if (isBurned || idx !== effectiveScratched) return;
@@ -358,7 +442,7 @@
     });
     scheduleAction(() => {
       if (wipingPip === idx) wipingPip = null;
-      if (effectiveScratched === idx) coverScratched = idx + 1;
+      if (effectiveScratched === idx) commitScratch(idx);
     }, 260);
   }
 
@@ -446,7 +530,20 @@
   </defs>
 </svg>
 
-<DeskSurface {palette} padded={false}>
+<DeskSurface {palette} padded={false} transparent={Boolean(live)}>
+  {#if live}
+    <div class="live-booklet-bar">
+      <strong class="live-booklet-title">
+        {effectiveSurname} · {activeAffiliation.toUpperCase()} PASSPORT
+      </strong>
+      {#if live.onclose}
+        <button type="button" class="live-booklet-close" onclick={live.onclose} data-testid="booklet-close">
+          Return to Board
+        </button>
+      {/if}
+    </div>
+  {/if}
+
   <div
     class="passport-desk"
     class:single-booklet={!hasLeftRail}
@@ -487,16 +584,16 @@
         {/if}
 
         <!-- Spoiler-free D105 Shared Case Strap (only visible once at least 1 Chronic Infection is attached!) -->
-        {#if era === "august" && chronicInfections > 0}
+        {#if (live || era === "august") && effectiveChronic > 0}
           <div
             class="shared-case"
             style:background-image={`url(${sharedCaseLeatherBg})`}
-            {@attach feedback("SharedCase", () => ({ chronicInfections }))}
+            {@attach feedback("SharedCase", () => ({ chronicInfections: effectiveChronic }))}
           >
             <span class="case-stamp">D105</span>
-            <div class="infection-pips" aria-label={`${chronicInfections} chronic infection stickers`}>
+            <div class="infection-pips" aria-label={`${effectiveChronic} chronic infection stickers`}>
               {#each [0, 1, 2] as idx (idx)}
-                {@const active = idx < chronicInfections}
+                {@const active = idx < effectiveChronic}
                 {#if active}
                   <InspectSlip
                     {palette}
@@ -507,7 +604,7 @@
                     placement="top"
                   >
                     <p class="slip-copy">
-                      On Relapse: draw {chronicInfections * 2} Symptom cards across all passports.
+                      On Relapse: draw {effectiveChronic * 2} Symptom cards across all passports.
                     </p>
                     {#snippet trigger()}
                       <span class="infection-slot" data-active="true">
@@ -524,7 +621,7 @@
         {/if}
 
         <!-- Compact Paper-Clipped Temporary Alias Fallback Card -->
-        {#if showTempAlias}
+        {#if effectiveShowTemp}
           <div class="temp-alias-bay" {@attach feedback("TemporaryAliasSlip", () => ({ seat }))}>
             <PaperSheet {palette} stock="manila" tilt={-1.6} seed={71}>
               <div class="temp-inner">
@@ -591,7 +688,7 @@
               {seat}
               affiliation={activeAffiliation}
               {initials}
-              surname={liveAlias.surname}
+              surname={effectiveSurname}
               {occupation}
               {specialization}
               {coverTrack}
@@ -625,7 +722,7 @@
                     {#if slot}
                       {@const def = getAsset(slot.assetId)}
                       {@const isContact = def.category === "contact"}
-                      {@const isMurdered = isContact && contactCrossedOut}
+                      {@const isMurdered = isContact && (live ? Boolean(slot.dead) : contactCrossedOut)}
                       {#if isContact}
                         <button
                           type="button"
@@ -634,7 +731,9 @@
                           aria-pressed={isMurdered}
                           style:background-image={`url(${stickerBg})`}
                           style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.42}deg`}
-                          onclick={() => (contactCrossedOut = !contactCrossedOut)}
+                          onclick={() => {
+                            if (!live) contactCrossedOut = !contactCrossedOut;
+                          }}
                           {@attach feedback("AssetSticker", () => ({
                             id: slot.assetId,
                             category: def.category,
@@ -693,14 +792,17 @@
                               }))}
                             >
                               {#each [0, 1, 2] as boxIdx (boxIdx)}
-                                {@const used = boxIdx < suitcaseChecked}
+                                {@const used = boxIdx < (live ? (slot.checkedBoxes ?? 0) : suitcaseChecked)}
                                 <button
                                   type="button"
                                   class="money-box"
                                   aria-label={`Suitcase charge ${boxIdx + 1} of 3 (${used ? "checked" : "unchecked"})`}
                                   aria-pressed={used}
-                                  onclick={() =>
-                                    (suitcaseChecked = boxIdx + 1 === suitcaseChecked ? boxIdx : boxIdx + 1)}
+                                  onclick={() => {
+                                    if (!live) {
+                                      suitcaseChecked = boxIdx + 1 === suitcaseChecked ? boxIdx : boxIdx + 1;
+                                    }
+                                  }}
                                 >
                                   {#if used}
                                     <canvas class="pen-cross" {@attach drawPenCross(boxIdx)} aria-hidden="true"></canvas>
@@ -920,6 +1022,38 @@
     width: 0;
     height: 0;
     pointer-events: none;
+  }
+
+  .live-booklet-bar {
+    max-width: 72rem;
+    margin: 0 auto 0.45rem;
+    padding: 0 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .live-booklet-title {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--surface-map-margin);
+  }
+
+  .live-booklet-close {
+    padding: 0.36rem 0.85rem;
+    border: 1.4px solid var(--ink-paper);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-slip);
+    cursor: pointer;
   }
 
   .passport-desk {
@@ -1574,7 +1708,39 @@
   /* ── 1280×720 Laptop Compact Scale (Zero Scroll, Rules >= 13px, Labels >= 11.5px!) ── */
 
   @media (max-height: 780px), (max-width: 1340px) {
-    .passport-desk {
+    .live-booklet-bar {
+    max-width: 72rem;
+    margin: 0 auto 0.45rem;
+    padding: 0 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .live-booklet-title {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--surface-map-margin);
+  }
+
+  .live-booklet-close {
+    padding: 0.36rem 0.85rem;
+    border: 1.4px solid var(--ink-paper);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-slip);
+    cursor: pointer;
+  }
+
+  .passport-desk {
       grid-template-columns: 7.8rem minmax(0, 57.5rem);
       gap: 0.9rem;
       padding: 0.36rem 0.86rem;

@@ -296,6 +296,7 @@
                 <button
                   type="button"
                   class="dossier-btn"
+                  data-testid={`open-passport-${seat}`}
                   onclick={() => {
                     hovered = false;
                     onopenpassport();
