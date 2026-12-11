@@ -8,6 +8,7 @@
   import type { AgentIdentity } from "#lib/agents/identity.svelte.ts";
 
   import { getCoverTrack, paintCoverPipCanvas, type CoverPip } from "#lib/passports/passportData.ts";
+  import {paintPassportCover} from "#lib/scene/art.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { seatPassportAffiliations } from "#lib/scene/table.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -88,6 +89,7 @@
         : `var(--seat-${seat})`,
   );
   const cityName = $derived(infiltrationLabel ?? pack.cityById[city].name);
+  const booklet = $derived(featured && !showHand ? paintPassportCover(palette,seat,identity,{burned:!!burned}).toDataURL("image/webp",0.8) : null);
   const stats = $derived(liveStats ?? seatDossierStats(seat, identity.affiliation, era));
   const coverTrack = $derived<readonly CoverPip[]>(
     liveCoverTrack ?? getCoverTrack(seat, identity.affiliation),
@@ -187,9 +189,14 @@
   }))}
 >
   {@render seatCard()}
+  {#if booklet}
+    <button class="mini-booklet" aria-label={`Open ${identity.surname}’s passport`} onclick={() => {dismissPeek();onopenpassport();}}>
+      <img src={booklet} alt=""/>
+    </button>
+  {/if}
   {#if showHand && cards.length}
-    <button class="mini-hand" aria-label={`Inspect ${identity.surname}’s ${cards.length} cards`} onclick={onselect} style:--count={cards.length}>
-      {#each cards as card,i (card.id)}
+    <button class="mini-hand" aria-label={`Inspect ${identity.surname}’s ${cards.length} cards`} onclick={onselect} style:--count={Math.min(3,cards.length)}>
+      {#each cards.slice(0,3) as card,i (card.id)}
         <img src={card.src} alt={card.label} style:--i={i}/>
       {/each}
       <b>{cards.length}</b>
@@ -449,8 +456,9 @@
     font-family: var(--font-display);
     font-weight:800; text-transform:uppercase; white-space: nowrap;
   }
+  .surname {min-width:0;white-space:normal;overflow-wrap:anywhere;}
   .name-row { font-size:var(--font-size-sheet-title); }
-  .featured .name-row { font-size:var(--font-size-display); }
+  .featured .name-row { font-size:var(--font-size-overlay-title); }
   .loc-row { margin-top:var(--space-0-5); font-size:var(--font-size-label); letter-spacing:0.025em; }
   .cover-badge { padding-left: var(--space-1); border-left:1px solid var(--border-paper); }
   .cover-badge.low, .trait-chip { color:var(--signal-danger-deep); }
@@ -458,7 +466,7 @@
   .inline-pips {
     position:absolute;
     bottom:0;
-    left: 68%;
+    left: 72%;
     display:flex;
     gap:var(--space-0-5);
     padding:var(--space-1-5) var(--space-2);
@@ -474,8 +482,26 @@
     box-shadow: inset -0.12rem -0.2rem 0.22rem var(--surface-desk),inset 0.1rem 0.12rem 0.12rem var(--surface-map-margin);
   }
   .inline-pips .on { background:var(--signal-positive); }
+  .mini-booklet {
+    position:absolute;
+    right:0;
+    bottom:27%;
+    width:5.5vw;
+    padding:0;
+    cursor:pointer;
+    z-index:1;
+    transform:rotate(12deg);
+    transition:transform var(--duration-standard) var(--ease-mechanical);
+  }
+  .mini-booklet img {
+    display:block;
+    width:100%;
+    border-radius:0.2rem;
+    box-shadow:0 0.15rem var(--surface-manila),0 0.28rem var(--surface-desk),var(--shadow-lifted);
+  }
+  .mini-booklet:hover,.mini-booklet:focus-visible{transform:rotate(-4deg) translateY(-0.5rem) scale(1.13);}
   .mini-hand {
-    position:absolute; right:-0.6rem; bottom:20%;
+    position:absolute; left:78%; bottom:37%;
     display:flex;
     align-items:center;
     padding:0; border:0; background:transparent;

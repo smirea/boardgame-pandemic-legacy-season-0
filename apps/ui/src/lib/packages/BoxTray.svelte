@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { BoxId } from "@repo/game";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -44,6 +45,7 @@
   let drag = $state(0);
   let seam: { pointer: number; x: number; width: number } | undefined;
   let moved = false;
+  let cavity: HTMLDivElement;
   let rack = $state<HTMLDivElement>();
   const torn = $derived(unsealed.includes("0003") || (opened.includes("0003") && present !== "0003"));
   const crushed = $derived(selected === "0005" && destroyed);
@@ -51,6 +53,29 @@
   const pieces = $derived(loose ? contentsOf(selected) : []);
   const plan = $derived(lifted ? paintCompoundPlan(palette).toDataURL() : "");
   const canRelease = $derived(!crushed && (demo || selected === present));
+
+  $effect(() => {
+    if (!rack || prefersReducedMotion()) return;
+    const source = cavity.querySelector(lifted ? ".under" : '.parcel[aria-pressed="true"]');
+    if (!source) throw new Error("Missing source compartment for " + selected);
+    const box = source.getBoundingClientRect();
+    const animations = Array.from(rack.querySelectorAll("[data-piece]"), (piece, i) => {
+      const rect = piece.getBoundingClientRect();
+      const dx = box.x + box.width / 2 - rect.x - rect.width / 2;
+      const dy = box.y + box.height * 0.58 - rect.y - rect.height / 2;
+      return piece.animate(
+        [
+          { transform: "translate(" + dx + "px," + dy + "px) scale(.48) rotate(-18deg)", opacity: 0 },
+          { opacity: 1, offset: 0.12 },
+          { transform: "translate(" + dx * 0.52 + "px," + (dy * 0.5 - 75) + "px) rotate(9deg) scale(1.16)", offset: 0.46 },
+          { transform: "translateY(3px) rotate(-2deg) scale(.98)", offset: 0.88 },
+          { transform: "none" },
+        ],
+        { duration: 540, delay: 145 + i * 78, fill: "backwards", easing: "ease-in-out" },
+      );
+    });
+    return () => animations.forEach((a) => a.cancel());
+  });
 
   function isOpen(id: BoxId) {
     if (id === "0005" && destroyed) return false;
@@ -89,6 +114,7 @@
     drag = 0;
   }
   function place() {
+    if (present && selected !== present) throw new Error("The wrong box is being delivered");
     if (!rack || !onplace) throw new Error("Package delivery is missing its tray");
     const origins = rack.querySelectorAll("[data-piece]");
     onplace(
@@ -104,7 +130,7 @@
 
 <div class="case" {@attach feedback("BoxTray", () => ({ selected, lifted, lid, loose }))}>
   <div class="box">
-    <div class="cavity">
+    <div class="cavity" bind:this={cavity}>
       {#if lifted}
         <div class="under" class:torn style:--pull={torn ? 1 : drag}>
           <img src={plan} alt={torn ? "PEARL Compound at Lake Baikal" : ""} />
@@ -150,7 +176,7 @@
           </button>
         {/each}
         <div class="empty">
-          {#if canLift}
+          {#if canLift && (!present || present === "0003")}
             <button class="tag" type="button" onclick={lift}>Lift tray</button>
           {/if}
         </div>
@@ -185,13 +211,13 @@
       >
         Lift lid
       </button>
-    {:else if selected === "0003" && !torn}
+    {:else if selected === "0003" && (!lifted || !torn)}
       <small>September</small>
       {#if lifted}
         <h2>That corner is loose.</h2>
         <button class="tag" type="button" onclick={() => select("0003")}>Peel back the lining</button>
       {:else}
-        <h2>Where’s 0003?</h2>
+        <h2>{torn ? "Under the tray" : "Where’s 0003?"}</h2>
         <button class="tag" type="button" onclick={lift}>Lift the tray</button>
       {/if}
     {:else}
@@ -280,6 +306,7 @@
     border-radius: 0.25rem;
   }
   .cavity {
+    isolation: isolate;
     position: relative;
     height: 100%;
     background: var(--surface-valise-well);
@@ -313,14 +340,27 @@
       0 0.08rem var(--ink-paper-muted);
     display: grid;
     place-items: center;
-    transition: transform 220ms var(--ease-mechanical);
   }
-  .parcel[aria-pressed="true"],
-  .parcel:hover:not(:disabled) {
+  .parcel[aria-pressed="true"]:not(.ruined, .unwrapped) .cover,
+  .parcel:not(.ruined, [aria-pressed="true"]):hover:enabled .cover {
     transform: translateY(-0.65rem) rotate(-3deg);
     box-shadow: 0 0.55rem 0.75rem var(--surface-desk);
   }
+  .parcel.unwrapped[aria-pressed="true"] {
+    z-index: 1;
+    border: 0.22rem solid var(--surface-manila-deep);
+    background: url("../game/art/chipboard.webp") center / cover;
+    box-shadow:
+      inset 0.65rem 1.2rem 1.4rem var(--surface-valise-well),
+      0 0.52rem 0.7rem var(--surface-desk);
+  }
+  .parcel.unwrapped[aria-pressed="true"] .cover {
+    transform: translate(-9%, -47%) rotate(-9deg) perspective(22rem) rotateX(49deg);
+    box-shadow: 0.42rem 1.05rem 1rem var(--surface-valise-well);
+  }
   .cover {
+    pointer-events: none;
+    transition: transform 440ms var(--ease-mechanical);
     position: relative;
     display: grid;
     width: 97%;
@@ -555,9 +595,13 @@
     align-content: start;
     text-align: center;
     line-height: 1.2;
-    animation: unpack 560ms var(--ease-mechanical) calc(var(--i) * 85ms) both;
+  }
+  .item strong,
+  .item small {
+    animation: label 220ms ease calc(380ms + var(--i) * 78ms) backwards;
   }
   [data-piece] {
+    pointer-events: none;
     height: 6.4rem;
     display: grid;
     place-items: center;
@@ -566,25 +610,22 @@
     color: var(--ink-paper-muted);
     margin-top: var(--space-1);
   }
-  @keyframes unpack {
+  @keyframes label {
     from {
-      transform: translate(-20rem, -4rem) rotate(-25deg) scale(0.5);
       opacity: 0;
-    }
-    64% {
-      transform: translate(1rem, -0.5rem) rotate(3deg);
-      opacity: 1;
+      transform: translateY(0.5rem);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .item {
+    .item strong,
+    .item small {
       animation: none;
     }
+    .cover,
     .tray,
     .lid,
     .floor,
-    .fiber,
-    .parcel {
+    .fiber {
       transition: none;
     }
   }

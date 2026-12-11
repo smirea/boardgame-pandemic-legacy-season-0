@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type InfiltrationSiteId, type PlayerView } from "@repo/game";
+  import { pack, type InfiltrationSiteId, type ObjectiveView, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AudioMenu from "#lib/audio/AudioMenu.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -77,7 +77,28 @@
 
   const incidentsPlaced = $derived(game ? pack.supplies.incidentOutbreakTokens - game.supplies.incidentOutbreakTokens : 0);
 
-  function shortObjectiveProgress(obj: NonNullable<PlayerView["game"]>["objectives"][number]): string {
+  const fieldTitles: Partial<Record<string, string>> = {
+    "00-03": "Retrieve the MEDUSA sample",
+    "00-04": "Locate Sabik",
+    "03-03": "Stop Sabik’s sale",
+    "05-03": "Intercept the delivery",
+    "06-04": "Enter Sabik’s safehouse",
+    "07-02": "Stop the defector",
+    "07-03": "Protect Sabik’s captors",
+    "09-03": "Stop all trials",
+    "09-04": "Read Sabik’s records",
+    "10-02": "Find the MEDUSA cure",
+    "10-03": "Interrogate the KGB officer",
+    "10-04": "Hunt the exporter",
+    "11-04": "Sabotage production",
+    "11-06": "Trace the deployment plan",
+    "sealed-11-03": "Sabotage production",
+    "sealed-11-04": "Trace the deployment plan",
+  };
+
+  const pursuit = $derived(pack.cities.filter((c) => game?.cities[c.id].pursuit));
+
+  function shortObjectiveProgress(obj: ObjectiveView): string {
     if (obj.status === "completed") return "✓";
     if (obj.status === "failed") return "✗";
     if (obj.kind === "disrupt-trial") return `${obj.trialCities.length} trials`;
@@ -87,14 +108,19 @@
         : `${obj.remainingCandidates?.length ?? "?"} cities`;
     }
     if (obj.targetCities?.length) return obj.targetCities.map((id) => pack.cityById[id].name).join(" + ");
-    if (obj.kind === "infiltration") return obj.infiltrationRoom ? "Raid" : "";
+    if (obj.kind === "infiltration" && obj.infiltrationRoom) return pack.roomById[obj.infiltrationRoom].name;
+    if (obj.kind === "pursuit") return pursuit.length === 1 ? pursuit[0]!.name : pursuit.length + " pursuit tokens";
     return "";
   }
 
-  function highlightObjectiveTargets(obj: NonNullable<PlayerView["game"]>["objectives"][number]) {
+  function highlightObjectiveTargets(obj: ObjectiveView) {
     const spots: BoardRiskSpotlight[] = [];
     if (obj.revealedTargetCity) {
       spots.push({ city: obj.revealedTargetCity, pct: 100, kind: "target" });
+    }
+    if (obj.infiltrationSite) spots.push({ city: pack.sites[obj.infiltrationSite].city, pct: 100, kind: "target" });
+    if (obj.kind === "pursuit") {
+      for (const c of pursuit) spots.push({ city: c.id, pct: 100, kind: "target" });
     }
     for (const c of obj.targetCities ?? []) spots.push({ city: c, pct: 100, kind: "target" });
     for (const c of obj.trialCities) spots.push({ city: c, pct: 100, kind: "target" });
@@ -117,6 +143,7 @@
       <div class="mission-strip">
         <div
           class="strip-row-primary"
+          class:compact={(game?.objectives.length ?? 0) > 2}
           {@attach feedback("MissionObjectivesBar", () => ({
             month: campaign.monthName,
             objectives: game?.objectives.length ?? 0,
@@ -180,7 +207,7 @@
                   {#snippet trigger()}
                     <span class="mission-chip" data-status={obj.status}>
                       <InlineSymbol id="target" size="xs" />
-                      <span>{obj.title.replace("Retrieve Project MEDUSA Sample", "Retrieve the MEDUSA sample").replace("Search for Agent Sabik", "Locate Sabik")}</span>
+                      <span>{fieldTitles[obj.cardCode] ?? obj.title}</span>
                       {#if shortObjectiveProgress(obj)}<b>{shortObjectiveProgress(obj)}</b>{/if}
                     </span>
                   {/snippet}
@@ -200,7 +227,9 @@
           }))}
         >
           {#if game && insights}
-            <!-- Player Deck Odds Hover -->
+            {#if view.phase === "setup.threat"}
+              <span class="ledger-item">Opening threats <b>{game.openingThreatsLeft}</b></span>
+            {:else if !view.phase.startsWith("setup.") || game.playerDeckCount > 0}
             <InspectSlip
               {palette}
               stamp={`PLAYER DECK · ${game.playerDeckCount} CARDS`}
@@ -231,6 +260,8 @@
                 </span>
               {/snippet}
             </InspectSlip>
+
+            {/if}
 
             <!-- Threat Deck & Intensified Strata Hover -->
             <InspectSlip
@@ -443,6 +474,22 @@
     line-height:1.1;
     text-align:left;
     cursor: help;
+  }
+
+  .compact .mission-chip {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    font-size: var(--font-size-card-title);
+    row-gap: 0;
+  }
+
+  .compact .mission-chip > span {
+    grid-column: 2;
+  }
+
+  .compact .mission-chip b {
+    grid-column: 2;
+    padding-left: 0;
   }
 
   .mission-chip[data-status="completed"] {

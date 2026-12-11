@@ -1,6 +1,6 @@
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
-import { eligibleCitiesForUnknownObjective } from "./flow";
+import { eligibleCitiesForUnknownObjective, escalationIncludesPursuit } from "./flow";
 import {
   cityOfCard,
   effectiveSurveillance,
@@ -154,6 +154,7 @@ export type PlayerView = {
     active: SeatId;
     turn: number;
     actionsLeft: number;
+    escalationIncludesPursuit: boolean;
     threatLevel: number;
     threatLevelIndex: number;
     openingThreatsLeft: number;
@@ -376,6 +377,7 @@ export function viewFor(
           active: g.active,
           turn: g.turn,
           actionsLeft: g.actionsLeft,
+          escalationIncludesPursuit: escalationIncludesPursuit(world),
           threatLevel: pack.threatTrack[g.threatLevelIndex]!,
           threatLevelIndex: g.threatLevelIndex,
           openingThreatsLeft: g.openingThreatsLeft,
@@ -386,7 +388,7 @@ export function viewFor(
           ignoredRestrictionsThisTurn: g.ignoredRestrictionsThisTurn,
           activeRestrictions: g.activeRestrictions,
           playerDeckCount: g.playerDeck.length,
-          ...(g.firstDraw ? { firstDraw: {id:g.firstDraw,card:g.playerCards[g.firstDraw]!} } : {}),
+          ...(g.firstDraw ? { firstDraw: { id: g.firstDraw, card: g.playerCards[g.firstDraw]! } } : {}),
           playerDiscard: g.playerDiscard.map((id) => ({ id, card: g.playerCards[id]! })),
           threatDeckCount: g.threatDeck.length,
           threatDiscard: g.threatDiscard,

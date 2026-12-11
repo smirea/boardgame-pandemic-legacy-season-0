@@ -22,12 +22,14 @@
     onack,
     onopenbox,
     onopenritual,
+    completedRituals = [],
   }: {
     palette: Palette;
     readings: readonly ReadingEntry[];
     steppedAside?: boolean;
     onack: (upToId: number) => void;
     onopenbox?: (boxId: BoxId) => void;
+    completedRituals?: readonly StorySetpieceRitual[];
     onopenritual?: (ritual: StorySetpieceRitual) => void;
   } = $props();
 
@@ -281,7 +283,7 @@
         </figure>
       {/if}
 
-      {#if ritualCta}
+      {#if ritualCta && (!ritualCta.ritual || !completedRituals.includes(ritualCta.ritual))}
         <div class="setpiece-action-bar">
           <button
             type="button"
@@ -341,7 +343,7 @@
   .reading-stage-shell {
     position: relative;
     width: 100%;
-    padding: 0 var(--space-4) var(--space-2-5);
+    height:100%;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -349,11 +351,10 @@
 
   .story-still {
     position: absolute;
-    top: 2.6rem;
+    top: 6vh;
     left: 50%;
-    transform: translateX(-50%) rotate(-0.6deg);
-    z-index: 1;
-    width: clamp(16rem, 32vw, 25rem);
+    transform: translateX(-50%) rotate(-3deg);
+    width: min(38vw,62vh);
     aspect-ratio: 16 / 9;
     margin: 0;
     padding: var(--space-1);
@@ -371,8 +372,9 @@
 
   .setpiece-action-bar {
     position: absolute;
-    top: 1.1rem;
-    right: 1.25rem;
+    top: 7vh;
+    right: 5vw;
+    transform:rotate(3deg);
     z-index: var(--z-menu);
   }
 

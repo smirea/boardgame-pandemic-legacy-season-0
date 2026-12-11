@@ -1,28 +1,94 @@
-import {
-  pack,
-  type CityId,
-  type Command,
-  type OptionItem,
-  type PlayerId,
-  type PlayerView,
-  type SeatId,
-} from "@repo/game";
+import { pack, type CityId, type Command, type OptionItem, type PlayerView, type SeatId } from "@repo/game";
 import { agentRoster } from "#lib/agents/identity.svelte.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { SymbolId } from "#lib/symbols/symbols.ts";
 import type { CardUseOffer, PaintedHandCard, Season0ActionRow } from "./hudData.ts";
 
-function cleanOptionLabel(view: PlayerView, raw: string): string {
-  // Strip playtest CLI hints like "(or 'play:holdover:<city>' for any city)"
-  let text = raw.replace(/\s*\(or\s+['"][^)]*\)?/gi, "").replace(/\s*->\s*/g, " · ").trim();
-  const nameForSeat = (seatId: SeatId): string => {
-    const pColor = passportForSeat(view, seatId);
-    return agentRoster[pColor].surname;
-  };
-  // Replace raw internal seat IDs ("seat-1") or generic debug placeholders ("Agent 2") with the operative's actual surname
-  text = text.replace(/\bseat-([1-4])\b/g, (match) => nameForSeat(match as SeatId));
-  text = text.replace(/\bAgent\s+([1-4])\b/g, (_match, num) => nameForSeat(`seat-${num}` as SeatId));
-  return text;
+export function cleanOptionLabel(view: PlayerView, raw: string): string {
+  const surname = (seat: SeatId) => agentRoster[passportForSeat(view, seat)].surname;
+  return raw
+    .replace(/\s*\(or\s+['"][^)]*\)?/gi, "")
+    .replace(/(?:;\s*|\s+)or\s+['"][^)]*['"]/gi, "")
+    .replace(/\b(Soft|Passive): also discards\b/g, "discard")
+    .replace(/\s*<->\s*/g, " ↔ ")
+    .replace(/\s*->\s*/g, " → ")
+    .replace(/\b[a-z]+(?:-[a-z]+)*\b/g, (word) => pack.cityById[word as CityId]?.name ?? word)
+    .replace(/\bseat-[1-4]\b/g, (seat) => surname(seat as SeatId))
+    .replace(/\bAgent\s+([1-4])\b/g, (_match, num) => surname(`seat-${num}` as SeatId))
+    .trim();
+}
+
+function orderText(view: PlayerView, option: OptionItem) {
+  const label = cleanOptionLabel(view, option.label);
+  const cost = label.match(/\s*\(discard ([^)]+)\)$/i);
+  if (cost) {
+    return { label: label.slice(0, cost.index), detail: "Discard " + cost[1] };
+  }
+  return { label, detail: option.category === "event" ? "Event" : "" };
+}
+
+type CityOrder = {
+  label: string;
+  destinations: Map<CityId, { command: Command; label: string }>;
+};
+
+export function fieldOrders(view: PlayerView | null, options: readonly OptionItem[]) {
+  const groups = new Map<string, CityOrder>();
+  const choices: OptionItem[] = [];
+  const game = view?.game;
+  if (!view || !game) return { groups, choices };
+  for (const opt of options) {
+    if (opt.command.type !== "ACTION") {
+      choices.push(opt);
+      continue;
+    }
+    const action = opt.command.action;
+    const carry = "carryTeams" in action && action.carryTeams?.length ? action.carryTeams.join("+") : "";
+    let label: string;
+    let cost = "";
+    let key: string;
+    switch (action.a) {
+      case "coordinator-move": {
+        const who = action.target;
+        const name = who.kind === "pawn" ? agentRoster[passportForSeat(view, who.seat)].surname : who.team;
+        key = action.a + ":" + who.kind + ":" + (who.kind === "pawn" ? who.seat : who.team);
+        label = "Move " + name;
+        break;
+      }
+      case "drive-team":
+        key = action.a + ":" + action.team;
+        label = "Drive " + action.team;
+        break;
+      case "cargo-pilot-flight":
+        key = action.a;
+        label = "Fly to a safehouse";
+        break;
+      case "clinic-planner-flight":
+      case "unrecorded-flight": {
+        key = action.a + ":" + action.card;
+        label = action.a === "clinic-planner-flight" ? "Clinic planner flight" : "Unrecorded flight";
+        const card = game.players[game.active].hand.find((h) => h.id === action.card)?.card;
+        if (card?.kind !== "city") throw new Error("Flight requires a city card in hand");
+        cost = " (discard " + pack.cityById[card.city].name + ")";
+        break;
+      }
+      default:
+        choices.push(opt);
+        continue;
+    }
+    if (carry) {
+      key += ":" + carry;
+      label += " with " + carry;
+    }
+    let group = groups.get(key);
+    if (!group) {
+      group = { label, destinations: new Map() };
+      groups.set(key, group);
+      choices.push({ ...opt, key, label: label + " …" + cost });
+    }
+    group.destinations.set(action.to, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
+  }
+  return { groups, choices };
 }
 
 function symbolForOption(opt: OptionItem): SymbolId {
@@ -48,10 +114,7 @@ function symbolForOption(opt: OptionItem): SymbolId {
  * Projects exact engine `optionsFor()` items into Season0ActionRow entries for OperativeActionPanel,
  * plus blocked high-value actions with concise explanations so players always see what is legal and why.
  */
-export function buildLiveActionRows(
-  view: PlayerView | null,
-  options: readonly OptionItem[],
-): Season0ActionRow[] {
+export function buildLiveActionRows(view: PlayerView | null, options: readonly OptionItem[]): Season0ActionRow[] {
   const g = view?.game;
   if (!view || !g) return [];
   const activeSeat = g.active;
@@ -78,7 +141,7 @@ export function buildLiveActionRows(
   }
 
   // Prioritize impactful field actions first, then distinct event cards, then Drive/Flight shortcuts,
-  // capped cleanly at 7 total rows so the popover never overflows laptop viewports.
+  // capped at 5 total rows so the popover never overflows laptop viewports.
   const fieldActions = options.filter((o) => {
     if (o.category !== "action") return false;
     if (o.command.type === "ACTION") {
@@ -119,8 +182,7 @@ export function buildLiveActionRows(
 
     rows.push({
       id: opt.key,
-      label: cleanOptionLabel(view, opt.label),
-      detail: opt.category === "event" ? "Event · free play" : "",
+      ...orderText(view, opt),
       symbol: symbolForOption(opt),
       legal: true,
       free: isFree,
@@ -204,8 +266,7 @@ export function buildAllLiveActionRows(
       actKind === "politician-give";
     const row: Season0ActionRow = {
       id: opt.key,
-      label: cleanOptionLabel(view, opt.label),
-      detail: "",
+      ...orderText(view, opt),
       symbol: symbolForOption(opt),
       legal: true,
       free: isFree,
@@ -239,6 +300,7 @@ const TARGETED_EVENTS = new Set([
  * (Commercial Flight, Unrecorded Flight, Build Safehouse, Share Intel, Play Event).
  */
 export function buildLiveCardUses(
+  view: PlayerView,
   card: PaintedHandCard,
   options: readonly OptionItem[],
   isActiveSeat: boolean,
@@ -258,9 +320,7 @@ export function buildLiveCardUses(
   const offers: CardUseOffer[] = [];
 
   if (card.kind === "event" && card.eventId) {
-    const match = options.find(
-      (o) => o.command.type === "PLAY" && o.command.play.e === card.eventId,
-    );
+    const match = options.find((o) => o.command.type === "PLAY" && o.command.play.e === card.eventId);
     const needsComposer = TARGETED_EVENTS.has(card.eventId);
     offers.push({
       key: `event-${card.eventId}`,
@@ -279,9 +339,7 @@ export function buildLiveCardUses(
 
   const flyOpt = options.find(
     (o) =>
-      o.command.type === "ACTION" &&
-      o.command.action.a === "commercial-flight" &&
-      o.command.action.card === card.cardId,
+      o.command.type === "ACTION" && o.command.action.a === "commercial-flight" && o.command.action.card === card.cardId,
   );
   if (flyOpt) {
     offers.push({
@@ -295,10 +353,7 @@ export function buildLiveCardUses(
   }
 
   const shOpt = options.find(
-    (o) =>
-      o.command.type === "ACTION" &&
-      o.command.action.a === "build-safehouse" &&
-      o.command.action.card === card.cardId,
+    (o) => o.command.type === "ACTION" && o.command.action.a === "build-safehouse" && o.command.action.card === card.cardId,
   );
   if (shOpt) {
     offers.push({
@@ -312,16 +367,12 @@ export function buildLiveCardUses(
   }
 
   const shareOpt = options.find(
-    (o) =>
-      o.command.type === "ACTION" &&
-      o.command.action.a === "share-intel" &&
-      o.command.action.card === card.cardId,
+    (o) => o.command.type === "ACTION" && o.command.action.a === "share-intel" && o.command.action.card === card.cardId,
   );
   if (shareOpt) {
     offers.push({
       key: `share-${card.cardId}`,
-      label: shareOpt.label,
-      detail: "Share Intel",
+      ...orderText(view, shareOpt),
       symbol: "debrief",
       actionKind: "command",
       command: shareOpt.command,
@@ -330,9 +381,7 @@ export function buildLiveCardUses(
 
   const unrecOpts = options.filter(
     (o) =>
-      o.command.type === "ACTION" &&
-      o.command.action.a === "unrecorded-flight" &&
-      o.command.action.card === card.cardId,
+      o.command.type === "ACTION" && o.command.action.a === "unrecorded-flight" && o.command.action.card === card.cardId,
   );
   if (unrecOpts.length > 0) {
     offers.push({
@@ -353,44 +402,21 @@ export function buildLiveCardUses(
  * - Click an adjacent city → Drive/Ferry (`drive`)
  * - Click the city you stand on → Neutralize Agent (if agents > 0) or Treat MEDUSA (if cubes > 0)
  * - Click a city matching a Commercial Flight card in hand → Commercial Flight
- * - When `pendingUnrecordedCardId` is armed, click ANY other city → Unrecorded Flight!
  */
 export function buildDirectMapCommands(
   view: PlayerView | null,
   options: readonly OptionItem[],
-  activePlayer: PlayerId,
-  pendingUnrecordedCardId: string | null = null,
 ): Map<CityId, { command: Command; label: string }> {
   const map = new Map<CityId, { command: Command; label: string }>();
   const g = view?.game;
   if (!view || !g || view.phase !== "playing.actions") return map;
 
-  if (pendingUnrecordedCardId) {
-    for (const opt of options) {
-      if (
-        opt.command.type === "ACTION" &&
-        opt.command.action.a === "unrecorded-flight" &&
-        opt.command.action.card === pendingUnrecordedCardId
-      ) {
-        map.set(opt.command.action.to, {
-          command: opt.command,
-          label: `Unrecorded Flight → ${pack.cityById[opt.command.action.to].name}`,
-        });
-      }
-    }
-    return map;
-  }
-
   const pl = g.players[g.active];
   if (!pl) return map;
 
   // 1. Same-city single-click repeatable actions: Neutralize Agent or Treat MEDUSA
-  const neutralizeHere = options.find(
-    (o) => o.command.type === "ACTION" && o.command.action.a === "neutralize-agent",
-  );
-  const treatHere = options.find(
-    (o) => o.command.type === "ACTION" && o.command.action.a === "treat",
-  );
+  const neutralizeHere = options.find((o) => o.command.type === "ACTION" && o.command.action.a === "neutralize-agent");
+  const treatHere = options.find((o) => o.command.type === "ACTION" && o.command.action.a === "treat");
   if (neutralizeHere) {
     map.set(pl.location, { command: neutralizeHere.command, label: neutralizeHere.label });
   } else if (treatHere) {
@@ -401,7 +427,7 @@ export function buildDirectMapCommands(
   for (const opt of options) {
     if (opt.command.type === "ACTION" && opt.command.action.a === "drive") {
       if (!map.has(opt.command.action.to)) {
-        map.set(opt.command.action.to, { command: opt.command, label: opt.label });
+        map.set(opt.command.action.to, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
       }
     }
   }
@@ -432,6 +458,5 @@ export function buildDirectMapCommands(
     }
   }
 
-  void activePlayer;
   return map;
 }

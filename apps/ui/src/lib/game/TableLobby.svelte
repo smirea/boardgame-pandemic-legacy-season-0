@@ -37,11 +37,7 @@
   const seatNumber = (seatId: SeatId) => seatId.replace(/^seat-/, "");
 
   const seatColorVar = (color: PassportColor) =>
-    color === "black"
-      ? "var(--seat-black-rim)"
-      : color === "white"
-        ? "var(--seat-white-rim)"
-        : `var(--seat-${color})`;
+    color === "black" ? "var(--seat-black-rim)" : color === "white" ? "var(--seat-white-rim)" : `var(--seat-${color})`;
 
   function startRename(playerId: string, currentName: string) {
     editingPlayer = playerId;
@@ -143,142 +139,157 @@
     }))}
   >
     <div class="briefing-frame">
-      <PaperSheet {palette} stock="manila" elevated tilt={-0.35} seed={43}>
-        <section class="dossier" aria-label="Mission briefing room">
-          <header class="dossier-head">
-            <div class="head-meta">
-              <div class="head-kicker-row">
-                {#if campaign.branch === "sabik"}
-                  <span class="classified-stamp">ZODIAC DIRECTIVE</span>
-                {/if}
-                <span class="month-pill">{campaign.monthName}</span>
-                {#if campaign.month > 0 && campaign.attempt === 2}
-                  <span class="attempt-pill">2ND ATTEMPT</span>
-                {/if}
-                {#if campaign.month > 0}
-                  <span class="campaign-tally">
-                    Fund {campaign.funding} · {view.campaignStats.succeedingCount}S {view.campaignStats.adequateCount}A {view.campaignStats.failingCount}F
-                  </span>
-                {/if}
-              </div>
-              <h1 class="operation-title">{session.roomTitle || "Operation MEDUSA"}</h1>
-            </div>
-
-            <div class="head-controls">
-              {#if session.room}
-                <span class="room-code">{session.room}</span>
-                <button type="button" class="util-btn" onclick={copyInviteLink} data-testid="copy-invite">
-                  {copiedInvite ? "Copied" : "Copy Invite"}
-                </button>
+      <section class="dossier" aria-label="Mission briefing room">
+        <header class="dossier-head">
+          <div class="head-meta">
+            <div class="head-kicker-row">
+              {#if campaign.branch === "sabik"}
+                <span class="classified-stamp">ZODIAC DIRECTIVE</span>
               {/if}
-              <button
-                type="button"
-                class="util-btn"
-                onclick={() => {
-                  peekingBoard = true;
-                  soundscape.playFoley("paper-slide");
-                }}
-                data-testid="inspect-board-btn"
-              >
-                Inspect Board
+              <span class="month-pill">{campaign.monthName}</span>
+              {#if campaign.month > 0 && campaign.attempt === 2}
+                <span class="attempt-pill">2ND ATTEMPT</span>
+              {/if}
+              {#if campaign.month > 0}
+                <span class="campaign-tally">
+                  Funding {campaign.funding} · {view.campaignStats.succeedingCount} successful · {view.campaignStats
+                    .adequateCount} adequate · {view.campaignStats.failingCount} failed
+                </span>
+              {/if}
+            </div>
+            <h1 class="operation-title">{session.roomTitle || "Operation MEDUSA"}</h1>
+          </div>
+
+          <div class="head-controls">
+            {#if session.room}
+              <span class="room-code">{session.room}</span>
+              <button type="button" class="util-btn" onclick={copyInviteLink} data-testid="copy-invite">
+                {copiedInvite ? "Copied" : "Copy Invite"}
               </button>
-              {#if onleave}
-                <button type="button" class="util-btn" onclick={onleave} data-testid="leave-to-lobby">
-                  Lobby
-                </button>
-              {/if}
+            {/if}
+            <button
+              type="button"
+              class="util-btn"
+              onclick={() => {
+                peekingBoard = true;
+                soundscape.playFoley("paper-slide");
+              }}
+              data-testid="inspect-board-btn"
+            >
+              Inspect Board
+            </button>
+            {#if onleave}
+              <button type="button" class="util-btn" onclick={onleave} data-testid="leave-to-lobby"> Lobby </button>
+            {/if}
+          </div>
+        </header>
+
+        <div class="operative-spread" role="list" aria-label="Operatives">
+          {#each seats as entry, index (entry.seat)}
+            {@const passport = passportForSeat(view, entry.seat)}
+            {@const identity = agentRoster[passport]}
+            {@const isSelf = entry.player === session.player}
+            {@const canEditName = !spectator && (session.mode === "solo" || isSelf)}
+            <article
+              class="operative-slip"
+              style:--position={index}
+              style:--seat-accent={seatColorVar(passport)}
+              {@attach feedback("SeatCard", () => ({
+                seat: entry.seat,
+                name: entry.name,
+                passport,
+              }))}
+            >
+              <div class="portrait-standee">
+                <AgentPortrait {palette} seat={passport} size="lg" fill transparent />
+              </div>
+
+              <strong class="codename-line">{identity.surname}</strong>
+              <div class="operative-body">
+                <div class="operative-top">
+                  {#if editingPlayer === entry.player}
+                    <form
+                      class="rename-form"
+                      onsubmit={(e) => {
+                        e.preventDefault();
+                        commitRename(entry.player);
+                      }}
+                    >
+                      <!-- svelte-ignore a11y_autofocus -->
+                      <input
+                        class="rename-input"
+                        bind:value={nameDraft}
+                        autofocus
+                        autocomplete="off"
+                        maxlength="24"
+                        aria-label="Operative name"
+                        onblur={() => commitRename(entry.player)}
+                      />
+                    </form>
+                  {:else}
+                    <strong class="operative-name">{entry.name}</strong>
+                    {#if canEditName}
+                      <button type="button" class="inline-action" onclick={() => startRename(entry.player, entry.name)}>
+                        Rename
+                      </button>
+                    {/if}
+                  {/if}
+                  {#if session.canManageSeats && !spectator && seats.length > 2}
+                    <button
+                      type="button"
+                      class="remove-btn"
+                      aria-label={`Remove ${entry.name}`}
+                      onclick={() => {
+                        session.removeSoloSeat(entry.player);
+                        soundscape.playFoley("paper-slide");
+                      }}
+                    >
+                      Remove
+                    </button>
+                  {/if}
+                </div>
+
+                <div class="passport-swatches" role="group" aria-label={`Passport for ${entry.name}`}>
+                  <span>Passport</span>
+                  {#each PASSPORT_COLORS as color (color)}
+                    <button
+                      type="button"
+                      class="passport-badge"
+                      data-color={color}
+                      data-testid={`assign-passport-${entry.seat}-${color}`}
+                      aria-label={`${color} passport`}
+                      aria-pressed={passport === color}
+                      disabled={spectator || session.mode === "join"}
+                      onclick={() => assignPassport(entry.seat, color)}
+                    >
+                      <span class="badge-spine" data-color={color} aria-hidden="true"></span>
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            </article>
+          {/each}
+        </div>
+
+        {#if campaign.door14State === "ignored"}
+          <div class="briefcase-alert" role="alert">
+            <div class="briefcase-copy">
+              <InlineSymbol id="debrief" size="lg" />
+              <strong>UNATTENDED BRIEFCASE · DOOR 14</strong>
             </div>
-          </header>
+            <div class="briefcase-actions">
+              <button type="button" class="primary-btn" disabled={spectator} onclick={() => resolveBriefcase("open")}>
+                Open (Door 19)
+              </button>
+              <button type="button" class="danger-btn" disabled={spectator} onclick={() => resolveBriefcase("blow-up")}>
+                Detonate (Door 24)
+              </button>
+            </div>
+          </div>
+        {/if}
 
-          <div class="operative-spread" role="list" aria-label="Operatives">
-            {#each seats as entry (entry.seat)}
-              {@const passport = passportForSeat(view, entry.seat)}
-              {@const identity = agentRoster[passport]}
-              {@const isSelf = entry.player === session.player}
-              {@const canEditName = !spectator && (session.mode === "solo" || isSelf)}
-              <article
-                class="operative-slip"
-                style:--seat-accent={seatColorVar(passport)}
-                {@attach feedback("SeatCard", () => ({
-                  seat: entry.seat,
-                  name: entry.name,
-                  passport,
-                }))}
-              >
-                <div class="portrait-standee">
-                  <AgentPortrait {palette} seat={passport} size="md" transparent />
-                </div>
-
-                <div class="operative-body">
-                  <div class="operative-top">
-                    {#if editingPlayer === entry.player}
-                      <form
-                        class="rename-form"
-                        onsubmit={(e) => {
-                          e.preventDefault();
-                          commitRename(entry.player);
-                        }}
-                      >
-                        <!-- svelte-ignore a11y_autofocus -->
-                        <input
-                          class="rename-input"
-                          bind:value={nameDraft}
-                          autofocus
-                          autocomplete="off"
-                          maxlength="24"
-                          aria-label="Operative name"
-                          onblur={() => commitRename(entry.player)}
-                        />
-                      </form>
-                    {:else}
-                      <strong class="operative-name">{entry.name}</strong>
-                      {#if canEditName}
-                        <button
-                          type="button"
-                          class="inline-action"
-                          onclick={() => startRename(entry.player, entry.name)}
-                        >
-                          Rename
-                        </button>
-                      {/if}
-                    {/if}
-                    {#if session.canManageSeats && !spectator && seats.length > 2}
-                      <button
-                        type="button"
-                        class="remove-btn"
-                        aria-label={`Remove ${entry.name}`}
-                        onclick={() => {
-                          session.removeSoloSeat(entry.player);
-                          soundscape.playFoley("paper-slide");
-                        }}
-                      >
-                        Remove
-                      </button>
-                    {/if}
-                  </div>
-
-                  <span class="codename-line">{identity.surname}</span>
-
-                  <div class="passport-swatches" role="group" aria-label={`Passport for ${entry.name}`}>
-                    {#each PASSPORT_COLORS as color (color)}
-                      <button
-                        type="button"
-                        class="passport-badge"
-                        data-color={color}
-                        data-testid={`assign-passport-${entry.seat}-${color}`}
-                        aria-label={`${color} passport`}
-                        aria-pressed={passport === color}
-                        disabled={spectator || session.mode === "join"}
-                        onclick={() => assignPassport(entry.seat, color)}
-                      >
-                        <span class="badge-spine" data-color={color} aria-hidden="true"></span>
-                      </button>
-                    {/each}
-                  </div>
-                </div>
-              </article>
-            {/each}
-
+        <footer class="dossier-foot">
+          <div class="roster">
             {#if seats.length < 4 && !spectator}
               {#if session.canManageSeats}
                 <button
@@ -294,66 +305,36 @@
                 </button>
               {:else}
                 {#each SEAT_IDS.filter((id) => !seats.some((s) => s.seat === id)).slice(0, 1) as openId (openId)}
-                  <button
-                    type="button"
-                    class="add-operative-slot"
-                    onclick={() => takeSeat(openId)}
-                  >
+                  <button type="button" class="add-operative-slot" onclick={() => takeSeat(openId)}>
                     <span>Claim Seat {seatNumber(openId)}</span>
                   </button>
                 {/each}
               {/if}
             {/if}
-          </div>
 
-          {#if campaign.door14State === "ignored"}
-            <div class="briefcase-alert" role="alert">
-              <div class="briefcase-copy">
-                <InlineSymbol id="debrief" size="lg" />
-                <strong>UNATTENDED BRIEFCASE · DOOR 14</strong>
-              </div>
-              <div class="briefcase-actions">
-                <button type="button" class="primary-btn" disabled={spectator} onclick={() => resolveBriefcase("open")}>
-                  Open (Door 19)
-                </button>
-                <button type="button" class="danger-btn" disabled={spectator} onclick={() => resolveBriefcase("blow-up")}>
-                  Detonate (Door 24)
-                </button>
-              </div>
-            </div>
-          {/if}
-
-          <footer class="dossier-foot">
             {#if seats.length < 2}
               <span class="warn-text">Minimum 2 operatives required.</span>
-            {:else}
-              <span></span>
             {/if}
+          </div>
 
-            <div class="foot-actions">
-              {#if campaign.month === 0 && !spectator}
-                <button
-                  type="button"
-                  class="secondary-btn"
-                  onclick={skipToJanuary}
-                  data-testid="skip-to-january"
-                >
-                  Skip to January
-                </button>
-              {/if}
-              <button
-                type="button"
-                class="primary-btn"
-                disabled={!canStart}
-                onclick={startMission}
-                data-testid="start-mission"
-              >
-                {campaign.month === 0 ? "Begin Prologue" : `Begin ${campaign.monthName}`}
+          <div class="foot-actions">
+            {#if campaign.month === 0 && !spectator}
+              <button type="button" class="secondary-btn" onclick={skipToJanuary} data-testid="skip-to-january">
+                Skip to January
               </button>
-            </div>
-          </footer>
-        </section>
-      </PaperSheet>
+            {/if}
+            <button
+              type="button"
+              class="primary-btn"
+              disabled={!canStart}
+              onclick={startMission}
+              data-testid="start-mission"
+            >
+              {campaign.month === 0 ? "Begin Prologue" : `Begin ${campaign.monthName}`}
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
   </div>
 {/if}
@@ -387,12 +368,12 @@
     display: grid;
     place-items: center;
     padding: var(--space-5);
-    background: color-mix(in srgb, var(--surface-desk) 38%, transparent);
+    background: color-mix(in srgb, var(--surface-desk) 56%, transparent);
     pointer-events: auto;
   }
 
   .briefing-frame {
-    width: min(53rem, calc(100vw - 2.5rem));
+    width: min(68rem, 90vw);
     animation: dossier-enter var(--duration-standard) var(--ease-mechanical) both;
   }
 
@@ -405,11 +386,13 @@
 
   .dossier-head {
     display: flex;
-    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-4);
-    padding-bottom: var(--space-3);
-    border-bottom: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
+    padding: var(--space-3) var(--space-5);
+    background: var(--surface-manila) url("./art/grain.svg");
+    box-shadow: var(--shadow-lifted);
+    transform: rotate(-0.6deg);
+    align-items: center;
   }
 
   .head-meta {
@@ -462,7 +445,9 @@
   .operation-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-display);
+    font-size: var(--font-size-hero);
+    font-style: italic;
+    overflow-wrap: anywhere;
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.03em;
@@ -509,59 +494,103 @@
   }
 
   .operative-spread {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+  }
+  .operative-slip {
+    --paper: var(--surface-lagoon);
+    --angle: -2.5deg;
+    position: relative;
+    width: min(23%, 31vh);
+    background: var(--surface-map-margin) url("./art/grain.svg");
+    padding: var(--space-2);
+    box-shadow:
+      0 0.2rem var(--surface-manila-deep),
+      var(--shadow-lifted);
+    transform: rotate(var(--angle));
+    animation: deal-in 500ms var(--ease-mechanical) calc(var(--position) * 86ms) backwards;
+    transition: transform var(--duration-standard) var(--ease-mechanical);
+  }
+  .operative-slip:nth-child(even) {
+    --angle: 2.4deg;
+    --paper: var(--surface-vermilion);
+  }
+  .operative-slip:nth-child(3) {
+    --angle: -1.4deg;
+    --paper: var(--surface-saffron);
+  }
+  .operative-slip:nth-child(4) {
+    --paper: var(--surface-blueprint-deep);
+  }
+  .operative-slip:hover,
+  .operative-slip:focus-within {
+    transform: translateY(-0.3rem) rotate(0deg);
+    z-index: 1;
+  }
+  .portrait-standee {
+    height: min(31vh, 17rem);
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) var(--space-3-5);
+    justify-items: center;
+    align-items: start;
+    overflow: hidden;
+    background: var(--paper) url("./art/grain.svg");
     padding-top: var(--space-2);
   }
-
-  .operative-slip {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: end;
-    gap: var(--space-2-5);
-    padding: var(--space-2) var(--space-3) var(--space-2-5) var(--space-2);
-    background: color-mix(in srgb, var(--surface-sticker) 86%, transparent);
-    border-left: 4px solid var(--seat-accent);
-    box-shadow: var(--shadow-slip);
-    overflow: visible;
-    animation: dossier-enter var(--duration-fast) var(--ease-mechanical) both;
+  .portrait-standee :global(.agent-portrait) {
+    filter: contrast(1.09) saturate(1.15)
+      drop-shadow(0.38rem 0.26rem 0 color-mix(in srgb, var(--ink-paper) 34%, transparent));
+    height: min(35vh, 19rem);
+    width: auto !important;
+    max-width: none;
   }
-
-  .portrait-standee {
-    margin-top: calc(-1 * var(--space-5));
-    margin-bottom: calc(-1 * var(--space-1));
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--surface-desk) 42%, transparent));
-  }
-
   .operative-body {
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-1) var(--space-1);
   }
-
   .operative-top {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-2);
+    gap: 0 var(--space-1);
   }
-
   .operative-name {
     font-family: var(--font-ui);
-    font-size: var(--font-size-card-title);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--ink-paper);
+    overflow-wrap: anywhere;
   }
-
   .codename-line {
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    font-weight: 700;
-    color: var(--ink-paper-muted);
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--font-size-overlay-title);
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: var(--surface-map-margin);
+    background: var(--ink-paper) url("./art/grain.svg");
+    padding: var(--space-1) var(--space-2);
+    border-left: 0.6rem solid var(--seat-accent);
+    font-style: italic;
+    overflow-wrap: anywhere;
   }
-
+  @keyframes deal-in {
+    from {
+      transform: translate(-12vw, 15vh) rotate(-17deg) scale(0.74);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .operative-slip,
+    .briefing-frame {
+      animation: none;
+      transition: none;
+    }
+  }
   .inline-action,
   .remove-btn {
     padding: var(--space-0-5) var(--space-1);
@@ -608,45 +637,50 @@
 
   .passport-swatches {
     display: flex;
-    flex-wrap: nowrap;
-    gap: var(--space-1);
-    padding-top: var(--space-1-5);
-  }
-
-  .passport-badge {
-    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: var(--space-1);
-    width: 2.25rem;
-    height: 1.75rem;
-    border: 1.5px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
-    background: var(--surface-map-margin);
+    gap: var(--space-1);
+    font: inherit;
+  }
+  .passport-swatches > span {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--font-size-label);
+    text-transform: uppercase;
+    margin-right: auto;
+  }
+  .passport-badge {
+    width: 1.6rem;
+    height: 2rem;
+    padding: 0;
+    transition: transform var(--duration-fast) var(--ease-mechanical);
     cursor: pointer;
-    box-shadow: var(--shadow-slip);
-    transition:
-      transform var(--duration-fast) var(--ease-mechanical),
-      background var(--duration-fast) var(--ease-mechanical),
-      border-color var(--duration-fast) var(--ease-mechanical);
   }
-
-  .passport-badge:hover:not(:disabled) {
-    transform: translateY(-1px);
-    border-color: var(--ink-paper);
+  .passport-badge:hover:enabled {
+    transform: rotate(6deg) translateY(-0.2rem);
   }
-
   .passport-badge[aria-pressed="true"] {
-    border-color: var(--signal-attention);
-    box-shadow: 0 0 0 2px var(--signal-attention);
-    transform: translateY(-1px);
+    transform: rotate(-6deg) translateY(-0.15rem);
+    outline: 2px solid var(--surface-vermilion);
+    outline-offset: 0.09rem;
   }
-
   .badge-spine {
+    display: grid;
+    place-items: center;
     width: 100%;
     height: 100%;
-    border: 1px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
+    box-shadow:
+      inset 0.25rem 0 color-mix(in srgb, var(--ink-paper) 17%, transparent),
+      var(--shadow-slip);
+    border-radius: 0 0.2rem 0.2rem 0;
+    border: 1px solid var(--ink-paper);
+    color: var(--surface-map-margin);
   }
-
+  .badge-spine::after {
+    content: "✦";
+  }
+  .badge-spine[data-color="white"] {
+    color: var(--ink-paper);
+  }
   .badge-spine[data-color="black"] {
     background: var(--seat-black);
     border-color: var(--seat-black-rim);
@@ -668,7 +702,7 @@
   .add-operative-slot {
     display: grid;
     place-items: center;
-    min-height: 5.2rem;
+    padding: var(--space-2) var(--space-4);
     border: 1.5px dashed color-mix(in srgb, var(--ink-paper) 36%, transparent);
     background: color-mix(in srgb, var(--surface-manila-deep) 40%, transparent);
     color: var(--ink-paper);
@@ -716,8 +750,10 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-manila) url("./art/grain.svg");
+    box-shadow: var(--shadow-lifted);
+    transform: rotate(0.45deg);
   }
 
   .warn-text {
@@ -737,7 +773,7 @@
   .danger-btn {
     padding: var(--space-2) var(--space-5);
     border: 1.5px solid var(--ink-paper);
-    background: var(--surface-passport-allied);
+    background: var(--surface-vermilion);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
     font-size: var(--font-size-button);
@@ -752,7 +788,7 @@
   }
 
   .primary-btn:hover:not(:disabled) {
-    background: var(--ink-stamp-allied);
+    background: var(--signal-espionage-deep);
     transform: translateY(-1px);
   }
 

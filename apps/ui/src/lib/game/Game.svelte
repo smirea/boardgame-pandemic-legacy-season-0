@@ -36,6 +36,7 @@
     buildAllLiveActionRows,
     buildDirectMapCommands,
     buildLiveActionRows,
+    fieldOrders,
     buildLiveCardUses,
   } from "#lib/hud/liveActions.ts";
   import { computeCityCopyPips, liveCardPainter } from "#lib/hud/liveCards.svelte.ts";
@@ -50,6 +51,7 @@
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
   import PassportForge from "#lib/passports/PassportForge.svelte";
   import type { CoverPip } from "#lib/passports/passportData.ts";
+  import DeskDisposal from "#lib/rituals/DeskDisposal.svelte";
   import RitualBench from "#lib/rituals/RitualBench.svelte";
   import Desk from "#lib/scene/Desk.svelte";
   import {
@@ -106,6 +108,11 @@
   let openBookletAff = $state<Affiliation>("allied");
   let activeBlueprintSite = $state<InfiltrationSiteId | null>(null);
   let activeSetpieceRitual = $state<StorySetpieceRitual | null>(null);
+  let completedRituals = $state<StorySetpieceRitual[]>([]);
+  function finishRitual() {
+    if (activeSetpieceRitual) completedRituals = [...completedRituals, activeSetpieceRitual];
+    activeSetpieceRitual = null;
+  }
   let forgeSteppedAside = $state(false);
   let campaignSteppedAside = $state(false);
   let decisionSteppedAside = $state(false);
@@ -114,7 +121,7 @@
   let readingSteppedAside = $state(false);
   let actionsBtnEl = $state<HTMLElement | null>(null);
   let viewedPassport = $state<PassportColor | null>(null);
-  let pendingUnrecordedCardId = $state<string | null>(null);
+  let pendingOrderId = $state<string | null>(null);
   let riskSpotlights = $state.raw<readonly BoardRiskSpotlight[]>([]);
   let hoveredCity = $state<CityId | null>(null);
   let hoveredCityPos = $state<{ x: number; y: number } | null>(null);
@@ -122,13 +129,13 @@
 
   type DrawnCard = NonNullable<NonNullable<PlayerView["game"]>["firstDraw"]>;
   let lastReveal = $state.raw<DrawnCard | null>(null);
-  let lastThreat = $state.raw<{city:CityId; effect:string; card:string} | null>(null);
+  let lastThreat = $state.raw<{ city: CityId; effect: string; card: string } | null>(null);
   let revealTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function drawNext(){
-    if(spectator || view?.phase !== "playing.draw" || pendingTop) return;
+  function drawNext() {
+    if (spectator || view?.phase !== "playing.draw" || pendingTop) return;
     const reveal = game?.firstDraw ? 2 : 1;
-    session.sendAsActive((player) => ({type:"DRAW_PLAYER_CARDS",player,reveal}));
+    session.sendAsActive((player) => ({ type: "DRAW_PLAYER_CARDS", player, reveal }));
   }
 
   const table = new Table();
@@ -150,19 +157,26 @@
     host.__sequencer = sequencer;
     const unsub = session.onTransition((cues, nextView) => {
       sequencer.ingest(cues, nextView, table, spectator);
-      const next=nextView.game;
+      const next = nextView.game;
       if (!next) return;
       for (const cue of cues) {
-        if (cue.cue === "threat-drawn"){
-          lastThreat=cue;
-          lastReveal=null;
-        } else if (cue.cue === "card-drawn"){
-          const id=cue.cards.at(-1);
-          lastThreat=null;
-          lastReveal=next.firstDraw ?? next.players[cue.seat]?.hand.find(c=>c.id===id) ?? next.playerDiscard.find(c=>c.id===id) ?? null;
+        if (cue.cue === "threat-drawn") {
+          lastThreat = cue;
+          lastReveal = null;
+        } else if (cue.cue === "card-drawn") {
+          const id = cue.cards.at(-1);
+          lastThreat = null;
+          lastReveal =
+            next.firstDraw ??
+            next.players[cue.seat]?.hand.find((c) => c.id === id) ??
+            next.playerDiscard.find((c) => c.id === id) ??
+            null;
         } else continue;
         clearTimeout(revealTimer);
-        revealTimer=setTimeout(()=>{lastReveal=null;lastThreat=null},1950);
+        revealTimer = setTimeout(() => {
+          lastReveal = null;
+          lastThreat = null;
+        }, 1950);
       }
     });
     return () => {
@@ -191,7 +205,8 @@
     if (seenReadingId === null) {
       seenReadingId = maxId;
     } else if (maxId < seenReadingId) {
-      unpacked=[];
+      unpacked = [];
+      completedRituals = [];
       // Campaign switched/reset (e.g. loading another milestone or save).
       seenReadingId = maxId;
     }
@@ -202,16 +217,17 @@
     return campaign.readings.filter((r) => r.id > seenReadingId!);
   });
 
-  const queue = $derived(unseenReadings.filter((r) => isStoryReading(r.ref) ||
-    (r.kind === "box" && !unpacked.includes(r.id))));
-  const nextBox = $derived(queue.findIndex(r => r.kind === "box" && !unpacked.includes(r.id)));
-  const queuedReadings = $derived(nextBox > 0 ? queue.slice(0,nextBox) : queue);
+  const queue = $derived(
+    unseenReadings.filter((r) => isStoryReading(r.ref) || (r.kind === "box" && !unpacked.includes(r.id))),
+  );
+  const nextBox = $derived(queue.findIndex((r) => r.kind === "box" && !unpacked.includes(r.id)));
+  const queuedReadings = $derived(nextBox > 0 ? queue.slice(0, nextBox) : queue);
   const parcel = $derived.by(() => {
-    if(nextBox !== 0) return null;
+    if (nextBox !== 0) return null;
     const reading = queue[0]!;
-    const id = campaign?.openedBoxes.find(id => reading.ref === "box/"+id);
-    if(!id) throw new Error("No opened package for "+reading.ref);
-    return {id, reading:reading.id};
+    const id = campaign?.openedBoxes.find((id) => reading.ref === "box/" + id);
+    if (!id) throw new Error("No opened package for " + reading.ref);
+    return { id, reading: reading.id };
   });
 
   $effect(() => {
@@ -219,6 +235,17 @@
       seenReadingId = unseenReadings[unseenReadings.length - 1]!.id;
     }
   });
+
+  function placeContents(items: LoosePiece[]) {
+    if (game) delivery = items;
+    else finishDelivery();
+  }
+
+  function finishDelivery() {
+    if (parcel) unpacked = [...unpacked, parcel.reading];
+    vaultOpen = false;
+    delivery = [];
+  }
 
   const hasBoxAlert = $derived(
     queuedReadings.some((r) => r.kind === "box" || r.kind === "door") ||
@@ -444,10 +471,12 @@
     return Array.from({ length: 12 }, (_, idx) => completed.has(idx + 1));
   });
 
+  const orders = $derived(fieldOrders(view, options));
+  const targeting = $derived(pendingOrderId ? orders.groups.get(pendingOrderId) : null);
   const directMapCommands = $derived(
     spectator
       ? new Map()
-      : buildDirectMapCommands(view, options, session.activeLocalPlayer, pendingUnrecordedCardId),
+      : targeting?.destinations ?? buildDirectMapCommands(view, options),
   );
 
   const eventMapLegalCities = $derived.by<Set<CityId>>(() => {
@@ -558,17 +587,17 @@
         const pips =
           entry.card.kind === "city" ? computeCityCopyPips(view, entry.card.city) : undefined;
         const painted = liveCardPainter.paintPlayerCard(assets!.palette, assets!.mapBase, entry, pips);
-        const usesOverride = buildLiveCardUses(painted, seatOpts, isAct);
+        const usesOverride = buildLiveCardUses(view!, painted, seatOpts, isAct);
         return { ...painted, usesOverride };
       });
     }
     return out;
   });
 
-  const liveActionRows = $derived(buildLiveActionRows(view, options));
+  const liveActionRows = $derived(buildLiveActionRows(view, orders.choices));
   const extraActionRows = $derived.by(() => {
     const shown = new Set(liveActionRows.map((r) => r.id));
-    return buildAllLiveActionRows(view, options, shown);
+    return buildAllLiveActionRows(view, orders.choices, shown);
   });
 
   function liveDossierFor(passport: PassportColor): {
@@ -666,7 +695,7 @@
       sequencer.syncAtmosphere(v, table, { spectator });
       if (v.phase !== "playing.actions") {
         actionsOpen = false;
-        pendingUnrecordedCardId = null;
+        pendingOrderId = null;
       }
       if (!v.phase.startsWith("playing.")) {
         activeEventDraft = null;
@@ -824,20 +853,10 @@
     }
     const direct = directMapCommands.get(city);
     if (direct) {
-      pendingUnrecordedCardId = null;
+      pendingOrderId = null;
       session.send(direct.command);
     } else {
       soundscape.playFoley("ui-reject");
-    }
-  }
-
-  function flipAllOpeningThreats() {
-    if (!game) return;
-    const left = game.openingThreatsLeft;
-    soundscape.playFoley("card-flip");
-    for (let i = 0; i < left; i++) {
-      const err = session.sendAsActive((player) => ({ type: "FLIP_OPENING_THREAT", player }));
-      if (err) break;
     }
   }
 
@@ -857,12 +876,14 @@
     if (spectator || offer.disabled) return;
     const card = paintedHandsByPassport[dockPassport]?.[idx];
     if (offer.actionKind === "unrecorded" && card?.cardId) {
-      pendingUnrecordedCardId = pendingUnrecordedCardId === card.cardId ? null : card.cardId;
+      const key = "unrecorded-flight:" + card.cardId;
+      activeEventDraft = null;
+      pendingOrderId = pendingOrderId === key ? null : key;
       soundscape.playFoley("radio-click");
       return;
     }
     if (offer.actionKind === "event-composer" && offer.eventId && game) {
-      pendingUnrecordedCardId = null;
+      pendingOrderId = null;
       actionsOpen = false;
       const dockSeatId = seatByPassport[dockPassport];
       const ownerPlayer =
@@ -884,7 +905,7 @@
       return;
     }
     if (offer.command) {
-      pendingUnrecordedCardId = null;
+      pendingOrderId = null;
       session.send(offer.command);
     }
   }
@@ -892,6 +913,13 @@
   function handleActionRow(row: Season0ActionRow) {
     if (spectator || !row.legal || !row.command) return;
     actionsOpen = false;
+    activeEventDraft = null;
+    pendingOrderId = null;
+    if (orders.groups.has(row.id)) {
+      pendingOrderId = row.id;
+      soundscape.playFoley("radio-click");
+      return;
+    }
     const enterSite =
       row.command.type === "ACTION" && row.command.action.a === "enter-infiltration"
         ? row.command.action.site
@@ -914,6 +942,7 @@
       session.sendAsActive((player) => ({ type: "UNDO", player }));
     } else if ((event.key === "a" || event.key === "A") && view.phase === "playing.actions") {
       event.preventDefault();
+      pendingOrderId = null;
       actionsOpen = !actionsOpen;
     } else if (event.key === "Escape") {
       if (pendingUpkeepCity) {
@@ -921,7 +950,7 @@
         campaignSteppedAside = false;
       } else if (activeSetpieceRitual) activeSetpieceRitual = null;
       else if (activeBlueprintSite) activeBlueprintSite = null;
-      else if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
+      else if (pendingOrderId) pendingOrderId = null;
       else if (activeEventDraft) activeEventDraft = null;
       else if (openBookletSeat) openBookletSeat = null;
       else if (vaultOpen) vaultOpen = false;
@@ -1149,7 +1178,7 @@
                 onopenpassport={() => openDossier(pColor, agentRoster[pColor].affiliation)}
               />
 
-              {#if pColor === featuredPassport && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
+              {#if pColor === featuredPassport && !targeting && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
                 <div
                   class="turn-controls"
                   role="group"
@@ -1172,16 +1201,6 @@
                     >
                       Flip Threat ({game.openingThreatsLeft})
                     </button>
-                    {#if game.openingThreatsLeft > 1}
-                      <button
-                        type="button"
-                        class="turn-btn"
-                        data-testid="flip-all-threats"
-                        onclick={flipAllOpeningThreats}
-                      >
-                        Flip All
-                      </button>
-                    {/if}
                   {:else if view.phase === "playing.actions" && !pendingTop}
                     <button
                       bind:this={actionsBtnEl}
@@ -1232,9 +1251,7 @@
                       type="button"
                       class="turn-btn primary"
                       data-testid="draw-player-cards"
-                      onclick={() => {
-                        drawNext();
-                      }}
+                      onclick={drawNext}
                     >
                       {game.firstDraw ? "Draw second card" : "Draw first card"}
                     </button>
@@ -1275,18 +1292,39 @@
         {/if}
 
         {#if game.firstDraw || lastReveal || lastThreat}
-          {@const face=game.firstDraw ?? lastReveal}
+          {@const face = game.firstDraw ?? lastReveal}
           {#key face?.id ?? lastThreat?.card}
-            <div class="turnover" class:kept={!!game.firstDraw} aria-live="polite" role="status">
+            <div
+              class="turnover"
+              class:crowded={paintedHandsByPassport[dockPassport].length >= 5}
+              class:kept={!!game.firstDraw}
+              aria-live="polite"
+              role="status"
+            >
               {#if face}
-                {#if face.card.kind==="satellite" || face.card.kind==="escalation"}
-                  <DeckCard palette={assets.palette} mapBase={assets.mapBase} kind={face.card.kind} artUrl={getCardArtUrl("special", face.card.kind)} region={face.card.kind==="satellite" ? face.card.region : undefined} fill/>
+                {#if face.card.kind === "satellite" || face.card.kind === "escalation"}
+                  <DeckCard
+                    palette={assets.palette}
+                    mapBase={assets.mapBase}
+                    kind={face.card.kind}
+                    artUrl={getCardArtUrl("special", face.card.kind)}
+                    region={face.card.kind === "satellite" ? face.card.region : undefined}
+                    fill
+                  />
                 {:else}
-                  {@const card=liveCardPainter.paintPlayerCard(assets.palette,assets.mapBase,face)}
-                  <img src={card.src} alt={card.label}/>
+                  {@const card = liveCardPainter.paintPlayerCard(assets.palette, assets.mapBase, face)}
+                  <img src={card.src} alt={card.label} />
                 {/if}
               {:else if lastThreat}
-                <DeckCard palette={assets.palette} mapBase={assets.mapBase} city={lastThreat.city} kind="threat" title={pack.cityById[lastThreat.city].name} body={lastThreat.effect} fill/>
+                <DeckCard
+                  palette={assets.palette}
+                  mapBase={assets.mapBase}
+                  city={lastThreat.city}
+                  kind="threat"
+                  title={pack.cityById[lastThreat.city].name}
+                  body={lastThreat.effect}
+                  fill
+                />
               {/if}
             </div>
           {/key}
@@ -1318,10 +1356,10 @@
         {/if}
       {/if}
 
-      {#if pendingUnrecordedCardId && !spectator}
+      {#if targeting && !spectator}
         <div class="targeting-banner" role="status">
-          <span>Unrecorded Flight armed — click any city on the map to fly there.</span>
-          <button type="button" class="turn-btn" onclick={() => (pendingUnrecordedCardId = null)}>
+          <span>{targeting.label} · Choose a highlighted city</span>
+          <button type="button" class="turn-btn" onclick={() => (pendingOrderId = null)}>
             Cancel
           </button>
         </div>
@@ -1472,31 +1510,20 @@
     {/if}
 
     {#if delivery.length}
-      <Delivery {table} pieces={delivery} onfinish={()=>{
-        if(parcel) unpacked=[...unpacked,parcel.reading];
-        vaultOpen=false;
-        delivery=[];
-      }}/>
+      <Delivery {table} pieces={delivery} onfinish={finishDelivery} />
+    {:else if !spectator && (activeSetpieceRitual === "morris-tear" || activeSetpieceRitual === "destroy-cia-deck")}
+      <DeskDisposal
+        {table}
+        deck={activeSetpieceRitual === "destroy-cia-deck"}
+        oncancel={() => { activeSetpieceRitual = null; }}
+        onfinish={() => {
+          soundscape.playStinger(activeSetpieceRitual === "morris-tear" ? "morris-takeover" : "sabik-unmask");
+          finishRitual();
+        }}
+      />
     {:else if !spectator && activeSetpieceRitual}
       <TabletopOverlay origin="center" label="Campaign Setpiece Ritual">
-        {#if activeSetpieceRitual === "morris-tear"}
-          <RitualBench
-            palette={assets.palette}
-            ritual="card-tear"
-            syncedWitness={false}
-            live={{
-              code: "MAY · DR. HELEN MORRIS",
-              title: "Destroy Coop's Discretionary Budget",
-              ruleText: "By order of Dr. Helen Morris, choose an implement and permanently destroy Cooper's Discretionary Budget card.",
-              commitLabel: "Destroy Discretionary Budget",
-              seats: visibleSeats,
-              oncommit: () => {
-                activeSetpieceRitual = null;
-                soundscape.playStinger("morris-takeover");
-              },
-            }}
-          />
-        {:else if activeSetpieceRitual === "chronic-sticker"}
+        {#if activeSetpieceRitual === "chronic-sticker"}
           <RitualBench
             palette={assets.palette}
             ritual="sticker-press"
@@ -1508,7 +1535,7 @@
               commitLabel: "Press Chronic Infection Sticker",
               seats: visibleSeats,
               oncommit: () => {
-                activeSetpieceRitual = null;
+                finishRitual();
                 soundscape.playFoley("sticker-press");
               },
             }}
@@ -1525,25 +1552,8 @@
               commitLabel: "Destroy Box 0005 Unopened",
               seats: visibleSeats,
               oncommit: () => {
-                activeSetpieceRitual = null;
+                finishRitual();
                 soundscape.playFoley("briefcase-blast");
-              },
-            }}
-          />
-        {:else}
-          <RitualBench
-            palette={assets.palette}
-            ritual="card-tear"
-            syncedWitness={false}
-            live={{
-              code: "SABIK BRANCH · BREAK WITH LANGLEY",
-              title: "Destroy CIA Legacy Deck",
-              ruleText: "You unsealed Box 0005. Choose an implement and permanently destroy the remaining CIA Legacy Deck unread.",
-              commitLabel: "Destroy CIA Legacy Deck",
-              seats: visibleSeats,
-              oncommit: () => {
-                activeSetpieceRitual = null;
-                soundscape.playStinger("sabik-unmask");
               },
             }}
           />
@@ -1606,7 +1616,7 @@
             month: campaign.month,
             initialBox: vaultInitialBox,
             present: parcel?.id,
-            onplace: game ? (items) => { delivery=items; } : parcel ? () => {unpacked=[...unpacked,parcel!.reading];} : undefined,
+            onplace: game || parcel ? placeContents : undefined,
             onclose: () => {
               vaultOpen = false;
             },
@@ -1630,6 +1640,7 @@
       <LiveReadingOverlay
         palette={assets.palette}
         readings={queuedReadings}
+        {completedRituals}
         bind:steppedAside={readingSteppedAside}
         onack={(upToId) => {
           const isFinal = upToId === queue.at(-1)?.id;
@@ -1743,27 +1754,58 @@
   }
 
   .turnover {
-    position:fixed;
+    position: fixed;
     z-index: var(--z-dock);
     bottom: 2vh;
     right: max(16.8vw, 15.75rem);
     width: min(12vw, 21vh);
-    aspect-ratio:5/7;
-    pointer-events:none;
-    filter:drop-shadow(0.45rem 0.7rem 0.55rem color-mix(in srgb, var(--surface-desk) 52%,transparent));
-    transform:rotate(4deg);
-    animation: reveal 480ms var(--ease-mechanical) both, collect 330ms 1510ms var(--ease-mechanical) forwards;
+    aspect-ratio: 5/7;
+    pointer-events: none;
+    filter: drop-shadow(0.45rem 0.7rem 0.55rem color-mix(in srgb, var(--surface-desk) 52%, transparent));
+    transform: rotate(4deg);
+    animation:
+      reveal 480ms var(--ease-mechanical) both,
+      collect 330ms 1510ms var(--ease-mechanical) forwards;
   }
-  .turnover.kept { animation:reveal 480ms var(--ease-mechanical) both; }
-  .turnover img { display:block; width:100%; border-radius:0.375rem; }
+  .turnover.crowded {
+    bottom: 22vh;
+    right: 5vw;
+  }
+  .turnover.kept {
+    animation: reveal 480ms var(--ease-mechanical) both;
+  }
+  .turnover img {
+    display: block;
+    width: 100%;
+    border-radius: 0.375rem;
+  }
   @keyframes reveal {
-    0% {transform:perspective(45rem) translate(-9vw,-11vh) rotateY(-96deg) rotateZ(-9deg) scale(0.7); opacity:0;}
-    28% {opacity:1;}
-    76% {transform:perspective(45rem) translate(0,-2vh) rotateY(7deg) rotateZ(7deg) scale(1.08);}
-    100% {transform:perspective(45rem) rotateZ(4deg);}
+    0% {
+      transform: perspective(45rem) translate(-9vw, -11vh) rotateY(-96deg) rotateZ(-9deg) scale(0.7);
+      opacity: 0;
+    }
+    28% {
+      opacity: 1;
+    }
+    76% {
+      transform: perspective(45rem) translate(0, -2vh) rotateY(7deg) rotateZ(7deg) scale(1.08);
+    }
+    100% {
+      transform: perspective(45rem) rotateZ(4deg);
+    }
   }
-  @keyframes collect { to {opacity:0; transform: translate(-14vw,6vh) scale(0.65);} }
-  @media (prefers-reduced-motion: reduce) { .turnover, .turnover.kept { animation:none; } }
+  @keyframes collect {
+    to {
+      opacity: 0;
+      transform: translate(-14vw, 6vh) scale(0.65);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .turnover,
+    .turnover.kept {
+      animation: none;
+    }
+  }
 
   .corner-slot {
     position: fixed;
@@ -1852,19 +1894,24 @@
 
   .targeting-banner {
     position: fixed;
-    top: 4.1rem;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: 2vh;
+    right: 1.2vw;
+    width: min(17.4vw, 15rem);
     z-index: var(--z-pick);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-3);
+    pointer-events: auto;
+    display: grid;
+    text-align: center;
+    gap: var(--space-1);
+    transform: rotate(-1.4deg);
     padding: var(--space-1-5) var(--space-3-5);
     border: 1.5px solid var(--signal-attention);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-control);
+    font: inherit;
+    font-family: var(--font-display);
+    font-size: var(--font-size-button);
+    font-weight: 700;
+    line-height: 1.2;
     box-shadow: var(--shadow-lifted);
   }
 

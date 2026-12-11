@@ -18,6 +18,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import CityCard from "#lib/cards/CityCard.svelte";
   import DeckCard from "#lib/cards/DeckCard.svelte";
+  import { cleanOptionLabel } from "#lib/hud/liveActions.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import { paintSafeDepositBox } from "#lib/packages/packageData.ts";
   import { paintCoverPipCanvas } from "#lib/passports/passportData.ts";
@@ -344,7 +345,7 @@
     { id: "increase", num: 1, title: "Increase Threat", detail: "Advance Threat Level marker 1 slot." },
     { id: "add-agents", num: 2, title: "Add Agents", detail: "Draw bottom Threat card and place 3 Soviet agents." },
     { id: "intensify", num: 3, title: "Intensify", detail: "Shuffle Threat discard on top of deck." },
-    { id: "pursuit", num: 4, title: "Advance Pursuit", detail: "Advance Pursuit trail toward Soviet territory." },
+    { id: "pursuit", num: 4, title: "Advance Pursuit", detail: "Place a token in each city next to the pursuit trail." },
   ] as const;
 
   const psychAllAnswered = $derived(
@@ -352,12 +353,6 @@
       decision.questions.every((q) => psychDraft[q.number] !== undefined),
   );
 
-  function cleanLabel(raw: string): string {
-    return raw
-      .replace(/\s*\(or\s+['"][^)]*\)?/gi, "")
-      .replace(/\bseat-([1-4])\b/g, (m) => agentRoster[passportForSeat(view, m as SeatId)].surname)
-      .trim();
-  }
 </script>
 
 <TabletopOverlay
@@ -492,7 +487,7 @@
             </header>
 
             <div class="esc-steps">
-              {#each ESCALATION_STEPS as st (st.id)}
+              {#each ESCALATION_STEPS.filter((step) => step.id !== "pursuit" || view.game?.escalationIncludesPursuit) as st (st.id)}
                 {@const active = decision.step === st.id}
                 <div
                   class="esc-step"
@@ -857,7 +852,7 @@
                   }}
                   {@attach feedback("HandLimitEvent", () => ({ key: evOpt.key }))}
                 >
-                  {cleanLabel(evOpt.label)}
+                  {cleanOptionLabel(view, evOpt.label)}
                 </button>
               {/each}
             </div>
@@ -1520,7 +1515,7 @@
                   opt.command.answer.choice.room === "lg-armory" &&
                   !opt.command.answer.choice.skip
                     ? `Add ${pack.assetById[opt.command.answer.choice.asset]?.name} (Choose City…)`
-                    : cleanLabel(opt.label)}
+                    : cleanOptionLabel(view, opt.label)}
                 </button>
               {/each}
             </div>
@@ -1636,8 +1631,7 @@
 
   .esc-steps {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
   .esc-step {

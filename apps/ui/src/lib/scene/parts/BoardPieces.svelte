@@ -118,6 +118,23 @@
   // One shared geometry and one pre-tinted template per piece type so rapid scene changes stay zero-allocation on GPU materials.
   const medusaCubeGeo = new RoundedBoxGeometry(0.0112, 0.0112, 0.0112, 3, 0.0018);
 
+  const agentCounts=[1,2,3].map(n=>{
+    const {canvas,context}=makeCanvas(96,96,2);
+    context.fillStyle=n===3?palette.stampDeep:palette.ink;
+    context.fillRect(0,0,96,96);
+    context.strokeStyle=n===3?palette.margin:palette.foil;
+    context.lineWidth=6;
+    context.beginPath();
+    context.arc(48,48,44,0,Math.PI*2);
+    context.stroke();
+    context.fillStyle=palette.margin;
+    context.font=`800 87px ${palette.font.display}`;
+    context.textAlign="center";
+    context.textBaseline="middle";
+    context.fillText(String(n),48,53);
+    return print(canvas);
+  });
+
   const { vanBadges, eyeFace } = (() => {
     const paintBadge = (aff: Affiliation) => {
       const { canvas, context: paint } = makeCanvas(96, 96, 2);
@@ -163,6 +180,7 @@
 
   onDestroy(() => {
     medusaCubeGeo.dispose();
+    agentCounts.forEach(face=>face.dispose());
     eyeFace.dispose();
     vanBadges.allied.dispose();
     vanBadges.neutral.dispose();
@@ -194,18 +212,10 @@
     "pacific-rim": regionCenter("pacific-rim"),
   };
 
-  // Place enemy agents on the upper-left city-tile flank, MEDUSA cubes on the upper-right flank,
-  // and Team Vans high above so the lower crimson Surveillance Eye arc and city nameplate stay 100% unobstructed.
-  const AGENT_SLOTS = [
-    { dx: -26, dy: -1, rot: 0.25 },
-    { dx: -44, dy: -5, rot: -0.18 },
-    { dx: -37, dy: -22, rot: 0.42 },
-  ] as const;
-
   const CUBE_SLOTS = [
-    { dx: 30, dy: -8, rot: 0.35 },
-    { dx: 41, dy: -15, rot: 0.92 },
-    { dx: 35, dy: -11, rot: 0.15, lift: 0.0114 },
+    { dx: 28, dy: 1, rot: 0.22 },
+    { dx: 48, dy: -2, rot: 0.56 },
+    { dx: 36, dy: -20, rot: -0.16 },
   ] as const;
 
   const VAN_SLOTS = [
@@ -239,28 +249,18 @@
     return out;
   });
 
-  const renderedAgents = $derived.by(() => {
-    const out: { key: string; city: CityId; cityName: string; index: number; pos: [number, number, number]; rot: number; obj: Object3D }[] = [];
-    for (const entry of pieces) {
-      const count = Math.min(3, Math.max(0, entry.agents ?? 0));
-      const base = CITY_POS[entry.city];
-      const cityName = pack.cityById[entry.city].name;
-      for (let i = 0; i < count; i++) {
-        const slot = AGENT_SLOTS[i]!;
-        const spot = sheetToDesk({ x: base.x + slot.dx, y: base.y + slot.dy });
-        out.push({
-          key: `${entry.city}-a-${i}`,
-          city: entry.city,
-          cityName,
-          index: i + 1,
-          pos: [spot.x, spot.y, spot.z],
-          rot: slot.rot,
-          obj: instanceOf(templates.agent.object),
-        });
-      }
-    }
-    return out;
-  });
+  const renderedAgents = $derived.by(() => pieces.flatMap(entry=>{
+    const count=entry.agents ?? 0;
+    if(!count) return [];
+    const face=agentCounts[count-1];
+    if(!face) throw new Error("Invalid agent count for "+entry.city);
+    const base=CITY_POS[entry.city];
+    const spot=sheetToDesk({ x: base.x - 45, y: base.y + 1 });
+    return [{
+      key:entry.city+"-agents",city:entry.city,cityName:pack.cityById[entry.city].name,
+      count,face,spot,obj:instanceOf(templates.agent.object)
+    }];
+  }));
 
   const renderedCubes = $derived.by(() => {
     const out: { key: string; city: CityId; cityName: string; index: number; pos: [number, number, number]; rot: number }[] = [];
@@ -271,13 +271,12 @@
       for (let i = 0; i < count; i++) {
         const slot = CUBE_SLOTS[i]!;
         const spot = sheetToDesk({ x: base.x + slot.dx, y: base.y + slot.dy });
-        const lift = "lift" in slot ? slot.lift : 0;
         out.push({
           key: `${entry.city}-c-${i}`,
           city: entry.city,
           cityName,
           index: i + 1,
-          pos: [spot.x, spot.y + 0.0056 + lift, spot.z],
+          pos: [spot.x, spot.y + 0.0056, spot.z],
           rot: slot.rot,
         });
       }
@@ -457,7 +456,7 @@
     if (!legalCities || legalCities.size === 0) return [];
     const list: { city: CityId; pos: [number, number, number] }[] = [];
     for (const cid of legalCities) {
-      const s = sheetToDesk({ x: CITY_POS[cid].x, y: CITY_POS[cid].y + 2 });
+      const s = sheetToDesk(CITY_POS[cid]);
       list.push({ city: cid, pos: [s.x, s.y + 0.0022, s.z] });
     }
     return list;
@@ -491,13 +490,12 @@
 {#each renderedAgents as agent (agent.key)}
   {@const z = tokenZoom(agent.key)}
   <T.Group
-    position={[agent.pos[0], agent.pos[1] + tokenLift(agent.key), agent.pos[2]]}
-    rotation.y={agent.rot}
-    scale={0.96 * z}
+    position={[agent.spot.x, agent.spot.y + tokenLift(agent.key), agent.spot.z]}
+    scale={z}
     userData={tag3D(`EnemyAgent · ${agent.cityName}`, "src/lib/scene/parts/BoardPieces.svelte:349", () => ({
       city: agent.city,
       cityName: agent.cityName,
-      index: agent.index,
+      count: agent.count,
     }))}
     onpointerenter={(event) => {
       event.stopPropagation();
@@ -505,7 +503,7 @@
     }}
     onpointerleave={() => setHovered(agent.key, false)}
   >
-    <!-- Subtle crimson-and-brass contact collar so dark Soviet spy coats pop clearly over any city tile -->
+    <T.Group scale={1.12} rotation.y={-0.24}>
     <T.Mesh position.y={0.0005} castShadow receiveShadow>
       <T.CylinderGeometry args={[0.0072, 0.0076, 0.001, 24]} />
       <T.MeshStandardMaterial color={palette.stampDeep} roughness={0.42} />
@@ -515,6 +513,17 @@
       <T.MeshStandardMaterial color={palette.foil} roughness={0.26} metalness={0.78} />
     </T.Mesh>
     <T is={agent.obj} dispose={false} />
+    </T.Group>
+    <T.Group position={[0.011,0.0042,0.0005]}>
+      <T.Mesh castShadow>
+        <T.CylinderGeometry args={[0.0082,0.0084,0.0035,28]}/>
+        <T.MeshStandardMaterial color={palette.ink} roughness={0.53}/>
+      </T.Mesh>
+      <T.Mesh position.y={0.0018} rotation.x={-Math.PI/2}>
+        <T.CircleGeometry args={[0.0082,28]}/>
+        <T.MeshBasicMaterial map={agent.face} toneMapped={false}/>
+      </T.Mesh>
+    </T.Group>
   </T.Group>
 {/each}
 
@@ -524,7 +533,7 @@
     position={[eye.pos[0], eye.pos[1] + tokenLift(eye.key), eye.pos[2]]}
     face={eyeFace}
     {palette}
-    scale={0.78 * z}
+    scale={0.9 * z}
     highlighted={hoveredKey === eye.key}
     feedbackTag={{
       name: `SurveillanceEye · ${eye.cityName}`,
@@ -790,11 +799,15 @@
       oncityclick?.(lr.city);
     }}
   >
-    <T.RingGeometry args={[0.011, 0.013, 42]} />
+    <T.Mesh position.z={-0.0001}>
+      <T.RingGeometry args={[0.0093, 0.014, 42]} />
+      <T.MeshBasicMaterial color={palette.ink} toneMapped={false}/>
+    </T.Mesh>
+    <T.RingGeometry args={[0.0102, 0.0128, 42]} />
     <T.MeshBasicMaterial
       color={palette.attention}
       transparent
-      opacity={0.78}
+      opacity={1}
       side={DoubleSide}
       depthWrite={false}
       toneMapped={false}

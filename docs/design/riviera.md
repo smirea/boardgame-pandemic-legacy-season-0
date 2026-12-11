@@ -6,9 +6,13 @@ The table is a field office on the Mediterranean in 1962. The edition uses **Pro
 
 Keep the full network, every operative and the active hand in the resting shot. Bring the lens in briefly when something happens to a city, then restore the whole table. The top slip names objectives and destinations. Hover a seat to read another hand. A player flips each draw separately. The first reveal is saved in the game so reconnecting does not reveal a third card or reverse how special draws resolve. The original two-card action remains available to replay old games.
 
+A coordinated move starts with the name of the operative or team. The map then highlights the legal destinations. The game engine supplies each complete order, including the passenger list and any card cost. The player selects a city or cancels to return to the turn controls. Choices between people and rooms stay on the action slip.
+
 ## Boxes
 
 The rules grant each box once. The presentation reads that grant and supplies a piece, quantity and destination for each entry. New boxes interrupt the reading queue at the corresponding entry. Lifting a lid or tearing the liner exposes the contents. One action distributes the pieces from their measured positions to the deck, a projected city, the supply, the passports or the files. Returning to a tray can repeat the presentation without mutating the save. The September reveal stays under the liner until it is pulled. The musical cue belongs to the physical reveal.
+
+The ashtray and coffee cup are part of the set. When a briefing calls for the destruction of a document, pull it toward either prop or choose the prop directly. The torn halves travel to the prop's projected position. The story owns the irreversible decision. The animation can be skipped without affecting a save or another player.
 
 ## Sound
 

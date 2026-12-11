@@ -1152,7 +1152,7 @@ export function advanceEscalationStep(
       detail: `Shuffled ${reshuffled.length} Threat discard card(s) onto top of Threat deck`,
     });
 
-    if (hasRule(world.campaign, "X") && hasActivePursuitObjective(game)) {
+    if (escalationIncludesPursuit(world)) {
       pushDecision(world, {
         t: "escalation",
         step: "pursuit",
@@ -1167,8 +1167,8 @@ export function advanceEscalationStep(
   }
 }
 
-function hasActivePursuitObjective(game: Game): boolean {
-  return game.objectives.some((o) => o.kind === "pursuit" && o.status === "active");
+export function escalationIncludesPursuit(world: World): boolean {
+  return hasRule(world.campaign, "X") && !!world.game?.objectives.some((o) => o.kind === "pursuit" && o.status === "active");
 }
 
 /** Rule X: Add a Pursuit token to every city adjacent to a city already containing a Pursuit token. */

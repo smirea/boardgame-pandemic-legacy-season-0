@@ -252,7 +252,6 @@
     </header>
   {/if}
 
-  <!-- Massive Full-Height Background-Free Character Busts on Left & Right Flanks -->
   <div class="bust-flank left">
     {#if leftBust}
       <div
@@ -309,9 +308,6 @@
         <strong class="speaker-name">{beat.speakerName}</strong>
         <span class="speaker-role">{beat.speakerRole}</span>
         <span class="beat-stamp">{beat.month}</span>
-        {#if isPlaying}
-          <span class="live-badge">LIVE</span>
-        {/if}
       </div>
 
       <blockquote class="speech-line" class:tape-line={beat.speaker === "narrator"}>
@@ -424,12 +420,12 @@
   .dialogue-stage {
     position: relative;
     width: 100%;
-    height: clamp(24rem, 56vh, 34.5rem);
+    height: clamp(24rem, 62vh, 38rem);
     overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    --speaker-accent: var(--ink-passport-foil);
+    --speaker-accent: var(--surface-lagoon);
   }
 
   .dialogue-stage[data-tone="crimson"] {
@@ -484,19 +480,19 @@
     bottom: 0;
     z-index: 0;
     height: 96%;
-    width: clamp(18rem, 34vw, 27rem);
+    width: clamp(18rem, 35vw, 30rem);
     display: flex;
     align-items: flex-end;
     pointer-events: none;
   }
 
   .bust-flank.left {
-    left: 0.5rem;
+    left: 0;
     justify-content: flex-start;
   }
 
   .bust-flank.right {
-    right: 0.5rem;
+    right: 0;
     justify-content: flex-end;
   }
 
@@ -530,8 +526,7 @@
   }
 
   .bust-wrap.active .bust-img {
-    filter: drop-shadow(0 14px 28px color-mix(in srgb, var(--ink-paper) 82%, transparent))
-      drop-shadow(0 0 18px color-mix(in srgb, var(--speaker-accent) 26%, transparent));
+    filter: drop-shadow(0.45rem 0.08rem var(--speaker-accent)) drop-shadow(0 1rem 1.2rem var(--ink-paper));
   }
 
   .bust-wrap.listener {
@@ -600,7 +595,7 @@
     position: relative;
     z-index: 1;
     width: min(44rem, calc(100% - 2.4rem));
-    margin: 0 auto var(--space-4);
+    margin: 0 auto var(--space-8);
     pointer-events: auto;
   }
 
@@ -625,51 +620,14 @@
     display: grid;
     gap: var(--space-2-5);
     padding: var(--space-4) var(--space-5) var(--space-3-5);
-    background: color-mix(in srgb, var(--surface-desk) 95%, var(--surface-chrome));
-    border: 1.5px solid color-mix(in srgb, var(--speaker-accent) 68%, var(--border-strong));
-    border-left: 4px solid var(--speaker-accent);
-    box-shadow: var(--shadow-lifted);
-    color: var(--ink-primary);
+    background:var(--surface-map-margin) url("../game/art/grain.svg");
+    box-shadow:0 0.32rem var(--surface-manila-deep),var(--shadow-lifted);
+    color:var(--ink-paper);
+    border-top:0.35rem solid var(--speaker-accent);
   }
-
-  .side-right .speech-card {
-    border-left-width: 1.5px;
-    border-right: 4px solid var(--speaker-accent);
-  }
-
-  .speech-card.is-tape {
-    border-left-width: 1.5px;
-    border-right-width: 1.5px;
-    border-top: 3px solid var(--speaker-accent);
-  }
-
-  /* Speech tail pointing directly toward the active flanking bust */
-  .side-left .speech-card::before,
-  .side-right .speech-card::before {
-    content: "";
-    position: absolute;
-    bottom: 1.65rem;
-    width: 0.95rem;
-    height: 0.95rem;
-    background: color-mix(in srgb, var(--surface-desk) 95%, var(--surface-chrome));
-    border: 1.5px solid color-mix(in srgb, var(--speaker-accent) 68%, var(--border-strong));
-    transform: rotate(45deg);
-  }
-
-  .side-left .speech-card::before {
-    left: -0.58rem;
-    border-top: 0;
-    border-right: 0;
-    border-left: 3px solid var(--speaker-accent);
-    border-bottom: 1.5px solid var(--speaker-accent);
-  }
-
-  .side-right .speech-card::before {
-    right: -0.55rem;
-    border-bottom: 0;
-    border-left: 0;
-  }
-
+  .side-left { rotate:-0.6deg; }
+  .side-right { rotate:0.6deg; }
+  .speech-card.is-tape {border-top-color:var(--ink-paper);}
   .speaker-bar {
     display: flex;
     flex-wrap: wrap;
@@ -678,53 +636,35 @@
   }
 
   .speaker-name {
-    font-family: var(--font-display);
-    font-size: var(--font-size-sheet-title);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--speaker-accent);
+    font-family:var(--font-display);
+    font-size:var(--font-size-overlay-title);
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    font-weight:800;
+    background:var(--ink-paper) url("../game/art/grain.svg");
+    color:var(--surface-map-margin);
+    font-style:italic;
+    transform:rotate(-1.5deg);
+    padding:var(--space-1) var(--space-3);
+    margin-top:calc(-1 * var(--space-8));
+    box-shadow:var(--shadow-slip);
   }
-
-  .speaker-role {
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
+  .speaker-role,.beat-stamp {
+    font-family:var(--font-typewriter);
+    font-size:var(--font-size-label);
+    font-weight:700;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-paper-muted);
   }
-
-  .beat-stamp {
-    margin-left: auto;
-    padding: var(--space-0-5) var(--space-1-5);
-    border: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--surface-map-margin);
-  }
-
-  .live-badge {
-    padding: var(--space-0-5) var(--space-1-5);
-    background: color-mix(in srgb, var(--speaker-accent) 24%, transparent);
-    border: 1px solid var(--speaker-accent);
-    font-family: var(--font-display);
-    font-size: var(--font-size-label);
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    color: var(--speaker-accent);
-  }
-
+  .beat-stamp {margin-left:auto;}
   .speech-line {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-body);
-    line-height: 1.48;
-    color: var(--surface-map-margin);
+    margin:0;
+    font-family:var(--font-ui);
+    font-size:var(--font-size-card-title);
+    line-height:1.4;
+    color:var(--ink-paper);
   }
-
   .speech-line.tape-line {
     font-family: var(--font-typewriter);
     font-size: var(--font-size-body);
@@ -752,8 +692,8 @@
   .voice-btn {
     padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--speaker-accent);
-    background: var(--speaker-accent);
-    color: var(--ink-paper);
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
     font-family: var(--font-display);
     font-size: var(--font-size-button);
     font-weight: 800;
@@ -763,8 +703,8 @@
   }
 
   .voice-btn.playing {
-    background: var(--signal-espionage);
-    border-color: var(--signal-espionage);
+    background: var(--ink-paper);
+    border-color: var(--ink-paper);
     color: var(--surface-map-margin);
   }
 
@@ -828,7 +768,7 @@
   }
 
   .beat-pip.done {
-    background: color-mix(in srgb, var(--surface-map-margin) 62%, transparent);
+    background: var(--ink-paper-muted);
   }
 
   .beat-pip.active {
@@ -837,31 +777,22 @@
   }
 
   .nav-btn {
-    padding: var(--space-1) var(--space-2-5);
-    border: 1px solid var(--border-strong);
-    background: transparent;
-    color: var(--surface-map-margin);
-    font-family: var(--font-display);
-    font-size: var(--font-size-control);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
+    padding:var(--space-1) var(--space-2-5);
+    border:1px solid var(--border-paper);
+    background:transparent;
+    color:var(--ink-paper);
+    font-family:var(--font-display);
+    font-size:var(--font-size-control);
+    font-weight:800;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
   }
-
-  .nav-btn:hover {
-    border-color: var(--speaker-accent);
-  }
-
-  .nav-btn.primary {
-    border-color: var(--surface-map-margin);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-  }
-
-  .nav-btn.accent {
-    border-color: var(--signal-classified);
-    background: color-mix(in srgb, var(--signal-classified) 24%, transparent);
-    color: var(--surface-map-margin);
+  .nav-btn:hover {border-color:var(--ink-paper);}
+  .nav-btn.primary, .nav-btn.accent {
+    background:var(--surface-vermilion);
+    color:var(--surface-map-margin);
+    box-shadow:var(--shadow-slip);
+    font-size:var(--font-size-button);
   }
 </style>

@@ -518,9 +518,7 @@ export class GameSession implements SessionView {
     let nextIdx = 2;
     while (taken.has(`solo-${nextIdx}` as PlayerId)) nextIdx += 1;
     const id = `solo-${nextIdx}` as PlayerId;
-    const names = ["Agent Hargreave", "Agent Delacroix", "Agent Lindqvist", "Agent Mercer"];
-    const unusedName = names.find((n) => !seats.some((s) => s.name === n)) ?? `Operative ${nextIdx}`;
-    this.send({ type: "JOIN", player: id, name: unusedName });
+    this.send({ type: "JOIN", player: id, name: `Player ${nextIdx}` });
   }
 
   removeSoloSeat(playerId: PlayerId): void {
@@ -704,7 +702,7 @@ export class GameSession implements SessionView {
     if (this.mode === "solo") {
       this.#applyHostCommand({ type: "JOIN", player: this.player, name: storedName() }, null);
       this.#applyHostCommand(
-        { type: "JOIN", player: "solo-2", name: "Agent Hargreave" },
+        { type: "JOIN", player: "solo-2", name: "Player 2" },
         null,
       );
     } else if (this.mode === "host") {

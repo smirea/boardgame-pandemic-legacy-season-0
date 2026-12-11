@@ -74,14 +74,15 @@
     showMore,
   }))}
 >
-  <PaperSheet {palette} stock="reference" elevated tilt={0.35} seed={43}>
+  <PaperSheet {palette} stock="manila" elevated tilt={0.35} seed={43}>
     <div class="reference-card">
       <header class="card-head">
         <strong>{surname}{locationName ? ` · ${locationName}` : ""}</strong>
+        <span class="remaining">{actionsLeft} {actionsLeft === 1 ? "action" : "actions"} left</span>
         <button type="button" class="close-btn" aria-label="Close actions" onclick={onclose}>×</button>
       </header>
 
-      {#if available.length > 0}
+      {#if !isWide && available.length > 0}
         <ul class="action-list">
           {#each available as row (row.id)}
             <li>
@@ -106,9 +107,11 @@
             </li>
           {/each}
         </ul>
-      {:else}
+      {:else if !isWide}
         <p class="empty-note">
-          {actionsLeft <= 0 ? "0 actions left — End Actions or Undo Z." : "Click a highlighted city on the map or play a card."}
+          {actionsLeft <= 0
+            ? "0 actions left — End Actions or Undo Z."
+            : "Click a highlighted city on the map or play a card."}
         </p>
       {/if}
 
@@ -124,7 +127,7 @@
           }}
         >
           <span aria-hidden="true">{showMore ? "▾" : "▸"}</span>
-          {showMore ? "Fewer orders" : "More field & travel orders"}
+          {showMore ? "Back to suggested actions" : "More actions & travel"}
         </button>
 
         {#if showMore}
@@ -144,6 +147,7 @@
                       {row.label}
                       {#if row.free}<em class="free-tag">free</em>{/if}
                     </span>
+                    {#if row.detail}<span class="row-detail">{row.detail}</span>{/if}
                   </span>
                 </button>
               </li>
@@ -159,7 +163,7 @@
               >
                 ◂ Prev
               </button>
-              <span>Leaf {clampedMorePage + 1} / {morePageCount}</span>
+              <span>Page {clampedMorePage + 1} / {morePageCount}</span>
               <button
                 type="button"
                 class="pager-btn"
@@ -221,21 +225,21 @@
     border: 0;
     background: transparent;
     overflow: visible;
-    width: 21rem;
+    width: 23rem;
     max-width: calc(100vw - 2rem);
     z-index: var(--z-tooltip);
     animation: sheet-rise var(--duration-fast) var(--ease-mechanical);
   }
 
   .action-popover.expanded {
-    width: 25.5rem;
+    width: 32rem;
   }
 
   /* Tactile printed 1962 Reference Card layout on canvas-grained stock (reference/1) */
   .reference-card {
     padding: var(--space-2-5) var(--space-3) var(--space-3);
-    border-top: 3px solid var(--signal-attention);
-    color: var(--ink-primary);
+    border-top: 3px solid var(--surface-vermilion);
+    color: var(--ink-paper);
     display: flex;
     flex-direction: column;
     gap: var(--space-1-5);
@@ -246,22 +250,32 @@
     align-items: center;
     justify-content: space-between;
     padding-bottom: var(--space-1);
-    border-bottom: 1.5px solid var(--border-strong);
+    border-bottom: 1.5px solid var(--border-paper);
   }
 
   .card-head strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-card-title);
     font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--signal-attention);
+    letter-spacing: 0.04em;
+    color: var(--ink-paper);
+    font-size: var(--font-size-sheet-title);
+    font-style: italic;
   }
 
+  .remaining {
+    margin-left: auto;
+    padding: var(--space-0-5) var(--space-1-5);
+    font-family: var(--font-display);
+    font-weight: 800;
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
+    white-space: nowrap;
+  }
   .close-btn {
     padding: 0 var(--space-1-5);
     border: 0;
     background: transparent;
-    color: var(--ink-muted);
+    color: var(--ink-paper-muted);
     font-family: var(--font-ui);
     font-size: var(--font-size-sheet-title);
     line-height: 1;
@@ -269,7 +283,7 @@
   }
 
   .close-btn:hover {
-    color: var(--ink-primary);
+    color: var(--ink-paper);
   }
 
   .action-list {
@@ -281,7 +295,7 @@
   }
 
   .action-list li + li {
-    border-top: 1px solid var(--border-subtle);
+    border-top: 1px solid var(--border-paper);
   }
 
   /* Match the printed two-column Season 0 Reference Card (reference/1) when unavailable rows are expanded */
@@ -296,11 +310,11 @@
   }
 
   .blocked-list li:nth-child(n + 3) {
-    border-top: 1px solid var(--border-subtle);
+    border-top: 1px solid var(--border-paper);
   }
 
   .blocked-list li:nth-child(even) {
-    border-left: 1px solid var(--border-subtle);
+    border-left: 1px solid var(--border-paper);
     padding-left: var(--space-2);
   }
 
@@ -313,7 +327,7 @@
     border: 0;
     border-left: 2.5px solid transparent;
     background: transparent;
-    color: var(--ink-primary);
+    color: var(--ink-paper);
     text-align: left;
     cursor: pointer;
     transition:
@@ -322,8 +336,8 @@
   }
 
   button.action-row:hover {
-    border-left-color: var(--signal-attention);
-    background: var(--wash-subtle);
+    border-left-color: var(--surface-vermilion);
+    background: var(--surface-sticker);
   }
 
   .action-row.blocked {
@@ -354,14 +368,14 @@
     font-style: normal;
     font-size: var(--font-size-label);
     font-family: var(--font-typewriter);
-    color: var(--signal-positive);
+    color: var(--surface-passport-allied);
   }
 
   .row-detail {
     font-family: var(--font-ui);
     font-size: var(--font-size-body);
     line-height: 1.3;
-    color: var(--ink-primary);
+    color: var(--ink-paper);
     opacity: 0.86;
   }
 
@@ -369,14 +383,14 @@
     font-family: var(--font-ui);
     font-size: var(--font-size-body);
     line-height: 1.28;
-    color: var(--signal-warning);
+    color: var(--signal-espionage-deep);
   }
 
   .empty-note {
     margin: var(--space-1) 0;
     font-family: var(--font-typewriter);
     font-size: var(--font-size-body);
-    color: var(--ink-primary);
+    color: var(--ink-paper);
   }
 
   .orders-pager {
@@ -412,9 +426,9 @@
     gap: var(--space-1-5);
     padding: var(--space-1-5) var(--space-1) var(--space-0-5);
     border: 0;
-    border-top: 1.5px solid var(--border-strong);
+    border-top: 1.5px solid var(--border-paper);
     background: transparent;
-    color: var(--ink-muted);
+    color: var(--ink-paper-muted);
     font-family: var(--font-ui);
     font-size: var(--font-size-control);
     font-weight: 700;
@@ -423,7 +437,7 @@
   }
 
   .unavail-toggle:hover {
-    color: var(--signal-attention);
+    color: var(--surface-vermilion);
   }
 
   @keyframes sheet-rise {

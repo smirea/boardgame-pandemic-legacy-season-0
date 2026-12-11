@@ -10,10 +10,7 @@
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import {
-    DOOR_PRINTED_CUE,DOSSIER_FOLIOS,
-    type DossierFolioId,
-  } from "./packageData.ts";
+  import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, type DossierFolioId } from "./packageData.ts";
 
   import BoxTray, { type LoosePiece } from "./BoxTray.svelte";
 
@@ -46,24 +43,39 @@
   let liveSurface = $state<PackageSurface>("box");
   const activeSurface = $derived(live ? liveSurface : surface);
 
-  const opened=$derived<readonly BoxId[]>(live?.openedBoxes ?? (era==="prologue" ? [] : era==="september-0003" ? ["0001","0002","0004","0006","0007","0008"] : ["0001","0002","0003","0004","0006","0007","0008"]));
-  const initial=$derived<BoxId>(live ? live.initialBox ?? opened.at(-1) ?? "0001" : era==="september-0003" ? "0003" : era==="november-0005" ? "0005" : "0001");
+  const opened = $derived<readonly BoxId[]>(
+    live?.openedBoxes ??
+      (era === "prologue"
+        ? []
+        : era === "september-0003"
+          ? ["0001", "0002", "0004", "0006", "0007", "0008"]
+          : ["0001", "0002", "0003", "0004", "0006", "0007", "0008"]),
+  );
+  const initial = $derived<BoxId>(
+    live
+      ? (live.initialBox ?? opened.at(-1) ?? "0001")
+      : era === "september-0003"
+        ? "0003"
+        : era === "november-0005"
+          ? "0005"
+          : "0001",
+  );
   let activeFolio = $state<DossierFolioId>("folio-1");
   let selectedDoor = $state<DoorId>("14");
   let peeledDoors = $state<Record<string, boolean>>({ "14": true });
 
   const stage = new Stage();
-  stage.add("vault", {doorPeel:1});
-  const detachRaf=attachStageRaf(stage);
+  stage.add("vault", { doorPeel: 1 });
+  const detachRaf = attachStageRaf(stage);
   onDestroy(detachRaf);
-  const pose=$derived(stage.poses.vault!);
-  $effect(()=>{
+  const pose = $derived(stage.poses.vault!);
+  $effect(() => {
     if (!live) return;
-    const doors=live.openedDoors;
-    peeledDoors=Object.fromEntries(doors.map((d)=>[d,true]));
-    const recent=[...doors].reverse().find(d=>DOSSIER_FOLIOS.some(f=>f.doors.includes(d)));
-    selectedDoor=recent ?? "11";
-    activeFolio=DOSSIER_FOLIOS.find(f=>f.doors.includes(recent ?? "11"))!.id;
+    const doors = live.openedDoors;
+    peeledDoors = Object.fromEntries(doors.map((d) => [d, true]));
+    const recent = [...doors].reverse().find((d) => DOSSIER_FOLIOS.some((f) => f.doors.includes(d)));
+    selectedDoor = recent ?? "11";
+    activeFolio = DOSSIER_FOLIOS.find((f) => f.doors.includes(recent ?? "11"))!.id;
   });
 
   function peelDoor(id: DoorId) {

@@ -17,49 +17,71 @@ export type PackagePiece = {
 };
 
 export const DESTINATIONS = {
-  reserve:"Supply", passports:"Passports", manual:"Field manual", playerDeck:"Player deck",
-  legacyDeck:"Legacy deck", novosibirsk:"Lake Baikal", "mexico-city":"Mexico City",
-} satisfies Record<Destination,string>;
+  reserve: "Supply",
+  passports: "Passports",
+  manual: "Field manual",
+  playerDeck: "Player deck",
+  legacyDeck: "Legacy deck",
+  novosibirsk: "Lake Baikal",
+  "mexico-city": "Mexico City",
+} satisfies Record<Destination, string>;
 
-const supply=pack.supplies;
+const supply = pack.supplies;
 export const BOX_METADATA = {
-  "0001": { title:"Project MEDUSA", contents:[
-    {kind:"sticker", mark:"+", label:"Treat", to:"passports"},
-    {kind:"sticker", mark:"×", label:`${supply.contaminationStickers} contamination seals`, to:"reserve"},
-  ]},
-  "0002": { title:"Deep cover", contents:[
-    {kind:"pass", mark:"USSR", label:"Soviet identities", to:"passports"},
-  ]},
-  "0003": { title:"PEARL Compound", contents:[
-    {kind:"plan", mark:"47", label:"Compound plan", to:"novosibirsk"},
-    {kind:"chit", mark:"?", label:"21 security tokens", to:"reserve"},
-  ]},
-  "0004": { title:"Hot pursuit", contents:[
-    {kind:"chit", mark:"!", label:`${supply.pursuitTokens} pursuit tokens`, to:"reserve"},
-    {kind:"barrier",mark:"X",label:`${supply.checkpointTokens} checkpoints`,to:"reserve"},
-  ]},
-  "0005": { title:"Change of allegiance", contents:[
-    {kind:"deck", mark:"Z",label:"Sabik’s sealed deck", to:"legacyDeck"},
-  ]},
-  "0006": { title:"Infiltration", contents:[
-    {kind:"plan",mark:"70",label:"Safehouse plan",to:"mexico-city"},
-    {kind:"chit",mark:"?",label:"Security tokens",to:"reserve"},
-  ]},
-  "0007": { title:"A second identity", contents:[
-    {kind:"pass",mark:"N",label:"Neutral identities",to:"passports"},
-    {kind:"chit",mark:"+",label:`${supply.actionTokens} action tokens`,to:"reserve"},
-  ]},
-  "0008": {title:"Eyes in the sky",contents:[
-    {kind:"satellite",mark:"",label:`${supply.satellites} satellites`,to:"reserve"},
-    {kind:"deck",mark:"S",label:"Launch cards",to:"playerDeck"},
-  ]},
-} satisfies Record<BoxId,{title:string;contents:PackagePiece[]}>;
+  "0001": {
+    title: "Project MEDUSA",
+    contents: [
+      { kind: "sticker", mark: "+", label: "Treat", to: "passports" },
+      { kind: "sticker", mark: "×", label: `${supply.contaminationStickers} contamination seals`, to: "reserve" },
+    ],
+  },
+  "0002": { title: "Deep cover", contents: [{ kind: "pass", mark: "USSR", label: "Soviet identities", to: "passports" }] },
+  "0003": {
+    title: "PEARL Compound",
+    contents: [
+      { kind: "plan", mark: "47", label: "Compound plan", to: "novosibirsk" },
+      { kind: "chit", mark: "?", label: `${pack.box0003Tokens.length} security tokens`, to: "reserve" },
+    ],
+  },
+  "0004": {
+    title: "Hot pursuit",
+    contents: [
+      { kind: "chit", mark: "!", label: `${supply.pursuitTokens} pursuit tokens`, to: "reserve" },
+      { kind: "barrier", mark: "X", label: `${supply.checkpointTokens} checkpoints`, to: "reserve" },
+    ],
+  },
+  "0005": {
+    title: "Change of allegiance",
+    contents: [{ kind: "deck", mark: "Z", label: "Sabik’s sealed deck", to: "legacyDeck" }],
+  },
+  "0006": {
+    title: "Infiltration",
+    contents: [
+      { kind: "plan", mark: "70", label: "Safehouse plan", to: "mexico-city" },
+      { kind: "chit", mark: "?", label: `${pack.box0006Tokens.length} security tokens`, to: "reserve" },
+    ],
+  },
+  "0007": {
+    title: "A second identity",
+    contents: [
+      { kind: "pass", mark: "N", label: "Neutral identities", to: "passports" },
+      { kind: "chit", mark: "+", label: `${supply.actionTokens} action tokens`, to: "reserve" },
+    ],
+  },
+  "0008": {
+    title: "Eyes in the sky",
+    contents: [
+      { kind: "satellite", mark: "", label: `${supply.satellites} satellites`, to: "reserve" },
+      { kind: "deck", mark: "S", label: "Launch cards", to: "playerDeck" },
+    ],
+  },
+} satisfies Record<BoxId, { title: string; contents: PackagePiece[] }>;
 
 export function contentsOf(id: BoxId): PackagePiece[] {
-  const { cubes,rules }=BOX_GRANTS[id];
-  const pieces:PackagePiece[]=[...BOX_METADATA[id].contents];
-  if(cubes) pieces.push({kind:"cubes",mark:String(cubes),label:`${cubes} disease cubes`,to:"reserve"});
-  if(rules.length) pieces.push({kind:"book",mark:rules[0]!, label:`Rules · ${rules.join(" ")}`,to:"manual"});
+  const { cubes, rules } = BOX_GRANTS[id];
+  const pieces: PackagePiece[] = [...BOX_METADATA[id].contents];
+  if (cubes) pieces.push({ kind: "cubes", mark: String(cubes), label: `${cubes} disease cubes`, to: "reserve" });
+  if (rules.length) pieces.push({ kind: "book", mark: rules[0]!, label: `Rules · ${rules.join(" ")}`, to: "manual" });
   return pieces;
 }
 
