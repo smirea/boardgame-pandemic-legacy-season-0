@@ -96,19 +96,19 @@ export type StandingPose = Spot & { ry: number; rz: number; scale: number };
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
   [{ x: 0, y: -9, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -7.5, y: -15.5, ry: -13, rz: 9, scale: 0.94 },
-    { x: 7.5, y: -15.5, ry: 13, rz: -9, scale: 0.94 },
+    { x: -11, y: -15.5, ry: -13, rz: 9, scale: 0.94 },
+    { x: 11, y: -15.5, ry: 13, rz: -9, scale: 0.94 },
   ],
   [
-    { x: -11.5, y: -16.5, ry: -19, rz: 14, scale: 0.88 },
+    { x: -23, y: -16.5, ry: -19, rz: 14, scale: 0.88 },
     { x: 0, y: -22, ry: 0, rz: 0, scale: 0.88 },
-    { x: 11.5, y: -16.5, ry: 19, rz: -14, scale: 0.88 },
+    { x: 23, y: -16.5, ry: 19, rz: -14, scale: 0.88 },
   ],
   [
-    { x: -11.5, y: -19, ry: -19, rz: 14, scale: 0.82 },
-    { x: -4, y: -24, ry: -7, rz: 5, scale: 0.82 },
-    { x: 4, y: -24, ry: 7, rz: -5, scale: 0.82 },
-    { x: 11.5, y: -19, ry: 19, rz: -14, scale: 0.82 },
+    { x: -31, y: -19, ry: -19, rz: 14, scale: 0.82 },
+    { x: -10, y: -24, ry: -7, rz: 5, scale: 0.82 },
+    { x: 10, y: -24, ry: 7, rz: -5, scale: 0.82 },
+    { x: 31, y: -19, ry: 19, rz: -14, scale: 0.82 },
   ],
 ];
 

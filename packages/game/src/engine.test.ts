@@ -55,6 +55,35 @@ function startPlayingGame(seed = 10, playerCount: 2 | 3 | 4 = 3): GameSession {
 }
 
 describe("Pandemic Legacy: Season 0 rules", () => {
+  test("the first reveal survives a save and both cards resolve together in the same order as a single draw", () => {
+    const initial = stagePhase(startPlayingGame().state.world, "playing.draw");
+    const game = initial.game!;
+    const escalation = game.playerDeck.find((id) => game.playerCards[id]!.kind === "escalation")!;
+    game.playerDeck.splice(game.playerDeck.indexOf(escalation), 1);
+    game.playerDeck.unshift(escalation);
+    const split = createGameSession({world: initial});
+    const player = initial.table.seats.find((s) => s.seat === game.active)!.player;
+    const first = { type: "DRAW_PLAYER_CARDS", player, reveal: 1 } as const;
+    send(split, first);
+    const mid = split.state.world;
+    expect(viewFor(mid,"p2").game?.firstDraw?.id).toBe(escalation);
+    expect(phaseOf(mid)).toBe("playing.draw");
+    expect(topDecision(mid)).toBeNull();
+    expect(reject(mid,first)).not.toBeNull();
+    expect(violations(mid)).toEqual([]);
+    const resumed = createGameSession({world:parseSave(JSON.parse(JSON.stringify(toSave(split)))).world});
+    send(resumed, {...first, reveal:2});
+    const together = createGameSession({world:initial});
+    send(together,{type:"DRAW_PLAYER_CARDS",player});
+    const result=resumed.state.world;
+    expect(result.stack).toEqual(together.state.world.stack);
+    expect(result.game?.players).toEqual(together.state.world.game?.players);
+    expect(result.game?.playerDeck).toEqual(together.state.world.game?.playerDeck);
+    expect(result.game?.playerDiscard).toEqual(together.state.world.game?.playerDiscard);
+    expect(result.game?.firstDraw).toBeUndefined();
+    expect(violations(result)).toEqual([]);
+  });
+
   test("a multi-city incident wave draws only one bottom threat card and uses the shared token supply", () => {
     const session = startPlayingGame(11);
     const world = structuredClone(session.state.world);

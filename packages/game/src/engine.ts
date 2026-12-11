@@ -18,7 +18,7 @@ import {
   chooseStartingAlias,
   createGame,
   drawOneThreatCard,
-  drawTwoPlayerCards,
+  drawTwoPlayerCards, revealFirstPlayerCard,
   evaluateObjectivesResolved,
   finishTurn,
   flipOpeningThreat,
@@ -102,7 +102,7 @@ export type Command =
   | { type: "DECIDE"; player: PlayerId; answer: Answer }
   | { type: "UNDO"; player: PlayerId }
   | { type: "END_ACTIONS"; player: PlayerId }
-  | { type: "DRAW_PLAYER_CARDS"; player: PlayerId }
+  | { type: "DRAW_PLAYER_CARDS"; player: PlayerId; reveal?: 1 | 2 }
   | { type: "DRAW_THREAT"; player: PlayerId }
   | { type: "CONTINUE"; player: PlayerId }
   | { type: "PURCHASE"; player: PlayerId; purchase: Purchase }
@@ -331,6 +331,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
   const seat = seatOfPlayer(world, cmd.player);
   const game = world.game;
   const c = world.campaign;
+  if (game?.firstDraw && cmd.type !== "DRAW_PLAYER_CARDS") return "Finish revealing the pair first";
 
   switch (cmd.type) {
     case "SIGN_PASSPORT": {
@@ -561,6 +562,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (phase !== "playing.draw") return "Not in Draw Player Cards step";
       if (!seat || !game) return "Must be seated";
       if (seat !== game.active) return "Only the active player may draw Player cards";
+      if (cmd.reveal !== undefined && cmd.reveal !== (game.firstDraw ? 2 : 1)) return "This card has already turned";
       if (top?.t !== "wait-draw-cards") {
         return hasPendingWork(world)
           ? "Resolve pending choices before drawing"
@@ -884,6 +886,10 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       break;
 
     case "DRAW_PLAYER_CARDS":
+      if (cmd.reveal === 1 && world.game!.playerDeck.length >= 2) {
+        revealFirstPlayerCard(world);
+        break;
+      }
       popFrame(world.stack);
       drawTwoPlayerCards(world);
       break;

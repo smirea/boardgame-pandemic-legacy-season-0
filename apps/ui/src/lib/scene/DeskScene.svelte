@@ -302,7 +302,7 @@
   };
   let passports = $state.raw<PassportTextures[]>([]);
   const activeSeats = $derived(visibleSeats ?? SEATS);
-  const visiblePassports = $derived(passports.filter((p) => activeSeats.includes(p.seat)));
+  const visiblePassports = $derived(passports.filter((p) => activeSeats.includes(p.seat) && (!ondeckclick || table.open === p.seat)));
 
   // Default starting 3D Surveillance Eye tokens when a boardPieces snapshot does not specify explicit surveillance counts.
   const DEFAULT_SURVEILLANCE_PIECES: readonly BoardCityPieces[] = pack.cities
@@ -602,6 +602,14 @@
     const [sx, sy, sz] = cameraShake;
     lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
     lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
+    if (ondeckclick) {
+      const {width,height}=$size;
+      if(width && height){
+        const zoom = Math.min(width / height * 0.557, 0.932);
+        lens.zoom=zoom;
+        lens.setViewOffset(width,height,-0.054*width,0.048*height,width,height);
+      }
+    }
     lens.updateMatrixWorld();
     invalidate();
   });

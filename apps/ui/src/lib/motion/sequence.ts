@@ -137,7 +137,7 @@ export function sample(timeline: Timeline, time: number): Record<string, Channel
   const lifts: Record<string, number> = {};
   for (const segment of timeline.segments) {
     const pose = (poses[segment.actor] ??= { ...timeline.start[segment.actor] });
-    if (time <= segment.start) continue;
+    if (time < segment.start || (time === 0 && timeline.duration > 0)) continue;
     const span = segment.end - segment.start;
     const linear = span === 0 || time >= segment.end ? 1 : (time - segment.start) / span;
     const progress = linear === 1 ? 1 : EASES[segment.ease](linear);

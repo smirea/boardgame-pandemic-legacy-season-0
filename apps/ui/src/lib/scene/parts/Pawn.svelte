@@ -75,7 +75,7 @@
     baseHeight: 0.0034,
     cutoutW: 0.0255,
     cutoutH: 0.0308,
-    cutoutTilt: -0.42,
+    cutoutTilt: -0.72,
     calloutW: 0.068,
     calloutH: 0.0196,
   };

@@ -6,19 +6,19 @@ import type { Palette } from "./palette.ts";
 
 /** The desk top: one long board, grain running left to right, drawn rather than photographed so it takes the theme's colours. */
 export function paintWood(palette: Palette): HTMLCanvasElement {
-  const width = 2048;
-  const height = 1408;
+  const width = 4096;
+  const height = 2816;
   const { canvas, context: paint } = makeCanvas(width, height, 1);
   const random = seeded(60);
   paint.fillStyle = palette.deskWood;
   paint.fillRect(0, 0, width, height);
   paint.lineCap = "round";
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 6000; i++) {
     const y = random() * height;
     const x = random() * width - 200;
     const length = 200 + random() * 900;
     const sway = (random() - 0.5) * 10;
-    paint.globalAlpha = 0.04 + random() * 0.16;
+    paint.globalAlpha = 0.03 + random() * 0.08;
     paint.strokeStyle = random() < 0.72 ? palette.deskWoodGrain : palette.ashtray;
     paint.lineWidth = 0.6 + random() * 2.4;
     paint.beginPath();
@@ -36,6 +36,7 @@ export function paintWood(palette: Palette): HTMLCanvasElement {
     paint.lineTo(width, y);
     paint.stroke();
   }
+  paperGrain(paint, width,height,17,0.17);
   return canvas;
 }
 

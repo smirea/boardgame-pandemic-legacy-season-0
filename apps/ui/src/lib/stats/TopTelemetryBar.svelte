@@ -75,43 +75,18 @@
 
   const atRiskCount = $derived(insights?.threat.atRisk.length ?? 0);
 
-  const incidentsPlaced = $derived(game ? 8 - game.supplies.incidentOutbreakTokens : 0);
-
-  function compactObjectiveTitle(title: string): string {
-    const cleaned = title
-      .replace(/^Retrieve\s+/i, "")
-      .replace(/^Search for\s+/i, "")
-      .replace(/^Steal the\s+/i, "")
-      .replace(/^Stop Operation\s+/i, "")
-      .replace(/^Disrupt or Prevent All\s+/i, "")
-      .replace(/^Disrupt the\s+/i, "")
-      .replace(/^Disrupt\s+/i, "")
-      .replace(/^Access Agent\s+/i, "")
-      .replace(/^Infiltrate\s+/i, "")
-      .replace(/^Establish\s+/i, "")
-      .replace(/^Prevent\s+/i, "")
-      .replace(/\s+Sample$/i, "")
-      .replace(/\s+Control Center$/i, " CC")
-      .trim();
-    if (cleaned.length <= 14) return cleaned;
-    const words = cleaned.split(/\s+/);
-    let out = "";
-    for (const w of words) {
-      if (out && `${out} ${w}`.length > 14) break;
-      out = out ? `${out} ${w}` : w;
-    }
-    return out || words[0]!;
-  }
+  const incidentsPlaced = $derived(game ? pack.supplies.incidentOutbreakTokens - game.supplies.incidentOutbreakTokens : 0);
 
   function shortObjectiveProgress(obj: NonNullable<PlayerView["game"]>["objectives"][number]): string {
     if (obj.status === "completed") return "✓";
     if (obj.status === "failed") return "✗";
-    if (obj.kind === "disrupt-trial") return `${obj.trialCities.length}`;
+    if (obj.kind === "disrupt-trial") return `${obj.trialCities.length} trials`;
     if (obj.kind === "unknown-city") {
       return obj.targetRevealed && obj.revealedTargetCity
         ? pack.cityById[obj.revealedTargetCity].name
-        : `${obj.remainingCandidates?.length ?? "?"}`;
+        : `${obj.remainingCandidates?.length ?? "?"} cities`;
     }
+    if (obj.targetCities?.length) return obj.targetCities.map((id) => pack.cityById[id].name).join(" + ");
     if (obj.kind === "infiltration") return obj.infiltrationRoom ? "Raid" : "";
     return "";
   }
@@ -205,7 +180,7 @@
                   {#snippet trigger()}
                     <span class="mission-chip" data-status={obj.status}>
                       <InlineSymbol id="target" size="xs" />
-                      <span>{compactObjectiveTitle(obj.title)}</span>
+                      <span>{obj.title.replace("Retrieve Project MEDUSA Sample", "Retrieve the MEDUSA sample").replace("Search for Agent Sabik", "Locate Sabik")}</span>
                       {#if shortObjectiveProgress(obj)}<b>{shortObjectiveProgress(obj)}</b>{/if}
                     </span>
                   {/snippet}
@@ -252,7 +227,7 @@
               {#snippet trigger()}
                 <span class="ledger-item interactive" aria-label={`Player deck: ${game.playerDeckCount} cards (${insights.playerDeck.turnsLeft} turns)`}>
                   <InlineSymbol id="debrief" size="xs" />
-                  <b>{game.playerDeckCount}</b>
+                  Deck <b>{game.playerDeckCount}</b>
                 </span>
               {/snippet}
             </InspectSlip>
@@ -282,7 +257,7 @@
               {#snippet trigger()}
                 <span class="ledger-item interactive" aria-label={`Threat level ${game.threatLevel}, ${game.threatDeckCount} cards left`}>
                   <InlineSymbol id="agent" size="xs" />
-                  <b>{game.threatLevel}</b>
+                  Threat <b>{game.threatLevel}</b>
                 </span>
               {/snippet}
             </InspectSlip>
@@ -321,13 +296,13 @@
 
             <span class="ledger-item" data-warn={incidentsPlaced >= 5} aria-label={`Incidents: ${incidentsPlaced} of 8`}>
               <InlineSymbol id="incident" size="xs" />
-              <b>{incidentsPlaced}/8</b>
+              Incidents <b>{incidentsPlaced}/8</b>
             </span>
           {/if}
 
           <span class="ledger-item" aria-label={`Funding level ${campaign.funding}`}>
             <InlineSymbol id="action" size="xs" />
-            <b>{campaign.funding}</b>
+            Funding <b>{campaign.funding}</b>
           </span>
 
           {#if game && game.activeRestrictions.length > 0}
@@ -402,7 +377,7 @@
 <style>
   .top-center-band {
     position: fixed;
-    left: 50%;
+    left: 55%;
     top: 0.25rem;
     transform: translateX(-50%);
     z-index: var(--z-bar);
@@ -413,7 +388,7 @@
 
   .mission-slip-wrap {
     pointer-events: auto;
-    width: fit-content;
+    width: fit-content; max-width:82vw;
   }
 
   .mission-strip {
@@ -421,7 +396,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-0-5);
-    padding: var(--space-1) var(--space-2) var(--space-1);
+    padding: var(--space-1) var(--space-5);
     color: var(--ink-paper);
   }
 
@@ -430,7 +405,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
+    gap: var(--space-2-5);
   }
 
   .strip-row-ledger {
@@ -458,14 +433,15 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-0-5) var(--space-1);
-    background: var(--surface-map-margin);
-    border: 1.2px solid var(--border-paper);
-    color: var(--ink-paper);
-    font-size: var(--font-size-label);
-    font-weight: 600;
-    line-height: 1.16;
-    white-space: nowrap;
+    padding: 0 var(--space-1-5);
+    border-left: 0.3rem solid var(--surface-vermilion);
+    color:var(--ink-paper);
+    font-family:var(--font-display);
+    font-size:var(--font-size-sheet-title);
+    font-weight:800;
+    font-style:italic;
+    line-height:1.1;
+    text-align:left;
     cursor: help;
   }
 
@@ -480,7 +456,10 @@
   }
 
   .mission-chip b {
-    font-family: var(--font-typewriter);
+    padding-left: var(--space-2);
+    text-transform: uppercase;
+    font-style:normal;
+    font-family: var(--font-display);
     font-size: var(--font-size-label);
     color: var(--surface-blueprint-deep);
   }
@@ -489,7 +468,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-0-5);
-    font-family: var(--font-typewriter);
+    text-transform:uppercase;
+    font-family: var(--font-display);
     font-size: var(--font-size-telemetry);
     font-weight: 700;
     font-variant-numeric: tabular-nums;

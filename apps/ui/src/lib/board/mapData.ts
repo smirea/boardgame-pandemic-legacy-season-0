@@ -102,14 +102,14 @@ export const CITY_POS = Object.fromEntries(
   }),
 ) as Record<CityId, SheetPoint>;
 
-export type RouteLine = { a: CityId; b: CityId; points: readonly SheetPoint[] };
+export type RouteLine = { a: CityId; b: CityId; edge?: boolean; points: readonly SheetPoint[] };
 
 /** Every route as the line that is drawn. A route that leaves the sheet is two stubs, one from each end. */
 export const ROUTE_LINES: readonly RouteLine[] = [
   ...board.routes.map((route) => ({ a: cityId(route.from), b: cityId(route.to), points: route.points.map(point) })),
   ...board.edgeRoutes.map((stub) => ({
     a: cityId(stub.city),
-    b: cityId(stub.to),
+    b: cityId(stub.to), edge: true,
     points: stub.points.map((pair, index) => {
       const at = point(pair);
       return index === stub.points.length - 1 ? { x: clampX(at.x), y: at.y } : at;
@@ -199,6 +199,13 @@ export const REGION_BORDERS: readonly (readonly SheetPoint[])[] = board.regionBo
   return pts;
 });
 
+export function labelOffset(id: CityId) {
+  switch (id) {
+    case "new-york": case "san-francisco": case "pyongyang": case "tokyo": case "delhi": case "baghdad": return -30;
+    default: return 30;
+  }
+}
+
 /** The city whose tile is under a point on the sheet, with a little slack round the tile so its edge is not a miss. */
 export function cityAt(at: SheetPoint, slack: number): CityId | null {
   let best: CityId | null = null;
@@ -207,7 +214,9 @@ export function cityAt(at: SheetPoint, slack: number): CityId | null {
     const tile = CITY_TILES[city.id].box;
     const dx = Math.max(tile.x - at.x, 0, at.x - (tile.x + tile.width));
     const dy = Math.max(tile.y - at.y, 0, at.y - (tile.y + tile.height));
-    const distance = Math.hypot(dx, dy);
+    const {x,y} = CITY_POS[city.id];
+    const label = Math.hypot(Math.max(0, Math.abs(at.x-x) - city.name.length*5.1), Math.max(0,Math.abs(at.y-y-labelOffset(city.id))-11));
+    const distance = Math.min(label,Math.hypot(dx, dy));
     if (distance <= slack && distance < bestDistance) {
       best = city.id;
       bestDistance = distance;

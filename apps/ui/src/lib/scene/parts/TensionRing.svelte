@@ -34,11 +34,11 @@
 
   // Fixed physical hairline width (in sheet units) independent of radius so large sweeps never become fat HUD donuts.
   // svelte-ignore state_referenced_locally
-  const rxInner = (kind === "satellite" ? 0.118 : 0.0365) / SHEET_SCALE;
+  const rxInner = (kind === "satellite" ? 0.118 : 0.014) / SHEET_SCALE;
   // svelte-ignore state_referenced_locally
-  const ryInner = (kind === "satellite" ? 0.098 : 0.0285) / SHEET_SCALE;
+  const ryInner = (kind === "satellite" ? 0.098 : 0.014) / SHEET_SCALE;
   // svelte-ignore state_referenced_locally
-  const thickness = (kind === "satellite" ? 0.0024 : 0.0021) / SHEET_SCALE;
+  const thickness = (kind === "satellite" ? 0.0024 : 0.0016) / SHEET_SCALE;
   const rxOuter = rxInner + thickness;
   const ryOuter = ryInner + thickness;
 

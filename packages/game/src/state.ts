@@ -596,6 +596,7 @@ export type Game = {
   };
   playerCards: Record<CardId, PlayerCard>;
   playerDeck: CardId[];
+  firstDraw?: CardId;
   playerDeckPiles: PlayerDeckPile[];
   playerDiscard: CardId[];
   threatDeck: ThreatCard[];

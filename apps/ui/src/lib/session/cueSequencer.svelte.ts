@@ -118,6 +118,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     run: (item, ctx) => {
       const mode = classifyTravelMode(item.from, item.to);
       foley(ctx, mode === "air" ? "vehicle-plane" : mode === "sea" ? "vehicle-boat" : "vehicle-car");
+      ctx.table?.frameCity(item.to, mode === "air" ? 0.2 : 0.135);
       ctx.pushLine(`${cityName(item.to)} arrival`, "routine");
     },
   },
@@ -139,6 +140,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "stage-sequence",
     run: (item, ctx) => {
       foley(ctx, "card-flip");
+      ctx.table?.frameCity(item.city);
       ctx.table?.pulseCity(item.city, `Threat drawn: ${cityName(item.city)}`);
     },
   },

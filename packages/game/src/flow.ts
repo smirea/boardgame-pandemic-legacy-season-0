@@ -955,17 +955,24 @@ function triggerRelapse(world: World, when: string, deferHandLimit = false): voi
   if (!deferHandLimit) ensureHandLimitDecisions(world);
 }
 
-/** Step 4 of Player Turn: Draw 2 Player Cards together! */
+export function revealFirstPlayerCard(world: World) {
+  const game = world.game!;
+  game.firstDraw = shiftPlayerDeckCard(game)!;
+  log(game, { t: "draw", seat: game.active, cards: [game.firstDraw] });
+}
+
+// Both reveals resolve together. A Satellite in the second slot still precedes an Escalation in the first.
 export function drawTwoPlayerCards(world: World): void {
   const game = world.game!;
   const seat = game.active;
-  if (game.playerDeck.length < 2) {
+  if (game.playerDeck.length < (game.firstDraw ? 1 : 2)) {
     endGameNow(world, "Cannot draw 2 Player cards — Player deck exhausted");
     return;
   }
 
-  const drawn = [shiftPlayerDeckCard(game)!, shiftPlayerDeckCard(game)!];
-  log(game, { t: "draw", seat, cards: drawn });
+  const drawn = [game.firstDraw ?? shiftPlayerDeckCard(game)!, shiftPlayerDeckCard(game)!];
+  log(game, { t: "draw", seat, cards: game.firstDraw ? drawn.slice(1) : drawn });
+  delete game.firstDraw;
 
   const satellites: RegionId[] = [];
   let escalations = 0;

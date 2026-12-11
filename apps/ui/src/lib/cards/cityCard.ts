@@ -2,7 +2,7 @@ import { pack } from "@repo/game";
 import type { Affiliation, CityId, PassportColor } from "@repo/game";
 import { CITY_POS, MAP_FRAME } from "#lib/board/mapData.ts";
 import { paintRoutes, paintTerrain } from "#lib/board/mapTexture.ts";
-import { affiliationGlyph, makeCanvas, medallion, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
+import { makeCanvas, medallion, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
@@ -487,30 +487,36 @@ export function paintCardBack(palette: Palette): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, 3);
   paint.fillStyle = palette.affiliation.neutral.cover;
   paint.fillRect(0, 0, CARD.width, CARD.height);
+  paint.strokeStyle = palette.margin;
+  paint.lineWidth = 5;
+  roundedRect(paint, 10, 10, CARD.width - 20, CARD.height - 20, 12);
+  paint.stroke();
   paint.save();
-  paint.globalAlpha = 0.22;
-  paint.strokeStyle = palette.foil;
-  paint.lineWidth = 1;
-  for (let line = -CARD.height; line < CARD.width + CARD.height; line += 14) {
+  paint.beginPath();
+  paint.rect(15, 15, 220, 320);
+  paint.clip();
+  paint.fillStyle=palette.stamp;
+  paint.beginPath();
+  paint.arc(168,90,47,0,Math.PI*2);
+  paint.fill();
+  paint.lineWidth=3;
+  for(const rx of [37,77,100]) {
     paint.beginPath();
-    paint.moveTo(line, 0);
-    paint.lineTo(line + CARD.height, CARD.height);
-    paint.moveTo(line + CARD.height, 0);
-    paint.lineTo(line, CARD.height);
+    paint.ellipse(125,300,rx,100,0,0,Math.PI*2);
     paint.stroke();
   }
+  for(const y of [219,239,267,300]){
+    const dx=Math.sqrt(10000-(300-y)**2);
+    paint.beginPath();paint.moveTo(125-dx,y);paint.lineTo(125+dx,y);paint.stroke();
+  }
+  paint.beginPath();paint.moveTo(125,200);paint.lineTo(125,335);paint.stroke();
+  for(const d of [0,9,18]){
+    paint.beginPath();paint.moveTo(0,204+d);paint.lineTo(140,109+d);paint.stroke();
+  }
+  paint.translate(162,96);paint.rotate(-0.63);
+  paint.fillStyle=palette.margin;
+  paint.fill(new Path2D("M64 0 Q60 -6 47 -6 L15 -6 -26 -53 -40 -53 -15 -6 -43 -4 -58 -19 -65 -19 -59 0 -65 19 -58 19 -43 4 -15 6 -40 53 -26 53 15 6 47 6 Q60 6 64 0"));
   paint.restore();
-  paint.strokeStyle = palette.foil;
-  paint.fillStyle = palette.foil;
-  paint.lineWidth = 3;
-  roundedRect(paint, 14, 14, CARD.width - 28, CARD.height - 28, 8);
-  paint.stroke();
-  paint.beginPath();
-  paint.arc(CARD.width / 2, CARD.height / 2, 52, 0, Math.PI * 2);
-  paint.fillStyle = palette.affiliation.neutral.cover;
-  paint.fill();
-  paint.stroke();
-  affiliationGlyph(paint, "globe", CARD.width / 2, CARD.height / 2, 34, palette.foil);
-  paperGrain(paint, CARD.width, CARD.height, 4, 0.3);
+  paperGrain(paint,CARD.width,CARD.height,4,0.2);
   return canvas;
 }

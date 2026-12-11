@@ -494,113 +494,6 @@ export function splitEventCopy(rawBody: string, explicitTiming?: string): { body
   };
 }
 
-/** Draws a period 1962 2-color offset woodcut emblem on non-Airlift matchbook event cards. */
-function drawMatchbookEmblem(paint: Paint, palette: Palette, titleLower: string, cx: number, cy: number) {
-  paint.save();
-  paint.translate(cx, cy);
-  paint.strokeStyle = palette.ink;
-  paint.fillStyle = palette.ink;
-  paint.lineWidth = 2.4;
-
-  if (titleLower.includes("counter")) {
-    // Cipher lens & redacted dossier slip
-    paint.fillStyle = palette.manila;
-    paint.fillRect(-34, -22, 42, 46);
-    paint.strokeRect(-34, -22, 42, 46);
-    paint.fillStyle = palette.ink;
-    paint.fillRect(-26, -12, 26, 4);
-    paint.fillRect(-26, -2, 20, 4);
-    paint.fillRect(-26, 8, 24, 4);
-    paint.beginPath();
-    paint.arc(16, -2, 18, 0, Math.PI * 2);
-    paint.stroke();
-    paint.lineWidth = 5;
-    paint.beginPath();
-    paint.moveTo(29, 11);
-    paint.lineTo(42, 24);
-    paint.stroke();
-    paint.lineWidth = 1.6;
-    paint.beginPath();
-    paint.moveTo(8, -2);
-    paint.lineTo(24, -2);
-    paint.moveTo(16, -10);
-    paint.lineTo(16, 6);
-    paint.stroke();
-  } else if (titleLower.includes("darkness") || titleLower.includes("quiet")) {
-    // Crescent moon + trenchcoat fedora shadow
-    paint.beginPath();
-    paint.arc(-18, -8, 18, 0.4, Math.PI * 1.75);
-    paint.arc(-10, -11, 14, Math.PI * 1.65, 0.55, true);
-    paint.closePath();
-    paint.fill();
-    paint.beginPath();
-    paint.ellipse(16, 12, 28, 7, -0.08, 0, Math.PI * 2);
-    paint.fill();
-    paint.beginPath();
-    paint.moveTo(-2, 10);
-    paint.lineTo(6, -10);
-    paint.lineTo(26, -10);
-    paint.lineTo(34, 10);
-    paint.closePath();
-    paint.fill();
-  } else if (titleLower.includes("forecast")) {
-    // Fanned 6-card radar arc
-    for (let i = -2; i <= 2; i++) {
-      paint.save();
-      paint.rotate(i * 0.22);
-      paint.fillStyle = i === 0 ? palette.manila : palette.classified;
-      paint.fillRect(-10, -28, 20, 32);
-      paint.strokeRect(-10, -28, 20, 32);
-      paint.restore();
-    }
-    paint.beginPath();
-    paint.arc(0, 14, 10, Math.PI, 0);
-    paint.stroke();
-  } else if (titleLower.includes("holdover") || titleLower.includes("war")) {
-    // Vintage safehouse key & iron roof silhouette
-    paint.beginPath();
-    paint.moveTo(-30, 2);
-    paint.lineTo(0, -24);
-    paint.lineTo(30, 2);
-    paint.closePath();
-    paint.fill();
-    paint.fillRect(-20, 2, 40, 22);
-    paint.fillStyle = palette.manila;
-    paint.fillRect(-6, 8, 12, 16);
-    paint.beginPath();
-    paint.arc(0, -7, 5, 0, Math.PI * 2);
-    paint.fill();
-  } else if (titleLower.includes("bureaucratic")) {
-    // Crossed red-tape dossier & heavy wooden stamp
-    paint.fillStyle = palette.manila;
-    paint.fillRect(-36, -18, 72, 38);
-    paint.strokeRect(-36, -18, 72, 38);
-    paint.strokeStyle = palette.stampDeep;
-    paint.lineWidth = 4;
-    paint.beginPath();
-    paint.moveTo(-36, -18);
-    paint.lineTo(36, 20);
-    paint.moveTo(36, -18);
-    paint.lineTo(-36, 20);
-    paint.stroke();
-    paint.fillStyle = palette.ink;
-    paint.beginPath();
-    paint.arc(0, 1, 11, 0, Math.PI * 2);
-    paint.fill();
-  } else {
-    // Generic 1962 compass-star dossier seal
-    paint.beginPath();
-    paint.arc(0, 0, 22, 0, Math.PI * 2);
-    paint.stroke();
-    affiliationGlyph(paint, palette.affiliation.allied.icon, 0, 0, 16, palette.ink);
-  }
-  paint.restore();
-}
-
-/**
- * Vintage 1962 Matchbook Event Card matching `event/airlift` (`a8716e1c667f-9.webp`):
- * burnt-orange matchbook stock, white starburst, Grok/woodcut illustration, match-head striker bottom.
- */
 export function paintEventCard(
   palette: Palette,
   art: HTMLImageElement | undefined,
@@ -612,150 +505,57 @@ export function paintEventCard(
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
   const resolved = splitEventCopy(body, timing);
 
-  // Warm archival paper backing + burnt-orange matchbook flap.
-  paint.fillStyle = palette.manila;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-
-  paint.fillStyle = palette.classifiedDeep;
-  paint.fillRect(10, 10, CARD.width - 20, 164);
-
-  // White jagged matchbook starburst cutting up cleanly below the emblem band.
-  paint.save();
-  paint.fillStyle = palette.manila;
-  paint.beginPath();
-  paint.moveTo(10, 180);
-  const spikes = 13;
-  for (let i = 0; i <= spikes; i++) {
-    const t = i / spikes;
-    const x = 10 + t * (CARD.width - 20);
-    const arch = Math.sin(t * Math.PI);
-    const yOuter = 166 - arch * 22;
-    const yInner = 176 - arch * 12;
-    paint.lineTo(x, i % 2 === 0 ? yOuter : yInner);
-  }
-  paint.lineTo(CARD.width - 10, 180);
-  paint.closePath();
-  paint.fill();
-  paint.restore();
-
-  // Left vertical EVENT arrow ribbon (`x: 18..42`).
-  paint.save();
-  paint.fillStyle = palette.manila;
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 1.6;
-  paint.beginPath();
-  paint.moveTo(18, 16);
-  paint.lineTo(42, 16);
-  paint.lineTo(42, 84);
-  paint.lineTo(30, 98);
-  paint.lineTo(18, 84);
-  paint.closePath();
-  paint.fill();
+  paint.fillStyle=palette.manila;
+  paint.fillRect(0,0,CARD.width,CARD.height);
+  paint.strokeStyle=palette.ink;
+  paint.lineWidth=1.5;
+  roundedRect(paint,7,7,236,336,6);
   paint.stroke();
-  paint.translate(30, 52);
-  paint.rotate(Math.PI / 2);
-  paint.fillStyle = palette.ink;
-  paint.font = `800 14px ${palette.font.display}`;
-  spaced(paint, 2.5);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText("EVENT", 0, 0);
-  paint.restore();
-
-  // Headline: wraps up to 2 lines strictly inside the region right of the EVENT ribbon (`x: 48..CARD.width-16`).
-  paint.fillStyle = palette.ink;
-  const upperTitle = title.toUpperCase();
-  const titleLeft = 48;
-  const titleMaxW = CARD.width - titleLeft - 16;
-  const titleCenterX = titleLeft + titleMaxW / 2;
-  let titleSize = 26;
-  let titleLines: string[] = [upperTitle];
-  spaced(paint, 1.0);
-  do {
-    paint.font = `800 ${titleSize}px ${palette.font.display}`;
-    titleLines = wrapLines(paint, upperTitle, titleMaxW);
-    const allFit = titleLines.length <= 2 && titleLines.every((l) => paint.measureText(l).width <= titleMaxW);
-    if (allFit) break;
-    titleSize -= 1.5;
-    if (titleSize < 17) spaced(paint, 0.4);
-  } while (titleSize > 12.5);
-  paint.textAlign = "center";
-  paint.textBaseline = "top";
-  const titleTop = titleLines.length === 1 ? 22 : 16;
-  const titleStep = titleSize + 2;
-  titleLines.forEach((line, i) => {
-    paint.fillText(line, titleCenterX, titleTop + i * titleStep);
-  });
-
-  // Artwork band (`y: 66..148`): Grok airplane woodcut strictly for Airlift; distinct 1962 offset emblems for others!
-  const lowerTitle = title.toLowerCase();
-  if (art && lowerTitle.includes("airlift")) {
+  paint.fillStyle=palette.stampDeep;
+  paint.fillRect(13,13,224,23);
+  paint.textAlign="center";
+  paint.textBaseline="middle";
+  paint.fillStyle=palette.margin;
+  paint.font=`800 15px ${palette.font.display}`;
+  spaced(paint,1.8);
+  paint.fillText("EVENT",125,25);
+  paint.fillStyle=palette.ink;
+  spaced(paint,0.3);
+  for(let size=27;size>=12;size--){
+    paint.font=`italic 800 ${size}px ${palette.font.display}`;
+    const lines=wrapLines(paint,title.toUpperCase(),215);
+    if(lines.length*size>53)continue;
+    lines.forEach((line,i)=>paint.fillText(line,125,67+(i-(lines.length-1)/2)*size,215));
+    break;
+  }
+  if(art){
+    const h=Math.min(art.height,art.width*111/224);
+    paint.drawImage(art,0,(art.height-h)/2,art.width,h,13,96,224,111);
     paint.save();
-    paint.beginPath();
-    paint.rect(46, 52, CARD.width - 58, 102);
-    paint.clip();
-    paint.globalCompositeOperation = "multiply";
-    paint.drawImage(art, 46, 48, 184, 114);
+    paint.globalCompositeOperation="multiply";
+    paint.fillStyle=palette.attention;
+    paint.globalAlpha=0.42;
+    paint.fillRect(13,96,224,111);
+    paint.globalCompositeOperation="screen";
+    paint.fillStyle=palette.affiliation.neutral.cover;
+    paint.globalAlpha=0.7;
+    paint.fillRect(13,96,224,111);
     paint.restore();
-  } else {
-    drawMatchbookEmblem(paint, palette, lowerTitle, titleCenterX, 108);
   }
-
-  // Body rules text centered in the cream field (auto-sized so ZERO sentences ever clip or truncate!).
-  paint.fillStyle = palette.ink;
-  spaced(paint, 0);
-  paint.textAlign = "center";
-  paint.textBaseline = "top";
-  const bodyMaxW = CARD.width - 34;
-  let bodySize = 13.5;
-  let bodyLines: string[] = [];
-  do {
-    paint.font = `600 ${bodySize}px ${palette.font.ui}`;
-    bodyLines = wrapLines(paint, resolved.body, bodyMaxW);
-    if (bodyLines.length * (bodySize + 3.2) <= 72) break;
-    bodySize -= 0.75;
-  } while (bodySize > 9.5);
-  const bodyStep = bodySize + 3.2;
-  const totalH = bodyLines.length * bodyStep;
-  const bodyStartY = 170 + Math.max(0, (72 - totalH) / 2);
-  bodyLines.forEach((line, i) => {
-    paint.fillText(line, CARD.width / 2, bodyStartY + i * bodyStep);
-  });
-
-  // Matchbook fold crease & auto-fitted timing strip.
-  paint.fillStyle = palette.manilaDeep;
-  paint.fillRect(0, 246, CARD.width, 34);
-  paint.fillStyle = palette.ink;
-  paint.globalAlpha = 0.24;
-  paint.fillRect(0, 246, CARD.width, 2);
-  paint.fillRect(0, 279, CARD.width, 2);
-  paint.globalAlpha = 1;
-  let timingSize = 12.5;
-  spaced(paint, 0.5);
-  do {
-    paint.font = `700 ${timingSize}px ${palette.font.display}`;
-    if (paint.measureText(resolved.timing).width <= CARD.width - 24) break;
-    timingSize -= 0.75;
-  } while (timingSize > 9);
-  paint.textBaseline = "middle";
-  paint.fillText(resolved.timing, CARD.width / 2, 263);
-
-  // Matchsticks peeking along the bottom edge (iconic matchbook detail).
-  const sticks = [18, 36, 54, 72, 90, 198, 216];
-  for (const x of sticks) {
-    paint.fillStyle = palette.manilaDeep;
-    paint.fillRect(x, 294, 14, 56);
-    paint.strokeStyle = palette.ink;
-    paint.globalAlpha = 0.35;
-    paint.lineWidth = 1;
-    paint.strokeRect(x, 294, 14, 56);
-    paint.globalAlpha = 1;
-    roundedRect(paint, x - 1.5, 284, 17, 17, 6);
-    paint.fillStyle = palette.stamp;
-    paint.fill();
+  spaced(paint,0);
+  for(let size=18;size>=7;size-=0.5){
+    paint.font=`600 ${size}px ${palette.font.ui}`;
+    const lines=wrapLines(paint,resolved.body,211);
+    if(lines.length*(size+2)>91)continue;
+    lines.forEach((line,i)=>paint.fillText(line,125,259+(i-(lines.length-1)/2)*(size+2),211));
+    break;
   }
-
-  paperGrain(paint, CARD.width, CARD.height, 73, 0.18);
+  paint.fillStyle=palette.ink;
+  paint.fillRect(13,310,224,27);
+  paint.fillStyle=palette.margin;
+  paint.font=`800 14px ${palette.font.display}`;
+  paint.fillText(resolved.timing,125,324,214);
+  paperGrain(paint,CARD.width,CARD.height,73,0.16);
   return canvas;
 }
 

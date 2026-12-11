@@ -15,6 +15,8 @@
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
+  import DeckCard from "#lib/cards/DeckCard.svelte";
+  import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
   import AnnualReviewSpread from "#lib/campaign/AnnualReviewSpread.svelte";
   import LiveCampaignOverlay, {
     type UpkeepCityTargetRequest,
@@ -114,6 +116,17 @@
   let hoveredCityPos = $state<{ x: number; y: number } | null>(null);
   let chatDraft = $state("");
 
+  type DrawnCard = NonNullable<NonNullable<PlayerView["game"]>["firstDraw"]>;
+  let lastReveal = $state.raw<DrawnCard | null>(null);
+  let lastThreat = $state.raw<{city:CityId; effect:string; card:string} | null>(null);
+  let revealTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function drawNext(){
+    if(spectator || view?.phase !== "playing.draw" || pendingTop) return;
+    const reveal = game?.firstDraw ? 2 : 1;
+    session.sendAsActive((player) => ({type:"DRAW_PLAYER_CARDS",player,reveal}));
+  }
+
   const table = new Table();
   const sequencer = new LiveCueSequencer();
   const cornersOrder: readonly SeatCorner[] = ["tl", "tr", "bl", "br"];
@@ -133,8 +146,23 @@
     host.__sequencer = sequencer;
     const unsub = session.onTransition((cues, nextView) => {
       sequencer.ingest(cues, nextView, table, spectator);
+      const next=nextView.game;
+      if (!next) return;
+      for (const cue of cues) {
+        if (cue.cue === "threat-drawn"){
+          lastThreat=cue;
+          lastReveal=null;
+        } else if (cue.cue === "card-drawn"){
+          const id=cue.cards.at(-1);
+          lastThreat=null;
+          lastReveal=next.firstDraw ?? next.players[cue.seat]?.hand.find(c=>c.id===id) ?? next.playerDiscard.find(c=>c.id===id) ?? null;
+        } else continue;
+        clearTimeout(revealTimer);
+        revealTimer=setTimeout(()=>{lastReveal=null;lastThreat=null},1950);
+      }
     });
     return () => {
+      clearTimeout(revealTimer);
       unsub();
       if (host.__desk === table) delete host.__desk;
       if (host.__sequencer === sequencer) delete host.__sequencer;
@@ -290,8 +318,11 @@
     view && game ? passportForSeat(view, game.active) : homePassport,
   );
 
+  const featuredPassport = $derived(session.mode === "solo" || spectator ? activePassport : homePassport);
+  const bench = $derived(visibleSeats.filter((seat) => seat !== featuredPassport));
+
   const dockPassport = $derived<PassportColor>(
-    viewedPassport && visibleSeats.includes(viewedPassport) ? viewedPassport : activePassport,
+    viewedPassport && visibleSeats.includes(viewedPassport) ? viewedPassport : featuredPassport,
   );
 
   // Target & Trial cities from active objectives for board badges & stickers.
@@ -971,7 +1002,7 @@
         hoveredCityPos = pos;
       }}
       onpawnclick={(seat) => {
-        viewedPassport = seat === activePassport ? null : seat;
+        viewedPassport = seat === featuredPassport || viewedPassport === seat ? null : seat;
         soundscape.playFoley("radio-click");
       }}
       onpassportclick={(seat, _aff, stackIndex) => {
@@ -981,13 +1012,10 @@
       ondeckclick={() => {
         if (spectator) return;
         if (view.phase === "setup.threat") {
-          soundscape.playFoley("card-flip");
           session.sendAsActive((player) => ({ type: "FLIP_OPENING_THREAT", player }));
         } else if (view.phase === "playing.draw") {
-          soundscape.playFoley("card-deal");
-          session.sendAsActive((player) => ({ type: "DRAW_PLAYER_CARDS", player }));
+          drawNext();
         } else if (view.phase === "playing.threat") {
-          soundscape.playFoley("card-flip");
           session.sendAsActive((player) => ({ type: "DRAW_THREAT", player }));
         }
       }}
@@ -1065,21 +1093,23 @@
         actionHint={hoveredHint}
       />
 
-      <!-- Four live Season 2-adapted Operative Corners -->
+
       {#if game}
         {#each cornersOrder as place (place)}
           {@const pColor = seatAtCorner.get(place)}
           {#if pColor}
             {@const dossier = liveDossierFor(pColor)}
             <div
-              class="corner-slot {place}"
-              class:with-controls={place === "br" && !spectator}
+              class="corner-slot"
+              class:featured={pColor === featuredPassport}
+              style:--slot={bench.indexOf(pColor)}
             >
               <OperativeCorner
                 palette={assets.palette}
                 seat={pColor}
                 identity={agentRoster[pColor]}
-                {place}
+                place={pColor === featuredPassport ? "bl" : bench.indexOf(pColor) === 2 ? "br" : "tl"}
+                featured={pColor === featuredPassport}
                 city={table.at[pColor]}
                 {era}
                 cards={paintedHandsByPassport[pColor]}
@@ -1098,13 +1128,13 @@
                 burned={dossier.burned}
                 tempAlias={dossier.tempAlias}
                 onselect={() => {
-                  viewedPassport = pColor === activePassport ? null : pColor;
+                  viewedPassport = pColor === featuredPassport || viewedPassport === pColor ? null : pColor;
                   soundscape.playFoley("radio-click");
                 }}
                 onopenpassport={() => openDossier(pColor, agentRoster[pColor].affiliation)}
               />
 
-              {#if place === "br" && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
+              {#if pColor === featuredPassport && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
                 <div
                   class="turn-controls"
                   role="group"
@@ -1122,7 +1152,6 @@
                       class="turn-btn primary"
                       data-testid="flip-opening-threat"
                       onclick={() => {
-                        soundscape.playFoley("card-flip");
                         session.sendAsActive((player) => ({ type: "FLIP_OPENING_THREAT", player }));
                       }}
                     >
@@ -1189,11 +1218,10 @@
                       class="turn-btn primary"
                       data-testid="draw-player-cards"
                       onclick={() => {
-                        soundscape.playFoley("card-deal");
-                        session.sendAsActive((player) => ({ type: "DRAW_PLAYER_CARDS", player }));
+                        drawNext();
                       }}
                     >
-                      Draw 2 Cards
+                      {game.firstDraw ? "Draw second card" : "Draw first card"}
                     </button>
                   {:else if view.phase === "playing.threat" && !pendingTop}
                     <button
@@ -1201,7 +1229,6 @@
                       class="turn-btn primary"
                       data-testid="draw-threat"
                       onclick={() => {
-                        soundscape.playFoley("card-flip");
                         session.sendAsActive((player) => ({ type: "DRAW_THREAT", player }));
                       }}
                     >
@@ -1214,13 +1241,13 @@
           {/if}
         {/each}
 
-        <!-- Bottom-center fanned hand dock with real cards & copy pips -->
+
         {#if !spectator}
           <OperativeHandDock
             seat={dockPassport}
             surname={dockIdentity.surname}
-            activeSeat={activePassport}
-            activeSurname={activeIdentity.surname}
+            activeSeat={featuredPassport}
+            activeSurname={agentRoster[featuredPassport].surname}
             currentCity={table.at[dockPassport]}
             cards={paintedHandsByPassport[dockPassport]}
             pieces={boardPieces}
@@ -1230,6 +1257,24 @@
             onusecard={handleUseCard}
             onreturnactive={() => (viewedPassport = null)}
           />
+        {/if}
+
+        {#if game.firstDraw || lastReveal || lastThreat}
+          {@const face=game.firstDraw ?? lastReveal}
+          {#key face?.id ?? lastThreat?.card}
+            <div class="turnover" class:kept={!!game.firstDraw} aria-live="polite" role="status">
+              {#if face}
+                {#if face.card.kind==="satellite" || face.card.kind==="escalation"}
+                  <DeckCard palette={assets.palette} mapBase={assets.mapBase} kind={face.card.kind} artUrl={getCardArtUrl("special", face.card.kind)} region={face.card.kind==="satellite" ? face.card.region : undefined} fill/>
+                {:else}
+                  {@const card=liveCardPainter.paintPlayerCard(assets.palette,assets.mapBase,face)}
+                  <img src={card.src} alt={card.label}/>
+                {/if}
+              {:else if lastThreat}
+                <DeckCard palette={assets.palette} mapBase={assets.mapBase} city={lastThreat.city} kind="threat" title={pack.cityById[lastThreat.city].name} body={lastThreat.effect} fill/>
+              {/if}
+            </div>
+          {/key}
         {/if}
 
         {#if actionsOpen && !spectator}
@@ -1677,45 +1722,81 @@
     color: var(--signal-classified);
   }
 
+  .turnover {
+    position:fixed;
+    z-index: var(--z-dock);
+    bottom: 2vh;
+    right: max(16.8vw, 15.75rem);
+    width: min(12vw, 21vh);
+    aspect-ratio:5/7;
+    pointer-events:none;
+    filter:drop-shadow(0.45rem 0.7rem 0.55rem color-mix(in srgb, var(--surface-desk) 52%,transparent));
+    transform:rotate(4deg);
+    animation: reveal 480ms var(--ease-mechanical) both, collect 330ms 1510ms var(--ease-mechanical) forwards;
+  }
+  .turnover.kept { animation:reveal 480ms var(--ease-mechanical) both; }
+  .turnover img { display:block; width:100%; border-radius:0.375rem; }
+  @keyframes reveal {
+    0% {transform:perspective(45rem) translate(-9vw,-11vh) rotateY(-96deg) rotateZ(-9deg) scale(0.7); opacity:0;}
+    28% {opacity:1;}
+    76% {transform:perspective(45rem) translate(0,-2vh) rotateY(7deg) rotateZ(7deg) scale(1.08);}
+    100% {transform:perspective(45rem) rotateZ(4deg);}
+  }
+  @keyframes collect { to {opacity:0; transform: translate(-14vw,6vh) scale(0.65);} }
+  @media (prefers-reduced-motion: reduce) { .turnover, .turnover.kept { animation:none; } }
+
   .corner-slot {
     position: fixed;
     z-index: var(--z-hud);
+    left: 0.8vw;
+    top: calc(5vh + var(--slot) * 24vh);
     pointer-events: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    transition: top 460ms var(--ease-mechanical);
   }
 
-  .corner-slot.tl {
-    top: 0.42rem;
-    left: 0.5rem;
-    align-items: flex-start;
-  }
-
-  .corner-slot.tr {
-    top: 0.42rem;
-    right: 0.5rem;
-    align-items: flex-end;
-  }
-
-  .corner-slot.bl {
-    bottom: 0.42rem;
-    left: 0.5rem;
-    align-items: flex-start;
-  }
-
-  .corner-slot.br {
-    bottom: 0.42rem;
-    right: 0.5rem;
-    align-items: flex-end;
+  .corner-slot.featured {
+    top: 77vh;
   }
 
   .turn-controls {
+    position: fixed;
+    right: 1.2vw;
+    bottom: 2vh;
+    width: 13.75rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-1-5);
     pointer-events: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
+    transform: rotate(-1.4deg);
   }
+
+  .turn-controls .turn-btn {
+    background: var(--surface-desk);
+    color: var(--ink-primary);
+    border-color: var(--border-strong);
+    box-shadow: 0 0.2rem 0 var(--ink-paper), var(--shadow-lifted);
+    padding: var(--space-1-5) var(--space-2);
+    font-size: var(--font-size-card-title);
+    font-style: italic;
+    line-height: 1.08;
+    transition: transform 150ms var(--ease-mechanical), background 150ms;
+  }
+
+  .turn-controls .turn-btn.primary {
+    grid-column: 1 / -1;
+    background: var(--surface-vermilion);
+    color: var(--surface-map-margin);
+    outline: 1px solid var(--surface-map-margin);
+    outline-offset: -0.25rem;
+    font-size: var(--font-size-overlay-title);
+    padding: var(--space-3) var(--space-2);
+    letter-spacing: 0.025em;
+  }
+  .turn-controls .turn-btn:hover:not(:disabled) {
+    transform: translateY(-0.2rem) rotate(1deg);
+    background: var(--surface-lagoon);
+  }
+  .turn-controls .turn-btn:active:not(:disabled) { transform: translateY(0.15rem); }
 
   .turn-btn {
     padding: var(--space-1) var(--space-2-5);

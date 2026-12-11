@@ -155,6 +155,7 @@ export function violations(world: World): string[] {
         errs.push(`Unknown player card ${id} in ${where}`);
       }
     };
+    if (game.firstDraw) mark(game.firstDraw, "firstDraw");
     for (const id of game.playerDeck) mark(id, "playerDeck");
     for (const id of game.playerDiscard) mark(id, "playerDiscard");
     for (const s of game.seats) {

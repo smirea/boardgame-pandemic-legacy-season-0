@@ -5,7 +5,7 @@ import {
   CITY_POS,
   CITY_TILES,
   drawLand,
-  EDGE_SIGNS,
+  EDGE_SIGNS, labelOffset,
   REGION_BORDERS,
   REGION_LABELS,
   ROUTE_LINES,
@@ -15,12 +15,7 @@ import {
 import { makeCanvas, medallion, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 
-/**
- * The printed name plate is a 15-unit band inside the tile, which sets a name about 7 px tall from the seat.
- * Ours starts where the printed one does and runs lower and wider than the tile, so the name can be this size.
- */
-export const CITY_NAME_SIZE = 20;
-const PLATE_HEIGHT = CITY_NAME_SIZE + 3;
+export const CITY_NAME_SIZE = 21;
 
 export type Area = { x: number; y: number; width: number; height: number };
 
@@ -89,17 +84,17 @@ function regionBorders(paint: Paint, palette: Palette) {
   paint.save();
   paint.lineCap = "round";
   paint.lineJoin = "round";
-  paint.setLineDash([16, 9]);
+  paint.setLineDash([8, 10]);
   for (const border of REGION_BORDERS) {
     paint.beginPath();
     border.forEach((point, index) => (index === 0 ? paint.moveTo(point.x, point.y) : paint.lineTo(point.x, point.y)));
     paint.strokeStyle = palette.margin;
     paint.globalAlpha = 0.52;
-    paint.lineWidth = 8.5;
+    paint.lineWidth = 4;
     paint.stroke();
     paint.strokeStyle = palette.ink;
-    paint.globalAlpha = 0.8;
-    paint.lineWidth = 3.6;
+    paint.globalAlpha = 0.48;
+    paint.lineWidth = 1.7;
     paint.stroke();
   }
   paint.restore();
@@ -185,84 +180,50 @@ function city(
   const def = pack.cities.find((entry) => entry.id === id)!;
   const tile = CITY_TILES[id];
   const { x, y, width, height } = tile.box;
-  const radius = 7;
 
+  const {x:cx,y:cy} = CITY_POS[id];
+  const affiliation = palette.affiliation[def.affiliation];
+  const rim=sticker?.contaminated ? palette.medusa : sticker?.controlCenter || sticker?.target ? palette.stampDeep : palette.ink;
   paint.save();
-  paint.globalAlpha = 0.34;
-  paint.fillStyle = palette.ink;
-  roundedRect(paint, x + 1.5, y + 2.5, width, height, radius);
+  paint.beginPath();
+  paint.arc(cx, cy, 16, 0, 2*Math.PI);
+  paint.fillStyle=patterns[def.region];
   paint.fill();
+  paint.lineWidth=sticker?.contaminated || sticker?.target ? 4 : 2;
+  paint.strokeStyle=rim;
+  paint.stroke();
+  medallion(paint,affiliation.icon,cx,cy,11.8,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
+  if(sticker?.eliminated){
+    paint.beginPath();
+    paint.moveTo(cx-14,cy-14);paint.lineTo(cx+14,cy+14);
+    paint.moveTo(cx-14,cy+14);paint.lineTo(cx+14,cy-14);
+    paint.lineWidth=4;
+    paint.strokeStyle=palette.stampDeep;
+    paint.stroke();
+  }
+  const name=def.name.toUpperCase();
+  paint.textAlign="center";
+  paint.textBaseline="middle";
+  paint.font=`800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
+  spaced(paint,0.15);
+  const ly=cy+labelOffset(id)+1;
+  const span=paint.measureText(name).width+7;
+  if(sticker?.target) {
+    paint.fillStyle=palette.stampDeep;
+    paint.fillRect(cx-span/2,ly-12,span,22);
+    paint.fillStyle=palette.margin;
+  }else{
+    paint.lineJoin="round";
+    paint.lineWidth=6;
+    paint.strokeStyle=palette.margin;
+    paint.strokeText(name,cx,ly);
+    paint.fillStyle=palette.ink;
+  }
+  paint.fillText(name,cx,ly);
   paint.restore();
 
-  roundedRect(paint, x, y, width, height, radius);
-  paint.fillStyle = patterns[def.region];
-  paint.fill();
-  paint.lineWidth = sticker?.contaminated ? 3.4 : sticker?.controlCenter ? 3.2 : 2.4;
-  paint.strokeStyle = sticker?.contaminated
-    ? palette.medusa
-    : sticker?.controlCenter
-      ? palette.stampDeep
-      : palette.ink;
-  paint.stroke();
-
-  if (sticker?.contaminated) {
-    paint.save();
-    roundedRect(paint, x + 2, y + 2, width - 4, height - 4, radius - 1);
-    paint.clip();
-    paint.fillStyle = palette.medusa;
-    paint.globalAlpha = 0.24;
-    paint.fillRect(x, y, width, height);
-    paint.globalAlpha = 0.78;
-    paint.beginPath();
-    paint.moveTo(x + width - 18, y);
-    paint.lineTo(x + width, y);
-    paint.lineTo(x + width, y + 18);
-    paint.closePath();
-    paint.fill();
-    paint.restore();
-  }
-
-  if (sticker?.eliminated) {
-    paint.save();
-    paint.strokeStyle = palette.ink;
-    paint.globalAlpha = 0.48;
-    paint.lineWidth = 3;
-    paint.beginPath();
-    paint.moveTo(x + 6, y + 6);
-    paint.lineTo(x + width - 6, y + height - 6);
-    paint.moveTo(x + width - 6, y + 6);
-    paint.lineTo(x + 6, y + height - 6);
-    paint.stroke();
-    paint.restore();
-  }
-
-  // Clean map tile with no empty surveillance holes — sculptural 3D Surveillance Eye tokens sit directly on active cities.
-  const name = def.name.toUpperCase();
-  paint.font = `800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
-  spaced(paint, 0.5);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  const centre = x + width / 2;
-  const plateWidth = Math.max(width + 6, paint.measureText(name).width + 12);
-  const plateTop = tile.plateTop;
-  roundedRect(paint, centre - plateWidth / 2, plateTop, plateWidth, PLATE_HEIGHT, 4);
-  paint.fillStyle = sticker?.target ? palette.stampDeep : palette.margin;
-  paint.fill();
-  paint.lineWidth = 1.8;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
-  paint.fillStyle = sticker?.target ? palette.margin : palette.ink;
-  paint.fillText(name, centre + 0.25, plateTop + PLATE_HEIGHT / 2 + 1.5);
-
-  const affiliation = palette.affiliation[def.affiliation];
-  medallion(paint, affiliation.icon, tile.badge.x, tile.badge.y, 11, {
-    disc: palette.medallion,
-    glyph: affiliation.color,
-    rim: palette.margin,
-  });
-
   if (def.printedSafehouse || sticker?.permanentSafehouse) {
-    safehouse(paint, palette, x + width + 5, y + 2);
+    safehouse(paint, palette, cx + 23, cy - 12);
   }
 
   if (sticker?.exposedIntensity && sticker.exposedIntensity > 0) {
@@ -348,14 +309,18 @@ export function paintRoutes(paint: Paint, palette: Palette, weight: number, only
   for (const route of ROUTE_LINES) {
     if (only && route.a !== only && route.b !== only) continue;
     paint.beginPath();
-    route.points.forEach((point, index) => (index === 0 ? paint.moveTo(point.x, point.y) : paint.lineTo(point.x, point.y)));
+    const from = CITY_POS[route.a];
+    const to = CITY_POS[route.b];
+    paint.moveTo(from.x, from.y);
+    for (const point of route.points) paint.lineTo(point.x, point.y);
+    if (!route.edge) paint.lineTo(to.x, to.y);
     paint.globalAlpha = 0.72;
     paint.strokeStyle = palette.margin;
-    paint.lineWidth = 6 * weight;
+    paint.lineWidth = 4 * weight;
     paint.stroke();
     paint.globalAlpha = 0.94;
     paint.strokeStyle = palette.ink;
-    paint.lineWidth = 2.6 * weight;
+    paint.lineWidth = 2.1 * weight;
     paint.stroke();
   }
   paint.restore();
@@ -422,6 +387,26 @@ export function paintMap(
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
   paintTerrain(paint, palette, mapBase, { x: 0, y: 0, width: SHEET_W, height: SHEET_H });
+  paint.save();
+  paint.globalCompositeOperation = "overlay";
+  paint.fillStyle = "#f4ba78";
+  paint.globalAlpha = 0.31;
+  paint.fillRect(0,0,SHEET_W,SHEET_H);
+  paint.restore();
+  paint.save();
+  paint.beginPath();
+  paint.rect(0,0,SHEET_W,SHEET_H);
+  drawLand(paint);
+  paint.clip("evenodd");
+  paint.globalCompositeOperation = "color";
+  paint.fillStyle = "#287b8c";
+  paint.globalAlpha = 0.64;
+  paint.fillRect(0,0,SHEET_W,SHEET_H);
+  paint.globalCompositeOperation = "source-over";
+  paint.fillStyle = "#156d7a";
+  paint.globalAlpha = 0.36;
+  paint.fillRect(0,0,SHEET_W,SHEET_H);
+  paint.restore();
   regionBorders(paint, palette);
   regionNames(paint, palette);
   paintRoutes(paint, palette, 1);

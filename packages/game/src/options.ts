@@ -1874,9 +1874,9 @@ export function optionsFor(
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
         key: "draw-cards",
-        label: "Draw 2 Player Cards",
+        label: world.game?.firstDraw ? "Draw second card" : "Draw first card",
         category: "turn",
-        command: { type: "DRAW_PLAYER_CARDS", player },
+        command: { type: "DRAW_PLAYER_CARDS", player, reveal: world.game?.firstDraw ? 2 : 1 },
       });
       break;
 

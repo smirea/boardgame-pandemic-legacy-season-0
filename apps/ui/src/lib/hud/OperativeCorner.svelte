@@ -6,7 +6,7 @@
   import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import type { AgentIdentity } from "#lib/agents/identity.svelte.ts";
-  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+
   import { getCoverTrack, paintCoverPipCanvas, type CoverPip } from "#lib/passports/passportData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { seatPassportAffiliations } from "#lib/scene/table.svelte.ts";
@@ -14,7 +14,7 @@
   import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import {
-    groupHandForCorner,
+
     seatDossierStats,
     type HudEra,
     type PaintedHandCard,
@@ -32,7 +32,7 @@
     cards,
     unlockedCount,
     active = false,
-    selected = false,
+    selected = false, featured=false,
     showHand = true,
     suppressPeek = false,
     actionsLeft = 4,
@@ -58,7 +58,7 @@
     cards: readonly PaintedHandCard[];
     unlockedCount: 1 | 2 | 3;
     active?: boolean;
-    selected?: boolean;
+    selected?: boolean; featured?: boolean;
     showHand?: boolean;
     suppressPeek?: boolean;
     actionsLeft?: number;
@@ -78,8 +78,8 @@
 
   const isTop = $derived(place === "tl" || place === "tr");
   const isRight = $derived(place === "tr" || place === "br");
-  const isBottomRight = $derived(place === "br");
-  const isBlackSeat = $derived(seat === "black");
+
+
   const seatAccent = $derived(
     seat === "black"
       ? "var(--seat-black-rim)"
@@ -92,7 +92,7 @@
   const coverTrack = $derived<readonly CoverPip[]>(
     liveCoverTrack ?? getCoverTrack(seat, identity.affiliation),
   );
-  const groups = $derived(groupHandForCorner(cards));
+
   const symptomCount = $derived(cards.filter((c) => c.symptom).length);
   const unlockedAffiliations = $derived<readonly Affiliation[]>(
     liveAffiliations ?? seatPassportAffiliations(identity.affiliation, unlockedCount),
@@ -146,7 +146,7 @@
     openTimer = setTimeout(() => {
       openTimer = null;
       if (!suppressPeek) hovered = true;
-    }, 110);
+    }, 350);
   }
 
   function onLeave() {
@@ -166,7 +166,7 @@
   class="corner {place}"
   class:active
   class:selected
-  class:right={isRight}
+  class:featured
   style:--seat-col={seatAccent}
   role="group"
   aria-label={`${identity.surname} corner`}
@@ -186,18 +186,15 @@
     unlockedCount,
   }))}
 >
-  {#if isTop}
-    {@render seatCard()}
-    {@render miniHand("vertical")}
-  {:else if isBottomRight}
-    <!-- Stack BR's mini-hand vertically along the far-right outer walnut edge above the bust when another seat is docked -->
-    {@render miniHand("vertical-br")}
-    {@render seatCard()}
-  {:else}
-    {@render miniHand("horizontal")}
-    {@render seatCard()}
+  {@render seatCard()}
+  {#if showHand && cards.length}
+    <button class="mini-hand" aria-label={`Inspect ${identity.surname}’s ${cards.length} cards`} onclick={onselect} style:--count={cards.length}>
+      {#each cards as card,i (card.id)}
+        <img src={card.src} alt={card.label} style:--i={i}/>
+      {/each}
+      <b>{cards.length}</b>
+    </button>
   {/if}
-
   {#if hovered && !suppressPeek}
     <div
       class="dossier-peek"
@@ -206,7 +203,7 @@
       onpointerenter={onEnter}
       onpointerleave={onLeave}
       {@attach anchoredTopLayer(() => anchorEl, {
-        align: isRight ? "right" : "left",
+        align: "left",
         placement: isTop ? "bottom" : "top",
         gap: "1-5",
       })}
@@ -221,7 +218,7 @@
         <div class="dossier-spread" style:--seat-col={seatAccent}>
           <div class="dossier-body">
             <div class="dossier-portrait">
-              <AgentPortrait {palette} {seat} size="md" fill transparent />
+              <AgentPortrait {palette} {seat} size="lg" fill transparent />
             </div>
 
             <div class="dossier-meta">
@@ -347,17 +344,8 @@
       ></button>
 
       <div class="bust" aria-hidden="true">
-        <AgentPortrait {palette} {seat} size="md" fill transparent />
+        <AgentPortrait {palette} {seat} size="lg" fill transparent />
       </div>
-
-      <svg class="cut" class:black-seat={isBlackSeat} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {#if isBlackSeat}
-          <path class="cut-rim" d="M-2 97 L56 85" vector-effect="non-scaling-stroke" />
-          <path class="cut-core" d="M-2 97 L56 85" vector-effect="non-scaling-stroke" />
-        {:else}
-          <path d="M-2 97 L56 85" vector-effect="non-scaling-stroke" />
-        {/if}
-      </svg>
 
       {#if active}
         <span
@@ -370,7 +358,7 @@
             <i class:on={idx < actionsLeft} aria-hidden="true"></i>
           {/each}
         </span>
-        <span class="turn-stamp">CURRENT TURN</span>
+
       {/if}
 
       <div
@@ -406,573 +394,109 @@
   </div>
 {/snippet}
 
-{#snippet miniHand(layout: "horizontal" | "vertical" | "vertical-br")}
-  {#if showHand && groups.length > 0}
-    <div
-      class="mini-hand"
-      class:right={isRight}
-      class:vertical={layout === "vertical" || layout === "vertical-br"}
-      class:vertical-br={layout === "vertical-br"}
-      class:two-col={layout === "vertical-br" && groups.length >= 4}
-      style:--n={groups.length}
-      role="group"
-      aria-label={`${identity.surname}'s cards`}
-      {@attach feedback("CornerMiniHand", () => ({ seat, groups: groups.length, cards: cards.length }))}
-    >
-      {#each groups as group (group.key)}
-        <div
-          class="mini-stack"
-          class:symptom={group.kind === "symptom"}
-          style:--card-col={`var(${group.colorToken})`}
-          style:--card-tint={`var(${group.tintToken})`}
-        >
-          {#each Array.from({ length: Math.min(2, group.count - 1) }, (_, d) => d + 1) as depth (depth)}
-            <i class="mini-sheet" style:--depth={depth} aria-hidden="true"></i>
-          {/each}
-
-          <button
-            type="button"
-            class="mini-card"
-            aria-label={group.label}
-            onclick={onselect}
-          >
-            {#if group.region}
-              <svg class="mini-pattern" viewBox="0 0 36 52" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <rect width="36" height="52" fill={`url(#hud-mini-${REGION_TOKENS[group.region].patternId})`} />
-              </svg>
-            {/if}
-
-            {#if group.symbol}
-              <InlineSymbol id={group.symbol} size="base" />
-            {/if}
-            {#if group.count > 1}
-              <b class="mini-count">{group.count}</b>
-            {/if}
-          </button>
-        </div>
-      {/each}
-    </div>
-  {/if}
-{/snippet}
-
 <style>
   .corner {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    width: 10rem;
-    pointer-events: none;
-  }
-
-  @container hud (width < 1040px) {
-    .corner {
-      width: 9.1rem;
-    }
-  }
-
-  .corner.right {
-    align-items: flex-end;
-  }
-
-  .seat-wrap {
-    position: relative;
-    width: 100%;
+    width: 12vw;
+    height: 19.5vh;
     pointer-events: auto;
+    --photo: var(--surface-lagoon);
+    filter: drop-shadow(0.2rem 0.36rem 0.24rem color-mix(in srgb, var(--surface-desk) 55%, transparent));
   }
-
-  .slip {
-    position: relative;
-    width: 100%;
-    height: 4.9rem;
-    border-radius: 4px;
-    transition: height var(--duration-standard) var(--ease-mechanical);
-  }
-
-  .slip.active {
-    height: 5.35rem;
-    margin-bottom: var(--space-2);
-  }
-
-  @container hud (width < 1040px) {
-    .slip {
-      height: 4.15rem;
-    }
-    .slip.active {
-      height: 4.35rem;
-      margin-bottom: var(--space-1);
-    }
-  }
-
-  .slip.selected::after {
+  .corner.active { --photo: var(--surface-saffron); }
+  .corner.featured { width: 18vw; height: 21.8vh; }
+  .seat-wrap, .slip, .slip-hit { position:absolute; inset:0; }
+  .slip { transition: transform var(--duration-standard) var(--ease-mechanical); }
+  .corner:hover .slip, .corner.selected .slip { transform: rotate(-2deg) translateY(-0.2rem); }
+  .slip::before {
     content: "";
-    position: absolute;
-    inset: calc(-1 * var(--space-0-5));
-    border: 1.5px solid var(--signal-attention);
-    border-radius: 5px;
-    pointer-events: none;
+    position:absolute;
+    inset: 3% 8% 10% -22%;
+    background: var(--photo) url("../game/art/grain.svg");
+    border-bottom: 0.5rem solid var(--seat-col);
+    clip-path:polygon(0 0,100% 6%,78% 100%,0 100%);
+    transform:rotate(-3deg);
   }
-
-  .slip-hit {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-
-  .slip-hit:focus-visible {
-    outline: 2px solid var(--signal-attention);
-    outline-offset: 2px;
-  }
-
-  .bust {
-    position: absolute;
-    top: -0.22rem;
-    bottom: 0;
-    left: -0.2rem;
-    width: 3.6rem;
-    clip-path: polygon(-200% -100%, 300% -100%, 300% 72%, -200% 108%);
-    pointer-events: none;
-    z-index: 1;
-    display: flex;
-    align-items: flex-end;
-  }
-
-  @container hud (width < 1040px) {
-    .bust {
-      width: 3.2rem;
-    }
-  }
-
-  .right .bust {
-    left: auto;
-    right: -0.2rem;
-    transform: scaleX(-1);
-  }
-
+  .slip-hit { padding:0; border:0; background:transparent; z-index:1; cursor:pointer; }
+  .bust { position:absolute; inset: -12% 15% 8% -8%; overflow:hidden; }
+  .featured .bust { inset:-17% 0 3% -3%; }
   .bust :global(.agent-portrait) {
-    width: 100%;
-    height: auto;
-    filter: drop-shadow(0 5px 8px color-mix(in srgb, var(--ink-paper) 85%, transparent));
-    transition: filter var(--duration-standard) var(--ease-mechanical);
+    position:absolute;
+    left:46%; top:0;
+    height: 116%;
+    width: auto !important;
+    transform:translateX(-50%);
+    filter: contrast(1.13) saturate(1.22);
   }
-
-  .slip.active .bust :global(.agent-portrait) {
-    filter:
-      drop-shadow(0 0 1.5px var(--seat-col))
-      drop-shadow(0 0 4px color-mix(in srgb, var(--seat-col) 70%, transparent))
-      drop-shadow(0 5px 10px color-mix(in srgb, var(--ink-paper) 90%, transparent));
-  }
-
-  .cut {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .right .cut {
-    transform: scaleX(-1);
-  }
-
-  .cut path {
-    fill: none;
-    stroke: var(--seat-col);
-    stroke-width: 3.6;
-    stroke-linecap: round;
-  }
-
-  .cut.black-seat .cut-rim {
-    stroke: var(--seat-black-rim);
-    stroke-width: 5.8;
-  }
-
-  .cut.black-seat .cut-core {
-    stroke: var(--seat-black);
-    stroke-width: 3.2;
-  }
-
-  .turn-stamp {
-    position: absolute;
-    left: 0.2rem;
-    top: 93%;
-    z-index: 1;
-    transform-origin: 0 0;
-    transform: rotate(-7.5deg);
-    font-family: var(--font-display);
-    font-size: var(--font-size-label);
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    line-height: 1;
-    color: var(--signal-attention);
-    text-shadow:
-      0 1px 0 var(--ink-paper),
-      0 0 8px var(--ink-paper);
-    pointer-events: none;
-    white-space: nowrap;
-  }
-
-  .right .turn-stamp {
-    left: auto;
-    right: 0.2rem;
-    transform-origin: 100% 0;
-    transform: rotate(7.5deg);
-  }
-
-  @container hud (width < 1040px) {
-    .turn-stamp {
-      font-size: var(--font-size-label);
-      letter-spacing: 0.06em;
-    }
-  }
-
   .info {
-    position: absolute;
-    top: 0.1rem;
-    left: 3.4rem;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-0-5);
-    z-index: 1;
-    pointer-events: none;
+    position:absolute;
+    bottom:0;
+    left:0;
+    width: max-content;
+    max-width: 14.4vw;
+    padding: var(--space-1) var(--space-3);
+    color:var(--ink-paper);
+    background: var(--surface-manila) url("../game/art/grain.svg");
+    border-left: 0.45rem solid var(--seat-col);
+    transform:skew(-10deg) rotate(-1deg);
+    box-shadow: var(--shadow-slip);
+    line-height:1;
   }
-
-  .right .info {
-    left: 0;
-    right: 3.4rem;
-    align-items: flex-end;
-  }
-
-  @container hud (width < 1040px) {
-    .info {
-      left: 3rem;
-    }
-    .right .info {
-      left: 0;
-      right: 3rem;
-    }
-  }
-
-  .name-row {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .right .name-row {
-    flex-direction: row-reverse;
-  }
-
-  .surname {
+  .selected .info { background-color: var(--signal-attention); }
+  .featured .info { max-width:21vw; }
+  .name-row,.loc-row,.cover-badge,.trait-chip {
+    display:flex; align-items:center; gap:var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--font-size-card-title);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    line-height: 1;
-    color: var(--ink-primary);
-    text-shadow:
-      0 1px 2px var(--ink-paper),
-      0 0 8px var(--ink-paper);
-    white-space: nowrap;
+    font-weight:800; text-transform:uppercase; white-space: nowrap;
   }
-
-  .slip.active .surname {
-    color: var(--signal-attention);
-  }
-
-  .loc-row {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .right .loc-row {
-    flex-direction: row-reverse;
-  }
-
-  .city-chip {
-    padding: var(--space-0-5) var(--space-1);
-    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
-    border: 1px solid var(--border-subtle);
-    border-radius: 2px;
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    font-weight: 700;
-    line-height: 1.15;
-    color: var(--ink-primary);
-    white-space: nowrap;
-  }
-
-  .cover-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-0-5);
-    padding: var(--space-0-5) var(--space-1);
-    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
-    border: 1px solid var(--border-subtle);
-    border-radius: 2px;
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-    color: var(--ink-primary);
-  }
-
-  .cover-badge.low {
-    border-color: var(--signal-espionage);
-    color: var(--signal-espionage);
-  }
-
-  .trait-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-0-5) var(--space-1-5);
-    border: 1px solid var(--border-subtle);
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--surface-chrome) 88%, transparent);
-    color: var(--ink-primary);
-    font-family: var(--font-ui);
-    font-size: var(--font-size-label);
-    font-weight: 700;
-    line-height: 1.15;
-    white-space: nowrap;
-  }
-
-  .trait-chip.hazard {
-    background: color-mix(in srgb, var(--signal-espionage-deep) 88%, var(--surface-desk));
-    border-color: var(--signal-espionage);
-    color: var(--surface-map-margin);
-  }
-
-  /* Unified inline action pips on the side of the slip opposite CURRENT TURN, keeping Month Track & passports 100% clear */
+  .name-row { font-size:var(--font-size-sheet-title); }
+  .featured .name-row { font-size:var(--font-size-display); }
+  .loc-row { margin-top:var(--space-0-5); font-size:var(--font-size-label); letter-spacing:0.025em; }
+  .cover-badge { padding-left: var(--space-1); border-left:1px solid var(--border-paper); }
+  .cover-badge.low, .trait-chip { color:var(--signal-danger-deep); }
+  .trait-chip { font-size:var(--font-size-label); }
   .inline-pips {
-    position: absolute;
-    right: 0.1rem;
-    top: 95%;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    pointer-events: none;
+    position:absolute;
+    bottom:0;
+    left: 68%;
+    display:flex;
+    gap:var(--space-0-5);
+    padding:var(--space-1-5) var(--space-2);
+    background: var(--surface-desk);
+    transform:rotate(3deg);
+    z-index:1;
+    pointer-events:none;
   }
-
-  .right .inline-pips {
-    right: auto;
-    left: 0;
-  }
-
   .inline-pips i {
-    width: 0.52rem;
-    height: 0.52rem;
-    border-radius: 50%;
-    border: 1.4px solid var(--border-strong);
-    background: color-mix(in srgb, var(--surface-desk) 70%, transparent);
-    transition:
-      background var(--duration-fast) var(--ease-mechanical),
-      transform var(--duration-fast) var(--ease-mechanical);
+    width:1.1rem; height:1.1rem;
+    border-radius:50%;
+    border:1px solid var(--surface-manila-deep);
+    box-shadow: inset -0.12rem -0.2rem 0.22rem var(--surface-desk),inset 0.1rem 0.12rem 0.12rem var(--surface-map-margin);
   }
-
-  .inline-pips i.on {
-    border-color: var(--ink-paper);
-    background: var(--signal-attention);
-    box-shadow: 0 1px 3px var(--ink-paper);
-  }
-
-  .inline-pips i:not(.on) {
-    transform: scale(0.84);
-    opacity: 0.65;
-  }
-
-  /* Compact Season 2-style mini-cards painted with the canonical RegionPatternDefs */
+  .inline-pips .on { background:var(--signal-positive); }
   .mini-hand {
-    --card-w: 1.95rem;
-    display: flex;
-    width: 100%;
-    padding-top: var(--space-0-5);
-    pointer-events: none;
+    position:absolute; right:-0.6rem; bottom:20%;
+    display:flex;
+    align-items:center;
+    padding:0; border:0; background:transparent;
+    cursor:pointer; transform:rotate(7deg);
+    z-index:1;
   }
-
-  .mini-hand.right {
-    justify-content: flex-end;
-  }
-
-  /* Top corners stack vertically along the far outer walnut edge so Month Track and Threat Track stay 100% unobstructed */
-  .mini-hand.vertical {
-    flex-direction: column;
-    width: auto;
-    align-items: flex-start;
-    padding-top: var(--space-1);
-  }
-
-  .mini-hand.vertical.right {
-    align-items: flex-end;
-  }
-
-  .mini-hand.vertical-br {
-    padding-top: 0;
-    padding-bottom: var(--space-0-5);
-  }
-
-  /* With 4+ groups in BR, pair into a compact 2-column outer-margin grid so every stack's count badge stays 100% readable */
-  .mini-hand.vertical-br.two-col {
-    display: grid;
-    grid-template-columns: repeat(2, 1.38rem);
-    gap: var(--space-0-5);
-    justify-items: end;
-    align-items: end;
-  }
-
-  .mini-stack {
-    position: relative;
-    flex: none;
-    width: var(--card-w);
-    height: 2.75rem;
-    pointer-events: auto;
-    transition: transform var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .mini-hand.vertical .mini-stack {
-    width: 1.88rem;
-    height: 2.48rem;
-  }
-
-  .mini-hand.vertical-br .mini-stack {
-    width: 1.56rem;
-    height: 2.06rem;
-  }
-
-  .mini-hand.vertical-br.two-col .mini-stack {
-    width: 1.38rem;
-    height: 1.88rem;
-  }
-
-  .mini-stack + .mini-stack {
-    /* lint-design:allow-layout-math */
-    margin-left: min(var(--space-1), calc((100% - var(--n) * var(--card-w)) / max(1, var(--n) - 1)));
-  }
-
-  .mini-hand.vertical .mini-stack + .mini-stack {
-    margin-left: 0;
-    margin-top: calc(-1 * var(--space-2));
-  }
-
-  .mini-hand.vertical-br .mini-stack + .mini-stack {
-    margin-left: 0;
-    /* lint-design:allow-layout-math */
-    margin-top: min(calc(-1 * var(--space-2-5)), calc((4.65rem - var(--n) * 2.06rem) / max(1, var(--n) - 1)));
-  }
-
-  .mini-hand.vertical-br.two-col .mini-stack + .mini-stack {
-    margin-left: 0;
-    margin-top: 0;
-  }
-
-  .mini-hand.vertical .mini-stack:hover {
-    transform: translateX(4px);
-    z-index: 1;
-  }
-
-  .mini-hand.vertical.right .mini-stack:hover {
-    transform: translateX(-4px);
-    z-index: 1;
-  }
-
-  .mini-stack:hover,
-  .mini-stack:has(:focus-visible) {
-    z-index: 1;
-    transform: translateY(-0.28rem);
-  }
-
-  .tl .mini-stack:hover,
-  .tr .mini-stack:hover,
-  .tl .mini-stack:has(:focus-visible),
-  .tr .mini-stack:has(:focus-visible) {
-    transform: translateY(0.28rem);
-  }
-
-  .mini-sheet,
-  .mini-card {
-    position: absolute;
-    inset: 0;
-    border-radius: 3px;
-    border: 1.2px solid color-mix(in srgb, var(--ink-paper) 82%, transparent);
-  }
-
-  .mini-sheet {
-    background: color-mix(in srgb, var(--card-col) 76%, var(--ink-paper));
-    transform: translate(calc(var(--depth) * 1.5px), calc(var(--depth) * -3px));
+  .mini-hand img {
+    width:2.35rem;
+    border-radius:0.15rem; border:1px solid var(--ink-paper);
     box-shadow: var(--shadow-slip);
-    pointer-events: none;
+    transform:rotate(calc((var(--i) - (var(--count) - 1)/2) * 24deg / var(--count)));
+    transform-origin:center bottom;
   }
+  .mini-hand img + img { margin-left: calc(-1 * var(--space-7)); }
+  .mini-hand b {
+    position:absolute; right:-0.45rem; bottom:-0.45rem;
+    background:var(--surface-desk); color:var(--ink-primary);
+    border-radius:50%; width:1.4rem; line-height:1.4rem;
 
-  .tl .mini-sheet,
-  .tr .mini-sheet {
-    transform: translate(calc(var(--depth) * 1.5px), calc(var(--depth) * 3px));
+    font-family:var(--font-display); font-size:var(--font-size-button); font-weight:800;
   }
-
-  .mini-card {
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-0-5);
-    background: var(--card-col);
-    color: var(--card-tint);
-    overflow: hidden;
-    box-shadow: var(--shadow-slip);
-    cursor: pointer;
-  }
-
-  .mini-hand.vertical:not(.two-col) .mini-card {
-    justify-content: flex-start;
-    padding-top: var(--space-1);
-  }
-
-  .mini-stack.symptom .mini-card {
-    border-color: var(--signal-medusa);
-  }
-
-  .mini-pattern {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
-  .mini-count {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    min-width: 1.22rem;
-    height: 1.22rem;
-    padding: 0 var(--space-0-5);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--ink-paper) 82%, transparent);
-    border: 1px solid var(--surface-map-margin);
-    font-family: var(--font-display);
-    font-size: var(--font-size-body);
-    font-weight: 800;
-    line-height: 1;
-    color: var(--surface-map-margin);
-  }
-
-  /* Interactive Top Layer Hover Spread: keep outer anchor node untransformed so anchoredTopLayer measures true final height */
   .dossier-peek {
     position: fixed;
     margin: 0;

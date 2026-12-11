@@ -5,7 +5,7 @@
   import { onDestroy } from "svelte";
   import { DoubleSide, type Group, type Object3D } from "three";
   import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-  import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
+  import { CITY_POS, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import { makeCanvas, medallion } from "#lib/board/paint.ts";
   import { tag3D } from "../feedback3d.ts";
   import { sheetToDesk } from "../layout.ts";
@@ -197,9 +197,9 @@
   // Place enemy agents on the upper-left city-tile flank, MEDUSA cubes on the upper-right flank,
   // and Team Vans high above so the lower crimson Surveillance Eye arc and city nameplate stay 100% unobstructed.
   const AGENT_SLOTS = [
-    { dx: -32, dy: -9, rot: 0.25 },
-    { dx: -20, dy: -17, rot: -0.18 },
-    { dx: -34, dy: -21, rot: 0.42 },
+    { dx: -26, dy: -1, rot: 0.25 },
+    { dx: -44, dy: -5, rot: -0.18 },
+    { dx: -37, dy: -22, rot: 0.42 },
   ] as const;
 
   const CUBE_SLOTS = [
@@ -214,34 +214,18 @@
     { dx: 0, dy: -33, rot: 0.08 },
   ] as const;
 
-  // Distribute 1–3 crimson Surveillance Eyes evenly along a gently curved elliptical arc
-  // right where the printed board's three surveillance dots sit, directly underneath the city tokens and above the nameplate.
-  const EYE_ARC_ANGLES: Record<1 | 2 | 3, readonly number[]> = {
-    1: [0],
-    2: [-0.56, 0.56],
-    3: [-1.08, 0, 1.08],
-  };
-
   const renderedEyes = $derived.by(() => {
     const out: { key: string; city: CityId; cityName: string; index: number; pos: [number, number, number] }[] = [];
     for (const entry of pieces) {
       const count = Math.min(3, Math.max(0, entry.surveillance ?? 0)) as 0 | 1 | 2 | 3;
       if (count === 0) continue;
       const cityName = pack.cityById[entry.city].name;
-      const tile = CITY_TILES[entry.city];
-      const leftSlot = tile.slots[0]!;
-      const midSlot = tile.slots[1] ?? leftSlot;
-      const rightSlot = tile.slots[2] ?? midSlot;
-      const cx = (leftSlot.x + rightSlot.x) / 2;
-      // Anchor the curved crimson Surveillance Eye arc directly above the city nameplate and clear of 1-4 standing operatives.
-      const cy = tile.plateTop - 9.4;
-      const rx = Math.max(19, (rightSlot.x - leftSlot.x) / 2);
-      const ry = 3.2;
-      const angles = EYE_ARC_ANGLES[count];
-      angles.forEach((theta, i) => {
-        const spot = sheetToDesk({
-          x: cx + Math.sin(theta) * rx,
-          y: cy + Math.cos(theta) * ry,
+      const city = CITY_POS[entry.city];
+      for(let i=0;i<count;i++){
+        const column=i-(count-1)/2;
+        const spot=sheetToDesk({
+          x:city.x+column*19,
+          y:city.y-Math.sign(labelOffset(entry.city))*(25-3*Math.abs(column)),
         });
         out.push({
           key: `${entry.city}-eye-${i}`,
@@ -250,7 +234,7 @@
           index: i + 1,
           pos: [spot.x, spot.y, spot.z],
         });
-      });
+      }
     }
     return out;
   });
@@ -806,7 +790,7 @@
       oncityclick?.(lr.city);
     }}
   >
-    <T.RingGeometry args={[0.0175, 0.0215, 28]} />
+    <T.RingGeometry args={[0.011, 0.013, 42]} />
     <T.MeshBasicMaterial
       color={palette.attention}
       transparent
@@ -821,7 +805,7 @@
 <!-- Telemetry hover Risk Spotlights (Incident / Outbreak / Target) -->
 {#each renderedSpotlights as sp (sp.city + sp.kind)}
   <T.Mesh position={sp.pos} rotation.x={-Math.PI / 2}>
-    <T.RingGeometry args={[0.021, 0.0275, 32]} />
+    <T.RingGeometry args={[0.013, 0.015, 48]} />
     <T.MeshBasicMaterial
       color={sp.kind === "outbreak"
         ? palette.medusa

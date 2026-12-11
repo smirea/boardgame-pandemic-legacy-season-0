@@ -73,7 +73,7 @@
 
   <div
     class="fan"
-    class:dense={cards.length >= 6}
+    style:--count={Math.max(1,cards.length)}
     role="group"
     aria-label={`${surname}'s hand (${cards.length} cards)`}
   >
@@ -142,11 +142,10 @@
 </div>
 
 <style>
-  /* Boxless floating Season 2-style hand dock centered cleanly between BL and BR 3D passport stacks */
   .hand-dock {
     position: absolute;
-    left: 50%;
-    bottom: -0.95rem;
+    left: 52%;
+    bottom: 1.65vh;
     transform: translateX(-50%);
     z-index: var(--z-dock);
     display: flex;
@@ -227,19 +226,7 @@
   .slot {
     position: relative;
     pointer-events: auto;
-    margin-left: calc(-1 * var(--space-5));
-  }
-
-  .slot:first-child {
-    margin-left: 0;
-  }
-
-  .fan.dense .slot {
-    margin-left: calc(-1 * var(--space-7));
-  }
-
-  .fan.dense .slot:first-child {
-    margin-left: 0;
+    margin-left:var(--space-1-5);
   }
 
   .slot:hover,
@@ -250,7 +237,7 @@
   .card-btn {
     position: relative;
     display: block;
-    width: 4.85rem;
+    width: min(13.65vh, calc(57vw / var(--count)));
     padding: 0;
     border: 0;
     background: transparent;
@@ -260,28 +247,9 @@
     transition: transform var(--duration-fast) var(--ease-mechanical);
   }
 
-  .fan.dense .card-btn {
-    width: 4.5rem;
-  }
-
-  @container hud (width < 1040px) {
-    .slot {
-      margin-left: calc(-1 * var(--space-6));
-    }
-    .fan.dense .slot {
-      margin-left: calc(-1 * var(--space-7));
-    }
-    .card-btn {
-      width: 4.25rem;
-    }
-    .fan.dense .card-btn {
-      width: 3.95rem;
-    }
-  }
-
   .slot:hover .card-btn,
   .slot:has(:focus-visible) .card-btn {
-    transform: translateY(-2.35rem) rotate(0deg) scale(1.32);
+    transform: translateY(-1rem) rotate(0deg) scale(1.45);
   }
 
   .card-btn:focus-visible {
@@ -301,7 +269,7 @@
 
   .copy-pips {
     position: absolute;
-    top: var(--space-1);
+    bottom: var(--space-1);
     right: var(--space-1);
     z-index: 1;
     display: inline-flex;
@@ -343,7 +311,7 @@
   /* Season 2-style card-use tags floating directly over the lifted card with zero pointer-drop gap */
   .uses {
     position: absolute;
-    bottom: calc(100% + 3.95rem);
+    bottom: calc(145% + 0.9rem);
     left: 50%;
     transform: translateX(-50%);
     display: none;

@@ -57,3 +57,17 @@ test("undoing a move that interrupted another lets the interrupted move finish",
   expect(poses.pawn.y).toBeCloseTo(0, 6);
   expect(poses.pawn.z).toBeCloseTo(0, 6);
 });
+
+test("the final instant step takes effect before a sequence releases its piece", () => {
+  const poses = { card: { x: 0 } };
+  const playback = new Playback(poses);
+  playback.play({
+    name: "Deal",
+    steps: [
+      { move: "card", to: { x: 10 }, ms: 100 },
+      { move: "card", to: { x: 0 }, ms: 0 },
+    ],
+  });
+  playback.tick(100);
+  expect(poses.card.x).toBe(0);
+});

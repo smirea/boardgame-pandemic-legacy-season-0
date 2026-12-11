@@ -424,6 +424,19 @@ export class Table {
     this.stage.play(monthToggled(index, month.name, crossed), "passing");
   }
 
+  frameCity(city: CityId, strength=0.26) {
+    if(this.open) return;
+    const spot=sheetToDesk(CITY_POS[city]);
+    const home=CAMERA.home;
+    const x=spot.x*strength;
+    const z=spot.z*strength;
+    this.stage.play({name:`Follow ${cityName(city)}`,steps:[
+      {move:"camera",to:{x,y:home.y*(1-strength),z:z+home.z*(1-strength),tx:x,ty:0,tz:z},ms:450,ease:"glide",place:cityName(city)},
+      {wait:380,why:"Read the pieces at the destination"},
+      {move:"camera",to:{...home},ms:650,ease:"glide",place:"the full table"}
+    ]},"passing");
+  }
+
   /** Live-play cue choreography: draws the attention ring around a city where board pieces changed. */
   pulseCity(city: CityId, label?: string) {
     const at = CITY_POS[city];

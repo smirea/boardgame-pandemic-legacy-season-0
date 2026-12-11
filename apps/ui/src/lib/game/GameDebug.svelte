@@ -204,7 +204,7 @@
   .debug-shell {
     position: fixed;
     right: 0.7rem;
-    top: 34%;
+    top: 0.7rem;
     z-index: var(--z-host);
     display: grid;
     justify-items: end;
@@ -227,6 +227,7 @@
     box-shadow: var(--shadow-lifted);
   }
 
+  .debug-toggle:not([aria-expanded="true"]) .pill-meta {display:none;}
   .debug-toggle:hover {
     border-color: var(--signal-attention);
   }

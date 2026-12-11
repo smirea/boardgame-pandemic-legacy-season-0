@@ -21,7 +21,7 @@
   import { monthLabel, type CampaignSaveMeta } from "#lib/session/saves.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import SituationBackdrop from "./SituationBackdrop.svelte";
+
 
   let {
     playerName,
@@ -274,17 +274,16 @@
     savedCount: saves.length,
   }))}
 >
-  <SituationBackdrop dim={0.24} />
+  <div class="poster" aria-hidden="true"></div>
 
   {#if palette}
     {#if !hasName}
       <main class="stage-center">
         <div class="clearance-wrap">
-          <PaperSheet {palette} stock="security" elevated tilt={-0.65} seed={19}>
             <section class="clearance-slip" data-testid="lobby-name-gate">
               <div class="slip-header">
-                <InlineSymbol id="allied" size="xl" />
-                <h1 class="clearance-title">SITUATION ROOM</h1>
+                <span>1962 &nbsp; / &nbsp; Cold War</span>
+                <h1 class="clearance-title">Project<br/><em>Medusa</em></h1>
               </div>
               {#if inviteRoom}
                 <p class="invite-line">Dispatch waiting for room <strong>{inviteRoom}</strong></p>
@@ -299,7 +298,7 @@
                   autocomplete="off"
                   spellcheck="false"
                   aria-label="Operative callsign"
-                  placeholder="Agent Carter"
+                  placeholder="Your callsign"
                   data-testid="lobby-player-name-input"
                 />
                 <button
@@ -308,23 +307,22 @@
                   disabled={!sanitizeLobbyPlayerName(nameDraft)}
                   data-testid="lobby-name-submit"
                 >
-                  {inviteRoom ? "Report to Room" : "Enter Situation Room"}
+                  {inviteRoom ? "Report to Room" : "Take a seat   →"}
                 </button>
               </form>
             </section>
-          </PaperSheet>
         </div>
       </main>
     {:else}
       <main class="stage-center">
-        <!-- Single compact 1962 Mission Dispatch Portfolio resting directly on the lit 3D world map desk -->
+
         <div class="portfolio-stack">
           <PaperSheet {palette} stock="manila" elevated tilt={0} seed={23}>
             <section class="portfolio-sheet" aria-label="Mission dispatch portfolio">
               <header class="portfolio-head">
                 <div class="head-brand">
                   <InlineSymbol id="allied" size="lg" />
-                  <h1>SITUATION ROOM</h1>
+                  <h1>Project Medusa</h1>
                   {#if lobbySnap}
                     <span class="signal-pip" class:live={lobbySnap.status === "connected"}>
                       {lobbySnap.status === "connected" ? "Shortwave live" : lobbySnap.status}
@@ -383,9 +381,9 @@
                 {@attach feedback("DispatchCard", () => ({ roomTitle, selectedSaveId }))}
               >
                 <div class="block-head">
-                  <h2>NEW DISPATCH</h2>
+                  <h2>New campaign</h2>
                   <button type="button" class="ink-btn" onclick={() => fileInput?.click()}>
-                    Import JSON
+                    Import save
                   </button>
                   <input
                     bind:this={fileInput}
@@ -652,43 +650,57 @@
     z-index: 1;
     height: 100%;
     display: grid;
-    place-items: center;
-    padding: var(--space-6);
+    align-items:center; justify-items:start;
+    padding: var(--space-6) var(--space-16);
     animation: desk-settle var(--duration-standard) var(--ease-mechanical) both;
   }
 
+  .poster {
+    position:absolute;
+    inset:0;
+    background:url("./art/riviera.webp") center center / cover;
+    animation:establish 2.4s var(--ease-mechanical) both;
+  }
+
+  @keyframes establish { from { transform:scale(1.055); filter:brightness(0.62); } }
+  @media (prefers-reduced-motion: reduce) { .poster { animation:none; } }
+
   .clearance-wrap {
-    width: min(30rem, calc(100vw - 3rem));
+    width: 30vw;
+    position:absolute;
+    left:6vw;
   }
 
   .clearance-slip {
-    display: grid;
-    gap: var(--space-3-5);
-    padding: var(--space-5) var(--space-6) var(--space-6);
-    color: var(--ink-paper);
+    display:grid;
+    gap:var(--space-10);
+    color:var(--surface-manila);
   }
-
   .slip-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    font-family:var(--font-display);
+    font-weight:800;
+    text-transform:uppercase;
+    transform:skewY(-5deg);
+    letter-spacing:0.28em;
+    font-size:var(--font-size-card-title);
   }
-
   .clearance-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--font-size-display);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    line-height: 1.05;
-    color: var(--ink-paper);
+    margin:var(--space-3) 0 0;
+    font-size: 7rem; /* lint-design:allow-display-size */
+    font-style:italic;
+    letter-spacing:-0.045em;
+    line-height:0.88;
+    text-shadow:0.05em 0.07em var(--surface-desk);
   }
-
+  .clearance-title em {color:var(--surface-saffron);}
+  .clearance-form { width:min(24vw,22rem); }
+  .clearance-form .type-input {background:var(--surface-map-margin);font-size:var(--font-size-sheet-title);padding:var(--space-3);}
+  .clearance-form .stamp-btn {font-size:var(--font-size-overlay-title);font-style:italic;}
   .invite-line {
     margin: 0;
     font-family: var(--font-typewriter);
     font-size: var(--font-size-body);
-    color: var(--ink-paper-muted);
+    color: var(--ink-primary);
   }
 
   .clearance-form {
@@ -742,7 +754,7 @@
   }
 
   .signal-pip.live {
-    color: var(--surface-passport-allied);
+    color: var(--surface-vermilion);
   }
 
   .head-callsign {
@@ -922,7 +934,7 @@
 
   .type-input:focus {
     outline: none;
-    border-color: var(--surface-passport-allied);
+    border-color: var(--surface-vermilion);
     background: var(--surface-sticker);
   }
 
@@ -955,9 +967,9 @@
   }
 
   .stamp-btn.primary {
-    background: var(--surface-passport-allied);
+    background: var(--surface-vermilion);
     color: var(--surface-map-margin);
-    border-color: var(--surface-passport-allied);
+    border-color: var(--surface-vermilion);
   }
 
   .stamp-btn.primary:hover:not(:disabled) {
