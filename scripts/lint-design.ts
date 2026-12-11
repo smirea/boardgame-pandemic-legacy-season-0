@@ -19,7 +19,16 @@ const TOKEN_SOURCES = new Set([
 // The /debug workbench and the audio director panel are developer tools, not table surfaces, so plain form
 // controls and a scrolling page are fine there. The token rules still apply to them.
 const DEV_TOOLING = /\/routes\/debug\/|Debug\.svelte$/;
-const TABLE_ONLY_RULES = new Set<string>(["native-select", "scrollbox", "truncation", "no-autofill", "no-css-gradient"]);
+const NON_INTERACTIVE_STAGE = /\/lib\/(?:characters3d\/Character3DScene\.svelte$|trailer\/TrailerStage\.svelte$)/;
+const TABLE_ONLY_RULES = new Set<string>([
+  "native-select",
+  "scrollbox",
+  "truncation",
+  "no-autofill",
+  "no-css-gradient",
+  "color-only-region",
+  "missing-feedback-tag",
+]);
 
 // Design tokens, spacing scales, and color rules govern DOM/CSS interfaces — not 3D scene renders or
 // procedural canvas/asset generators (which freely use literal shading, lighting, and texture pixels).
@@ -32,6 +41,9 @@ const INTERFACE_ONLY_RULES = new Set<string>([
   "raw-spacing",
   "no-px-size",
   "no-css-gradient",
+  "color-only-region",
+  "no-duplicate-region-tokens",
+  "missing-feedback-tag",
 ]);
 
 const RULES = {
@@ -67,6 +79,12 @@ const RULES = {
     "No CSS gradient material fakes in table UI. Render real textures via canvas painters (#lib/surfaces/materials.ts, PaperSheet) or 3D materials.",
   "ambient-animation-gate":
     "Infinite CSS animations must tag animated elements with data-ambient-animation so html[data-window-inactive] pauses them when unfocused.",
+  "color-only-region":
+    "Region visuals must pair region hue with its geometric pattern via RegionPatternDefs (`patternId` / `region-pattern-*`), never bare region color tokens alone.",
+  "no-duplicate-region-tokens":
+    "Do not hand-code --region-* token strings in script/TS. Import REGION_TOKENS from #lib/design/tokens.ts.",
+  "missing-feedback-tag":
+    "Major DOM tabletop components (>= 250 lines) must tag the surface with {@attach feedback(...)} from @stefan.inc/boardgame-engine/feedback.",
 } as const;
 
 type Rule = keyof typeof RULES;
@@ -589,6 +607,9 @@ function scanScript(script: string, report: (index: number, rule: Rule, text: st
       report(m.index, "raw-font-size", m[0].trim());
     }
   }
+  for (const m of script.matchAll(/(["'`])(?:var\(\s*)?--region-(?:[a-z0-9-]+|\$\{[^}]+\})(?:\s*\))?\1/g)) {
+    report(m.index, "no-duplicate-region-tokens", m[0]);
+  }
   for (const m of script.matchAll(/\.style\.([a-zA-Z]+)\s*=\s*([^;\n]+)/g)) {
     const prop = m[1]!;
     const val = m[2]!.trim();
@@ -753,6 +774,22 @@ export function lintSource(
         const tipMatch = /\brole\s*=\s*["']tooltip["']/.exec(markup);
         if (tipMatch) report(tipMatch.index, "trapped-tooltip", 'role="tooltip" missing pointer-events: none');
       }
+    }
+    const regionRef =
+      /--region-[a-z0-9-]+|\bREGION_TOKENS\b/.exec(script) ??
+      /--region-[a-z0-9-]+/.exec(style.replace(/\/\*[\s\S]*?\*\//g, blank)) ??
+      /--region-[a-z0-9-]+|\bREGION_TOKENS\b/.exec(markup);
+    if (regionRef && !/\bRegionPatternDefs\b|region-pattern-|\bpatternId\b/.test(source)) {
+      report(regionRef.index, "color-only-region", regionRef[0]);
+    }
+    const lineCount = source.split("\n").length;
+    if (
+      lineCount >= 250 &&
+      /\/lib\//.test(file) &&
+      !NON_INTERACTIVE_STAGE.test(file) &&
+      !markup.includes("feedback(")
+    ) {
+      report(0, "missing-feedback-tag", `${file} (${lineCount} lines) missing {@attach feedback(...)}`);
     }
   } else if (file.endsWith(".css")) {
     scanCss(source, report, 0, scales, { hasAmbientAttr: /\bdata-ambient-animation\b/.test(source) });

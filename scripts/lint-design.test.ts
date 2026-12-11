@@ -257,4 +257,47 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
       "ambient-animation-gate",
     ]);
   });
+
+  test("region color visuals require geometric pattern pairing and forbid hand-coded region token maps in script", () => {
+    const ok = `
+      <script>
+        import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+        import { REGION_TOKENS } from "#lib/design/tokens.ts";
+      </script>
+      <svg><RegionPatternDefs prefix="x" /><rect fill={\`url(#x-\${REGION_TOKENS.europe.patternId})\`} /></svg>
+    `;
+    expect(lintSource("apps/ui/src/lib/stats/GoodRegion.svelte", ok, BASE_SCALES)).toEqual([]);
+
+    const colorOnly = `
+      <style>.band { background: var(--region-europe); }</style>
+      <div class="band"></div>
+    `;
+    expect(lintSource("apps/ui/src/lib/stats/ColorOnly.svelte", colorOnly, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "color-only-region",
+    ]);
+
+    const handCodedMap = `
+      <script>
+        const REGION_COLOR = { europe: "var(--region-europe)" };
+      </script>
+      <div class="band">{REGION_COLOR.europe}</div>
+    `;
+    expect(lintSource("apps/ui/src/lib/stats/HandCoded.svelte", handCodedMap, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "no-duplicate-region-tokens",
+      "color-only-region",
+    ]);
+  });
+
+  test("major DOM tabletop components (>= 250 lines) require a feedback attach tag while 3D stages are exempt", () => {
+    const padding = "\n".repeat(255);
+    const untagged = `<section>${padding}</section>`;
+    expect(lintSource("apps/ui/src/lib/stats/BigSheet.svelte", untagged, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "missing-feedback-tag",
+    ]);
+
+    const tagged = `<section {@attach feedback("BigSheet", () => ({}))}>${padding}</section>`;
+    expect(lintSource("apps/ui/src/lib/stats/BigSheet.svelte", tagged, BASE_SCALES)).toEqual([]);
+
+    expect(lintSource("apps/ui/src/lib/characters3d/Character3DScene.svelte", untagged, BASE_SCALES)).toEqual([]);
+  });
 });

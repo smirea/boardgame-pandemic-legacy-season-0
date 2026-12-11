@@ -423,6 +423,30 @@ export function checkPursuitComplete(world: World): boolean {
   return !anyLeft;
 }
 
+export function cityEntrySymptomEffect(
+  world: World,
+  seat: SeatId,
+  to: CityId,
+): { clearsSymptoms: boolean; symptomsGained: number } {
+  const game = world.game;
+  if (!game) return { clearsSymptoms: false, symptomsGained: 0 };
+  const isRedArmyDoctorInSoviet =
+    currentOccupation(world, seat) === "red-army-doctor" && cityDef(to).affiliation === "soviet";
+  const armyDoc = findAsset(world, seat, "army-doctor");
+  const isArmyDoctorCity = Boolean(armyDoc && armyDoc.city === to);
+
+  // Official Errata (BGG #2543098): Red Army Doctor entering a Soviet city (and Army Doctor contact)
+  // takes no Symptom cards from Disease cubes / Contamination and returns all existing Symptoms.
+  if (isRedArmyDoctorInSoviet || isArmyDoctorCity) {
+    return { clearsSymptoms: true, symptomsGained: 0 };
+  }
+
+  let symptomsGained = 0;
+  if (hasRule(world.campaign, "H") && game.locations[to].diseaseCubes > 0) symptomsGained += 1;
+  if (hasRule(world.campaign, "J") && world.campaign.cities[to].contaminated) symptomsGained += 1;
+  return { clearsSymptoms: false, symptomsGained };
+}
+
 /**
  * Handles moving a player's pawn into `to`, firing all entry effects:
  * - Disease cubes (Rule H) & Contamination (Rule J) Symptom cards
@@ -448,21 +472,11 @@ export function enterCity(
   log(game, { t: "move", seat, from, to, by: options.by });
 
   const loc = game.locations[to];
-  const cCity = world.campaign.cities[to];
-  const isRedArmyDoctorInSoviet =
-    currentOccupation(world, seat) === "red-army-doctor" && cityDef(to).affiliation === "soviet";
-  const armyDoc = findAsset(world, seat, "army-doctor");
-  const isArmyDoctorCity = Boolean(armyDoc && armyDoc.city === to);
-
-  // Official Errata (BGG #2543098): Red Army Doctor entering a Soviet city (and Army Doctor contact)
-  // takes no Symptom cards from Disease cubes / Contamination and returns all existing Symptoms.
-  if (isRedArmyDoctorInSoviet || isArmyDoctorCity) {
+  const symptomEffect = cityEntrySymptomEffect(world, seat, to);
+  if (symptomEffect.clearsSymptoms) {
     returnAllSymptoms(game, seat);
   } else {
-    if (hasRule(world.campaign, "H") && loc.diseaseCubes > 0) {
-      giveSymptomCard(world, seat);
-    }
-    if (hasRule(world.campaign, "J") && cCity.contaminated) {
+    for (let i = 0; i < symptomEffect.symptomsGained; i++) {
       giveSymptomCard(world, seat);
     }
   }

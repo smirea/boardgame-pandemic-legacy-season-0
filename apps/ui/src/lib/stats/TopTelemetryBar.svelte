@@ -238,7 +238,7 @@
                 <p class="slip-line">
                   Next draw Escalation: <strong>{pct(insights.playerDeck.escalationNextDraw)}</strong>
                   {#if insights.playerDeck.escalationWithin !== null}
-                    (certain in ≤<strong>{Math.ceil(insights.playerDeck.escalationWithin / 2)}</strong>t / {insights.playerDeck.escalationWithin} cards)
+                    (certain in ≤<strong>{insights.playerDeck.escalationWithinTurns}</strong>t / {insights.playerDeck.escalationWithin} cards)
                   {/if}
                 </p>
                 {#if insights.playerDeck.satellitesLeft > 0}

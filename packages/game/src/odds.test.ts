@@ -27,6 +27,9 @@ describe("game telemetry and probability rules", () => {
     expect(view.game?.insights.playerDeck.escalationNextDraw).toBeGreaterThan(0);
     expect(view.game?.insights.playerDeck.escalationNextDraw).toBeLessThan(1);
     expect(view.game?.insights.playerDeck.escalationWithin).toBe(game.playerDeckPiles[0]!.size);
+    expect(view.game?.insights.playerDeck.escalationWithinTurns).toBe(
+      Math.ceil(game.playerDeckPiles[0]!.size / 2),
+    );
   });
 
   test("Forecast turns reordered top Threat cards into exact single-card strata with 100% draw odds", () => {

@@ -32,6 +32,7 @@ export type GameInsights = {
     escalationsDrawn: number;
     escalationNextDraw: number;
     escalationWithin: number | null;
+    escalationWithinTurns: number | null;
     satellitesLeft: number;
     satellitesDrawn: number;
     satelliteNextDraw: number;
@@ -437,6 +438,8 @@ export function computeGameInsights(world: World): GameInsights | null {
 
   atRisk.sort((a, b) => b.odds - a.odds || (a.city < b.city ? -1 : 1));
 
+  const escalationWithin = drawsUntilEscalationCertain(piles);
+
   return {
     playerDeck: {
       count: game.playerDeck.length,
@@ -444,7 +447,8 @@ export function computeGameInsights(world: World): GameInsights | null {
       escalationsLeft: byKind.escalation,
       escalationsDrawn: game.stats.escalations,
       escalationNextDraw: escalationOdds(piles, Math.min(2, game.playerDeck.length)),
-      escalationWithin: drawsUntilEscalationCertain(piles),
+      escalationWithin,
+      escalationWithinTurns: escalationWithin === null ? null : Math.ceil(escalationWithin / 2),
       satellitesLeft: byKind.satellite,
       satellitesDrawn,
       satelliteNextDraw: satelliteOdds(piles, Math.min(2, game.playerDeck.length)),

@@ -1,18 +1,20 @@
-import type {
-  Affiliation,
-  AssetId,
-  CityId,
-  DoorId,
-  EventId,
-  InfiltrationSiteId,
-  LiabilityId,
-  OccupationId,
-  PearlDoorNumber,
-  RegionId,
-  RestrictionId,
-  RoomId,
-  SecuritySymbol,
-  SpecializationId,
+import {
+  AFFILIATIONS,
+  type Affiliation,
+  type AssetId,
+  type CityId,
+  type DoorId,
+  type EventId,
+  type InfiltrationSiteId,
+  type LiabilityId,
+  type OccupationId,
+  type PearlDoorNumber,
+  REGIONS,
+  type RegionId,
+  type RestrictionId,
+  type RoomId,
+  type SecuritySymbol,
+  type SpecializationId,
 } from "../ids";
 import {
   type ArchiveClarification,
@@ -147,15 +149,6 @@ export type InfiltrationSiteDef = {
   edges: readonly InfiltrationEdgeDef[];
 };
 
-export const REGIONS: readonly RegionId[] = [
-  "north-america",
-  "south-america",
-  "europe",
-  "africa",
-  "asia",
-  "pacific-rim",
-];
-
 export const REGION_NAMES: Record<RegionId, string> = {
   "north-america": "North America",
   "south-america": "South America",
@@ -164,8 +157,6 @@ export const REGION_NAMES: Record<RegionId, string> = {
   asia: "Asia",
   "pacific-rim": "Pacific Rim",
 };
-
-export const AFFILIATIONS: readonly Affiliation[] = ["allied", "neutral", "soviet"];
 
 export const THREAT_TRACK = [2, 2, 2, 3, 3, 4] as const;
 

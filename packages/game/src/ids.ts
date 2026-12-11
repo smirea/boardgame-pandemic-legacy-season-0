@@ -5,8 +5,17 @@ export type RegionId =
   | "africa"
   | "asia"
   | "pacific-rim";
+export const REGIONS: readonly RegionId[] = [
+  "north-america",
+  "south-america",
+  "europe",
+  "africa",
+  "asia",
+  "pacific-rim",
+];
 
 export type Affiliation = "allied" | "neutral" | "soviet";
+export const AFFILIATIONS: readonly Affiliation[] = ["allied", "neutral", "soviet"];
 
 export type PassportColor = "black" | "green" | "pink" | "white";
 export const PASSPORT_COLORS: readonly PassportColor[] = ["black", "green", "pink", "white"];
