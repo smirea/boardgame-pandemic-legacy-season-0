@@ -285,6 +285,17 @@ export function openDoor(world: World, door: DoorId): void {
   }
 }
 
+export const BOX_GRANTS = {
+  "0001": { cubes: 6, rules: ["B", "Y", "Z", "AA", "BB"] },
+  "0002": { cubes: 0, rules: [] },
+  "0003": { cubes: 0, rules: ["R"] },
+  "0004": { cubes: 10, rules: ["K", "N", "X"] },
+  "0005": { cubes: 0, rules: [] },
+  "0006": { cubes: 0, rules: ["P", "Q", "V"] },
+  "0007": { cubes: 0, rules: ["E", "M"] },
+  "0008": { cubes: 12, rules: ["D", "W"] },
+} as const satisfies Record<BoxId, { cubes: number; rules: readonly RuleId[] }>;
+
 export function openBox(world: World, box: BoxId): void {
   const c = world.campaign;
   if (c.openedBoxes.includes(box)) return;
@@ -303,19 +314,16 @@ export function openBox(world: World, box: BoxId): void {
     texts.join("\n\n---\n\n") || fallback,
   );
 
+  const { cubes, rules } = BOX_GRANTS[box];
+  c.diseaseCubeSupplyMax += cubes;
+  if (world.game) world.game.supplies.diseaseCubes += cubes;
+  for (const rule of rules) addRule(c, rule);
   switch (box) {
     case "0001": {
-      c.diseaseCubeSupplyMax += 6;
       c.availableContaminationStickers += pack.supplies.contaminationStickers;
-      addRule(c, "B");
-      addRule(c, "Y");
-      addRule(c, "Z");
-      addRule(c, "AA");
-      addRule(c, "BB");
       for (const color of PASSPORT_COLORS) {
         c.passports[color].aliases.allied.specialization = "treat";
       }
-      if (world.game) world.game.supplies.diseaseCubes += 6;
       break;
     }
     case "0002": {
@@ -326,17 +334,11 @@ export function openBox(world: World, box: BoxId): void {
       break;
     }
     case "0003": {
-      addRule(c, "R");
       openDoor(world, "47");
       break;
     }
     case "0004": {
-      c.diseaseCubeSupplyMax += 10;
-      addRule(c, "K");
-      addRule(c, "N");
-      addRule(c, "X");
       if (world.game) {
-        world.game.supplies.diseaseCubes += 10;
         world.game.supplies.pursuitTokens = pack.supplies.pursuitTokens;
         world.game.supplies.checkpointTokens = pack.supplies.checkpointTokens;
       }
@@ -352,14 +354,9 @@ export function openBox(world: World, box: BoxId): void {
       break;
     }
     case "0006": {
-      addRule(c, "P");
-      addRule(c, "Q");
-      addRule(c, "V");
       break;
     }
     case "0007": {
-      addRule(c, "E");
-      addRule(c, "M");
       for (const color of PASSPORT_COLORS) {
         c.passports[color].aliases.neutral.specialization = "transport-crew";
       }
@@ -370,11 +367,7 @@ export function openBox(world: World, box: BoxId): void {
       break;
     }
     case "0008": {
-      c.diseaseCubeSupplyMax += 12;
-      addRule(c, "D");
-      addRule(c, "W");
       if (world.game) {
-        world.game.supplies.diseaseCubes += 12;
         world.game.supplies.satellites = pack.supplies.satellites;
       }
       break;

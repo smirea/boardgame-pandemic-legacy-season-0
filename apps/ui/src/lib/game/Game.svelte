@@ -43,6 +43,8 @@
   import OperativeActionPanel from "#lib/hud/OperativeActionPanel.svelte";
   import OperativeCorner from "#lib/hud/OperativeCorner.svelte";
   import OperativeHandDock from "#lib/hud/OperativeHandDock.svelte";
+  import Delivery from "#lib/packages/Delivery.svelte";
+  import type { LoosePiece } from "#lib/packages/BoxTray.svelte";
   import PackageVault from "#lib/packages/PackageVault.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
@@ -65,6 +67,7 @@
   import { LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import CityTelemetrySlip from "#lib/stats/CityTelemetrySlip.svelte";
+  import Supply from "#lib/stats/Supply.svelte";
   import TopTelemetryBar from "#lib/stats/TopTelemetryBar.svelte";
   import { isStoryReading } from "#lib/story/dispositions.ts";
   import LiveReadingOverlay, {
@@ -95,7 +98,8 @@
   let pendingUpkeepCity = $state<UpkeepCityTargetRequest | null>(null);
   let vaultOpen = $state(false);
   let vaultInitialBox = $state<BoxId | undefined>(undefined);
-  let vaultAllowFalseBottom = $state(false);
+  let unpacked = $state<number[]>([]);
+  let delivery = $state.raw<LoosePiece[]>([]);
   let foldersOpen = $state(false);
   let foldersInitialTab = $state<FolderTab>("intelligence");
   let openBookletSeat = $state<PassportColor | null>(null);
@@ -187,6 +191,7 @@
     if (seenReadingId === null) {
       seenReadingId = maxId;
     } else if (maxId < seenReadingId) {
+      unpacked=[];
       // Campaign switched/reset (e.g. loading another milestone or save).
       seenReadingId = maxId;
     }
@@ -197,9 +202,17 @@
     return campaign.readings.filter((r) => r.id > seenReadingId!);
   });
 
-  const queuedReadings = $derived.by(() =>
-    unseenReadings.filter((r) => isStoryReading(r.ref)),
-  );
+  const queue = $derived(unseenReadings.filter((r) => isStoryReading(r.ref) ||
+    (r.kind === "box" && !unpacked.includes(r.id))));
+  const nextBox = $derived(queue.findIndex(r => r.kind === "box" && !unpacked.includes(r.id)));
+  const queuedReadings = $derived(nextBox > 0 ? queue.slice(0,nextBox) : queue);
+  const parcel = $derived.by(() => {
+    if(nextBox !== 0) return null;
+    const reading = queue[0]!;
+    const id = campaign?.openedBoxes.find(id => reading.ref === "box/"+id);
+    if(!id) throw new Error("No opened package for "+reading.ref);
+    return {id, reading:reading.id};
+  });
 
   $effect(() => {
     if (seenReadingId !== null && unseenReadings.length > 0 && queuedReadings.length === 0) {
@@ -892,6 +905,7 @@
 
   function onWindowKeydown(event: KeyboardEvent) {
     if (spectator || !view || view.phase === "lobby") return;
+    if (parcel || delivery.length || (overlayModalActive && event.key !== "Escape")) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
     if ((event.key === "z" || event.key === "Z") && view.canUndo) {
@@ -991,7 +1005,6 @@
       ongameboxclick={() => {
         if (spectator) return;
         vaultInitialBox = undefined;
-        vaultAllowFalseBottom = false;
         foldersOpen = false;
         vaultOpen = true;
         soundscape.playFoley("box-lid");
@@ -1024,7 +1037,7 @@
     {#if view.phase === "lobby"}
       <TableLobby {session} palette={assets.palette} {spectator} {onleave} />
     {:else}
-      <div class="hud-layer" class:tucked={overlayModalActive}>
+      <div class="hud-layer" class:tucked={overlayModalActive && !delivery.length}>
       <TopTelemetryBar
         {view}
         palette={assets.palette}
@@ -1038,7 +1051,6 @@
           ? undefined
           : () => {
               vaultInitialBox = undefined;
-              vaultAllowFalseBottom = false;
               foldersOpen = false;
               vaultOpen = !vaultOpen;
               soundscape.playFoley("box-lid");
@@ -1095,12 +1107,15 @@
 
 
       {#if game}
+        {#if view.campaign.openedBoxes.length}
+          <Supply {game} campaign={view.campaign} palette={assets.palette}/>
+        {/if}
         {#each cornersOrder as place (place)}
           {@const pColor = seatAtCorner.get(place)}
           {#if pColor}
             {@const dossier = liveDossierFor(pColor)}
             <div
-              class="corner-slot"
+              class="corner-slot" data-receive="passports"
               class:featured={pColor === featuredPassport}
               style:--slot={bench.indexOf(pColor)}
             >
@@ -1456,7 +1471,13 @@
       {/if}
     {/if}
 
-    {#if !spectator && activeSetpieceRitual}
+    {#if delivery.length}
+      <Delivery {table} pieces={delivery} onfinish={()=>{
+        if(parcel) unpacked=[...unpacked,parcel.reading];
+        vaultOpen=false;
+        delivery=[];
+      }}/>
+    {:else if !spectator && activeSetpieceRitual}
       <TabletopOverlay origin="center" label="Campaign Setpiece Ritual">
         {#if activeSetpieceRitual === "morris-tear"}
           <RitualBench
@@ -1574,7 +1595,7 @@
           }}
         />
       </TabletopOverlay>
-    {:else if !spectator && vaultOpen && campaign}
+    {:else if !spectator && (vaultOpen || parcel) && campaign}
       <TabletopOverlay origin="box" label="Campaign Game Box and Dossier Doors">
         <PackageVault
           palette={assets.palette}
@@ -1584,10 +1605,10 @@
             destroyedBox0005: campaign.destroyedBox0005,
             month: campaign.month,
             initialBox: vaultInitialBox,
-            allowFalseBottomTear: vaultAllowFalseBottom,
+            present: parcel?.id,
+            onplace: game ? (items) => { delivery=items; } : parcel ? () => {unpacked=[...unpacked,parcel!.reading];} : undefined,
             onclose: () => {
               vaultOpen = false;
-              vaultAllowFalseBottom = false;
             },
           }}
         />
@@ -1611,14 +1632,13 @@
         readings={queuedReadings}
         bind:steppedAside={readingSteppedAside}
         onack={(upToId) => {
-          const isFinal = upToId === queuedReadings[queuedReadings.length - 1]?.id;
+          const isFinal = upToId === queue.at(-1)?.id;
           const latestId = isFinal ? (unseenReadings[unseenReadings.length - 1]?.id ?? upToId) : upToId;
           seenReadingId = Math.max(seenReadingId ?? 0, latestId);
           readingSteppedAside = false;
         }}
         onopenbox={(boxId) => {
           vaultInitialBox = boxId;
-          vaultAllowFalseBottom = boxId === "0003";
           vaultOpen = true;
           soundscape.playFoley("box-lid");
         }}

@@ -102,9 +102,6 @@
     if (ref === "legacy/05-01" && onopenritual) {
       return { label: "Destroy Coop's Budget", kind: "ritual", ritual: "morris-tear" };
     }
-    if ((ref === "legacy/09-01" || ref === "box/0003") && onopenbox) {
-      return { label: "Pry Open Box 0003", kind: "box", box: "0003" };
-    }
     if (ref === "debrief/105" && onopenritual) {
       return { label: "Press Chronic Infection Sticker", kind: "ritual", ritual: "chronic-sticker" };
     }
@@ -121,7 +118,7 @@
     const ref = currentReading?.ref;
     if (!ref) return null;
     if (ref === "legacy/05-01") return getCardArtUrl("story", "05-01-langley-raid");
-    if (ref === "legacy/09-01" || ref === "box/0003") return getCardArtUrl("story", "09-01-pearl-false-bottom");
+    if (ref === "box/0003") return getCardArtUrl("story", "09-01-pearl-false-bottom");
     if (ref === "legacy/11-01" || ref === "operations/76") return getCardArtUrl("story", "11-01-sabik-note");
     if (ref === "legacy/12-08" || ref === "legacy/sealed-12-08") return getCardArtUrl("story", "12-08-annual-review");
     return null;

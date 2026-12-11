@@ -93,8 +93,6 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "box-opened": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "box-lid");
-      stinger(ctx, item.box === "0003" ? "false-bottom" : "box-reveal");
       ctx.pushLine(`Opened Safe Deposit Box ${item.box}`, "story");
     },
   },

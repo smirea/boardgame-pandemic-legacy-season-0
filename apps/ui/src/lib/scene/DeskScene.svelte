@@ -457,6 +457,15 @@
   });
 
   let lens = $state<PerspectiveCamera>();
+  $effect(()=>{
+    const camera=lens;
+    if(!camera) return;
+    table.project=({x,y,z})=>{
+      const v=new Vector3(x,y,z).project(camera);
+      return {x:(1+v.x)*$size.width/2,y:(1-v.y)*$size.height/2};
+    };
+    return ()=>{table.project=undefined;};
+  });
   let hoveredSeat = $state<PassportColor | null>(null);
   let hoveredGroupCity = $state<string | null>(null);
   let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;

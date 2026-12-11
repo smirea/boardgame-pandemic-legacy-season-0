@@ -195,8 +195,8 @@ export const CAST_ROSTER: readonly CastMember[] = [
     stationery: "sabik-note",
     portraitUrl: "/art/characters/sabik-hidden-cutout.webp",
     cutoutUrl: "/art/characters/sabik-hidden-cutout.webp",
-    unmaskedPortraitUrl: "/art/characters/sabik-unmasked-cutout.webp",
-    unmaskedCutoutUrl: "/art/characters/sabik-unmasked-cutout.webp",
+    unmaskedPortraitUrl: "/art/characters/sabik-bitter.webp",
+    unmaskedCutoutUrl: "/art/characters/sabik-bitter.webp",
     poses: [
       { id: "shadowed", label: "Shadowed", src: "/art/characters/sabik-hidden-cutout.webp" },
       { id: "bitter", label: "Bitter", src: "/art/characters/sabik-bitter.webp" },

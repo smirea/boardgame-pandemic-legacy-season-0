@@ -115,6 +115,7 @@ type Snapshot = {
  */
 export class Table {
   stage = new Stage();
+  project?: (point: {x:number;y:number;z:number}) => {x:number;y:number};
   at = $state<Record<PassportColor, CityId>>({ black: "moscow", green: "washington", pink: "paris", white: "cairo" });
   inHand = $state<PassportColor>("green");
   open = $state<PassportColor | null>(null);

@@ -1,4 +1,4 @@
-import { pack } from "@repo/game";
+import { BOX_GRANTS, pack } from "@repo/game";
 import type { BoxId, DoorId } from "@repo/game";
 import { makeCanvas, paperGrain } from "#lib/board/paint.ts";
 import { SITE_LAYOUTS } from "#lib/infiltration/blueprintLayout.ts";
@@ -6,108 +6,62 @@ import type { Palette } from "#lib/scene/palette.ts";
 
 export type BoxSlotState = "sealed" | "opened" | "destroyed";
 
-export type SafeDepositBoxMeta = {
-  id: BoxId;
-  month: string;
-  title: string;
-  inFalseBottom?: boolean;
-  summary: string;
-  emergeItems: readonly { label: string; destination: string }[];
-};
-
 export const TRAY_BOX_IDS: readonly BoxId[] = ["0001", "0002", "0004", "0005", "0006", "0007", "0008"];
 
-export const BOX_METADATA: Record<BoxId, SafeDepositBoxMeta> = {
-  "0001": {
-    id: "0001",
-    month: "MARCH 1962",
-    title: "Project MEDUSA · Biohazard Supply",
-    summary: "Opens the plague chapter: 6 translucent Disease cubes, Treat specializations, Contamination stickers, and Rules Y–BB.",
-    emergeItems: [
-      { label: "6 MEDUSA Disease Cubes", destination: "Board Reserve Pool" },
-      { label: "Allied Specializations (Treat)", destination: "Allied Passport Spread" },
-      { label: "Rule Stickers Y, Z, AA, BB", destination: "Field Manual N4245.3" },
-    ],
-  },
-  "0002": {
-    id: "0002",
-    month: "AUGUST 1962",
-    title: "Soviet Diplomatic Passports",
-    summary: "Drops a crimson gold-foiled Soviet Passport onto every seat's stack so agents can operate deep behind the Iron Curtain.",
-    emergeItems: [
-      { label: "4 Soviet Leather Passports", destination: "Desk Edge Passport Stack" },
-      { label: "Soviet Cover Occupations", destination: "Passport Forge Workbench" },
-      { label: "Soviet Alias Track & Visas", destination: "Safehouse Change Alias" },
-    ],
-  },
-  "0003": {
-    id: "0003",
-    month: "SEPTEMBER · FALSE BOTTOM",
-    title: "PEARL Compound · Lake Baikal",
-    inFalseBottom: true,
-    summary: "Hidden beneath the tray insert since January: lift the tray and pry the loose seam to unfold the 17-room PEARL facility blueprint.",
-    emergeItems: [
-      { label: "PEARL Facility Architectural Blueprint", destination: "Lake Baikal · Novosibirsk" },
-      { label: "18 Classified Security Tokens", destination: "Compound Security Corridors" },
-      { label: "Field Directive R (Multi-Symbol)", destination: "Field Manual No. N4245.3" },
-    ],
-  },
-  "0004": {
-    id: "0004",
-    month: "MAY 1962",
-    title: "Pursuit & Border Checkpoints",
-    summary: "Issued by Dr. Helen Morris after Cooper's disappearance: Soviet Pursuit trails and physical Checkpoint roadblocks.",
-    emergeItems: [
-      { label: "Pursuit Tokens & Trails", destination: "Escalation Track (Rule X)" },
-      { label: "Border Checkpoint Tiles", destination: "Soviet Corridor Cities" },
-      { label: "Dr. Morris Operations Directives", destination: "Operations Rail" },
-    ],
-  },
-  "0005": {
-    id: "0005",
-    month: "NOVEMBER · GREAT SCHISM",
-    title: "Sabik's Sealed Alternate Legacy Deck",
-    summary: "Opened only if the table accepts Sabik's offer (Ops 76). On the CIA branch, players crush Box 0005 unopened.",
-    emergeItems: [
-      { label: "16-Card Alternate Legacy Deck", destination: "Replaces CIA Legacy Deck" },
-      { label: "Langley HQ Blueprint (Ops 74–75)", destination: "Washington Infiltration" },
-      { label: "Unopened Crush Seal (CIA Branch)", destination: "Permanently Destroyed" },
-    ],
-  },
-  "0006": {
-    id: "0006",
-    month: "JUNE 1962",
-    title: "Covert Infiltration Sites",
-    summary: "Unlocks cyan architectural blueprints, facedown Security tokens, and Sabik's compact Safehouse in Mexico City.",
-    emergeItems: [
-      { label: "Sabik's Safehouse (Ops 70–71)", destination: "Mexico City Blueprint" },
-      { label: "16 Facedown Security Tokens", destination: "Infiltration Wall Pool" },
-      { label: "Infiltration Rule Stickers", destination: "Field Manual Slots L–P" },
-    ],
-  },
-  "0007": {
-    id: "0007",
-    month: "APRIL 1962 · SHOWSTOPPER",
-    title: "Neutral Passports & Action Tokens",
-    summary: "Shatters the single-character assumption: drops a slate-blue Neutral Passport beside each agent's worn Allied booklet.",
-    emergeItems: [
-      { label: "4 Neutral Leather Passports", destination: "Desk Edge Passport Stack" },
-      { label: "Brass Action Tokens", destination: "Tabletop Supply Pool" },
-      { label: "Change Alias Safehouse Action", destination: "Safehouse Actions" },
-    ],
-  },
-  "0008": {
-    id: "0008",
-    month: "JULY 1962",
-    title: "Soviet Reconnaissance Satellites",
-    summary: "Launches orbital Soviet Satellites casting region-wide +1 Surveillance across entire continents.",
-    emergeItems: [
-      { label: "6 Orbital Satellite Miniatures", destination: "Regional Orbit Reserve" },
-      { label: "6 Satellite Launch Cards", destination: "Shuffled into Player Deck" },
-      { label: "Rule Sticker W (Resolve First)", destination: "Field Manual Slot W" },
-    ],
-  },
+export type Destination = "reserve" | "passports" | "manual" | "playerDeck" | "legacyDeck" | "novosibirsk" | "mexico-city";
+export type PackagePiece = {
+  kind: "cubes" | "book" | "pass" | "deck" | "chit" | "plan" | "satellite" | "barrier" | "sticker";
+  label: string;
+  mark: string;
+  to: Destination;
 };
+
+export const DESTINATIONS = {
+  reserve:"Supply", passports:"Passports", manual:"Field manual", playerDeck:"Player deck",
+  legacyDeck:"Legacy deck", novosibirsk:"Lake Baikal", "mexico-city":"Mexico City",
+} satisfies Record<Destination,string>;
+
+const supply=pack.supplies;
+export const BOX_METADATA = {
+  "0001": { title:"Project MEDUSA", contents:[
+    {kind:"sticker", mark:"+", label:"Treat", to:"passports"},
+    {kind:"sticker", mark:"×", label:`${supply.contaminationStickers} contamination seals`, to:"reserve"},
+  ]},
+  "0002": { title:"Deep cover", contents:[
+    {kind:"pass", mark:"USSR", label:"Soviet identities", to:"passports"},
+  ]},
+  "0003": { title:"PEARL Compound", contents:[
+    {kind:"plan", mark:"47", label:"Compound plan", to:"novosibirsk"},
+    {kind:"chit", mark:"?", label:"21 security tokens", to:"reserve"},
+  ]},
+  "0004": { title:"Hot pursuit", contents:[
+    {kind:"chit", mark:"!", label:`${supply.pursuitTokens} pursuit tokens`, to:"reserve"},
+    {kind:"barrier",mark:"X",label:`${supply.checkpointTokens} checkpoints`,to:"reserve"},
+  ]},
+  "0005": { title:"Change of allegiance", contents:[
+    {kind:"deck", mark:"Z",label:"Sabik’s sealed deck", to:"legacyDeck"},
+  ]},
+  "0006": { title:"Infiltration", contents:[
+    {kind:"plan",mark:"70",label:"Safehouse plan",to:"mexico-city"},
+    {kind:"chit",mark:"?",label:"Security tokens",to:"reserve"},
+  ]},
+  "0007": { title:"A second identity", contents:[
+    {kind:"pass",mark:"N",label:"Neutral identities",to:"passports"},
+    {kind:"chit",mark:"+",label:`${supply.actionTokens} action tokens`,to:"reserve"},
+  ]},
+  "0008": {title:"Eyes in the sky",contents:[
+    {kind:"satellite",mark:"",label:`${supply.satellites} satellites`,to:"reserve"},
+    {kind:"deck",mark:"S",label:"Launch cards",to:"playerDeck"},
+  ]},
+} satisfies Record<BoxId,{title:string;contents:PackagePiece[]}>;
+
+export function contentsOf(id: BoxId): PackagePiece[] {
+  const { cubes,rules }=BOX_GRANTS[id];
+  const pieces:PackagePiece[]=[...BOX_METADATA[id].contents];
+  if(cubes) pieces.push({kind:"cubes",mark:String(cubes),label:`${cubes} disease cubes`,to:"reserve"});
+  if(rules.length) pieces.push({kind:"book",mark:rules[0]!, label:`Rules · ${rules.join(" ")}`,to:"manual"});
+  return pieces;
+}
 
 export type DossierFolioId = "folio-1" | "folio-2" | "folio-3";
 
@@ -248,7 +202,7 @@ export function paintSafeDepositBox(palette: Palette, id: BoxId, state: BoxSlotS
  * Paints the corrugated cardboard false bottom tearing open to reveal the REAL PEARL Compound
  * architectural blueprint derived directly from `SITE_LAYOUTS["pearl-compound"]` (zero colliding lines/labels!).
  */
-export function paintFalseBottomReveal(palette: Palette, tearProgress: number): HTMLCanvasElement {
+export function paintCompoundPlan(palette: Palette): HTMLCanvasElement {
   const w = 440;
   const h = 250;
   const { canvas, context: paint } = makeCanvas(w, h, 2);
@@ -284,10 +238,10 @@ export function paintFalseBottomReveal(palette: Palette, tearProgress: number): 
   paint.fillStyle = palette.margin;
   paint.textAlign = "left";
   paint.font = `800 15px ${palette.font.display}`;
-  paint.fillText("BOX 0003 · PEARL COMPOUND (LAKE BAIKAL)", 24, 34);
+  paint.fillText("PEARL   /   LAKE BAIKAL", 24, 34);
   paint.textAlign = "right";
   paint.font = `700 9.5px ${palette.font.typewriter}`;
-  paint.fillText("14 DOORS · 17 ROOMS", w - 24, 33);
+  paint.fillText("47", w - 24, 33);
 
   // Plot real room boxes from `SITE_LAYOUTS.pearl` inside `[22..w-22, 56..h-16]`
   const pearl = SITE_LAYOUTS.pearl;
@@ -315,64 +269,6 @@ export function paintFalseBottomReveal(palette: Palette, tearProgress: number): 
     paint.textAlign = "center";
     paint.font = `700 6.5px ${palette.font.typewriter}`;
     paint.fillText(label.split(" ")[0]!.toUpperCase(), rx + rw / 2, ry + rh / 2 + 2.5);
-  }
-
-  // Torn corrugated cardboard flaps peeling apart horizontally as user drags across the seam
-  const gap = tearProgress * (w * 0.52);
-  const drawFlap = (side: -1 | 1) => {
-    paint.save();
-    const edgeX = side === -1 ? w / 2 - gap : w / 2 + gap;
-    paint.beginPath();
-    if (side === -1) {
-      paint.moveTo(0, 0);
-      paint.lineTo(edgeX, 0);
-      for (let y = 0; y <= h; y += 14) {
-        paint.lineTo(edgeX + Math.sin(y * 0.43) * 8 - (tearProgress > 0.04 ? 4 : 0), y);
-      }
-      paint.lineTo(edgeX + Math.sin(h * 0.43) * 8 - (tearProgress > 0.04 ? 4 : 0), h);
-      paint.lineTo(0, h);
-    } else {
-      paint.moveTo(w, 0);
-      paint.lineTo(edgeX, 0);
-      for (let y = 0; y <= h; y += 14) {
-        paint.lineTo(edgeX + Math.sin(y * 0.43) * 8 + (tearProgress > 0.04 ? 4 : 0), y);
-      }
-      paint.lineTo(edgeX + Math.sin(h * 0.43) * 8 + (tearProgress > 0.04 ? 4 : 0), h);
-      paint.lineTo(w, h);
-    }
-    paint.closePath();
-    paint.fillStyle = palette.deskWood;
-    paint.fill();
-    paint.fillStyle = palette.manilaDeep;
-    paint.globalAlpha = 0.32;
-    paint.fill();
-    paint.globalAlpha = 1;
-    paint.save();
-    paint.clip();
-    paperGrain(paint, w, h, side === -1 ? 103 : 207, 0.2);
-    paint.restore();
-    paint.strokeStyle = palette.manila;
-    paint.lineWidth = 2.2;
-    paint.stroke();
-    paint.restore();
-  };
-
-  if (tearProgress < 0.96) {
-    drawFlap(-1);
-    drawFlap(1);
-    if (tearProgress < 0.14) {
-      paint.fillStyle = palette.ink;
-      paint.globalAlpha = 0.72;
-      paint.fillRect(62, h / 2 - 16, w - 124, 32);
-      paint.globalAlpha = 1;
-      paint.strokeStyle = palette.attention;
-      paint.lineWidth = 1.4;
-      paint.strokeRect(62, h / 2 - 16, w - 124, 32);
-      paint.fillStyle = palette.attention;
-      paint.textAlign = "center";
-      paint.font = `700 11px ${palette.font.typewriter}`;
-      paint.fillText("DRAG ACROSS LOOSE CARDBOARD SEAM TO PRY OPEN", w / 2, h / 2 + 4);
-    }
   }
 
   return canvas;

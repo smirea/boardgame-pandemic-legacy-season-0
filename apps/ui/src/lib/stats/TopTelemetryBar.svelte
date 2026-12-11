@@ -351,10 +351,10 @@
             </button>
           {/if}
           {#if onopenbox}
-            <button type="button" class="ledger-link" onclick={onopenbox} data-testid="hud-box-btn">BOX</button>
+            <button type="button" class="ledger-link" onclick={onopenbox} data-receive="legacyDeck" data-testid="hud-box-btn">BOX</button>
           {/if}
           {#if onopenfolders}
-            <button type="button" class="ledger-link" onclick={onopenfolders} data-testid="hud-folders-btn">FILES</button>
+            <button type="button" class="ledger-link" onclick={onopenfolders} data-receive="manual" data-testid="hud-folders-btn">FILES</button>
           {/if}
           {#if ontogglelog}
             <button type="button" class="ledger-link" aria-pressed={logOpen} onclick={ontogglelog}>LOG</button>

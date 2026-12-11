@@ -2,7 +2,7 @@
   import { pack } from "@repo/game";
   import type { BoxId, DoorId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -11,15 +11,11 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import {
-    BOX_METADATA,
-    DOOR_PRINTED_CUE,
-    DOSSIER_FOLIOS,
-    paintFalseBottomReveal,
-    paintSafeDepositBox,
-    TRAY_BOX_IDS,
-    type BoxSlotState,
+    DOOR_PRINTED_CUE,DOSSIER_FOLIOS,
     type DossierFolioId,
   } from "./packageData.ts";
+
+  import BoxTray, { type LoosePiece } from "./BoxTray.svelte";
 
   export type PackageSurface = "box" | "doors";
   export type BoxEraPreset = "prologue" | "september-0003" | "november-0005";
@@ -30,8 +26,8 @@
     destroyedBox0005: boolean;
     month: number;
     initialBox?: BoxId;
-    allowFalseBottomTear?: boolean;
-    onfalsebottomopen?: () => void;
+    present?: BoxId;
+    onplace?: (pieces: LoosePiece[]) => void;
     onclose?: () => void;
   };
 
@@ -50,240 +46,25 @@
   let liveSurface = $state<PackageSurface>("box");
   const activeSurface = $derived(live ? liveSurface : surface);
 
-  let lidOpen = $state(true);
-  let trayLifted = $state(false);
-  let falseBottomTorn = $state(false);
-  let tearDrag = $state(0);
-  let tearing = $state(false);
-  let falseBottomCanvas = $state<HTMLCanvasElement | null>(null);
-  let selectedBox = $state<BoxId>("0003");
-  let boxStates = $state<Record<BoxId, BoxSlotState>>({
-    "0001": "opened",
-    "0002": "opened",
-    "0003": "sealed",
-    "0004": "opened",
-    "0005": "sealed",
-    "0006": "opened",
-    "0007": "opened",
-    "0008": "opened",
-  });
-
+  const opened=$derived<readonly BoxId[]>(live?.openedBoxes ?? (era==="prologue" ? [] : era==="september-0003" ? ["0001","0002","0004","0006","0007","0008"] : ["0001","0002","0003","0004","0006","0007","0008"]));
+  const initial=$derived<BoxId>(live ? live.initialBox ?? opened.at(-1) ?? "0001" : era==="september-0003" ? "0003" : era==="november-0005" ? "0005" : "0001");
   let activeFolio = $state<DossierFolioId>("folio-1");
   let selectedDoor = $state<DoorId>("14");
   let peeledDoors = $state<Record<string, boolean>>({ "14": true });
 
   const stage = new Stage();
-  // svelte-ignore state_referenced_locally
-  stage.add("vault", { lid: era === "prologue" ? 0 : 1, tear: era === "november-0005" ? 1 : 0, doorPeel: 1 });
-  const detachRaf = attachStageRaf(stage);
+  stage.add("vault", {doorPeel:1});
+  const detachRaf=attachStageRaf(stage);
   onDestroy(detachRaf);
-
-  const pose = $derived(stage.poses.vault ?? { lid: 1, tear: 0, doorPeel: 1 });
-
-  let lastVaultSyncKey = "";
-  $effect(() => {
-    const currentEra = era;
-    const isLive = Boolean(live);
-    const openedBoxes = live?.openedBoxes;
-    const openedDoors = live?.openedDoors;
-    const destroyed0005 = Boolean(live?.destroyedBox0005);
-    const initialBox = live?.initialBox;
-    const allowTear = Boolean(live?.allowFalseBottomTear);
-    const key = isLive
-      ? `live:${(openedBoxes ?? []).join(",")}|${(openedDoors ?? []).join(",")}|${destroyed0005}|${initialBox ?? ""}|${allowTear}`
-      : `debug:${currentEra}`;
-    if (key === lastVaultSyncKey) return;
-    lastVaultSyncKey = key;
-    untrack(() => {
-      tearing = false;
-      if (isLive && openedBoxes && openedDoors) {
-        const torn = openedBoxes.includes("0003") && !allowTear;
-        lidOpen = true;
-        trayLifted = Boolean(allowTear && initialBox === "0003");
-        falseBottomTorn = torn;
-        tearDrag = torn ? 1 : 0;
-        const nextStates: Record<BoxId, BoxSlotState> = {
-          "0001": openedBoxes.includes("0001") ? "opened" : "sealed",
-          "0002": openedBoxes.includes("0002") ? "opened" : "sealed",
-          "0003": torn ? "opened" : "sealed",
-          "0004": openedBoxes.includes("0004") ? "opened" : "sealed",
-          "0005": destroyed0005 ? "destroyed" : openedBoxes.includes("0005") ? "opened" : "sealed",
-          "0006": openedBoxes.includes("0006") ? "opened" : "sealed",
-          "0007": openedBoxes.includes("0007") ? "opened" : "sealed",
-          "0008": openedBoxes.includes("0008") ? "opened" : "sealed",
-        };
-        boxStates = nextStates;
-        const doorsMap: Record<string, boolean> = {};
-        for (const d of openedDoors) doorsMap[d] = true;
-        peeledDoors = doorsMap;
-        if (initialBox) {
-          selectedBox = initialBox;
-        } else if (openedBoxes.length > 0) {
-          selectedBox = openedBoxes[openedBoxes.length - 1]!;
-        } else {
-          selectedBox = "0001";
-        }
-        // Pick the latest opened door that actually lives in one of the 3 Dossier Folios (never PEARL doors like 47).
-        const folioDoorSet = new Set(
-          DOSSIER_FOLIOS.flatMap((f) => f.doors.filter((d): d is DoorId => d !== null)),
-        );
-        const lastFolioDoor = [...openedDoors].reverse().find((d) => folioDoorSet.has(d));
-        if (lastFolioDoor) {
-          selectedDoor = lastFolioDoor;
-          const matchingFolio = DOSSIER_FOLIOS.find((f) => f.doors.includes(lastFolioDoor));
-          if (matchingFolio) activeFolio = matchingFolio.id;
-        } else {
-          selectedDoor = "11";
-          activeFolio = "folio-1";
-        }
-        stage.play({
-          name: "Open live campaign Game Box",
-          steps: [{ move: "vault", to: { lid: 1, tear: torn ? 1 : 0 }, ms: 260, ease: "glide" }],
-        });
-        return;
-      }
-      if (currentEra === "prologue") {
-        lidOpen = false;
-        trayLifted = false;
-        falseBottomTorn = false;
-        tearDrag = 0;
-        selectedBox = "0001";
-        boxStates = {
-          "0001": "sealed",
-          "0002": "sealed",
-          "0003": "sealed",
-          "0004": "sealed",
-          "0005": "sealed",
-          "0006": "sealed",
-          "0007": "sealed",
-          "0008": "sealed",
-        };
-        stage.play({ name: "Close Game Box lid", steps: [{ move: "vault", to: { lid: 0, tear: 0 }, ms: 260, ease: "settle" }] });
-      } else if (currentEra === "september-0003") {
-        lidOpen = true;
-        trayLifted = false;
-        falseBottomTorn = false;
-        tearDrag = 0;
-        selectedBox = "0003";
-        boxStates = {
-          "0001": "opened",
-          "0002": "opened",
-          "0003": "sealed",
-          "0004": "opened",
-          "0005": "sealed",
-          "0006": "opened",
-          "0007": "opened",
-          "0008": "opened",
-        };
-        stage.play({ name: "Open Game Box tray for September", steps: [{ move: "vault", to: { lid: 1, tear: 0 }, ms: 260, ease: "glide" }] });
-      } else {
-        lidOpen = true;
-        trayLifted = false;
-        falseBottomTorn = true;
-        tearDrag = 1;
-        selectedBox = "0005";
-        boxStates = {
-          "0001": "opened",
-          "0002": "opened",
-          "0003": "opened",
-          "0004": "opened",
-          "0005": "destroyed",
-          "0006": "opened",
-          "0007": "opened",
-          "0008": "opened",
-        };
-        stage.play({ name: "Stage November crushed Box 0005", steps: [{ move: "vault", to: { lid: 1, tear: 1 }, ms: 260, ease: "glide" }] });
-      }
-    });
+  const pose=$derived(stage.poses.vault!);
+  $effect(()=>{
+    if (!live) return;
+    const doors=live.openedDoors;
+    peeledDoors=Object.fromEntries(doors.map((d)=>[d,true]));
+    const recent=[...doors].reverse().find(d=>DOSSIER_FOLIOS.some(f=>f.doors.includes(d)));
+    selectedDoor=recent ?? "11";
+    activeFolio=DOSSIER_FOLIOS.find(f=>f.doors.includes(recent ?? "11"))!.id;
   });
-
-  // Paint the pointer-coupled corrugated cardboard false bottom smoothly
-  $effect(() => {
-    if (!falseBottomCanvas) return;
-    const progress = Math.max(tearDrag, pose.tear);
-    const painted = paintFalseBottomReveal(palette, progress);
-    falseBottomCanvas.width = painted.width;
-    falseBottomCanvas.height = painted.height;
-    const ctx = falseBottomCanvas.getContext("2d");
-    ctx?.drawImage(painted, 0, 0);
-  });
-
-  function toggleLid() {
-    lidOpen = !lidOpen;
-    if (!lidOpen) trayLifted = false;
-    soundscape.playFoley("box-lid");
-    stage.play({
-      name: lidOpen ? "Lift persistent 1962 Game Box lid" : "Set lid back onto Game Box",
-      steps: [{ move: "vault", to: { lid: lidOpen ? 1 : 0 }, ms: 340, ease: "glide" }],
-    });
-  }
-
-  function toggleTray() {
-    if (!lidOpen) lidOpen = true;
-    trayLifted = !trayLifted;
-    selectedBox = "0003";
-    soundscape.playFoley("box-lid");
-    stage.play({
-      name: trayLifted ? "Lift compartmentalized tray" : "Seat tray back into box",
-      steps: [{ move: "vault", to: { lid: 1 }, ms: 240, ease: "glide" }],
-    });
-  }
-
-  function finishFalseBottomTear() {
-    if (falseBottomTorn) return;
-    if (live && !live.allowFalseBottomTear && !live.openedBoxes.includes("0003")) {
-      soundscape.playFoley("ui-reject");
-      return;
-    }
-    falseBottomTorn = true;
-    tearDrag = 1;
-    boxStates = { ...boxStates, "0003": "opened" };
-    selectedBox = "0003";
-    soundscape.playFoley("paper-rip");
-    live?.onfalsebottomopen?.();
-    stage.play({
-      name: "Pry open Game Box false bottom to reveal PEARL Compound (0003)",
-      steps: [{ move: "vault", to: { tear: 1 }, ms: 420, ease: "toss" }],
-    });
-  }
-
-  function onSeamDown(event: PointerEvent) {
-    if (falseBottomTorn || !falseBottomCanvas) return;
-    tearing = true;
-    falseBottomCanvas.setPointerCapture(event.pointerId);
-    sampleSeam(event);
-  }
-
-  function onSeamMove(event: PointerEvent) {
-    if (!tearing || falseBottomTorn) return;
-    sampleSeam(event);
-  }
-
-  function onSeamUp(event: PointerEvent) {
-    if (!tearing) return;
-    tearing = false;
-    falseBottomCanvas?.releasePointerCapture(event.pointerId);
-  }
-
-  function sampleSeam(event: PointerEvent) {
-    if (!falseBottomCanvas) return;
-    const r = falseBottomCanvas.getBoundingClientRect();
-    const nx = Math.max(0, Math.min(1, (event.clientX - r.left) / r.width));
-    const spread = Math.abs(nx - 0.5) * 2.1;
-    if (spread > tearDrag + 0.04) soundscape.playFoley("paper-slide");
-    tearDrag = Math.max(tearDrag, Math.min(1, spread));
-    if (tearDrag >= 0.68) finishFalseBottomTear();
-  }
-
-  function inspectBox(id: BoxId) {
-    selectedBox = id;
-    if (!live && boxStates[id] === "sealed") {
-      boxStates = { ...boxStates, [id]: "opened" };
-      soundscape.playFoley("box-lid");
-    } else {
-      soundscape.playFoley("paper-slide");
-    }
-  }
 
   function peelDoor(id: DoorId) {
     selectedDoor = id;
@@ -314,18 +95,6 @@
     return sp > 24 ? cut.slice(0, sp) : cut;
   }
 
-  const boxImages = $derived(
-    Object.fromEntries(TRAY_BOX_IDS.map((id) => [id, paintSafeDepositBox(palette, id, boxStates[id]).toDataURL("image/png")])) as Record<BoxId, string>,
-  );
-
-  const activeBoxMeta = $derived(BOX_METADATA[selectedBox]);
-  const canRevealFalseBottom = $derived(
-    !live || Boolean(live.allowFalseBottomTear) || live.openedBoxes.includes("0003"),
-  );
-  const activeBoxNote = $derived.by(() => {
-    const entries = (pack.boxArchive[selectedBox] ?? []).map((e) => e.trim()).filter((e) => e.length > 18);
-    return entries[0] ? completeSentences(entries[0], 240) : "";
-  });
   const currentFolio = $derived(DOSSIER_FOLIOS.find((f) => f.id === activeFolio) ?? DOSSIER_FOLIOS[0]!);
   const folioCoverUrl = $derived(paperTextureUrl(palette, "manila-deep", { seed: 47, crease: true }));
   const folioStockUrl = $derived(paperTextureUrl(palette, "manila", { seed: 61, crease: true }));
@@ -339,7 +108,7 @@
 </script>
 
 <DeskSurface {palette} transparent={Boolean(live)}>
-  {#if live}
+  {#if live && !live.present}
     <div class="live-vault-bar">
       <div class="live-vault-tabs" role="tablist" aria-label="Campaign package vault">
         <button
@@ -382,165 +151,21 @@
     {@attach feedback("PackageVault", () => ({
       surface: activeSurface,
       era,
-      lidOpen,
-      trayLifted,
-      falseBottomTorn,
-      selectedBox,
+      initial,
       selectedDoor,
     }))}
   >
     {#if activeSurface === "box"}
-      <!-- LEFT: Persistent 1962 Game Box resting directly on the dark walnut desk -->
-      <div class="box-stage">
-        <div class="game-box-well">
-          {#if trayLifted}
-            <div class="false-bottom-well">
-              <canvas
-                bind:this={falseBottomCanvas}
-                class="false-bottom-canvas"
-                aria-label="Corrugated cardboard false bottom hiding Box 0003 PEARL Compound — drag outward across seam to tear open"
-                onpointerdown={onSeamDown}
-                onpointermove={onSeamMove}
-                onpointerup={onSeamUp}
-                onpointercancel={onSeamUp}
-              ></canvas>
-              <div class="seam-tabs">
-                <button type="button" class="paper-tab" onclick={toggleTray}>Re-seat Tray Insert</button>
-              </div>
-            </div>
-          {:else}
-            <div class="tray-interior">
-              <div class="tray-grid">
-                {#each TRAY_BOX_IDS as id (id)}
-                  <button
-                    type="button"
-                    class="box-slot"
-                    aria-pressed={selectedBox === id}
-                    onclick={() => inspectBox(id)}
-                  >
-                    <img src={boxImages[id]} alt={`Safe Deposit Box ${id} (${boxStates[id]})`} />
-                  </button>
-                {/each}
-                {#if canRevealFalseBottom}
-                  <button
-                    type="button"
-                    class="missing-slot"
-                    aria-pressed={selectedBox === "0003"}
-                    onclick={toggleTray}
-                  >
-                    <strong>0003?</strong>
-                    <span>Lift Tray →</span>
-                  </button>
-                {:else}
-                  <div class="empty-tray-cavity" aria-hidden="true"></div>
-                {/if}
-              </div>
-              <div class="tray-lip">
-                <button type="button" class="lip-tab" onclick={toggleLid}>Replace Box Lid</button>
-                {#if canRevealFalseBottom}
-                  <button type="button" class="lip-tab" onclick={toggleTray}>Lift Tray Insert</button>
-                {/if}
-              </div>
-            </div>
-          {/if}
-
-          <!-- Direct-Manipulation Liftable 1962 Game Box Lid -->
-          {#if pose.lid < 0.98}
-            <button
-              type="button"
-              class="box-lid-overlay"
-              aria-label="Lift persistent 1962 Game Box lid"
-              onclick={toggleLid}
-              style:transform={`translate(${pose.lid * -108}%, ${pose.lid * -8}%) rotate(${pose.lid * -4}deg)`}
-              style:opacity={Math.max(0, 1 - pose.lid * 1.15)}
-              style:pointer-events={pose.lid > 0.45 ? "none" : "auto"}
-            >
-              <img src="/art/packages/game-box-lid.webp" alt="Pandemic Legacy Season 0 1962 Game Box Lid" />
-              <span class="lid-label">LIFT LID TO OPEN BOX</span>
-            </button>
-          {/if}
-        </div>
-      </div>
-
-      <!-- RIGHT: Physical Unboxing Mat showing Emerged Components & Resting Homes -->
-      <div class="unbox-column">
-        <PaperSheet {palette} stock="manila" tilt={0.4} seed={Number(selectedBox) * 7}>
-          <article class="unbox-sheet">
-            <header class="unbox-head">
-              <div>
-                <span class="micro-label">
-                  {boxStates[selectedBox] === "opened"
-                    ? `SAFE DEPOSIT BOX ${activeBoxMeta.id} · ${activeBoxMeta.month}`
-                    : "CIA ARCHIVE VAULT"}
-                </span>
-                <h3>
-                  {boxStates[selectedBox] === "opened"
-                    ? activeBoxMeta.title
-                    : boxStates[selectedBox] === "destroyed"
-                      ? `BOX ${activeBoxMeta.id} · CRUSHED UNOPENED`
-                      : `SAFE DEPOSIT BOX ${activeBoxMeta.id}`}
-                </h3>
-              </div>
-              <span class="slot-pill" data-state={boxStates[selectedBox]}>{boxStates[selectedBox].toUpperCase()}</span>
-            </header>
-
-            {#if boxStates[selectedBox] === "opened"}
-              <p class="box-summary">{activeBoxMeta.summary}</p>
-
-              <div class="emerge-tray">
-                <span class="micro-label">CONTENTS UNSEALED ONTO DESK</span>
-                {#each activeBoxMeta.emergeItems as item (item.label)}
-                  <div class="emerge-row">
-                    <strong>{item.label}</strong>
-                    <span>→ {item.destination}</span>
-                  </div>
-                {/each}
-              </div>
-
-              {#if activeBoxNote}
-                <div class="archive-note">
-                  <p><RulesCopy text={activeBoxNote} /></p>
-                </div>
-              {/if}
-            {:else if boxStates[selectedBox] === "destroyed"}
-              <p class="box-summary">
-                Safe Deposit Box {activeBoxMeta.id} was crushed without breaking its seal. Its hidden contents remain permanently unknown on this campaign branch.
-              </p>
-            {:else}
-              <p class="box-summary">
-                {selectedBox === "0003"
-                  ? trayLifted
-                    ? "The molded tray is lifted, exposing a corrugated cardboard false bottom sealed along the center seam. Drag outward across the seam — or pry it open below — to inspect what lies underneath."
-                    : "Box 0003 is missing from the upper molded tray. Lift the tray insert to inspect the box well underneath."
-                  : live
-                    ? "Vault seal intact. Awaiting Langley unseal authorization."
-                    : `Open the box lid and click Box ${selectedBox} to inspect its contents.`}
-              </p>
-              {#if !live || (selectedBox === "0003" && (live.allowFalseBottomTear || live.openedBoxes.includes("0003")))}
-                <button
-                  type="button"
-                  class="paper-tab accent"
-                  onclick={() => {
-                    if (selectedBox === "0003") {
-                      if (trayLifted) finishFalseBottomTear();
-                      else toggleTray();
-                    } else {
-                      if (!lidOpen) toggleLid();
-                      inspectBox(selectedBox);
-                    }
-                  }}
-                >
-                  {selectedBox === "0003"
-                    ? trayLifted
-                      ? "Pry Cardboard Seam Open"
-                      : "Lift Tray Insert"
-                    : `Unseal Box ${selectedBox}`}
-                </button>
-              {/if}
-            {/if}
-          </article>
-        </PaperSheet>
-      </div>
+      {#key [era,initial,live?.present].join(":")}
+        <BoxTray {palette} {opened} {initial}
+          present={live?.present}
+          demo={!live}
+          closed={!live && era==="prologue"}
+          destroyed={live?.destroyedBox0005 ?? era==="november-0005"}
+          canLift={live ? opened.includes("0003") : era!=="prologue"}
+          onplace={live?.onplace}
+        />
+      {/key}
     {:else}
       <!-- MODE 2: Authentic 3-Column Perforated Manila Dossier Folios with top-edge folder ears & full-bleed brass-cornered dossier art -->
       <div class="folio-stage">
@@ -675,92 +300,12 @@
     align-items: start;
   }
 
-  .box-stage,
   .folio-stage,
   .unbox-column {
     display: grid;
     gap: var(--space-2);
   }
 
-  .game-box-well {
-    position: relative;
-    padding: var(--space-2-5);
-    background: color-mix(in srgb, var(--surface-desk-wood) 88%, var(--ink-paper));
-    border: 2.5px solid var(--ink-paper);
-    box-shadow: var(--shadow-document);
-    overflow: hidden;
-  }
-
-  .tray-interior {
-    display: grid;
-    gap: var(--space-1-5);
-  }
-
-  .tray-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-1-5);
-  }
-
-  .box-slot {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    box-shadow: var(--shadow-slip);
-    transition: transform var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .box-slot:hover {
-    transform: translateY(-2px);
-  }
-
-  .box-slot[aria-pressed="true"] {
-    outline: 2.5px solid var(--signal-attention);
-  }
-
-  .box-slot img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .missing-slot {
-    border: 2px dashed var(--signal-attention);
-    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
-    color: var(--signal-attention);
-    display: grid;
-    place-content: center;
-    gap: var(--space-0-5);
-    cursor: pointer;
-  }
-
-  .missing-slot strong {
-    font-family: var(--font-display);
-    font-size: var(--font-size-sheet-title);
-    font-weight: 800;
-  }
-
-  .missing-slot span {
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    font-weight: 700;
-  }
-
-  .empty-tray-cavity {
-    border: 1.5px solid var(--border-subtle);
-    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
-    box-shadow: inset 0 4px 10px var(--shadow-heavy);
-  }
-
-  .tray-lip,
-  .seam-tabs {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
-  .lip-tab,
   .paper-tab {
     padding: var(--space-1-5) var(--space-2-5);
     border: 1.5px solid var(--ink-paper);
@@ -775,53 +320,6 @@
 
   .paper-tab.accent {
     background: var(--signal-attention);
-  }
-
-  .false-bottom-well {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .false-bottom-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    cursor: ew-resize;
-    touch-action: none;
-  }
-
-  .box-lid-overlay {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    background: var(--surface-desk);
-    cursor: pointer;
-    box-shadow: var(--shadow-lifted);
-  }
-
-  .box-lid-overlay img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .lid-label {
-    position: absolute;
-    right: 0.7rem;
-    bottom: 0.7rem;
-    padding: var(--space-1) var(--space-2-5);
-    background: var(--surface-manila);
-    border: 1.6px solid var(--ink-paper);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: var(--font-size-label);
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    box-shadow: var(--shadow-slip);
   }
 
   .unbox-sheet {
@@ -878,53 +376,6 @@
     color: var(--surface-map-margin);
   }
 
-  .box-summary {
-    margin: 0;
-    font-size: var(--font-size-body);
-    line-height: 1.46;
-  }
-
-  .emerge-tray {
-    display: grid;
-    gap: var(--space-1-5);
-    padding: var(--space-2) var(--space-2-5);
-    border: 1.4px solid var(--border-paper);
-    background: color-mix(in srgb, var(--surface-map-margin) 65%, transparent);
-  }
-
-  .emerge-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-2);
-    padding-top: var(--space-1);
-    border-top: 1px dashed var(--border-paper);
-  }
-
-  .emerge-row strong {
-    font-family: var(--font-display);
-    font-size: var(--font-size-body);
-    font-weight: 800;
-  }
-
-  .emerge-row span {
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    color: var(--ink-paper-muted);
-  }
-
-  .archive-note {
-    padding-top: var(--space-1-5);
-    border-top: 1px solid var(--border-paper);
-  }
-
-  .archive-note p {
-    margin: 0;
-    font-size: var(--font-size-body);
-    line-height: 1.44;
-  }
-
-  /* Physical top-edge folder ears + full-bleed weathered brass-cornered dossier folio */
   .folio-stage {
     display: grid;
     gap: 0;
