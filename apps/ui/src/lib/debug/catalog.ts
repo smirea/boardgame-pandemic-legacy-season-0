@@ -33,7 +33,8 @@ export type DebugSlug =
   | "campaign-flow"
   | "presence"
   | "workbench"
-  | "trailer";
+  | "trailer"
+  | "game";
 
 export type DebugGroup = {
   id: DebugGroupId;
@@ -860,6 +861,34 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "docs/TRAILER-STORYBOARD.md",
       "apps/ui/src/lib/trailer/ (storyboard, audioScore, director, TrailerStage)",
       "scripts/export-trailer.ts",
+    ],
+  },
+  {
+    slug: "game",
+    href: "/debug/game",
+    group: "tooling",
+    title: "Solo Debug Tabletop",
+    shortTitle: "Solo Debug",
+    status: "ready",
+    summary:
+      "Full-bleed solo multi-hand tabletop with floating debug drawer: jump straight to any of the 21 campaign milestones across 2–4 seats, step bot commands, save/restore checkpoints, and inspect window.DEBUG.",
+    metrics: [
+      { label: "Milestones", value: String(MILESTONES.length) },
+      { label: "Seats", value: "2–4 Solo" },
+      { label: "API", value: "window.DEBUG" },
+    ],
+    inventory: [
+      "Mounts the real production <Game> screen full-bleed with an ephemeral solo GameSession",
+      "URL deep-linking via ?milestone=<id>&players=<2|3|4>",
+      "Collapsible GameDebug drawer for milestone jumps, seat switching, bot stepping (+1/+10), checkpoints, and save JSON import/export",
+    ],
+    tuningPlan: [
+      "Jump directly to any month or branch to test mechanics, rituals, and edge cases in isolation",
+    ],
+    designRefs: [
+      "apps/ui/src/routes/debug/game/+page.svelte",
+      "apps/ui/src/lib/game/GameDebug.svelte",
+      "apps/ui/src/lib/game/Game.svelte",
     ],
   },
 ] as const;

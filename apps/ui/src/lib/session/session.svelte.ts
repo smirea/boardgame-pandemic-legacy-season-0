@@ -40,6 +40,7 @@ import {
 } from "@stefan.inc/game-networking";
 import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
 import { agentRoster, updateSeatAlias } from "#lib/agents/identity.svelte.ts";
+import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
 import { LS } from "#lib/storage.ts";
 import {
   parseMsg,
@@ -747,32 +748,7 @@ export class GameSession implements SessionView {
   }
 
   #syncRosterFromView(view: PlayerView): void {
-    const c = view.campaign;
-    const g = view.game;
-    const colors: readonly PassportColor[] = ["black", "green", "pink", "white"];
-    for (const color of colors) {
-      const passport = c.passports[color];
-      const activePlayer = g
-        ? Object.values(g.players).find((p) => p.passport === color)
-        : undefined;
-      const activeAff = activePlayer?.activeAlias ?? "allied";
-      const alias = passport.aliases[activeAff];
-      if (!alias.created) continue;
-      const existing = agentRoster[color];
-      const existingAlias = existing.aliases[activeAff];
-      const parts = alias.name.trim().split(/\s+/);
-      const surname = (parts.length > 1 ? parts[parts.length - 1]! : alias.name).toUpperCase();
-      if (
-        existingAlias.surname !== surname ||
-        existing.affiliation !== activeAff ||
-        (alias.occupation && existingAlias.occupationId !== alias.occupation)
-      ) {
-        updateSeatAlias(color, activeAff, {
-          surname,
-          ...(alias.occupation ? { occupationId: alias.occupation } : {}),
-        });
-      }
-    }
+    syncRosterFromView(view);
   }
 
   #restoreAppearances(): void {

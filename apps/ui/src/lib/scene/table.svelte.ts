@@ -190,6 +190,107 @@ export class Table {
     this.stage.onwake?.();
   }
 
+  /**
+   * Synchronizes pawn cities, crossed campaign months, and Threat Level directly from a live
+   * `PlayerView`. When `animate` is true, pawns whose city changed travel along their road/sea/air
+   * route; otherwise positions snap immediately (milestone jump, restore, or replay scrub).
+   */
+  syncFromView(options: {
+    at: Partial<Record<PassportColor, CityId>>;
+    inHand?: PassportColor;
+    crossedMonths?: readonly boolean[];
+    threatSlot?: number;
+    animate?: boolean;
+  }) {
+    const nextAt: Record<PassportColor, CityId> = { ...this.at, ...options.at };
+    const movedSeats = SEATS.filter((seat) => nextAt[seat] !== this.at[seat]);
+
+    if (movedSeats.length > 0) {
+      if (options.animate && movedSeats.length === 1 && !this.open) {
+        const seat = movedSeats[0]!;
+        const actor = `pawn-${seat}`;
+        const here = this.stage.poses[actor];
+        const originCity = this.at[seat];
+        const destCity = nextAt[seat];
+        const shuffles: Shuffle[] = SEATS.filter(
+          (other) => other !== seat && (this.at[other] === originCity || this.at[other] === destCity),
+        ).map((other) => ({
+          actor: `pawn-${other}`,
+          to: this.#standing(other, nextAt),
+          why:
+            this.at[other] === destCity
+              ? `slides over to make room in ${cityName(destCity)}`
+              : `takes the space left in ${cityName(this.at[other])}`,
+        }));
+        const mode = classifyTravelMode(originCity, destCity);
+        const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, destCity, CITY_POS) : null;
+        const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
+        this.at = nextAt;
+        if (here) {
+          this.stage.play(
+            pawnHop(
+              actor,
+              seatName(seat),
+              { x: here.x!, y: here.y!, z: here.z! },
+              this.#standing(seat, nextAt),
+              cityName(destCity),
+              shuffles,
+              mode,
+              waypoints,
+            ),
+            "passing",
+          );
+        }
+      } else {
+        this.at = nextAt;
+        for (const seat of SEATS) {
+          const stand = this.#standing(seat, nextAt);
+          const pose = this.stage.poses[`pawn-${seat}`];
+          if (pose) {
+            Object.assign(pose, {
+              ...stand,
+              rx: 0,
+              vehRy: 0,
+              vehPitch: 0,
+              vehRoll: 0,
+              car: 0,
+              ferry: 0,
+              plane: 0,
+            });
+          }
+        }
+        this.stage.onwake?.();
+      }
+    }
+
+    if (options.inHand && options.inHand !== this.inHand) {
+      this.inHand = options.inHand;
+    }
+
+    if (options.crossedMonths) {
+      let monthChanged = false;
+      const nextMonths = CAMPAIGN_MONTHS.map((_, idx) => Boolean(options.crossedMonths?.[idx]));
+      for (let i = 0; i < nextMonths.length; i++) {
+        if (this.crossedMonths[i] !== nextMonths[i]) {
+          monthChanged = true;
+          const mPose = this.stage.poses[`month-${i}`];
+          if (mPose) mPose.crossed = nextMonths[i] ? 1 : 0;
+        }
+      }
+      if (monthChanged) {
+        this.crossedMonths = nextMonths;
+        this.stage.onwake?.();
+      }
+    }
+
+    if (options.threatSlot !== undefined) {
+      const clamped = Math.max(0, Math.min(THREAT_RATES.length - 1, options.threatSlot));
+      if (clamped !== this.threatSlot) {
+        this.setThreatSlot(clamped);
+      }
+    }
+  }
+
   /** Updates how many unlocked passports sit in each seat's stack, which desk corner each seat owns, and optionally syncs Threat Level atomically. */
   configurePassports(
     stackCount: 1 | 2 | 3,
