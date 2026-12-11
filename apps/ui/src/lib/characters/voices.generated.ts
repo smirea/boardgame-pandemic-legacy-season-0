@@ -58,6 +58,1420 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "hash": "3c77ef00a8e51b2a",
     "bytes": 121293
   },
+  "debrief-100": {
+    "src": "/voices/debrief-100.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "6bc67584f78c408b",
+    "bytes": 166509
+  },
+  "debrief-101": {
+    "src": "/voices/debrief-101.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "ec8ce90945245b47",
+    "bytes": 165069
+  },
+  "debrief-102": {
+    "src": "/voices/debrief-102.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e24ed69d047bfe4a",
+    "bytes": 176301
+  },
+  "debrief-103": {
+    "src": "/voices/debrief-103.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "93912e525e782d34",
+    "bytes": 51597
+  },
+  "debrief-104": {
+    "src": "/voices/debrief-104.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "401959aeaf74f85f",
+    "bytes": 262701
+  },
+  "debrief-105": {
+    "src": "/voices/debrief-105.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "799596be681292bf",
+    "bytes": 58221
+  },
+  "debrief-106": {
+    "src": "/voices/debrief-106.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "855796141d5d297e",
+    "bytes": 46413
+  },
+  "debrief-107": {
+    "src": "/voices/debrief-107.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "5a79752d7181a48e",
+    "bytes": 205389
+  },
+  "debrief-108": {
+    "src": "/voices/debrief-108.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "d8ee9a09b574d6fa",
+    "bytes": 45837
+  },
+  "debrief-109": {
+    "src": "/voices/debrief-109.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "02554eee03a4e27e",
+    "bytes": 135693
+  },
+  "debrief-110": {
+    "src": "/voices/debrief-110.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "f58f2cd75bb308e2",
+    "bytes": 128205
+  },
+  "debrief-111": {
+    "src": "/voices/debrief-111.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "b977738eae5eeab3",
+    "bytes": 49581
+  },
+  "debrief-112": {
+    "src": "/voices/debrief-112.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "6985a673c31fb8a5",
+    "bytes": 180621
+  },
+  "debrief-113": {
+    "src": "/voices/debrief-113.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "ffd3fc2ed3be9e53",
+    "bytes": 174861
+  },
+  "debrief-114": {
+    "src": "/voices/debrief-114.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "332012942fc350e6",
+    "bytes": 190989
+  },
+  "debrief-115": {
+    "src": "/voices/debrief-115.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e9dbb78b3ed76e1d",
+    "bytes": 61101
+  },
+  "debrief-116": {
+    "src": "/voices/debrief-116.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "86b433efa998054d",
+    "bytes": 52461
+  },
+  "debrief-117": {
+    "src": "/voices/debrief-117.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "5d3b4296b192444c",
+    "bytes": 139437
+  },
+  "debrief-118": {
+    "src": "/voices/debrief-118.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7dd65990517f8070",
+    "bytes": 48429
+  },
+  "debrief-119": {
+    "src": "/voices/debrief-119.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "1762800294318765",
+    "bytes": 85869
+  },
+  "debrief-120": {
+    "src": "/voices/debrief-120.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "d82ca2558db79ca0",
+    "bytes": 63981
+  },
+  "debrief-121": {
+    "src": "/voices/debrief-121.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "65697df5b06f0310",
+    "bytes": 142029
+  },
+  "debrief-122": {
+    "src": "/voices/debrief-122.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "3c8a46210c3e9263",
+    "bytes": 128781
+  },
+  "debrief-123": {
+    "src": "/voices/debrief-123.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "3b52c3c5d8c765c3",
+    "bytes": 248301
+  },
+  "debrief-124": {
+    "src": "/voices/debrief-124.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e563db870e9d0bd3",
+    "bytes": 42381
+  },
+  "debrief-125": {
+    "src": "/voices/debrief-125.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "8171cb66f24d9c06",
+    "bytes": 55053
+  },
+  "debrief-126": {
+    "src": "/voices/debrief-126.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "4526b3814625361f",
+    "bytes": 55341
+  },
+  "debrief-127": {
+    "src": "/voices/debrief-127.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "5d8cd05788a30388",
+    "bytes": 154989
+  },
+  "debrief-128": {
+    "src": "/voices/debrief-128.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "3e6b3c300d96d6da",
+    "bytes": 55341
+  },
+  "debrief-129": {
+    "src": "/voices/debrief-129.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e583d998d3e0d752",
+    "bytes": 149229
+  },
+  "debrief-130": {
+    "src": "/voices/debrief-130.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "fcca3c10b88dcbd4",
+    "bytes": 100269
+  },
+  "debrief-131": {
+    "src": "/voices/debrief-131.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "54e52bbc712f932d",
+    "bytes": 95949
+  },
+  "debrief-132": {
+    "src": "/voices/debrief-132.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "a439f64e552d3685",
+    "bytes": 82989
+  },
+  "debrief-133": {
+    "src": "/voices/debrief-133.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "a45da757af9ff045",
+    "bytes": 147789
+  },
+  "debrief-134": {
+    "src": "/voices/debrief-134.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "ec0c72f696dc568f",
+    "bytes": 55053
+  },
+  "debrief-135": {
+    "src": "/voices/debrief-135.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "c36dca749ad11269",
+    "bytes": 110349
+  },
+  "debrief-136": {
+    "src": "/voices/debrief-136.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7404846b11f7f2d1",
+    "bytes": 49293
+  },
+  "debrief-137": {
+    "src": "/voices/debrief-137.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "52c994e7373b2d66",
+    "bytes": 141165
+  },
+  "debrief-138": {
+    "src": "/voices/debrief-138.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "bbe3d52385b6972c",
+    "bytes": 104013
+  },
+  "debrief-139": {
+    "src": "/voices/debrief-139.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "45c81674c714ee3f",
+    "bytes": 39789
+  },
+  "debrief-140": {
+    "src": "/voices/debrief-140.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "58a3ddf4d5060057",
+    "bytes": 53325
+  },
+  "debrief-141": {
+    "src": "/voices/debrief-141.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "73802e2be372406d",
+    "bytes": 204525
+  },
+  "debrief-142": {
+    "src": "/voices/debrief-142.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "55122e344ffb77f3",
+    "bytes": 31437
+  },
+  "debrief-143": {
+    "src": "/voices/debrief-143.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "3257d14cb281cc33",
+    "bytes": 189549
+  },
+  "debrief-144": {
+    "src": "/voices/debrief-144.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "35c086f262a166a4",
+    "bytes": 171981
+  },
+  "debrief-145": {
+    "src": "/voices/debrief-145.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "200bd7c86acc177d",
+    "bytes": 41517
+  },
+  "debrief-146": {
+    "src": "/voices/debrief-146.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "9b858d6ce11656e2",
+    "bytes": 131373
+  },
+  "debrief-147": {
+    "src": "/voices/debrief-147.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "b3848bb569be9171",
+    "bytes": 127341
+  },
+  "debrief-148": {
+    "src": "/voices/debrief-148.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "12590952b2ca78f7",
+    "bytes": 40941
+  },
+  "debrief-149": {
+    "src": "/voices/debrief-149.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e91edb86b5736f34",
+    "bytes": 54477
+  },
+  "debrief-150": {
+    "src": "/voices/debrief-150.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "57963c7e186c1e02",
+    "bytes": 91053
+  },
+  "debrief-151": {
+    "src": "/voices/debrief-151.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "1d011bad253374eb",
+    "bytes": 68301
+  },
+  "debrief-152": {
+    "src": "/voices/debrief-152.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "8c81268a0649b9c5",
+    "bytes": 70605
+  },
+  "debrief-153": {
+    "src": "/voices/debrief-153.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "a2b80a8fe73a4628",
+    "bytes": 163053
+  },
+  "debrief-154": {
+    "src": "/voices/debrief-154.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "be72b6ce0581d52b",
+    "bytes": 99981
+  },
+  "debrief-155": {
+    "src": "/voices/debrief-155.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "40330fbbb1b637e1",
+    "bytes": 104301
+  },
+  "debrief-156": {
+    "src": "/voices/debrief-156.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e8f3c27005f464ec",
+    "bytes": 51021
+  },
+  "debrief-158": {
+    "src": "/voices/debrief-158.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "d9f55d21c77cc99d",
+    "bytes": 338733
+  },
+  "debrief-159": {
+    "src": "/voices/debrief-159.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "bad4ec1282d8ecad",
+    "bytes": 179469
+  },
+  "debrief-160": {
+    "src": "/voices/debrief-160.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "b18b86c4fd7a3f8c",
+    "bytes": 153549
+  },
+  "debrief-161": {
+    "src": "/voices/debrief-161.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "9a179fb8ac1d06f8",
+    "bytes": 49581
+  },
+  "debrief-162": {
+    "src": "/voices/debrief-162.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "f24b98212c5eebcc",
+    "bytes": 48141
+  },
+  "debrief-163": {
+    "src": "/voices/debrief-163.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "7021307ce7dbbca8",
+    "bytes": 125325
+  },
+  "debrief-164": {
+    "src": "/voices/debrief-164.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "311c57d26d6b872c",
+    "bytes": 353133
+  },
+  "debrief-165": {
+    "src": "/voices/debrief-165.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "39ef8c8fe81e80c2",
+    "bytes": 98541
+  },
+  "debrief-166": {
+    "src": "/voices/debrief-166.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "55cea76d209ac866",
+    "bytes": 43245
+  },
+  "debrief-167": {
+    "src": "/voices/debrief-167.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7ebffb613648acf0",
+    "bytes": 147501
+  },
+  "debrief-168": {
+    "src": "/voices/debrief-168.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "9265a0d5cb341c96",
+    "bytes": 59949
+  },
+  "debrief-169": {
+    "src": "/voices/debrief-169.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "b5e8cc2b8240acab",
+    "bytes": 104877
+  },
+  "debrief-170": {
+    "src": "/voices/debrief-170.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "67e614c1139db479",
+    "bytes": 38349
+  },
+  "debrief-171": {
+    "src": "/voices/debrief-171.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0d1025b91e034312",
+    "bytes": 37197
+  },
+  "debrief-172": {
+    "src": "/voices/debrief-172.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "bd860f4473d0ae27",
+    "bytes": 131085
+  },
+  "debrief-173": {
+    "src": "/voices/debrief-173.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "aab6d28bd40ba81c",
+    "bytes": 37197
+  },
+  "debrief-174": {
+    "src": "/voices/debrief-174.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "987a629792200aec",
+    "bytes": 136269
+  },
+  "debrief-175": {
+    "src": "/voices/debrief-175.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "08eeee3ebae760c4",
+    "bytes": 86445
+  },
+  "debrief-176": {
+    "src": "/voices/debrief-176.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0e1156b8a3c13745",
+    "bytes": 77517
+  },
+  "debrief-177": {
+    "src": "/voices/debrief-177.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "38eb1f000dc4fbec",
+    "bytes": 75501
+  },
+  "debrief-178": {
+    "src": "/voices/debrief-178.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "149fa55e8e33ae43",
+    "bytes": 92205
+  },
+  "debrief-179": {
+    "src": "/voices/debrief-179.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "4d645019b5f0d109",
+    "bytes": 55917
+  },
+  "debrief-180": {
+    "src": "/voices/debrief-180.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "66ef2bd3ed0364c1",
+    "bytes": 261261
+  },
+  "debrief-181": {
+    "src": "/voices/debrief-181.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "ebb4492ce0f258c5",
+    "bytes": 128781
+  },
+  "debrief-182": {
+    "src": "/voices/debrief-182.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7d1b12a83bee6110",
+    "bytes": 305037
+  },
+  "debrief-183": {
+    "src": "/voices/debrief-183.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "6528b859345de31a",
+    "bytes": 124173
+  },
+  "debrief-184": {
+    "src": "/voices/debrief-184.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "d4dcc2e1b04333cc",
+    "bytes": 145197
+  },
+  "debrief-185": {
+    "src": "/voices/debrief-185.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e0d37c8cf6f1b872",
+    "bytes": 21933
+  },
+  "debrief-186": {
+    "src": "/voices/debrief-186.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "97486f22fb24af9a",
+    "bytes": 116973
+  },
+  "debrief-187": {
+    "src": "/voices/debrief-187.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "9329693069047e3c",
+    "bytes": 89901
+  },
+  "debrief-188": {
+    "src": "/voices/debrief-188.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "c466157c3976a0d9",
+    "bytes": 241389
+  },
+  "debrief-189": {
+    "src": "/voices/debrief-189.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "b507090f4de9b98b",
+    "bytes": 185805
+  },
+  "debrief-190": {
+    "src": "/voices/debrief-190.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e0ee05413443e914",
+    "bytes": 69453
+  },
+  "debrief-191": {
+    "src": "/voices/debrief-191.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "a5f2ffe11fb877ad",
+    "bytes": 160173
+  },
+  "debrief-192": {
+    "src": "/voices/debrief-192.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "a752efcb5dc7856f",
+    "bytes": 67437
+  },
+  "debrief-193": {
+    "src": "/voices/debrief-193.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "b347d9c2ecbb4086",
+    "bytes": 85293
+  },
+  "debrief-194": {
+    "src": "/voices/debrief-194.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "a4af210058b7be10",
+    "bytes": 29997
+  },
+  "debrief-195": {
+    "src": "/voices/debrief-195.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "a9e8bc6e16b429a4",
+    "bytes": 102861
+  },
+  "debrief-196": {
+    "src": "/voices/debrief-196.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "1697ea5170e0486f",
+    "bytes": 101709
+  },
+  "debrief-197": {
+    "src": "/voices/debrief-197.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "fe6fd8e522a960d5",
+    "bytes": 132237
+  },
+  "debrief-198": {
+    "src": "/voices/debrief-198.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "9bdef25b4f294394",
+    "bytes": 124173
+  },
+  "debrief-199": {
+    "src": "/voices/debrief-199.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "ccd0c63259771d57",
+    "bytes": 182637
+  },
+  "debrief-200": {
+    "src": "/voices/debrief-200.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "893537e5f3911167",
+    "bytes": 234477
+  },
+  "debrief-201": {
+    "src": "/voices/debrief-201.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "53235704d7fcddd3",
+    "bytes": 212877
+  },
+  "debrief-202": {
+    "src": "/voices/debrief-202.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "c16ca1015c54e685",
+    "bytes": 40941
+  },
+  "debrief-203": {
+    "src": "/voices/debrief-203.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "f449b58435cba41a",
+    "bytes": 166509
+  },
+  "debrief-204": {
+    "src": "/voices/debrief-204.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e5a1dcad2a52103d",
+    "bytes": 44397
+  },
+  "debrief-205": {
+    "src": "/voices/debrief-205.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "ea0f6baccc86ad19",
+    "bytes": 167373
+  },
+  "debrief-206": {
+    "src": "/voices/debrief-206.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "4deda12d0ece0cba",
+    "bytes": 120717
+  },
+  "debrief-207": {
+    "src": "/voices/debrief-207.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "3268caec7b539e5e",
+    "bytes": 176301
+  },
+  "debrief-208": {
+    "src": "/voices/debrief-208.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "9ef6b216ff2215c1",
+    "bytes": 67725
+  },
+  "debrief-209": {
+    "src": "/voices/debrief-209.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "276a82955177bf35",
+    "bytes": 65421
+  },
+  "debrief-210": {
+    "src": "/voices/debrief-210.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "482257a27cda6890",
+    "bytes": 157869
+  },
+  "debrief-211": {
+    "src": "/voices/debrief-211.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "fe308a6645a9577e",
+    "bytes": 67149
+  },
+  "debrief-212": {
+    "src": "/voices/debrief-212.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "4fc563d8a2e07451",
+    "bytes": 31149
+  },
+  "debrief-213": {
+    "src": "/voices/debrief-213.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "3aec3fa5ca68b377",
+    "bytes": 128781
+  },
+  "debrief-214": {
+    "src": "/voices/debrief-214.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "d1b2c2cd5a50a992",
+    "bytes": 136269
+  },
+  "debrief-215": {
+    "src": "/voices/debrief-215.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "2c3b8982a948c0f9",
+    "bytes": 58509
+  },
+  "debrief-216": {
+    "src": "/voices/debrief-216.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "1e63726632cfad64",
+    "bytes": 44109
+  },
+  "debrief-217": {
+    "src": "/voices/debrief-217.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7710660918af7a2f",
+    "bytes": 33741
+  },
+  "debrief-218": {
+    "src": "/voices/debrief-218.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "437b41eba1ee098c",
+    "bytes": 55917
+  },
+  "debrief-219": {
+    "src": "/voices/debrief-219.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "afc9afeae752f81a",
+    "bytes": 93069
+  },
+  "debrief-220": {
+    "src": "/voices/debrief-220.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "7c7c8583efc3d585",
+    "bytes": 74925
+  },
+  "debrief-221": {
+    "src": "/voices/debrief-221.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "ab5f63f59e824162",
+    "bytes": 160749
+  },
+  "debrief-222": {
+    "src": "/voices/debrief-222.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "91e10a57e8ac04f7",
+    "bytes": 131949
+  },
+  "debrief-223": {
+    "src": "/voices/debrief-223.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "4cbf6f3ba863c389",
+    "bytes": 263277
+  },
+  "debrief-224": {
+    "src": "/voices/debrief-224.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e8901d27ebfa0796",
+    "bytes": 187533
+  },
+  "debrief-225": {
+    "src": "/voices/debrief-225.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7a446f39547971c0",
+    "bytes": 101133
+  },
+  "debrief-226": {
+    "src": "/voices/debrief-226.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "518da9bccc5ab0ba",
+    "bytes": 90189
+  },
+  "debrief-227": {
+    "src": "/voices/debrief-227.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "170784c8d3cf6ab3",
+    "bytes": 183789
+  },
+  "debrief-228": {
+    "src": "/voices/debrief-228.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "c2d9b0af930d594d",
+    "bytes": 235917
+  },
+  "debrief-229": {
+    "src": "/voices/debrief-229.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "b88704b0e03d3048",
+    "bytes": 124749
+  },
+  "debrief-230": {
+    "src": "/voices/debrief-230.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0f6b6956d0d842a0",
+    "bytes": 132237
+  },
+  "debrief-231": {
+    "src": "/voices/debrief-231.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "51405a0f789d684d",
+    "bytes": 270765
+  },
+  "debrief-232": {
+    "src": "/voices/debrief-232.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "f589e501209689d6",
+    "bytes": 57645
+  },
+  "debrief-233": {
+    "src": "/voices/debrief-233.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "1bb3144d38cac866",
+    "bytes": 42669
+  },
+  "debrief-234": {
+    "src": "/voices/debrief-234.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "eac84bb11a9827fa",
+    "bytes": 142029
+  },
+  "debrief-235": {
+    "src": "/voices/debrief-235.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "a7734f259e003233",
+    "bytes": 78957
+  },
+  "debrief-236": {
+    "src": "/voices/debrief-236.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "2076032891182193",
+    "bytes": 143181
+  },
+  "debrief-237": {
+    "src": "/voices/debrief-237.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "9473c5ece89768b8",
+    "bytes": 170829
+  },
+  "debrief-238": {
+    "src": "/voices/debrief-238.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "50c3dcfed64df5bc",
+    "bytes": 155565
+  },
+  "debrief-239": {
+    "src": "/voices/debrief-239.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "cf1aadbf5115e0c9",
+    "bytes": 140301
+  },
+  "debrief-240": {
+    "src": "/voices/debrief-240.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "20cd6aaa0be10e5f",
+    "bytes": 135693
+  },
+  "debrief-241": {
+    "src": "/voices/debrief-241.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "f05076365e674bd9",
+    "bytes": 40653
+  },
+  "debrief-242": {
+    "src": "/voices/debrief-242.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "8e9586104609e58a",
+    "bytes": 48429
+  },
+  "debrief-243": {
+    "src": "/voices/debrief-243.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "e1b86dadaab7b614",
+    "bytes": 253773
+  },
+  "debrief-244": {
+    "src": "/voices/debrief-244.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0cbbc0e594b76924",
+    "bytes": 379917
+  },
+  "debrief-245": {
+    "src": "/voices/debrief-245.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "f56f9a702aa48292",
+    "bytes": 256941
+  },
+  "debrief-246": {
+    "src": "/voices/debrief-246.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7f8aa36926b0dd08",
+    "bytes": 257805
+  },
+  "debrief-247": {
+    "src": "/voices/debrief-247.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0d59767b8c1ed0a0",
+    "bytes": 377901
+  },
+  "debrief-248": {
+    "src": "/voices/debrief-248.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "f56f9a702aa48292",
+    "bytes": 274221
+  },
+  "debrief-249": {
+    "src": "/voices/debrief-249.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "02c8f3edbb9dd852",
+    "bytes": 304173
+  },
+  "debrief-250": {
+    "src": "/voices/debrief-250.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0e028a0dfde1a038",
+    "bytes": 382509
+  },
+  "debrief-251": {
+    "src": "/voices/debrief-251.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "688f4a2d8094f098",
+    "bytes": 384237
+  },
+  "debrief-252": {
+    "src": "/voices/debrief-252.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0e028a0dfde1a038",
+    "bytes": 383373
+  },
+  "legacy-00-01": {
+    "src": "/voices/legacy-00-01.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "98e53c60520bb947",
+    "bytes": 341037
+  },
+  "legacy-00-05": {
+    "src": "/voices/legacy-00-05.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "9043569750f85d9f",
+    "bytes": 156141
+  },
+  "legacy-01-01": {
+    "src": "/voices/legacy-01-01.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "29325771e8110b37",
+    "bytes": 53325
+  },
+  "legacy-01-02": {
+    "src": "/voices/legacy-01-02.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "e172e66df7e70d15",
+    "bytes": 156717
+  },
+  "legacy-01-05": {
+    "src": "/voices/legacy-01-05.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "f24181f2baa19934",
+    "bytes": 222957
+  },
+  "legacy-02-01": {
+    "src": "/voices/legacy-02-01.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "91ba6d4ca1e53e2b",
+    "bytes": 349677
+  },
+  "legacy-03-01": {
+    "src": "/voices/legacy-03-01.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "da865030b4eb2172",
+    "bytes": 231597
+  },
+  "legacy-03-04": {
+    "src": "/voices/legacy-03-04.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "4c487b7c94c79498",
+    "bytes": 40365
+  },
+  "legacy-03-05": {
+    "src": "/voices/legacy-03-05.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "d99642435cea5fe7",
+    "bytes": 58509
+  },
+  "legacy-03-07": {
+    "src": "/voices/legacy-03-07.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "376b7e9b8500c78e",
+    "bytes": 128205
+  },
+  "legacy-04-01": {
+    "src": "/voices/legacy-04-01.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "9616f78b98f2f9e8",
+    "bytes": 76941
+  },
+  "legacy-04-02": {
+    "src": "/voices/legacy-04-02.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "41eda3d40e5cc6ca",
+    "bytes": 173421
+  },
+  "legacy-04-03": {
+    "src": "/voices/legacy-04-03.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "edf12de2acc0bf09",
+    "bytes": 226989
+  },
+  "legacy-05-01": {
+    "src": "/voices/legacy-05-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "7da0773a1a7d3a3b",
+    "bytes": 311085
+  },
+  "legacy-05-02": {
+    "src": "/voices/legacy-05-02.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "cbc7b8c63f7a7491",
+    "bytes": 294669
+  },
+  "legacy-05-06": {
+    "src": "/voices/legacy-05-06.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "311e44f0ac24806b",
+    "bytes": 57069
+  },
+  "legacy-05-07": {
+    "src": "/voices/legacy-05-07.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "8ef488e424b7c5ea",
+    "bytes": 105165
+  },
+  "legacy-06-01": {
+    "src": "/voices/legacy-06-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "b198127fe3da5d81",
+    "bytes": 71469
+  },
+  "legacy-06-02": {
+    "src": "/voices/legacy-06-02.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "01ea97614bacbbf1",
+    "bytes": 245421
+  },
+  "legacy-06-06": {
+    "src": "/voices/legacy-06-06.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "f09e2d4c4d1cfe07",
+    "bytes": 157005
+  },
+  "legacy-07-01": {
+    "src": "/voices/legacy-07-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "2ff18136787a7bed",
+    "bytes": 260685
+  },
+  "legacy-07-05": {
+    "src": "/voices/legacy-07-05.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "8fbc14c2c9c8cd55",
+    "bytes": 104589
+  },
+  "legacy-08-01": {
+    "src": "/voices/legacy-08-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "6c30c6b5cd840bb8",
+    "bytes": 159021
+  },
+  "legacy-08-10": {
+    "src": "/voices/legacy-08-10.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "4c6011b12796642b",
+    "bytes": 72909
+  },
+  "legacy-09-01": {
+    "src": "/voices/legacy-09-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "8ba6ac5e79a385ff",
+    "bytes": 201645
+  },
+  "legacy-09-02": {
+    "src": "/voices/legacy-09-02.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "6a86f372b7f15099",
+    "bytes": 364653
+  },
+  "legacy-09-09": {
+    "src": "/voices/legacy-09-09.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "400bc2ae1553642e",
+    "bytes": 98541
+  },
+  "legacy-10-01": {
+    "src": "/voices/legacy-10-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "86a8433c70a06959",
+    "bytes": 260973
+  },
+  "legacy-10-05": {
+    "src": "/voices/legacy-10-05.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "1dbdd84536e76fdf",
+    "bytes": 136269
+  },
+  "legacy-10-06": {
+    "src": "/voices/legacy-10-06.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "6bbd9a7fea4e9478",
+    "bytes": 80973
+  },
+  "legacy-11-01": {
+    "src": "/voices/legacy-11-01.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "b02cdcf02132e083",
+    "bytes": 39789
+  },
+  "legacy-11-02": {
+    "src": "/voices/legacy-11-02.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "c2a77311804cbced",
+    "bytes": 202221
+  },
+  "legacy-11-03": {
+    "src": "/voices/legacy-11-03.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "e4181c2406db671d",
+    "bytes": 205101
+  },
+  "legacy-12-01": {
+    "src": "/voices/legacy-12-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "b5f217ad5a9e1dc4",
+    "bytes": 41805
+  },
+  "legacy-12-02": {
+    "src": "/voices/legacy-12-02.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "a756ef5d6a124759",
+    "bytes": 226989
+  },
+  "legacy-12-06": {
+    "src": "/voices/legacy-12-06.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "d15d74ffbd8eaa4b",
+    "bytes": 76941
+  },
+  "legacy-12-07": {
+    "src": "/voices/legacy-12-07.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "d9c13ce7b30fe617",
+    "bytes": 44973
+  },
+  "legacy-12-08": {
+    "src": "/voices/legacy-12-08.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "51b97a2769147338",
+    "bytes": 77517
+  },
+  "legacy-sealed-11-01": {
+    "src": "/voices/legacy-sealed-11-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "023179c67c515423",
+    "bytes": 239949
+  },
+  "legacy-sealed-11-02": {
+    "src": "/voices/legacy-sealed-11-02.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "e50343193b0d6ed3",
+    "bytes": 254637
+  },
+  "legacy-sealed-11-03": {
+    "src": "/voices/legacy-sealed-11-03.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "5a680c088aeece03",
+    "bytes": 31437
+  },
+  "legacy-sealed-11-04": {
+    "src": "/voices/legacy-sealed-11-04.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "3d8696ed882153a0",
+    "bytes": 67725
+  },
+  "legacy-sealed-11-05": {
+    "src": "/voices/legacy-sealed-11-05.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "dbd0d77809529e56",
+    "bytes": 331245
+  },
+  "legacy-sealed-12-01": {
+    "src": "/voices/legacy-sealed-12-01.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "9b7abd1f6aceb52b",
+    "bytes": 45837
+  },
+  "legacy-sealed-12-02": {
+    "src": "/voices/legacy-sealed-12-02.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "193d19228e26e509",
+    "bytes": 209133
+  },
+  "legacy-sealed-12-02-morris": {
+    "src": "/voices/legacy-sealed-12-02-morris.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "f5a609c8ab308ec4",
+    "bytes": 233037
+  },
+  "legacy-sealed-12-03": {
+    "src": "/voices/legacy-sealed-12-03.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "ff10bb84aeb6b57b",
+    "bytes": 39501
+  },
+  "legacy-sealed-12-06": {
+    "src": "/voices/legacy-sealed-12-06.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "080395b71dd37589",
+    "bytes": 46413
+  },
+  "legacy-sealed-12-07": {
+    "src": "/voices/legacy-sealed-12-07.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "d9c13ce7b30fe617",
+    "bytes": 46413
+  },
+  "legacy-sealed-12-08": {
+    "src": "/voices/legacy-sealed-12-08.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "51b97a2769147338",
+    "bytes": 76365
+  },
   "morris-may": {
     "src": "/voices/morris-may.mp3",
     "speaker": "morris",
@@ -78,6 +1492,97 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "voiceId": "voice_kyagkjc0c0ud",
     "hash": "71cf3bfb2490093e",
     "bytes": 176877
+  },
+  "operations-60": {
+    "src": "/voices/operations-60.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "bb0bfc9fe1f6ccf4",
+    "bytes": 92493
+  },
+  "operations-61": {
+    "src": "/voices/operations-61.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "747aa7d2032a831f",
+    "bytes": 186669
+  },
+  "operations-62": {
+    "src": "/voices/operations-62.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "15cd4aa01a9459c9",
+    "bytes": 127629
+  },
+  "operations-63": {
+    "src": "/voices/operations-63.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "ae0dd74c7b5e57fc",
+    "bytes": 209421
+  },
+  "operations-64": {
+    "src": "/voices/operations-64.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "34861ffda73fe6d4",
+    "bytes": 114381
+  },
+  "operations-65": {
+    "src": "/voices/operations-65.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "80f57c62f98f3979",
+    "bytes": 264429
+  },
+  "operations-76": {
+    "src": "/voices/operations-76.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "f691450ba2ec5c8f",
+    "bytes": 209997
+  },
+  "operations-77": {
+    "src": "/voices/operations-77.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "91bb129c044062d1",
+    "bytes": 59949
+  },
+  "operations-78": {
+    "src": "/voices/operations-78.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "dc1e1ad12d6908da",
+    "bytes": 56205
+  },
+  "operations-79": {
+    "src": "/voices/operations-79.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "7fec465dab3e7b08",
+    "bytes": 115533
+  },
+  "operations-80": {
+    "src": "/voices/operations-80.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "0674f67d65285b59",
+    "bytes": 52461
+  },
+  "operations-81": {
+    "src": "/voices/operations-81.mp3",
+    "speaker": "sabik",
+    "voiceId": "voice_rn6a4kirqcb0",
+    "hash": "fa35c8cf8239e502",
+    "bytes": 153837
+  },
+  "operations-82": {
+    "src": "/voices/operations-82.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "37f2740665f6bcc0",
+    "bytes": 55053
   },
   "sabik-hidden": {
     "src": "/voices/sabik-hidden.mp3",

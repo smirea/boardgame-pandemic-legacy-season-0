@@ -1,17 +1,26 @@
 #!/usr/bin/env bun
 /**
- * Designs custom 1962 character voices with Google Gemini 3.8 Voice Design (`ai.voices.create`)
- * and synthesizes expressive MP3 clips via `gemini-3.8-flash-tts` (`speechMetadata.style`)
- * for every canonical beat in `apps/ui/src/lib/characters/cast.ts`.
+ * Designs custom 1962 character voices with Google Gemini 3.8 Voice Design (`ai.voices.create`),
+ * synthesizes expressive MP3 clips via `gemini-3.8-flash-tts` (`speechMetadata.style`) for:
+ *   1) Every canonical showcase beat in `apps/ui/src/lib/characters/cast.ts`
+ *   2) Every campaign narrative beat across Prologue -> December (CIA & Sabik branches):
+ *      - All narrative Legacy Deck cards (`00-01`..`12-08`, `sealed-11-01`..`sealed-12-08`)
+ *      - All 152 active Debrief Book entries (`D100`–`D252`, excluding decoy `D157`)
+ *      - All Operations story/report cards (`Ops 60–65`, `Ops 76`, `Ops 77–82`)
  *
- * Outputs `apps/ui/static/voices/<beatId>.mp3` and `apps/ui/src/lib/characters/voices.generated.ts`.
- * Resumable and content-hash cached: unchanged voices and beats are skipped.
+ * Outputs:
+ *   - `apps/ui/static/voices/<beatId>.mp3`
+ *   - `apps/ui/src/lib/characters/voices.generated.ts`
+ *   - `apps/ui/src/lib/story/storyManifest.generated.ts`
+ *
+ * Resumable and content-hash cached: unchanged voices and MP3s are skipped.
  *
  * Usage:
- *   ./scripts/gen-voices.ts                # design missing voices + synthesize all canonical beats
- *   ./scripts/gen-voices.ts --only coop-prologue
- *   ./scripts/gen-voices.ts --force        # re-synthesize selected beats even if cached
- *   ./scripts/gen-voices.ts --redesign     # recreate custom voices even if cached
+ *   ./scripts/gen-voices.ts                  # synthesize all missing/changed beats + write manifests
+ *   ./scripts/gen-voices.ts --only legacy-00-01
+ *   ./scripts/gen-voices.ts --manifest-only  # regenerate storyManifest.generated.ts without TTS calls
+ *   ./scripts/gen-voices.ts --force          # re-synthesize selected beats even if cached
+ *   ./scripts/gen-voices.ts --redesign       # recreate custom voices even if cached
  *   ./scripts/gen-voices.ts --dry-run
  */
 import { GoogleGenAI } from "@google/genai";
@@ -20,15 +29,865 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { CAST_ROSTER, type CastMember, type CharacterBeat, type CharacterId } from "../apps/ui/src/lib/characters/cast.ts";
-import type { DesignedVoiceEntry, VoiceEntry } from "../apps/ui/src/lib/characters/voices.generated.ts";
+import type { AudioPeriod } from "../apps/ui/src/lib/audio/contract.ts";
+import {
+  CAST_ROSTER,
+  type CastMember,
+  type CharacterId,
+  type PoseId,
+} from "../apps/ui/src/lib/characters/cast.ts";
+import type {
+  DesignedVoiceEntry,
+  VoiceEntry,
+} from "../apps/ui/src/lib/characters/voices.generated.ts";
+import type { BeatPacing, StoryBeatMeta } from "../apps/ui/src/lib/story/contract.ts";
+import { pack } from "../packages/game/src/content/pack.ts";
 
 const ROOT = resolve(dirname(import.meta.path), "..");
 const OUT_DIR = resolve(ROOT, "apps/ui/static/voices");
-const MANIFEST_PATH = resolve(ROOT, "apps/ui/src/lib/characters/voices.generated.ts");
+const VOICE_MANIFEST_PATH = resolve(ROOT, "apps/ui/src/lib/characters/voices.generated.ts");
+const STORY_MANIFEST_PATH = resolve(ROOT, "apps/ui/src/lib/story/storyManifest.generated.ts");
 
 const TTS_MODEL = "gemini-3.8-flash-tts";
-const CONCURRENCY = 4;
+const CONCURRENCY = 6;
+const ENCODE_FILTER_VERSION = 2;
+
+type SynthesisJob = {
+  id: string;
+  speaker: CharacterId;
+  line: string;
+  direction: string;
+};
+
+type BeatOverride = {
+  speaker: CharacterId;
+  pose?: PoseId;
+  pacing?: BeatPacing;
+  moodHint?: AudioPeriod;
+  locationLabel?: string;
+  actLabel?: string;
+  line?: string;
+  direction?: string;
+};
+
+const CAST_BY_ID: Record<CharacterId, CastMember> = Object.fromEntries(
+  CAST_ROSTER.map((actor) => [actor.id, actor]),
+) as Record<CharacterId, CastMember>;
+
+function cleanSpokenText(raw: string): string {
+  return raw
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\bC0dA\b/g, "Coda")
+    .replace(/\bCOdA\b/g, "Coda")
+    .replace(/\bPROJEKT\b/g, "Project")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^"+|"+$/g, "")
+    .trim();
+}
+
+function monthFromLegacyId(id: string): number {
+  const m = /(?:sealed-)?(\d{2})-/.exec(id);
+  return m ? Number(m[1]) : 0;
+}
+
+function actLabelForMonth(month: number): string {
+  if (month === 0) return "PROLOGUE · 1962";
+  if (month <= 4) return `ACT I · ${pack.monthNames[month]?.toUpperCase() ?? "1962"}`;
+  if (month <= 9) return `ACT II · ${pack.monthNames[month]?.toUpperCase() ?? "1962"}`;
+  return `ACT III · ${pack.monthNames[month]?.toUpperCase() ?? "1962"}`;
+}
+
+function moodForMonth(month: number): AudioPeriod {
+  if (month === 0) return "prologue";
+  if (month <= 2) return "act1-espionage";
+  if (month <= 4) return "medusa-dawn";
+  if (month <= 9) return "act2-paranoia";
+  if (month <= 11) return "act3-schism";
+  return "december-crisis";
+}
+
+function defaultDirection(speaker: CharacterId, pose?: PoseId): string {
+  if (speaker === "coop") {
+    if (pose === "grim") {
+      return "cold deadpan clipped bureaucratic steel, quiet firm authority, brisk tempo; pronounce 'Sabik' as 'SAH-bik'";
+    }
+    if (pose === "warm") {
+      return "brisk gravelly mentor energy, dry conspiratorial warmth snapping quickly with sharp consonants, zero slow drawl; pronounce 'Sabik' as 'SAH-bik'";
+    }
+    return "fast rapid-fire staccato newsroom-editor bark, clipped hard consonants, energetic gravelly desk-chief projection, zero slow drawl; pronounce 'Sabik' as 'SAH-bik'";
+  }
+  if (speaker === "morris") {
+    if (pose === "stern") {
+      return "icy clipped executive command, brisk rapid precision, sharp dry finality, zero drawn-out pauses; pronounce 'Sabik' as 'SAH-bik'";
+    }
+    if (pose === "impressed") {
+      return "brisk composed executive poise with crisp measured approval and razor-dry restraint, zero heavy pauses; pronounce 'Sabik' as 'SAH-bik'";
+    }
+    return "cool clinical brisk Mid-Atlantic diction, concise surgical delivery, never dragging a syllable; pronounce 'Sabik' as 'SAH-bik'";
+  }
+  if (speaker === "sabik") {
+    if (pose === "intense") {
+      return "taut ragged urgent close-mic rasp, coiled fierce confrontation, punchy clauses with raw haunted edge; pronounce 'Coda' as 'KOH-dah'";
+    }
+    if (pose === "bitter") {
+      return "dry raspy winter-frayed sardonic wit, tight urgent clauses, bitter lucid resolve; pronounce 'Coda' as 'KOH-dah'";
+    }
+    return "low urgent close-mic whisper-rasp from the shadows, wired sardonic bite, brisk focused warning; pronounce 'Coda' as 'KOH-dah'";
+  }
+  return "crisp brisk 1962 magnetic-tape archival briefing at steady broadcast cadence, clear articulation, zero long pauses; pronounce 'Sabik' as 'SAH-bik' and 'Coda' as 'KOH-dah'";
+}
+
+const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
+  "legacy/00-01": {
+    speaker: "coop",
+    pose: "commanding",
+    pacing: "setpiece",
+    moodHint: "prologue",
+    locationLabel: "LANGLEY · DESK FOUR",
+  },
+  "legacy/00-05": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "beat",
+    moodHint: "prologue",
+    locationLabel: "LANGLEY · COOP'S NOTES",
+    line: "Oh yeah, one more thing. I've seen a lot of field agents get overwhelmed out there, so I put together a couple of notes — just somethin' to keep you on task. Folks 'round here poke fun at Coop's notes, but trust me: track MEDUSA, and figure out if Sabik can be trusted.",
+  },
+  "legacy/01-01": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "showstopper",
+    moodHint: "act1-espionage",
+    locationLabel: "LANGLEY · PASSPORT FORGE",
+  },
+  "legacy/01-02": {
+    speaker: "coop",
+    pose: "commanding",
+    pacing: "beat",
+    moodHint: "act1-espionage",
+    locationLabel: "LANGLEY · DESK FOUR",
+  },
+  "legacy/01-05": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "beat",
+    moodHint: "act1-espionage",
+    locationLabel: "LANGLEY · PERSONNEL FILE",
+  },
+  "legacy/02-01": {
+    speaker: "coop",
+    pose: "commanding",
+    pacing: "setpiece",
+    moodHint: "act1-espionage",
+    locationLabel: "LANGLEY · DESK FOUR",
+  },
+  "legacy/03-01": {
+    speaker: "coop",
+    pose: "commanding",
+    pacing: "setpiece",
+    moodHint: "medusa-dawn",
+    locationLabel: "LANGLEY · BOX 0001",
+  },
+  "legacy/03-04": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "routine",
+    moodHint: "medusa-dawn",
+    locationLabel: "LANGLEY · PERSONNEL FILE",
+  },
+  "legacy/03-05": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "routine",
+    moodHint: "medusa-dawn",
+    locationLabel: "LANGLEY · PERSONNEL FILE",
+  },
+  "legacy/03-07": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "setpiece",
+    moodHint: "medusa-dawn",
+    locationLabel: "LANGLEY · OFF THE BOOKS",
+  },
+  "legacy/04-01": {
+    speaker: "coop",
+    pose: "commanding",
+    pacing: "beat",
+    moodHint: "medusa-dawn",
+    locationLabel: "LANGLEY · INTELLIGENCE DESK",
+  },
+  "legacy/04-02": {
+    speaker: "coop",
+    pose: "commanding",
+    pacing: "showstopper",
+    moodHint: "medusa-dawn",
+    locationLabel: "LANGLEY · BOX 0007",
+  },
+  "legacy/04-03": {
+    speaker: "coop",
+    pose: "grim",
+    pacing: "setpiece",
+    moodHint: "medusa-dawn",
+    locationLabel: "LANGLEY · BIO-ALERT",
+  },
+  "legacy/05-01": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "LANGLEY · CHANGE OF COMMAND",
+  },
+  "legacy/05-02": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · DIRECTORATE",
+  },
+  "legacy/05-06": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "beat",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · RESEARCH DIVISION",
+  },
+  "legacy/05-07": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "routine",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · EVALUATION",
+  },
+  "legacy/06-01": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · INTERNAL REVIEW",
+  },
+  "legacy/06-02": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · BOX 0006",
+  },
+  "legacy/06-06": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "routine",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · EVALUATION",
+  },
+  "legacy/07-01": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · BOX 0008",
+  },
+  "legacy/07-05": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "routine",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · EVALUATION",
+  },
+  "legacy/08-01": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "showstopper",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · BOX 0002",
+  },
+  "legacy/08-10": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "beat",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · DEPLOYMENT REPORT",
+  },
+  "legacy/09-01": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "showstopper",
+    moodHint: "act2-paranoia",
+    locationLabel: "LAKE BAIKAL · BOX 0003",
+  },
+  "legacy/09-02": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · FINAL TRIALS",
+  },
+  "legacy/09-09": {
+    speaker: "morris",
+    pose: "impressed",
+    pacing: "beat",
+    moodHint: "act2-paranoia",
+    locationLabel: "LANGLEY · PROBATION REVIEW",
+  },
+  "legacy/10-01": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "setpiece",
+    moodHint: "act3-schism",
+    locationLabel: "LANGLEY · CUBAN CRISIS",
+  },
+  "legacy/10-05": {
+    speaker: "morris",
+    pose: "impressed",
+    pacing: "beat",
+    moodHint: "act3-schism",
+    locationLabel: "LANGLEY · FINAL EVALUATION",
+  },
+  "legacy/10-06": {
+    speaker: "morris",
+    pose: "impressed",
+    pacing: "setpiece",
+    moodHint: "act3-schism",
+    locationLabel: "LANGLEY · PROTOTYPE OPTICS",
+  },
+  "legacy/11-01": {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "SAFEHOUSE DESK · MIDNIGHT",
+    line: "Please meet me. I'd like to talk. Sabik.",
+  },
+  "legacy/11-02": {
+    speaker: "morris",
+    pose: "impressed",
+    pacing: "showstopper",
+    moodHint: "act3-schism",
+    locationLabel: "LANGLEY · FULL CLEARANCE",
+  },
+  "legacy/11-03": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "setpiece",
+    moodHint: "act3-schism",
+    locationLabel: "LANGLEY · OPERATION LION'S TOOTH",
+    line: "Operation Lion's Tooth — that's the Soviet deployment plan for MEDUSA. A Soviet spy posing as a businessman in Sydney has the details. Find him. Second, infiltrate PEARL Compound and sabotage their manufacturing equipment. Finally, Sabik's allies are abandoning him — find one. One more thing.",
+  },
+  "legacy/12-01": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "beat",
+    moodHint: "december-crisis",
+    locationLabel: "LANGLEY · DECEMBER BRIEFING",
+  },
+  "legacy/12-02": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "showstopper",
+    moodHint: "december-crisis",
+    locationLabel: "LANGLEY · ONE CHANCE ONLY",
+    line: "The time has come. Steal the MEDUSA genome from PEARL, and stop Operation Lion's Tooth before those weather balloons launch. One more matter: Agent Cooper is alive, held by Sabik in San Francisco for six months. Sabik is fleeing to Soviet territory with Cooper as a hostage. Bring Sabik in, and rescue Cooper if you can. There is only one chance. Good luck.",
+  },
+  "legacy/12-06": {
+    speaker: "narrator",
+    pacing: "showstopper",
+    moodHint: "epilogue",
+    locationLabel: "DECEMBER 1962 · STAND DOWN",
+    line: "December 1962. The operation has concluded. Stand down all field teams — the campaign is over.",
+  },
+  "legacy/12-07": {
+    speaker: "narrator",
+    pacing: "showstopper",
+    moodHint: "epilogue",
+    locationLabel: "ARCHIVE · EPILOGUE",
+    line: "At last. Compile the final mission record and open the closing debrief.",
+  },
+  "legacy/12-08": {
+    speaker: "narrator",
+    pacing: "showstopper",
+    moodHint: "epilogue",
+    locationLabel: "LANGLEY · ANNUAL REVIEW",
+    line: "Annual Review, December 1962. Tally your operational score and file the final CIA evaluation.",
+  },
+  "legacy/sealed-11-01": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "showstopper",
+    moodHint: "act3-schism",
+    locationLabel: "SEALED BOX 0005 · COVER STORY",
+  },
+  "legacy/sealed-11-02": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "setpiece",
+    moodHint: "act3-schism",
+    locationLabel: "LANGLEY · NOVEMBER BRIEFING",
+  },
+  "legacy/sealed-11-03": {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "beat",
+    moodHint: "act3-schism",
+    locationLabel: "PEARL INTEL · SABIK",
+  },
+  "legacy/sealed-11-04": {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "beat",
+    moodHint: "act3-schism",
+    locationLabel: "SYDNEY CONTACT · SABIK",
+  },
+  "legacy/sealed-11-05": {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "showstopper",
+    moodHint: "act3-schism",
+    locationLabel: "SHADOW BRIEFING · LANGLEY HEIST",
+  },
+  "legacy/sealed-12-01": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "beat",
+    moodHint: "december-crisis",
+    locationLabel: "LANGLEY · DECEMBER BRIEFING",
+  },
+  "legacy/sealed-12-02": {
+    speaker: "sabik",
+    pose: "intense",
+    pacing: "showstopper",
+    moodHint: "december-crisis",
+    locationLabel: "SAN FRANCISCO · SABIK'S PLEA",
+    line: "Prioritize MEDUSA and Lion's Tooth, no question — but if you can manage it, I have a favor to ask. John Cooper called off my extraction and let them turn me into a monster, and he's not dead. The CIA has him in protective custody. Bring him to me. I don't want to hurt him — I just need him to see what he did to me.",
+  },
+  "legacy/sealed-12-03": {
+    speaker: "sabik",
+    pose: "intense",
+    pacing: "beat",
+    moodHint: "december-crisis",
+    locationLabel: "PEARL INTEL · LABORATORY",
+  },
+  "legacy/sealed-12-06": {
+    speaker: "narrator",
+    pacing: "showstopper",
+    moodHint: "epilogue",
+    locationLabel: "DECEMBER 1962 · STAND DOWN",
+    line: "December 1962. The operation has concluded. It's over.",
+  },
+  "legacy/sealed-12-07": {
+    speaker: "narrator",
+    pacing: "showstopper",
+    moodHint: "epilogue",
+    locationLabel: "ARCHIVE · EPILOGUE",
+    line: "At last. Compile the final mission record and open the closing debrief.",
+  },
+  "legacy/sealed-12-08": {
+    speaker: "narrator",
+    pacing: "showstopper",
+    moodHint: "epilogue",
+    locationLabel: "LANGLEY · ANNUAL REVIEW",
+    line: "Annual Review, December 1962. Tally your operational score and file the final CIA evaluation.",
+  },
+};
+
+const DEBRIEF_OVERRIDES: Record<number, BeatOverride> = {
+  // John Cooper ("Coop") Debriefs
+  143: { speaker: "coop", pose: "warm", pacing: "beat", moodHint: "medusa-dawn", locationLabel: "LANGLEY · EVALUATION" },
+  163: { speaker: "coop", pose: "commanding", pacing: "beat", moodHint: "act1-espionage", locationLabel: "LANGLEY · QUARANTINE ORDER" },
+  207: { speaker: "coop", pose: "warm", pacing: "beat", moodHint: "medusa-dawn", locationLabel: "LANGLEY · EVALUATION" },
+  227: { speaker: "coop", pose: "grim", pacing: "beat", moodHint: "medusa-dawn", locationLabel: "LANGLEY · OVERSIGHT WARNING" },
+  228: { speaker: "coop", pose: "warm", pacing: "setpiece", moodHint: "medusa-dawn", locationLabel: "LANGLEY · COOP'S TRUST" },
+
+  // Dr. Helen Morris Debriefs
+  108: { speaker: "morris", pose: "stern", pacing: "routine", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · REPRIMAND" },
+  109: { speaker: "morris", pose: "clinical", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · ASSESSMENT" },
+  110: { speaker: "morris", pose: "stern", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · EVALUATION" },
+  116: { speaker: "morris", pose: "clinical", pacing: "routine", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · NOTICE" },
+  120: { speaker: "morris", pose: "impressed", pacing: "beat", moodHint: "act3-schism", locationLabel: "DIRECTORATE · CLEARANCE" },
+  121: { speaker: "morris", pose: "stern", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "RESEARCH DIVISION · REPORT" },
+  122: { speaker: "morris", pose: "clinical", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · EVALUATION" },
+  127: { speaker: "morris", pose: "stern", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · EVALUATION" },
+  133: { speaker: "morris", pose: "clinical", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · EVALUATION" },
+  135: { speaker: "morris", pose: "clinical", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "RESEARCH DIVISION · REPORT" },
+  140: { speaker: "morris", pose: "impressed", pacing: "beat", moodHint: "december-crisis", locationLabel: "DIRECTORATE · DEPLOYMENT CONFIRMED" },
+  153: { speaker: "morris", pose: "stern", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · EVALUATION" },
+  154: { speaker: "morris", pose: "impressed", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "RESEARCH DIVISION · AIRBORNE" },
+  177: { speaker: "morris", pose: "stern", pacing: "routine", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · WARNING" },
+  189: { speaker: "morris", pose: "stern", pacing: "setpiece", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · REPORT REVIEW" },
+  197: { speaker: "morris", pose: "clinical", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · EVALUATION" },
+  199: { speaker: "morris", pose: "clinical", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · EVALUATION" },
+  200: { speaker: "morris", pose: "impressed", pacing: "setpiece", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · COMMENDATION" },
+  209: { speaker: "morris", pose: "clinical", pacing: "routine", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · MEMO" },
+  212: { speaker: "morris", pose: "clinical", pacing: "routine", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · DISPATCH" },
+  213: { speaker: "morris", pose: "clinical", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "RESEARCH DIVISION · REPORT" },
+  220: { speaker: "morris", pose: "stern", pacing: "routine", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · BRIEFING" },
+  221: { speaker: "morris", pose: "stern", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "DIRECTORATE · THREAT PROFILE" },
+  231: { speaker: "morris", pose: "impressed", pacing: "setpiece", moodHint: "act3-schism", locationLabel: "DIRECTORATE · INTERNAL INQUIRY" },
+
+  // Agent Charles Sabik Debriefs
+  119: {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "beat",
+    moodHint: "act3-schism",
+    locationLabel: "DEAD DROP · SABIK",
+    line: "I had to make a bit of a mess, but I got the Coda sample myself. I'll have more for you soon. Be ready.",
+  },
+  123: {
+    speaker: "sabik",
+    pose: "intense",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "LENINGRAD · SABIK'S HQ",
+    line: "You understand now why I can't go back. Your buddy Coop left me for dead, expecting I'd still be on mission. Do you get it now? The CIA isn't any better than the damn Soviets, and you waste your time chasing me instead of fighting MEDUSA! Look — I don't want to keep fighting you. As a sign of good faith, I know where they're making MEDUSA. PEARL Compound. That's where I was held captive.",
+  },
+  130: {
+    speaker: "sabik",
+    pose: "intense",
+    pacing: "beat",
+    moodHint: "act3-schism",
+    locationLabel: "DEAD DROP · SABIK",
+    line: "I'm trusting you to get the job done. If you can't hack it, you better let me know right now. We can't afford many screw-ups. Consider this a lesson.",
+  },
+  138: {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "setpiece",
+    moodHint: "confrontation",
+    locationLabel: "SAN FRANCISCO · AFTERMATH",
+    line: "Right, so I know that wasn't exactly what I said I'd do. Things got a little raw, but it's done now. You did good, and I owe you one. I'll be in touch.",
+  },
+  139: {
+    speaker: "sabik",
+    pose: "intense",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "NOVEMBER · OFFER DECLINED",
+    line: "You... you're just like them. I swear you'll regret this.",
+  },
+  179: {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "setpiece",
+    moodHint: "december-crisis",
+    locationLabel: "DEAD DROP · VANISHED",
+    line: "I have a few other things to take care of, but don't worry. I haven't forgotten about you.",
+  },
+  181: {
+    speaker: "sabik",
+    pose: "intense",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "SAN FRANCISCO · STANDOFF",
+    line: "You have to listen to me! I was set up! The CIA had Cooper this whole time. They told you I killed him so you wouldn't trust me! They betrayed me — they'll betray you too! Look at me! LOOK WHAT THEY DID TO ME!",
+  },
+  184: {
+    speaker: "sabik",
+    pose: "intense",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "SAN FRANCISCO · RECKONING",
+    line: "Coop... I always wondered what I'd say to you if we crossed paths. What you did to me is unforgivable. You know what? It's not enough to see it. You need to really understand! This is Coda. This is what you did to me.",
+  },
+  210: {
+    speaker: "sabik",
+    pose: "shadowed",
+    pacing: "setpiece",
+    moodHint: "act1-espionage",
+    locationLabel: "ASIA · UNHEATED BUNKER",
+    line: "Coop wants me to come in? Heh, I bet he does. Look, you're new to this, so here's some advice: don't trust anyone. Not me, not the CIA, and definitely, definitely not your buddy Coop. If you're smart, you won't even tell them you found me.",
+  },
+  223: {
+    speaker: "sabik",
+    pose: "shadowed",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "DEAD DROP · SABIK'S DENIAL",
+    line: "Hey, great job messing with my operation. I'm trying to stop MEDUSA here and prevent millions of deaths! So yes, I'll steal bombs from the CIA, and no, I won't lose sleep over collateral damage. Your buddy Coop once said, 'Acceptable, given the time of great need.' By the way, I didn't kill him — Coop probably asked too many questions, or got caught misusing company funds.",
+  },
+  242: {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "showstopper",
+    moodHint: "act3-schism",
+    locationLabel: "NOVEMBER · NEW ALLIANCE",
+    line: "Good... good. I swear you won't regret this. Let's get to work.",
+  },
+
+  // High-impact Narrator Showstoppers & Setpieces
+  105: { speaker: "narrator", pacing: "showstopper", moodHint: "confrontation", locationLabel: "PEARL · LOADING DOCK" },
+  107: { speaker: "narrator", pacing: "showstopper", moodHint: "december-crisis", locationLabel: "PEARL · LABORATORY" },
+  144: { speaker: "narrator", pacing: "showstopper", moodHint: "confrontation", locationLabel: "SAN FRANCISCO · RESOLVE" },
+  155: { speaker: "narrator", pacing: "showstopper", moodHint: "victory", locationLabel: "OPERATION LION'S TOOTH" },
+  158: { speaker: "narrator", pacing: "showstopper", moodHint: "confrontation", locationLabel: "SAN FRANCISCO · RESOLVE" },
+  160: { speaker: "narrator", pacing: "setpiece", moodHint: "prologue", locationLabel: "EUROPE · MEDUSA SAMPLE" },
+  164: { speaker: "narrator", pacing: "showstopper", moodHint: "confrontation", locationLabel: "SAN FRANCISCO · DE-ESCALATION" },
+  180: { speaker: "narrator", pacing: "showstopper", moodHint: "confrontation", locationLabel: "PEARL · MEDICAL WARD" },
+  182: {
+    speaker: "narrator",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "PEARL · RECORDS ROOM",
+    line: "August 10, 1961. Testing of Chuma Zero, codename Coda. Subject Alpha: Sabik, American. Day 1: violent seizures, slight transparentization of dermis. Day 30, trial 3: cardiac arrest, subject revived and stabilized. Near complete transparentization of dermis, achieving the sufficiently horrific appearance requested by the KGB. Day 40: further trials suspended. Proceed with pathogen retrieved from Lake Baikal for Project MEDUSA.",
+  },
+  188: { speaker: "narrator", pacing: "setpiece", moodHint: "act3-schism", locationLabel: "INTEL · LION'S TOOTH" },
+  226: { speaker: "narrator", pacing: "showstopper", moodHint: "infiltration", locationLabel: "LANGLEY · COLD STORAGE" },
+  236: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · EXEMPLARY" },
+  237: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · EXCEEDED" },
+  238: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · ADEQUATE" },
+  239: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · POOR" },
+  240: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · MIA" },
+  243: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · CONTAINMENT" },
+  244: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · FALLOUT" },
+  245: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · STALEMATE" },
+  246: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · ZODIAC" },
+  247: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · FALLOUT" },
+  248: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · STALEMATE" },
+  249: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · FOUR PLAGUES" },
+  250: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · 1963 COLLAPSE" },
+  251: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · FOUR PLAGUES" },
+  252: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · 1963 COLLAPSE" },
+};
+
+const OPS_STORY_NUMBERS = [60, 61, 62, 63, 64, 65, 76, 77, 78, 79, 80, 81, 82] as const;
+
+const OPS_OVERRIDES: Record<number, BeatOverride> = {
+  60: { speaker: "narrator", pacing: "beat", moodHint: "act1-espionage", locationLabel: "FIELD REPORT · JAN 1962 (EDITED)" },
+  61: { speaker: "narrator", pacing: "beat", moodHint: "act1-espionage", locationLabel: "FIELD REPORT · JAN 1962 (FULL)" },
+  62: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · MAY 1962 (EDITED)" },
+  63: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · MAY 1962 (FULL)" },
+  64: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · AUG 1962 (EDITED)" },
+  65: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · AUG 1962 (FULL)" },
+  76: {
+    speaker: "sabik",
+    pose: "bitter",
+    pacing: "showstopper",
+    moodHint: "confrontation",
+    locationLabel: "OPERATIONS 76 · AN OFFER",
+    actLabel: "ACT III · NOVEMBER",
+    line: "This? Just a memento of my time in Soviet hands. Look — I'm not your enemy. We all want to stop MEDUSA, so let's work together. You can stop chasing me, I can get you clear of the bureaucrats, and we can focus on what matters: saving the world. We won't always follow the rules, but we'll get the job done.",
+  },
+  77: {
+    speaker: "narrator",
+    pacing: "routine",
+    moodHint: "act1-espionage",
+    locationLabel: "INTELLIGENCE FILE · FEB 1962",
+    line: "Intelligence File slip, February 1962. Cross-reference Debrief 191.",
+  },
+  78: {
+    speaker: "narrator",
+    pacing: "routine",
+    moodHint: "medusa-dawn",
+    locationLabel: "INTELLIGENCE FILE · APR 1962",
+    line: "Intelligence File slip, April 1962. Cross-reference Debrief 224.",
+  },
+  79: {
+    speaker: "narrator",
+    pacing: "beat",
+    moodHint: "act2-paranoia",
+    locationLabel: "FREIGHT BILL · LENINGRAD",
+    line: "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores. Cross-reference Debrief 104.",
+  },
+  80: {
+    speaker: "narrator",
+    pacing: "routine",
+    moodHint: "act2-paranoia",
+    locationLabel: "INTELLIGENCE FILE · JUL 1962",
+    line: "Intelligence File slip, July 1962. Cross-reference Debrief 113.",
+  },
+  81: {
+    speaker: "sabik",
+    pose: "shadowed",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "OPERATIONS 81 · HELP FROM SABIK",
+    line: "My eyes and ears at Langley told me you edited your report. Very smart — I'm glad you're looking after yourselves. I like you, and I like what you're doing. If you need a hand sidestepping the bureaucrats, just let me know. No strings attached.",
+  },
+  82: {
+    speaker: "narrator",
+    pacing: "routine",
+    moodHint: "act2-paranoia",
+    locationLabel: "INTELLIGENCE FILE · AUG 1962",
+    line: "Intelligence File slip, August 1962. Cross-reference Debrief 151.",
+  },
+};
+
+function buildCampaignPlan(): {
+  jobs: SynthesisJob[];
+  storyManifest: Record<string, StoryBeatMeta>;
+} {
+  const jobs: SynthesisJob[] = [];
+  const storyManifest: Record<string, StoryBeatMeta> = {};
+
+  // 1. Canonical cast showcase beats (preserve exact IDs in voices.generated.ts)
+  for (const actor of CAST_ROSTER) {
+    for (const beat of actor.beats) {
+      jobs.push({
+        id: beat.id,
+        speaker: actor.id,
+        line: beat.line,
+        direction: beat.direction,
+      });
+    }
+  }
+
+  // 2. All narrative Legacy Deck cards (Part 1, Part 2, Sealed Box 0005)
+  for (const id of [...pack.legacyDrawOrder, ...pack.sealedLegacyOrder]) {
+    const card = pack.legacyArchive[id];
+    if (!card) continue;
+    const override = LEGACY_OVERRIDES[id];
+    const rawFlavor = (card.backFlavor || card.frontFlavor || "").trim();
+    if (!override && !rawFlavor) continue;
+
+    const month = monthFromLegacyId(id);
+    const speaker: CharacterId = override?.speaker ?? (month <= 4 ? "coop" : "morris");
+    const pose = override?.pose;
+    const pacing: BeatPacing = override?.pacing ?? "beat";
+    const moodHint: AudioPeriod = override?.moodHint ?? moodForMonth(month);
+    const actLabel = override?.actLabel ?? actLabelForMonth(month);
+    const locationLabel = override?.locationLabel ?? `LEGACY · ${card.code}`;
+    const slug = id.replace("/", "-");
+    const line = cleanSpokenText(override?.line ?? rawFlavor);
+
+    jobs.push({
+      id: slug,
+      speaker,
+      line,
+      direction: override?.direction ?? defaultDirection(speaker, pose),
+    });
+
+    if (id === "legacy/sealed-12-02") {
+      const morrisId = "legacy-sealed-12-02-morris";
+      const morrisLine = cleanSpokenText(card.frontFlavor);
+      jobs.push({
+        id: morrisId,
+        speaker: "morris",
+        line: morrisLine,
+        direction: defaultDirection("morris", "stern"),
+      });
+      storyManifest[id] = {
+        ref: id,
+        speaker,
+        pose,
+        pacing,
+        voiceUrl: `/voices/${slug}.mp3`,
+        moodHint,
+        locationLabel,
+        actLabel,
+        dialogue: [
+          { speaker: "morris", pose: "stern", text: morrisLine, voiceUrl: `/voices/${morrisId}.mp3` },
+          { speaker: "sabik", pose: "intense", text: line, voiceUrl: `/voices/${slug}.mp3` },
+        ],
+      };
+    } else {
+      storyManifest[id] = {
+        ref: id,
+        speaker,
+        ...(pose ? { pose } : {}),
+        pacing,
+        voiceUrl: `/voices/${slug}.mp3`,
+        moodHint,
+        locationLabel,
+        actLabel,
+        dialogue: [{ speaker, ...(pose ? { pose } : {}), text: line, voiceUrl: `/voices/${slug}.mp3` }],
+      };
+    }
+  }
+
+  // 3. All 152 active Debrief Book entries (excluding unreferenced decoy D157)
+  const debriefNums = Object.keys(pack.debriefArchive)
+    .map(Number)
+    .filter((n) => n !== 157)
+    .toSorted((a, b) => a - b);
+
+  for (const num of debriefNums) {
+    const entry = pack.debriefArchive[num]!;
+    const ref = `debrief/${num}`;
+    const slug = `debrief-${num}`;
+    const override = DEBRIEF_OVERRIDES[num];
+    const speaker: CharacterId = override?.speaker ?? "narrator";
+    const pose = override?.pose;
+    const pacing: BeatPacing =
+      override?.pacing ?? (entry.flavor.length > 260 ? "setpiece" : entry.flavor.length > 130 ? "beat" : "routine");
+    const moodHint: AudioPeriod =
+      override?.moodHint ??
+      (num >= 236 && num <= 252 ? "epilogue" : num >= 180 && num <= 184 ? "confrontation" : "act2-paranoia");
+    const locationLabel = override?.locationLabel ?? `DEBRIEF BOOK · D${num}`;
+    const line = cleanSpokenText(override?.line ?? entry.flavor);
+
+    jobs.push({
+      id: slug,
+      speaker,
+      line,
+      direction: override?.direction ?? defaultDirection(speaker, pose),
+    });
+
+    if (num === 123) {
+      const coopLine = CAST_BY_ID.coop.beats.find((b) => b.id === "coop-d123")!.line;
+      storyManifest[ref] = {
+        ref,
+        speaker: "sabik",
+        pose: "intense",
+        pacing: "showstopper",
+        voiceUrl: `/voices/${slug}.mp3`,
+        moodHint: "confrontation",
+        locationLabel,
+        actLabel: "ACT II · AUGUST",
+        dialogue: [
+          { speaker: "coop", pose: "grim", text: coopLine, voiceUrl: "/voices/coop-d123.mp3" },
+          { speaker: "sabik", pose: "intense", text: line, voiceUrl: `/voices/${slug}.mp3` },
+        ],
+      };
+    } else {
+      storyManifest[ref] = {
+        ref,
+        speaker,
+        ...(pose ? { pose } : {}),
+        pacing,
+        voiceUrl: `/voices/${slug}.mp3`,
+        moodHint,
+        locationLabel,
+        dialogue: [{ speaker, ...(pose ? { pose } : {}), text: line, voiceUrl: `/voices/${slug}.mp3` }],
+      };
+    }
+  }
+
+  // 4. All Operations story/report cards (Ops 60-65, 76, 77-82)
+  for (const num of OPS_STORY_NUMBERS) {
+    const entry = pack.operationsArchive[num];
+    if (!entry) continue;
+    const ref = `operations/${num}`;
+    const slug = `operations-${num}`;
+    const override = OPS_OVERRIDES[num]!;
+    const speaker = override.speaker;
+    const pose = override.pose;
+    const pacing = override.pacing ?? "beat";
+    const moodHint = override.moodHint ?? "act2-paranoia";
+    const locationLabel = override.locationLabel ?? `OPERATIONS · ${num}`;
+    const line = cleanSpokenText(override.line ?? entry.flavor ?? entry.text);
+
+    jobs.push({
+      id: slug,
+      speaker,
+      line,
+      direction: override.direction ?? defaultDirection(speaker, pose),
+    });
+
+    storyManifest[ref] = {
+      ref,
+      speaker,
+      ...(pose ? { pose } : {}),
+      pacing,
+      voiceUrl: `/voices/${slug}.mp3`,
+      moodHint,
+      locationLabel,
+      ...(override.actLabel ? { actLabel: override.actLabel } : {}),
+      dialogue: [{ speaker, ...(pose ? { pose } : {}), text: line, voiceUrl: `/voices/${slug}.mp3` }],
+    };
+  }
+
+  return { jobs, storyManifest };
+}
 
 async function resolveGeminiKey(): Promise<string> {
   const fromEnv = process.env.GEMINI_API_KEY?.trim();
@@ -46,8 +905,8 @@ function loadExistingState(): {
   voices: Record<string, DesignedVoiceEntry>;
   beats: Record<string, VoiceEntry>;
 } {
-  if (!existsSync(MANIFEST_PATH)) return { voices: {}, beats: {} };
-  const text = readFileSync(MANIFEST_PATH, "utf8");
+  if (!existsSync(VOICE_MANIFEST_PATH)) return { voices: {}, beats: {} };
+  const text = readFileSync(VOICE_MANIFEST_PATH, "utf8");
   const vMatch = /export const designedVoices: Record<string, DesignedVoiceEntry> = (\{[\s\S]*?\});/.exec(text);
   const bMatch = /export const voiceManifest: Record<string, VoiceEntry> = (\{[\s\S]*\});/.exec(text);
   const parse = <T>(raw: string | undefined): Record<string, T> => {
@@ -61,7 +920,7 @@ function loadExistingState(): {
   return { voices: parse<DesignedVoiceEntry>(vMatch?.[1]), beats: parse<VoiceEntry>(bMatch?.[1]) };
 }
 
-function writeManifest(voices: Record<string, DesignedVoiceEntry>, beats: Record<string, VoiceEntry>) {
+function writeVoiceManifest(voices: Record<string, DesignedVoiceEntry>, beats: Record<string, VoiceEntry>) {
   const sortedVoices = Object.fromEntries(Object.entries(voices).toSorted(([a], [b]) => a.localeCompare(b)));
   const sortedBeats = Object.fromEntries(Object.entries(beats).toSorted(([a], [b]) => a.localeCompare(b)));
   const body = `// Generated by scripts/gen-voices.ts using Google Gemini 3.8 Flash TTS + Voice Design. Do not edit by hand.
@@ -83,7 +942,43 @@ export const designedVoices: Record<string, DesignedVoiceEntry> = ${JSON.stringi
 
 export const voiceManifest: Record<string, VoiceEntry> = ${JSON.stringify(sortedBeats, null, 2)};
 `;
-  writeFileSync(MANIFEST_PATH, body, "utf8");
+  writeFileSync(VOICE_MANIFEST_PATH, body, "utf8");
+}
+
+function writeStoryManifest(manifest: Record<string, StoryBeatMeta>) {
+  const sorted = Object.fromEntries(Object.entries(manifest).toSorted(([a], [b]) => a.localeCompare(b)));
+  const body = `// Generated by scripts/gen-voices.ts from packages/game/src/content/pack.ts + docs/CHARACTERS.md.
+// Do not edit by hand — re-run ./scripts/gen-voices.ts --manifest-only to regenerate.
+import { inferDefaultSpeakerForRef, type StoryBeatMeta } from "./contract.ts";
+
+export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = ${JSON.stringify(sorted, null, 2)};
+
+function normalizeBeatRef(ref: string): string {
+  const trimmed = ref.trim();
+  if (STORY_BEAT_MANIFEST[trimmed]) return trimmed;
+  const dMatch = /^[Dd](\\d{3})$/.exec(trimmed);
+  if (dMatch) return \`debrief/\${dMatch[1]}\`;
+  const opsMatch = /^[Oo]ps[\\s/-]?(\\d+)$/.exec(trimmed);
+  if (opsMatch) return \`operations/\${opsMatch[1]}\`;
+  if (/^(?:sealed-)?\\d{2}-\\d{2}$/.test(trimmed)) return \`legacy/\${trimmed}\`;
+  return trimmed;
+}
+
+export function getStoryBeat(ref: string, month = 0): StoryBeatMeta {
+  const normalized = normalizeBeatRef(ref);
+  const direct = STORY_BEAT_MANIFEST[normalized];
+  if (direct) return direct;
+  const inferred = inferDefaultSpeakerForRef(normalized, month);
+  return {
+    ref: normalized,
+    speaker: inferred.speaker,
+    ...(inferred.pose ? { pose: inferred.pose } : {}),
+    pacing: "routine",
+  };
+}
+`;
+  mkdirSync(dirname(STORY_MANIFEST_PATH), { recursive: true });
+  writeFileSync(STORY_MANIFEST_PATH, body, "utf8");
 }
 
 function voiceDesignHash(actor: CastMember): string {
@@ -103,8 +998,8 @@ function voiceDesignHash(actor: CastMember): string {
     .slice(0, 16);
 }
 
-function beatStyleInstruction(actor: CastMember, beat: CharacterBeat): string {
-  const parts = [actor.voiceBrief.defaultDelivery, beat.direction];
+function beatStyleInstruction(actor: CastMember, direction: string): string {
+  const parts = [actor.voiceBrief.defaultDelivery, direction];
   if (actor.voiceBrief.radioEffect) {
     parts.push("official 1962 archival magnetic-tape briefing");
   } else {
@@ -113,9 +1008,7 @@ function beatStyleInstruction(actor: CastMember, beat: CharacterBeat): string {
   return parts.join("; ");
 }
 
-const ENCODE_FILTER_VERSION = 2;
-
-function beatHash(voiceId: string, actor: CastMember, beat: CharacterBeat): string {
+function beatHash(voiceId: string, actor: CastMember, job: SynthesisJob): string {
   return createHash("sha256")
     .update(
       JSON.stringify({
@@ -123,8 +1016,8 @@ function beatHash(voiceId: string, actor: CastMember, beat: CharacterBeat): stri
         voiceId,
         filterVersion: ENCODE_FILTER_VERSION,
         radioEffect: Boolean(actor.voiceBrief.radioEffect),
-        styleInstruction: beatStyleInstruction(actor, beat),
-        text: beat.line,
+        styleInstruction: beatStyleInstruction(actor, job.direction),
+        text: job.line,
       }),
     )
     .digest("hex")
@@ -194,14 +1087,14 @@ async function ensureDesignedVoices(
   }
 }
 
-async function synthesizeBeat(
+async function synthesizeJob(
   ai: GoogleGenAI,
   voiceId: string,
   actor: CastMember,
-  beat: CharacterBeat,
+  job: SynthesisJob,
   attempt = 1,
 ): Promise<Uint8Array> {
-  const styleInstruction = beatStyleInstruction(actor, beat);
+  const styleInstruction = beatStyleInstruction(actor, job.direction);
   try {
     const response = await ai.models.generateContent({
       model: TTS_MODEL,
@@ -210,7 +1103,7 @@ async function synthesizeBeat(
           role: "user",
           parts: [
             {
-              text: beat.line,
+              text: job.line,
               speechMetadata: { style: styleInstruction },
             },
           ],
@@ -229,18 +1122,18 @@ async function synthesizeBeat(
     const part = response.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
     const b64 = part?.inlineData?.data;
     const mime = part?.inlineData?.mimeType ?? "audio/wav";
-    if (!b64) throw new Error(`No audio returned for ${beat.id} (${actor.id})`);
+    if (!b64) throw new Error(`No audio returned for ${job.id} (${actor.id})`);
     const raw = Buffer.from(b64, "base64");
-    if (raw.byteLength < 1024) throw new Error(`Audio response unexpectedly small (${raw.byteLength} bytes) for ${beat.id}`);
+    if (raw.byteLength < 1024) throw new Error(`Audio response unexpectedly small (${raw.byteLength} bytes) for ${job.id}`);
     return encodeAudioToMp3(raw, mime, Boolean(actor.voiceBrief.radioEffect));
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    const retryable = /\b(429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|deadline|fetch failed)\b/i.test(msg);
-    if (retryable && attempt <= 4) {
+    const retryable = /\b(429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|deadline|fetch failed|No audio returned)\b/i.test(msg);
+    if (retryable && attempt <= 5) {
       const delay = 1500 * attempt * attempt;
-      console.warn(`  retrying ${beat.id} (${actor.id}) in ${delay}ms: ${msg.slice(0, 120)}`);
+      console.warn(`  retrying ${job.id} (${actor.id}) in ${delay}ms: ${msg.slice(0, 120)}`);
       await Bun.sleep(delay);
-      return synthesizeBeat(ai, voiceId, actor, beat, attempt + 1);
+      return synthesizeJob(ai, voiceId, actor, job, attempt + 1);
     }
     throw err;
   }
@@ -251,52 +1144,57 @@ if (import.meta.main) {
   const dryRun = args.includes("--dry-run");
   const force = args.includes("--force");
   const redesign = args.includes("--redesign");
+  const manifestOnly = args.includes("--manifest-only");
   const onlyIdx = args.indexOf("--only");
   const onlyId = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
 
   mkdirSync(OUT_DIR, { recursive: true });
   const state = loadExistingState();
+  const { jobs: allJobs, storyManifest } = buildCampaignPlan();
 
-  const items: { actor: CastMember; beat: CharacterBeat }[] = [];
-  for (const actor of CAST_ROSTER) {
-    for (const beat of actor.beats) {
-      if (onlyId && beat.id !== onlyId) continue;
-      items.push({ actor, beat });
-    }
+  writeStoryManifest(storyManifest);
+  console.log(`Wrote story manifest (${Object.keys(storyManifest).length} beats) -> ${STORY_MANIFEST_PATH}`);
+
+  if (manifestOnly) {
+    process.exit(0);
   }
-  if (!items.length) throw new Error(onlyId ? `No beat found with id "${onlyId}"` : "No cast beats found");
+
+  const jobs = onlyId ? allJobs.filter((j) => j.id === onlyId) : allJobs;
+  if (!jobs.length) throw new Error(onlyId ? `No beat found with id "${onlyId}"` : "No voice jobs found");
 
   if (dryRun) {
-    console.log(`Google Gemini 3.8 TTS + Voice Design (${TTS_MODEL}): ${items.length} beats selected`);
-    for (const actor of CAST_ROSTER) {
-      console.log(`  ${actor.id.padEnd(10)} -> ${actor.voiceBrief.label} (${actor.voiceBrief.accent})`);
-    }
+    const bySpeaker = jobs.reduce<Record<string, number>>((acc, j) => {
+      acc[j.speaker] = (acc[j.speaker] ?? 0) + 1;
+      return acc;
+    }, {});
+    console.log(`Google Gemini 3.8 TTS + Voice Design (${TTS_MODEL}): ${jobs.length} beats selected`, bySpeaker);
     process.exit(0);
   }
 
   const apiKey = await resolveGeminiKey();
   const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
-  const neededSpeakers = new Set(items.map((i) => i.actor.id));
+  const neededSpeakers = new Set(jobs.map((j) => j.speaker));
 
   console.log(`Step 1: Designing / verifying ${neededSpeakers.size} custom 1962 voices on ${TTS_MODEL}...`);
   await ensureDesignedVoices(ai, state.voices, neededSpeakers, redesign);
-  writeManifest(state.voices, state.beats);
+  writeVoiceManifest(state.voices, state.beats);
 
-  const pending: typeof items = [];
+  const pending: SynthesisJob[] = [];
   let cachedCount = 0;
-  for (const item of items) {
-    const voiceId = state.voices[item.actor.id]!.voiceId;
-    const hash = beatHash(voiceId, item.actor, item.beat);
-    const file = resolve(OUT_DIR, `${item.beat.id}.mp3`);
-    const existing = state.beats[item.beat.id];
+  for (const job of jobs) {
+    const actor = CAST_BY_ID[job.speaker];
+    const voiceId = state.voices[job.speaker]!.voiceId;
+    const hash = beatHash(voiceId, actor, job);
+    const file = resolve(OUT_DIR, `${job.id}.mp3`);
+    const existing = state.beats[job.id];
     if (!force && existing && existing.hash === hash && existsSync(file) && statSync(file).size > 512) {
       cachedCount++;
     } else {
-      pending.push(item);
+      pending.push(job);
     }
   }
 
-  console.log(`Step 2: Synthesizing (${TTS_MODEL}): ${items.length} selected | ${cachedCount} cached | ${pending.length} to generate`);
+  console.log(`Step 2: Synthesizing (${TTS_MODEL}): ${jobs.length} selected | ${cachedCount} cached | ${pending.length} to generate`);
 
   const started = Date.now();
   let completed = 0;
@@ -305,37 +1203,42 @@ if (import.meta.main) {
 
   async function worker() {
     while (cursor < pending.length && !firstError) {
-      const item = pending[cursor++]!;
-      const voiceId = state.voices[item.actor.id]!.voiceId;
-      const hash = beatHash(voiceId, item.actor, item.beat);
-      const file = resolve(OUT_DIR, `${item.beat.id}.mp3`);
+      const job = pending[cursor++]!;
+      const actor = CAST_BY_ID[job.speaker];
+      const voiceId = state.voices[job.speaker]!.voiceId;
+      const hash = beatHash(voiceId, actor, job);
+      const file = resolve(OUT_DIR, `${job.id}.mp3`);
       try {
-        const bytes = await synthesizeBeat(ai, voiceId, item.actor, item.beat);
+        const bytes = await synthesizeJob(ai, voiceId, actor, job);
         writeFileSync(file, bytes);
-        state.beats[item.beat.id] = {
-          src: `/voices/${item.beat.id}.mp3`,
-          speaker: item.actor.id,
+        state.beats[job.id] = {
+          src: `/voices/${job.id}.mp3`,
+          speaker: job.speaker,
           voiceId,
           hash,
           bytes: bytes.byteLength,
         };
         completed++;
-        writeManifest(state.voices, state.beats);
-        console.log(`[${completed}/${pending.length}] ${item.beat.id} (${item.actor.id} · ${voiceId}) -> ${(bytes.byteLength / 1024).toFixed(1)} KB`);
+        if (completed % 10 === 0 || completed === pending.length) {
+          writeVoiceManifest(state.voices, state.beats);
+        }
+        console.log(`[${completed}/${pending.length}] ${job.id} (${job.speaker}) -> ${(bytes.byteLength / 1024).toFixed(1)} KB`);
       } catch (err) {
         firstError = err instanceof Error ? err : new Error(String(err));
-        writeManifest(state.voices, state.beats);
+        writeVoiceManifest(state.voices, state.beats);
         return;
       }
     }
   }
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, Math.max(1, pending.length)) }, () => worker()));
-  writeManifest(state.voices, state.beats);
+  writeVoiceManifest(state.voices, state.beats);
 
   if (firstError) throw firstError;
 
   const totalBytes = Object.values(state.beats).reduce((sum, e) => sum + e.bytes, 0);
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
-  console.log(`Done in ${elapsed}s: ${Object.keys(state.voices).length} custom voices, ${Object.keys(state.beats).length} voiced MP3s (${(totalBytes / 1024).toFixed(1)} KB total).`);
+  console.log(
+    `Done in ${elapsed}s: ${Object.keys(state.voices).length} custom voices, ${Object.keys(state.beats).length} voiced MP3s (${(totalBytes / 1024 / 1024).toFixed(2)} MB total).`,
+  );
 }
