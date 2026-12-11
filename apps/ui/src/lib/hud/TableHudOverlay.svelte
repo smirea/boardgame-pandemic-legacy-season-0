@@ -11,6 +11,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { paintCityCard } from "#lib/cards/cityCard.ts";
   import { paintSymptomCard } from "#lib/cards/deckCards.ts";
+  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import Desk from "#lib/scene/Desk.svelte";
   import { SEATS } from "#lib/scene/layout.ts";
   import type { DeskModels } from "#lib/scene/models.ts";
@@ -18,6 +19,7 @@
   import { Table } from "#lib/scene/table.svelte.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import {
@@ -60,6 +62,7 @@
   let logOpen = $state(false);
   let lastNotice = $state<string | null>(null);
   let actionsBtnEl = $state<HTMLElement | null>(null);
+  let missionStripEl = $state<HTMLElement | null>(null);
   let loadedSymptomArt = $state.raw<HTMLImageElement | undefined>(undefined);
   const symptomArt = $derived(initialSymptomArt ?? loadedSymptomArt);
 
@@ -318,6 +321,13 @@
     passportStackCount: table.passportStackCount,
   }))}
 >
+  <!-- Shared canonical region pattern definitions reused by every corner mini-card -->
+  <svg class="hud-pattern-defs" aria-hidden="true">
+    <defs>
+      <RegionPatternDefs prefix="hud-mini" />
+    </defs>
+  </svg>
+
   <!-- REAL 3D Desk with corner-stacked unlocked passports, pawns, and 3D tracks -->
   <Desk
     {table}
@@ -334,6 +344,7 @@
     <!-- TOP CENTER WALNUT MARGIN: Slim centered Mission & Ledger strip cleanly between TL and TR 3D passport stacks -->
     <div class="top-center-band">
       <aside
+        bind:this={missionStripEl}
         class="mission-strip"
         style:background-image={`url(${manilaTex})`}
         aria-label="Active mission objectives"
@@ -430,10 +441,13 @@
       </div>
     {/if}
 
-    <!-- Optional Turn Event Slip hanging cleanly below the top-center strip -->
+    <!-- Optional Turn Event Slip anchored dynamically beneath the mission strip in the Top Layer -->
     {#if logOpen}
-      <div class="log-anchor">
-        <PaperSheet {palette} stock="security" tilt={0.3} seed={71}>
+      <div
+        class="log-anchor"
+        {@attach anchoredTopLayer(() => missionStripEl, { align: "center", placement: "bottom", gap: 6 })}
+      >
+        <PaperSheet {palette} stock="security" elevated tilt={0.3} seed={71}>
           <div class="log-slip" {@attach feedback("FieldLogSlip", () => ({ entries: table.stage.log.length }))}>
             <span class="obj-kicker">RECENT FIELD LOG</span>
             {#if lastNotice && lastNotice !== formatFieldLog(table.stage.log[0]?.lines[0] ?? "")}
@@ -512,6 +526,17 @@
       {/if}
     {/each}
 
+    {#if seatAtCorner.get("br") === table.inHand && turnSteps.length > 0 && table.held === null && table.open === null}
+      <ol class="center-turn-steps" aria-label="Turn steps taken">
+        {#each turnSteps.slice(-2) as step (step.id)}
+          <li>
+            <InlineSymbol id={step.symbol} size="0.8rem" />
+            <b>{step.label}</b>
+          </li>
+        {/each}
+      </ol>
+    {/if}
+
     <!-- BOTTOM-CENTER FANNED HAND DOCK (boxless lifted Season 0 cards + card-use tags) -->
     <OperativeHandDock
       seat={dockSeat}
@@ -530,6 +555,7 @@
 
     {#if actionsOpen}
       <OperativeActionPanel
+        {palette}
         anchor={() => actionsBtnEl}
         surname={activeIdentity.surname}
         actions={season0Actions}
@@ -555,7 +581,14 @@
     container: hud / inline-size;
   }
 
-  /* Centered top walnut band: fits cleanly in the 44% walnut gap between TL and TR 3D passport stacks */
+  .hud-pattern-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  /* Centered top walnut band: fits cleanly with walnut margin on both sides between TL and TR 3D passport stacks */
   .top-center-band {
     position: absolute;
     left: 50%;
@@ -563,7 +596,7 @@
     transform: translateX(-50%);
     z-index: var(--z-hud);
     pointer-events: none;
-    max-width: 43%;
+    max-width: 39.5%;
   }
 
   .mission-strip {
@@ -572,8 +605,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.2rem 0.24rem;
-    padding: 0.16rem 0.42rem;
+    gap: 0.16rem 0.22rem;
+    padding: 0.14rem 0.36rem;
     background-color: var(--surface-manila);
     background-size: cover;
     border: 1.5px solid var(--ink-paper);
@@ -688,16 +721,18 @@
   }
 
   .log-anchor {
-    position: absolute;
-    top: 2.35rem;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: var(--z-bar);
-    width: 19rem;
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    z-index: var(--z-tooltip);
+    width: 20rem;
   }
 
   .log-slip {
-    padding: 0.48rem 0.66rem;
+    padding: 0.52rem 0.72rem;
     color: var(--ink-paper);
     display: grid;
     gap: 0.24rem;
@@ -705,7 +740,7 @@
 
   .obj-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -714,8 +749,8 @@
   .log-slip p {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
-    line-height: 1.34;
+    font-size: 0.85rem;
+    line-height: 1.36;
   }
 
   .log-highlight {
@@ -763,6 +798,36 @@
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
+  }
+
+  .center-turn-steps {
+    position: absolute;
+    left: 50%;
+    bottom: 6.1rem;
+    transform: translateX(-50%);
+    z-index: var(--z-hud);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+  }
+
+  .center-turn-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.26rem;
+    padding: 0.14rem 0.44rem;
+    background: color-mix(in srgb, var(--surface-manila) 94%, transparent);
+    border-left: 3px solid var(--seat-green);
+    color: var(--ink-paper);
+    box-shadow: var(--shadow-slip);
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
   }
 
   .turn-btn,

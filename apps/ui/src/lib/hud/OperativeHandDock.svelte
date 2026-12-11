@@ -150,8 +150,8 @@
   }
 
   .hand-dock.tucked {
-    transform: translateX(-50%) translateY(5.2rem);
-    opacity: 0.14;
+    transform: translateX(-50%) translateY(5.6rem);
+    opacity: 0;
     pointer-events: none;
   }
 

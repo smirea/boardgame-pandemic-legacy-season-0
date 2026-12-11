@@ -165,7 +165,7 @@ export const ERA_CONFIG: Record<HudEra, EraConfig> = {
     passportStackCount: 3,
     objectives: [
       { title: "Infiltrate PEARL (Novosibirsk)", short: "PEARL", progress: "3/14" },
-      { title: "Stop North American Trials", short: "NA Trials", progress: "1/2" },
+      { title: "Stop North American Trials", short: "NA", progress: "1/2" },
       { title: "Contain Siberian Outbreaks", short: "Siberia", progress: "Active" },
     ],
     restriction: "EVALUATION: OVERSIGHT REQUIRED",
@@ -320,15 +320,7 @@ export function getCardUses(
   const currentPiece = pieces.find((p) => p.city === currentCity);
 
   if (!isActiveSeat) {
-    return [
-      {
-        key: "teammate-card",
-        label: `${cityDef.name}`,
-        detail: `${REGION_TOKENS[cityDef.region].label} · ${cityDef.affiliation}`,
-        symbol: cityDef.affiliation,
-        disabled: true,
-      },
-    ];
+    return [];
   }
 
   if (actionsLeft <= 0) {

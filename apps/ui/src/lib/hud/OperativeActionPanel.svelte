@@ -1,16 +1,20 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Season0ActionRow } from "./hudData.ts";
 
   let {
+    palette,
     anchor,
     surname,
     actions,
     onchoose,
     onclose,
   }: {
+    palette: Palette;
     anchor: () => HTMLElement | null;
     surname: string;
     actions: readonly Season0ActionRow[];
@@ -43,7 +47,7 @@
 
 <section
   bind:this={panelEl}
-  class="action-sheet"
+  class="action-popover"
   aria-label={`${surname}'s field actions`}
   {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 10 })}
   {@attach feedback("OperativeActionPanel", () => ({
@@ -53,97 +57,105 @@
     showUnavailable,
   }))}
 >
-  <header class="sheet-head">
-    <strong>{surname}</strong>
-    <button type="button" class="close-btn" aria-label="Close actions" onclick={onclose}>×</button>
-  </header>
+  <PaperSheet {palette} stock="reference" elevated tilt={0.35} seed={43}>
+    <div class="reference-card">
+      <header class="card-head">
+        <strong>{surname}</strong>
+        <button type="button" class="close-btn" aria-label="Close actions" onclick={onclose}>×</button>
+      </header>
 
-  {#if available.length > 0}
-    <ul class="action-list">
-      {#each available as row (row.id)}
-        <li>
-          <button type="button" class="action-row" onclick={() => onchoose(row)}>
-            <InlineSymbol id={row.symbol} size="1.25rem" />
-            <span class="row-copy">
-              <span class="row-title">
-                {row.label}
-                {#if row.free}<em class="free-tag">free</em>{/if}
-              </span>
-              <span class="row-detail">{row.detail}</span>
-            </span>
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <p class="empty-note">0 actions left — End Turn or Undo Z.</p>
-  {/if}
-
-  {#if unavailable.length > 0}
-    <button
-      type="button"
-      class="unavail-toggle"
-      aria-expanded={showUnavailable}
-      onclick={() => (showUnavailable = !showUnavailable)}
-    >
-      <span aria-hidden="true">{showUnavailable ? "▾" : "▸"}</span>
-      {#if showUnavailable}
-        Hide {unavailable.length} unavailable
+      {#if available.length > 0}
+        <ul class="action-list">
+          {#each available as row (row.id)}
+            <li>
+              <button type="button" class="action-row" onclick={() => onchoose(row)}>
+                <InlineSymbol id={row.symbol} size="1.3rem" />
+                <span class="row-copy">
+                  <span class="row-title">
+                    {row.label}
+                    {#if row.free}<em class="free-tag">free</em>{/if}
+                  </span>
+                  <span class="row-detail">{row.detail}</span>
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
       {:else}
-        +{unavailable.length} unavailable
+        <p class="empty-note">0 actions left — End Turn or Undo Z.</p>
       {/if}
-    </button>
 
-    {#if showUnavailable}
-      <ul class="action-list blocked-list">
-        {#each unavailable as row (row.id)}
-          <li>
-            <div class="action-row blocked">
-              <InlineSymbol id={row.symbol} size="1.15rem" />
-              <span class="row-copy">
-                <span class="row-title">{row.label}</span>
-                {#if row.reason}
-                  <span class="row-why">{row.reason}</span>
-                {/if}
-              </span>
-            </div>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  {/if}
+      {#if unavailable.length > 0}
+        <button
+          type="button"
+          class="unavail-toggle"
+          aria-expanded={showUnavailable}
+          onclick={() => (showUnavailable = !showUnavailable)}
+        >
+          <span aria-hidden="true">{showUnavailable ? "▾" : "▸"}</span>
+          {#if showUnavailable}
+            Hide {unavailable.length} unavailable
+          {:else}
+            +{unavailable.length} unavailable
+          {/if}
+        </button>
+
+        {#if showUnavailable}
+          <ul class="action-list blocked-list">
+            {#each unavailable as row (row.id)}
+              <li>
+                <div class="action-row blocked">
+                  <InlineSymbol id={row.symbol} size="1.2rem" />
+                  <span class="row-copy">
+                    <span class="row-title">{row.label}</span>
+                    {#if row.reason}
+                      <span class="row-why">{row.reason}</span>
+                    {/if}
+                  </span>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/if}
+    </div>
+  </PaperSheet>
 </section>
 
 <style>
-  /* Inspired by Season 0's printed Reference Card (--surface-reference-card) + Season 2's ActionPanel */
-  .action-sheet {
+  .action-popover {
     position: fixed;
     margin: 0;
-    padding: 0.55rem 0.65rem 0.6rem;
-    width: 19.5rem;
-    background: var(--surface-reference-card);
-    border: 1.5px solid var(--border-strong);
-    border-top: 3px solid var(--signal-attention);
-    color: var(--ink-primary);
-    box-shadow: var(--shadow-document);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    width: 21.5rem;
     z-index: var(--z-tooltip);
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
     animation: sheet-rise var(--duration-fast) var(--ease-mechanical);
   }
 
-  .sheet-head {
+  /* Tactile printed 1962 Reference Card layout on canvas-grained stock (reference/1) */
+  .reference-card {
+    padding: 0.65rem 0.78rem 0.72rem;
+    border-top: 3px solid var(--signal-attention);
+    color: var(--ink-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 0.36rem;
+  }
+
+  .card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 0.3rem;
+    border-bottom: 1.5px solid var(--border-strong);
   }
 
-  .sheet-head strong {
+  .card-head strong {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: 1.05rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--signal-attention);
@@ -155,7 +167,7 @@
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-ui);
-    font-size: 1.1rem;
+    font-size: 1.2rem;
     line-height: 1;
     cursor: pointer;
   }
@@ -167,21 +179,24 @@
   .action-list {
     display: flex;
     flex-direction: column;
-    gap: 0.22rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .action-list li + li {
+    border-top: 1px solid var(--border-subtle);
+  }
+
   .action-row {
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
+    gap: 0.54rem;
     width: 100%;
-    padding: 0.34rem 0.42rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--surface-desk) 52%, transparent);
+    padding: 0.42rem 0.34rem;
+    border: 0;
+    border-left: 2.5px solid transparent;
+    background: transparent;
     color: var(--ink-primary);
     text-align: left;
     cursor: pointer;
@@ -191,86 +206,81 @@
   }
 
   button.action-row:hover {
-    border-color: var(--signal-attention);
-    background: color-mix(in srgb, var(--signal-attention) 12%, var(--surface-desk));
+    border-left-color: var(--signal-attention);
+    background: var(--wash-subtle);
   }
 
   .action-row.blocked {
-    opacity: 0.78;
+    opacity: 0.84;
     cursor: default;
-    border-color: transparent;
-    background: color-mix(in srgb, var(--surface-desk) 30%, transparent);
-    padding: 0.24rem 0.42rem;
+    padding: 0.32rem 0.34rem;
   }
 
   .row-copy {
     display: flex;
     flex-direction: column;
-    gap: 0.08rem;
+    gap: 0.1rem;
     min-width: 0;
   }
 
   .row-title {
     display: flex;
     align-items: baseline;
-    gap: 0.35rem;
+    gap: 0.36rem;
     font-family: var(--font-display);
-    font-size: 0.9rem;
-    font-weight: 700;
+    font-size: 0.96rem;
+    font-weight: 800;
     letter-spacing: 0.03em;
     line-height: 1.15;
   }
 
   .free-tag {
     font-style: normal;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-family: var(--font-typewriter);
     color: var(--signal-positive);
   }
 
   .row-detail {
     font-family: var(--font-ui);
-    font-size: 0.78rem;
-    line-height: 1.25;
-    color: var(--ink-muted);
+    font-size: 0.85rem;
+    line-height: 1.3;
+    color: var(--ink-primary);
+    opacity: 0.86;
   }
 
   .row-why {
     font-family: var(--font-ui);
-    font-size: 0.76rem;
-    line-height: 1.25;
+    font-size: 0.84rem;
+    line-height: 1.28;
     color: var(--signal-warning);
   }
 
   .empty-note {
-    margin: 0.2rem 0;
+    margin: 0.25rem 0;
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
-    color: var(--ink-muted);
+    font-size: 0.85rem;
+    color: var(--ink-primary);
   }
 
   .unavail-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.26rem 0.32rem;
+    gap: 0.32rem;
+    padding: 0.32rem 0.28rem 0.12rem;
     border: 0;
-    border-top: 1px solid var(--border-subtle);
+    border-top: 1.5px solid var(--border-strong);
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-ui);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 700;
     text-align: left;
     cursor: pointer;
   }
 
   .unavail-toggle:hover {
-    color: var(--ink-primary);
-  }
-
-  .blocked-list {
-    gap: 0.16rem;
+    color: var(--signal-attention);
   }
 
   @keyframes sheet-rise {

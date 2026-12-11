@@ -5,6 +5,8 @@
   import { HandFan as EngineHandFan } from "@stefan.inc/boardgame-engine/svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import type { AgentIdentity } from "#lib/agents/identity.svelte.ts";
+  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import { getCoverTrack, type CoverPip } from "#lib/passports/passportData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { seatPassportAffiliations } from "#lib/scene/table.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -54,6 +56,7 @@
 
   const isTop = $derived(place === "tl" || place === "tr");
   const isRight = $derived(place === "tr" || place === "br");
+  const isBottomRight = $derived(place === "br");
   const seatAccent = $derived(
     seat === "black"
       ? "var(--seat-black-rim)"
@@ -63,6 +66,7 @@
   );
   const cityName = $derived(pack.cityById[city].name);
   const stats = $derived(seatDossierStats(seat, identity.affiliation, era));
+  const coverTrack = $derived<readonly CoverPip[]>(getCoverTrack(seat, identity.affiliation));
   const groups = $derived(groupHandForCorner(cards));
   const symptomCount = $derived(cards.filter((c) => c.symptom).length);
   const unlockedAffiliations = $derived<readonly Affiliation[]>(
@@ -129,6 +133,9 @@
     {@render seatCard()}
     {@render miniHand()}
     {#if active}{@render turnTrack()}{/if}
+  {:else if isBottomRight}
+    <!-- Keep BR compact below Sydney & ANGELES and right of the BR 3D passport stack -->
+    {@render seatCard()}
   {:else}
     {#if active}{@render turnTrack()}{/if}
     {@render miniHand()}
@@ -136,7 +143,6 @@
   {/if}
 
   {#if hovered}
-    <!-- Interactive Season 2-style expanded dossier & fanned real cards in the Top Layer -->
     <div
       class="dossier-peek"
       class:right={isRight}
@@ -167,7 +173,7 @@
                 <span class="dossier-passports">
                   {#each unlockedAffiliations as aff (aff)}
                     <span class="aff-pill" class:current={aff === identity.affiliation}>
-                      <InlineSymbol id={aff} size="0.95rem" />
+                      <InlineSymbol id={aff} size="1.05rem" />
                     </span>
                   {/each}
                 </span>
@@ -183,13 +189,24 @@
                 <div class="dossier-spec">{stats.specialization}</div>
               {/if}
 
-              <div class="dossier-cover" aria-label={`${stats.coverRemaining} cover pips intact`}>
-                {#each Array.from({ length: stats.burnAt }, (_, idx) => idx) as idx (idx)}
-                  <span
-                    class="foil-pip"
-                    class:scratched={idx < stats.scratchedCover}
-                    class:burn={idx === stats.burnAt - 1}
-                  ></span>
+              <div class="dossier-cover" aria-label={`${stats.coverRemaining} of ${stats.burnAt} cover pips intact`}>
+                {#each coverTrack.slice(0, stats.burnAt) as pip, idx (idx)}
+                  {@const scratched = idx < stats.scratchedCover}
+                  {#if scratched}
+                    <span class="scratched-pip" class:danger={pip === "liability" || pip === "burned"}>
+                      {#if pip === "liability"}
+                        <InlineSymbol id="incident" size="0.82rem" />
+                      {:else if pip === "discard"}
+                        <InlineSymbol id="target" size="0.82rem" />
+                      {:else if pip === "burned"}
+                        <InlineSymbol id="outbreak" size="0.82rem" />
+                      {:else}
+                        <span class="clear-mark" aria-hidden="true">·</span>
+                      {/if}
+                    </span>
+                  {:else}
+                    <span class="foil-pip" class:burn={idx === stats.burnAt - 1}></span>
+                  {/if}
                 {/each}
               </div>
 
@@ -205,16 +222,18 @@
               {/if}
 
               <div class="dossier-actions">
-                <button
-                  type="button"
-                  class="dossier-btn"
-                  onclick={() => {
-                    hovered = false;
-                    onselect();
-                  }}
-                >
-                  Inspect Hand
-                </button>
+                {#if showHand}
+                  <button
+                    type="button"
+                    class="dossier-btn"
+                    onclick={() => {
+                      hovered = false;
+                      onselect();
+                    }}
+                  >
+                    Inspect Hand
+                  </button>
+                {/if}
                 <button
                   type="button"
                   class="dossier-btn"
@@ -229,7 +248,7 @@
             </div>
           </div>
 
-          {#if cards.length > 0}
+          {#if showHand && cards.length > 0}
             <div class="peek-fan">
               <EngineHandFan
                 label={`${identity.surname} cards`}
@@ -262,7 +281,7 @@
       <ol class="turn-steps">
         {#each turnSteps.slice(-2) as step (step.id)}
           <li>
-            <InlineSymbol id={step.symbol} size="0.76rem" />
+            <InlineSymbol id={step.symbol} size="0.78rem" />
             <b>{step.label}</b>
           </li>
         {/each}
@@ -292,7 +311,19 @@
       </svg>
 
       {#if active}
-        <span class="turn-stamp" data-ambient-animation>CURRENT TURN</span>
+        {#if isBottomRight}
+          <span
+            class="inline-pips"
+            role="img"
+            aria-label={`${actionsLeft} of 4 actions left`}
+            {@attach feedback("ActiveTurnPips", () => ({ seat, actionsLeft, steps: turnSteps.length }))}
+          >
+            {#each [0, 1, 2, 3] as idx (idx)}
+              <i class:on={idx < actionsLeft} aria-hidden="true"></i>
+            {/each}
+          </span>
+        {/if}
+        <span class="turn-stamp">CURRENT TURN</span>
       {/if}
 
       <div
@@ -311,11 +342,13 @@
 
         <div class="loc-row">
           <span class="city-chip">{cityName}</span>
-          <span class="mini-cover" aria-hidden="true">
-            {#each Array.from({ length: Math.min(6, stats.burnAt) }, (_, idx) => idx) as idx (idx)}
-              <i class:gone={idx < Math.round((stats.scratchedCover / stats.burnAt) * 6)}></i>
-            {/each}
+          <span class="cover-badge" class:low={stats.coverRemaining <= 3} aria-label={`${stats.coverRemaining} cover remaining`}>
+            <InlineSymbol id="cover" size="0.82rem" />
+            <b>{stats.coverRemaining}</b>
           </span>
+          {#if isBottomRight && showHand}
+            <span class="hand-count-chip" aria-label={`${cards.length} cards in hand`}>{cards.length}c</span>
+          {/if}
         </div>
 
         {#if symptomCount > 0}
@@ -340,7 +373,6 @@
       {@attach feedback("CornerMiniHand", () => ({ seat, groups: groups.length, cards: cards.length }))}
     >
       {#each groups as group (group.key)}
-        {@const patId = `mini-pat-${seat}-${group.key.replace(/[^a-z0-9]/gi, "-")}`}
         <div
           class="mini-stack"
           class:symptom={group.kind === "symptom"}
@@ -357,41 +389,14 @@
             aria-label={group.label}
             onclick={onselect}
           >
-            {#if group.pattern}
-              <svg class="mini-pattern" viewBox="0 0 36 52" preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                  {#if group.pattern === "stripes"}
-                    <pattern id={patId} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-                      <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-width="2.2" />
-                    </pattern>
-                  {:else if group.pattern === "chevrons"}
-                    <pattern id={patId} width="10" height="8" patternUnits="userSpaceOnUse">
-                      <path d="M0 6 L5 2 L10 6" fill="none" stroke="currentColor" stroke-width="1.6" />
-                    </pattern>
-                  {:else if group.pattern === "diamonds"}
-                    <pattern id={patId} width="10" height="10" patternUnits="userSpaceOnUse">
-                      <path d="M5 1 L9 5 L5 9 L1 5 Z" fill="none" stroke="currentColor" stroke-width="1.4" />
-                    </pattern>
-                  {:else if group.pattern === "crosses"}
-                    <pattern id={patId} width="10" height="10" patternUnits="userSpaceOnUse">
-                      <path d="M5 2 V8 M2 5 H8" stroke="currentColor" stroke-width="1.5" />
-                    </pattern>
-                  {:else if group.pattern === "scallops"}
-                    <pattern id={patId} width="12" height="8" patternUnits="userSpaceOnUse">
-                      <path d="M0 8 A6 6 0 0 1 12 8" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    </pattern>
-                  {:else}
-                    <pattern id={patId} width="12" height="8" patternUnits="userSpaceOnUse">
-                      <path d="M0 4 Q3 1 6 4 T12 4" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    </pattern>
-                  {/if}
-                </defs>
-                <rect width="36" height="52" fill={`url(#${patId})`} />
+            {#if group.region}
+              <svg class="mini-pattern" viewBox="0 0 36 52" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="36" height="52" fill={`url(#hud-mini-${REGION_TOKENS[group.region].patternId})`} />
               </svg>
             {/if}
 
             {#if group.symbol}
-              <InlineSymbol id={group.symbol} size="0.95rem" />
+              <InlineSymbol id={group.symbol} size="0.98rem" />
             {/if}
             {#if group.count > 1}
               <b class="mini-count">{group.count}</b>
@@ -429,7 +434,6 @@
     pointer-events: auto;
   }
 
-  /* Boxless Season 2-adapted operative silhouette standing directly over the dark walnut desk */
   .slip {
     position: relative;
     width: 100%;
@@ -439,8 +443,8 @@
   }
 
   .slip.active {
-    height: 5.55rem;
-    margin-bottom: 0.55rem;
+    height: 5.35rem;
+    margin-bottom: 0.45rem;
   }
 
   @container hud (width < 1040px) {
@@ -448,8 +452,8 @@
       height: 4.35rem;
     }
     .slip.active {
-      height: 4.95rem;
-      margin-bottom: 0.5rem;
+      height: 4.8rem;
+      margin-bottom: 0.42rem;
     }
   }
 
@@ -479,10 +483,10 @@
 
   .bust {
     position: absolute;
-    top: -0.25rem;
+    top: -0.22rem;
     bottom: 0;
     left: -0.2rem;
-    width: 3.7rem;
+    width: 3.6rem;
     clip-path: polygon(-200% -100%, 300% -100%, 300% 72%, -200% 108%);
     pointer-events: none;
     z-index: 1;
@@ -492,7 +496,7 @@
 
   @container hud (width < 1040px) {
     .bust {
-      width: 3.25rem;
+      width: 3.2rem;
     }
   }
 
@@ -564,10 +568,17 @@
     transform: rotate(7.5deg);
   }
 
+  @container hud (width < 1040px) {
+    .turn-stamp {
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+    }
+  }
+
   .info {
     position: absolute;
     top: 0.1rem;
-    left: 3.45rem;
+    left: 3.4rem;
     right: 0;
     display: flex;
     flex-direction: column;
@@ -579,17 +590,17 @@
 
   .right .info {
     left: 0;
-    right: 3.45rem;
+    right: 3.4rem;
     align-items: flex-end;
   }
 
   @container hud (width < 1040px) {
     .info {
-      left: 3.05rem;
+      left: 3rem;
     }
     .right .info {
       left: 0;
-      right: 3.05rem;
+      right: 3rem;
     }
   }
 
@@ -636,31 +647,32 @@
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
     line-height: 1.15;
     color: var(--ink-primary);
     white-space: nowrap;
   }
 
-  .mini-cover {
+  .cover-badge {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 0.16rem;
+    padding: 0.04rem 0.26rem;
+    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
+    border: 1px solid var(--border-subtle);
+    border-radius: 2px;
+    font-family: var(--font-typewriter);
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    color: var(--ink-primary);
   }
 
-  .mini-cover i {
-    display: block;
-    width: 0.3rem;
-    height: 0.3rem;
-    border-radius: 1px;
-    background: var(--surface-cover-foil);
-    border: 1px solid var(--ink-paper);
-  }
-
-  .mini-cover i.gone {
-    background: var(--signal-espionage-deep);
-    opacity: 0.85;
+  .cover-badge.low {
+    border-color: var(--signal-espionage);
+    color: var(--signal-espionage);
   }
 
   .trait-chip {
@@ -673,7 +685,7 @@
     background: color-mix(in srgb, var(--surface-chrome) 88%, transparent);
     color: var(--ink-primary);
     font-family: var(--font-ui);
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
     line-height: 1.15;
     white-space: nowrap;
@@ -685,7 +697,52 @@
     color: var(--surface-map-margin);
   }
 
-  /* Active turn pips & steps stacked inside the corner column so they never overlap 3D passports or cities */
+  .inline-pips {
+    position: absolute;
+    left: 0;
+    top: 95%;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    pointer-events: none;
+  }
+
+  .inline-pips i {
+    width: 0.52rem;
+    height: 0.52rem;
+    border-radius: 50%;
+    border: 1.4px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface-desk) 70%, transparent);
+    transition:
+      background var(--duration-fast) var(--ease-mechanical),
+      transform var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .inline-pips i.on {
+    border-color: var(--ink-paper);
+    background: var(--signal-attention);
+    box-shadow: 0 1px 3px var(--ink-paper);
+  }
+
+  .inline-pips i:not(.on) {
+    transform: scale(0.84);
+    opacity: 0.65;
+  }
+
+  .hand-count-chip {
+    padding: 0.04rem 0.24rem;
+    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--signal-attention);
+    white-space: nowrap;
+  }
+
   .turn-rail {
     display: flex;
     flex-direction: column;
@@ -750,7 +807,7 @@
     color: var(--ink-paper);
     box-shadow: var(--shadow-slip);
     font-family: var(--font-ui);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     white-space: nowrap;
   }
 
@@ -758,7 +815,7 @@
     font-weight: 700;
   }
 
-  /* Compact Season 2-style mini-cards stacked by region (+ mandatory geometric pattern) */
+  /* Compact Season 2-style mini-cards painted with the canonical RegionPatternDefs */
   .mini-hand {
     --card-w: 1.95rem;
     display: flex;
@@ -780,7 +837,7 @@
   }
 
   .mini-stack + .mini-stack {
-    margin-left: min(0.28rem, calc((100% - var(--n) * var(--card-w)) / max(1, var(--n) - 1)));
+    margin-left: min(0.26rem, calc((100% - var(--n) * var(--card-w)) / max(1, var(--n) - 1)));
   }
 
   .mini-stack:hover,
@@ -801,7 +858,7 @@
     position: absolute;
     inset: 0;
     border-radius: 3px;
-    border: 1px solid color-mix(in srgb, var(--ink-paper) 75%, transparent);
+    border: 1.2px solid color-mix(in srgb, var(--ink-paper) 82%, transparent);
   }
 
   .mini-sheet {
@@ -842,19 +899,25 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    opacity: 0.34;
     pointer-events: none;
   }
 
   .mini-count {
     position: relative;
     z-index: 1;
+    display: grid;
+    place-items: center;
+    min-width: 1.22rem;
+    height: 1.22rem;
+    padding: 0 0.16rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink-paper) 82%, transparent);
+    border: 1px solid var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 1.12rem;
+    font-size: 0.92rem;
     font-weight: 800;
     line-height: 1;
     color: var(--surface-map-margin);
-    text-shadow: 0 1px 3px var(--ink-paper);
   }
 
   /* Interactive Top Layer Hover Spread: unified PaperSheet holding operative stats + fanned real cards */
@@ -874,23 +937,23 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    padding: 0.58rem 0.78rem 0.68rem;
+    padding: 0.62rem 0.84rem 0.72rem;
     border-left: 4px solid var(--seat-col);
     color: var(--ink-paper);
-    min-width: 19rem;
-    max-width: 24rem;
+    min-width: 20rem;
+    max-width: 25rem;
   }
 
   .dossier-body {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.68rem;
   }
 
   .dossier-portrait {
-    width: 4.2rem;
-    height: 5.15rem;
+    width: 4.3rem;
+    height: 5.25rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -904,7 +967,7 @@
 
   .dossier-meta {
     display: grid;
-    gap: 0.24rem;
+    gap: 0.26rem;
   }
 
   .dossier-head {
@@ -916,7 +979,7 @@
 
   .dossier-name {
     font-family: var(--font-display);
-    font-size: 1.15rem;
+    font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -926,16 +989,20 @@
   .dossier-passports {
     display: inline-flex;
     align-items: center;
-    gap: 0.18rem;
+    gap: 0.24rem;
   }
 
+  /* Full-color affiliation medallions (never washed out); active affiliation gets a crisp gold ring */
   .aff-pill {
     display: inline-flex;
-    opacity: 0.45;
+    padding: 1px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
   }
 
   .aff-pill.current {
-    opacity: 1;
+    border-color: var(--ink-paper);
+    box-shadow: 0 0 0 1.5px var(--signal-attention);
   }
 
   .dossier-sub {
@@ -944,8 +1011,9 @@
     align-items: center;
     gap: 0.24rem;
     font-family: var(--font-ui);
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     font-weight: 600;
+    line-height: 1.28;
     color: var(--ink-paper-muted);
   }
 
@@ -961,7 +1029,7 @@
 
   .dossier-spec {
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -971,40 +1039,52 @@
   .dossier-cover {
     display: inline-flex;
     align-items: center;
-    gap: 0.16rem;
+    gap: 0.2rem;
   }
 
   .foil-pip {
-    width: 0.68rem;
-    height: 0.68rem;
+    width: 0.74rem;
+    height: 0.74rem;
     border-radius: 50%;
     background: var(--surface-cover-foil);
     border: 1.3px solid var(--ink-paper);
-  }
-
-  .foil-pip.scratched {
-    background: transparent;
-    border-style: dashed;
-    border-color: var(--ink-paper-muted);
   }
 
   .foil-pip.burn {
     border-color: var(--signal-espionage-deep);
   }
 
+  /* Scratched cover pips show bare revealed icon/mark directly on security paper (no dashed outlines!) */
+  .scratched-pip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.82rem;
+    height: 0.82rem;
+    color: var(--ink-paper-muted);
+  }
+
+  .clear-mark {
+    font-family: var(--font-typewriter);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink-paper-muted);
+  }
+
   .dossier-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.24rem;
+    gap: 0.26rem;
   }
 
   .d-tag {
-    padding: 0.08rem 0.36rem;
+    padding: 0.1rem 0.4rem;
     border-radius: 2px;
     font-family: var(--font-ui);
-    font-size: 0.72rem;
+    font-size: 0.84rem;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.22;
   }
 
   .d-tag.asset {
@@ -1019,17 +1099,17 @@
 
   .dossier-actions {
     display: flex;
-    gap: 0.32rem;
-    padding-top: 0.12rem;
+    gap: 0.34rem;
+    padding-top: 0.14rem;
   }
 
   .dossier-btn {
-    padding: 0.14rem 0.44rem;
+    padding: 0.18rem 0.48rem;
     background: var(--surface-map-margin);
     border: 1.2px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
