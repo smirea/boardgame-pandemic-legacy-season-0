@@ -1,3 +1,5 @@
+import type { TracedIconId } from "./tracedIcons.generated.ts";
+
 export type SymbolId =
   | "allied"
   | "neutral"
@@ -18,38 +20,87 @@ export type SymbolId =
   | "action"
   | "debrief";
 
-export type SymbolSpec = {
-  id: SymbolId;
+export type ExtendedSymbolId =
+  | "checkpoint"
+  | "control-center"
+  | "exposed"
+  | "contaminated"
+  | "tunnel"
+  | "bug"
+  | "briefcase"
+  | "action-token"
+  | "chronic-infection"
+  | "quarantine"
+  | "relapse";
+
+export type AnySymbolId = SymbolId | ExtendedSymbolId;
+
+export type SymbolSpec<TId extends string = SymbolId> = {
+  id: TId;
+  tracedIcon: TracedIconId;
   label: string;
   group: "affiliation" | "board" | "hazard" | "campaign";
   tokenHint: string;
   meaning: string;
 };
 
-export const SYMBOLS: readonly SymbolSpec[] = [
-  { id: "allied", label: "Allied", group: "affiliation", tokenHint: "--affiliation-allied", meaning: "Western Bloc city, passport, or team." },
-  { id: "neutral", label: "Neutral", group: "affiliation", tokenHint: "--affiliation-neutral", meaning: "Non-aligned city, passport, or team." },
-  { id: "soviet", label: "Soviet", group: "affiliation", tokenHint: "--affiliation-soviet", meaning: "Eastern Bloc city, passport, or team." },
-  { id: "agent", label: "Enemy Agent", group: "board", tokenHint: "--signal-espionage", meaning: "4th agent in a city triggers an Incident." },
-  { id: "van-allied", label: "Allied Team", group: "board", tokenHint: "--affiliation-allied", meaning: "Allied team van for acquiring targets." },
-  { id: "van-neutral", label: "Neutral Team", group: "board", tokenHint: "--affiliation-neutral", meaning: "Neutral team van for acquiring targets." },
-  { id: "van-soviet", label: "Soviet Team", group: "board", tokenHint: "--affiliation-soviet", meaning: "Soviet team van for acquiring targets." },
-  { id: "safehouse", label: "Safehouse", group: "board", tokenHint: "--surface-manila", meaning: "Enables Identify Target, Assemble Team, and Change Alias." },
-  { id: "surveillance", label: "Surveillance", group: "hazard", tokenHint: "--signal-espionage", meaning: "Starting under surveillance risks Cover." },
-  { id: "target", label: "Target", group: "campaign", tokenHint: "--signal-espionage", meaning: "Marks an Objective target city or asset." },
-  { id: "cover", label: "Cover Pip", group: "campaign", tokenHint: "--surface-cover-foil", meaning: "Scratch-off foil protecting an active alias." },
-  { id: "medusa", label: "MEDUSA Cube", group: "hazard", tokenHint: "--signal-medusa", meaning: "4th cube in a city triggers an Outbreak." },
-  { id: "incident", label: "Incident", group: "hazard", tokenHint: "--signal-espionage", meaning: "Placed when enemy agents overflow a city." },
-  { id: "outbreak", label: "Outbreak", group: "hazard", tokenHint: "--signal-medusa", meaning: "Spreads MEDUSA cubes to connected cities." },
-  { id: "pursuit", label: "Pursuit", group: "hazard", tokenHint: "--signal-classified", meaning: "Advances toward the nearest Soviet city on Escalation." },
-  { id: "satellite", label: "Satellite", group: "hazard", tokenHint: "--signal-blueprint", meaning: "Adds +1 Surveillance across an entire region." },
-  { id: "action", label: "Action Token", group: "board", tokenHint: "--signal-attention", meaning: "Bonus turn action chip (Box 0007)." },
-  { id: "debrief", label: "Debrief Ref", group: "campaign", tokenHint: "--signal-classified", meaning: "Debrief Book N4245.4 entry (e.g. D123)." },
+export const SYMBOLS: readonly SymbolSpec<SymbolId>[] = [
+  { id: "allied", tracedIcon: "allied", label: "Allied", group: "affiliation", tokenHint: "--affiliation-allied", meaning: "Western Bloc city, passport, or team." },
+  { id: "neutral", tracedIcon: "neutral", label: "Neutral", group: "affiliation", tokenHint: "--affiliation-neutral", meaning: "Non-aligned city, passport, or team." },
+  { id: "soviet", tracedIcon: "soviet", label: "Soviet", group: "affiliation", tokenHint: "--affiliation-soviet", meaning: "Eastern Bloc city, passport, or team." },
+  { id: "agent", tracedIcon: "agent", label: "Enemy Agent", group: "board", tokenHint: "--signal-espionage", meaning: "4th agent in a city triggers an Incident." },
+  { id: "van-allied", tracedIcon: "van", label: "Allied Team", group: "board", tokenHint: "--affiliation-allied", meaning: "Allied team van for acquiring targets." },
+  { id: "van-neutral", tracedIcon: "van", label: "Neutral Team", group: "board", tokenHint: "--affiliation-neutral", meaning: "Neutral team van for acquiring targets." },
+  { id: "van-soviet", tracedIcon: "van", label: "Soviet Team", group: "board", tokenHint: "--affiliation-soviet", meaning: "Soviet team van for acquiring targets." },
+  { id: "safehouse", tracedIcon: "safehouse", label: "Safehouse", group: "board", tokenHint: "--surface-manila", meaning: "Enables Identify Target, Assemble Team, and Change Alias." },
+  { id: "surveillance", tracedIcon: "surveillance", label: "Surveillance", group: "hazard", tokenHint: "--signal-espionage", meaning: "Starting under surveillance risks Cover." },
+  { id: "target", tracedIcon: "target", label: "Target", group: "campaign", tokenHint: "--signal-espionage", meaning: "Marks an Objective target city or asset." },
+  { id: "cover", tracedIcon: "cover", label: "Cover Pip", group: "campaign", tokenHint: "--surface-cover-foil", meaning: "Scratch-off foil protecting an active alias." },
+  { id: "medusa", tracedIcon: "medusa", label: "MEDUSA Cube", group: "hazard", tokenHint: "--signal-medusa", meaning: "4th cube in a city triggers an Outbreak." },
+  { id: "incident", tracedIcon: "incident", label: "Incident", group: "hazard", tokenHint: "--signal-espionage", meaning: "Placed when enemy agents overflow a city." },
+  { id: "outbreak", tracedIcon: "outbreak", label: "Outbreak", group: "hazard", tokenHint: "--signal-medusa", meaning: "Spreads MEDUSA cubes to connected cities." },
+  { id: "pursuit", tracedIcon: "pursuit", label: "Pursuit", group: "hazard", tokenHint: "--signal-classified", meaning: "Advances toward the nearest Soviet city on Escalation." },
+  { id: "satellite", tracedIcon: "satellite", label: "Satellite", group: "hazard", tokenHint: "--signal-blueprint", meaning: "Adds +1 Surveillance across an entire region." },
+  { id: "action", tracedIcon: "action", label: "Action Token", group: "board", tokenHint: "--signal-attention", meaning: "Bonus turn action chip (Box 0007)." },
+  { id: "debrief", tracedIcon: "debrief", label: "Debrief Ref", group: "campaign", tokenHint: "--signal-classified", meaning: "Debrief Book N4245.4 entry (e.g. D123)." },
 ] as const;
 
-export const SYMBOL_BY_ID: Record<SymbolId, SymbolSpec> = Object.fromEntries(
+export const EXTENDED_SYMBOLS: readonly SymbolSpec<ExtendedSymbolId>[] = [
+  { id: "checkpoint", tracedIcon: "checkpoint", label: "Checkpoint", group: "board", tokenHint: "--signal-espionage", meaning: "Blocks Pursuit movement along a route (Box 0004)." },
+  { id: "control-center", tracedIcon: "control-center", label: "Control Center", group: "hazard", tokenHint: "--affiliation-soviet", meaning: "Soviet regional command bunker." },
+  { id: "exposed", tracedIcon: "exposed", label: "Exposed", group: "hazard", tokenHint: "--signal-medusa", meaning: "City exposed to MEDUSA human trials." },
+  { id: "contaminated", tracedIcon: "contaminated", label: "Contaminated", group: "hazard", tokenHint: "--signal-medusa", meaning: "Permanent biological contamination marker." },
+  { id: "tunnel", tracedIcon: "tunnel", label: "Tunnel", group: "campaign", tokenHint: "--signal-blueprint", meaning: "Unlocks a sealed PEARL Compound hatchway." },
+  { id: "bug", tracedIcon: "bug", label: "Listening Bug", group: "board", tokenHint: "--signal-classified", meaning: "Covert surveillance wiretap device." },
+  { id: "briefcase", tracedIcon: "briefcase", label: "Briefcase", group: "campaign", tokenHint: "--signal-classified", meaning: "Unmarked New Zealand attache briefcase." },
+  { id: "action-token", tracedIcon: "action-token", label: "Action Token", group: "board", tokenHint: "--signal-attention", meaning: "Spendable bonus action coin (Box 0007)." },
+  { id: "chronic-infection", tracedIcon: "chronic-infection", label: "Chronic Infection", group: "hazard", tokenHint: "--signal-medusa", meaning: "Permanent MEDUSA exposure on agent passport (D105)." },
+  { id: "quarantine", tracedIcon: "quarantine", label: "Quarantine", group: "board", tokenHint: "--signal-medusa", meaning: "Cordons an exposed city against spread." },
+  { id: "relapse", tracedIcon: "relapse", label: "Relapse", group: "hazard", tokenHint: "--signal-medusa", meaning: "Chronic infection setback card in Player deck (09-11)." },
+] as const;
+
+export const ALL_SYMBOLS: readonly SymbolSpec<AnySymbolId>[] = [
+  ...SYMBOLS,
+  ...EXTENDED_SYMBOLS,
+] as const;
+
+export const SYMBOL_BY_ID: Record<SymbolId, SymbolSpec<SymbolId>> = Object.fromEntries(
   SYMBOLS.map((spec) => [spec.id, spec]),
-) as Record<SymbolId, SymbolSpec>;
+) as Record<SymbolId, SymbolSpec<SymbolId>>;
+
+export const EXTENDED_SYMBOL_BY_ID: Record<ExtendedSymbolId, SymbolSpec<ExtendedSymbolId>> =
+  Object.fromEntries(EXTENDED_SYMBOLS.map((spec) => [spec.id, spec])) as Record<
+    ExtendedSymbolId,
+    SymbolSpec<ExtendedSymbolId>
+  >;
+
+export const ALL_SYMBOL_BY_ID: Record<AnySymbolId, SymbolSpec<AnySymbolId>> = Object.fromEntries(
+  ALL_SYMBOLS.map((spec) => [spec.id, spec]),
+) as Record<AnySymbolId, SymbolSpec<AnySymbolId>>;
+
+export const TRACED_ICON_BY_SYMBOL: Record<AnySymbolId, TracedIconId> = Object.fromEntries(
+  ALL_SYMBOLS.map((spec) => [spec.id, spec.tracedIcon]),
+) as Record<AnySymbolId, TracedIconId>;
 
 export type RulesSegment =
   | { kind: "text"; text: string }
