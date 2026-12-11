@@ -658,14 +658,18 @@
 
   .surname-sizer {
     display: inline-grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: baseline;
-    min-width: 3ch;
+    flex: 0 1 auto;
+    min-width: 0;
     max-width: 100%;
+    overflow: hidden;
   }
 
   .surname-sizer::after {
     content: attr(data-value);
     grid-area: 1 / 1;
+    min-width: 3ch;
     visibility: hidden;
     white-space: pre;
     pointer-events: none;
