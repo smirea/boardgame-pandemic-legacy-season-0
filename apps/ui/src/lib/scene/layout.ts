@@ -202,8 +202,8 @@ export function threatSlotPose(index: number): SheetPose {
 }
 
 // Props sit strategically on open ocean margins so the atlas fills the frame without blocking cities, routes, passports, or corner HUDs.
-export const CUP = { ...propOnSheet({ x: 1575, y: 555 }, 0.064), turn: 2.45 };
-export const ASHTRAY = { ...propOnSheet({ x: 135, y: 585 }, 0.062), turn: -0.45 };
+export const CUP = { ...propOnSheet({ x: 1615, y: 642 }, 0.064), turn: 2.45 };
+export const ASHTRAY = { ...propOnSheet({ x: 175, y: 715 }, 0.062), turn: -0.78 };
 
 export const CARD_SIZE = { width: 0.07, height: 0.098 };
 
@@ -233,10 +233,10 @@ const CORNER_PASSPORT_ANCHOR: Record<
   SeatCorner,
   { cx: number; cy: number; ry: number; dx: number; dy: number; dry: number }
 > = {
-  tl: { cx: 285, cy: -56, ry: -86, dx: -18, dy: -4, dry: -6 },
-  tr: { cx: 1315, cy: -56, ry: 86, dx: 18, dy: -4, dry: 6 },
-  bl: { cx: 305, cy: 952, ry: 9, dx: -19, dy: 6, dry: 7 },
-  br: { cx: 1235, cy: 952, ry: -9, dx: 19, dy: 6, dry: -7 },
+  tl: { cx: 345, cy: -44, ry: -84, dx: 14, dy: 0, dry: 4 },
+  tr: { cx: 1255, cy: -38, ry: 84, dx: -14, dy: 0, dry: -4 },
+  bl: { cx: 325, cy: 950, ry: 8, dx: -14, dy: 4, dry: 5 },
+  br: { cx: 1205, cy: 950, ry: -8, dx: -14, dy: 4, dry: 5 },
 };
 
 /**

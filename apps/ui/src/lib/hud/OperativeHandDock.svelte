@@ -34,6 +34,7 @@
   } = $props();
 
   const isActiveSeat = $derived(seat === activeSeat);
+  const isBlackSeat = $derived(seat === "black");
   const seatAccent = $derived(
     seat === "black"
       ? "var(--seat-black-rim)"
@@ -63,7 +64,7 @@
 >
   {#if !isActiveSeat}
     <button type="button" class="viewing-pill" onclick={onreturnactive}>
-      <span class="viewing-dot" aria-hidden="true"></span>
+      <span class="viewing-dot" class:black-seat={isBlackSeat} aria-hidden="true"></span>
       <span>{surname}</span>
       <span class="viewing-back">Return to {activeSurname}</span>
     </button>
@@ -179,10 +180,15 @@
   }
 
   .viewing-dot {
-    width: 0.5rem;
-    height: 0.5rem;
+    width: 0.56rem;
+    height: 0.56rem;
     border-radius: 50%;
     background: var(--seat-col);
+  }
+
+  .viewing-dot.black-seat {
+    background: var(--seat-black);
+    border: 1.5px solid var(--seat-black-rim);
   }
 
   .viewing-back {

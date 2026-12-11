@@ -6,7 +6,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import type { AgentIdentity } from "#lib/agents/identity.svelte.ts";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
-  import { getCoverTrack, type CoverPip } from "#lib/passports/passportData.ts";
+  import { getCoverTrack, paintCoverPipCanvas, type CoverPip } from "#lib/passports/passportData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { seatPassportAffiliations } from "#lib/scene/table.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -57,6 +57,7 @@
   const isTop = $derived(place === "tl" || place === "tr");
   const isRight = $derived(place === "tr" || place === "br");
   const isBottomRight = $derived(place === "br");
+  const isBlackSeat = $derived(seat === "black");
   const seatAccent = $derived(
     seat === "black"
       ? "var(--seat-black-rim)"
@@ -72,6 +73,20 @@
   const unlockedAffiliations = $derived<readonly Affiliation[]>(
     seatPassportAffiliations(identity.affiliation, unlockedCount),
   );
+
+  /** Paint each dossier cover pip using the canonical passport scratch-off canvas painter (one source of truth). */
+  function drawCanonicalCoverPip(pip: CoverPip, scratched: boolean, index: number) {
+    return (canvas: HTMLCanvasElement) => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssSize = 18;
+      canvas.width = cssSize * dpr;
+      canvas.height = cssSize * dpr;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintCoverPipCanvas(ctx, palette, pip, scratched ? 1 : 0, index + seat.length * 13, cssSize);
+    };
+  }
 
   let anchorEl = $state<HTMLElement | null>(null);
   let hovered = $state(false);
@@ -131,14 +146,19 @@
 >
   {#if isTop}
     {@render seatCard()}
-    {@render miniHand()}
+    {@render miniHand("vertical")}
     {#if active}{@render turnTrack()}{/if}
   {:else if isBottomRight}
-    <!-- Keep BR compact below Sydney & ANGELES and right of the BR 3D passport stack -->
-    {@render seatCard()}
+    <!-- Keep BR compact below Sydney & ANGELES; when another seat is docked, show compact overlapping mini-cards in the walnut gap right of the BR passport stack -->
+    <div class="br-row">
+      {#if showHand && groups.length > 0}
+        {@render miniHand("compact-inline")}
+      {/if}
+      {@render seatCard()}
+    </div>
   {:else}
     {#if active}{@render turnTrack()}{/if}
-    {@render miniHand()}
+    {@render miniHand("horizontal")}
     {@render seatCard()}
   {/if}
 
@@ -192,21 +212,11 @@
               <div class="dossier-cover" aria-label={`${stats.coverRemaining} of ${stats.burnAt} cover pips intact`}>
                 {#each coverTrack.slice(0, stats.burnAt) as pip, idx (idx)}
                   {@const scratched = idx < stats.scratchedCover}
-                  {#if scratched}
-                    <span class="scratched-pip" class:danger={pip === "liability" || pip === "burned"}>
-                      {#if pip === "liability"}
-                        <InlineSymbol id="incident" size="0.82rem" />
-                      {:else if pip === "discard"}
-                        <InlineSymbol id="target" size="0.82rem" />
-                      {:else if pip === "burned"}
-                        <InlineSymbol id="outbreak" size="0.82rem" />
-                      {:else}
-                        <span class="clear-mark" aria-hidden="true">·</span>
-                      {/if}
-                    </span>
-                  {:else}
-                    <span class="foil-pip" class:burn={idx === stats.burnAt - 1}></span>
-                  {/if}
+                  <canvas
+                    class="cover-pip-canvas"
+                    aria-hidden="true"
+                    {@attach drawCanonicalCoverPip(pip, scratched, idx)}
+                  ></canvas>
                 {/each}
               </div>
 
@@ -306,8 +316,13 @@
         <AgentPortrait {palette} {seat} width={78} height={96} transparent />
       </div>
 
-      <svg class="cut" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M-2 97 L56 85" vector-effect="non-scaling-stroke" />
+      <svg class="cut" class:black-seat={isBlackSeat} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {#if isBlackSeat}
+          <path class="cut-rim" d="M-2 97 L56 85" vector-effect="non-scaling-stroke" />
+          <path class="cut-core" d="M-2 97 L56 85" vector-effect="non-scaling-stroke" />
+        {:else}
+          <path d="M-2 97 L56 85" vector-effect="non-scaling-stroke" />
+        {/if}
       </svg>
 
       {#if active}
@@ -346,9 +361,6 @@
             <InlineSymbol id="cover" size="0.82rem" />
             <b>{stats.coverRemaining}</b>
           </span>
-          {#if isBottomRight && showHand}
-            <span class="hand-count-chip" aria-label={`${cards.length} cards in hand`}>{cards.length}c</span>
-          {/if}
         </div>
 
         {#if symptomCount > 0}
@@ -362,11 +374,13 @@
   </div>
 {/snippet}
 
-{#snippet miniHand()}
+{#snippet miniHand(layout: "horizontal" | "vertical" | "compact-inline")}
   {#if showHand && groups.length > 0}
     <div
       class="mini-hand"
       class:right={isRight}
+      class:vertical={layout === "vertical"}
+      class:compact-inline={layout === "compact-inline"}
       style:--n={groups.length}
       role="group"
       aria-label={`${identity.surname}'s cards`}
@@ -418,14 +432,37 @@
     pointer-events: none;
   }
 
+  .corner.br {
+    width: auto;
+  }
+
   @container hud (width < 1040px) {
-    .corner {
+    .corner:not(.br) {
       width: 9.1rem;
     }
   }
 
   .corner.right {
     align-items: flex-end;
+  }
+
+  .br-row {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0.24rem;
+    pointer-events: none;
+  }
+
+  .br-row .seat-wrap {
+    width: 10rem;
+    flex: none;
+  }
+
+  @container hud (width < 1040px) {
+    .br-row .seat-wrap {
+      width: 9.1rem;
+    }
   }
 
   .seat-wrap {
@@ -449,11 +486,11 @@
 
   @container hud (width < 1040px) {
     .slip {
-      height: 4.35rem;
+      height: 4.15rem;
     }
     .slip.active {
-      height: 4.8rem;
-      margin-bottom: 0.42rem;
+      height: 4.35rem;
+      margin-bottom: 0.26rem;
     }
   }
 
@@ -539,6 +576,16 @@
     stroke: var(--seat-col);
     stroke-width: 3.6;
     stroke-linecap: round;
+  }
+
+  .cut.black-seat .cut-rim {
+    stroke: var(--seat-black-rim);
+    stroke-width: 5.8;
+  }
+
+  .cut.black-seat .cut-core {
+    stroke: var(--seat-black);
+    stroke-width: 3.2;
   }
 
   .turn-stamp {
@@ -730,19 +777,6 @@
     opacity: 0.65;
   }
 
-  .hand-count-chip {
-    padding: 0.04rem 0.24rem;
-    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
-    border: 1px solid var(--border-strong);
-    border-radius: 2px;
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1.15;
-    color: var(--signal-attention);
-    white-space: nowrap;
-  }
-
   .turn-rail {
     display: flex;
     flex-direction: column;
@@ -821,11 +855,29 @@
     display: flex;
     width: 100%;
     padding-top: 0.14rem;
-    pointer-events: auto;
+    pointer-events: none;
   }
 
   .mini-hand.right {
     justify-content: flex-end;
+  }
+
+  /* Top corners stack vertically along the far outer walnut edge so Month Track and Threat Track stay 100% unobstructed */
+  .mini-hand.vertical {
+    flex-direction: column;
+    width: auto;
+    align-items: flex-start;
+    padding-top: 0.2rem;
+  }
+
+  .mini-hand.vertical.right {
+    align-items: flex-end;
+  }
+
+  .mini-hand.compact-inline {
+    width: auto;
+    padding-top: 0;
+    padding-bottom: 0.34rem;
   }
 
   .mini-stack {
@@ -833,11 +885,41 @@
     flex: none;
     width: var(--card-w);
     height: 2.75rem;
+    pointer-events: auto;
     transition: transform var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .mini-hand.vertical .mini-stack {
+    width: 1.88rem;
+    height: 2.48rem;
+  }
+
+  .mini-hand.compact-inline .mini-stack {
+    width: 1.48rem;
+    height: 2.15rem;
   }
 
   .mini-stack + .mini-stack {
     margin-left: min(0.26rem, calc((100% - var(--n) * var(--card-w)) / max(1, var(--n) - 1)));
+  }
+
+  .mini-hand.vertical .mini-stack + .mini-stack {
+    margin-left: 0;
+    margin-top: -0.52rem;
+  }
+
+  .mini-hand.compact-inline .mini-stack + .mini-stack {
+    margin-left: -0.34rem;
+  }
+
+  .mini-hand.vertical .mini-stack:hover {
+    transform: translateX(4px);
+    z-index: 1;
+  }
+
+  .mini-hand.vertical.right .mini-stack:hover {
+    transform: translateX(-4px);
+    z-index: 1;
   }
 
   .mini-stack:hover,
@@ -1039,37 +1121,13 @@
   .dossier-cover {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.14rem;
   }
 
-  .foil-pip {
-    width: 0.74rem;
-    height: 0.74rem;
-    border-radius: 50%;
-    background: var(--surface-cover-foil);
-    border: 1.3px solid var(--ink-paper);
-  }
-
-  .foil-pip.burn {
-    border-color: var(--signal-espionage-deep);
-  }
-
-  /* Scratched cover pips show bare revealed icon/mark directly on security paper (no dashed outlines!) */
-  .scratched-pip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 0.82rem;
-    height: 0.82rem;
-    color: var(--ink-paper-muted);
-  }
-
-  .clear-mark {
-    font-family: var(--font-typewriter);
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--ink-paper-muted);
+  .cover-pip-canvas {
+    width: 1.12rem;
+    height: 1.12rem;
+    display: block;
   }
 
   .dossier-tags {

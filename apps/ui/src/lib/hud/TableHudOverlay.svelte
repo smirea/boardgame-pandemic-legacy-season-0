@@ -17,7 +17,6 @@
   import type { DeskModels } from "#lib/scene/models.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
-  import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -87,7 +86,6 @@
   );
   const activeIdentity = $derived(agentRoster[table.inHand]);
   const dockIdentity = $derived(agentRoster[dockSeat]);
-  const manilaTex = $derived(paperTextureUrl(palette, "manila", { seed: 29 }));
 
   // Cache painted canvas data URLs per card so switching seats or eras never repaints identical city cards.
   const paintedCardCache = new Map<string, string>();
@@ -341,79 +339,83 @@
   />
 
   {#if !hudHidden}
-    <!-- TOP CENTER WALNUT MARGIN: Slim centered Mission & Ledger strip cleanly between TL and TR 3D passport stacks -->
+    <!-- TOP CENTER WALNUT MARGIN: Tight fit-content Manila Mission Slip cleanly between TL and TR 3D passport stacks -->
     <div class="top-center-band">
-      <aside
-        bind:this={missionStripEl}
-        class="mission-strip"
-        style:background-image={`url(${manilaTex})`}
-        aria-label="Active mission objectives"
-        {@attach feedback("MissionStrip", () => ({ month: config.shortMonth, objectives: config.objectives.length }))}
-      >
-        <span class="strip-month">{config.shortMonth}</span>
-        <span class="strip-sep" aria-hidden="true">·</span>
-        {#each config.objectives as obj (obj.title)}
-          <InspectSlip {palette} stamp={config.month} headline={obj.title} compact>
-            <p class="slip-text"><strong>{obj.progress}</strong> complete</p>
-            {#snippet trigger()}
-              <span
-                class="mission-chip"
-                {@attach feedback("MissionObjective", () => ({ title: obj.title, progress: obj.progress }))}
-              >
-                <InlineSymbol id="target" size="0.86rem" />
-                <span>{obj.short}</span>
-                <b>{obj.progress}</b>
-              </span>
-            {/snippet}
-          </InspectSlip>
-        {/each}
-        {#if config.restriction}
-          <InspectSlip {palette} stamp="RESTRICTION" headline={config.restriction} tone="refusal" compact>
-            <p class="slip-text">Active evaluation restriction · bypass with Help from Sabik.</p>
-            {#snippet trigger()}
-              <span
-                class="restriction-tag"
-                {@attach feedback("RestrictionBadge", () => ({ restriction: config.restriction }))}
-              >
-                OVERSIGHT
-              </span>
-            {/snippet}
-          </InspectSlip>
-        {/if}
+      <div bind:this={missionStripEl} class="mission-slip-wrap">
+        <PaperSheet {palette} stock="manila" tilt={-0.35} seed={29}>
+          <aside
+            class="mission-strip"
+            aria-label="Active mission objectives"
+            {@attach feedback("MissionStrip", () => ({ month: config.shortMonth, objectives: config.objectives.length }))}
+          >
+            <div class="strip-row-primary">
+              <span class="strip-month">{config.shortMonth}</span>
+              <span class="strip-sep" aria-hidden="true">·</span>
+              {#each config.objectives as obj (obj.title)}
+                <InspectSlip {palette} stamp={config.month} headline={obj.title} compact>
+                  <p class="slip-text"><strong>{obj.progress}</strong> complete</p>
+                  {#snippet trigger()}
+                    <span
+                      class="mission-chip"
+                      {@attach feedback("MissionObjective", () => ({ title: obj.title, progress: obj.progress }))}
+                    >
+                      <InlineSymbol id="target" size="0.86rem" />
+                      <span>{obj.short}</span>
+                      <b>{obj.progress}</b>
+                    </span>
+                  {/snippet}
+                </InspectSlip>
+              {/each}
+              {#if config.restriction}
+                <InspectSlip {palette} stamp="RESTRICTION" headline={config.restriction} tone="refusal" compact>
+                  <p class="slip-text">Active evaluation restriction · bypass with Help from Sabik.</p>
+                  {#snippet trigger()}
+                    <span
+                      class="restriction-tag"
+                      {@attach feedback("RestrictionBadge", () => ({ restriction: config.restriction }))}
+                    >
+                      OVERSIGHT
+                    </span>
+                  {/snippet}
+                </InspectSlip>
+              {/if}
+            </div>
 
-        <span class="ledger-cluster">
-          <span class="ledger-item" {@attach feedback("FundingCounter", () => ({ funding: config.funding }))}>
-            FUND <b>{config.funding}</b>
-          </span>
-          <span
-            class="ledger-item"
-            data-warn={config.incidents >= 4}
-            {@attach feedback("IncidentsCounter", () => ({ incidents: config.incidents }))}
-          >
-            INC <b>{config.incidents}/8</b>
-          </span>
-          <span class="strip-sep" aria-hidden="true">|</span>
-          <button
-            type="button"
-            class="ledger-link"
-            aria-pressed={soundscape.muted}
-            onclick={() => soundscape.setMuted(!soundscape.muted)}
-          >
-            {soundscape.muted ? "MUTED" : "SOUND"}
-          </button>
-          <button
-            type="button"
-            class="ledger-link"
-            aria-pressed={logOpen}
-            onclick={() => (logOpen = !logOpen)}
-          >
-            LOG
-          </button>
-          <button type="button" class="ledger-link" onclick={() => (hudHidden = true)}>
-            CLEAR
-          </button>
-        </span>
-      </aside>
+            <div class="strip-row-ledger">
+              <span class="ledger-item" {@attach feedback("FundingCounter", () => ({ funding: config.funding }))}>
+                FUND <b>{config.funding}</b>
+              </span>
+              <span
+                class="ledger-item"
+                data-warn={config.incidents >= 4}
+                {@attach feedback("IncidentsCounter", () => ({ incidents: config.incidents }))}
+              >
+                INC <b>{config.incidents}/8</b>
+              </span>
+              <span class="strip-sep" aria-hidden="true">|</span>
+              <button
+                type="button"
+                class="ledger-link"
+                aria-pressed={soundscape.muted}
+                onclick={() => soundscape.setMuted(!soundscape.muted)}
+              >
+                {soundscape.muted ? "MUTED" : "SOUND"}
+              </button>
+              <button
+                type="button"
+                class="ledger-link"
+                aria-pressed={logOpen}
+                onclick={() => (logOpen = !logOpen)}
+              >
+                LOG
+              </button>
+              <button type="button" class="ledger-link" onclick={() => (hudHidden = true)}>
+                CLEAR
+              </button>
+            </div>
+          </aside>
+        </PaperSheet>
+      </div>
     </div>
 
     <!-- Direct 3D Player Deck Hover Telemetry & Click-to-Draw (suppressed while a drawn 3D card is lifted!) -->
@@ -588,7 +590,7 @@
     pointer-events: none;
   }
 
-  /* Centered top walnut band: fits cleanly with walnut margin on both sides between TL and TR 3D passport stacks */
+  /* Centered top walnut band: tight fit-content paper slip with walnut margin on both sides between TL and TR 3D passport stacks */
   .top-center-band {
     position: absolute;
     left: 50%;
@@ -596,22 +598,40 @@
     transform: translateX(-50%);
     z-index: var(--z-hud);
     pointer-events: none;
-    max-width: 39.5%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .mission-slip-wrap {
+    pointer-events: auto;
+    width: fit-content;
   }
 
   .mission-strip {
-    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.16rem;
+    padding: 0.18rem 0.5rem 0.2rem;
+    color: var(--ink-paper);
+  }
+
+  .strip-row-primary {
     display: inline-flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.16rem 0.22rem;
-    padding: 0.14rem 0.36rem;
-    background-color: var(--surface-manila);
-    background-size: cover;
-    border: 1.5px solid var(--ink-paper);
-    color: var(--ink-paper);
-    box-shadow: var(--shadow-slip);
+    gap: 0.24rem;
+    white-space: nowrap;
+  }
+
+  .strip-row-ledger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.34rem;
+    padding-top: 0.12rem;
+    border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
+    white-space: nowrap;
   }
 
   .strip-month {
@@ -787,10 +807,17 @@
   }
 
   .corner-slot.br {
-    bottom: 0.36rem;
+    bottom: 0.34rem;
     right: 0.48rem;
     align-items: flex-end;
     z-index: var(--z-pick);
+  }
+
+  @container hud (width < 1040px) {
+    .corner-slot.br {
+      bottom: 0.22rem;
+      gap: 0.22rem;
+    }
   }
 
   .turn-controls {
