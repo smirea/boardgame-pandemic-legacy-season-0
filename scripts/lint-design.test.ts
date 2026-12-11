@@ -195,4 +195,66 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
       "raw-color",
     ]);
   });
+
+  test("tooltips must mount in the Top Layer, avoid position: absolute, and declare pointer-events: none", () => {
+    const ok = `
+      <div role="tooltip" popover="manual" class="tip">Info</div>
+      <style>.tip { position: fixed; pointer-events: none; }</style>
+    `;
+    expect(lintSource("apps/ui/src/lib/hud/Tip.svelte", ok, BASE_SCALES)).toEqual([]);
+
+    const bad = `
+      <div role="tooltip" class="tip">Info</div>
+      <style>.tip { position: absolute; }</style>
+    `;
+    expect(lintSource("apps/ui/src/lib/hud/Tip.svelte", bad, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "trapped-tooltip",
+      "trapped-tooltip",
+      "trapped-tooltip",
+    ]);
+  });
+
+  test("table text inputs require autocomplete=off or new-password while non-text and debug inputs are exempt", () => {
+    const ok = `
+      <input type="text" autocomplete="off" />
+      <input type="password" autocomplete="new-password" />
+      <input type="range" />
+      <input type="file" hidden />
+    `;
+    expect(lintSource("apps/ui/src/lib/game/Form.svelte", ok, BASE_SCALES)).toEqual([]);
+
+    const bad = `<input placeholder="Agent name" />`;
+    expect(lintSource("apps/ui/src/lib/game/Form.svelte", bad, BASE_SCALES).map((v) => v.rule)).toEqual(["no-autofill"]);
+    expect(lintSource("apps/ui/src/routes/debug/form/+page.svelte", bad, BASE_SCALES)).toEqual([]);
+  });
+
+  test("phone/tablet breakpoints, CSS gradient material fakes, and ungated infinite animations are rejected", () => {
+    const okLaptop = `
+      <div data-ambient-animation class="pulse"></div>
+      <style>
+        @media (max-width: 1340px) { .pulse { animation: glow 2s infinite; } }
+      </style>
+    `;
+    expect(lintSource("apps/ui/src/lib/hud/Pulse.svelte", okLaptop, BASE_SCALES)).toEqual([]);
+
+    const bad = `
+      <div class="sm:flex md:grid box"></div>
+      <style>
+        @media (max-width: 768px) { .box { display: block; } }
+        @media (orientation: portrait) { .box { display: none; } }
+        .box {
+          background: linear-gradient(var(--surface-manila), var(--surface-manila-deep));
+          animation: spin 1s infinite;
+        }
+      </style>
+    `;
+    expect(lintSource("apps/ui/src/lib/hud/Bad.svelte", bad, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "no-phone-breakpoint",
+      "no-phone-breakpoint",
+      "no-phone-breakpoint",
+      "no-phone-breakpoint",
+      "no-css-gradient",
+      "ambient-animation-gate",
+    ]);
+  });
 });

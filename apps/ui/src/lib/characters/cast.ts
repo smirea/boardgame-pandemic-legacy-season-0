@@ -1,19 +1,24 @@
 export type CharacterId = "coop" | "morris" | "sabik" | "narrator";
 export type StationeryKind = "coop-memo" | "morris-update" | "sabik-note" | "debrief-tape";
 
-export type PoseId =
-  | "commanding"
-  | "warm"
-  | "grim"
-  | "clinical"
-  | "stern"
-  | "impressed"
-  | "shadowed"
-  | "bitter"
-  | "intense";
+export type CharacterPoseMap = {
+  coop: "commanding" | "warm" | "grim";
+  morris: "clinical" | "stern" | "impressed";
+  sabik: "shadowed" | "bitter" | "intense";
+  narrator: never;
+};
 
-export type CharacterPose = {
-  id: PoseId;
+export type PoseFor<C extends CharacterId> = CharacterPoseMap[C];
+export type PoseId = CharacterPoseMap[CharacterId];
+
+export type SpeakerPose = {
+  [C in CharacterId]: [PoseFor<C>] extends [never]
+    ? { speaker: C; pose?: undefined }
+    : { speaker: C; pose?: PoseFor<C> };
+}[CharacterId];
+
+export type CharacterPose<P extends PoseId = PoseId> = {
+  id: P;
   label: string;
   src: string;
 };
@@ -30,19 +35,19 @@ export type VoiceBrief = {
   radioEffect?: boolean;
 };
 
-export type CharacterBeat = {
+export type CharacterBeat<P extends PoseId = PoseId> = {
   id: string;
   month: string;
   code: string;
   title: string;
   line: string;
   direction: string;
-  pose?: PoseId;
+  pose?: P;
   unmasked?: boolean;
 };
 
-export type CastMember = {
-  id: CharacterId;
+export type CastMemberFor<C extends CharacterId> = {
+  id: C;
   name: string;
   callsign: string;
   side: "left" | "right" | "center";
@@ -51,12 +56,14 @@ export type CastMember = {
   cutoutUrl?: string;
   unmaskedPortraitUrl?: string;
   unmaskedCutoutUrl?: string;
-  poses?: readonly CharacterPose[];
+  poses?: readonly CharacterPose<PoseFor<C>>[];
   speechRate: number;
   speechPitch: number;
   voiceBrief: VoiceBrief;
-  beats: readonly CharacterBeat[];
+  beats: readonly CharacterBeat<PoseFor<C>>[];
 };
+
+export type CastMember = { [C in CharacterId]: CastMemberFor<C> }[CharacterId];
 
 export function characterBustFor(actor: CastMember, poseId?: PoseId): string | null {
   if (poseId && actor.poses) {
@@ -67,7 +74,7 @@ export function characterBustFor(actor: CastMember, poseId?: PoseId): string | n
 }
 
 /**
- * Canonical 1962 cast metadata strictly synchronized with `docs/CHARACTERS.md` and `docs/game/records/`.
+ * Canonical 1962 cast metadata: distinct stationery, visual silhouettes, pose sets, and brisk voice briefs.
  */
 export const CAST_ROSTER: readonly CastMember[] = [
   {

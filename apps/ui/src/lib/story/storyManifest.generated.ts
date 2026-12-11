@@ -3466,8 +3466,7 @@ export function getStoryBeat(ref: string, month = 0): StoryBeatMeta {
   const inferred = inferDefaultSpeakerForRef(normalized, month);
   return {
     ref: normalized,
-    speaker: inferred.speaker,
-    ...(inferred.pose ? { pose: inferred.pose } : {}),
+    ...inferred,
     pacing: "routine",
   };
 }

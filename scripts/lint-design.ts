@@ -19,39 +19,54 @@ const TOKEN_SOURCES = new Set([
 // The /debug workbench and the audio director panel are developer tools, not table surfaces, so plain form
 // controls and a scrolling page are fine there. The token rules still apply to them.
 const DEV_TOOLING = /\/routes\/debug\/|Debug\.svelte$/;
-const TABLE_ONLY_RULES = new Set<string>(["native-select", "scrollbox", "truncation"]);
+const TABLE_ONLY_RULES = new Set<string>(["native-select", "scrollbox", "truncation", "no-autofill", "no-css-gradient"]);
 
 // Design tokens, spacing scales, and color rules govern DOM/CSS interfaces — not 3D scene renders or
 // procedural canvas/asset generators (which freely use literal shading, lighting, and texture pixels).
 const RENDER_OR_ASSET_GEN =
   /\/lib\/(?:scene\/(?:parts\/|DeskScene\.svelte$|art\.ts$|models\.ts$|three\.ts$|tracks\.ts$)|pieces\/PieceTrayScene\.svelte$|board\/[^/]+\.ts$|cards\/[^/]+\.ts$|surfaces\/materials\.ts$|passports\/passportData\.ts$|agents\/identity\.svelte\.ts$)/;
-const INTERFACE_ONLY_RULES = new Set<string>(["raw-color", "raw-font", "raw-font-size", "raw-spacing", "no-px-size"]);
+const INTERFACE_ONLY_RULES = new Set<string>([
+  "raw-color",
+  "raw-font",
+  "raw-font-size",
+  "raw-spacing",
+  "no-px-size",
+  "no-css-gradient",
+]);
 
 const RULES = {
-  "native-select": "DESIGN.md §7: no <select> or <datalist>. Act on the tabletop object, or lay the choices out as a spread.",
+  "native-select": "No <select> or <datalist>. Act directly on the tabletop object or lay choices out as a spread.",
   "native-title":
-    "DESIGN.md §7: no native title tooltip (a title attribute, or a <title> inside an svg). Use the styled hover surface.",
-  scrollbox: "DESIGN.md §6: no inner scrollbox. Size the spread to fit instead of overflow auto/scroll.",
-  truncation: "DESIGN.md §6: no ellipsis or line clamp. Size the content to fit.",
-  "raw-color": "DESIGN.md §5: no color literal. Use a token from theme.ts; color-mix() over tokens is fine.",
-  "raw-font": "DESIGN.md §5: no font family literal. Use --font-ui, --font-display or --font-typewriter.",
+    "No native title tooltip (a title attribute, or a <title> inside an svg). Use a styled Top Layer hover surface only when non-obvious.",
+  "no-autofill":
+    "Text-entry <input> elements in table UI must set autocomplete=\"off\" or \"new-password\" so browser autofill never pops over the tabletop.",
+  scrollbox: "No inner scrollbox (overflow auto/scroll). Size the spread to fit on one laptop screen.",
+  truncation: "No text-overflow ellipsis or line-clamp. Size content cleanly to fit.",
+  "raw-color": "No raw color literal. Use a semantic token from apps/ui/src/lib/design/theme.ts (color-mix() over tokens is allowed).",
+  "raw-font": "No font-family literal. Use --font-ui, --font-display, or --font-typewriter.",
   "raw-font-size":
-    "DESIGN.md §5: font-size and --font-size-* aliases must use a --font-size-* token directly (no raw values, calc(), clamp(), or shorthand sizes). Splash-screen display sizes >= 3rem (whole rem fractions) may opt out with /* lint-design:allow-display-size */.",
+    "font-size and --font-size-* aliases must use a --font-size-* token directly (no raw values, calc(), clamp(), or shorthand font). Display sizes >= 3rem (whole 1/8-rem fractions) may opt out with /* lint-design:allow-display-size */.",
   "font-scale":
-    "DESIGN.md §5: theme --font-size-* tokens must be whole rem fractions >= 0.75rem (base 16px) or direct var(--font-size-*) aliases, and every referenced --font-size-* variable must be defined.",
+    "Theme --font-size-* tokens must be whole 1/8-rem fractions >= 0.75rem (base 16px) or direct var(--font-size-*) aliases, and every referenced --font-size-* token must be defined.",
   "no-px-size":
-    "DESIGN.md §5: never use px for sizing, spacing, or inset/offset positioning. Use rem or --space-* / component size tokens so the UI scales with the viewport root font size.",
+    "Never use px for UI sizing, spacing, or inset/offset positioning. Use rem or --space-* / component size tokens so the UI scales with the viewport root font size.",
   "raw-spacing":
-    "DESIGN.md §5: padding, margin, gap, and --space-* aliases must use var(--space-*), 0, CSS keywords, or negated margin calc(-1 * var(--space-*)).",
+    "padding, margin, gap, and --space-* aliases must use var(--space-*), 0, CSS keywords, or negated margin calc(-1 * var(--space-*)).",
   "space-scale":
-    "DESIGN.md §5: theme --space-* / component rem tokens must be whole 1/8-rem fractions (or direct aliases), and every referenced --space-* variable must be defined.",
+    "Theme --space-* / component rem tokens must be whole 1/8-rem fractions (or direct aliases), and every referenced --space-* token must be defined.",
   "theme-sync":
-    "DESIGN.md §5: apps/ui/src/routes/theme.css is generated from apps/ui/src/lib/design/theme.ts. Run `bun run gen:theme`.",
+    "apps/ui/src/routes/theme.css is generated from apps/ui/src/lib/design/theme.ts. Run `bun run gen:theme`.",
   "raw-z-index":
-    "DESIGN.md §5: no z-index above 1 outside a --z-* token. 0 and ±1 are allowed for order inside one component.",
-  "raw-easing": "DESIGN.md §8: no cubic-bezier() literal. Use --ease-mechanical or add a token to theme.ts.",
+    "No z-index above 1 outside a --z-* token. 0 and ±1 are allowed for local order inside one component.",
+  "raw-easing": "No cubic-bezier() literal. Use --ease-mechanical or add a token to theme.ts.",
   "trapped-tooltip":
-    "DESIGN.md §2 & §7: tooltips (role=\"tooltip\" / --z-tooltip) must use position: fixed + Top Layer (#lib/surfaces/portal.ts), never position: absolute inside transformed paper sheets.",
+    "Tooltips (role=\"tooltip\") must mount in the browser Top Layer (popover=\"manual\" or anchoredTopLayer/centeredTopLayer from #lib/surfaces/portal.ts), use position: fixed (never position: absolute), and declare pointer-events: none for non-interactive states.",
+  "no-phone-breakpoint":
+    "Laptop viewports only (1440x900 ref, holding at 1280x720). Remove phone/tablet breakpoints (< 1024px / 64rem, orientation: portrait, sm:/md:).",
+  "no-css-gradient":
+    "No CSS gradient material fakes in table UI. Render real textures via canvas painters (#lib/surfaces/materials.ts, PaperSheet) or 3D materials.",
+  "ambient-animation-gate":
+    "Infinite CSS animations must tag animated elements with data-ambient-animation so html[data-window-inactive] pauses them when unfocused.",
 } as const;
 
 type Rule = keyof typeof RULES;
@@ -348,6 +363,7 @@ function declarationRules(
     else found.add("raw-spacing");
   }
   if (v.includes("cubic-bezier(")) found.add("raw-easing");
+  if (/\b(?:repeating-)?(?:linear|radial|conic)-gradient\(/i.test(v)) found.add("no-css-gradient");
   if (v.replace(/url\([^)]*\)/g, "").match(HEX_COLOR)) found.add("raw-color");
   for (const m of v.matchAll(COLOR_FUNCTION)) if (!m[1]!.includes("var(")) found.add("raw-color");
 
@@ -355,6 +371,39 @@ function declarationRules(
 }
 
 const DECLARATION = /([\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g;
+const MEDIA_RULE = /@media\s*([^{]+)/g;
+const PHONE_WIDTH_QUERY = /\b(?:max|min)-width\s*:\s*(\d+(?:\.\d+)?)(px|rem|em)\b/gi;
+const NON_TEXT_INPUT_TYPES = new Set([
+  "file",
+  "range",
+  "checkbox",
+  "radio",
+  "hidden",
+  "color",
+  "button",
+  "submit",
+  "reset",
+  "image",
+]);
+
+function scanMediaQueries(css: string, report: (index: number, rule: Rule, text: string) => void, offset = 0) {
+  for (const m of css.matchAll(MEDIA_RULE)) {
+    const query = m[1]!;
+    if (/\borientation\s*:\s*portrait\b/i.test(query)) {
+      report(offset + m.index, "no-phone-breakpoint", m[0].trim());
+      continue;
+    }
+    for (const wm of query.matchAll(PHONE_WIDTH_QUERY)) {
+      const value = Number(wm[1]);
+      const unit = wm[2]!.toLowerCase();
+      const px = unit === "px" ? value : value * 16;
+      if (Number.isFinite(px) && px < 1024) {
+        report(offset + m.index, "no-phone-breakpoint", m[0].trim());
+        break;
+      }
+    }
+  }
+}
 
 function normalizeDefined(defined?: ReadonlySet<string> | DefinedScaleTokens): DefinedScaleTokens {
   if (!defined) return {};
@@ -367,9 +416,11 @@ function scanCss(
   report: (index: number, rule: Rule, text: string) => void,
   offset = 0,
   defined?: ReadonlySet<string> | DefinedScaleTokens,
+  options: { hasAmbientAttr?: boolean } = {},
 ) {
   const scales = normalizeDefined(defined);
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, blank);
+  scanMediaQueries(clean, report, offset);
   const localFontSizes = new Set<string>();
   const localSpaces = new Set<string>();
   for (const m of clean.matchAll(DECLARATION)) {
@@ -385,6 +436,14 @@ function scanCss(
       prop.startsWith("margin") && hasInlineOrPrevComment(css, m.index, LAYOUT_MATH_ALLOW_COMMENT);
     const { rules, spaceRefs } = declarationRules(prop, rawVal, { allowDisplaySize, allowLayoutMath });
     for (const rule of rules) report(offset + m.index, rule, m[0].trim());
+
+    if (
+      (prop === "animation" || prop === "animation-iteration-count") &&
+      /\binfinite\b/i.test(rawVal) &&
+      !options.hasAmbientAttr
+    ) {
+      report(offset + m.index, "ambient-animation-gate", m[0].trim());
+    }
 
     if (scales.fontSizes && (prop === "font-size" || FONT_SIZE_PROP.test(prop))) {
       const v = rawVal.trim().replace(/\s*!important$/, "");
@@ -464,6 +523,33 @@ function scanMarkup(
     if (tag.name === "select" || tag.name === "datalist") report(tag.index, "native-select", head);
     if (tag.name === "title") report(tag.index, "native-title", head);
     if (isElement && (/\stitle\s*=/.test(tag.attrs) || /\s\{title\}/.test(tag.raw))) report(tag.index, "native-title", head);
+
+    if (tag.name === "input") {
+      const typeMatch = /\stype\s*=\s*["']([^"']+)["']/i.exec(tag.attrs);
+      const inputType = typeMatch ? typeMatch[1]!.toLowerCase() : "text";
+      if (!NON_TEXT_INPUT_TYPES.has(inputType)) {
+        const autoMatch = /\sautocomplete\s*=\s*["']([^"']+)["']/i.exec(tag.attrs);
+        const autoVal = autoMatch?.[1]?.toLowerCase();
+        if (autoVal !== "off" && autoVal !== "new-password") {
+          report(tag.index, "no-autofill", head);
+        }
+      }
+    }
+
+    if (/\brole\s*=\s*["']tooltip["']/.test(tag.attrs)) {
+      const usesTopLayer =
+        /\bpopover(?:\s*=|\s|$)/.test(tag.attrs) ||
+        /\b(?:anchoredTopLayer|centeredTopLayer)\s*\(/.test(tag.raw);
+      if (!usesTopLayer) {
+        report(tag.index, "trapped-tooltip", head);
+      }
+    }
+
+    for (const m of tag.attrs.matchAll(/\sclass\s*=\s*["']([^"']*)["']/g)) {
+      for (const hit of m[1]!.matchAll(/(?<![\w:-])(?:sm|md):[a-zA-Z0-9-[\]]+/g)) {
+        report(tag.index + m.index + hit.index, "no-phone-breakpoint", hit[0]);
+      }
+    }
 
     for (const [pattern, rule] of TAILWIND) {
       for (const hit of tag.raw.matchAll(new RegExp(pattern.source, "g"))) {
@@ -656,15 +742,20 @@ export function lintSource(
 
   if (file.endsWith(".svelte")) {
     const { script, style, markup } = splitSvelte(source);
+    const hasAmbientAttr = /\bdata-ambient-animation\b/.test(markup);
     scanScript(script, report);
-    scanCss(style, report, 0, scales);
+    scanCss(style, report, 0, scales, { hasAmbientAttr });
     scanMarkup(markup, report, scales);
-    if (/\brole\s*=\s*["']tooltip["']/.test(markup) && /position\s*:\s*absolute/.test(style)) {
-      const m = /position\s*:\s*absolute/.exec(style);
-      if (m) report(m.index, "trapped-tooltip", m[0]);
+    if (/\brole\s*=\s*["']tooltip["']/.test(markup)) {
+      const absMatch = /position\s*:\s*absolute/.exec(style);
+      if (absMatch) report(absMatch.index, "trapped-tooltip", absMatch[0]);
+      if (!/pointer-events\s*:\s*none/.test(style)) {
+        const tipMatch = /\brole\s*=\s*["']tooltip["']/.exec(markup);
+        if (tipMatch) report(tipMatch.index, "trapped-tooltip", 'role="tooltip" missing pointer-events: none');
+      }
     }
   } else if (file.endsWith(".css")) {
-    scanCss(source, report, 0, scales);
+    scanCss(source, report, 0, scales, { hasAmbientAttr: /\bdata-ambient-animation\b/.test(source) });
   } else {
     scanScript(source, report);
   }

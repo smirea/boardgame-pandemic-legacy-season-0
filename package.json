@@ -9,6 +9,7 @@
     "gen:content": "bun scripts/gen-content.ts",
     "gen:theme": "bun scripts/gen-theme.ts",
     "lint": "oxlint --fix",
+    "lint:arch": "bun scripts/lint-arch.ts",
     "lint:ci": "oxlint",
     "lint:design": "bun scripts/lint-design.ts",
     "postinstall": "[ ! -d .git ] || lefthook install",

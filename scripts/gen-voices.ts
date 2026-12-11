@@ -35,6 +35,7 @@ import {
   type CastMember,
   type CharacterId,
   type PoseId,
+  type SpeakerPose,
 } from "../apps/ui/src/lib/characters/cast.ts";
 import type {
   DesignedVoiceEntry,
@@ -59,9 +60,7 @@ type SynthesisJob = {
   direction: string;
 };
 
-type BeatOverride = {
-  speaker: CharacterId;
-  pose?: PoseId;
+type BeatOverride = SpeakerPose & {
   pacing?: BeatPacing;
   moodHint?: AudioPeriod;
   locationLabel?: string;
@@ -69,6 +68,20 @@ type BeatOverride = {
   line?: string;
   direction?: string;
 };
+
+function speakerPoseOf(override: BeatOverride | undefined, fallback: SpeakerPose): SpeakerPose {
+  if (!override) return fallback;
+  switch (override.speaker) {
+    case "narrator":
+      return { speaker: "narrator" };
+    case "coop":
+      return override.pose ? { speaker: "coop", pose: override.pose } : { speaker: "coop" };
+    case "morris":
+      return override.pose ? { speaker: "morris", pose: override.pose } : { speaker: "morris" };
+    case "sabik":
+      return override.pose ? { speaker: "sabik", pose: override.pose } : { speaker: "sabik" };
+  }
+}
 
 const CAST_BY_ID: Record<CharacterId, CastMember> = Object.fromEntries(
   CAST_ROSTER.map((actor) => [actor.id, actor]),
@@ -740,8 +753,7 @@ function buildCampaignPlan(): {
     if (!override && !rawFlavor) continue;
 
     const month = monthFromLegacyId(id);
-    const speaker: CharacterId = override?.speaker ?? (month <= 4 ? "coop" : "morris");
-    const pose = override?.pose;
+    const speakerPose = speakerPoseOf(override, { speaker: month <= 4 ? "coop" : "morris" });
     const pacing: BeatPacing = override?.pacing ?? "beat";
     const moodHint: AudioPeriod = override?.moodHint ?? moodForMonth(month);
     const actLabel = override?.actLabel ?? actLabelForMonth(month);
@@ -751,9 +763,9 @@ function buildCampaignPlan(): {
 
     jobs.push({
       id: slug,
-      speaker,
+      speaker: speakerPose.speaker,
       line,
-      direction: override?.direction ?? defaultDirection(speaker, pose),
+      direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
     });
 
     if (id === "legacy/sealed-12-02") {
@@ -767,8 +779,7 @@ function buildCampaignPlan(): {
       });
       storyManifest[id] = {
         ref: id,
-        speaker,
-        pose,
+        ...speakerPose,
         pacing,
         voiceUrl: `/voices/${slug}.mp3`,
         moodHint,
@@ -782,14 +793,13 @@ function buildCampaignPlan(): {
     } else {
       storyManifest[id] = {
         ref: id,
-        speaker,
-        ...(pose ? { pose } : {}),
+        ...speakerPose,
         pacing,
         voiceUrl: `/voices/${slug}.mp3`,
         moodHint,
         locationLabel,
         actLabel,
-        dialogue: [{ speaker, ...(pose ? { pose } : {}), text: line, voiceUrl: `/voices/${slug}.mp3` }],
+        dialogue: [{ ...speakerPose, text: line, voiceUrl: `/voices/${slug}.mp3` }],
       };
     }
   }
@@ -805,8 +815,7 @@ function buildCampaignPlan(): {
     const ref = `debrief/${num}`;
     const slug = `debrief-${num}`;
     const override = DEBRIEF_OVERRIDES[num];
-    const speaker: CharacterId = override?.speaker ?? "narrator";
-    const pose = override?.pose;
+    const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
     const pacing: BeatPacing =
       override?.pacing ?? (entry.flavor.length > 260 ? "setpiece" : entry.flavor.length > 130 ? "beat" : "routine");
     const moodHint: AudioPeriod =
@@ -817,9 +826,9 @@ function buildCampaignPlan(): {
 
     jobs.push({
       id: slug,
-      speaker,
+      speaker: speakerPose.speaker,
       line,
-      direction: override?.direction ?? defaultDirection(speaker, pose),
+      direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
     });
 
     if (num === 123) {
@@ -841,13 +850,12 @@ function buildCampaignPlan(): {
     } else {
       storyManifest[ref] = {
         ref,
-        speaker,
-        ...(pose ? { pose } : {}),
+        ...speakerPose,
         pacing,
         voiceUrl: `/voices/${slug}.mp3`,
         moodHint,
         locationLabel,
-        dialogue: [{ speaker, ...(pose ? { pose } : {}), text: line, voiceUrl: `/voices/${slug}.mp3` }],
+        dialogue: [{ ...speakerPose, text: line, voiceUrl: `/voices/${slug}.mp3` }],
       };
     }
   }
@@ -859,8 +867,7 @@ function buildCampaignPlan(): {
     const ref = `operations/${num}`;
     const slug = `operations-${num}`;
     const override = OPS_OVERRIDES[num]!;
-    const speaker = override.speaker;
-    const pose = override.pose;
+    const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
     const pacing = override.pacing ?? "beat";
     const moodHint = override.moodHint ?? "act2-paranoia";
     const locationLabel = override.locationLabel ?? `OPERATIONS · ${num}`;
@@ -868,21 +875,20 @@ function buildCampaignPlan(): {
 
     jobs.push({
       id: slug,
-      speaker,
+      speaker: speakerPose.speaker,
       line,
-      direction: override.direction ?? defaultDirection(speaker, pose),
+      direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
     });
 
     storyManifest[ref] = {
       ref,
-      speaker,
-      ...(pose ? { pose } : {}),
+      ...speakerPose,
       pacing,
       voiceUrl: `/voices/${slug}.mp3`,
       moodHint,
       locationLabel,
       ...(override.actLabel ? { actLabel: override.actLabel } : {}),
-      dialogue: [{ speaker, ...(pose ? { pose } : {}), text: line, voiceUrl: `/voices/${slug}.mp3` }],
+      dialogue: [{ ...speakerPose, text: line, voiceUrl: `/voices/${slug}.mp3` }],
     };
   }
 
@@ -971,8 +977,7 @@ export function getStoryBeat(ref: string, month = 0): StoryBeatMeta {
   const inferred = inferDefaultSpeakerForRef(normalized, month);
   return {
     ref: normalized,
-    speaker: inferred.speaker,
-    ...(inferred.pose ? { pose: inferred.pose } : {}),
+    ...inferred,
     pacing: "routine",
   };
 }

@@ -1,20 +1,16 @@
 import type { AudioPeriod } from "#lib/audio/contract.ts";
-import type { CharacterId, PoseId } from "#lib/characters/cast.ts";
+import type { SpeakerPose } from "#lib/characters/cast.ts";
 
 export type BeatPacing = "routine" | "beat" | "setpiece" | "showstopper";
 
-export type StoryDialogueLine = {
-  speaker: CharacterId;
-  pose?: PoseId;
+export type StoryDialogueLine = SpeakerPose & {
   text: string;
   voiceUrl?: string;
 };
 
-export type StoryBeatMeta = {
+export type StoryBeatMeta = SpeakerPose & {
   /** Canonical ref: e.g. `legacy/00-01`, `debrief/123`, `operations/76`, `box/0003`. */
   ref: string;
-  speaker: CharacterId;
-  pose?: PoseId;
   pacing: BeatPacing;
   voiceUrl?: string;
   moodHint?: AudioPeriod;
@@ -45,10 +41,7 @@ export const DEFAULT_CARD_ART_FALLBACKS: Record<ArtAssetCategory, string> = {
   story: "/art/legacy/part1-back.webp",
 };
 
-export function inferDefaultSpeakerForRef(ref: string, month: number): {
-  speaker: CharacterId;
-  pose?: PoseId;
-} {
+export function inferDefaultSpeakerForRef(ref: string, month: number): SpeakerPose {
   if (ref === "operations/76" || ref === "legacy/11-01" || ref.startsWith("legacy/sealed-")) {
     return { speaker: "sabik", pose: month >= 11 ? "bitter" : "shadowed" };
   }
