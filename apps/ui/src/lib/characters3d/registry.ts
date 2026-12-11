@@ -1,4 +1,5 @@
 import { codexSolBuilder } from "./builders/codex-sol/index.ts";
+import { neonXhighBuilder } from "./builders/neon-xhigh/index.ts";
 import { ossMakehumanBuilder } from "./builders/oss-makehuman/index.ts";
 import { ossQuaterniusBuilder } from "./builders/oss-quaternius/index.ts";
 import { createStubBuilderEntry } from "./builders/stub.ts";
@@ -40,21 +41,7 @@ export const CHARACTER_3D_BUILDERS: readonly CharacterBuilderEntry[] = [
       notes: ["Awaiting delegate completion in isolated worktree."],
     },
   }),
-  createStubBuilderEntry({
-    id: "neon-xhigh",
-    shortName: "Neon 4 XHigh",
-    title: "Gemini 4 Neon (xhigh)",
-    meta: {
-      authorLabel: "Gemini 4 Neon",
-      category: "ai-delegate",
-      providerDetail: "antigravity · gemini-4-neon · thought_level: xhigh",
-      buildDurationSec: null,
-      approach: "Pending delegate build",
-      riggingSummary: "Pending",
-      assetSummary: "Pending",
-      notes: ["Awaiting delegate completion in isolated worktree."],
-    },
-  }),
+  neonXhighBuilder,
   ossMakehumanBuilder,
   ossQuaterniusBuilder,
 ];
