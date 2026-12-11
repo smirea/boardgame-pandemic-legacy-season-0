@@ -383,6 +383,7 @@
     for (const seat of SEATS) {
       const id = agentRoster[seat];
       void id.appearance.baseId;
+      void id.appearance.hair;
       void id.appearance.wardrobe;
       void id.appearance.hat;
       void id.appearance.eyewear;
@@ -392,6 +393,7 @@
       affiliations.forEach((aff, stackIndex) => {
         const alias = id.aliases[aff];
         void alias.appearance.baseId;
+        void alias.appearance.hair;
         void alias.appearance.wardrobe;
         void alias.appearance.hat;
         void alias.appearance.eyewear;
@@ -404,6 +406,9 @@
                 ...id,
                 affiliation: aff,
                 surname: alias.surname,
+                given: alias.given,
+                visas: alias.visas,
+                summary: alias.summary,
                 trade: pack.occupationById[alias.occupationId]?.name ?? id.trade,
                 serial: alias.serial,
               };

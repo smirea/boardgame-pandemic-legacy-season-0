@@ -1,7 +1,6 @@
-import type { Affiliation, AnimationCue, Command, PassportColor, PlayerView, SeatId } from "@repo/game";
+import type { AnimationCue, Command, PlayerView, SeatId } from "@repo/game";
 import type { CursorTool, Point2D, SketchMsg } from "@stefan.inc/boardgame-engine";
 import { parseSketchMsg } from "@stefan.inc/boardgame-engine";
-import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
 
 export type { CursorTool, Point2D };
 
@@ -27,7 +26,6 @@ export type Msg =
   | { t: "chat"; entry: ChatEntry }
   | { t: "consensus"; key: string; seat: SeatId; choice: string | null }
   | { t: "consensus-clear"; key?: string }
-  | { t: "appearance"; seat: PassportColor; affiliation: Affiliation; appearance: AgentAppearance }
   | { t: "draw-ask" }
   | { t: "sketch"; message: SketchMsg }
   | { t: "record-ask" }
@@ -51,6 +49,7 @@ export function parseView(raw: unknown): PlayerView {
     typeof obj.phase !== "string" ||
     !obj.campaign ||
     typeof obj.campaign !== "object" ||
+    !(obj.campaign as Record<string, unknown>).wardrobe ||
     !obj.table ||
     typeof obj.table !== "object"
   ) {
@@ -105,21 +104,6 @@ export function parseMsg(raw: unknown): Msg {
         throw new Error("Invalid consensus-clear");
       }
       return obj.key ? { t: "consensus-clear", key: obj.key } : { t: "consensus-clear" };
-    case "appearance":
-      if (
-        typeof obj.seat !== "string" ||
-        typeof obj.affiliation !== "string" ||
-        !obj.appearance ||
-        typeof obj.appearance !== "object"
-      ) {
-        throw new Error("Invalid appearance");
-      }
-      return {
-        t: "appearance",
-        seat: obj.seat as PassportColor,
-        affiliation: obj.affiliation as Affiliation,
-        appearance: obj.appearance as AgentAppearance,
-      };
     case "draw-ask":
       return { t: "draw-ask" };
     case "sketch":

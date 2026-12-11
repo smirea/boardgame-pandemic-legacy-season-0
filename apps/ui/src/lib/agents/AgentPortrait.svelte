@@ -25,6 +25,7 @@
     affiliation?: Affiliation;
     appearance?: AgentAppearance;
     size?: PortraitSize;
+    poster?: boolean;
     fill?: boolean;
     transparent?: boolean;
     class?: string;
@@ -37,6 +38,7 @@
     appearance,
     size = "xl",
     fill = false,
+    poster = false,
     transparent = false,
     class: className = "",
   }: Props = $props();
@@ -58,8 +60,8 @@
     if (!canvasEl) return;
     if (!areAppearanceAssetsLoaded(activeAppearance)) return;
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    const logicalWidth = Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
-    const logicalHeight = Math.round(logicalWidth / PORTRAIT_ASPECT_RATIO);
+    const logicalWidth = poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
+    const logicalHeight = poster ? 658 : Math.round(logicalWidth / PORTRAIT_ASPECT_RATIO);
     canvasEl.width = Math.round(logicalWidth * dpr);
     canvasEl.height = Math.round(logicalHeight * dpr);
     const ctx = canvasEl.getContext("2d");
@@ -68,13 +70,15 @@
     ctx.clearRect(0, 0, logicalWidth, logicalHeight);
 
     paintLayeredAppearance(ctx, palette, activeAppearance, logicalWidth, logicalHeight, {
-      background: transparent ? "transparent" : "studio",
+      poster,
+      background: poster || transparent ? "transparent" : "studio",
     });
   }
 
   $effect(() => {
     void palette;
     void builderImageStore.version;
+    void activeAppearance.hair;
     void activeAppearance.baseId;
     void activeAppearance.wardrobe;
     void activeAppearance.hat;
@@ -104,7 +108,9 @@
   bind:this={canvasEl}
   class={`agent-portrait ${className}`}
   style:width={fill ? "100%" : PORTRAIT_WIDTH_VARS[size]}
-  style:aspect-ratio="5 / 6"
+  style:height={poster ? "100%" : undefined}
+  style:object-fit={poster ? "cover" : undefined}
+  style:aspect-ratio={poster ? "430 / 658" : "5 / 6"}
   aria-label={`${identity.given} ${identity.surname}`}
   {@attach feedback("AgentPortrait", () => ({
     seat,

@@ -181,9 +181,13 @@
 <style>
   .page {
     display: grid;
+    height: 100dvh;
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: var(--space-1);
     padding: var(--space-1-5) var(--space-5) var(--space-1-5);
   }
+
+  .page :global(main) { height: 100%; }
 
   .bench-controls {
     display: flex;

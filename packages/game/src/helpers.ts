@@ -469,6 +469,15 @@ export function enterCity(
   const player = game.players[seat];
   const from = player.location;
   player.location = to;
+  const { passport, activeAlias } = player;
+  const { wardrobe, passports, month, attempt } = world.campaign;
+  if (from !== to && month > 0 && passport && activeAlias && !player.tempAlias) {
+    const page = passports[passport].aliases[activeAlias];
+    const stamps = wardrobe.operatives[passport].books[activeAlias].stamps;
+    if (page.created && !page.burned && !stamps.some(s => s.city === to)) {
+      stamps.push({ city: to, month, attempt });
+    }
+  }
   log(game, { t: "move", seat, from, to, by: options.by });
 
   const loc = game.locations[to];

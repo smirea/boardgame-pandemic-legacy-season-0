@@ -96,6 +96,7 @@
     void builderImageStore.version;
     const appearance = agentRoster[seat].appearance;
     void appearance.baseId;
+    void appearance.hair;
     void appearance.wardrobe;
     void appearance.hat;
     void appearance.eyewear;
@@ -124,6 +125,7 @@
     void builderImageStore.version;
     const appearance = agentRoster[seat].appearance;
     void appearance.baseId;
+    void appearance.hair;
     void appearance.wardrobe;
     void appearance.hat;
     void appearance.eyewear;

@@ -1,3 +1,4 @@
+import {defaultAliasEntries} from "./wardrobe";
 import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
@@ -28,13 +29,10 @@ import {
   topDecision,
 } from "./helpers";
 import type {
-  Affiliation,
   AssetId,
   CardId,
   CityId,
   InfiltrationSiteId,
-  OccupationId,
-  PassportColor,
   PlayerId,
   SeatId,
 } from "./ids";
@@ -118,20 +116,7 @@ export function findHatchwayCards(world: World, handCityCards: CardId[]): CardId
   return null;
 }
 
-function defaultAliasEntries(affiliation: Affiliation): Record<PassportColor, { name: string; occupation: OccupationId }> {
-  const occs = pack.occupations.filter((o) => o.affiliation === affiliation).map((o) => o.id);
-  const codenames: Record<Affiliation, readonly string[]> = {
-    allied: ["Dr. Carter", "Dr. Bennett", "Dr. Mercer", "Dr. Hayes"],
-    neutral: ["Alex Novak", "Sasha Lind", "Robin Cruz", "Morgan Sato"],
-    soviet: ["Viktor Orlov", "Elena Morozova", "Dmitri Volkov", "Nadia Petrova"],
-  };
-  return Object.fromEntries(
-    PASSPORT_COLORS.map((color, idx) => [
-      color,
-      { name: codenames[affiliation][idx]!, occupation: occs[idx]! },
-    ]),
-  ) as Record<PassportColor, { name: string; occupation: OccupationId }>;
-}
+
 
 function cityCardShort(world: World, cardId: CardId): string {
   const card = world.game?.playerCards[cardId];
@@ -167,7 +152,7 @@ function addDecisionOptions(
 
   switch (top.t) {
     case "create-aliases": {
-      const defaults = defaultAliasEntries(top.affiliation);
+      const defaults = defaultAliasEntries(top.affiliation, top.signed);
       push(
         `create-aliases:${top.affiliation}`,
         `Create ${top.affiliation} aliases (default names/occupations; or customize via JSON)`,

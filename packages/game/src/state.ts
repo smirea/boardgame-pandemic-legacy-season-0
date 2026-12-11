@@ -122,6 +122,7 @@ export type TransmissionMethod = "airborne" | "animal-contact" | "saliva" | "wat
 export type DeploymentAnswer = "jellyfish" | "agent-sabik" | "pollen" | "unknown";
 
 export type Campaign = {
+  wardrobe: import("./wardrobe").Wardrobe;
   rng: RngState;
   /** 0 = Prologue, 1..12 = January..December */
   month: number;
@@ -315,6 +316,7 @@ export type Decision =
   // Setup & Legacy decisions
   | {
       t: "create-aliases";
+      signed?: Partial<Record<PassportColor, { name: string; occupation: OccupationId }>>;
       affiliation: Affiliation;
     }
   | {

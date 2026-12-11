@@ -1,19 +1,33 @@
-import { pack, type Affiliation, type OccupationId, type PassportColor } from "@repo/game";
+import {
+  people,
+  appearanceFor,
+  createWardrobe,
+  wardrobeCatalog,
+  type Gear,
+  type Person,
+  type Affiliation,
+  type OccupationId,
+  type PassportColor,
+} from "@repo/game";
 import type { Paint } from "#lib/board/paint.ts";
-import { makeCanvas, medallion, roundedRect, spaced } from "#lib/board/paint.ts";
+import { makeCanvas, paperGrain, medallion, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 import {
   appearanceLayerSpecs,
-  BASE_OPERATIVES,
-  BASE_PORTRAIT_PROFILES,
-  CANONICAL_PORTRAIT_ASPECT,
-  getOptionById,
+  millinery,
   resolveAppearanceLayers,
   summarizeAppearance,
   type AgentAppearance,
 } from "./builderCatalog.ts";
 
-export type DisguiseId = "none" | "glasses" | "fedora" | "ushanka" | "scarf" | "mustache" | "shades";
+export type DisguiseId =
+  | "none"
+  | "glasses"
+  | "fedora"
+  | "ushanka"
+  | "scarf"
+  | "mustache"
+  | "shades";
 
 export type DisguiseSpec = {
   id: DisguiseId;
@@ -22,20 +36,53 @@ export type DisguiseSpec = {
 };
 
 export const DISGUISES: readonly DisguiseSpec[] = [
-  { id: "none", label: "Unadorned", eraNote: "Clean passport photograph before field alterations." },
-  { id: "glasses", label: "Horn-Rimmed", eraNote: "1962 tortoiseshell academic frames — dulls sharp cheekbones." },
-  { id: "shades", label: "Dark Shades", eraNote: "Heavy Continental sunglasses for bright Mediterranean crossings." },
-  { id: "fedora", label: "Trilby Fedora", eraNote: "Tilted felt brim casting shadow across the hairline." },
-  { id: "ushanka", label: "Fur Ushanka", eraNote: "Siberian winter ear-flap cap for Soviet bloc cover." },
-  { id: "scarf", label: "Riviera Beret", eraNote: "Shaded wool beret angled across the temple for Continental crossings." },
-  { id: "mustache", label: "Mustache", eraNote: "Trimmed mid-century diplomat mustache applied with spirit gum." },
+  {
+    id: "none",
+    label: "Unadorned",
+    eraNote: "Clean passport photograph before field alterations.",
+  },
+  {
+    id: "glasses",
+    label: "Horn-Rimmed",
+    eraNote: "1962 tortoiseshell academic frames — dulls sharp cheekbones.",
+  },
+  {
+    id: "shades",
+    label: "Dark Shades",
+    eraNote: "Heavy Continental sunglasses for bright Mediterranean crossings.",
+  },
+  {
+    id: "fedora",
+    label: "Trilby Fedora",
+    eraNote: "Tilted felt brim casting shadow across the hairline.",
+  },
+  {
+    id: "ushanka",
+    label: "Fur Ushanka",
+    eraNote: "Siberian winter ear-flap cap for Soviet bloc cover.",
+  },
+  {
+    id: "scarf",
+    label: "Riviera Beret",
+    eraNote: "Shaded wool beret angled across the temple for Continental crossings.",
+  },
+  {
+    id: "mustache",
+    label: "Mustache",
+    eraNote: "Trimmed mid-century diplomat mustache applied with spirit gum.",
+  },
 ] as const;
 
 export function disguiseLabel(id: DisguiseId): string {
   return DISGUISES.find((d) => d.id === id)?.label ?? id;
 }
 
+export type BookSummary = { cover: string; cities: number };
+
 export type AliasRecord = {
+  summary?: BookSummary;
+  given: string;
+  visas: readonly [string, string][];
   surname: string;
   occupationId: OccupationId;
   disguise: DisguiseId;
@@ -51,9 +98,8 @@ export type PortraitLandmarks = {
 };
 
 export type AgentIdentity = {
+  summary?: BookSummary;
   seat: PassportColor;
-  portraitUrl: string;
-  cutoutUrl: string;
   landmarks: PortraitLandmarks;
   disguise: DisguiseId;
   appearance: AgentAppearance;
@@ -73,21 +119,13 @@ function cloneAppearance(a: AgentAppearance): AgentAppearance {
   return { ...a };
 }
 
+const initial = createWardrobe();
 export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   black: {
     seat: "black",
-    portraitUrl: "/art/builder/base-1.webp",
-    cutoutUrl: "/art/builder/base-1.webp",
     landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
     disguise: "fedora",
-    appearance: {
-      baseId: "base-1",
-      wardrobe: "wear-tweed",
-      hat: "hat-fedora",
-      eyewear: "none",
-      facialHair: "none",
-      accessory: "acc-pipe",
-    },
+    appearance: appearanceFor(initial, { color: "black", affiliation: "allied" }),
     surname: "VOSS",
     given: "Anton Emil",
     trade: "Hospital Administrator",
@@ -95,69 +133,42 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
     marks: "None he admits to",
     affiliation: "soviet",
     serial: "K 20417",
-    visas: [
-      ["PRAGUE", "3 FEB 62"],
-      ["KIEV", "19 FEB 62"],
-    ],
+    visas: [],
     aliases: {
       allied: {
         surname: "VOSS",
         occupationId: "hospital-administrator",
         disguise: "fedora",
-        appearance: {
-          baseId: "base-1",
-          wardrobe: "wear-tweed",
-          hat: "hat-fedora",
-          eyewear: "none",
-          facialHair: "none",
-          accessory: "acc-pipe",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "black", affiliation: "allied" }),
         serial: "B 20417",
       },
       neutral: {
         surname: "RICHTER",
         occupationId: "electrician",
         disguise: "glasses",
-        appearance: {
-          baseId: "base-1",
-          wardrobe: "wear-trench",
-          hat: "none",
-          eyewear: "eye-hornrims",
-          facialHair: "face-pencil",
-          accessory: "none",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "black", affiliation: "neutral" }),
         serial: "N 51904",
       },
       soviet: {
         surname: "VOLKOV",
         occupationId: "street-cleaner",
         disguise: "ushanka",
-        appearance: {
-          baseId: "base-1",
-          wardrobe: "wear-greatcoat",
-          hat: "hat-ushanka",
-          eyewear: "none",
-          facialHair: "face-walrus",
-          accessory: "acc-pin",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "black", affiliation: "soviet" }),
         serial: "K 20417",
       },
     },
   },
   green: {
     seat: "green",
-    portraitUrl: "/art/builder/base-2.webp",
-    cutoutUrl: "/art/builder/base-2.webp",
     landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
     disguise: "glasses",
-    appearance: {
-      baseId: "base-2",
-      wardrobe: "wear-diplomat",
-      hat: "none",
-      eyewear: "eye-hornrims",
-      facialHair: "none",
-      accessory: "none",
-    },
+    appearance: appearanceFor(initial, { color: "green", affiliation: "allied" }),
     surname: "HARGREAVE",
     given: "Simone Ruth",
     trade: "Clinic Planner",
@@ -165,69 +176,42 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
     marks: "Scar, left wrist",
     affiliation: "allied",
     serial: "B 77102",
-    visas: [
-      ["PARIS", "11 JAN 62"],
-      ["ISTANBUL", "2 MAR 62"],
-    ],
+    visas: [],
     aliases: {
       allied: {
         surname: "HARGREAVE",
         occupationId: "clinic-planner",
         disguise: "glasses",
-        appearance: {
-          baseId: "base-2",
-          wardrobe: "wear-diplomat",
-          hat: "none",
-          eyewear: "eye-hornrims",
-          facialHair: "none",
-          accessory: "none",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "green", affiliation: "allied" }),
         serial: "B 77102",
       },
       neutral: {
         surname: "VERMEER",
         occupationId: "cargo-pilot",
         disguise: "scarf",
-        appearance: {
-          baseId: "base-2",
-          wardrobe: "wear-pearls",
-          hat: "hat-beret",
-          eyewear: "eye-cateye",
-          facialHair: "none",
-          accessory: "none",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "green", affiliation: "neutral" }),
         serial: "N 44218",
       },
       soviet: {
         surname: "KOVALEVA",
         occupationId: "collective-manager",
         disguise: "ushanka",
-        appearance: {
-          baseId: "base-2",
-          wardrobe: "wear-greatcoat",
-          hat: "hat-ushanka",
-          eyewear: "none",
-          facialHair: "none",
-          accessory: "acc-pin",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "green", affiliation: "soviet" }),
         serial: "K 80311",
       },
     },
   },
   pink: {
     seat: "pink",
-    portraitUrl: "/art/builder/base-3.webp",
-    cutoutUrl: "/art/builder/base-3.webp",
     landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
     disguise: "shades",
-    appearance: {
-      baseId: "base-3",
-      wardrobe: "wear-pearls",
-      hat: "none",
-      eyewear: "eye-shades",
-      facialHair: "none",
-      accessory: "acc-camera",
-    },
+    appearance: appearanceFor(initial, { color: "pink", affiliation: "allied" }),
     surname: "DELACROIX",
     given: "Odette",
     trade: "Research Assistant",
@@ -235,69 +219,42 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
     marks: "Reads lips",
     affiliation: "neutral",
     serial: "N 31866",
-    visas: [
-      ["CAIRO", "27 JAN 62"],
-      ["BOMBAY", "8 MAR 62"],
-    ],
+    visas: [],
     aliases: {
       allied: {
         surname: "DELACROIX",
         occupationId: "research-assistant",
         disguise: "glasses",
-        appearance: {
-          baseId: "base-3",
-          wardrobe: "wear-diplomat",
-          hat: "none",
-          eyewear: "eye-wire",
-          facialHair: "none",
-          accessory: "acc-camera",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "pink", affiliation: "allied" }),
         serial: "B 31866",
       },
       neutral: {
         surname: "MARCHAND",
         occupationId: "plastics-technician",
         disguise: "shades",
-        appearance: {
-          baseId: "base-3",
-          wardrobe: "wear-trench",
-          hat: "hat-pillbox",
-          eyewear: "eye-shades",
-          facialHair: "none",
-          accessory: "acc-holder",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "pink", affiliation: "neutral" }),
         serial: "N 31866",
       },
       soviet: {
         surname: "SOKOLOVA",
         occupationId: "first-assistant",
         disguise: "scarf",
-        appearance: {
-          baseId: "base-3",
-          wardrobe: "wear-greatcoat",
-          hat: "hat-beret",
-          eyewear: "eye-shades",
-          facialHair: "none",
-          accessory: "none",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "pink", affiliation: "soviet" }),
         serial: "K 31866",
       },
     },
   },
   white: {
     seat: "white",
-    portraitUrl: "/art/builder/base-4.webp",
-    cutoutUrl: "/art/builder/base-4.webp",
     landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
     disguise: "mustache",
-    appearance: {
-      baseId: "base-4",
-      wardrobe: "wear-diplomat",
-      hat: "hat-homburg",
-      eyewear: "none",
-      facialHair: "face-handlebar",
-      accessory: "none",
-    },
+    appearance: appearanceFor(initial, { color: "white", affiliation: "allied" }),
     surname: "LINDQVIST",
     given: "Per Olof",
     trade: "Medical Conference Coordinator",
@@ -305,51 +262,33 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
     marks: "Limp when it rains",
     affiliation: "allied",
     serial: "B 60955",
-    visas: [
-      ["LONDON", "30 DEC 61"],
-      ["TORONTO", "21 FEB 62"],
-    ],
+    visas: [],
     aliases: {
       allied: {
         surname: "LINDQVIST",
         occupationId: "medical-conference-coordinator",
         disguise: "mustache",
-        appearance: {
-          baseId: "base-4",
-          wardrobe: "wear-diplomat",
-          hat: "hat-homburg",
-          eyewear: "none",
-          facialHair: "face-handlebar",
-          accessory: "none",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "white", affiliation: "allied" }),
         serial: "B 60955",
       },
       neutral: {
         surname: "EKSTRÖM",
         occupationId: "aluminum-salesperson",
         disguise: "glasses",
-        appearance: {
-          baseId: "base-4",
-          wardrobe: "wear-tweed",
-          hat: "none",
-          eyewear: "eye-wire",
-          facialHair: "face-goatee",
-          accessory: "none",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "white", affiliation: "neutral" }),
         serial: "N 60955",
       },
       soviet: {
         surname: "MOROZOV",
         occupationId: "red-army-doctor",
         disguise: "ushanka",
-        appearance: {
-          baseId: "base-4",
-          wardrobe: "wear-greatcoat",
-          hat: "hat-ushanka",
-          eyewear: "none",
-          facialHair: "face-walrus",
-          accessory: "acc-pin",
-        },
+        given: "",
+        visas: [],
+        appearance: appearanceFor(initial, { color: "white", affiliation: "soviet" }),
         serial: "K 60955",
       },
     },
@@ -362,7 +301,10 @@ function cloneIdentity(src: AgentIdentity): AgentIdentity {
     appearance: cloneAppearance(src.appearance),
     aliases: {
       allied: { ...src.aliases.allied, appearance: cloneAppearance(src.aliases.allied.appearance) },
-      neutral: { ...src.aliases.neutral, appearance: cloneAppearance(src.aliases.neutral.appearance) },
+      neutral: {
+        ...src.aliases.neutral,
+        appearance: cloneAppearance(src.aliases.neutral.appearance),
+      },
       soviet: { ...src.aliases.soviet, appearance: cloneAppearance(src.aliases.soviet.appearance) },
     },
   };
@@ -376,59 +318,22 @@ export const agentRoster = $state<Record<PassportColor, AgentIdentity>>({
   white: cloneIdentity(DEFAULT_AGENT_IDENTITIES.white),
 });
 
-function disguiseToAppearancePatch(disguise: DisguiseId): Partial<AgentAppearance> {
-  switch (disguise) {
-    case "none":
-      return { hat: "none", eyewear: "none", facialHair: "none" };
-    case "glasses":
-      return { eyewear: "eye-hornrims" };
-    case "shades":
-      return { eyewear: "eye-shades" };
-    case "fedora":
-      return { hat: "hat-fedora" };
-    case "ushanka":
-      return { hat: "hat-ushanka" };
-    case "scarf":
-      return { hat: "hat-beret" };
-    case "mustache":
-      return { facialHair: "face-handlebar" };
-  }
-}
-
-/** Updates one affiliation's alias and mirrors active standee/vehicle fields in lockstep. */
-export function updateSeatAlias(
-  seat: PassportColor,
-  affiliation: Affiliation,
-  patch: Partial<Pick<AliasRecord, "surname" | "occupationId" | "disguise">> & {
-    appearance?: Partial<AgentAppearance>;
-  },
-) {
-  const entry = agentRoster[seat];
-  const alias = entry.aliases[affiliation];
-  if (patch.surname !== undefined) alias.surname = patch.surname.toUpperCase();
-  if (patch.occupationId !== undefined) alias.occupationId = patch.occupationId;
-  if (patch.disguise !== undefined) {
-    alias.disguise = patch.disguise;
-    Object.assign(alias.appearance, disguiseToAppearancePatch(patch.disguise));
-  }
-  if (patch.appearance) {
-    Object.assign(alias.appearance, patch.appearance);
-  }
-  entry.affiliation = affiliation;
-  entry.surname = alias.surname;
-  entry.disguise = alias.disguise;
-  entry.appearance = cloneAppearance(alias.appearance);
-  entry.portraitUrl = `/art/builder/${alias.appearance.baseId}.webp`;
-  entry.cutoutUrl = `/art/builder/${alias.appearance.baseId}.webp`;
-  entry.trade = pack.occupationById[alias.occupationId]?.name ?? entry.trade;
-  entry.serial = alias.serial;
-  preloadAppearanceAssets(alias.appearance);
-}
-
-/** Quick helper used by PieceStudio disguise chips to update the seat's active modular disguise cleanly. */
 export function applyQuickDisguise(seat: PassportColor, disguise: DisguiseId) {
   const entry = agentRoster[seat];
-  updateSeatAlias(seat, entry.affiliation, { disguise });
+  const look = appearanceFor(initial, { color: seat, affiliation: entry.affiliation });
+  if (disguise === "fedora") look.hat = "hat-fedora-0";
+  if (disguise === "scarf") look.hat = "hat-beret-0";
+  if (disguise === "ushanka") look.hat = "hat-fur-1";
+  if (disguise === "glasses") look.eyewear = "eyewear-horn-0";
+  if (disguise === "shades") look.eyewear = "eyewear-pilot-0";
+  if (disguise === "mustache") {
+    if (people[look.baseId].frame !== "male") throw new Error("Select a male operative first");
+    look.facialHair = "facialHair-handlebar-0";
+  }
+  entry.disguise = disguise;
+  entry.appearance = look;
+  entry.aliases[entry.affiliation].appearance = look;
+  void preloadAppearanceAssets(look);
 }
 
 export function appearanceLabel(seat: PassportColor, affiliation?: Affiliation): string {
@@ -461,15 +366,6 @@ export function loadImageAsset(url: string): Promise<HTMLImageElement> {
   return promise;
 }
 
-export function getCachedImage(url: string): HTMLImageElement | null {
-  const ready = loadedImages.get(url);
-  if (ready) return ready;
-  if (typeof window !== "undefined") {
-    void loadImageAsset(url).catch(() => {});
-  }
-  return null;
-}
-
 export function areAppearanceAssetsLoaded(appearance: AgentAppearance): boolean {
   const specs = appearanceLayerSpecs(appearance);
   return specs.every((s) => {
@@ -480,7 +376,7 @@ export function areAppearanceAssetsLoaded(appearance: AgentAppearance): boolean 
 
 export function preloadAppearanceAssets(appearance: AgentAppearance): Promise<unknown> {
   const specs = appearanceLayerSpecs(appearance);
-  return Promise.all(specs.map((s) => loadImageAsset(s.src).catch(() => null)));
+  return Promise.all(specs.map((s) => loadImageAsset(s.src)));
 }
 
 /** Preloads every seat's active and per-affiliation alias assets before initial paint so canvases never flash blank. */
@@ -494,14 +390,20 @@ export function preloadAllSeatsAppearances(): Promise<unknown> {
       for (const s of appearanceLayerSpecs(id.aliases[aff].appearance)) urls.add(s.src);
     }
   }
-  return Promise.all([...urls].map((src) => loadImageAsset(src).catch(() => null)));
+  return Promise.all([...urls].map((src) => loadImageAsset(src)));
 }
 
 export async function loadAgentPortraits(): Promise<Record<PassportColor, HTMLImageElement>> {
   const seats: PassportColor[] = ["black", "green", "pink", "white"];
   await Promise.all(seats.map((seat) => preloadAppearanceAssets(agentRoster[seat].appearance)));
   const entries = await Promise.all(
-    seats.map(async (seat) => [seat, await loadImageAsset(agentRoster[seat].portraitUrl)] as const),
+    seats.map(
+      async (seat) =>
+        [
+          seat,
+          await loadImageAsset(resolveAppearanceLayers(agentRoster[seat].appearance).hair.src),
+        ] as const,
+    ),
   );
   return Object.fromEntries(entries) as Record<PassportColor, HTMLImageElement>;
 }
@@ -510,140 +412,223 @@ export async function loadAgentCutouts(): Promise<Record<PassportColor, HTMLImag
   return loadAgentPortraits();
 }
 
-/**
- * Core single-source-of-truth painter for modular Nano Banana 1962 gouache operatives.
- * Renders base person -> wardrobe -> facial hair -> eyewear -> headwear -> accessories
- * onto either a framed studio backdrop (Passports / Cast / Voting) or pure alpha (3D Cutout Standees).
- */
+let pigment: HTMLCanvasElement | undefined;
+function collarGrain() {
+  if (!pigment) {
+    const { canvas, context } = makeCanvas(176, 280, 1);
+    context.fillStyle = "white";
+    context.fillRect(0, 0, 176, 280);
+    paperGrain(context, 176, 280, 49, 1);
+    pigment = canvas;
+  }
+  return pigment;
+}
+
+const skin: Record<Person, [string, string, string]> = {
+  simone: ["#ffbf79", "#dc7b48", "#8f3825"],
+  vera: ["#ffbe7f", "#dc7a43", "#8d3e21"],
+  sylvie: ["#ffd69c", "#de8957", "#824429"],
+  june: ["#db8044", "#9b482b", "#4b211c"],
+  marcel: ["#e49a64", "#aa5934", "#512d22"],
+  ellis: ["#ae6135", "#77371f", "#37201c"],
+  ken: ["#f2ac74", "#bd653e", "#6b3727"],
+  otto: ["#ffc68f", "#c37748", "#723925"],
+};
+
+const lensShapes: Record<string, string> = {
+  round: "M-15 0a15 14 0 1 0 30 0a15 14 0 1 0 -30 0",
+  horn: "M-18 -10 Q-11 -14 15 -9 Q18 11 4 12 L-4 12 Q-15 12 -18 -10Z",
+  cat: "M-22 -15 Q-7 -16 15 -7 Q16 10 2 11 Q-11 12 -16 -3Z",
+  square: "M-17 -11 Q-4 -13 16 -10 L15 7 Q14 12 8 12 L-9 12 Q-15 12 -16 5Z",
+  pilot: "M-17 -3 Q-16 -14 4 -11 Q22 -10 12 6 Q-2 23 -14 12 Q-18 10 -17 -3Z",
+  club: "M-17 -8 Q-2 -14 15 -7 Q14 10 2 12 Q-15 13 -17 -8Z",
+};
+const moustaches: Record<string, string> = {
+  pencil: "M-17 3 Q-2 -6 13 1 L12 -2 Q-3 -9 -17 1Z",
+  chevron: "M-21 5 Q-11 -9 0 -6 Q13 -9 16 4 Q4 0 -1 -1 Q-12 1 -21 5",
+  handlebar:
+    "M-28 -3 Q-25 4 -16 -2 Q-9 -9 -1 -6 Q10 -8 15 -2 Q20 3 23 -3 Q23 10 11 4 Q4 1 -1 0 C-11 1 -25 15 -28 -3",
+  goatee:
+    "M-18 4 Q-10 -9 0 -5 Q11 -7 13 4 Q1 -2 -18 4 M-16 12 Q1 20 16 11 Q16 27 3 32 Q-12 30 -16 12 M-4 9 H7 L3 17 H-1Z",
+};
+for (const item of wardrobeCatalog) {
+  if (
+    (item.slot === "eyewear" && !lensShapes[item.design]) ||
+    (item.slot === "facialHair" && !moustaches[item.design])
+  )
+    throw new Error(`Missing drawing: ${item.id}`);
+}
+
+function spectacles(ctx: Paint, item: Gear) {
+  const rim = ["#2e1913", "#71421d", "#251920", "#103937", "#182d4d"][item.finish]!;
+  const glass = ["#efcca2", "#cb711c", "#201b22", "#174636", "#173c65"][item.finish]!;
+  const fine = ["pilot", "round", "club"].includes(item.design);
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = fine ? 1.35 : 2.6;
+  ctx.stroke(new Path2D("M-16 -7 L-47 8 M15 -3 Q19 -7 24 -3"));
+  if (item.design === "pilot") ctx.stroke(new Path2D("M8 -11 L30 -11"));
+  for (const far of [false, true]) {
+    ctx.save();
+    if (far) {
+      ctx.translate(37, 0);
+      ctx.scale(-0.78, 0.94);
+    }
+    const glassPath = new Path2D(lensShapes[item.design]!);
+    ctx.fillStyle = !item.finish && item.design === "pilot" ? "#14242b" : glass;
+    ctx.globalAlpha =
+      item.finish === 0 && item.design !== "pilot" ? 0.09 : item.finish === 1 ? 0.52 : 0.85;
+    ctx.fill(glassPath);
+    ctx.globalAlpha = 1;
+    ctx.stroke(glassPath);
+    ctx.clip(glassPath);
+    if (item.design === "club" || item.design === "cat" || item.design === "horn") {
+      ctx.lineWidth = 5;
+      ctx.stroke(new Path2D("M-22 -11 Q-9 -14 16 -8"));
+    }
+    ctx.fillStyle = "#fff1ce";
+    ctx.globalAlpha = 0.34;
+    ctx.fill(new Path2D("M-16 -6 Q-9 -11 8 -8 L-16 -1 Z M-14 1 L-5 -2 L-14 3Z"));
+    ctx.restore();
+  }
+}
+
 export function paintLayeredAppearance(
   paint: Paint,
   palette: Palette,
   appearance: AgentAppearance,
   width: number,
   height: number,
-  options: { background?: "studio" | "transparent"; fallbackImage?: HTMLImageElement | null } = {},
+  options: { background?: "studio" | "transparent"; poster?: boolean } = {},
 ) {
+  const { body, hair, face, fit, frame, garment, hat, cap, pin, brooch, glasses, beard } =
+    resolveAppearanceLayers(appearance);
+  if (!areAppearanceAssetsLoaded(appearance)) {
+    void preloadAppearanceAssets(appearance);
+    return;
+  }
   paint.save();
-
+  paint.beginPath();
+  paint.rect(0, 0, width, height);
+  paint.clip();
   if (options.background !== "transparent") {
-    // 1962 dark tungsten studio photographic backdrop (matching the printed portrait sticker sheet) so skin tones & disguises pop cleanly off passport paper.
-    const studio = paint.createRadialGradient(
-      width * 0.48,
-      height * 0.34,
-      width * 0.08,
-      width * 0.5,
-      height * 0.46,
-      Math.max(width, height) * 0.72,
+    const backdrop = paint.createRadialGradient(
+      width * 0.27,
+      height * 0.45,
+      0,
+      width / 2,
+      height / 2,
+      height * 0.78,
     );
-    studio.addColorStop(0, palette.photoBackdrop);
-    studio.addColorStop(0.72, palette.photoBackdropEdge);
-    studio.addColorStop(1, palette.ink);
-    paint.fillStyle = studio;
+    backdrop.addColorStop(0, palette.manilaDeep);
+    backdrop.addColorStop(1, palette.photoBackdropEdge);
+    paint.fillStyle = backdrop;
     paint.fillRect(0, 0, width, height);
-
-    paint.save();
-    const lampHighlight = paint.createRadialGradient(width * 0.2, height * 0.14, 2, width * 0.22, height * 0.16, width * 0.65);
-    lampHighlight.addColorStop(0, palette.lamp);
-    lampHighlight.addColorStop(1, "transparent");
-    paint.globalAlpha = 0.14;
-    paint.fillStyle = lampHighlight;
-    paint.fillRect(0, 0, width, height);
-    paint.restore();
   }
+  const scale = options.poster
+    ? height / 658
+    : options.background === "transparent"
+      ? Math.min(width / 328, height / 366)
+      : Math.max(width / 254, height / 324);
+  paint.translate(width * 0.49, scale * (hat ? 196 : 177));
+  paint.scale(scale, scale);
+  const [collar, rim, radius, depth, px, py] = fit;
+  const img = loadedImages.get(body.src)!;
+  const colors = skin[appearance.baseId];
+  const [ex, ey, fx, fy, mx, my] = face;
+  const size = 37 / (fx - ex);
+  const eyeX = 10;
+  const eyeY = frame === "male" ? -87 : -82;
+  const angle = Math.atan2(fy - ey, fx - ex);
+  paint.save();
+  if (garment?.finish) paint.filter = "hue-rotate(150deg) saturate(1.35)";
+  paint.drawImage(img, -collar, -rim);
+  paint.restore();
 
-  const canonicalAspect = CANONICAL_PORTRAIT_ASPECT;
-  let frameW = width;
-  let frameH = width / canonicalAspect;
-  if (options.background === "transparent") {
-    if (frameH > height) {
-      frameH = height;
-      frameW = frameH * canonicalAspect;
-    }
-  } else if (frameH < height) {
-    frameH = height;
-    frameW = frameH * canonicalAspect;
-  }
-  const ox = (width - frameW) / 2;
-  // Studio containers wider than 3:4 (e.g. 220x272 passports, 68x82 thumbnails) anchor top at 0 so tall hats never clip;
-  // transparent standees use contain-fit and rest flush on their bottom edge.
-  const oy = options.background === "transparent" ? height - frameH : Math.max(0, height - frameH);
+  paint.save();
+  const neck = paint.createLinearGradient(-radius, 0, radius, 12);
+  neck.addColorStop(0, colors[0]);
+  neck.addColorStop(0.13, colors[0]);
+  neck.addColorStop(0.39, colors[1]);
+  neck.addColorStop(0.8, colors[2]);
+  neck.addColorStop(1, colors[2]);
+  paint.fillStyle = neck;
+  paint.beginPath();
+  paint.moveTo(-radius - 4, -69);
+  paint.lineTo(-radius, 0);
+  paint.quadraticCurveTo(-radius * 0.7, depth * 0.6, 3, depth);
+  paint.quadraticCurveTo(radius * 0.82, depth * 0.7, radius, 0);
+  paint.lineTo(radius + 3, -50);
+  paint.fill();
+  paint.clip();
+  paint.fillStyle = colors[2];
+  paint.fill(new Path2D(`M-28 -40 L${radius} -32 L${radius} -3 Q-5 -11 -28 -40`));
 
-  const baseProfile = BASE_PORTRAIT_PROFILES[appearance.baseId] ?? BASE_PORTRAIT_PROFILES["base-1"];
-  const baseSpec = getOptionById(BASE_OPERATIVES, appearance.baseId);
-  const baseImg = (baseSpec?.src ? getCachedImage(baseSpec.src) : null) ?? options.fallbackImage ?? null;
+  paint.globalAlpha = 0.46;
+  paint.fillStyle = colors[0];
+  paint.fill(new Path2D(`M-30 -35 L-12 3 L-33 -14 M-18 -18 L${radius * 0.4} ${depth} L1 ${depth}`));
+  paint.globalAlpha = 0.68;
+  paint.globalCompositeOperation = "multiply";
+  paint.drawImage(collarGrain(), -44, -70, 88, 140);
+  paint.restore();
 
-  if (baseImg) {
-    if (appearance.wardrobe !== "none") {
-      const cut = makeCanvas(width, height, 2);
-      const cCtx = cut.context;
-      cCtx.drawImage(baseImg, ox, oy, frameW, frameH);
-      cCtx.globalCompositeOperation = "destination-out";
-      cCtx.fillStyle = palette.ink;
-      cCtx.beginPath();
-      for (let i = 0; i < baseProfile.shirtMask.length; i++) {
-        const [mx, my] = baseProfile.shirtMask[i]!;
-        const px = ox + frameW * mx;
-        const py = oy + frameH * my;
-        if (i === 0) cCtx.moveTo(px, py);
-        else cCtx.lineTo(px, py);
-      }
-      cCtx.closePath();
-      cCtx.fill();
-      paint.drawImage(cut.canvas, 0, 0, width, height);
-    } else {
-      paint.drawImage(baseImg, ox, oy, frameW, frameH);
-    }
-  }
-
-  const overlays = resolveAppearanceLayers(appearance, (src) => {
-    const img = getCachedImage(src);
-    return img && img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : undefined;
-  });
-
-  for (const layer of overlays) {
-    const img = getCachedImage(layer.src);
-    if (!img || !img.naturalWidth || !img.naturalHeight) continue;
-
-    const drawW = frameW * layer.widthFrac;
-    const drawH = frameH * layer.heightFrac;
-    const tx = ox + frameW * layer.targetX;
-    const ty = oy + frameH * layer.targetY;
-
-    paint.save();
+  const head = loadedImages.get(hair.src)!;
+  paint.save();
+  if (hat && hat.design !== "pillbox") {
     paint.beginPath();
-    paint.rect(0, 0, width, height);
+    paint.rect(-140, -133, 280, 210);
     paint.clip();
+  }
+  paint.drawImage(head, eyeX - ex * size, eyeY - ey * size, head.width * size, head.height * size);
+  paint.restore();
 
-    if (layer.clipTopY !== undefined) {
-      const feather = makeCanvas(width, height, 2);
-      const fCtx = feather.context;
-      fCtx.save();
-      fCtx.translate(tx, ty);
-      if (layer.rotationRad) fCtx.rotate(layer.rotationRad);
-      if (layer.flipX) fCtx.scale(-1, 1);
-      fCtx.drawImage(img, -drawW * layer.pivotX, -drawH * layer.pivotY, drawW, drawH);
-      fCtx.restore();
-
-      const cutY = Math.max(0, oy + frameH * layer.clipTopY);
-      const fadeH = frameH * 0.045;
-      fCtx.globalCompositeOperation = "destination-out";
-      fCtx.fillStyle = palette.ink;
-      fCtx.fillRect(0, 0, width, cutY);
-      const grad = fCtx.createLinearGradient(0, cutY, 0, cutY + fadeH);
-      grad.addColorStop(0, palette.ink);
-      grad.addColorStop(1, "transparent");
-      fCtx.fillStyle = grad;
-      fCtx.fillRect(0, cutY, width, fadeH);
-      paint.drawImage(feather.canvas, 0, 0, width, height);
-    } else {
-      paint.translate(tx, ty);
-      if (layer.rotationRad) paint.rotate(layer.rotationRad);
-      if (layer.flipX) paint.scale(-1, 1);
-      paint.drawImage(img, -drawW * layer.pivotX, -drawH * layer.pivotY, drawW, drawH);
-    }
+  if (beard) {
+    paint.save();
+    paint.translate(eyeX + (mx - ex) * size, eyeY + (my - ey) * size);
+    paint.rotate(angle * 0.65);
+    paint.fillStyle = appearance.baseId === "otto" ? "#795644" : "#301b16";
+    paint.fill(new Path2D(moustaches[beard.design]!));
+    paint.strokeStyle = appearance.baseId === "otto" ? "#ddc6a4" : "#80472a";
+    paint.lineWidth = 0.65;
+    paint.stroke(new Path2D("M-13 -1 Q-5 -6 -1 -4 M1 -4 Q7 -6 11 -2"));
     paint.restore();
   }
-
+  if (glasses) {
+    paint.save();
+    paint.translate(eyeX + 1, eyeY + 1);
+    paint.rotate(angle);
+    spectacles(paint, glasses);
+    paint.restore();
+  }
+  if (cap && hat) {
+    const [w, h, x, y] = millinery[hat.design]!;
+    paint.save();
+    paint.translate(x, y);
+    paint.rotate(hat.design === "pillbox" ? 0 : 0.125);
+    if (hat.design !== "pillbox") {
+      paint.beginPath();
+      paint.moveTo(-w / 2, -h);
+      paint.lineTo(w / 2, -h);
+      paint.lineTo(w / 2, 0);
+      paint.lineTo(w * 0.29, 0);
+      paint.quadraticCurveTo(0, -h * 0.36, -w * 0.31, 0);
+      paint.lineTo(-w / 2, 0);
+      paint.closePath();
+      paint.clip();
+    }
+    if (hat.finish === 1) paint.filter = "hue-rotate(185deg) saturate(1.65)";
+    if (hat.finish === 2)
+      paint.filter = "sepia(.68) hue-rotate(328deg) saturate(1.8) brightness(1.18)";
+    paint.drawImage(loadedImages.get(cap.src)!, -w / 2, -h, w, h);
+    paint.restore();
+  }
+  if (pin && brooch) {
+    const gem = loadedImages.get(brooch.src)!;
+    const w = 42;
+    const h = (w * gem.height) / gem.width;
+    if (pin.finish === 1) paint.filter = "hue-rotate(305deg) saturate(1.25)";
+    if (pin.finish === 2) paint.filter = "hue-rotate(165deg)";
+    paint.drawImage(gem, px - collar - w / 2, py - rim - h / 2, w, h);
+  }
   paint.restore();
 }
 
@@ -651,7 +636,7 @@ export function paintLayeredAppearance(
 export function paintAgentPortrait(
   paint: Paint,
   palette: Palette,
-  image: HTMLImageElement | null | undefined,
+  _image: HTMLImageElement | null | undefined,
   _disguise: DisguiseId,
   width: number,
   height: number,
@@ -659,10 +644,9 @@ export function paintAgentPortrait(
   appearance?: AgentAppearance,
   transparent = false,
 ) {
-  const effective: AgentAppearance = appearance ?? agentRoster.green.appearance;
-  paintLayeredAppearance(paint, palette, effective, width, height, {
+  if (!appearance) throw new Error("A fitted portrait requires an operative");
+  paintLayeredAppearance(paint, palette, appearance, width, height, {
     background: transparent ? "transparent" : "studio",
-    fallbackImage: image ?? null,
   });
 }
 
@@ -674,7 +658,7 @@ export function paintAgentPortrait(
 export function paintStandeeCutout(
   palette: Palette,
   seat: PassportColor,
-  cutout: HTMLImageElement | null | undefined,
+  _cutout: HTMLImageElement | null | undefined,
   _disguise: DisguiseId,
   options: { hovered?: boolean; selected?: boolean; appearance?: AgentAppearance } = {},
 ): HTMLCanvasElement {
@@ -691,7 +675,6 @@ export function paintStandeeCutout(
   sCtx.translate(padX, padTop);
   paintLayeredAppearance(sCtx, palette, appearance, width - padX * 2, height - padTop, {
     background: "transparent",
-    fallbackImage: cutout ?? null,
   });
   sCtx.restore();
 
@@ -790,7 +773,7 @@ export function paintHoverCallout(
 export function paintPilotMedallion(
   palette: Palette,
   seat: PassportColor,
-  image: HTMLImageElement | null | undefined,
+  _image: HTMLImageElement | null | undefined,
   _disguise: DisguiseId,
   appearance?: AgentAppearance,
 ): HTMLCanvasElement {
@@ -814,10 +797,16 @@ export function paintPilotMedallion(
   paint.arc(cx, cy, innerR, 0, Math.PI * 2);
   paint.clip();
   paint.translate(cx - innerR * 1.15, cy - innerR * 1.1);
-  paintLayeredAppearance(paint, palette, appearance ?? agentRoster[seat].appearance, innerR * 2.3, innerR * 2.85, {
-    background: "studio",
-    fallbackImage: image ?? null,
-  });
+  paintLayeredAppearance(
+    paint,
+    palette,
+    appearance ?? agentRoster[seat].appearance,
+    innerR * 2.3,
+    innerR * 2.85,
+    {
+      background: "studio",
+    },
+  );
   paint.restore();
 
   paint.beginPath();

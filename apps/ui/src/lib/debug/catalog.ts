@@ -1,4 +1,4 @@
-import { MILESTONES, pack } from "@repo/game";
+import { MILESTONES, pack, peopleIds, travelAwards } from "@repo/game";
 import { allThemeTokenNames } from "#lib/design/tokens.ts";
 
 export type DebugGroupId =
@@ -424,7 +424,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "Scratch-off metallic cover track (--surface-cover-foil): unscratched pips, clean security paper, revealed Liability symbols, final burn pip, and slammed ALIAS BURNED stamp",
       "Attached Assets (Contacts with city + murdered strike-through line, Visas with city stamp, Gear + Suitcase Full of Money checkboxes) & Liabilities with region markers",
       "Shared agent passport case / cover badge carrying permanent Chronic Infection stickers (Debrief 105) visibly across all affiliation booklets",
-      "Living visa/travel-stamp back pages recording period 1962 city entry stamps on flight + cosmetic regional/continental completion achievements",
+      "Living visa/travel-stamp back pages recording period 1962 city entry stamps on arrival with regional and world travel awards",
       "Growing multi-passport stack & Safehouse Change Alias swap animation, plus Temporary Alias slip state",
     ],
     tuningPlan: [
@@ -454,12 +454,12 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       { label: "Seat Colors", value: "4" },
     ],
     inventory: [
-      "Physical tabletop forging desk surface (open passport booklet, loose portrait photos, disguise sticker sheet, ink stamp, typewriter strip)",
+      "Illustrated fitting room with an open passport, signed photograph and occupation slip",
       "Portrait selector (base agent portrait selected in January and automatically carried forward into April Neutral & August Soviet reveals)",
-      "Playful 1962 Disguise sticker placement layer (glasses, hats, mustaches, scarves, wigs — draggable/snappable onto the passport photo)",
+      "Shared outfits, hats, eyewear, facial hair and lapel pins with instant preview",
       "Mechanical typewriter codename entry directly onto the security paper line (zero sterile form inputs or browser autofill)",
       "Cover Occupation spread (4 Allied, 4 Neutral, or 4 Soviet occupations with inline symbology & ability preview) + Specialization badge",
-      "Final physical stamping ritual (pressing the first departure visa / authorization stamp to seal the forged passport)",
+      "Sign each alias to seal its name and cover occupation",
       "Multi-seat tabletop coordination showing which seats have finished forging and which are still working",
     ],
     tuningPlan: [
@@ -481,9 +481,10 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     title: "2D Wardrobe & Identity",
     shortTitle: "2D Wardrobe",
     status: "ready",
-    summary: "Dress two illustrated operatives, sign their aliases and scratch the foil on each passport.",
+    summary: "Fit the entire travel collection to illustrated operatives across all twelve booklets.",
     metrics: [
-      { label: "Operatives", value: "2" },
+      { label: "Operatives", value: String(peopleIds.length) },
+      { label: "Travel pieces", value: String(travelAwards.length) },
       { label: "Aliases per operative", value: "3" },
     ],
     inventory: [

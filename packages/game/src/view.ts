@@ -133,6 +133,7 @@ export type PlayerView = {
     pearlOpenedDoors: Campaign["pearlOpenedDoors"];
     pearlTunnels: string[];
     pearlDoor41Placed: boolean;
+    wardrobe: Campaign["wardrobe"];
     passports: Record<PassportColor, PassportView>;
     seating: Campaign["seating"];
     intelFile: Campaign["intelFile"];
@@ -284,6 +285,7 @@ export function viewFor(
   viewer: PlayerId,
   recentLogLimit = 30,
   undoDepth = 0,
+  wardrobeViewer = viewer,
 ): PlayerView {
   const c = world.campaign;
   const g = world.game;
@@ -333,6 +335,7 @@ export function viewFor(
       pearlOpenedDoors: c.pearlOpenedDoors,
       pearlTunnels: c.pearlTunnels,
       pearlDoor41Placed: c.pearlDoor41Placed,
+      wardrobe: { ...c.wardrobe, seen: c.wardrobe.seen.filter(s => s.viewer === wardrobeViewer) },
       passports: Object.fromEntries(
         PASSPORT_COLORS.map((color) => {
           const p = c.passports[color];

@@ -1,11 +1,19 @@
 import {
+  AFFILIATIONS,
+  appearanceFor,
+  booklet,
+  pack,
   PASSPORT_COLORS,
   SEAT_IDS,
   type PassportColor,
   type PlayerView,
   type SeatId,
 } from "@repo/game";
-import { agentRoster, updateSeatAlias } from "#lib/agents/identity.svelte.ts";
+import {
+  agentRoster,
+  DEFAULT_AGENT_IDENTITIES,
+  preloadAppearanceAssets,
+} from "#lib/agents/identity.svelte.ts";
 
 /** Resolves the visual passport color assigned to a seat (live player, lobby seating, or canonical seat fallback). */
 export function passportForSeat(view: PlayerView | null, seat: SeatId): PassportColor {
@@ -28,31 +36,57 @@ export function seatForPassport(view: PlayerView | null, passport: PassportColor
 
 /** Keeps the shared 3D/HUD `agentRoster` synchronized with each seat's active affiliation, surname, and occupation. */
 export function syncRosterFromView(view: PlayerView): void {
-  const c = view.campaign;
-  const g = view.game;
+  const { wardrobe, passports } = view.campaign;
+  const forge = view.game?.pendingTop;
   for (const color of PASSPORT_COLORS) {
-    const passport = c.passports[color];
-    const activePlayer = g
-      ? Object.values(g.players).find((p) => p.passport === color)
-      : undefined;
-    const activeAff = activePlayer?.activeAlias ?? "allied";
-    const existing = agentRoster[color];
-    if (existing.affiliation !== activeAff) {
-      updateSeatAlias(color, activeAff, {});
-    }
-    const alias = passport.aliases[activeAff];
-    if (!alias.created) continue;
-    const existingAlias = existing.aliases[activeAff];
-    const parts = alias.name.trim().split(/\s+/);
-    const surname = (parts.length > 1 ? parts[parts.length - 1]! : alias.name).toUpperCase();
-    if (
-      existingAlias.surname !== surname ||
-      (alias.occupation && existingAlias.occupationId !== alias.occupation)
-    ) {
-      updateSeatAlias(color, activeAff, {
+    const seat = seatForPassport(view, color);
+    const player = seat && view.game?.players[seat];
+    const affiliation = player?.activeAlias ?? "allied";
+    const current = agentRoster[color];
+    const defaults = DEFAULT_AGENT_IDENTITIES[color];
+    for (const aff of AFFILIATIONS) {
+      const page = passports[color].aliases[aff];
+      const appearance = appearanceFor(wardrobe, { color, affiliation: aff });
+      const signed =
+        forge?.t === "create-aliases" && forge.affiliation === aff
+          ? forge.signed?.[color]
+          : undefined;
+      const parts = (signed?.name ?? page.name).trim().split(/\s+/);
+      const surname =
+        page.created || signed ? parts.pop()!.toUpperCase() : defaults.aliases[aff].surname;
+      const alias = current.aliases[aff];
+      const { stamps } = booklet(wardrobe, { color, affiliation: aff });
+      const visas = stamps
+        .slice(-2)
+        .map(({ city, month, attempt }): [string, string] => [
+          pack.cityById[city].name.toUpperCase(),
+          pack.monthNames[month]!.slice(0, 3).toUpperCase() + " · " + attempt,
+        ]);
+      const next = {
+        ...defaults.aliases[aff],
+        appearance,
         surname,
-        ...(alias.occupation ? { occupationId: alias.occupation } : {}),
-      });
+        visas,
+        summary: {
+          cover: page.burned
+            ? "BURNED"
+            : page.created
+              ? String(page.coverTrackLength - page.coverScratched)
+              : "UNISSUED",
+          cities: stamps.length,
+        },
+        given: page.created || signed ? parts.join(" ") : defaults.given,
+        occupationId: signed?.occupation ?? page.occupation ?? defaults.aliases[aff].occupationId,
+      };
+      if (JSON.stringify(next) !== JSON.stringify(alias)) {
+        current.aliases[aff] = next;
+        void preloadAppearanceAssets(appearance);
+      }
     }
+    const active = current.aliases[affiliation];
+    Object.assign(current, active, {
+      affiliation,
+      trade: pack.occupationById[player?.tempAlias ?? active.occupationId].name,
+    });
   }
 }
