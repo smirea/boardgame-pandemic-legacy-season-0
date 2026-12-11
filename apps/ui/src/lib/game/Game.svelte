@@ -15,6 +15,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import LiveCampaignOverlay from "#lib/campaign/LiveCampaignOverlay.svelte";
+  import LiveDecisionOverlay from "#lib/crisis/LiveDecisionOverlay.svelte";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import FoldersArchive, { type FolderTab } from "#lib/folders/FoldersArchive.svelte";
   import type {
@@ -52,7 +53,6 @@
   import { Table } from "#lib/scene/table.svelte.ts";
   import { LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
-  import { describePhase } from "#lib/session/saves.ts";
   import CityTelemetrySlip from "#lib/stats/CityTelemetrySlip.svelte";
   import TopTelemetryBar from "#lib/stats/TopTelemetryBar.svelte";
   import LiveReadingOverlay from "#lib/story/LiveReadingOverlay.svelte";
@@ -536,11 +536,6 @@
     soundscape.playFoley("radio-click");
   }
 
-  const activeSeatEntry = $derived.by(() => {
-    if (!view || !game) return null;
-    return view.table.seats.find((s) => s.seat === game.active) ?? null;
-  });
-
   const activeIdentity = $derived(agentRoster[activePassport]);
   const dockIdentity = $derived(agentRoster[dockPassport]);
   const hoveredHint = $derived(
@@ -846,39 +841,17 @@
         </div>
       {/if}
 
-      <!-- Live Setup / Postgame / Upkeep physical overlays -->
+      <!-- Live Setup / Postgame / Upkeep & Crisis / Ritual Decision physical overlays -->
       {#if !spectator && !vaultOpen && !foldersOpen && !openBookletSeat && (queuedReadings.length === 0 || readingSteppedAside) && isCampaignOverlayStep}
         <LiveCampaignOverlay {view} {session} palette={assets.palette} />
       {:else if !spectator && !vaultOpen && !foldersOpen && !openBookletSeat && (queuedReadings.length === 0 || readingSteppedAside) && pendingTop && pendingTop.t !== "create-aliases"}
-        <section
-          class="phase-slip"
-          aria-label="Current operation step"
-          {@attach feedback("PhaseSlip", () => ({
-            phase: view.phase,
-            pending: pendingTop?.t ?? null,
-          }))}
-        >
-          <PaperSheet palette={assets.palette} stock="security" elevated tilt={0.25} seed={53}>
-            <div class="phase-slip-inner">
-              <span class="slip-kicker">{pendingTop.t.toUpperCase()}</span>
-              <h2 class="slip-title">Resolve Pending Decision</h2>
-              <div class="slip-actions-wrap">
-                {#each options.filter((o) => o.category === "decision") as opt (opt.key)}
-                  <button
-                    type="button"
-                    class="slip-primary"
-                    onclick={() => {
-                      soundscape.playFoley("stamp-thump");
-                      session.send(opt.command);
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                {/each}
-              </div>
-            </div>
-          </PaperSheet>
-        </section>
+        <LiveDecisionOverlay
+          {view}
+          {session}
+          palette={assets.palette}
+          decision={pendingTop}
+          {visibleSeats}
+        />
       {/if}
 
       {#if logOpen}

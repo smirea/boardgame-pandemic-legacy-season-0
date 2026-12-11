@@ -34,14 +34,29 @@
     { id: "acid", icon: "weapon-acid", label: "Acid Flask", verb: "Dissolve" },
   ];
 
+  export type LiveRitualProps = {
+    code?: string;
+    title?: string;
+    ruleText?: string;
+    commitLabel?: string;
+    contactName?: string;
+    contactCity?: string;
+    seats?: readonly PassportColor[];
+    oncommit: (outcome?: "open" | "blow-up" | "ignore") => void;
+    onignore?: () => void;
+    onstepaside?: () => void;
+  };
+
   let {
     palette,
     ritual = "card-tear",
     syncedWitness = true,
+    live,
   }: {
     palette: Palette;
     ritual?: RitualKind;
     syncedWitness?: boolean;
+    live?: LiveRitualProps;
   } = $props();
 
   const CANONICAL_CONTACT = pack.assetById["shop-owner"]!;
@@ -75,7 +90,11 @@
   onDestroy(detachRaf);
 
   const pose = $derived(stage.poses.ritual ?? { split: 0, stamp: 0, flash: 0, press: 0 });
-  const allWitnessesReady = $derived(!syncedWitness || Object.values(witnessVotes).every(Boolean));
+  const allWitnessesReady = $derived.by(() => {
+    if (!syncedWitness) return true;
+    const seatList = live?.seats ?? (["green", "black", "pink", "white"] as const);
+    return seatList.every((s) => witnessVotes[s]);
+  });
 
   onMount(() => {
     const img = new Image();
@@ -83,6 +102,9 @@
     img.onload = () => {
       coopPortrait = img;
     };
+    if (live && ritual === "nz-briefcase") {
+      soundscape.playFoley("briefcase-knock");
+    }
   });
 
   export function resetRitual() {
@@ -152,11 +174,26 @@
     },
   };
 
-  function weaponFoley(): "paper-rip" | "foil-scratch" | "briefcase-blast" | "stamp-thump" {
-    if (weapon === "match") return "briefcase-blast";
-    if (weapon === "acid" || weapon === "shredder") return "foil-scratch";
-    if (weapon === "scissors") return "stamp-thump";
+  function weaponFoley(): "paper-rip" | "weapon-shears" | "weapon-shredder" | "weapon-match" | "weapon-acid" {
+    if (weapon === "match") return "weapon-match";
+    if (weapon === "acid") return "weapon-acid";
+    if (weapon === "shredder") return "weapon-shredder";
+    if (weapon === "scissors") return "weapon-shears";
     return "paper-rip";
+  }
+
+  let liveCommitTimer: ReturnType<typeof setTimeout> | null = null;
+  onDestroy(() => {
+    if (liveCommitTimer) clearTimeout(liveCommitTimer);
+  });
+
+  function scheduleLiveCommit(outcome?: "open" | "blow-up" | "ignore", delayMs = 460) {
+    if (!live) return;
+    if (liveCommitTimer) clearTimeout(liveCommitTimer);
+    liveCommitTimer = setTimeout(() => {
+      liveCommitTimer = null;
+      live.oncommit(outcome);
+    }, delayMs);
   }
 
   function completeInteractiveRitual() {
@@ -166,33 +203,38 @@
     if (ritual === "card-tear") {
       soundscape.playFoley(weaponFoley());
       stage.play({
-        name: `${activeWeaponMeta.verb} Discretionary Budget card across desk`,
+        name: `${activeWeaponMeta.verb} card across desk`,
         steps: [{ move: "ritual", to: { split: 1, stamp: 1 }, ms: 380, ease: "toss" }],
       });
+      scheduleLiveCommit(undefined, 480);
     } else if (ritual === "foil-burn") {
       soundscape.playFoley("stamp-thump");
       stage.play({
         name: "Slam ALIAS BURNED stamp onto compromised cover track",
         steps: [{ move: "ritual", to: { stamp: 1 }, ms: 220, ease: "drop" }],
       });
+      scheduleLiveCommit(undefined, 420);
     } else if (ritual === "contact-strike") {
-      soundscape.playFoley("paper-slide");
+      soundscape.playFoley("contact-strike");
       stage.play({
         name: "Strike through murdered Contact in fountain-pen ink",
         steps: [{ move: "ritual", to: { stamp: 1 }, ms: 180, ease: "snap" }],
       });
+      scheduleLiveCommit(undefined, 440);
     } else if (ritual === "sticker-press") {
-      soundscape.playFoley("stamp-thump");
+      soundscape.playFoley("sticker-press");
       stage.play({
         name: "Press Chronic Infection sticker permanently onto leather cover",
         steps: [{ move: "ritual", to: { press: 1 }, ms: 240, ease: "drop" }],
       });
+      scheduleLiveCommit(undefined, 440);
     } else if (ritual === "heavy-destroy") {
       soundscape.playFoley(weaponFoley());
       stage.play({
         name: `${activeWeaponMeta.verb} unopened Safe Deposit Box 0005`,
         steps: [{ move: "ritual", to: { split: 1, stamp: 1 }, ms: 340, ease: "drop" }],
       });
+      scheduleLiveCommit(undefined, 500);
     }
   }
 
@@ -287,6 +329,7 @@
       name: choice === "opened" ? "Open New Zealand briefcase clasps (Door 19)" : "Detonate New Zealand briefcase (Door 24)",
       steps: [{ move: "ritual", to: { flash: 0, stamp: 1 }, ms: 320, ease: "settle" }],
     });
+    scheduleLiveCommit(choice === "opened" ? "open" : "blow-up", 550);
   }
 
   function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -777,14 +820,14 @@
       paint.fillStyle = palette.inkMuted;
       paint.font = `700 10.5px ${palette.font.typewriter}`;
       paint.textAlign = "left";
-      paint.fillText(`ASSET · CONTACT · ${CONTACT_CITY.toUpperCase()}`, cx + 18, cy + 30);
+      paint.fillText(`ASSET · CONTACT · ${(live?.contactCity ?? CONTACT_CITY).toUpperCase()}`, cx + 18, cy + 30);
       paint.textAlign = "right";
       paint.fillText(`COST ${CANONICAL_CONTACT.cost} BU`, cx + cw - 18, cy + 30);
 
       paint.textAlign = "left";
       paint.fillStyle = palette.ink;
       paint.font = `800 30px ${palette.font.display}`;
-      paint.fillText(CANONICAL_CONTACT.name.toUpperCase(), cx + 18, cy + 72);
+      paint.fillText((live?.contactName ?? CANONICAL_CONTACT.name).toUpperCase(), cx + 18, cy + 72);
 
       paint.font = `500 12.5px ${palette.font.ui}`;
       const lines = wrapCanvasText(paint, CANONICAL_CONTACT.text, cw - 38);
@@ -1033,10 +1076,19 @@
     paint.restore();
   });
 
-  const info = $derived(RITUAL_INFO[ritual]);
+  const info = $derived.by(() => {
+    const base = RITUAL_INFO[ritual];
+    if (!live) return base;
+    return {
+      code: live.code ?? base.code,
+      title: live.title ?? base.title,
+      ruleText: live.ruleText ?? base.ruleText,
+      commitLabel: live.commitLabel ?? base.commitLabel,
+    };
+  });
 </script>
 
-<DeskSurface {palette}>
+<DeskSurface {palette} transparent={Boolean(live)}>
   <div
     class="ritual-desk"
     data-stage-pose={JSON.stringify(pose)}
@@ -1070,8 +1122,9 @@
             <button
               type="button"
               class="desk-act open"
-              disabled={!allWitnessesReady}
+              disabled={!allWitnessesReady || completed}
               aria-pressed={briefcaseOutcome === "opened"}
+              data-testid="briefcase-open"
               onclick={() => resolveBriefcase("opened")}
             >
               Pop Clasps · Open (Door 19: +6 Budget)
@@ -1079,12 +1132,27 @@
             <button
               type="button"
               class="desk-act blast"
-              disabled={!allWitnessesReady}
+              disabled={!allWitnessesReady || completed}
               aria-pressed={briefcaseOutcome === "detonated"}
+              data-testid="briefcase-blow-up"
               onclick={() => resolveBriefcase("detonated")}
             >
               Detonate Case (Door 24: Counter-Surveillance)
             </button>
+            {#if live?.onignore}
+              <button
+                type="button"
+                class="desk-act"
+                disabled={completed}
+                data-testid="briefcase-ignore"
+                onclick={() => {
+                  soundscape.playFoley("paper-slide");
+                  live.onignore?.();
+                }}
+              >
+                Ignore for Now
+              </button>
+            {/if}
           </div>
         </div>
       {:else}
@@ -1153,12 +1221,31 @@
           <TableConsensusGate
             {palette}
             mode="unanimous"
+            seats={live?.seats}
             enabled={syncedWitness}
             bind:unanimousVotes={witnessVotes}
             {completed}
           />
 
-          {#if ritual === "nz-briefcase" && completed}
+          {#if live && ritual !== "nz-briefcase" && !completed}
+            <button
+              type="button"
+              class="desk-act blast"
+              disabled={!allWitnessesReady}
+              data-testid="ritual-commit-btn"
+              onclick={completeInteractiveRitual}
+            >
+              {isDestructionRitual ? `${activeWeaponMeta.verb} · ${info.commitLabel}` : info.commitLabel}
+            </button>
+          {/if}
+
+          {#if live?.onstepaside}
+            <button type="button" class="reset-link" onclick={live.onstepaside} data-testid="ritual-step-aside">
+              Inspect Board
+            </button>
+          {/if}
+
+          {#if !live && ritual === "nz-briefcase" && completed}
             <button type="button" class="reset-link" onclick={resetRitual}>Restore Unopened Briefcase</button>
           {/if}
         </div>
