@@ -19,7 +19,7 @@
 
   const pathname = $derived(page.url.pathname.replace(/\/$/, "") || "/");
   const captureMode = $derived(
-    page.url.searchParams.get("capture") === "1" || pathname === "/debug/game",
+    page.url.searchParams.get("capture") === "1" || pathname === "/debug/game" || pathname === "/debug/wardrobe-2d",
   );
   const readyCount = $derived(DEBUG_ENDPOINTS.filter((e) => e.status === "ready").length);
   const inProgressCount = $derived(

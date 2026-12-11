@@ -23,6 +23,7 @@ export type DebugSlug =
   | "characters"
   | "passports"
   | "character-builder"
+  | "wardrobe-2d"
   | "characters-3d"
   | "legacy-deck"
   | "packages"
@@ -471,6 +472,26 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "DESIGN.md",
       "packages/game/src/scenarios.ts (january-forge, april-passport2, august-soviet)",
     ],
+  },
+  {
+    slug: "wardrobe-2d",
+    href: "/debug/wardrobe-2d",
+    group: "agents",
+    kind: "workbench",
+    title: "2D Wardrobe & Identity",
+    shortTitle: "2D Wardrobe",
+    status: "ready",
+    summary: "Dress two illustrated operatives, sign their aliases and scratch the foil on each passport.",
+    metrics: [
+      { label: "Operatives", value: "2" },
+      { label: "Aliases per operative", value: "3" },
+    ],
+    inventory: [
+      "Fitted hair, headwear, eyewear and tailoring on a travel poster and matching passport photograph",
+      "Session-only cover names, signatures and scratch tracks",
+    ],
+    tuningPlan: ["Compare silhouette, facial fit and document legibility across covers."],
+    designRefs: ["apps/ui/src/routes/debug/wardrobe-2d/+page.svelte"],
   },
   {
     slug: "characters-3d",
