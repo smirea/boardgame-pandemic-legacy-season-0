@@ -79,9 +79,12 @@ Season 0 takes place in **1962** during the Cold War—Department of Sabotage Fi
 
 Its graphic identity is **1962 Mid-Century Modernist Espionage**: Saul Bass poster geometry, Swiss International Typographic grids, mid-century airline ephemera, government field manuals, manila dossiers, and cold-war industrial print. It is cooler, sharper, inkier, and more geometric than Season 2's warm antiquarian chart, and explicitly avoids neon cyberpunk or faux-CRT spy-terminal clichés.
 
-All concrete colors, font families, font sizes, shadows, motion curves, and z-index layers live strictly in:
-- [apps/ui/src/routes/theme.css](apps/ui/src/routes/theme.css) — CSS custom properties and Tailwind theme bindings
-- [apps/ui/src/lib/design/tokens.ts](apps/ui/src/lib/design/tokens.ts) — Typed semantic token registry (linking `@repo/game` IDs to semantic tokens, patterns, and icon kinds) plus live CSS resolution for Canvas/WebGL layers
+All concrete colors, font families, font sizes, spacing/size scales, shadows, motion curves, and z-index layers live in one TypeScript source of truth:
+- [apps/ui/src/lib/design/theme.ts](apps/ui/src/lib/design/theme.ts) — single source of truth built on `@stefan.inc/boardgame-engine`'s `defineTokens`
+- [apps/ui/src/routes/theme.css](apps/ui/src/routes/theme.css) — generated CSS custom properties and Tailwind `@theme inline` bindings (`bun run gen:theme`)
+- [apps/ui/src/lib/design/tokens.ts](apps/ui/src/lib/design/tokens.ts) — typed token registries, size enums (`FontSizeName`, `SpaceName`, `IconSizeName`, `PortraitSize`, `CardSize`, `TokenSizeName`), and live CSS/rem resolution for Canvas/WebGL layers
+
+Component size and spacing props take typed token enum names rather than raw pixel numbers or CSS strings. The root `html` font size in [apps/ui/src/routes/layout.css](apps/ui/src/routes/layout.css) scales proportionally above `1440×900` (`clamp(16px, min(100vw / 90, 100vh / 56.25), 32px)`) so the entire `rem`-based interface scales cleanly onto high-resolution desktop displays like Studio Display.
 
 Every component, style rule, and design discussion uses these **semantic token names**:
 
@@ -97,7 +100,7 @@ Three semantic typographic voices (self-hosted and wired in [apps/ui/src/routes/
 - **Default UI & Rules (`--font-ui`):** Clean mid-century geometric sans for controls, passport labels, action prompts, and readable rules copy.
 - **Display & Headlines (`--font-display`):** Bold squared-condensed industrial display for city titles, operation headlines, calendar headers, and high-stakes alerts (`ESCALATION`, `STOP`, `ALIAS BURNED`).
 - **Typewriter & Telemetry (`--font-typewriter`):** Authentic mechanical monospace (with `tabular-nums`) for narrative briefings, Debrief Book flavor quotes, stamped classifications, card index codes, and live numeric odds.
-- **Type Scale (`--font-size-xs`..`--font-size-9xl`):** Rem-based whole-fraction scale (16px base, `0.75rem` floor) and derived semantic aliases in `theme.css`, enforced by `bun run lint:design` (only bespoke splash-screen display sizes `>= 3rem` may opt out).
+- **Type & Spacing Scales (`--font-size-*`, `--space-*`, component size tokens):** Whole `1/8-rem` fraction scales in `theme.ts` (`0.75rem` font floor, zero `px` sizing/spacing), enforced by `bun run lint:design`.
 
 ### Orthogonal Semantic Identities (Never Color Alone)
 Season 0 tracks several overlapping identity axes at once, so **color is always reinforced by pattern, silhouette, or icon** via `REGION_TOKENS`, `AFFILIATION_TOKENS`, and `SEAT_TOKENS`:
@@ -160,7 +163,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
   2. **Table & persisted social state:** Reload-persistent seat assignments, passport claims, **player map drawings** (stored in the save file using a compact, efficient stroke representation such as quantized/delta-encoded polylines keyed by seat so erasing removes only your own marks), and **pure-flavor passport travel stamps & regional achievements**—all surviving across sessions without bloating saves or polluting undoable game rules history.
   3. **Ephemeral presence state:** Live peer cursors and temporary board pings—never saved and never triggering game recomputation.
 - **Built-in `/debug` workbench:** Treat visual observability as first-class—maintain a production component gallery (exact-scale components with live state toggles and reference scan comparisons), deterministic state checkpoints for visual polish, and an in-app feedback capture flow attaching screenshots and reproducible saves.
-- **Independent design review:** Tests, type checks, and a clean console cannot tell a tabletop from a dashboard. `bun run lint:design` enforces the rules a regex can check (native dropdowns and `title` tooltips, scrollboxes, truncation, raw colors, font families, font sizes, z-index layers, and easing curves). When building a new player-facing surface/artifact or making a significant design or layout change (never for small tweaks or `/debug` workbench routes), the calibrated `design-critic` skill has a fresh Gemini 4 Neon agent judge the running screens against this document and the approved map renderer reference captures in `docs/design/reference/` (`01-renderer-desk-1440x900.png` and `02-renderer-passport-open-1440x900.png`), which outrank the critic's own taste.
+- **Independent design review:** Tests, type checks, and a clean console cannot tell a tabletop from a dashboard. `bun run lint:design` enforces theme sync and the token/layout rules in `apps/ui/src`. When building a new player-facing surface/artifact or making a significant design or layout change (never for small tweaks or `/debug` workbench routes), the calibrated `design-critic` skill has a fresh Gemini 4 Neon agent judge the running screens against this document and the approved map renderer reference captures in `docs/design/reference/` (`01-renderer-desk-1440x900.png` and `02-renderer-passport-open-1440x900.png`), which outrank the critic's own taste.
 - **Verify on the real app:** Keep millisecond pure-logic tests in `@repo/game` and `@repo/shared`; verify visual craft, motion continuity, and real interactions directly against the running client.
 
 ---

@@ -412,14 +412,14 @@
   .presence-desk {
     display: grid;
     grid-template-columns: 1.56fr 0.94fr;
-    gap: 0.95rem;
+    gap: var(--space-4);
     align-items: start;
   }
 
   .map-column,
   .side-column {
     display: grid;
-    gap: 0.56rem;
+    gap: var(--space-2);
   }
 
   .map-canvas {
@@ -456,23 +456,23 @@
 
   /* Tactile manila grease-pencil tray resting beneath the map */
   .pencil-tray {
-    padding: 0.36rem 0.56rem;
+    padding: var(--space-1-5) var(--space-2);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
     color: var(--ink-paper);
   }
 
   .tray-group {
     display: flex;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .seat-btn,
   .tool-btn {
-    padding: 0.22rem 0.44rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.2px solid var(--border-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -482,7 +482,7 @@
     letter-spacing: 0.04em;
     display: inline-flex;
     align-items: center;
-    gap: 0.26rem;
+    gap: var(--space-1);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -504,9 +504,9 @@
   }
 
   .panel-box {
-    padding: 0.66rem 0.8rem;
+    padding: var(--space-2-5) var(--space-3);
     display: grid;
-    gap: 0.48rem;
+    gap: var(--space-2);
     color: var(--ink-paper);
   }
 
@@ -515,9 +515,9 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
     border-bottom: 1.4px solid var(--border-paper);
-    padding-bottom: 0.28rem;
+    padding-bottom: var(--space-1);
   }
 
   .micro-label {
@@ -531,11 +531,11 @@
   .mini-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .mini-btn {
-    padding: 0.24rem 0.52rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -557,10 +557,10 @@
 
   .ledger-rows {
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
     border-top: 1px dashed var(--border-paper);
     border-bottom: 1px dashed var(--border-paper);
-    padding: 0.36rem 0;
+    padding: var(--space-1-5) 0;
   }
 
   .ledger-line {
@@ -584,7 +584,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .beacon-row .mini-btn {
@@ -593,7 +593,7 @@
   }
 
   .beacon-badge {
-    padding: 0.26rem 0.48rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.2px solid var(--border-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);

@@ -135,7 +135,7 @@
                     aria-pressed={selectedSymbol === spec.id}
                     onclick={() => (selectedSymbol = spec.id)}
                   >
-                    <InlineSymbol id={spec.id} size="1.65rem" />
+                    <InlineSymbol id={spec.id} size="xl" />
                     <span class="glyph-name">{spec.label}</span>
                   </button>
                 {/snippet}
@@ -207,7 +207,7 @@
                     class={item.legal ? "legal-chip" : "blocked-chip"}
                     onclick={() => (pinnedSlip = pinnedSlip === item.id ? null : item.id)}
                   >
-                    <InlineSymbol id={item.symbol} size="1.15rem" />
+                    <InlineSymbol id={item.symbol} size="lg" />
                     <span>{item.label}</span>
                   </button>
                 {/snippet}
@@ -239,7 +239,7 @@
                   class="odds-trigger"
                   onclick={() => (pinnedSlip = pinnedSlip === "threat-odds" ? null : "threat-odds")}
                 >
-                  <InlineSymbol id="surveillance" size="1.15rem" />
+                  <InlineSymbol id="surveillance" size="lg" />
                   <span>Threat Deck · 3 intensified</span>
                 </button>
               {/snippet}
@@ -247,7 +247,7 @@
                 {#each THREAT_MEMORY as row (row.city)}
                   <li>
                     <span class="odds-city">{row.city}</span>
-                    <span class="odds-meta">{row.agents} <InlineSymbol id="agent" size="0.95em" /></span>
+                    <span class="odds-meta">{row.agents} <InlineSymbol id="agent" size="inline" /></span>
                     <strong class="odds-pct">{row.odds}</strong>
                   </li>
                 {/each}
@@ -299,27 +299,27 @@
   .spread {
     display: grid;
     grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
-    gap: 1.5rem;
+    gap: var(--space-6);
     align-items: start;
   }
 
   .left-col,
   .right-col {
     display: grid;
-    gap: 1.35rem;
+    gap: var(--space-5);
     align-content: start;
   }
 
   .plate {
     display: grid;
-    gap: 0.9rem;
-    padding: 1.1rem 1.25rem 1.25rem;
+    gap: var(--space-3-5);
+    padding: var(--space-4) var(--space-5) var(--space-5);
   }
 
   .plate-head {
     display: grid;
-    gap: 0.18rem;
-    padding-bottom: 0.55rem;
+    gap: var(--space-0-5);
+    padding-bottom: var(--space-2);
     border-bottom: 1.5px solid var(--border-paper);
   }
 
@@ -344,7 +344,7 @@
   .glyph-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(6.15rem, 1fr));
-    gap: 0.5rem;
+    gap: var(--space-2);
     align-items: stretch;
   }
 
@@ -360,8 +360,8 @@
     display: grid;
     align-content: center;
     justify-items: center;
-    gap: 0.28rem;
-    padding: 0.5rem 0.35rem;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-1-5);
     border: 1px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 55%, transparent);
     color: var(--ink-paper);
@@ -393,7 +393,7 @@
   }
 
   .tip-token {
-    margin: 0.35rem 0 0;
+    margin: var(--space-1-5) 0 0;
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
@@ -401,7 +401,7 @@
 
   .copy-rows {
     display: grid;
-    gap: 0.8rem;
+    gap: var(--space-3);
   }
 
   .copy-rows p {
@@ -433,7 +433,7 @@
   }
 
   .debrief-ack {
-    padding: 0.38rem 0.65rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border-left: 3px solid var(--signal-classified-deep);
     background: color-mix(in srgb, var(--signal-classified) 14%, transparent);
     font-family: var(--font-typewriter);
@@ -444,7 +444,7 @@
   .oracle-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .blocked-chip,
@@ -452,8 +452,8 @@
   .odds-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.72rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border: 1.5px solid var(--ink-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 70%, transparent);
     color: var(--ink-paper);
@@ -499,7 +499,7 @@
   }
 
   .hover-deep {
-    padding-top: 0.45rem;
+    padding-top: var(--space-2);
     border-top: 1px dashed var(--border-paper);
   }
 
@@ -508,7 +508,7 @@
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
@@ -517,9 +517,9 @@
   .odds-list li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
     align-items: center;
-    padding-bottom: 0.25rem;
+    padding-bottom: var(--space-1);
     border-bottom: 1px dotted var(--border-paper);
   }
 
@@ -536,17 +536,17 @@
   }
 
   .scan-plate {
-    gap: 0.7rem;
+    gap: var(--space-3);
   }
 
   .scan-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .scan-tab {
-    padding: 0.28rem 0.58rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 65%, transparent);
     color: var(--ink-paper);

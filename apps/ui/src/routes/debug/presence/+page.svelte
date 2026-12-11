@@ -29,8 +29,8 @@
 
 <style>
   .bench {
-    padding: 0.85rem 1.35rem 1rem;
+    padding: var(--space-3-5) var(--space-5) var(--space-4);
     display: grid;
-    gap: 0.62rem;
+    gap: var(--space-2-5);
   }
 </style>

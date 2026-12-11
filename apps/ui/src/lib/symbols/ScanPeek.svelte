@@ -84,8 +84,8 @@
   .peek-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.4rem 0.68rem;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1.5px solid var(--ink-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     color: var(--ink-paper);
@@ -118,7 +118,7 @@
     position: fixed;
     inset: 0;
     margin: 0;
-    padding: 1.5rem;
+    padding: var(--space-6);
     border: 0;
     width: 100vw;
     height: 100vh;
@@ -150,16 +150,16 @@
 
   .proof {
     margin: 0;
-    padding: 0.9rem 1rem 1rem;
+    padding: var(--space-3-5) var(--space-4) var(--space-4);
     display: grid;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
   }
 
   .proof-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.25rem;
+    gap: var(--space-5);
   }
 
   .proof-stamp {
@@ -173,8 +173,8 @@
   .proof-close {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.24rem 0.62rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2-5);
     border: 1.5px solid var(--ink-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 70%, transparent);
     color: var(--ink-paper);
@@ -190,7 +190,7 @@
   }
 
   .proof-close kbd {
-    padding: 0 0.28rem;
+    padding: 0 var(--space-1);
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -199,7 +199,7 @@
   .photo-mount {
     width: fit-content;
     margin: 0 auto;
-    padding: 0.4rem;
+    padding: var(--space-1-5);
     background: var(--surface-map-margin);
     border: 1px solid var(--border-paper);
     box-shadow: var(--shadow-slip);

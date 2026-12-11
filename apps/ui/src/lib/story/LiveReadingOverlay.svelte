@@ -354,7 +354,7 @@
   .reading-stage-shell {
     position: relative;
     width: 100%;
-    padding: 0 1rem 0.65rem;
+    padding: 0 var(--space-4) var(--space-2-5);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -369,7 +369,7 @@
     width: clamp(16rem, 32vw, 25rem);
     aspect-ratio: 16 / 9;
     margin: 0;
-    padding: 0.3rem;
+    padding: var(--space-1);
     background: var(--surface-map-margin);
     box-shadow: var(--shadow-document);
     pointer-events: none;
@@ -390,7 +390,7 @@
   }
 
   .setpiece-btn {
-    padding: 0.44rem 1.05rem;
+    padding: var(--space-2) var(--space-4);
     border: 1.5px solid var(--signal-attention);
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
@@ -413,7 +413,7 @@
     left: 50%;
     transform: translateX(-50%);
     pointer-events: auto;
-    padding: 0.5rem 1.05rem;
+    padding: var(--space-2) var(--space-4);
     border: 1.5px solid var(--ink-passport-foil);
     background: var(--surface-desk);
     color: var(--surface-map-margin);

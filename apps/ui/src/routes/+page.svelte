@@ -291,14 +291,14 @@
 
   .status-slip {
     display: grid;
-    gap: 0.75rem;
-    padding: 1.5rem 1.75rem;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-7);
     color: var(--ink-paper);
   }
 
   .stamp {
     width: fit-content;
-    padding: 0.14rem 0.45rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-display);
@@ -326,7 +326,7 @@
 
   .status-slip button {
     justify-self: start;
-    padding: 0.46rem 0.95rem;
+    padding: var(--space-2) var(--space-4);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);

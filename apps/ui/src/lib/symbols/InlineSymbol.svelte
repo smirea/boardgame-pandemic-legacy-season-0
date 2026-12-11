@@ -1,17 +1,24 @@
 <script lang="ts">
+  import { ICON_SIZE_VARS, type IconSizeName } from "#lib/design/tokens.ts";
   import { SYMBOL_BY_ID, type SymbolId } from "./symbols.ts";
   import TracedIcon from "./TracedIcon.svelte";
   import type { TracedIconId } from "./tracedIcons.generated.ts";
 
+  export type InlineSymbolSize = IconSizeName | "inline" | "fill";
+
   let {
     id,
-    size = "1.22em",
+    size = "inline",
     labeled = false,
   }: {
     id: SymbolId;
-    size?: string;
+    size?: InlineSymbolSize;
     labeled?: boolean;
   } = $props();
+
+  const resolvedSize = $derived(
+    size === "inline" ? "1.22em" : size === "fill" ? "100%" : ICON_SIZE_VARS[size],
+  );
 
   const spec = $derived(SYMBOL_BY_ID[id]);
 
@@ -161,13 +168,13 @@
   role={labeled ? "img" : undefined}
   aria-label={labeled ? spec.label : undefined}
   aria-hidden={labeled ? undefined : "true"}
-  style:width={size}
-  style:height={size}
+  style:width={resolvedSize}
+  style:height={resolvedSize}
   style:--sym-disc={styleSpec.disc}
   style:--sym-fg={styleSpec.fg}
   style:--sym-ring={styleSpec.ring}
 >
-  <TracedIcon id={styleSpec.icon} size={styleSpec.shape === "bare" ? "100%" : "78%"} />
+  <TracedIcon id={styleSpec.icon} size={styleSpec.shape === "bare" ? "fill" : "badge"} />
 </span>
 
 <style>

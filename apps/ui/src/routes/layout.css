@@ -18,7 +18,7 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: clamp(16px, min(100vw / 90, 100vh / 56.25), 32px);
 }
 
 html,
@@ -57,60 +57,6 @@ html[data-window-inactive] [data-ambient-animation]::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
-}
-
-@theme inline {
-  --font-sans: var(--font-ui);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-typewriter);
-
-  --text-xs: var(--font-size-xs);
-  --text-sm: var(--font-size-sm);
-  --text-base: var(--font-size-base);
-  --text-lg: var(--font-size-lg);
-  --text-xl: var(--font-size-xl);
-  --text-2xl: var(--font-size-2xl);
-  --text-3xl: var(--font-size-3xl);
-  --text-4xl: var(--font-size-4xl);
-  --text-5xl: var(--font-size-5xl);
-  --text-6xl: var(--font-size-6xl);
-  --text-7xl: var(--font-size-7xl);
-  --text-8xl: var(--font-size-8xl);
-  --text-9xl: var(--font-size-9xl);
-
-  --color-desk: var(--surface-desk);
-  --color-chrome: var(--surface-chrome);
-  --color-panel: var(--surface-panel-solid);
-  --color-manila: var(--surface-manila);
-  --color-manila-deep: var(--surface-manila-deep);
-  --color-passport: var(--surface-passport-cover);
-  --color-passport-allied: var(--surface-passport-allied);
-  --color-passport-neutral: var(--surface-passport-neutral);
-  --color-passport-soviet: var(--surface-passport-soviet);
-  --color-blueprint: var(--surface-blueprint);
-
-  --color-ink: var(--ink-primary);
-  --color-muted: var(--ink-muted);
-  --color-paper-ink: var(--ink-paper);
-  --color-paper-muted: var(--ink-paper-muted);
-  --color-foil: var(--ink-passport-foil);
-
-  --color-border: var(--border-subtle);
-  --color-border-strong: var(--border-strong);
-
-  --color-espionage: var(--signal-espionage);
-  --color-classified: var(--signal-classified);
-  --color-medusa: var(--signal-medusa);
-  --color-attention: var(--signal-attention);
-  --color-positive: var(--signal-positive);
-  --color-warning: var(--signal-warning);
-
-  --color-app: var(--app-bg);
-  --color-app-ink: var(--app-text);
-  --color-panel-ink: var(--app-panel-text);
-  --color-accent: var(--app-accent);
-  --color-accent-ink: var(--app-accent-ink);
-  --color-error: var(--app-error);
 }
 
 @layer base {

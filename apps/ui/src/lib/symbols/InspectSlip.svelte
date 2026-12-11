@@ -204,14 +204,14 @@
   }
 
   .slip-popover.compact .slip-body {
-    padding: 0.45rem 0.68rem 0.52rem;
-    gap: 0.25rem;
+    padding: var(--space-2) var(--space-2-5) var(--space-2);
+    gap: var(--space-1);
   }
 
   .slip-body {
     display: grid;
-    gap: 0.45rem;
-    padding: 0.72rem 0.9rem 0.82rem;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3-5) var(--space-3-5);
     border-top: 3px solid var(--ink-paper);
   }
 
@@ -231,11 +231,11 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .slip-stamp {
-    padding: 0.08rem 0.38rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1.5px solid var(--ink-paper);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);

@@ -530,20 +530,20 @@
 <style>
   .workbench-desk {
     display: grid;
-    gap: 0.72rem;
+    gap: var(--space-3);
   }
 
   .scenario-layout {
     display: grid;
     grid-template-columns: 1.2fr 0.95fr;
-    gap: 1rem;
+    gap: var(--space-4);
     align-items: start;
   }
 
   .panel-pad {
-    padding: 0.74rem 0.9rem;
+    padding: var(--space-3) var(--space-3-5);
     display: grid;
-    gap: 0.54rem;
+    gap: var(--space-2);
     color: var(--ink-paper);
   }
 
@@ -552,9 +552,9 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
     border-bottom: 1.5px solid var(--border-paper);
-    padding-bottom: 0.34rem;
+    padding-bottom: var(--space-1-5);
   }
 
   .micro-label {
@@ -567,7 +567,7 @@
   }
 
   h3 {
-    margin: 0.06rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: 800;
@@ -577,11 +577,11 @@
   .mini-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .mini-btn {
-    padding: 0.22rem 0.48rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -597,7 +597,7 @@
   }
 
   .phase-pill {
-    padding: 0.12rem 0.46rem;
+    padding: var(--space-0-5) var(--space-2);
     background: var(--surface-blueprint-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
@@ -608,17 +608,17 @@
   .milestone-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .ms-chip {
-    padding: 0.28rem 0.46rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.2px solid var(--border-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
     text-align: left;
     cursor: pointer;
   }
@@ -629,7 +629,7 @@
   }
 
   .ms-chip span {
-    padding: 0.04rem 0.28rem;
+    padding: var(--space-0-5) var(--space-1);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
@@ -652,11 +652,11 @@
   .kv-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .kv {
-    padding: 0.34rem 0.48rem;
+    padding: var(--space-1-5) var(--space-2);
     border: 1.2px solid var(--border-paper);
     background: var(--surface-map-margin);
     display: flex;
@@ -679,13 +679,13 @@
   }
 
   .diag-foot {
-    padding-top: 0.4rem;
+    padding-top: var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   /* Framed Replay Stage with non-overlapping clearance above ReplayTransport */
@@ -721,15 +721,15 @@
   .replay-header {
     position: relative;
     z-index: var(--z-hud);
-    padding: 0.65rem 0.95rem;
+    padding: var(--space-2-5) var(--space-4);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .replay-kicker {
-    padding: 0.16rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     background: color-mix(in srgb, var(--surface-chrome) 90%, transparent);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
@@ -740,7 +740,7 @@
   }
 
   .replay-turn-badge {
-    padding: 0.16rem 0.52rem;
+    padding: var(--space-0-5) var(--space-2);
     background: var(--surface-manila);
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-display);
@@ -769,17 +769,17 @@
   .scan-browser {
     display: grid;
     grid-template-columns: 0.9fr 1.2fr;
-    gap: 0.85rem;
+    gap: var(--space-3-5);
     align-items: start;
   }
 
   .scan-list {
     display: grid;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
   }
 
   .scan-preview {
-    padding: 0.45rem;
+    padding: var(--space-2);
     background: var(--surface-desk);
     border: 1.5px solid var(--ink-paper);
     display: grid;

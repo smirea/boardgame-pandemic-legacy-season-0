@@ -1176,7 +1176,7 @@
                     soundscape.playFoley("radio-click");
                   }}
                 >
-                  <TracedIcon id={item.icon} size="1.55rem" />
+                  <TracedIcon id={item.icon} size="xl" />
                   <span>{item.label}</span>
                 </button>
               {/each}
@@ -1273,14 +1273,14 @@
     display: grid;
     grid-template-columns: minmax(0, 34rem) minmax(0, 30rem);
     justify-content: center;
-    gap: 1.35rem;
+    gap: var(--space-5);
     align-items: center;
     min-height: 27rem;
   }
 
   .artifact-well {
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-2);
     justify-items: center;
   }
 
@@ -1289,21 +1289,21 @@
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    gap: 0.72rem;
+    gap: var(--space-3);
     width: 100%;
     max-width: 34rem;
-    padding: 0.15rem 0;
+    padding: var(--space-0-5) 0;
   }
 
   .weapon-btn {
-    padding: 0.36rem 0.62rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border: 0;
     border-bottom: 2.5px solid transparent;
     background: transparent;
     color: var(--surface-manila);
     display: grid;
     justify-items: center;
-    gap: 0.22rem;
+    gap: var(--space-1);
     font-family: var(--font-display);
     font-size: var(--font-size-xs);
     font-weight: 800;
@@ -1343,7 +1343,7 @@
 
   .briefcase-print {
     display: grid;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
     justify-items: center;
   }
 
@@ -1365,7 +1365,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .hold-note {
@@ -1375,7 +1375,7 @@
   }
 
   .desk-act {
-    padding: 0.34rem 0.68rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1.4px solid var(--border-strong);
     background: color-mix(in srgb, var(--surface-manila) 90%, transparent);
     color: var(--ink-paper);
@@ -1408,9 +1408,9 @@
   }
 
   .dossier-slip {
-    padding: 0.9rem 1.08rem;
+    padding: var(--space-3-5) var(--space-4);
     display: grid;
-    gap: 0.66rem;
+    gap: var(--space-2-5);
     color: var(--ink-paper);
     overflow: visible;
   }
@@ -1420,7 +1420,7 @@
     justify-content: space-between;
     align-items: center;
     border-bottom: 1.4px solid var(--border-paper);
-    padding-bottom: 0.34rem;
+    padding-bottom: var(--space-1-5);
   }
 
   .micro-stamp {
@@ -1432,7 +1432,7 @@
   }
 
   .state-badge {
-    padding: 0.14rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -1454,11 +1454,11 @@
   }
 
   .rule-block {
-    padding: 0.56rem 0.7rem;
+    padding: var(--space-2) var(--space-3);
     border-left: 3px solid var(--signal-espionage-deep);
     background: color-mix(in srgb, var(--surface-map-margin) 76%, transparent);
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .rule-block p {
@@ -1469,7 +1469,7 @@
 
   .reset-link {
     justify-self: start;
-    padding: 0.26rem 0.56rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);

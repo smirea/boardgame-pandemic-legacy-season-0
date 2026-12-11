@@ -206,7 +206,7 @@
                 }))}
               >
                 <div class="portrait-standee">
-                  <AgentPortrait {palette} seat={passport} width={72} height={88} transparent />
+                  <AgentPortrait {palette} seat={passport} size="md" transparent />
                 </div>
 
                 <div class="operative-body">
@@ -309,7 +309,7 @@
           {#if campaign.door14State === "ignored"}
             <div class="briefcase-alert" role="alert">
               <div class="briefcase-copy">
-                <InlineSymbol id="debrief" size="1.2rem" />
+                <InlineSymbol id="debrief" size="lg" />
                 <strong>UNATTENDED BRIEFCASE · DOOR 14</strong>
               </div>
               <div class="briefcase-actions">
@@ -368,7 +368,7 @@
   }
 
   .peek-btn {
-    padding: 0.5rem 1.05rem;
+    padding: var(--space-2) var(--space-4);
     border: 0;
     background: transparent;
     color: var(--ink-paper);
@@ -386,7 +386,7 @@
     z-index: var(--z-cover);
     display: grid;
     place-items: center;
-    padding: 1.25rem;
+    padding: var(--space-5);
     background: color-mix(in srgb, var(--surface-desk) 38%, transparent);
     pointer-events: auto;
   }
@@ -398,8 +398,8 @@
 
   .dossier {
     display: grid;
-    gap: 1rem;
-    padding: 1.25rem 1.45rem 1.2rem;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6) var(--space-5);
     color: var(--ink-paper);
   }
 
@@ -407,25 +407,25 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 1rem;
-    padding-bottom: 0.75rem;
+    gap: var(--space-4);
+    padding-bottom: var(--space-3);
     border-bottom: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
 
   .head-meta {
     display: grid;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .head-kicker-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .classified-stamp {
-    padding: 0.1rem 0.44rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-display);
@@ -444,7 +444,7 @@
   }
 
   .attempt-pill {
-    padding: 0.08rem 0.38rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--signal-classified-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
@@ -474,11 +474,11 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .room-code {
-    padding: 0.28rem 0.6rem;
+    padding: var(--space-1) var(--space-2-5);
     background: var(--ink-paper);
     color: var(--surface-manila);
     font-family: var(--font-typewriter);
@@ -489,7 +489,7 @@
 
   .util-btn,
   .secondary-btn {
-    padding: 0.36rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     color: var(--ink-paper);
@@ -511,16 +511,16 @@
   .operative-spread {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.05rem 0.9rem;
-    padding-top: 0.55rem;
+    gap: var(--space-4) var(--space-3-5);
+    padding-top: var(--space-2);
   }
 
   .operative-slip {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: end;
-    gap: 0.65rem;
-    padding: 0.52rem 0.72rem 0.6rem 0.48rem;
+    gap: var(--space-2-5);
+    padding: var(--space-2) var(--space-3) var(--space-2-5) var(--space-2);
     background: color-mix(in srgb, var(--surface-sticker) 86%, transparent);
     border-left: 4px solid var(--seat-accent);
     box-shadow: var(--shadow-slip);
@@ -529,8 +529,8 @@
   }
 
   .portrait-standee {
-    margin-top: -1.15rem;
-    margin-bottom: -0.25rem;
+    margin-top: calc(-1 * var(--space-5));
+    margin-bottom: calc(-1 * var(--space-1));
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -539,13 +539,13 @@
 
   .operative-body {
     display: grid;
-    gap: 0.22rem;
+    gap: var(--space-1);
   }
 
   .operative-top {
     display: flex;
     align-items: baseline;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .operative-name {
@@ -564,7 +564,7 @@
 
   .inline-action,
   .remove-btn {
-    padding: 0.08rem 0.25rem;
+    padding: var(--space-0-5) var(--space-1);
     border: 0;
     border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     background: transparent;
@@ -597,7 +597,7 @@
 
   .rename-input {
     width: 10rem;
-    padding: 0.16rem 0.38rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);
@@ -609,15 +609,15 @@
   .passport-swatches {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.3rem;
-    padding-top: 0.32rem;
+    gap: var(--space-1);
+    padding-top: var(--space-1-5);
   }
 
   .passport-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.22rem 0.46rem 0.22rem 0.24rem;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
     border: 1.4px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -712,8 +712,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.68rem 0.85rem;
+    gap: var(--space-4);
+    padding: var(--space-2-5) var(--space-3-5);
     background: color-mix(in srgb, var(--signal-classified) 16%, var(--surface-map-margin));
     border: 1.5px solid var(--signal-classified-deep);
   }
@@ -721,7 +721,7 @@
   .briefcase-copy {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     letter-spacing: 0.06em;
@@ -730,15 +730,15 @@
 
   .briefcase-actions {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .dossier-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding-top: 0.72rem;
+    gap: var(--space-4);
+    padding-top: var(--space-3);
     border-top: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
 
@@ -752,12 +752,12 @@
   .foot-actions {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .primary-btn,
   .danger-btn {
-    padding: 0.5rem 1.15rem;
+    padding: var(--space-2) var(--space-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);

@@ -599,7 +599,7 @@
     display: grid;
     grid-template-columns: 16.2rem minmax(0, 44rem);
     justify-content: center;
-    gap: 1.35rem;
+    gap: var(--space-5);
     align-items: start;
     min-height: 27rem;
     overflow: hidden;
@@ -630,7 +630,7 @@
     left: 0.75rem;
     top: 0.65rem;
     z-index: var(--z-pick);
-    padding: 0.36rem 0.72rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.6px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
@@ -646,7 +646,7 @@
     position: relative;
     z-index: 1;
     display: grid;
-    gap: 0.45rem;
+    gap: var(--space-2);
     justify-items: center;
   }
 
@@ -708,8 +708,8 @@
   }
 
   .sabik-ops-strip {
-    margin: 0.45rem 0 0;
-    padding: 0.36rem 0.56rem;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-1-5) var(--space-2);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-ui);
@@ -724,12 +724,12 @@
     left: 0.55rem;
     right: 0.55rem;
     bottom: 0.6rem;
-    padding: 0.44rem 0.62rem;
+    padding: var(--space-2) var(--space-2-5);
     border: 1.6px solid var(--ink-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 93%, transparent);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.1rem;
+    gap: var(--space-0-5);
     text-align: center;
     box-shadow: var(--shadow-slip);
   }
@@ -775,14 +775,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.28rem 0.42rem;
+    padding: var(--space-1) var(--space-1-5);
     background: var(--surface-manila-deep);
     border: 1.5px solid var(--ink-paper);
     box-shadow: var(--shadow-slip);
   }
 
   .edge-tab {
-    padding: 0.18rem 0.52rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -802,7 +802,7 @@
 
   .map-peek-slip {
     width: 15.2rem;
-    padding: 0.34rem 0.56rem;
+    padding: var(--space-1-5) var(--space-2);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -822,16 +822,16 @@
   }
 
   .briefing-card {
-    padding: 0.92rem 1.15rem;
+    padding: var(--space-3-5) var(--space-5);
     display: grid;
-    gap: 0.68rem;
+    gap: var(--space-2-5);
     color: var(--ink-paper);
   }
 
   .sabik-bare-wrap {
-    padding: 1.6rem 1.2rem;
+    padding: var(--space-6) var(--space-5);
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .sabik-hand {
@@ -847,12 +847,12 @@
     display: flex;
     justify-content: space-between;
     align-items: start;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .head-meta {
     display: grid;
-    gap: 0.18rem;
+    gap: var(--space-0-5);
   }
 
   .speaker-line {
@@ -867,7 +867,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .code-row strong {
@@ -878,7 +878,7 @@
   }
 
   .gate-pill {
-    padding: 0.14rem 0.52rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-display);
@@ -900,7 +900,7 @@
   }
 
   .filed-stamp {
-    padding: 0.08rem 0.44rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
@@ -913,8 +913,8 @@
   .speaker-bust {
     width: 4.8rem;
     height: 5.8rem;
-    margin-top: -1.1rem;
-    margin-bottom: -0.45rem;
+    margin-top: calc(-1 * var(--space-4));
+    margin-bottom: calc(-1 * var(--space-2));
     object-fit: contain;
     display: block;
     flex-shrink: 0;
@@ -922,13 +922,13 @@
   }
 
   .crimson-rule {
-    height: 2.5px;
+    height: var(--space-0-5);
     background: var(--signal-espionage-deep);
   }
 
   .prose-body {
     display: grid;
-    gap: 0.52rem;
+    gap: var(--space-2);
   }
 
   .prose-body p {
@@ -966,7 +966,7 @@
 
   .psych-head,
   .likert-head {
-    padding: 0.28rem 0.52rem;
+    padding: var(--space-1) var(--space-2);
     font-family: var(--font-display);
     font-size: var(--font-size-xs);
     font-weight: 800;
@@ -981,8 +981,8 @@
 
   .psych-row,
   .likert-row {
-    padding: 0.32rem 0.52rem;
-    gap: 0.3rem;
+    padding: var(--space-1-5) var(--space-2);
+    gap: var(--space-1);
   }
 
   .psych-q {
@@ -994,7 +994,7 @@
     justify-self: center;
     width: 2.6rem;
     height: 1.32rem;
-    padding: 0.15rem;
+    padding: var(--space-0-5);
     border: 1.5px solid var(--ink-paper);
     border-radius: 5px;
     background: var(--surface-map-margin);
@@ -1035,7 +1035,7 @@
   }
 
   .bonus-toggle {
-    padding: 0.18rem 0.48rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -1050,19 +1050,19 @@
   }
 
   .psych-foot {
-    padding: 0.36rem 0.52rem;
+    padding: var(--space-1-5) var(--space-2);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
 
   .tally-rules {
     margin: 0;
-    padding: 0.3rem 0.52rem 0.42rem;
+    padding: var(--space-1) var(--space-2) var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
     font-size: var(--font-size-sm);
     line-height: 1.32;
@@ -1070,7 +1070,7 @@
   }
 
   .file-btn {
-    padding: 0.24rem 0.62rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
@@ -1090,12 +1090,12 @@
     border: 1.5px solid var(--ink-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 62%, transparent);
     display: grid;
-    gap: 0.35rem;
-    padding-top: 0.38rem;
+    gap: var(--space-1-5);
+    padding-top: var(--space-1-5);
   }
 
   .report-kicker {
-    padding: 0 0.52rem;
+    padding: 0 var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-weight: 700;
@@ -1104,20 +1104,20 @@
   }
 
   .report-options {
-    padding: 0 0.52rem;
+    padding: 0 var(--space-2);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .check-opt {
-    padding: 0.34rem 0.5rem;
+    padding: var(--space-1-5) var(--space-2);
     border: 1.4px solid var(--border-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: flex;
     align-items: center;
-    gap: 0.44rem;
+    gap: var(--space-2);
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     font-weight: 600;
@@ -1141,25 +1141,25 @@
   }
 
   .card-foot {
-    padding-top: 0.42rem;
+    padding-top: var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .edge-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
     align-items: center;
   }
 
   .edge-chip {
     display: inline-block;
-    padding: 0.16rem 0.52rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);

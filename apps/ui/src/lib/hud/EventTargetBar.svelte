@@ -529,15 +529,15 @@
 
   .bar-body {
     display: grid;
-    gap: 0.45rem;
-    padding: 0.52rem 0.78rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     color: var(--ink-paper);
   }
 
   .bar-head {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
   }
 
   .bar-name {
@@ -562,23 +562,23 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .swap-row {
     display: grid;
     grid-template-columns: 1fr 1fr auto;
-    gap: 0.55rem;
+    gap: var(--space-2);
     align-items: start;
   }
 
   .swap-col {
     display: grid;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .pick-chip {
-    padding: 0.24rem 0.54rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);
@@ -595,7 +595,7 @@
   }
 
   .confirm-btn {
-    padding: 0.28rem 0.72rem;
+    padding: var(--space-1) var(--space-3);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
@@ -612,7 +612,7 @@
   }
 
   .cancel-btn {
-    padding: 0.2rem 0.55rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);

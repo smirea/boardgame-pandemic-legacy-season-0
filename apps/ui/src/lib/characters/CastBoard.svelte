@@ -101,11 +101,11 @@
           {@attach feedback("RosterOperative", () => ({ seat, surname: id.surname, affiliation: id.affiliation }))}
         >
           <div class="chip-cutout" aria-hidden="true">
-            <AgentPortrait {palette} {seat} width={54} height={64} transparent />
+            <AgentPortrait {palette} {seat} size="sm" transparent />
           </div>
           <div class="chip-copy">
             <span class="chip-name">
-              <InlineSymbol id={id.affiliation} size="0.92rem" />
+              <InlineSymbol id={id.affiliation} size="sm" />
               <strong>{id.surname}</strong>
             </span>
             <span class="chip-occ">{pack.occupationById[id.aliases[id.affiliation].occupationId]?.name ?? ""}</span>
@@ -126,8 +126,8 @@
   .agent-rail {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-    padding: 0.55rem 1rem 0.7rem;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4) var(--space-3);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border-top: 1px solid var(--border-strong);
   }
@@ -136,8 +136,8 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.35rem 0.65rem 0.35rem 0.45rem;
+    gap: var(--space-2-5);
+    padding: var(--space-1-5) var(--space-2-5) var(--space-1-5) var(--space-2);
     background: color-mix(in srgb, var(--surface-chrome) 84%, transparent);
     border: 1px solid var(--border-subtle);
     border-left: 3.5px solid var(--seat-col);
@@ -145,20 +145,20 @@
 
   .chip-cutout {
     flex: none;
-    margin-top: -1rem;
+    margin-top: calc(-1 * var(--space-4));
     filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-paper) 72%, transparent));
   }
 
   .chip-copy {
     display: grid;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     min-width: 0;
   }
 
   .chip-name {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: var(--space-1);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     font-weight: 800;
@@ -175,17 +175,17 @@
 
   @media (max-height: 780px), (max-width: 1340px) {
     .agent-rail {
-      gap: 0.48rem;
-      padding: 0.42rem 0.72rem 0.54rem;
+      gap: var(--space-2);
+      padding: var(--space-1-5) var(--space-3) var(--space-2);
     }
 
     .agent-chip {
-      gap: 0.42rem;
-      padding: 0.3rem 0.46rem 0.3rem 0.34rem;
+      gap: var(--space-1-5);
+      padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1-5);
     }
 
     .chip-name {
-      gap: 0.22rem;
+      gap: var(--space-1);
       font-size: var(--font-size-sm);
       letter-spacing: 0.03em;
     }

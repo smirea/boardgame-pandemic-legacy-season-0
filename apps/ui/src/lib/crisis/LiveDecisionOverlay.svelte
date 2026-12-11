@@ -465,7 +465,7 @@
             city={decision.drawnBottomCity}
             title={pack.cityById[decision.drawnBottomCity].name}
             body="Place 3 Soviet agents in this city."
-            shownAt={168}
+            size="lg"
           />
         {:else}
           <DeckCard
@@ -473,7 +473,7 @@
             {mapBase}
             kind="escalation"
             artUrl="/art/cards/escalation-alert.webp"
-            shownAt={168}
+            size="lg"
           />
         {/if}
       </div>
@@ -613,7 +613,7 @@
                 city={card.city}
                 title={city.name}
                 body={card.kind === "infection" ? `MEDUSA Intensity ${card.startingIntensity}` : pack.regionNames[city.region]}
-                shownAt={136}
+                size="md"
               />
               <div class="fc-controls">
                 <button
@@ -814,7 +814,7 @@
           >
             {#if entry.card.kind === "city"}
               <div class="city-card-box">
-                <CityCard {palette} {mapBase} city={entry.card.city} shownAt={134} />
+                <CityCard {palette} {mapBase} city={entry.card.city} size="md" fill />
               </div>
             {:else if entry.card.kind === "event"}
               {@const ev = pack.eventById[entry.card.event]}
@@ -825,7 +825,7 @@
                 artUrl={getCardArtUrl("event", entry.card.event)}
                 title={ev.name}
                 body={ev.text}
-                shownAt={134}
+                size="md"
               />
             {:else if entry.card.kind === "symptom"}
               <DeckCard
@@ -835,7 +835,7 @@
                 artUrl={getCardArtUrl("symptom", entry.card.id)}
                 title={entry.card.name}
                 body="Cannot be discarded."
-                shownAt={134}
+                size="md"
               />
             {/if}
           </button>
@@ -1568,18 +1568,18 @@
   }
 
   .dec-pad {
-    padding: 0.95rem 1.15rem 1.05rem;
+    padding: var(--space-4) var(--space-5) var(--space-4);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.72rem;
+    gap: var(--space-3);
   }
 
   .dec-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.48rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
     border-bottom: 1.5px solid var(--border-paper);
   }
 
@@ -1594,7 +1594,7 @@
 
   .dec-head h2,
   .bar-inner h2 {
-    margin: 0.08rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-2xl);
     font-weight: 800;
@@ -1614,8 +1614,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding-top: 0.5rem;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
     border-top: 1.5px solid var(--border-paper);
   }
 
@@ -1624,7 +1624,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1.15rem;
+    gap: var(--space-5);
     max-width: 58rem;
   }
 
@@ -1637,14 +1637,14 @@
   .esc-steps {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.48rem;
+    gap: var(--space-2);
   }
 
   .esc-step {
     display: flex;
     align-items: flex-start;
-    gap: 0.48rem;
-    padding: 0.44rem 0.58rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2-5);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     opacity: 0.58;
@@ -1674,7 +1674,7 @@
   }
 
   .esc-step p {
-    margin: 0.12rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-size: var(--font-size-sm);
     line-height: 1.3;
     color: var(--ink-paper-muted);
@@ -1682,8 +1682,8 @@
 
   .ci-window {
     display: grid;
-    gap: 0.42rem;
-    padding: 0.5rem 0.65rem;
+    gap: var(--space-1-5);
+    padding: var(--space-2) var(--space-2-5);
     border: 1.5px solid var(--surface-passport-allied);
     background: var(--surface-sticker);
   }
@@ -1695,7 +1695,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.85rem;
+    gap: var(--space-3-5);
   }
 
   .spread-bar {
@@ -1706,15 +1706,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.58rem 0.92rem;
+    gap: var(--space-4);
+    padding: var(--space-2-5) var(--space-3-5);
     color: var(--ink-paper);
   }
 
   .bar-actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .forecast-cards-row,
@@ -1724,18 +1724,18 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: flex-start;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .forecast-slot {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .rank-pill {
-    padding: 0.14rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     background: var(--surface-desk);
     border: 1.5px solid var(--ink-passport-foil);
     color: var(--surface-map-margin);
@@ -1747,7 +1747,7 @@
 
   .fc-controls {
     display: flex;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .mini-move {
@@ -1787,22 +1787,22 @@
   }
 
   .city-card-box {
-    width: 134px;
+    width: var(--card-width-md);
   }
 
   .ci-strip {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.85rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3-5);
   }
 
   .liability-sticker {
     width: 15.5rem;
     display: grid;
-    gap: 0.3rem;
-    padding: 0.72rem 0.85rem;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-3-5);
     border: 1.5px solid var(--signal-espionage-deep);
     background-size: 160px 160px;
     color: var(--ink-paper);
@@ -1828,26 +1828,26 @@
   .cover-mitigation-row {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 1.1rem;
+    gap: var(--space-4);
     align-items: center;
   }
 
   .foil-well {
     display: grid;
     justify-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .foil-canvas {
-    width: 96px;
-    height: 96px;
+    width: var(--space-24);
+    height: var(--space-24);
     cursor: grab;
     touch-action: none;
   }
 
   .mitigation-alts {
     display: grid;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   /* Optical-bubble Psych Evaluation card matching printed 01-05b (hairline-ruled on card stock, zero sub-boxes) */
@@ -1861,8 +1861,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.9rem;
-    padding: 0.65rem 0.1rem;
+    gap: var(--space-3-5);
+    padding: var(--space-2-5) var(--space-0-5);
     border-bottom: 1px solid var(--border-paper);
   }
 
@@ -1876,15 +1876,15 @@
   .bubble-group {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
     flex-shrink: 0;
   }
 
   .bubble-opt {
     display: inline-flex;
     align-items: center;
-    gap: 0.34rem;
-    padding: 0.24rem 0.42rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-1-5);
     border: 0;
     background: transparent;
     color: var(--ink-paper);
@@ -1929,15 +1929,15 @@
   .report-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
+    gap: var(--space-3-5);
   }
 
   .report-option {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.6rem;
-    padding: 0.78rem 0.9rem;
+    gap: var(--space-2-5);
+    padding: var(--space-3) var(--space-3-5);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
   }
@@ -1953,11 +1953,11 @@
   .memo-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .memo-btn {
-    padding: 0.68rem 0.82rem;
+    padding: var(--space-2-5) var(--space-3-5);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);
@@ -1979,14 +1979,14 @@
     display: grid;
     grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr);
     align-items: end;
-    gap: 1.4rem;
-    margin-bottom: -0.65rem;
+    gap: var(--space-6);
+    margin-bottom: calc(-1 * var(--space-2-5));
   }
 
   .confrontation-stage.standoff-dual {
     width: min(78rem, calc(100vw - 1.5rem));
     grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr) minmax(12rem, 16.5rem);
-    gap: 1rem;
+    gap: var(--space-4);
   }
 
   .coop-receding {
@@ -2014,14 +2014,14 @@
 
   .schism-desk-right {
     display: grid;
-    gap: 0.8rem;
-    padding-bottom: 1.5rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-6);
   }
 
   .schism-artifacts {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
-    gap: 0.85rem;
+    gap: var(--space-3-5);
     align-items: center;
   }
 
@@ -2052,8 +2052,8 @@
 
   .schism-slip {
     display: grid;
-    gap: 0.7rem;
-    padding: 0.9rem 1.1rem 1rem;
+    gap: var(--space-3);
+    padding: var(--space-3-5) var(--space-4) var(--space-4);
     color: var(--ink-paper);
   }
 
@@ -2069,7 +2069,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
   }
 
   .region-filter-row,
@@ -2078,17 +2078,17 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .chip-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.42rem;
+    gap: var(--space-1-5);
   }
 
   .choice-chip {
-    padding: 0.42rem 0.72rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);
@@ -2109,7 +2109,7 @@
   }
 
   .btn-primary {
-    padding: 0.46rem 0.92rem;
+    padding: var(--space-2) var(--space-3-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
@@ -2135,7 +2135,7 @@
   }
 
   .btn-secondary {
-    padding: 0.4rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);

@@ -5,6 +5,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import type { AudioPeriod } from "./contract.ts";
   import { audioSettings } from "./settings.svelte.ts";
+  import { pxToRem, spacePx } from "#lib/design/tokens.ts";
   import { soundscape } from "./soundscape.svelte.ts";
 
   type Props = {
@@ -70,9 +71,10 @@
   function hang(node: HTMLElement) {
     const anchor = wrap!.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
-    node.style.right = `${Math.max(8, vw - anchor.right)}px`;
-    if (anchor.top > window.innerHeight / 2) node.style.bottom = `${window.innerHeight - anchor.top + 8}px`;
-    else node.style.top = `${anchor.bottom + 8}px`;
+    const gap = spacePx("2");
+    node.style.right = pxToRem(Math.max(gap, vw - anchor.right));
+    if (anchor.top > window.innerHeight / 2) node.style.bottom = pxToRem(window.innerHeight - anchor.top + gap);
+    else node.style.top = pxToRem(anchor.bottom + gap);
     node.showPopover();
     return () => {
       if (node.matches(":popover-open")) node.hidePopover();
@@ -184,8 +186,8 @@
   .trigger {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.1rem 0.34rem;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1px solid var(--border-subtle);
     background: transparent;
     color: var(--ink-primary);
@@ -203,7 +205,7 @@
     border-color: transparent;
     border-bottom: 1.5px solid transparent;
     color: var(--ink-paper);
-    padding: 0.05rem 0.2rem;
+    padding: var(--space-0-5) var(--space-1);
   }
 
   .trigger[data-surface="paper"]:hover,
@@ -233,10 +235,10 @@
   }
 
   .mixer {
-    padding: 0.78rem 0.9rem 0.85rem;
+    padding: var(--space-3) var(--space-3-5) var(--space-3-5);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.56rem;
+    gap: var(--space-2);
     font-family: var(--font-ui);
   }
 
@@ -244,8 +246,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding-bottom: 0.38rem;
+    gap: var(--space-2);
+    padding-bottom: var(--space-1-5);
     border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
   }
 
@@ -259,7 +261,7 @@
 
   .pill,
   .chip {
-    padding: 0.22rem 0.56rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -287,7 +289,7 @@
     margin: 0;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-weight: 700;
@@ -317,7 +319,7 @@
     display: grid;
     grid-template-columns: 3.7rem minmax(0, 1fr) 2rem;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-size: var(--font-size-sm);
     font-weight: 600;
   }
@@ -348,8 +350,8 @@
 
   .row {
     display: flex;
-    gap: 0.45rem;
-    padding-top: 0.35rem;
+    gap: var(--space-2);
+    padding-top: var(--space-1-5);
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 18%, transparent);
   }
 

@@ -207,7 +207,7 @@
                   <h2>{activeHandler.member.name}</h2>
                   <blockquote>“{activeHandler.quote}”</blockquote>
                   <div class="unmasked-symbols">
-                    <InlineSymbol id="medusa" size="1.4rem" />
+                    <InlineSymbol id="medusa" size="xl" />
                     <span>SUBJECT ALPHA · COdA EXPOSURE CONFIRMED</span>
                   </div>
                 </div>
@@ -254,19 +254,19 @@
                 class="fan-card left"
                 style:transform={`translate(${-16 - frame.cardsView.escalationSlam * 8}%, 4%) rotate(${-11 - frame.cardsView.escalationSlam * 4}deg)`}
               >
-                <CityCard {palette} {mapBase} city="east-berlin" shownAt={235} />
+                <CityCard {palette} {mapBase} city="east-berlin" size="xl" />
               </div>
               <div
                 class="fan-card center"
                 style:transform={`translate(0%, ${-2 + frame.cardsView.escalationSlam * 4}%) rotate(1deg)`}
               >
-                <CityCard {palette} {mapBase} city="moscow" shownAt={245} />
+                <CityCard {palette} {mapBase} city="moscow" size="xl" />
               </div>
               <div
                 class="fan-card right"
                 style:transform={`translate(${16 + frame.cardsView.escalationSlam * 8}%, 5%) rotate(${12 + frame.cardsView.escalationSlam * 4}deg)`}
               >
-                <CityCard {palette} {mapBase} city="havana" shownAt={235} />
+                <CityCard {palette} {mapBase} city="havana" size="xl" />
               </div>
             </div>
 
@@ -276,14 +276,14 @@
                 style:opacity={frame.cardsView.flanksIn}
                 style:transform={`translateX(${(1 - frame.cardsView.flanksIn) * -120}px) rotate(-7deg)`}
               >
-                <DeckCard {palette} {mapBase} art={cardArt} kind="satellite" region="europe" shownAt={230} />
+                <DeckCard {palette} {mapBase} art={cardArt} kind="satellite" region="europe" size="xl" />
               </div>
               <div
                 class="flank-card right"
                 style:opacity={frame.cardsView.flanksIn}
                 style:transform={`translateX(${(1 - frame.cardsView.flanksIn) * 120}px) rotate(7deg)`}
               >
-                <DeckCard {palette} {mapBase} art={cardArt} kind="symptom" title="Memory Loss" shownAt={230} />
+                <DeckCard {palette} {mapBase} art={cardArt} kind="symptom" title="Memory Loss" size="xl" />
               </div>
             {/if}
 
@@ -293,7 +293,7 @@
                 style:opacity={frame.cardsView.escalationSlam}
                 style:transform={`scale(${1.62 - frame.cardsView.escalationSlam * 0.62}) rotate(${-5 + frame.cardsView.escalationSlam * 3.5}deg)`}
               >
-                <DeckCard {palette} {mapBase} art={cardArt} kind="escalation" shownAt={285} />
+                <DeckCard {palette} {mapBase} art={cardArt} kind="escalation" size="2xl" />
               </div>
             {/if}
           </div>
@@ -376,9 +376,9 @@
             <span class="title-sub">SEASON <span class="title-zero">0</span></span>
           </h1>
           <div class="finale-medallions">
-            <InlineSymbol id="allied" size="2.4rem" />
-            <InlineSymbol id="neutral" size="2.4rem" />
-            <InlineSymbol id="soviet" size="2.4rem" />
+            <InlineSymbol id="allied" size="3xl" />
+            <InlineSymbol id="neutral" size="3xl" />
+            <InlineSymbol id="soviet" size="3xl" />
           </div>
           <p class="finale-footer">{TITLE_FOOTER.slice(0, frame.titleTypeChars)}<span class="cursor">_</span></p>
         </div>
@@ -442,7 +442,7 @@
     width: 100%;
     height: 100%;
     border-radius: 0;
-    padding: 2.2cqh 2.8cqw;
+    padding: var(--space-5) var(--space-11);
     display: grid;
     place-items: center;
   }
@@ -461,7 +461,7 @@
     border-radius: 0;
     display: grid;
     place-items: center;
-    padding: 2cqh 2.5cqw;
+    padding: var(--space-4) var(--space-10);
   }
 
   .pearl-fit :global(.blueprint-sheet) {
@@ -477,7 +477,7 @@
   }
 
   .dossier-slam {
-    width: min(82cqw, 980px);
+    width: min(82cqw, 61.25rem);
     transform-origin: center;
   }
 
@@ -485,8 +485,8 @@
     position: relative;
     display: grid;
     grid-template-columns: 22cqw minmax(0, 1fr);
-    gap: 2.6cqw;
-    padding: 3.4cqh 3cqw;
+    gap: var(--space-10);
+    padding: var(--space-8) var(--space-12);
     align-items: center;
     color: var(--ink-paper);
   }
@@ -496,13 +496,13 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 8px;
+    height: var(--space-2);
     background: var(--signal-espionage-deep);
   }
 
   .handler-photo {
     margin: 0;
-    padding: 0.5cqw;
+    padding: var(--space-2);
     background: var(--surface-map-margin);
     border: 2px solid var(--ink-paper);
     box-shadow: var(--shadow-lifted);
@@ -523,7 +523,7 @@
   }
 
   .handler-photo figcaption {
-    margin-top: 0.45rem;
+    margin-top: var(--space-2);
     text-align: center;
     font-family: var(--font-typewriter);
     font-size: var(--font-size-base);
@@ -534,7 +534,7 @@
 
   .handler-text {
     display: grid;
-    gap: 1.4cqh;
+    gap: var(--space-3);
   }
 
   .handler-kicker {
@@ -563,8 +563,8 @@
   }
 
   .handler-quote {
-    margin: 0.8cqh 0 0;
-    padding-left: 1.4cqw;
+    margin: var(--space-2) 0 0;
+    padding-left: var(--space-6);
     border-left: 4px solid var(--signal-espionage);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-3xl);
@@ -575,12 +575,12 @@
 
   /* Shot 08a: Sabik Unmasked stark noir confrontation */
   .unmasked-noir {
-    width: min(86cqw, 1080px);
+    width: min(86cqw, 67.5rem);
     display: grid;
     grid-template-columns: 28cqw minmax(0, 1fr);
-    gap: 3.5cqw;
+    gap: var(--space-14);
     align-items: center;
-    padding: 3.5cqh 3.2cqw;
+    padding: var(--space-8) var(--space-12);
     background: color-mix(in srgb, var(--surface-desk) 92%, transparent);
     border: 2px solid color-mix(in srgb, var(--signal-medusa) 48%, var(--border-strong));
     box-shadow: var(--shadow-document);
@@ -602,7 +602,7 @@
 
   .unmasked-copy {
     display: grid;
-    gap: 1.6cqh;
+    gap: var(--space-3-5);
     color: var(--ink-primary);
   }
 
@@ -636,7 +636,7 @@
   .unmasked-symbols {
     display: inline-flex;
     align-items: center;
-    gap: 0.9cqw;
+    gap: var(--space-3-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-base);
     letter-spacing: 0.12em;
@@ -657,7 +657,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1.8cqw;
+    gap: var(--space-7);
   }
 
   .fan-card {
@@ -667,7 +667,7 @@
   .flank-card {
     position: absolute;
     top: 50%;
-    margin-top: -165px;
+    transform: translateY(-50%);
     z-index: var(--z-pick);
   }
 
@@ -718,7 +718,7 @@
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 1.8cqh;
+    gap: var(--space-4);
     color: var(--surface-manila);
   }
 
@@ -747,7 +747,7 @@
 
   .iris-telegraph {
     position: relative;
-    padding: 0.6cqh 1.4cqw;
+    padding: var(--space-1-5) var(--space-6);
     background: var(--surface-desk);
     color: var(--surface-manila);
     font-family: var(--font-typewriter);
@@ -764,8 +764,8 @@
     z-index: var(--z-bar);
     display: flex;
     align-items: stretch;
-    gap: 1.2cqw;
-    padding: 1.4cqh 2.1cqw 1.4cqh 1.5cqw;
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-8) var(--space-3) var(--space-6);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border: 1px solid var(--border-strong);
     box-shadow: var(--shadow-document);
@@ -778,7 +778,7 @@
   }
 
   .super-rule {
-    width: 6px;
+    width: var(--space-1-5);
     background: var(--signal-attention);
   }
 
@@ -800,7 +800,7 @@
 
   .super-lines {
     display: grid;
-    gap: 0.35cqh;
+    gap: var(--space-1);
   }
 
   .super-kicker {
@@ -837,7 +837,7 @@
     inset: 0;
     display: grid;
     grid-template-rows: repeat(6, 1fr);
-    gap: 0.8cqh;
+    gap: var(--space-2);
     opacity: 0.16;
   }
 
@@ -850,8 +850,8 @@
     position: relative;
     display: grid;
     justify-items: center;
-    gap: 1.8cqh;
-    padding: 4.5cqh 6cqw;
+    gap: var(--space-4);
+    padding: var(--space-10) var(--space-24);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border-top: 6px solid var(--signal-espionage);
     border-bottom: 6px solid var(--signal-classified);
@@ -898,8 +898,8 @@
   .finale-medallions {
     display: flex;
     align-items: center;
-    gap: 2.4cqw;
-    padding: 0.8cqh 2cqw;
+    gap: var(--space-10);
+    padding: var(--space-2) var(--space-8);
     border-top: 1px solid var(--border-strong);
     border-bottom: 1px solid var(--border-strong);
   }

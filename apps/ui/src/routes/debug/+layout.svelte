@@ -124,8 +124,8 @@
 
   .rail-head {
     display: grid;
-    gap: 0.65rem;
-    padding: 1rem 1rem 0.9rem;
+    gap: var(--space-2-5);
+    padding: var(--space-4) var(--space-4) var(--space-3-5);
     border-bottom: 1px solid var(--border-subtle);
   }
 
@@ -133,7 +133,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .home-link {
@@ -152,7 +152,7 @@
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     letter-spacing: 0.08em;
-    padding: 0.12rem 0.4rem;
+    padding: var(--space-0-5) var(--space-1-5);
     color: var(--signal-classified);
     background: color-mix(in srgb, var(--signal-classified) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--signal-classified) 35%, transparent);
@@ -160,8 +160,8 @@
 
   .index-link {
     display: grid;
-    gap: 0.2rem;
-    padding: 0.6rem 0.7rem;
+    gap: var(--space-1);
+    padding: var(--space-2-5) var(--space-3);
     text-decoration: none;
     color: var(--ink-primary);
     background: var(--wash-subtle);
@@ -185,7 +185,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .index-title {
@@ -213,22 +213,22 @@
 
   .rail-nav {
     overflow-y: auto;
-    padding: 0.75rem 0.65rem 1.25rem;
+    padding: var(--space-3) var(--space-2-5) var(--space-5);
     display: grid;
     align-content: start;
-    gap: 1rem;
+    gap: var(--space-4);
   }
 
   .nav-group {
     display: grid;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .group-label {
     display: flex;
     align-items: baseline;
-    gap: 0.4rem;
-    padding: 0 0.45rem;
+    gap: var(--space-1-5);
+    padding: 0 var(--space-2);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     font-weight: 700;
@@ -248,15 +248,15 @@
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 0.15rem;
+    gap: var(--space-0-5);
   }
 
   .nav-item {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.42rem 0.5rem;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2);
     text-decoration: none;
     color: var(--ink-primary);
     border-left: 2px solid transparent;
@@ -309,8 +309,8 @@
 
   .rail-foot {
     display: grid;
-    gap: 0.35rem;
-    padding: 0.65rem 1rem;
+    gap: var(--space-1-5);
+    padding: var(--space-2-5) var(--space-4);
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -322,7 +322,7 @@
   }
 
   .rail-foot kbd {
-    padding: 0 0.28rem;
+    padding: 0 var(--space-1);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);

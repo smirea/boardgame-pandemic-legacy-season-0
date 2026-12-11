@@ -3,12 +3,18 @@ import { $, Glob } from "bun";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { renderThemeCss } from "../apps/ui/src/lib/design/theme.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const UI_SRC = "apps/ui/src";
 
-// theme.css is where raw values are allowed to live, and layout.css binds them to Tailwind and the font files.
-const TOKEN_SOURCES = new Set([`${UI_SRC}/routes/theme.css`, `${UI_SRC}/routes/layout.css`, `${UI_SRC}/lib/design/tokens.ts`]);
+// theme.ts/theme.css own raw values, and layout.css binds the root scale and font faces.
+const TOKEN_SOURCES = new Set([
+  `${UI_SRC}/lib/design/theme.ts`,
+  `${UI_SRC}/lib/design/tokens.ts`,
+  `${UI_SRC}/routes/theme.css`,
+  `${UI_SRC}/routes/layout.css`,
+]);
 
 // The /debug workbench and the audio director panel are developer tools, not table surfaces, so plain form
 // controls and a scrolling page are fine there. The token rules still apply to them.
@@ -21,21 +27,34 @@ const RULES = {
     "DESIGN.md §7: no native title tooltip (a title attribute, or a <title> inside an svg). Use the styled hover surface.",
   scrollbox: "DESIGN.md §6: no inner scrollbox. Size the spread to fit instead of overflow auto/scroll.",
   truncation: "DESIGN.md §6: no ellipsis or line clamp. Size the content to fit.",
-  "raw-color": "DESIGN.md §5: no color literal. Use a token from theme.css; color-mix() over tokens is fine.",
+  "raw-color": "DESIGN.md §5: no color literal. Use a token from theme.ts; color-mix() over tokens is fine.",
   "raw-font": "DESIGN.md §5: no font family literal. Use --font-ui, --font-display or --font-typewriter.",
   "raw-font-size":
     "DESIGN.md §5: font-size and --font-size-* aliases must use a --font-size-* token directly (no raw values, calc(), clamp(), or shorthand sizes). Splash-screen display sizes >= 3rem (whole rem fractions) may opt out with /* lint-design:allow-display-size */.",
   "font-scale":
-    "DESIGN.md §5: theme.css --font-size-* tokens must be whole rem fractions >= 0.75rem (base 16px) or direct var(--font-size-*) aliases, and every referenced --font-size-* variable must be defined.",
+    "DESIGN.md §5: theme --font-size-* tokens must be whole rem fractions >= 0.75rem (base 16px) or direct var(--font-size-*) aliases, and every referenced --font-size-* variable must be defined.",
+  "no-px-size":
+    "DESIGN.md §5: never use px for sizing, spacing, or inset/offset positioning. Use rem or --space-* / component size tokens so the UI scales with the viewport root font size.",
+  "raw-spacing":
+    "DESIGN.md §5: padding, margin, gap, and --space-* aliases must use var(--space-*), 0, CSS keywords, or negated margin calc(-1 * var(--space-*)).",
+  "space-scale":
+    "DESIGN.md §5: theme --space-* / component rem tokens must be whole 1/8-rem fractions (or direct aliases), and every referenced --space-* variable must be defined.",
+  "theme-sync":
+    "DESIGN.md §5: apps/ui/src/routes/theme.css is generated from apps/ui/src/lib/design/theme.ts. Run `bun run gen:theme`.",
   "raw-z-index":
     "DESIGN.md §5: no z-index above 1 outside a --z-* token. 0 and ±1 are allowed for order inside one component.",
-  "raw-easing": "DESIGN.md §8: no cubic-bezier() literal. Use --ease-mechanical or add a token to theme.css.",
+  "raw-easing": "DESIGN.md §8: no cubic-bezier() literal. Use --ease-mechanical or add a token to theme.ts.",
   "trapped-tooltip":
     "DESIGN.md §2 & §7: tooltips (role=\"tooltip\" / --z-tooltip) must use position: fixed + Top Layer (#lib/surfaces/portal.ts), never position: absolute inside transformed paper sheets.",
 } as const;
 
 type Rule = keyof typeof RULES;
 export type Violation = { file: string; line: number; rule: Rule; text: string };
+
+export type DefinedScaleTokens = {
+  fontSizes?: ReadonlySet<string>;
+  spaces?: ReadonlySet<string>;
+};
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
@@ -90,10 +109,110 @@ const HEX_COLOR = /(?<!url\(|href=["'`]|&)#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3
 const CSS_WIDE = /^(?:auto|inherit|initial|unset|revert|revert-layer|none)$/;
 const FONT_SIZE_PROP = /^--font-size-[a-z0-9-]+$/;
 const FONT_SIZE_VAR = /^var\(\s*(--font-size-[a-z0-9-]+)\s*\)$/;
+const SPACE_PROP = /^--space-[a-z0-9-]+$/;
+const SPACE_VAR = /^var\(\s*(--space-[a-z0-9-]+)\s*\)$/;
+const NEG_SPACE_VAR =
+  /^calc\(\s*(?:-1\s*\*\s*var\(\s*(--space-[a-z0-9-]+)\s*\)|var\(\s*(--space-[a-z0-9-]+)\s*\)\s*\*\s*-1)\s*\)$/;
+const SIZE_SCALE_PROP = /^--(?:icon-size|portrait-width|card-width|token-size)-[a-z0-9-]+$/;
 const REM_LITERAL = /^(?:0?\.\d+|\d+(?:\.\d+)?)rem$/;
+const PX_VALUE = /(?:^|[^\w])-?(?:\d+(?:\.\d+)?|\.\d+)px\b|\}px\b/i;
 const DISPLAY_ALLOW_COMMENT = /\/\*\s*lint-design:allow-display-size\s*\*\//;
+const LAYOUT_MATH_ALLOW_COMMENT = /\/\*\s*lint-design:allow-layout-math\s*\*\//;
 const MIN_FONT_REM = 0.75;
 const MIN_BESPOKE_DISPLAY_REM = 3;
+
+const SPACING_PROPS = new Set([
+  "padding",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
+  "padding-inline",
+  "padding-inline-start",
+  "padding-inline-end",
+  "padding-block",
+  "padding-block-start",
+  "padding-block-end",
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "margin-inline",
+  "margin-inline-start",
+  "margin-inline-end",
+  "margin-block",
+  "margin-block-start",
+  "margin-block-end",
+  "gap",
+  "row-gap",
+  "column-gap",
+  "grid-gap",
+]);
+
+const NO_PX_PROPS = new Set([
+  ...SPACING_PROPS,
+  "width",
+  "height",
+  "min-width",
+  "max-width",
+  "min-height",
+  "max-height",
+  "inline-size",
+  "block-size",
+  "min-inline-size",
+  "max-inline-size",
+  "min-block-size",
+  "max-block-size",
+  "inset",
+  "inset-inline",
+  "inset-block",
+  "inset-inline-start",
+  "inset-inline-end",
+  "inset-block-start",
+  "inset-block-end",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "flex-basis",
+  "grid-template-columns",
+  "grid-template-rows",
+  "grid-auto-columns",
+  "grid-auto-rows",
+]);
+
+const NO_PX_JS_PROPS = new Set([
+  "width",
+  "height",
+  "minWidth",
+  "maxWidth",
+  "minHeight",
+  "maxHeight",
+  "padding",
+  "paddingTop",
+  "paddingRight",
+  "paddingBottom",
+  "paddingLeft",
+  "paddingInline",
+  "paddingBlock",
+  "margin",
+  "marginTop",
+  "marginRight",
+  "marginBottom",
+  "marginLeft",
+  "marginInline",
+  "marginBlock",
+  "gap",
+  "rowGap",
+  "columnGap",
+  "inset",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "flexBasis",
+]);
 
 function parseWholeRemFraction(value: string): number | null {
   if (!REM_LITERAL.test(value)) return null;
@@ -104,24 +223,87 @@ function parseWholeRemFraction(value: string): number | null {
   return n;
 }
 
-function hasDisplaySizeOptOut(rawCss: string, index: number): boolean {
+function hasInlineOrPrevComment(rawCss: string, index: number, commentPattern: RegExp): boolean {
   const lineStart = rawCss.lastIndexOf("\n", index) + 1;
   const lineEnd = rawCss.indexOf("\n", index);
   const currentLine = rawCss.slice(lineStart, lineEnd === -1 ? rawCss.length : lineEnd);
-  if (DISPLAY_ALLOW_COMMENT.test(currentLine)) return true;
+  if (commentPattern.test(currentLine)) return true;
 
   let cursor = lineStart - 1;
   while (cursor > 0) {
     const prevStart = rawCss.lastIndexOf("\n", cursor - 1) + 1;
     const prevLine = rawCss.slice(prevStart, cursor).trim();
-    if (prevLine.length > 0) return DISPLAY_ALLOW_COMMENT.test(prevLine);
+    if (prevLine.length > 0) return commentPattern.test(prevLine);
     cursor = prevStart - 1;
   }
   return false;
 }
 
-function declarationRules(prop: string, value: string, allowDisplaySize = false): Rule[] {
+function splitTopLevelTokens(value: string): string[] {
+  const tokens: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i]!;
+    if (ch === "(") {
+      depth++;
+      current += ch;
+    } else if (ch === ")") {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+    } else if (/\s/.test(ch) && depth === 0) {
+      if (current) {
+        tokens.push(current);
+        current = "";
+      }
+    } else {
+      current += ch;
+    }
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+function validateSpacingValue(
+  prop: string,
+  value: string,
+  allowLayoutMath: boolean,
+): { rawSpacing: boolean; refs: string[] } {
+  const isMargin = prop.startsWith("margin");
+  if (allowLayoutMath && isMargin) {
+    return { rawSpacing: false, refs: [] };
+  }
+
+  const tokens = splitTopLevelTokens(value);
+  if (tokens.length === 0) return { rawSpacing: true, refs: [] };
+  const refs: string[] = [];
+  for (const token of tokens) {
+    if (token === "0" || CSS_WIDE.test(token)) continue;
+    const direct = SPACE_VAR.exec(token)?.[1];
+    if (direct) {
+      refs.push(direct);
+      continue;
+    }
+    if (isMargin) {
+      const neg = NEG_SPACE_VAR.exec(token);
+      const negRef = neg?.[1] ?? neg?.[2];
+      if (negRef) {
+        refs.push(negRef);
+        continue;
+      }
+    }
+    return { rawSpacing: true, refs };
+  }
+  return { rawSpacing: false, refs };
+}
+
+function declarationRules(
+  prop: string,
+  value: string,
+  options: { allowDisplaySize?: boolean; allowLayoutMath?: boolean } = {},
+): { rules: Rule[]; spaceRefs: string[] } {
   const found = new Set<Rule>();
+  const spaceRefs: string[] = [];
   const v = value.trim().replace(/\s*!important$/, "");
 
   if (/^overflow(?:-[xy]|-inline|-block)?$/.test(prop) && /\b(?:auto|scroll|overlay)\b/.test(v)) found.add("scrollbox");
@@ -135,7 +317,7 @@ function declarationRules(prop: string, value: string, allowDisplaySize = false)
   }
   if (prop === "font-size") {
     if (!CSS_WIDE.test(v) && !FONT_SIZE_VAR.test(v)) {
-      const displayRem = allowDisplaySize ? parseWholeRemFraction(v) : null;
+      const displayRem = options.allowDisplaySize ? parseWholeRemFraction(v) : null;
       if (displayRem === null || displayRem < MIN_BESPOKE_DISPLAY_REM) {
         found.add("raw-font-size");
       }
@@ -144,39 +326,72 @@ function declarationRules(prop: string, value: string, allowDisplaySize = false)
   if (FONT_SIZE_PROP.test(prop) && !FONT_SIZE_VAR.test(v)) {
     found.add("raw-font-size");
   }
+  if (NO_PX_PROPS.has(prop) && PX_VALUE.test(v)) {
+    found.add("no-px-size");
+  }
+  if (SPACING_PROPS.has(prop)) {
+    const check = validateSpacingValue(prop, v, Boolean(options.allowLayoutMath));
+    spaceRefs.push(...check.refs);
+    if (check.rawSpacing && !found.has("no-px-size")) {
+      found.add("raw-spacing");
+    }
+  }
+  if (SPACE_PROP.test(prop)) {
+    const ref = SPACE_VAR.exec(v)?.[1];
+    if (ref) spaceRefs.push(ref);
+    else found.add("raw-spacing");
+  }
   if (v.includes("cubic-bezier(")) found.add("raw-easing");
   if (v.replace(/url\([^)]*\)/g, "").match(HEX_COLOR)) found.add("raw-color");
   for (const m of v.matchAll(COLOR_FUNCTION)) if (!m[1]!.includes("var(")) found.add("raw-color");
 
-  return [...found];
+  return { rules: [...found], spaceRefs };
 }
 
 const DECLARATION = /([\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g;
+
+function normalizeDefined(defined?: ReadonlySet<string> | DefinedScaleTokens): DefinedScaleTokens {
+  if (!defined) return {};
+  if (defined instanceof Set) return { fontSizes: defined };
+  return defined as DefinedScaleTokens;
+}
 
 function scanCss(
   css: string,
   report: (index: number, rule: Rule, text: string) => void,
   offset = 0,
-  definedFontSizes?: ReadonlySet<string>,
+  defined?: ReadonlySet<string> | DefinedScaleTokens,
 ) {
+  const scales = normalizeDefined(defined);
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, blank);
   const localFontSizes = new Set<string>();
+  const localSpaces = new Set<string>();
   for (const m of clean.matchAll(DECLARATION)) {
     const prop = m[1]!;
     if (FONT_SIZE_PROP.test(prop)) localFontSizes.add(prop);
+    if (SPACE_PROP.test(prop)) localSpaces.add(prop);
   }
   for (const m of clean.matchAll(DECLARATION)) {
     const prop = m[1]!;
     const rawVal = m[2]!;
-    const allowDisplay = prop === "font-size" && hasDisplaySizeOptOut(css, m.index);
-    const rules = declarationRules(prop, rawVal, allowDisplay);
+    const allowDisplaySize = prop === "font-size" && hasInlineOrPrevComment(css, m.index, DISPLAY_ALLOW_COMMENT);
+    const allowLayoutMath =
+      prop.startsWith("margin") && hasInlineOrPrevComment(css, m.index, LAYOUT_MATH_ALLOW_COMMENT);
+    const { rules, spaceRefs } = declarationRules(prop, rawVal, { allowDisplaySize, allowLayoutMath });
     for (const rule of rules) report(offset + m.index, rule, m[0].trim());
 
-    if (definedFontSizes && (prop === "font-size" || FONT_SIZE_PROP.test(prop))) {
+    if (scales.fontSizes && (prop === "font-size" || FONT_SIZE_PROP.test(prop))) {
       const v = rawVal.trim().replace(/\s*!important$/, "");
       const ref = FONT_SIZE_VAR.exec(v)?.[1];
-      if (ref && !definedFontSizes.has(ref) && !localFontSizes.has(ref)) {
+      if (ref && !scales.fontSizes.has(ref) && !localFontSizes.has(ref)) {
         report(offset + m.index, "font-scale", m[0].trim());
+      }
+    }
+    if (scales.spaces && spaceRefs.length > 0) {
+      for (const ref of spaceRefs) {
+        if (!scales.spaces.has(ref) && !localSpaces.has(ref)) {
+          report(offset + m.index, "space-scale", m[0].trim());
+        }
       }
     }
   }
@@ -190,13 +405,52 @@ const TAILWIND: [RegExp, Rule][] = [
     /(?<![\w-])text-\[(?!length:var\(--font-size-[a-z0-9-]+\)\])(?:[^\]"']*(?:\d(?:px|rem|em|vw|vh|cqw|cqh|%|pt|ch)|clamp\(|calc\(|min\(|max\(|length:))[^\]"']*\]/,
     "raw-font-size",
   ],
+  [
+    /(?<![\w-])(?:min-|max-)?(?:w|h|size|p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|inset|inset-x|inset-y|top|right|bottom|left|basis|space-x|space-y)-\[[^\]]*\dpx[^\]]*\]/,
+    "no-px-size",
+  ],
+  [
+    /(?<![\w-])(?:p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y)-\[(?!var\(--space-[a-z0-9-]+\)\])[^\]]+\]/,
+    "raw-spacing",
+  ],
 ];
+
+function* styleDirectives(tagRaw: string): Generator<{ prop: string; rawVal: string; index: number; text: string }> {
+  const startRe = /\sstyle:([\w-]+)\s*=\s*/g;
+  for (let m = startRe.exec(tagRaw); m; m = startRe.exec(tagRaw)) {
+    const prop = m[1]!;
+    const valStart = startRe.lastIndex;
+    const ch = tagRaw[valStart];
+    if (ch === '"' || ch === "'") {
+      const end = tagRaw.indexOf(ch, valStart + 1);
+      if (end !== -1) {
+        const rawVal = tagRaw.slice(valStart + 1, end);
+        yield { prop, rawVal, index: m.index, text: tagRaw.slice(m.index, end + 1).trim() };
+        startRe.lastIndex = end + 1;
+      }
+    } else if (ch === "{") {
+      let depth = 0;
+      let i = valStart;
+      for (; i < tagRaw.length; i++) {
+        if (tagRaw[i] === "{") depth++;
+        else if (tagRaw[i] === "}") {
+          depth--;
+          if (depth === 0) break;
+        }
+      }
+      const rawVal = tagRaw.slice(valStart + 1, i);
+      yield { prop, rawVal, index: m.index, text: tagRaw.slice(m.index, i + 1).trim() };
+      startRe.lastIndex = i + 1;
+    }
+  }
+}
 
 function scanMarkup(
   markup: string,
   report: (index: number, rule: Rule, text: string) => void,
-  definedFontSizes?: ReadonlySet<string>,
+  defined?: ReadonlySet<string> | DefinedScaleTokens,
 ) {
+  const scales = normalizeDefined(defined);
   for (const tag of openingTags(markup)) {
     const isElement = /^[a-z]/.test(tag.name) && !tag.name.includes(".") && !tag.name.startsWith("svelte:");
     const head = tag.raw.split("\n")[0]!.trim();
@@ -210,14 +464,18 @@ function scanMarkup(
         report(tag.index + hit.index, rule, hit[0]);
       }
     }
-    for (const m of tag.raw.matchAll(/\sstyle\s*=\s*"([^"]*)"/g)) scanCss(`${m[1]};`, report, tag.index + m.index, definedFontSizes);
-    for (const m of tag.raw.matchAll(/\sstyle:([\w-]+)\s*=\s*(?:"([^"]*)"|\{([^}]*)\})/g)) {
-      const prop = m[1]!;
-      const rawVal = m[2] ?? m[3] ?? "";
-      for (const rule of declarationRules(prop, rawVal)) report(tag.index + m.index, rule, m[0].trim());
-      if (definedFontSizes && (prop === "font-size" || FONT_SIZE_PROP.test(prop))) {
-        const ref = FONT_SIZE_VAR.exec(rawVal.trim())?.[1];
-        if (ref && !definedFontSizes.has(ref)) report(tag.index + m.index, "font-scale", m[0].trim());
+    for (const m of tag.raw.matchAll(/\sstyle\s*=\s*"([^"]*)"/g)) scanCss(`${m[1]};`, report, tag.index + m.index, scales);
+    for (const dir of styleDirectives(tag.raw)) {
+      const { rules, spaceRefs } = declarationRules(dir.prop, dir.rawVal);
+      for (const rule of rules) report(tag.index + dir.index, rule, dir.text);
+      if (scales.fontSizes && (dir.prop === "font-size" || FONT_SIZE_PROP.test(dir.prop))) {
+        const ref = FONT_SIZE_VAR.exec(dir.rawVal.trim())?.[1];
+        if (ref && !scales.fontSizes.has(ref)) report(tag.index + dir.index, "font-scale", dir.text);
+      }
+      if (scales.spaces && spaceRefs.length > 0) {
+        for (const ref of spaceRefs) {
+          if (!scales.spaces.has(ref)) report(tag.index + dir.index, "space-scale", dir.text);
+        }
       }
     }
     for (const m of tag.raw.matchAll(/\sstyle:font-size(?=\s|>|\/|$)/g)) {
@@ -239,16 +497,25 @@ function scanScript(script: string, report: (index: number, rule: Rule, text: st
       report(m.index, "raw-font-size", m[0].trim());
     }
   }
+  for (const m of script.matchAll(/\.style\.([a-zA-Z]+)\s*=\s*([^;\n]+)/g)) {
+    const prop = m[1]!;
+    const val = m[2]!.trim();
+    if (NO_PX_JS_PROPS.has(prop) && /px["'`]/.test(val)) {
+      report(m.index, "no-px-size", m[0].trim());
+    }
+  }
 }
 
 export function lintThemeFontScale(
   file: string,
   cssText: string,
-): { defined: Set<string>; violations: Violation[] } {
+): { defined: Set<string>; spaces: Set<string>; violations: Violation[] } {
   const violations: Violation[] = [];
   const clean = cssText.replace(/\/\*[\s\S]*?\*\//g, blank);
   const defined = new Set<string>();
-  const aliases: { index: number; prop: string; target: string; raw: string }[] = [];
+  const spaces = new Set<string>();
+  const fontAliases: { index: number; prop: string; target: string; raw: string }[] = [];
+  const spaceAliases: { index: number; prop: string; target: string; raw: string }[] = [];
 
   const report = (index: number, rule: Rule, text: string) => {
     const line = cssText.slice(0, index).split("\n").length;
@@ -262,35 +529,70 @@ export function lintThemeFontScale(
       report(m.index, "font-scale", m[0].trim());
       continue;
     }
-    if (!FONT_SIZE_PROP.test(prop)) continue;
-    defined.add(prop);
-
-    const alias = FONT_SIZE_VAR.exec(v)?.[1];
-    if (alias) {
-      aliases.push({ index: m.index, prop, target: alias, raw: m[0].trim() });
+    if (FONT_SIZE_PROP.test(prop)) {
+      defined.add(prop);
+      const alias = FONT_SIZE_VAR.exec(v)?.[1];
+      if (alias) {
+        fontAliases.push({ index: m.index, prop, target: alias, raw: m[0].trim() });
+        continue;
+      }
+      const rem = parseWholeRemFraction(v);
+      if (rem === null || rem < MIN_FONT_REM) {
+        report(m.index, "font-scale", m[0].trim());
+      }
       continue;
     }
-
-    const rem = parseWholeRemFraction(v);
-    if (rem === null || rem < MIN_FONT_REM) {
-      report(m.index, "font-scale", m[0].trim());
+    if (SPACE_PROP.test(prop)) {
+      spaces.add(prop);
+      const alias = SPACE_VAR.exec(v)?.[1];
+      if (alias) {
+        spaceAliases.push({ index: m.index, prop, target: alias, raw: m[0].trim() });
+        continue;
+      }
+      const rem = parseWholeRemFraction(v);
+      if (rem === null || rem < 0) {
+        report(m.index, "space-scale", m[0].trim());
+      }
+      continue;
+    }
+    if (SIZE_SCALE_PROP.test(prop)) {
+      const rem = parseWholeRemFraction(v);
+      if (rem === null || rem <= 0) {
+        report(m.index, "space-scale", m[0].trim());
+      }
     }
   }
 
-  for (const entry of aliases) {
+  for (const entry of fontAliases) {
     if (!defined.has(entry.target) || entry.target === entry.prop) {
       report(entry.index, "font-scale", entry.raw);
     }
   }
+  for (const entry of spaceAliases) {
+    if (!spaces.has(entry.target) || entry.target === entry.prop) {
+      report(entry.index, "space-scale", entry.raw);
+    }
+  }
 
-  return { defined, violations };
+  return { defined, spaces, violations };
+}
+
+function isValidRootFontBase(value: string): boolean {
+  const v = value.trim();
+  if (v === "16px") return true;
+  const clampMatch = /^clamp\(\s*(\d+)px\s*,\s*(.+),\s*(\d+)px\s*\)$/.exec(v);
+  if (!clampMatch) return false;
+  const minPx = Number(clampMatch[1]);
+  const maxPx = Number(clampMatch[3]);
+  return minPx >= 16 && maxPx >= minPx;
 }
 
 export function lintLayoutFontBase(
   file: string,
   cssText: string,
-  definedFontSizes?: ReadonlySet<string>,
+  defined?: ReadonlySet<string> | DefinedScaleTokens,
 ): Violation[] {
+  const scales = normalizeDefined(defined);
   const violations: Violation[] = [];
   const clean = cssText.replace(/\/\*[\s\S]*?\*\//g, blank);
   const report = (index: number, rule: Rule, text: string) => {
@@ -302,7 +604,7 @@ export function lintLayoutFontBase(
   const rootBaseIndexes = new Set<number>();
   for (const block of clean.matchAll(rootHtmlBlock)) {
     for (const decl of block[1]!.matchAll(DECLARATION)) {
-      if (decl[1] === "font-size" && decl[2]!.trim() === "16px") {
+      if (decl[1] === "font-size" && isValidRootFontBase(decl[2]!)) {
         rootBaseIndexes.add(block.index + block[0].indexOf(block[1]!) + decl.index);
       }
     }
@@ -310,21 +612,32 @@ export function lintLayoutFontBase(
 
   for (const m of clean.matchAll(DECLARATION)) {
     const prop = m[1]!;
-    if (prop !== "font-size" && !FONT_SIZE_PROP.test(prop)) continue;
     if (rootBaseIndexes.has(m.index)) continue;
+    if (prop !== "font-size" && !FONT_SIZE_PROP.test(prop) && !NO_PX_PROPS.has(prop) && !SPACE_PROP.test(prop)) continue;
     const rawVal = m[2]!;
     const v = rawVal.trim().replace(/\s*!important$/, "");
-    for (const rule of declarationRules(prop, rawVal)) report(m.index, rule, m[0].trim());
-    if (definedFontSizes) {
+    const { rules, spaceRefs } = declarationRules(prop, rawVal);
+    for (const rule of rules) report(m.index, rule, m[0].trim());
+    if (scales.fontSizes && (prop === "font-size" || FONT_SIZE_PROP.test(prop))) {
       const ref = FONT_SIZE_VAR.exec(v)?.[1];
-      if (ref && !definedFontSizes.has(ref)) report(m.index, "font-scale", m[0].trim());
+      if (ref && !scales.fontSizes.has(ref)) report(m.index, "font-scale", m[0].trim());
+    }
+    if (scales.spaces && spaceRefs.length > 0) {
+      for (const ref of spaceRefs) {
+        if (!scales.spaces.has(ref)) report(m.index, "space-scale", m[0].trim());
+      }
     }
   }
 
   return violations;
 }
 
-export function lintSource(file: string, source: string, definedFontSizes?: ReadonlySet<string>): Violation[] {
+export function lintSource(
+  file: string,
+  source: string,
+  defined?: ReadonlySet<string> | DefinedScaleTokens,
+): Violation[] {
+  const scales = normalizeDefined(defined);
   const violations: Violation[] = [];
   const devTooling = DEV_TOOLING.test(file);
   const report = (index: number, rule: Rule, text: string) => {
@@ -336,14 +649,14 @@ export function lintSource(file: string, source: string, definedFontSizes?: Read
   if (file.endsWith(".svelte")) {
     const { script, style, markup } = splitSvelte(source);
     scanScript(script, report);
-    scanCss(style, report, 0, definedFontSizes);
-    scanMarkup(markup, report, definedFontSizes);
+    scanCss(style, report, 0, scales);
+    scanMarkup(markup, report, scales);
     if (/\brole\s*=\s*["']tooltip["']/.test(markup) && /position\s*:\s*absolute/.test(style)) {
       const m = /position\s*:\s*absolute/.exec(style);
       if (m) report(m.index, "trapped-tooltip", m[0]);
     }
   } else if (file.endsWith(".css")) {
-    scanCss(source, report, 0, definedFontSizes);
+    scanCss(source, report, 0, scales);
   } else {
     scanScript(source, report);
   }
@@ -353,18 +666,36 @@ export function lintSource(file: string, source: string, definedFontSizes?: Read
 export async function lintTree(root = ROOT): Promise<Violation[]> {
   const violations: Violation[] = [];
   const themeFile = `${UI_SRC}/routes/theme.css`;
+  const themeTsFile = `${UI_SRC}/lib/design/theme.ts`;
   const layoutFile = `${UI_SRC}/routes/layout.css`;
   const themeText = await Bun.file(resolve(root, themeFile)).text();
   const themeCheck = lintThemeFontScale(themeFile, themeText);
   violations.push(...themeCheck.violations);
 
+  const sameThemeSource =
+    root === ROOT ||
+    (await Bun.file(resolve(root, themeTsFile)).text()) === (await Bun.file(resolve(ROOT, themeTsFile)).text());
+  if (sameThemeSource && themeText !== renderThemeCss()) {
+    violations.push({
+      file: themeFile,
+      line: 1,
+      rule: "theme-sync",
+      text: "theme.css does not match renderThemeCss() from theme.ts",
+    });
+  }
+
+  const definedScales: DefinedScaleTokens = {
+    fontSizes: themeCheck.defined,
+    spaces: themeCheck.spaces,
+  };
+
   const layoutText = await Bun.file(resolve(root, layoutFile)).text();
-  violations.push(...lintLayoutFontBase(layoutFile, layoutText, themeCheck.defined));
+  violations.push(...lintLayoutFontBase(layoutFile, layoutText, definedScales));
 
   const files = [...new Glob(`${UI_SRC}/**/*.{svelte,css,ts}`).scanSync({ cwd: root })].sort();
   for (const file of files) {
     if (TOKEN_SOURCES.has(file) || /\.(?:test|generated|gen|d)\.ts$/.test(file)) continue;
-    violations.push(...lintSource(file, await Bun.file(resolve(root, file)).text(), themeCheck.defined));
+    violations.push(...lintSource(file, await Bun.file(resolve(root, file)).text(), definedScales));
   }
   return violations;
 }

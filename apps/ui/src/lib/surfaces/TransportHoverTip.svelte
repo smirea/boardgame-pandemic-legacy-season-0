@@ -16,7 +16,7 @@
   <div
     class="transport-tip"
     role="tooltip"
-    {@attach anchoredTopLayer(() => anchor, { align: "center", placement: "top", gap: 10 })}
+    {@attach anchoredTopLayer(() => anchor, { align: "center", placement: "top", gap: "2-5" })}
   >
     <strong>{label}</strong>
     {#if shortcut}
@@ -29,7 +29,7 @@
   .transport-tip {
     position: fixed;
     margin: 0;
-    padding: 0.28rem 0.56rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -37,7 +37,7 @@
     pointer-events: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
+    gap: var(--space-1-5);
     font-family: var(--font-display);
     font-size: var(--font-size-xs);
     font-weight: 800;
@@ -47,7 +47,7 @@
   }
 
   .transport-tip kbd {
-    padding: 0.04rem 0.28rem;
+    padding: var(--space-0-5) var(--space-1);
     border: 1px solid var(--border-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);

@@ -284,7 +284,7 @@
             <section class="clearance-slip" data-testid="lobby-name-gate">
               <div class="slip-header">
                 <span class="file-stamp">CIA · FORM N4245</span>
-                <InlineSymbol id="allied" size="1.45rem" />
+                <InlineSymbol id="allied" size="xl" />
               </div>
               <h1 class="clearance-title">PANDEMIC LEGACY: SEASON 0</h1>
               {#if inviteRoom}
@@ -324,7 +324,7 @@
             <section class="portfolio-sheet" aria-label="Mission dispatch portfolio">
               <header class="portfolio-head">
                 <div class="head-brand">
-                  <InlineSymbol id="allied" size="1.3rem" />
+                  <InlineSymbol id="allied" size="lg" />
                   <h1>SEASON 0 · 1962</h1>
                   {#if lobbySnap}
                     <span class="signal-pip" class:live={lobbySnap.status === "connected"}>
@@ -654,7 +654,7 @@
     height: 100%;
     display: grid;
     place-items: center;
-    padding: 1.5rem;
+    padding: var(--space-6);
     animation: desk-settle var(--duration-standard) var(--ease-mechanical) both;
   }
 
@@ -664,8 +664,8 @@
 
   .clearance-slip {
     display: grid;
-    gap: 0.9rem;
-    padding: 1.35rem 1.55rem 1.45rem;
+    gap: var(--space-3-5);
+    padding: var(--space-5) var(--space-6) var(--space-6);
     color: var(--ink-paper);
   }
 
@@ -676,7 +676,7 @@
   }
 
   .file-stamp {
-    padding: 0.14rem 0.45rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
@@ -704,7 +704,7 @@
 
   .clearance-form {
     display: grid;
-    gap: 0.8rem;
+    gap: var(--space-3);
   }
 
   .portfolio-stack {
@@ -717,8 +717,8 @@
 
   .portfolio-sheet {
     display: grid;
-    gap: 0.95rem;
-    padding: 1.2rem 1.45rem 1.25rem;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6) var(--space-5);
     color: var(--ink-paper);
   }
 
@@ -726,15 +726,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.85rem;
-    padding-bottom: 0.65rem;
+    gap: var(--space-3-5);
+    padding-bottom: var(--space-2-5);
     border-bottom: 2px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
   }
 
   .head-brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .head-brand h1 {
@@ -759,7 +759,7 @@
   .head-callsign {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .callsign-name {
@@ -772,8 +772,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.55rem 0.8rem;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     background: color-mix(in srgb, var(--surface-sticker) 75%, transparent);
     border-left: 3.5px solid var(--surface-passport-allied);
     font-family: var(--font-typewriter);
@@ -782,11 +782,11 @@
 
   .portfolio-block {
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .portfolio-block + .portfolio-block {
-    padding-top: 0.75rem;
+    padding-top: var(--space-3);
     border-top: 1.5px solid color-mix(in srgb, var(--ink-paper) 16%, transparent);
   }
 
@@ -794,7 +794,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .block-head h2 {
@@ -815,21 +815,21 @@
   .dispatch-row {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .dispatch-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .code-join-inline {
     margin-left: auto;
     display: inline-flex;
     align-items: stretch;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .code-input {
@@ -842,7 +842,7 @@
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 0.38rem;
+    gap: var(--space-1-5);
   }
 
   .dossier-row,
@@ -851,8 +851,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem;
-    padding: 0.48rem 0.68rem;
+    gap: var(--space-2-5);
+    padding: var(--space-2) var(--space-2-5);
     background: color-mix(in srgb, var(--surface-sticker) 78%, transparent);
     border: 1px solid color-mix(in srgb, var(--ink-paper) 18%, transparent);
     border-left: 3px solid var(--surface-passport-allied);
@@ -877,7 +877,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-size: var(--font-size-base);
   }
 
@@ -898,7 +898,7 @@
   .save-pick {
     flex: 1;
     display: grid;
-    gap: 0.1rem;
+    gap: var(--space-0-5);
     padding: 0;
     border: 0;
     background: transparent;
@@ -911,17 +911,17 @@
   .save-actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
+    gap: var(--space-1-5);
   }
 
   .save-edit {
-    padding: 0.36rem 0.52rem;
+    padding: var(--space-1-5) var(--space-2);
     background: var(--surface-sticker);
   }
 
   .type-input {
     width: 100%;
-    padding: 0.46rem 0.68rem;
+    padding: var(--space-2) var(--space-2-5);
     border: 1.5px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     border-bottom-color: var(--ink-paper);
     background: color-mix(in srgb, var(--surface-sticker) 88%, transparent);
@@ -938,13 +938,13 @@
   }
 
   .type-input.compact {
-    padding: 0.24rem 0.45rem;
+    padding: var(--space-1) var(--space-2);
     font-size: var(--font-size-sm);
     width: 10.5rem;
   }
 
   .stamp-btn {
-    padding: 0.46rem 0.92rem;
+    padding: var(--space-2) var(--space-3-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -981,7 +981,7 @@
   }
 
   .ink-btn {
-    padding: 0.14rem 0.3rem;
+    padding: var(--space-0-5) var(--space-1);
     border: 0;
     border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     background: transparent;
@@ -1008,15 +1008,15 @@
   .inline-form {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .error-strip {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.44rem 0.75rem;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     background: var(--surface-manila);
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
@@ -1028,13 +1028,13 @@
   /* Attached manila folder divider tabs extending directly from the bottom edge of the dispatch portfolio */
   .folder-divider-tabs {
     display: inline-flex;
-    gap: 0.32rem;
-    padding-left: 1.4rem;
-    margin-top: -2px;
+    gap: var(--space-1-5);
+    padding-left: var(--space-6);
+    margin-top: calc(-1 * var(--space-0-5));
   }
 
   .divider-tab {
-    padding: 0.36rem 0.9rem 0.42rem;
+    padding: var(--space-1-5) var(--space-3-5) var(--space-1-5);
     background: var(--surface-manila-deep);
     border: 1.5px solid var(--border-paper);
     border-top: 0;
@@ -1072,8 +1072,8 @@
 
   .cipher-slip {
     display: grid;
-    gap: 0.85rem;
-    padding: 1.25rem 1.4rem;
+    gap: var(--space-3-5);
+    padding: var(--space-5) var(--space-6);
     color: var(--ink-paper);
   }
 

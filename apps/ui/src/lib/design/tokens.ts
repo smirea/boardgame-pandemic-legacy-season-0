@@ -1,152 +1,72 @@
 import type { Affiliation, PassportColor, RegionId } from "@repo/game";
-import {
-  createCssTokenBridge,
-  cssVar,
-  inkOn,
-  verifyCssHasTokens,
-} from "@stefan.inc/boardgame-engine";
-import type { CssVarName } from "@stefan.inc/boardgame-engine";
+import { cssVar, inkOn, type CssVarName } from "@stefan.inc/boardgame-engine";
 import {
   readCssDurationMs,
   readCssNumber,
   readCssToken,
 } from "@stefan.inc/boardgame-engine/browser";
+import {
+  CARD_WIDTH_REM,
+  FONT_SIZE_REM,
+  ICON_SIZE_REM,
+  PORTRAIT_ASPECT_RATIO,
+  PORTRAIT_WIDTH_REM,
+  renderThemeCss,
+  SPACE_REM,
+  TAILWIND_THEME,
+  THEME,
+  TOKEN_SIZE_REM,
+  type CardSize,
+  type FontSizeName,
+  type IconSizeName,
+  type PortraitSize,
+  type SpaceName,
+  type TokenSizeName,
+} from "./theme.ts";
 
-/**
- * Typed semantic token registry bridged to `src/routes/theme.css`.
- * Keep raw colors, font families, and z-index values in `theme.css` alone;
- * UI components, SVGs, and canvas layers reference these semantic token names.
- */
-
-export const FONT_TOKENS = {
-  ui: "--font-ui",
-  display: "--font-display",
-  typewriter: "--font-typewriter",
-} as const;
-
-export const FONT_SIZE_TOKENS = {
-  xs: "--font-size-xs",
-  sm: "--font-size-sm",
-  base: "--font-size-base",
-  lg: "--font-size-lg",
-  xl: "--font-size-xl",
-  "2xl": "--font-size-2xl",
-  "3xl": "--font-size-3xl",
-  "4xl": "--font-size-4xl",
-  "5xl": "--font-size-5xl",
-  "6xl": "--font-size-6xl",
-  "7xl": "--font-size-7xl",
-  "8xl": "--font-size-8xl",
-  "9xl": "--font-size-9xl",
-} as const;
-
-export const SURFACE_TOKENS = {
-  desk: "--surface-desk",
-  chrome: "--surface-chrome",
-  panel: "--surface-panel",
-  panelSolid: "--surface-panel-solid",
-  referenceCard: "--surface-reference-card",
-  mapOcean: "--surface-map-ocean",
-  mapLand: "--surface-map-land",
-  mapMargin: "--surface-map-margin",
-  manila: "--surface-manila",
-  manilaDeep: "--surface-manila-deep",
-  securityPaper: "--surface-security-paper",
-  sticker: "--surface-sticker",
-  passportPageAllied: "--surface-passport-page-allied",
-  passportPageNeutral: "--surface-passport-page-neutral",
-  passportPageSoviet: "--surface-passport-page-soviet",
-  photoBackdrop: "--surface-photo-backdrop",
-  photoBackdropEdge: "--surface-photo-backdrop-edge",
-  valiseFelt: "--surface-valise-felt",
-  valiseWell: "--surface-valise-well",
-  liability: "--surface-liability",
-  passportAllied: "--surface-passport-allied",
-  passportNeutral: "--surface-passport-neutral",
-  passportSoviet: "--surface-passport-soviet",
-  passportCover: "--surface-passport-cover",
-  coverFoil: "--surface-cover-foil",
-  blueprint: "--surface-blueprint",
-  blueprintDeep: "--surface-blueprint-deep",
-} as const;
-
-export const INK_TOKENS = {
-  primary: "--ink-primary",
-  muted: "--ink-muted",
-  paper: "--ink-paper",
-  paperMuted: "--ink-paper-muted",
-  liability: "--ink-liability",
-  stampAllied: "--ink-stamp-allied",
-  stampNeutral: "--ink-stamp-neutral",
-  stampSoviet: "--ink-stamp-soviet",
-  passportFoil: "--ink-passport-foil",
-  blueprint: "--ink-blueprint",
-} as const;
-
-export const SIGNAL_TOKENS = {
-  espionage: "--signal-espionage",
-  espionageDeep: "--signal-espionage-deep",
-  classified: "--signal-classified",
-  classifiedDeep: "--signal-classified-deep",
-  medusa: "--signal-medusa",
-  blueprint: "--signal-blueprint",
-  attention: "--signal-attention",
-  attentionHalo: "--signal-attention-halo",
-  positive: "--signal-positive",
-  warning: "--signal-warning",
-} as const;
+export const FONT_TOKENS = THEME.name.font;
+export const FONT_SIZE_TOKENS = THEME.name.fontSize;
+export const FONT_SIZE_VARS = THEME.var.fontSize;
+export const SPACE_TOKENS = THEME.name.space;
+export const SPACE_VARS = THEME.var.space;
+export const ICON_SIZE_TOKENS = THEME.name.iconSize;
+export const ICON_SIZE_VARS = THEME.var.iconSize;
+export const PORTRAIT_WIDTH_TOKENS = THEME.name.portraitWidth;
+export const PORTRAIT_WIDTH_VARS = THEME.var.portraitWidth;
+export const CARD_WIDTH_TOKENS = THEME.name.cardWidth;
+export const CARD_WIDTH_VARS = THEME.var.cardWidth;
+export const TOKEN_SIZE_TOKENS = THEME.name.tokenSize;
+export const TOKEN_SIZE_VARS = THEME.var.tokenSize;
+export const SURFACE_TOKENS = THEME.name.surface;
+export const INK_TOKENS = THEME.name.ink;
+export const SIGNAL_TOKENS = THEME.name.signal;
+export const Z_TOKENS = THEME.name.z;
 
 export const SCENE_TOKENS = {
-  deskWood: "--surface-desk-wood",
-  deskWoodGrain: "--surface-desk-wood-grain",
-  ceramic: "--surface-ceramic",
-  coffee: "--surface-coffee",
-  ashtray: "--surface-ashtray",
-  cigar: "--surface-cigar",
-  cigarBand: "--surface-cigar-band",
-  ash: "--surface-ash",
-  vapor: "--surface-vapor",
-  pencil: "--ink-pencil",
-  lamp: "--light-lamp",
-  window: "--light-window",
-  room: "--light-room",
-  ember: "--light-ember",
+  deskWood: THEME.name.surface.deskWood,
+  deskWoodGrain: THEME.name.surface.deskWoodGrain,
+  ceramic: THEME.name.surface.ceramic,
+  coffee: THEME.name.surface.coffee,
+  ashtray: THEME.name.surface.ashtray,
+  cigar: THEME.name.surface.cigar,
+  cigarBand: THEME.name.surface.cigarBand,
+  ash: THEME.name.surface.ash,
+  vapor: THEME.name.surface.vapor,
+  pencil: THEME.name.ink.pencil,
+  lamp: THEME.name.light.lamp,
+  window: THEME.name.light.window,
+  room: THEME.name.light.room,
+  ember: THEME.name.light.ember,
 } as const;
 
 export const MOTION_TOKENS = {
-  fast: "--duration-fast",
-  standard: "--duration-standard",
-  deliberate: "--duration-deliberate",
-  easeMechanical: "--ease-mechanical",
+  fast: THEME.name.duration.fast,
+  standard: THEME.name.duration.standard,
+  deliberate: THEME.name.duration.deliberate,
+  easeMechanical: THEME.name.ease.mechanical,
 } as const;
 
-export const Z_TOKENS = {
-  hud: "--z-hud",
-  dock: "--z-dock",
-  ring: "--z-ring",
-  pick: "--z-pick",
-  draw: "--z-draw",
-  show: "--z-show",
-  hover: "--z-hover",
-  bar: "--z-bar",
-  cover: "--z-cover",
-  menu: "--z-menu",
-  host: "--z-host",
-  flight: "--z-flight",
-  tooltip: "--z-tooltip",
-  ping: "--z-ping",
-} as const;
-
-export const THEME_TOKENS = createCssTokenBridge({
-  font: FONT_TOKENS,
-  fontSize: FONT_SIZE_TOKENS,
-  surface: SURFACE_TOKENS,
-  ink: INK_TOKENS,
-  signal: SIGNAL_TOKENS,
-  scene: SCENE_TOKENS,
-  motion: MOTION_TOKENS,
-  z: Z_TOKENS,
-});
+export const THEME_TOKENS = THEME;
 
 export type RegionPatternKind = "stripes" | "chevrons" | "diamonds" | "crosses" | "scallops" | "waves";
 
@@ -161,43 +81,43 @@ export type RegionVisualToken = {
 export const REGION_TOKENS: Record<RegionId, RegionVisualToken> = {
   "north-america": {
     label: "North America",
-    colorToken: "--region-north-america",
-    tintToken: "--region-north-america-tint",
+    colorToken: THEME.name.region["north-america"],
+    tintToken: THEME.name.region["north-america-tint"],
     patternId: "region-pattern-north-america",
     patternKind: "stripes",
   },
   "south-america": {
     label: "South America",
-    colorToken: "--region-south-america",
-    tintToken: "--region-south-america-tint",
+    colorToken: THEME.name.region["south-america"],
+    tintToken: THEME.name.region["south-america-tint"],
     patternId: "region-pattern-south-america",
     patternKind: "chevrons",
   },
   europe: {
     label: "Europe",
-    colorToken: "--region-europe",
-    tintToken: "--region-europe-tint",
+    colorToken: THEME.name.region.europe,
+    tintToken: THEME.name.region["europe-tint"],
     patternId: "region-pattern-europe",
     patternKind: "diamonds",
   },
   africa: {
     label: "Africa",
-    colorToken: "--region-africa",
-    tintToken: "--region-africa-tint",
+    colorToken: THEME.name.region.africa,
+    tintToken: THEME.name.region["africa-tint"],
     patternId: "region-pattern-africa",
     patternKind: "crosses",
   },
   asia: {
     label: "Asia",
-    colorToken: "--region-asia",
-    tintToken: "--region-asia-tint",
+    colorToken: THEME.name.region.asia,
+    tintToken: THEME.name.region["asia-tint"],
     patternId: "region-pattern-asia",
     patternKind: "scallops",
   },
   "pacific-rim": {
     label: "Pacific Rim",
-    colorToken: "--region-pacific-rim",
-    tintToken: "--region-pacific-rim-tint",
+    colorToken: THEME.name.region["pacific-rim"],
+    tintToken: THEME.name.region["pacific-rim-tint"],
     patternId: "region-pattern-pacific-rim",
     patternKind: "waves",
   },
@@ -216,23 +136,23 @@ export type AffiliationVisualToken = {
 export const AFFILIATION_TOKENS: Record<Affiliation, AffiliationVisualToken> = {
   allied: {
     label: "Allied",
-    colorToken: "--affiliation-allied",
-    medallionToken: "--affiliation-medallion",
-    passportCoverToken: "--surface-passport-allied",
+    colorToken: THEME.name.affiliation.allied,
+    medallionToken: THEME.name.affiliation.medallion,
+    passportCoverToken: THEME.name.surface.passportAllied,
     icon: "compass-star",
   },
   neutral: {
     label: "Neutral",
-    colorToken: "--affiliation-neutral",
-    medallionToken: "--affiliation-medallion",
-    passportCoverToken: "--surface-passport-neutral",
+    colorToken: THEME.name.affiliation.neutral,
+    medallionToken: THEME.name.affiliation.medallion,
+    passportCoverToken: THEME.name.surface.passportNeutral,
     icon: "globe",
   },
   soviet: {
     label: "Soviet",
-    colorToken: "--affiliation-soviet",
-    medallionToken: "--affiliation-medallion",
-    passportCoverToken: "--surface-passport-soviet",
+    colorToken: THEME.name.affiliation.soviet,
+    medallionToken: THEME.name.affiliation.medallion,
+    passportCoverToken: THEME.name.surface.passportSoviet,
     icon: "hammer-sickle",
   },
 };
@@ -246,48 +166,74 @@ export type SeatVisualToken = {
 export const SEAT_TOKENS: Record<PassportColor, SeatVisualToken> = {
   black: {
     label: "Black",
-    colorToken: "--seat-black",
-    rimToken: "--seat-black-rim",
+    colorToken: THEME.name.seat.black,
+    rimToken: THEME.name.seat["black-rim"],
   },
   green: {
     label: "Green",
-    colorToken: "--seat-green",
+    colorToken: THEME.name.seat.green,
     rimToken: null,
   },
   pink: {
     label: "Pink",
-    colorToken: "--seat-pink",
+    colorToken: THEME.name.seat.pink,
     rimToken: null,
   },
   white: {
     label: "White",
-    colorToken: "--seat-white",
-    rimToken: "--seat-white-rim",
+    colorToken: THEME.name.seat.white,
+    rimToken: THEME.name.seat["white-rim"],
   },
 };
 
 export type CssTokenName = CssVarName;
 
 export function allThemeTokenNames(): CssTokenName[] {
-  const names = new Set<CssTokenName>(THEME_TOKENS.allNames);
-  for (const region of Object.values(REGION_TOKENS)) {
-    names.add(region.colorToken);
-    names.add(region.tintToken);
-  }
-  for (const affiliation of Object.values(AFFILIATION_TOKENS)) {
-    names.add(affiliation.colorToken);
-    names.add(affiliation.medallionToken);
-    names.add(affiliation.passportCoverToken);
-  }
-  for (const seat of Object.values(SEAT_TOKENS)) {
-    names.add(seat.colorToken);
-    if (seat.rimToken) names.add(seat.rimToken);
-  }
-  return [...names];
+  return THEME.entries.map((entry) => entry.name);
 }
 
 export function verifyThemeCss(cssText: string): CssTokenName[] {
-  return verifyCssHasTokens(allThemeTokenNames(), cssText);
+  return THEME.verifyCss(cssText) as CssTokenName[];
 }
 
-export { cssVar, inkOn, readCssDurationMs, readCssNumber, readCssToken };
+export function rootFontSizePx(): number {
+  if (typeof window === "undefined" || typeof document === "undefined") return 16;
+  const parsed = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 16;
+}
+
+export function spacePx(name: SpaceName): number {
+  return SPACE_REM[name] * rootFontSizePx();
+}
+
+export function remToPx(rem: number): number {
+  return rem * rootFontSizePx();
+}
+
+export function pxToRem(px: number): string {
+  return `${px / rootFontSizePx()}rem`;
+}
+
+export {
+  CARD_WIDTH_REM,
+  cssVar,
+  FONT_SIZE_REM,
+  ICON_SIZE_REM,
+  inkOn,
+  PORTRAIT_ASPECT_RATIO,
+  PORTRAIT_WIDTH_REM,
+  readCssDurationMs,
+  readCssNumber,
+  readCssToken,
+  renderThemeCss,
+  SPACE_REM,
+  TAILWIND_THEME,
+  THEME,
+  TOKEN_SIZE_REM,
+  type CardSize,
+  type FontSizeName,
+  type IconSizeName,
+  type PortraitSize,
+  type SpaceName,
+  type TokenSizeName,
+};

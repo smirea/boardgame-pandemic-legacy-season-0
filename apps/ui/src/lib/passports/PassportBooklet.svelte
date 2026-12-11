@@ -613,7 +613,7 @@
                     </p>
                     {#snippet trigger()}
                       <span class="infection-slot" data-active="true">
-                        <InlineSymbol id="medusa" size="0.96rem" />
+                        <InlineSymbol id="medusa" size="base" />
                       </span>
                     {/snippet}
                   </InspectSlip>
@@ -631,7 +631,7 @@
             <PaperSheet {palette} stock="manila" tilt={-1.6} seed={71}>
               <div class="temp-inner">
                 <div class="temp-head">
-                  <InlineSymbol id="cover" size="0.9rem" />
+                  <InlineSymbol id="cover" size="sm" />
                   <strong>TEMP ALIAS</strong>
                 </div>
                 <span class="temp-sub">0 cover · −1 card</span>
@@ -748,7 +748,7 @@
                         >
                           <div class="slot-header">
                             <span class="asset-title">
-                              <InlineSymbol id="agent" size="1rem" />
+                              <InlineSymbol id="agent" size="base" />
                               <strong>{def.name}</strong>
                               {#if slot.city}
                                 <em class="city-postmark">{slot.city}</em>
@@ -775,9 +775,9 @@
                           <div class="slot-header">
                             <span class="asset-title">
                               {#if def.category === "visa"}
-                                <TracedIcon id="visa" size="1.04rem" />
+                                <TracedIcon id="visa" size="base" />
                               {:else}
-                                <InlineSymbol id="cover" size="0.98rem" />
+                                <InlineSymbol id="cover" size="base" />
                               {/if}
                               <strong>{def.name}</strong>
                               {#if slot.city}
@@ -1031,15 +1031,15 @@
 
   .live-booklet-bar {
     max-width: 72rem;
-    margin: 0 auto 0.35rem;
-    padding: 0 1.05rem;
+    margin: 0 auto var(--space-1-5);
+    padding: 0 var(--space-4);
     display: flex;
     align-items: center;
     justify-content: flex-end;
   }
 
   .live-booklet-close {
-    padding: 0.36rem 0.85rem;
+    padding: var(--space-1-5) var(--space-3-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
@@ -1056,11 +1056,11 @@
     display: grid;
     grid-template-columns: 8.4rem minmax(0, 62rem);
     justify-content: center;
-    gap: 1.1rem;
+    gap: var(--space-4);
     align-items: center;
     max-width: 76rem;
     margin-inline: auto;
-    padding: 0.72rem 1.25rem;
+    padding: var(--space-3) var(--space-5);
   }
 
   .passport-desk.single-booklet {
@@ -1071,7 +1071,7 @@
 
   .booklet-rail {
     display: grid;
-    gap: 0.62rem;
+    gap: var(--space-2-5);
     justify-items: center;
     align-content: center;
     width: 100%;
@@ -1082,7 +1082,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .leather-booklet {
@@ -1101,7 +1101,7 @@
 
   /* Show >= 68% of every closed cover (full gold surname, emblem & affiliation leather!) */
   .leather-booklet + .leather-booklet {
-    margin-top: -1.1rem;
+    margin-top: calc(-1 * var(--space-4));
   }
 
   .leather-booklet:hover {
@@ -1118,7 +1118,7 @@
 
   .shared-case {
     width: 100%;
-    padding: 0.36rem 0.44rem;
+    padding: var(--space-1-5) var(--space-2);
     border-radius: 5px;
     border: 1.5px solid var(--ink-paper);
     outline: 1px dashed color-mix(in srgb, var(--ink-passport-foil) 75%, transparent);
@@ -1126,7 +1126,7 @@
     background-size: 160px 160px;
     box-shadow: var(--shadow-slip);
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
     justify-items: center;
   }
 
@@ -1140,7 +1140,7 @@
 
   .infection-pips {
     display: flex;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .infection-slot {
@@ -1167,17 +1167,17 @@
   }
 
   .temp-inner {
-    padding: 0.34rem 0.42rem;
+    padding: var(--space-1-5) var(--space-1-5);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.12rem;
+    gap: var(--space-0-5);
     min-width: 0;
   }
 
   .temp-head {
     display: flex;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     font-weight: 800;
@@ -1201,7 +1201,7 @@
 
   /* Rich bookbinder leather rim with visible physical board thickness */
   .leather-binding {
-    padding: 0.68rem;
+    padding: var(--space-2-5);
     border-radius: 8px;
     background-size: 220px 220px;
     box-shadow: var(--shadow-document);
@@ -1209,7 +1209,7 @@
 
   /* Stepped 4px archival paper-block outer edges */
   .book-block {
-    padding: 0 4px 4px 4px;
+    padding: 0 var(--space-1) var(--space-1) var(--space-1);
     background: var(--surface-map-margin);
     border-inline: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
@@ -1251,21 +1251,21 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.46rem;
-    padding: 0.28rem 0.9rem;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3-5);
   }
 
   .left-half {
-    padding-left: 1.85rem;
+    padding-left: var(--space-7);
   }
 
   .right-half {
     justify-content: flex-end;
-    padding-left: 1.35rem;
+    padding-left: var(--space-5);
   }
 
   .header-dossier-btn {
-    padding: 0.14rem 0.56rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.2px solid color-mix(in srgb, var(--ink-passport-foil) 72%, transparent);
     border-radius: 3px;
     background: color-mix(in srgb, var(--ink-paper) 24%, transparent);
@@ -1302,7 +1302,7 @@
     top: 0;
     bottom: 0;
     left: 50%;
-    width: 56px;
+    width: var(--space-14);
     transform: translateX(-50%);
     background-size: 100% 100%;
     pointer-events: none;
@@ -1313,20 +1313,20 @@
 
   .right-page {
     position: relative;
-    padding: 0.56rem 0.94rem 2.55rem 1.38rem;
+    padding: var(--space-2) var(--space-4) var(--space-10) var(--space-6);
     display: grid;
     min-height: 0;
     overflow: hidden;
   }
 
   .right-page.visas-mode {
-    padding: 0.56rem 0.94rem 2.38rem 1.38rem;
+    padding: var(--space-2) var(--space-4) var(--space-10) var(--space-6);
   }
 
   .dossier-wells {
     display: grid;
     grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.88fr));
-    gap: 0.46rem;
+    gap: var(--space-2);
     height: 100%;
     min-height: 0;
   }
@@ -1340,7 +1340,7 @@
   /* Glued rounded paper-grained die-cut Asset sticker sitting directly on security paper */
   .glued-asset {
     position: relative;
-    padding: 0.42rem 0.58rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border-radius: 5px;
     background-size: cover;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
@@ -1350,7 +1350,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     text-align: left;
     color: var(--ink-paper);
     transform: rotate(var(--sticker-rot, 0deg));
@@ -1374,13 +1374,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .asset-title {
     display: inline-flex;
     align-items: center;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
     flex-wrap: wrap;
   }
 
@@ -1398,7 +1398,7 @@
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-weight: 700;
-    padding: 0.04rem 0.36rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1.2px solid var(--signal-espionage-deep);
     border-radius: 2px;
     color: var(--signal-espionage-deep);
@@ -1424,8 +1424,8 @@
   .suitcase-row {
     display: inline-flex;
     align-items: center;
-    gap: 0.36rem;
-    margin-top: 0.12rem;
+    gap: var(--space-1-5);
+    margin-top: var(--space-0-5);
   }
 
   .money-box {
@@ -1450,7 +1450,7 @@
   }
 
   .liability-strip {
-    padding: 0.42rem 0.58rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border-radius: 6px;
     background-size: cover;
     border: 2px solid var(--ink-paper);
@@ -1459,14 +1459,14 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.18rem;
+    gap: var(--space-0-5);
   }
 
   .liability-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .liability-head strong {
@@ -1481,8 +1481,8 @@
   .region-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.08rem 0.42rem 0.08rem 0.16rem;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-1-5) var(--space-0-5) var(--space-0-5);
     border: 1px solid var(--ink-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -1535,7 +1535,7 @@
   .regional-tally {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.72rem;
+    gap: var(--space-3);
     height: 100%;
     min-height: 0;
   }
@@ -1544,7 +1544,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.42rem;
+    gap: var(--space-1-5);
     height: 100%;
     min-height: 0;
   }
@@ -1554,7 +1554,7 @@
     min-height: 0;
     display: grid;
     grid-template-columns: 1.52rem minmax(0, 1fr);
-    gap: 0.44rem;
+    gap: var(--space-2);
     align-items: stretch;
   }
 
@@ -1581,7 +1581,7 @@
     z-index: 1;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
-    padding: 0.14rem 0.06rem;
+    padding: var(--space-0-5) var(--space-0-5);
     font-family: var(--font-display);
     font-size: var(--font-size-xs);
     font-weight: 800;
@@ -1706,15 +1706,15 @@
   @media (max-height: 780px), (max-width: 1340px) {
     .live-booklet-bar {
     max-width: 72rem;
-    margin: 0 auto 0.35rem;
-    padding: 0 1.05rem;
+    margin: 0 auto var(--space-1-5);
+    padding: 0 var(--space-4);
     display: flex;
     align-items: center;
     justify-content: flex-end;
   }
 
   .live-booklet-close {
-    padding: 0.36rem 0.85rem;
+    padding: var(--space-1-5) var(--space-3-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
@@ -1729,16 +1729,16 @@
 
   .passport-desk {
       grid-template-columns: 7.8rem minmax(0, 57.5rem);
-      gap: 0.9rem;
-      padding: 0.36rem 0.86rem;
+      gap: var(--space-3-5);
+      padding: var(--space-1-5) var(--space-3-5);
     }
 
     .booklet-rail {
-      gap: 0.48rem;
+      gap: var(--space-2);
     }
 
     .shared-case {
-      padding: 0.3rem 0.34rem;
+      padding: var(--space-1) var(--space-1-5);
     }
 
     .infection-slot {
@@ -1747,7 +1747,7 @@
     }
 
     .temp-inner {
-      padding: 0.26rem 0.32rem;
+      padding: var(--space-1) var(--space-1-5);
     }
 
     .temp-head {
@@ -1760,11 +1760,11 @@
     }
 
     .leather-booklet + .leather-booklet {
-      margin-top: -0.85rem;
+      margin-top: calc(-1 * var(--space-3-5));
     }
 
     .leather-binding {
-      padding: 0.44rem;
+      padding: var(--space-2);
     }
 
     .spread-header {
@@ -1776,21 +1776,21 @@
     }
 
     .right-page {
-      padding: 0.34rem 0.68rem 2.15rem 1.05rem;
+      padding: var(--space-1-5) var(--space-2-5) var(--space-9) var(--space-4);
     }
 
     .right-page.visas-mode {
-      padding: 0.44rem 0.68rem 2.12rem 1.05rem;
+      padding: var(--space-2) var(--space-2-5) var(--space-8) var(--space-4);
     }
 
     .dossier-wells {
       grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.86fr));
-      gap: 0.28rem;
+      gap: var(--space-1);
     }
 
     .glued-asset {
-      padding: 0.24rem 0.42rem;
-      gap: 0.06rem;
+      padding: var(--space-1) var(--space-1-5);
+      gap: var(--space-0-5);
     }
 
     .asset-title strong,
@@ -1799,8 +1799,8 @@
     }
 
     .liability-strip {
-      padding: 0.24rem 0.44rem;
-      gap: 0.08rem;
+      padding: var(--space-1) var(--space-2);
+      gap: var(--space-0-5);
     }
 
     .slot-rules,
@@ -1810,7 +1810,7 @@
     }
 
     .suitcase-row {
-      margin-top: 0.04rem;
+      margin-top: var(--space-0-5);
     }
 
     .money-box {
@@ -1842,22 +1842,22 @@
     }
 
     .regional-tally {
-      gap: 0.54rem;
+      gap: var(--space-2);
     }
 
     .tally-column {
-      gap: 0.24rem;
+      gap: var(--space-1);
     }
 
     .tally-region {
       grid-template-columns: 1.38rem minmax(0, 1fr);
-      gap: 0.34rem;
+      gap: var(--space-1-5);
     }
 
     .region-spine-name {
       font-size: var(--font-size-xs);
       letter-spacing: 0.03em;
-      padding: 0.08rem 0.06rem;
+      padding: var(--space-0-5) var(--space-0-5);
     }
 
     .tally-city {

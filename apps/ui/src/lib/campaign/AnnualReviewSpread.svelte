@@ -391,7 +391,7 @@
         <div class="operative-strip" {@attach feedback("OperativeFinalRoster", () => ({ count: operatives.length }))}>
           {#each operatives as op (op.seat)}
             <div class="op-chip" data-seat={op.seat}>
-              <AgentPortrait {palette} seat={op.seat} width={76} height={92} transparent />
+              <AgentPortrait {palette} seat={op.seat} size="xs" transparent />
               <div class="op-info">
                 <strong>{op.name}</strong>
                 <span>{op.occName}</span>
@@ -446,11 +446,11 @@
             <span><b>{stats.monthGames}</b> Missions</span>
             <span><b>{stats.totalTurns}</b> Turns</span>
             <span class="sym-metric" aria-label={`${stats.totalIncidents} Incidents`}>
-              <InlineSymbol id="incident" size="1rem" />
+              <InlineSymbol id="incident" size="base" />
               <b>{stats.totalIncidents}</b>
             </span>
             <span class="sym-metric" aria-label={`${stats.totalOutbreaks} Outbreaks`}>
-              <InlineSymbol id="outbreak" size="1rem" />
+              <InlineSymbol id="outbreak" size="base" />
               <b>{stats.totalOutbreaks}</b>
             </span>
             <span><b>{campaign.openedBoxes.length}/8</b> Boxes</span>
@@ -481,7 +481,7 @@
     width: min(72rem, 100%);
     display: grid;
     grid-template-columns: 0.94fr 1.06fr;
-    gap: 0.85rem;
+    gap: var(--space-3-5);
     align-items: start;
     color: var(--ink-paper);
   }
@@ -497,7 +497,7 @@
 
   .finale-pocket-mask {
     overflow: hidden;
-    padding: 0.2rem 0.25rem 0;
+    padding: var(--space-1) var(--space-1) 0;
   }
 
   .review-sheet-motion {
@@ -507,14 +507,14 @@
   .card-pad,
   .clipping-pad {
     position: relative;
-    padding: 0.66rem 0.88rem 0.72rem;
+    padding: var(--space-2-5) var(--space-3-5) var(--space-3);
     display: grid;
-    gap: 0.38rem;
+    gap: var(--space-1-5);
     color: var(--ink-paper);
   }
 
   .card-pad {
-    padding-bottom: 1.25rem;
+    padding-bottom: var(--space-5);
   }
 
   .card-head,
@@ -522,8 +522,8 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.6rem;
-    padding-bottom: 0.34rem;
+    gap: var(--space-2-5);
+    padding-bottom: var(--space-1-5);
     border-bottom: 1.5px solid var(--border-paper);
   }
 
@@ -538,7 +538,7 @@
 
   .card-head h2,
   .clipping-head h3 {
-    margin: 0.06rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-xl);
     font-weight: 800;
@@ -550,8 +550,8 @@
   .score-badge {
     display: inline-flex;
     align-items: baseline;
-    gap: 0.22rem;
-    padding: 0.18rem 0.52rem;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-2);
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
@@ -579,16 +579,16 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
   }
 
   .mini-group {
     display: flex;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .mini-btn {
-    padding: 0.16rem 0.42rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -620,7 +620,7 @@
 
   .score-ledger {
     display: grid;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
   }
@@ -629,14 +629,14 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.45rem;
-    padding: 0.15rem 0;
+    gap: var(--space-2);
+    padding: var(--space-0-5) 0;
     border-bottom: 1px solid color-mix(in srgb, var(--border-paper) 55%, transparent);
   }
 
   .ledger-row.total {
-    margin-top: 0.12rem;
-    padding-top: 0.24rem;
+    margin-top: var(--space-0-5);
+    padding-top: var(--space-1);
     border-top: 2px solid var(--ink-paper);
     border-bottom: none;
     font-family: var(--font-display);
@@ -649,9 +649,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.55rem;
+    gap: var(--space-2);
     height: 3.55rem;
-    padding-top: 0.12rem;
+    padding-top: var(--space-0-5);
   }
 
   .stamp-well {
@@ -679,7 +679,7 @@
   }
 
   .stamp-btn {
-    padding: 0.4rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 2px solid var(--ink-paper);
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
@@ -701,8 +701,8 @@
   .personnel-pocket-sleeve {
     position: relative;
     z-index: var(--z-bar);
-    margin-top: -0.45rem;
-    padding: 0.52rem 0.85rem 0.56rem;
+    margin-top: calc(-1 * var(--space-2));
+    padding: var(--space-2) var(--space-3-5) var(--space-2);
     background-color: var(--surface-manila-deep);
     background-size: 280px 280px;
     border: 2px solid var(--ink-paper);
@@ -718,7 +718,7 @@
     position: absolute;
     right: 0.85rem;
     top: -1.32rem;
-    padding: 0.14rem 0.6rem 0.1rem;
+    padding: var(--space-0-5) var(--space-2-5) var(--space-0-5);
     background-color: var(--surface-manila-deep);
     background-size: 280px 280px;
     border: 2px solid var(--ink-paper);
@@ -740,7 +740,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.6rem;
+    gap: var(--space-2-5);
   }
 
   .pocket-caption {
@@ -752,7 +752,7 @@
   }
 
   .pocket-pull-btn {
-    padding: 0.24rem 0.6rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -772,7 +772,7 @@
 
   .epilogue-passages {
     display: grid;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .epilogue-text {
@@ -783,14 +783,14 @@
   }
 
   .epilogue-text.tail {
-    padding-top: 0.3rem;
+    padding-top: var(--space-1);
     border-top: 1px solid color-mix(in srgb, var(--border-paper) 65%, transparent);
     font-style: italic;
   }
 
   .eval-quote {
     margin: 0;
-    padding: 0.36rem 0.52rem;
+    padding: var(--space-1-5) var(--space-2);
     border-left: 3px solid var(--surface-blueprint-deep);
     background: color-mix(in srgb, var(--surface-manila) 55%, transparent);
     font-family: var(--font-typewriter);
@@ -807,8 +807,8 @@
     flex-wrap: nowrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.28rem 0.2rem;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1);
     border-top: 1px solid var(--border-paper);
     border-bottom: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
@@ -822,33 +822,31 @@
   }
 
   .roster-slip-wrap {
-    margin-top: 0.55rem;
+    margin-top: var(--space-2);
   }
 
   .sym-metric {
     display: inline-flex;
     align-items: center;
-    gap: 0.22rem;
+    gap: var(--space-1);
   }
 
   .operative-strip {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.34rem 0.55rem;
-    padding: 0.44rem 0.65rem;
+    gap: var(--space-1-5) var(--space-2);
+    padding: var(--space-2) var(--space-2-5);
   }
 
   .op-chip {
     display: flex;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.12rem 0.2rem 0.12rem 0.44rem;
+    gap: var(--space-1-5);
+    padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-2);
     border-left: 3.5px solid var(--ink-paper);
   }
 
   .op-chip :global(.agent-portrait) {
-    width: 2.35rem;
-    height: auto;
     flex-shrink: 0;
   }
 
@@ -870,7 +868,7 @@
 
   .op-info {
     display: grid;
-    gap: 0.04rem;
+    gap: var(--space-0-5);
     min-width: 0;
   }
 
@@ -892,14 +890,14 @@
   .clipping-foot {
     display: flex;
     justify-content: flex-end;
-    gap: 0.48rem;
-    padding-top: 0.16rem;
+    gap: var(--space-2);
+    padding-top: var(--space-0-5);
   }
 
   .btn-secondary {
     display: inline-flex;
     align-items: center;
-    padding: 0.34rem 0.72rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);

@@ -669,14 +669,14 @@
 <style>
   .story-desk {
     display: grid;
-    gap: 0.65rem;
-    padding: 0.48rem 1.25rem;
+    gap: var(--space-2-5);
+    padding: var(--space-2) var(--space-5);
   }
 
   .theater-wrap {
     width: 100%;
     display: grid;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   /* ============================================================== */
@@ -699,7 +699,7 @@
     flex-direction: column;
     justify-content: space-around;
     align-items: center;
-    padding: 1.2rem 0;
+    padding: var(--space-5) 0;
     border-right: 1px dashed var(--border-paper);
   }
 
@@ -713,17 +713,17 @@
   }
 
   .book-body {
-    padding: 0.36rem 0.72rem 0.42rem;
+    padding: var(--space-1-5) var(--space-3) var(--space-1-5);
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .book-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 0.24rem;
+    padding-bottom: var(--space-1);
     border-bottom: 1.5px solid var(--border-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -739,14 +739,14 @@
   .book-columns {
     display: grid;
     grid-template-columns: 10.6rem minmax(0, 1fr);
-    gap: 0.62rem;
+    gap: var(--space-2-5);
     align-items: start;
   }
 
   .index-col {
     display: grid;
-    gap: 0.3rem;
-    padding-right: 0.62rem;
+    gap: var(--space-1);
+    padding-right: var(--space-2-5);
     border-right: 1px solid var(--border-paper);
   }
 
@@ -760,17 +760,17 @@
 
   .neighbor-list {
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .neighbor-item {
-    padding: 0.24rem 0.4rem;
+    padding: var(--space-1) var(--space-1-5);
     border: 1.2px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 65%, transparent);
     color: var(--ink-paper);
     display: grid;
     grid-template-columns: 2.3rem minmax(0, 1fr);
-    gap: 0.34rem;
+    gap: var(--space-1-5);
     align-items: center;
     text-align: left;
     cursor: pointer;
@@ -798,17 +798,17 @@
     font-size: var(--font-size-xs);
     color: var(--ink-paper);
     background: var(--ink-paper);
-    padding: 0.04rem 0.18rem;
+    padding: var(--space-0-5) var(--space-0-5);
   }
 
   .book-nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .nav-btn {
-    padding: 0.26rem 0.44rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -820,7 +820,7 @@
 
   .entry-col {
     display: grid;
-    gap: 0.22rem;
+    gap: var(--space-1);
   }
 
   .entry-title-bar {
@@ -828,7 +828,7 @@
     justify-content: space-between;
     align-items: baseline;
     border-bottom: 2px solid var(--ink-paper);
-    padding-bottom: 0.1rem;
+    padding-bottom: var(--space-0-5);
   }
 
   .entry-num {
@@ -847,18 +847,18 @@
 
   .debrief-paragraphs {
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .debrief-paragraphs.two-col {
     display: block;
     columns: 2;
-    column-gap: 1.05rem;
+    column-gap: var(--space-4);
     column-rule: 1px solid color-mix(in srgb, var(--border-paper) 65%, transparent);
   }
 
   .debrief-paragraphs.two-col .debrief-flavor + .debrief-flavor {
-    margin-top: 0.26rem;
+    margin-top: var(--space-1);
   }
 
   .debrief-flavor {
@@ -877,23 +877,23 @@
   }
 
   .entry-foot {
-    padding-top: 0.28rem;
+    padding-top: var(--space-1);
     border-top: 1px dashed var(--border-paper);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .edge-jumps {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
   }
 
   .jump-btn {
-    padding: 0.24rem 0.52rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
@@ -911,7 +911,7 @@
     width: 100%;
     margin-inline: auto;
     display: grid;
-    gap: 0.72rem;
+    gap: var(--space-3);
   }
 
   .fork-stage {
@@ -919,18 +919,18 @@
     width: 100%;
     margin-inline: auto;
     display: grid;
-    gap: 0.72rem;
+    gap: var(--space-3);
   }
 
   .folder-tabs {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
     align-items: center;
   }
 
   .manila-tab {
-    padding: 0.3rem 0.64rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1.4px solid var(--border-paper);
     border-bottom: 2px solid var(--ink-paper);
     background: color-mix(in srgb, var(--surface-manila-deep) 88%, transparent);
@@ -959,7 +959,7 @@
   .fork-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.2rem;
+    gap: var(--space-5);
     align-items: start;
   }
 
@@ -968,18 +968,18 @@
   }
 
   .field-report-card {
-    padding: 0.84rem 1rem;
+    padding: var(--space-3-5) var(--space-4);
     display: grid;
-    gap: 0.58rem;
+    gap: var(--space-2-5);
     color: var(--ink-paper);
   }
 
   .fr-header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.6rem;
+    gap: var(--space-2-5);
     align-items: center;
-    padding-bottom: 0.42rem;
+    padding-bottom: var(--space-1-5);
     border-bottom: 1.6px solid var(--ink-paper);
   }
 
@@ -1000,7 +1000,7 @@
 
   .fr-titles {
     display: grid;
-    gap: 0.06rem;
+    gap: var(--space-0-5);
   }
 
   .fr-titles strong {
@@ -1018,7 +1018,7 @@
   }
 
   .ops-code-pill {
-    padding: 0.14rem 0.48rem;
+    padding: var(--space-0-5) var(--space-2);
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     font-family: var(--font-typewriter);
@@ -1028,7 +1028,7 @@
 
   .fr-body {
     display: grid;
-    gap: 0.44rem;
+    gap: var(--space-2);
   }
 
   .ops-copy {
@@ -1039,10 +1039,10 @@
   }
 
   .fr-foot {
-    padding-top: 0.42rem;
+    padding-top: var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
     display: grid;
-    gap: 0.38rem;
+    gap: var(--space-1-5);
   }
 
   .fr-option-note {
@@ -1053,7 +1053,7 @@
   }
 
   .commit-btn {
-    padding: 0.42rem 0.7rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.6px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
@@ -1065,7 +1065,7 @@
   }
 
   .filed-stamp {
-    padding: 0.34rem 0.56rem;
+    padding: var(--space-1-5) var(--space-2);
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
@@ -1077,7 +1077,7 @@
 
   .ripped-well {
     display: grid;
-    gap: 0.3rem;
+    gap: var(--space-1);
     justify-items: center;
   }
 
@@ -1099,16 +1099,16 @@
 
   .fork-scene,
   .consensus-panel {
-    padding: 0.88rem 1.02rem;
+    padding: var(--space-3-5) var(--space-4);
     display: grid;
-    gap: 0.52rem;
+    gap: var(--space-2);
     color: var(--ink-paper);
     overflow: visible;
   }
 
   .fork-head {
     display: flex;
-    gap: 0.72rem;
+    gap: var(--space-3);
     align-items: center;
   }
 
@@ -1116,13 +1116,13 @@
     width: auto;
     height: 7.4rem;
     object-fit: contain;
-    margin: -1.55rem 0 -0.45rem -0.2rem;
+    margin: calc(-1 * var(--space-6)) 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-1));
     filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--ink-paper) 58%, transparent));
     flex-shrink: 0;
   }
 
   h3 {
-    margin: 0.12rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-xl);
     font-weight: 800;
@@ -1131,7 +1131,7 @@
 
   .fork-prose {
     display: grid;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .fork-quote {
@@ -1143,11 +1143,11 @@
   }
 
   .outcome-box {
-    padding: 0.5rem 0.66rem;
+    padding: var(--space-2) var(--space-2-5);
     border-left: 3px solid var(--signal-espionage-deep);
     background: color-mix(in srgb, var(--surface-map-margin) 78%, transparent);
     display: grid;
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .outcome-flavor {

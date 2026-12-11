@@ -181,8 +181,8 @@
 <style>
   .page {
     display: grid;
-    gap: 0.28rem;
-    padding: 0.34rem 1.25rem 0.42rem;
+    gap: var(--space-1);
+    padding: var(--space-1-5) var(--space-5) var(--space-1-5);
   }
 
   .bench-controls {
@@ -190,17 +190,17 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.35rem 0.65rem;
+    gap: var(--space-1-5) var(--space-2-5);
   }
 
   .btn-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: var(--space-1);
   }
 
   .bench-btn {
-    padding: 0.22rem 0.52rem;
+    padding: var(--space-1) var(--space-2);
     border: 1px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);

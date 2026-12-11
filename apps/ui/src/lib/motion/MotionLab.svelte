@@ -299,7 +299,7 @@
 <style>
   .lab {
     display: grid;
-    gap: 1.1rem;
+    gap: var(--space-4);
   }
 
   .stage-frame {
@@ -313,14 +313,14 @@
   .deck-controls {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1.25rem;
+    gap: var(--space-5);
     align-items: start;
   }
 
   .panel {
     display: grid;
-    gap: 0.7rem;
-    padding: 0.2rem 0 0;
+    gap: var(--space-3);
+    padding: var(--space-1) 0 0;
   }
 
   h2 {
@@ -335,15 +335,15 @@
 
   .cue-list {
     display: grid;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .cue-btn {
     display: grid;
     grid-template-columns: 5.8rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.42rem 0.55rem;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2);
     border: 1px solid var(--border-strong);
     background: var(--wash-subtle);
     color: var(--ink-primary);
@@ -391,19 +391,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
-    padding-top: 0.35rem;
+    gap: var(--space-2);
+    padding-top: var(--space-1-5);
     border-top: 1px solid var(--border-subtle);
   }
 
   .speed-group,
   .seg {
     display: inline-flex;
-    gap: 0.25rem;
+    gap: var(--space-1);
   }
 
   button {
-    padding: 0.32rem 0.58rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1px solid var(--border-strong);
     background: var(--wash-subtle);
     color: var(--ink-primary);
@@ -431,14 +431,14 @@
 
   .dread-grid {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .dread-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
   }
 
   .dread-label {
@@ -447,12 +447,12 @@
   }
 
   .telemetry {
-    margin: 0.25rem 0 0;
-    padding-top: 0.5rem;
+    margin: var(--space-1) 0 0;
+    padding-top: var(--space-2);
     border-top: 1px solid var(--border-subtle);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.3rem 0.75rem;
+    gap: var(--space-1) var(--space-3);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
@@ -469,7 +469,7 @@
 
   .seq-log {
     margin: 0;
-    padding: 0 0 0.45rem;
+    padding: 0 0 var(--space-2);
     list-style: none;
     border-bottom: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);

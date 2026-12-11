@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pack, type CityId, type PlayerView } from "@repo/game";
   import { onMount } from "svelte";
+  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import { computeCityCopyPips } from "#lib/hud/liveCards.svelte.ts";
   import { readPalette, type Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -51,9 +52,12 @@
     if (!pos || !city) return null;
     const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
     const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+    const padX = remToPx(8.5);
+    const padTop = remToPx(6);
+    const padBottom = remToPx(2);
     return {
-      x: Math.max(135, Math.min(vw - 135, pos.x)),
-      y: Math.max(95, Math.min(vh - 30, pos.y)),
+      x: Math.max(padX, Math.min(vw - padX, pos.x)),
+      y: Math.max(padTop, Math.min(vh - padBottom, pos.y)),
     };
   });
 
@@ -83,29 +87,29 @@
   popover="manual"
   class="city-slip-host"
   role="tooltip"
-  style:left={clamped ? `${clamped.x}px` : "0px"}
-  style:top={clamped ? `${clamped.y}px` : "0px"}
+  style:left={clamped ? pxToRem(clamped.x) : "0"}
+  style:top={clamped ? pxToRem(clamped.y) : "0"}
 >
   {#if cityDef && cityState && palette}
     <PaperSheet {palette} stock="manila" elevated tilt={-0.35} seed={37}>
       <div class="city-slip">
         <div class="slip-head">
-          <InlineSymbol id={cityDef.affiliation} size="1rem" />
+          <InlineSymbol id={cityDef.affiliation} size="base" />
           <strong>{cityDef.name}</strong>
           <span class="region-tag">{cityDef.region.replace("-", " ")}</span>
         </div>
         <div class="slip-metrics">
           {#if cityState.effectiveSurveillance > 0}
-            <span class="m warn"><InlineSymbol id="surveillance" size="0.88rem" /> {cityState.effectiveSurveillance}</span>
+            <span class="m warn"><InlineSymbol id="surveillance" size="sm" /> {cityState.effectiveSurveillance}</span>
           {/if}
           {#if cityState.agents > 0}
-            <span class="m" class:warn={cityState.agents >= 3}><InlineSymbol id="agent" size="0.88rem" /> {cityState.agents}</span>
+            <span class="m" class:warn={cityState.agents >= 3}><InlineSymbol id="agent" size="sm" /> {cityState.agents}</span>
           {/if}
           {#if cityState.diseaseCubes > 0}
-            <span class="m" class:warn={cityState.diseaseCubes >= 3}><InlineSymbol id="medusa" size="0.88rem" /> {cityState.diseaseCubes}</span>
+            <span class="m" class:warn={cityState.diseaseCubes >= 3}><InlineSymbol id="medusa" size="sm" /> {cityState.diseaseCubes}</span>
           {/if}
           {#if cityState.permanentSafehouse || cityState.safehouse}
-            <span class="m"><InlineSymbol id="safehouse" size="0.88rem" /> {cityState.permanentSafehouse ? "Perm" : "Temp"}</span>
+            <span class="m"><InlineSymbol id="safehouse" size="sm" /> {cityState.permanentSafehouse ? "Perm" : "Temp"}</span>
           {/if}
           {#if cityState.controlCenter}
             <span class="m warn">{cityState.bugged ? "CC · Bugged" : "Control Center"}</span>
@@ -151,8 +155,8 @@
 
   .city-slip {
     display: grid;
-    gap: 0.28rem;
-    padding: 0.45rem 0.68rem;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-2-5);
     color: var(--ink-paper);
     white-space: nowrap;
   }
@@ -160,7 +164,7 @@
   .slip-head {
     display: inline-flex;
     align-items: center;
-    gap: 0.38rem;
+    gap: var(--space-1-5);
   }
 
   .slip-head strong {
@@ -183,7 +187,7 @@
   .slip-metrics {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.46rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-weight: 700;
@@ -194,7 +198,7 @@
   .m {
     display: inline-flex;
     align-items: center;
-    gap: 0.18rem;
+    gap: var(--space-0-5);
   }
 
   .m.warn {
@@ -202,7 +206,7 @@
   }
 
   .slip-cta {
-    padding-top: 0.22rem;
+    padding-top: var(--space-1);
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);

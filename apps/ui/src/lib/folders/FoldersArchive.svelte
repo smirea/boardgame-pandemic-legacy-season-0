@@ -688,18 +688,18 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.55rem;
-    margin-bottom: 0.6rem;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2-5);
   }
 
   .live-folders-tabs {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .live-tab-btn {
-    padding: 0.34rem 0.72rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -720,13 +720,13 @@
 
   .folder-leaf-nav {
     display: flex;
-    gap: 0.35rem;
-    margin-top: 0.2rem;
+    gap: var(--space-1-5);
+    margin-top: var(--space-1);
   }
 
   .leaf-btn {
     flex: 1;
-    padding: 0.24rem 0.45rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -777,8 +777,8 @@
     position: relative;
     z-index: var(--z-hud);
     display: grid;
-    gap: 0.72rem;
-    padding-bottom: 2.3rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-9);
   }
 
   .folders-overlay.aside {
@@ -790,7 +790,7 @@
     left: 0.55rem;
     bottom: 0.35rem;
     z-index: var(--z-bar);
-    padding: 0.3rem 0.68rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -815,13 +815,13 @@
   }
 
   .att-line.dec-single {
-    padding: 0.22rem 0;
+    padding: var(--space-1) 0;
   }
 
   .folder-spread {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 1.05rem;
+    gap: var(--space-4);
     align-items: start;
     max-width: 66rem;
     margin-inline: auto;
@@ -830,30 +830,30 @@
   .manual-spread {
     display: grid;
     grid-template-columns: 1.04fr 1fr;
-    gap: 1.05rem;
+    gap: var(--space-4);
     align-items: start;
   }
 
   .folder-assembly {
     display: grid;
     grid-template-columns: 14.8rem 14.5rem;
-    gap: 0.5rem;
+    gap: var(--space-2);
     align-items: start;
   }
 
   /* Authentic compact manila folder spine + stamped cover (no giant blank paper void) */
   .folder-cover {
-    padding: 0.55rem 0.65rem 0.65rem;
+    padding: var(--space-2) var(--space-2-5) var(--space-2-5);
     color: var(--ink-paper);
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-    gap: 0.35rem;
+    gap: var(--space-1-5);
     min-height: 15.5rem;
   }
 
   .folder-tab-ear {
     justify-self: start;
-    padding: 0.14rem 0.62rem;
+    padding: var(--space-0-5) var(--space-2-5);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
@@ -863,12 +863,12 @@
   }
 
   .cover-frame {
-    padding: 0.85rem 0.85rem;
+    padding: var(--space-3-5) var(--space-3-5);
     border: 2.5px solid var(--ink-paper);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.6rem;
+    gap: var(--space-2-5);
   }
 
   .folder-cover[data-kind="personnel"] .cover-frame {
@@ -878,7 +878,7 @@
 
   .cover-heading {
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
     text-align: center;
   }
 
@@ -895,7 +895,7 @@
   }
 
   .cover-rule {
-    height: 1.5px;
+    height: var(--space-0-5);
     background: var(--ink-paper);
   }
 
@@ -906,8 +906,8 @@
 
   .cover-spacer {
     display: grid;
-    gap: 0.24rem;
-    padding: 0.6rem 0;
+    gap: var(--space-1);
+    padding: var(--space-2-5) 0;
   }
 
   .file-serial,
@@ -921,7 +921,7 @@
 
   .top-secret-stamp {
     align-self: flex-end;
-    padding: 0.18rem 0.64rem;
+    padding: var(--space-0-5) var(--space-2-5);
     border: 2.5px solid var(--ink-paper);
     font-family: var(--font-display);
     font-size: var(--font-size-lg);
@@ -936,19 +936,19 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.42rem;
-    padding: 0.5rem 0;
+    gap: var(--space-1-5);
+    padding: var(--space-2) 0;
   }
 
   .protruding-slip {
-    padding: 0.44rem 0.54rem;
+    padding: var(--space-2) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     border-left: 4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     box-shadow: var(--shadow-slip);
     display: grid;
-    gap: 0.12rem;
+    gap: var(--space-0-5);
     text-align: left;
     transform: rotate(var(--tilt));
     cursor: pointer;
@@ -967,7 +967,7 @@
 
   .clip-code {
     justify-self: start;
-    padding: 0.06rem 0.34rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
@@ -992,9 +992,9 @@
   .rule-detail,
   .manual-slots,
   .calendar-sheet {
-    padding: 0.82rem 1rem;
+    padding: var(--space-3-5) var(--space-4);
     display: grid;
-    gap: 0.52rem;
+    gap: var(--space-2);
     color: var(--ink-paper);
   }
 
@@ -1004,15 +1004,15 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     border-bottom: 1.5px solid var(--border-paper);
-    padding-bottom: 0.3rem;
+    padding-bottom: var(--space-1);
   }
 
   .cal-head-right {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
     flex-shrink: 0;
   }
 
@@ -1026,7 +1026,7 @@
   }
 
   h3 {
-    margin: 0.06rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: 800;
@@ -1034,7 +1034,7 @@
   }
 
   .code-pill {
-    padding: 0.12rem 0.48rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
@@ -1058,7 +1058,7 @@
 
   .rule-paragraphs {
     display: grid;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .rule-para {
@@ -1069,7 +1069,7 @@
 
   .doc-foot,
   .unlock-note {
-    padding-top: 0.38rem;
+    padding-top: var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
@@ -1079,12 +1079,12 @@
 
   .page-switch {
     display: flex;
-    gap: 0.26rem;
+    gap: var(--space-1);
     flex-shrink: 0;
   }
 
   .pg-btn {
-    padding: 0.2rem 0.48rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -1103,16 +1103,16 @@
   .slot-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .rule-slot {
-    padding: 0.34rem 0.38rem;
+    padding: var(--space-1-5) var(--space-1-5);
     border: 1.5px dashed var(--ink-paper-muted);
     background: color-mix(in srgb, var(--surface-map-margin) 48%, transparent);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.06rem;
+    gap: var(--space-0-5);
     text-align: left;
     cursor: pointer;
   }
@@ -1143,7 +1143,7 @@
   }
 
   .dec-warning {
-    padding: 0.14rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
@@ -1156,16 +1156,16 @@
   .cal-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.38rem;
+    gap: var(--space-1-5);
   }
 
   .cal-cell {
     width: 100%;
-    padding: 0.36rem 0.44rem;
+    padding: var(--space-1-5) var(--space-2);
     border: 1.4px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 56%, transparent);
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
     box-sizing: border-box;
   }
 
@@ -1187,7 +1187,7 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.25rem;
+    gap: var(--space-1);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     font-weight: 800;
@@ -1202,13 +1202,13 @@
 
   .attempt-stack {
     display: grid;
-    gap: 0.18rem;
+    gap: var(--space-0-5);
   }
 
   .att-line {
     display: grid;
     grid-template-columns: 2.85rem minmax(0, 1fr);
-    gap: 0.24rem;
+    gap: var(--space-1);
     align-items: center;
   }
 
@@ -1220,7 +1220,7 @@
   }
 
   .att-badge {
-    padding: 0.08rem 0.24rem;
+    padding: var(--space-0-5) var(--space-1);
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);

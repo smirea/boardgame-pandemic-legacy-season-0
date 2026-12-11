@@ -37,12 +37,12 @@
 <style>
   .bench-head {
     display: grid;
-    gap: 0.45rem;
-    margin-bottom: 1rem;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
   }
 
   .bench-head.compact {
-    margin-bottom: 0.65rem;
+    margin-bottom: var(--space-2-5);
   }
 
   .title-row {
@@ -50,7 +50,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem 1rem;
+    gap: var(--space-2-5) var(--space-4);
   }
 
   h1 {
@@ -67,7 +67,7 @@
   .crumb-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
@@ -91,7 +91,7 @@
   }
 
   .status-badge {
-    padding: 0.16rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--signal-warning);

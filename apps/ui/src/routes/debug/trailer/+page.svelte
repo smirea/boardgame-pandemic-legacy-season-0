@@ -68,11 +68,11 @@
     margin: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .telemetry-grid div {
-    padding: 0.4rem 0.5rem;
+    padding: var(--space-1-5) var(--space-2);
     background: var(--surface-desk);
     border: 1px solid var(--border-subtle);
   }
@@ -85,7 +85,7 @@
   }
 
   dd {
-    margin: 0.15rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-base);
     font-weight: 700;

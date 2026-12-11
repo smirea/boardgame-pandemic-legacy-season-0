@@ -65,7 +65,7 @@
   class="action-popover"
   class:expanded={isWide}
   aria-label={`${surname}'s field actions`}
-  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 102 })}
+  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: "26" })}
   {@attach feedback("OperativeActionPanel", () => ({
     surname,
     legal: available.length + extraActions.length,
@@ -92,7 +92,7 @@
                 onclick={() => onchoose(row)}
                 {@attach feedback("ActionRow", () => ({ id: row.id, label: row.label }))}
               >
-                <InlineSymbol id={row.symbol} size="1.3rem" />
+                <InlineSymbol id={row.symbol} size="lg" />
                 <span class="row-copy">
                   <span class="row-title">
                     {row.label}
@@ -138,7 +138,7 @@
                   onclick={() => onchoose(row)}
                   {@attach feedback("ActionRow", () => ({ id: row.id, label: row.label }))}
                 >
-                  <InlineSymbol id={row.symbol} size="1.15rem" />
+                  <InlineSymbol id={row.symbol} size="lg" />
                   <span class="row-copy">
                     <span class="row-title">
                       {row.label}
@@ -196,7 +196,7 @@
             {#each unavailable as row (row.id)}
               <li>
                 <div class="action-row blocked">
-                  <InlineSymbol id={row.symbol} size="1.2rem" />
+                  <InlineSymbol id={row.symbol} size="lg" />
                   <span class="row-copy">
                     <span class="row-title">{row.label}</span>
                     {#if row.reason}
@@ -233,19 +233,19 @@
 
   /* Tactile printed 1962 Reference Card layout on canvas-grained stock (reference/1) */
   .reference-card {
-    padding: 0.65rem 0.78rem 0.72rem;
+    padding: var(--space-2-5) var(--space-3) var(--space-3);
     border-top: 3px solid var(--signal-attention);
     color: var(--ink-primary);
     display: flex;
     flex-direction: column;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 0.3rem;
+    padding-bottom: var(--space-1);
     border-bottom: 1.5px solid var(--border-strong);
   }
 
@@ -258,7 +258,7 @@
   }
 
   .close-btn {
-    padding: 0 0.35rem;
+    padding: 0 var(--space-1-5);
     border: 0;
     background: transparent;
     color: var(--ink-muted);
@@ -288,7 +288,7 @@
   .blocked-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 0.7rem;
+    column-gap: var(--space-3);
   }
 
   .blocked-list li + li {
@@ -301,15 +301,15 @@
 
   .blocked-list li:nth-child(even) {
     border-left: 1px solid var(--border-subtle);
-    padding-left: 0.45rem;
+    padding-left: var(--space-2);
   }
 
   .action-row {
     display: flex;
     align-items: flex-start;
-    gap: 0.48rem;
+    gap: var(--space-2);
     width: 100%;
-    padding: 0.28rem 0.32rem;
+    padding: var(--space-1) var(--space-1-5);
     border: 0;
     border-left: 2.5px solid transparent;
     background: transparent;
@@ -329,20 +329,20 @@
   .action-row.blocked {
     opacity: 0.84;
     cursor: default;
-    padding: 0.24rem 0.3rem;
+    padding: var(--space-1) var(--space-1);
   }
 
   .row-copy {
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: var(--space-0-5);
     min-width: 0;
   }
 
   .row-title {
     display: flex;
     align-items: baseline;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
     font-family: var(--font-display);
     font-size: var(--font-size-base);
     font-weight: 800;
@@ -373,7 +373,7 @@
   }
 
   .empty-note {
-    margin: 0.25rem 0;
+    margin: var(--space-1) 0;
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
     color: var(--ink-primary);
@@ -383,15 +383,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.4rem;
-    padding-top: 0.2rem;
+    gap: var(--space-1-5);
+    padding-top: var(--space-1);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 
   .pager-btn {
-    padding: 0.14rem 0.44rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -409,8 +409,8 @@
   .unavail-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.32rem;
-    padding: 0.32rem 0.28rem 0.12rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-1) var(--space-0-5);
     border: 0;
     border-top: 1.5px solid var(--border-strong);
     background: transparent;

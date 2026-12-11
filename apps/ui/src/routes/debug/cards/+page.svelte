@@ -200,7 +200,7 @@
   {#if palette && mapBase}
     <section class="bench" {@attach feedback("CardBench", () => ({ featured, marks }))}>
       <div class="featured">
-        <CityCard {palette} {mapBase} city={featured} {marks} shownAt={340} />
+        <CityCard {palette} {mapBase} city={featured} {marks} size="3xl" fill />
       </div>
       <div class="controls">
         <h2>{name(featured)}, with</h2>
@@ -249,7 +249,7 @@
               code={sample.code}
               body={sample.body}
               timing={sample.timing}
-              shownAt={sample.kind === "reference" ? 410 : 210}
+              size={sample.kind === "reference" ? "4xl" : "xl"}
             />
             <h3>{sample.heading}</h3>
             <p>{sample.note}</p>
@@ -263,7 +263,7 @@
       <ul class="examples">
         {#each EXAMPLES as example (example.title)}
           <li {@attach feedback("CardExample", () => ({ title: example.title, city: example.city }))}>
-            <CityCard {palette} {mapBase} city={example.city} marks={example.marks} shownAt={210} />
+            <CityCard {palette} {mapBase} city={example.city} marks={example.marks} size="xl" fill />
             <h3>{example.title}</h3>
             <p>{example.note}</p>
           </li>
@@ -278,7 +278,7 @@
           {#each region.cities as city (city.id)}
             <li>
               <button type="button" class="pick" aria-pressed={featured === city.id} aria-label={`Put ${city.name} on the bench`} onclick={() => (featured = city.id)}>
-                <CityCard {palette} {mapBase} city={city.id} shownAt={172} />
+                <CityCard {palette} {mapBase} city={city.id} size="lg" fill />
               </button>
             </li>
           {/each}
@@ -291,14 +291,14 @@
 <style>
   main {
     max-width: 78rem;
-    padding: 2rem 2.5rem 5rem;
+    padding: var(--space-8) var(--space-10) var(--space-20);
   }
 
   .crumb-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
@@ -323,7 +323,7 @@
 
   .status-badge {
     margin-left: auto;
-    padding: 0.18rem 0.55rem;
+    padding: var(--space-0-5) var(--space-2);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--signal-warning);
@@ -341,7 +341,7 @@
   }
 
   h1 {
-    margin: 0.6rem 0 0;
+    margin: var(--space-2-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-5xl);
     font-weight: 800;
@@ -353,14 +353,14 @@
 
   .lede {
     max-width: 52rem;
-    margin: 0.75rem 0 0;
+    margin: var(--space-3) 0 0;
     font-size: var(--font-size-lg);
     line-height: 1.4;
   }
 
   section {
-    margin-top: 2.5rem;
-    padding-top: 1.5rem;
+    margin-top: var(--space-10);
+    padding-top: var(--space-6);
     border-top: 1px solid var(--border-strong);
   }
 
@@ -369,13 +369,13 @@
   }
 
   h2 span {
-    margin-left: 0.6rem;
+    margin-left: var(--space-2-5);
     font-size: var(--font-size-sm);
     color: var(--ink-muted);
   }
 
   h3 {
-    margin-top: 0.75rem;
+    margin-top: var(--space-3);
     font-size: var(--font-size-base);
   }
 
@@ -387,28 +387,28 @@
 
   .bench {
     display: grid;
-    grid-template-columns: 340px minmax(0, 1fr);
-    gap: 2.5rem;
+    grid-template-columns: var(--card-width-3xl) minmax(0, 1fr);
+    gap: var(--space-10);
     align-items: start;
   }
 
   .controls ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem 1.5rem;
-    margin-top: 1rem;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-4);
   }
 
   .controls p,
   .examples p {
-    margin: 0.35rem 0 0;
+    margin: var(--space-1-5) 0 0;
     font-size: var(--font-size-base);
     line-height: 1.4;
     color: var(--ink-muted);
   }
 
   .controls button {
-    padding: 0.45rem 0.8rem;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border-strong);
     background: transparent;
     font: inherit;
@@ -430,12 +430,12 @@
 
   .choice {
     display: flex;
-    gap: 0.4rem;
-    margin-top: 0.5rem;
+    gap: var(--space-1-5);
+    margin-top: var(--space-2);
   }
 
   .quiet {
-    margin: 1.25rem 0 0;
+    margin: var(--space-5) 0 0;
     font-size: var(--font-size-base);
     color: var(--ink-muted);
   }
@@ -443,8 +443,8 @@
   .examples {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.75rem 2rem;
-    margin-top: 1.25rem;
+    gap: var(--space-7) var(--space-8);
+    margin-top: var(--space-5);
   }
 
   .deck-samples .landscape {
@@ -454,8 +454,8 @@
   .deck {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1rem;
-    margin-top: 1.25rem;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
   }
 
   .pick {

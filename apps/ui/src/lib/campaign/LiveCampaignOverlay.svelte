@@ -15,6 +15,7 @@
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import DeckCard from "#lib/cards/DeckCard.svelte";
+  import type { CardSize } from "#lib/design/tokens.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { paintRubberStamp } from "#lib/passports/passportData.ts";
@@ -127,12 +128,12 @@
     }
   });
 
-  const eventCardWidth = $derived(
+  const eventCardSize = $derived<CardSize>(
     campaign.unlockedEvents.length <= 6
-      ? 152
+      ? "lg"
       : campaign.unlockedEvents.length <= 10
-        ? 130
-        : 112,
+        ? "md"
+        : "sm",
   );
 
   function toggleEventPick(id: EventId) {
@@ -493,7 +494,7 @@
                     artUrl={getCardArtUrl("event", evId)}
                     title={def.name}
                     body={def.text}
-                    shownAt={eventCardWidth}
+                    size={eventCardSize}
                   />
                 </button>
               {/snippet}
@@ -562,7 +563,7 @@
                   <PaperSheet {palette} stock="security" tilt={0.3} seed={121}>
                     <div class="passport-pick-caption">
                       <span class="aff-pill" data-aff={aff}>
-                        <InlineSymbol id={aff} size="0.88rem" />
+                        <InlineSymbol id={aff} size="sm" />
                         <span>{al?.name || agentRoster[seatColor].aliases[aff].surname}</span>
                       </span>
                       {#if occ}
@@ -634,7 +635,7 @@
                   affiliation={occ?.affiliation ?? "allied"}
                   title={occ?.name ?? occId}
                   body={occ?.text ?? ""}
-                  shownAt={176}
+                  size="lg"
                 />
               </button>
             {/if}
@@ -777,13 +778,13 @@
                           {palette}
                           appearance={agentRoster[t.passport].aliases[t.affiliation].appearance}
                           seat={t.passport}
-                          width={30}
-                          height={34}
+                          size="2xs"
+                          fill
                         />
                       </div>
                       <div class="target-meta">
                         <span class="target-name">
-                          <InlineSymbol id={t.affiliation} size="0.78rem" />
+                          <InlineSymbol id={t.affiliation} size="xs" />
                           {t.surname}
                         </span>
                         <span class="slot-pips" aria-label={`${t.slotsUsed} of 3 slots filled`}>
@@ -869,7 +870,7 @@
             >
               <div class="board-sticker-head">
                 <span class="board-emblem" aria-hidden="true">
-                  <InlineSymbol id="safehouse" size="1.8rem" />
+                  <InlineSymbol id="safehouse" size="2xl" />
                 </span>
                 <span class="sticker-cost">6 BU</span>
               </div>
@@ -899,7 +900,7 @@
             >
               <div class="board-sticker-head">
                 <span class="board-emblem" aria-hidden="true">
-                  <InlineSymbol id="surveillance" size="1.8rem" />
+                  <InlineSymbol id="surveillance" size="2xl" />
                 </span>
                 <span class="sticker-cost">3 BU</span>
               </div>
@@ -995,7 +996,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.9rem;
+    gap: var(--space-3-5);
   }
 
   .compact-spread {
@@ -1010,14 +1011,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.62rem 0.95rem;
+    gap: var(--space-4);
+    padding: var(--space-2-5) var(--space-4);
     color: var(--ink-paper);
   }
 
   .bar-title {
     display: grid;
-    gap: 0.1rem;
+    gap: var(--space-0-5);
   }
 
   .kicker {
@@ -1041,15 +1042,15 @@
   .bar-actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     flex-shrink: 0;
   }
 
   .disc-group {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.24rem 0.52rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
   }
@@ -1085,7 +1086,7 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: flex-start;
-    gap: 0.85rem;
+    gap: var(--space-3-5);
     max-width: 68rem;
   }
 
@@ -1094,7 +1095,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
     padding: 0;
     border: 0;
     background: transparent;
@@ -1126,14 +1127,14 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 1.15rem;
+    gap: var(--space-5);
   }
 
   .passport-desk-pick {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
     width: 15.5rem;
     padding: 0;
     border: 0;
@@ -1155,8 +1156,8 @@
 
   .passport-pick-caption {
     display: grid;
-    gap: 0.22rem;
-    padding: 0.55rem 0.72rem;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
     text-align: left;
     color: var(--ink-paper);
   }
@@ -1164,7 +1165,7 @@
   .aff-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: var(--space-1);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     font-weight: 800;
@@ -1192,8 +1193,8 @@
 
   .after-action-slip {
     display: grid;
-    gap: 0.8rem;
-    padding: 1.05rem 1.25rem 1.1rem;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-4);
     color: var(--ink-paper);
   }
 
@@ -1201,8 +1202,8 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.55rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
     border-bottom: 1.5px solid var(--border-paper);
   }
 
@@ -1217,7 +1218,7 @@
   .after-action-body {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 1rem;
+    gap: var(--space-4);
     align-items: center;
   }
 
@@ -1230,8 +1231,8 @@
   .eval-obj-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.44rem 0.1rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-0-5);
     border-bottom: 1px solid var(--border-paper);
     font-size: var(--font-size-sm);
   }
@@ -1253,7 +1254,7 @@
   .stamp-plate {
     display: grid;
     justify-items: center;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .stamp-canvas {
@@ -1273,7 +1274,7 @@
   .slip-foot {
     display: flex;
     justify-content: flex-end;
-    padding-top: 0.55rem;
+    padding-top: var(--space-2);
     border-top: 1.5px solid var(--border-paper);
   }
 
@@ -1286,22 +1287,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.9rem;
-    padding: 0.58rem 0.9rem;
+    gap: var(--space-3-5);
+    padding: var(--space-2-5) var(--space-3-5);
     color: var(--ink-paper);
   }
 
   .target-portraits {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .target-portrait-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.22rem 0.48rem 0.22rem 0.28rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);
@@ -1328,14 +1329,14 @@
 
   .target-meta {
     display: grid;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     text-align: left;
   }
 
   .target-name {
     display: inline-flex;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
     font-family: var(--font-display);
     font-size: var(--font-size-sm);
     font-weight: 800;
@@ -1344,7 +1345,7 @@
 
   .slot-pips {
     display: inline-flex;
-    gap: 0.22rem;
+    gap: var(--space-1);
   }
 
   .slot-pip {
@@ -1364,11 +1365,11 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .divider-tab {
-    padding: 0.36rem 0.82rem;
+    padding: var(--space-1-5) var(--space-3-5);
     border: 1.5px solid var(--ink-passport-foil);
     background: var(--surface-desk);
     color: var(--surface-map-margin);
@@ -1391,16 +1392,16 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.78rem;
+    gap: var(--space-3);
     max-width: 66rem;
   }
 
   .sticker-tile {
     display: flex;
     flex-direction: column;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
     width: 11.4rem;
-    padding: 0.45rem;
+    padding: var(--space-2);
     border: 1.5px solid var(--border-paper);
     background-color: var(--surface-sticker);
     background-size: 160px 160px;
@@ -1414,15 +1415,15 @@
 
   .sticker-tile.wide {
     width: 19rem;
-    padding: 0.78rem 0.92rem;
-    gap: 0.42rem;
+    padding: var(--space-3) var(--space-3-5);
+    gap: var(--space-1-5);
   }
 
   .board-sticker-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.6rem;
+    gap: var(--space-2-5);
   }
 
   .board-emblem {
@@ -1485,7 +1486,7 @@
 
   .sticker-cost {
     align-self: flex-start;
-    padding: 0.1rem 0.36rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
@@ -1518,8 +1519,8 @@
 
   .receipt-inner {
     display: grid;
-    gap: 0.6rem;
-    padding: 0.85rem 1rem;
+    gap: var(--space-2-5);
+    padding: var(--space-3-5) var(--space-4);
     color: var(--ink-paper);
   }
 
@@ -1527,8 +1528,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.7rem;
-    padding: 0.38rem 0.58rem;
+    gap: var(--space-3);
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     font-size: var(--font-size-sm);
@@ -1542,7 +1543,7 @@
   }
 
   .empty-pad {
-    padding: 0.8rem 1.2rem;
+    padding: var(--space-3) var(--space-5);
   }
 
   .slip-copy {
@@ -1552,7 +1553,7 @@
   }
 
   .btn-primary {
-    padding: 0.44rem 0.92rem;
+    padding: var(--space-2) var(--space-3-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
@@ -1574,7 +1575,7 @@
   }
 
   .btn-secondary {
-    padding: 0.4rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);

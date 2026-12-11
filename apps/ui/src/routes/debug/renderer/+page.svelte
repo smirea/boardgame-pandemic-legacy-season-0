@@ -141,7 +141,7 @@
 
 <style>
   main {
-    padding: 1.25rem 1.5rem 3rem;
+    padding: var(--space-5) var(--space-6) var(--space-12);
   }
 
   header {
@@ -149,14 +149,14 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem 1rem;
-    margin-bottom: 0.75rem;
+    gap: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-3);
   }
 
   .crumb-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
@@ -180,7 +180,7 @@
   }
 
   .status-badge {
-    padding: 0.16rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--signal-warning);
@@ -219,12 +219,12 @@
   .readouts {
     display: grid;
     grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 4fr);
-    gap: 2rem;
-    margin-top: 1.25rem;
+    gap: var(--space-8);
+    margin-top: var(--space-5);
   }
 
   h2 {
-    margin-bottom: 0.6rem;
+    margin-bottom: var(--space-2-5);
   }
 
   ul,
@@ -235,15 +235,15 @@
   }
 
   .try li {
-    padding: 0.4rem 0;
+    padding: var(--space-1-5) 0;
     border-bottom: 1px solid var(--border-subtle);
     font-size: var(--font-size-base);
     line-height: 1.4;
   }
 
   button {
-    margin-top: 0.9rem;
-    padding: 0.45rem 0.9rem;
+    margin-top: var(--space-3-5);
+    padding: var(--space-2) var(--space-3-5);
     border: 1px solid var(--border-strong);
     background: var(--wash-subtle);
     font-size: var(--font-size-base);
@@ -263,15 +263,15 @@
   }
 
   kbd {
-    margin-left: 0.4rem;
-    padding: 0 0.35rem;
+    margin-left: var(--space-1-5);
+    padding: 0 var(--space-1-5);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
   }
 
   .log ol {
-    padding: 0.5rem 0;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
@@ -290,7 +290,7 @@
   dl {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.4rem 1rem;
+    gap: var(--space-1-5) var(--space-4);
     margin: 0;
     font-size: var(--font-size-base);
     line-height: 1.35;
@@ -307,7 +307,7 @@
 
   .choice {
     display: flex;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .choice button {
@@ -320,7 +320,7 @@
   }
 
   .quiet {
-    margin: 0.6rem 0 0;
+    margin: var(--space-2-5) 0 0;
     font-size: var(--font-size-sm);
     line-height: 1.4;
     color: var(--ink-muted);

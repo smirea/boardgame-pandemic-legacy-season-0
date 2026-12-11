@@ -224,7 +224,7 @@
                 }}
               >
                 <div class="seat-photo">
-                  <AgentPortrait {palette} {seat} affiliation="allied" width={180} height={216} transparent />
+                  <AgentPortrait {palette} {seat} affiliation="allied" size="lg" fill transparent />
                 </div>
                 <strong>{id.surname}</strong>
                 <span class="seat-ready">
@@ -372,7 +372,7 @@
                     city={currentThreatCard.city}
                     title={currentThreatCard.title}
                     body={currentThreatCard.body}
-                    shownAt={136}
+                    size="md"
                   />
                 {/if}
                 <div class="flip-tiers">
@@ -424,7 +424,7 @@
                             kind="event"
                             title={ev.name}
                             body={ev.text}
-                            shownAt={136}
+                            size="md"
                           />
                         {/if}
                         <span class="pick-tag">{selected ? "FUNDED ✓" : "DRAFT"}</span>
@@ -451,7 +451,7 @@
                         <strong>{agentRoster[seat].surname}</strong>
                         <span class="micro-stamp">WASHINGTON</span>
                         <span class="alias-active-badge" data-aff={startingAliases[seat]}>
-                          <InlineSymbol id={startingAliases[seat]} size="0.88rem" />
+                          <InlineSymbol id={startingAliases[seat]} size="sm" />
                           <span>{startingAliases[seat].toUpperCase()}</span>
                         </span>
                       </div>
@@ -468,7 +468,7 @@
                             soundscape.playFoley("paper-slide");
                           }}
                         >
-                          <InlineSymbol id={aff} size="0.85rem" />
+                          <InlineSymbol id={aff} size="sm" />
                           <span>{aff.toUpperCase()}</span>
                         </button>
                       {/each}
@@ -633,8 +633,8 @@
     position: relative;
     z-index: var(--z-hud);
     display: grid;
-    gap: 0.72rem;
-    padding-bottom: 2.3rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-9);
   }
 
   .flow-overlay.aside {
@@ -646,7 +646,7 @@
     left: 0.55rem;
     bottom: 0.35rem;
     z-index: var(--z-bar);
-    padding: 0.3rem 0.68rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -665,7 +665,7 @@
   }
 
   .launch-cta {
-    padding: 0.52rem 1.05rem;
+    padding: var(--space-2) var(--space-4);
     border: 1.8px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
@@ -691,26 +691,26 @@
   /* Organic Lobby Polaroids spread across walnut desk */
   .lobby-desk {
     display: grid;
-    gap: 0.85rem;
+    gap: var(--space-3-5);
   }
 
   .polaroid-spread {
     display: grid;
     grid-template-columns: repeat(var(--seat-count, 4), minmax(0, 12.2rem));
     justify-content: center;
-    gap: 1.05rem;
-    padding: 0.25rem 0;
+    gap: var(--space-4);
+    padding: var(--space-1) 0;
   }
 
   .lobby-polaroid {
-    padding: 0.42rem 0.48rem 0.56rem;
+    padding: var(--space-1-5) var(--space-2) var(--space-2);
     border: 2px solid var(--ink-paper);
     border-bottom: 5px solid var(--seat-col);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
     justify-items: center;
-    gap: 0.26rem;
+    gap: var(--space-1);
     box-shadow: var(--shadow-document);
     transform: rotate(var(--tilt));
     cursor: pointer;
@@ -770,15 +770,15 @@
   }
 
   .panel-pad {
-    padding: 0.72rem 0.92rem;
+    padding: var(--space-3) var(--space-3-5);
     display: grid;
-    gap: 0.54rem;
+    gap: var(--space-2);
     color: var(--ink-paper);
   }
 
   .finale-pad {
-    padding: 0.62rem 0.85rem;
-    gap: 0.44rem;
+    padding: var(--space-2-5) var(--space-3-5);
+    gap: var(--space-2);
   }
 
   .panel-head {
@@ -786,9 +786,9 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
     border-bottom: 1.5px solid var(--border-paper);
-    padding-bottom: 0.32rem;
+    padding-bottom: var(--space-1-5);
   }
 
   .micro-stamp {
@@ -801,7 +801,7 @@
   }
 
   h3 {
-    margin: 0.06rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: 800;
@@ -812,12 +812,12 @@
   .bracket-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.26rem;
+    gap: var(--space-1);
     align-items: center;
   }
 
   .mini-btn {
-    padding: 0.2rem 0.48rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -833,7 +833,7 @@
   }
 
   .budget-pill {
-    padding: 0.2rem 0.54rem;
+    padding: var(--space-1) var(--space-2);
     background: var(--signal-attention);
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-typewriter);
@@ -843,19 +843,19 @@
   }
 
   .lobby-foot {
-    padding-top: 0.38rem;
+    padding-top: var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
 
   .stamp-cta {
-    padding: 0.34rem 0.72rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.8px solid var(--ink-paper);
     background: var(--signal-attention);
     color: var(--ink-paper);
@@ -875,9 +875,9 @@
   .legacy-stage-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 1.05rem;
+    gap: var(--space-4);
     align-items: center;
-    padding: 0.2rem 0;
+    padding: var(--space-1) 0;
   }
 
   .legacy-deck-btn {
@@ -904,11 +904,11 @@
 
   .legacy-reading-slip,
   .threat-flip-bay {
-    padding: 0.78rem 0.94rem;
+    padding: var(--space-3) var(--space-4);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .legacy-reading-slip.drawn {
@@ -924,26 +924,26 @@
 
   .threat-flip-bay {
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 1.05rem;
+    gap: var(--space-4);
     align-items: center;
   }
 
   .flip-tiers {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .tier-ledger {
     display: grid;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .tier-row {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.6rem;
-    padding: 0.28rem 0.54rem;
+    gap: var(--space-2-5);
+    padding: var(--space-1) var(--space-2);
     border: 1.2px solid var(--border-paper);
     background: var(--surface-manila);
     font-family: var(--font-typewriter);
@@ -959,8 +959,8 @@
   .matchbook-fan {
     display: flex;
     justify-content: center;
-    gap: 0.56rem;
-    padding: 0.2rem 0;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
   }
 
   .matchbook-pick {
@@ -969,7 +969,7 @@
     background: transparent;
     display: grid;
     justify-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
     cursor: pointer;
     transition: transform var(--duration-fast) var(--ease-mechanical);
   }
@@ -980,7 +980,7 @@
   }
 
   .pick-tag {
-    padding: 0.12rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -997,23 +997,23 @@
   .alias-pick-grid {
     display: grid;
     grid-template-columns: repeat(var(--seat-count, 4), minmax(0, 1fr));
-    gap: 0.65rem;
+    gap: var(--space-2-5);
   }
 
   .alias-seat-slip {
-    padding: 0.56rem 0.62rem;
+    padding: var(--space-2) var(--space-2-5);
     border: 1.5px solid var(--ink-paper);
     border-top: 4px solid var(--seat-col);
     background: var(--surface-map-margin);
     display: grid;
-    gap: 0.44rem;
+    gap: var(--space-2);
     box-shadow: var(--shadow-slip);
   }
 
   .alias-passport-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.54rem;
+    gap: var(--space-2);
     align-items: center;
   }
 
@@ -1027,13 +1027,13 @@
 
   .alias-seat-meta {
     display: grid;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
   }
 
   .alias-active-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.26rem;
+    gap: var(--space-1);
     font-family: var(--font-display);
     font-size: var(--font-size-xs);
     font-weight: 800;
@@ -1048,15 +1048,15 @@
   .alias-toggle-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .alias-aff-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.26rem;
-    padding: 0.24rem 0.34rem;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-1-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -1081,16 +1081,16 @@
   .upkeep-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.52rem;
+    gap: var(--space-2);
   }
 
   .asset-slip {
-    padding: 0.54rem 0.64rem;
+    padding: var(--space-2) var(--space-2-5);
     border: 1.4px solid var(--border-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.26rem;
+    gap: var(--space-1);
     text-align: left;
     align-content: start;
     cursor: pointer;
@@ -1111,7 +1111,7 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .slip-top strong {
@@ -1145,20 +1145,20 @@
   .eval-body {
     display: grid;
     grid-template-columns: 1.25fr 0.85fr;
-    gap: 1.2rem;
+    gap: var(--space-5);
     align-items: center;
-    padding: 0.5rem 0;
+    padding: var(--space-2) 0;
   }
 
   .eval-metrics {
     display: grid;
-    gap: 0.44rem;
+    gap: var(--space-2);
   }
 
   .metric-row {
     display: flex;
     justify-content: space-between;
-    padding: 0.38rem 0.55rem;
+    padding: var(--space-1-5) var(--space-2);
     border-bottom: 1.2px solid var(--border-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -1166,12 +1166,12 @@
 
   .eval-stamp {
     justify-self: center;
-    padding: 0.65rem 1.3rem;
+    padding: var(--space-2-5) var(--space-5);
     border: 4px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     text-align: center;
     display: grid;
-    gap: 0.12rem;
+    gap: var(--space-0-5);
   }
 
   .eval-stamp[data-tier="FAILING"] {

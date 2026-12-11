@@ -20,7 +20,10 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { makeCanvas, medallion, paperGrain, regionPattern, roundedRect } from "#lib/board/paint.ts";
+  import { TOKEN_SIZE_VARS, type TokenSizeName } from "#lib/design/tokens.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+
+  export type SecurityTokenSize = TokenSizeName | "blueprint" | "blueprint-compact";
 
   type Props = {
     palette: Palette;
@@ -28,11 +31,14 @@
     box?: "0006" | "0003";
     flipped?: boolean;
     matched?: boolean;
-    /** CSS diameter (e.g. `"2.25cqw"` on blueprints or `"2.4rem"` on specimen trays). */
-    size?: string;
+    size?: SecurityTokenSize;
     onclick?: () => void;
   };
-  let { palette, symbol, box = "0006", flipped = false, matched = false, size = "2.35rem", onclick }: Props = $props();
+  let { palette, symbol, box = "0006", flipped = false, matched = false, size = "md", onclick }: Props = $props();
+
+  const resolvedSize = $derived(
+    size === "blueprint" ? "2.8cqw" : size === "blueprint-compact" ? "2.3cqw" : TOKEN_SIZE_VARS[size],
+  );
 
   let canvasEl = $state<HTMLCanvasElement>();
 
@@ -135,8 +141,8 @@
   type="button"
   class="token-disc"
   class:matched
-  style:width={size}
-  style:height={size}
+  style:width={resolvedSize}
+  style:height={resolvedSize}
   aria-pressed={flipped}
   aria-label={label}
   {onclick}

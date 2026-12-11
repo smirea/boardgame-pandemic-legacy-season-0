@@ -1,10 +1,11 @@
 import type { Attachment } from "svelte/attachments";
+import { pxToRem, spacePx, type SpaceName } from "#lib/design/tokens.ts";
 
 export type TopLayerAlign = "left" | "right" | "center";
 export type TopLayerPlacement = "bottom" | "top";
 
-const VIEWPORT_MARGIN = 12;
-const ANCHOR_GAP = 8;
+const VIEWPORT_MARGIN: SpaceName = "3";
+const ANCHOR_GAP: SpaceName = "2";
 
 function openPopover(node: HTMLElement) {
   if ("showPopover" in node && typeof node.showPopover === "function") {
@@ -37,7 +38,7 @@ export function anchoredTopLayer(
   options: {
     align?: TopLayerAlign;
     placement?: TopLayerPlacement;
-    gap?: number;
+    gap?: SpaceName;
   } = {},
 ): Attachment<HTMLElement> {
   return (node) => {
@@ -47,11 +48,13 @@ export function anchoredTopLayer(
 
     const align = options.align ?? "left";
     const preferred = options.placement ?? "bottom";
-    const gap = options.gap ?? ANCHOR_GAP;
+    const gapToken = options.gap ?? ANCHOR_GAP;
 
     const place = () => {
       const anchor = getAnchor();
       if (!anchor) return;
+      const gap = spacePx(gapToken);
+      const viewportMargin = spacePx(VIEWPORT_MARGIN);
       const a = anchor.getBoundingClientRect();
       const box = node.getBoundingClientRect();
       const vw = window.innerWidth;
@@ -63,18 +66,18 @@ export function anchoredTopLayer(
           : align === "center"
             ? a.left + a.width / 2 - box.width / 2
             : a.left;
-      left = Math.max(VIEWPORT_MARGIN, Math.min(vw - box.width - VIEWPORT_MARGIN, left));
+      left = Math.max(viewportMargin, Math.min(vw - box.width - viewportMargin, left));
 
       let top = preferred === "top" ? a.top - box.height - gap : a.bottom + gap;
-      if (preferred === "bottom" && top + box.height > vh - VIEWPORT_MARGIN && a.top - box.height - gap >= VIEWPORT_MARGIN) {
+      if (preferred === "bottom" && top + box.height > vh - viewportMargin && a.top - box.height - gap >= viewportMargin) {
         top = a.top - box.height - gap;
-      } else if (preferred === "top" && top < VIEWPORT_MARGIN && a.bottom + gap + box.height <= vh - VIEWPORT_MARGIN) {
+      } else if (preferred === "top" && top < viewportMargin && a.bottom + gap + box.height <= vh - viewportMargin) {
         top = a.bottom + gap;
       }
-      top = Math.max(VIEWPORT_MARGIN, Math.min(vh - box.height - VIEWPORT_MARGIN, top));
+      top = Math.max(viewportMargin, Math.min(vh - box.height - viewportMargin, top));
 
-      node.style.left = `${Math.round(left)}px`;
-      node.style.top = `${Math.round(top)}px`;
+      node.style.left = pxToRem(Math.round(left));
+      node.style.top = pxToRem(Math.round(top));
     };
 
     const raf = requestAnimationFrame(place);
@@ -94,7 +97,6 @@ export function anchoredTopLayer(
   };
 }
 
-/** Coordinates a single active hover/pinned inspection slip so two slips never overlap on screen. */
 let activeSlipDismiss: (() => void) | null = null;
 
 export function claimActiveSlip(dismiss: () => void) {
@@ -108,10 +110,6 @@ export function releaseActiveSlip(dismiss: () => void) {
   if (activeSlipDismiss === dismiss) activeSlipDismiss = null;
 }
 
-/**
- * Promotes a centered floating proof/dialog overlay (e.g. `ScanPeek`) into the browser's Top Layer
- * so rotated tabletop surfaces can never clip or occlude it.
- */
 export function centeredTopLayer(): Attachment<HTMLElement> {
   return (node) => {
     node.setAttribute("popover", "manual");

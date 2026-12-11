@@ -200,8 +200,8 @@
             {seat}
             {affiliation}
             {appearance}
-            width={220}
-            height={272}
+            size="xl"
+            fill
           />
         </div>
       </div>
@@ -215,10 +215,10 @@
           }))}
         >
           <span class="seat-pawn" style:--seat-col={`var(--seat-${seat})`}>
-            <TracedIcon id="pawn" size="var(--mark-size, 4.65rem)" label={`${seat} operative`} />
+            <TracedIcon id="pawn" size="fill" label={`${seat} operative`} />
           </span>
           <span class="aff-seal">
-            <InlineSymbol id={affiliation} size="var(--mark-size, 4.65rem)" labeled />
+            <InlineSymbol id={affiliation} size="fill" labeled />
           </span>
         </div>
 
@@ -287,11 +287,11 @@
       >
         <div class="sticker-head">
           <span class="sticker-title">
-            <InlineSymbol id={occupationRoleIcon(shownOccupation.id)} size="1.05rem" />
+            <InlineSymbol id={occupationRoleIcon(shownOccupation.id)} size="base" />
             <strong>{shownOccupation.name}</strong>
           </span>
           <span class="sticker-aff-mark" aria-hidden="true">
-            <InlineSymbol id={affiliation} size="0.95rem" />
+            <InlineSymbol id={affiliation} size="base" />
           </span>
         </div>
         <p class="sticker-rules"><RulesCopy text={shownOccupation.text} /></p>
@@ -423,7 +423,7 @@
     align-items: center;
     justify-content: flex-end;
     min-height: 2.2rem;
-    padding: 0.36rem 0.85rem 0.36rem 1.85rem;
+    padding: var(--space-1-5) var(--space-3-5) var(--space-1-5) var(--space-7);
     background: var(--surface-passport-allied);
     color: var(--ink-passport-foil);
     border-bottom: 2px solid var(--ink-passport-foil);
@@ -451,33 +451,33 @@
 
   .identity-body {
     position: relative;
-    padding: 0.62rem 0.9rem 0.62rem;
+    padding: var(--space-2-5) var(--space-3-5) var(--space-2-5);
     display: flex;
     flex-direction: column;
-    gap: 0.56rem;
+    gap: var(--space-2);
     min-height: 0;
   }
 
   .identity-page[data-mode="booklet"] .identity-body {
-    padding: 0.6rem 1.32rem 0.56rem 0.92rem;
-    gap: 0.52rem;
+    padding: var(--space-2-5) var(--space-5) var(--space-2) var(--space-3-5);
+    gap: var(--space-2);
   }
 
   .identity-top {
     display: grid;
     grid-template-columns: minmax(10.8rem, 12rem) minmax(0, 1fr);
-    gap: 0.72rem;
+    gap: var(--space-3);
     align-items: center;
   }
 
   .identity-page[data-mode="forge"] .identity-top {
     grid-template-columns: minmax(9.8rem, 11rem) minmax(0, 1fr);
-    gap: 0.62rem;
+    gap: var(--space-2-5);
   }
 
   .photo-mount {
     position: relative;
-    padding: 0.3rem;
+    padding: var(--space-1);
     background: var(--surface-sticker);
     border: 1.4px solid color-mix(in srgb, var(--ink-paper) 55%, transparent);
     box-shadow: var(--shadow-lifted);
@@ -520,53 +520,55 @@
   }
 
   .corner.tl {
-    top: -1px;
-    left: -1px;
+    top: 0;
+    left: 0;
     clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
   .corner.tr {
-    top: -1px;
-    right: -1px;
+    top: 0;
+    right: 0;
     clip-path: polygon(0 0, 100% 0, 100% 100%);
   }
 
   .corner.bl {
-    bottom: -1px;
-    left: -1px;
+    bottom: 0;
+    left: 0;
     clip-path: polygon(0 0, 0 100%, 100% 100%);
   }
 
   .corner.br {
-    bottom: -1px;
-    right: -1px;
+    bottom: 0;
+    right: 0;
     clip-path: polygon(100% 0, 100% 100%, 0 100%);
   }
 
   .marks-column {
-    --mark-size: 4.65rem;
+    --mark-size: var(--icon-size-6xl);
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 0.88rem;
+    gap: var(--space-3-5);
     min-width: 0;
   }
 
   .identity-page[data-mode="forge"] .marks-column {
-    --mark-size: 3.85rem;
-    gap: 0.54rem;
+    --mark-size: var(--icon-size-5xl);
+    gap: var(--space-2);
   }
 
   .printed-marks {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.95rem;
+    gap: var(--space-4);
   }
 
   .seat-pawn {
     display: inline-grid;
     place-items: center;
+    width: var(--mark-size);
+    height: var(--mark-size);
     color: var(--seat-col);
     filter:
       drop-shadow(0 0 0.8px var(--ink-paper))
@@ -576,6 +578,8 @@
   .aff-seal {
     display: inline-grid;
     place-items: center;
+    width: var(--mark-size);
+    height: var(--mark-size);
   }
 
   /* Forge Rubber-Stamp Landing Target (dashed empty slot when unsealed, bare ink seal once pressed) */
@@ -624,9 +628,9 @@
     align-items: baseline;
     justify-content: center;
     flex-wrap: nowrap;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
     max-width: 100%;
-    padding: 0 0.24rem 0.14rem;
+    padding: 0 var(--space-1) var(--space-0-5);
     border-bottom: 1.8px solid var(--ink-paper);
     text-align: center;
   }
@@ -704,7 +708,7 @@
   }
 
   .glued-sticker {
-    padding: 0.42rem 0.58rem 0.44rem;
+    padding: var(--space-1-5) var(--space-2-5) var(--space-2);
     border-radius: 5px;
     background-size: cover;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
@@ -712,7 +716,7 @@
     outline-offset: -3px;
     box-shadow: 0 1.5px 2.5px color-mix(in srgb, var(--ink-paper) 26%, transparent);
     display: grid;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     transform: rotate(-0.45deg);
     transition: opacity var(--duration-fast) var(--ease-mechanical);
   }
@@ -730,13 +734,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .sticker-title {
     display: inline-flex;
     align-items: center;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .sticker-head strong {
@@ -766,14 +770,14 @@
 
   .cover-track-block {
     margin-top: auto;
-    padding-top: 0.24rem;
+    padding-top: var(--space-1);
     display: grid;
   }
 
   .cover-pips {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
-    gap: 0.18rem;
+    gap: var(--space-0-5);
   }
 
   .cover-pips :global(.inspect-anchor) {
@@ -834,45 +838,45 @@
   @media (max-height: 780px), (max-width: 1340px) {
     .identity-band {
       min-height: 2rem;
-      padding: 0.3rem 0.72rem 0.3rem 1.7rem;
+      padding: var(--space-1) var(--space-3) var(--space-1) var(--space-7);
     }
 
     .identity-body {
-      padding: 0.44rem 0.68rem 0.44rem;
-      gap: 0.36rem;
+      padding: var(--space-2) var(--space-2-5) var(--space-2);
+      gap: var(--space-1-5);
     }
 
     .identity-page[data-mode="booklet"] .identity-body {
-      padding: 0.42rem 1.05rem 0.4rem 0.68rem;
-      gap: 0.34rem;
+      padding: var(--space-1-5) var(--space-4) var(--space-1-5) var(--space-2-5);
+      gap: var(--space-1-5);
     }
 
     .identity-top {
       grid-template-columns: minmax(8.8rem, 9.8rem) minmax(0, 1fr);
-      gap: 0.56rem;
+      gap: var(--space-2);
     }
 
     .identity-page[data-mode="forge"] .identity-top {
       grid-template-columns: minmax(8rem, 8.9rem) minmax(0, 1fr);
-      gap: 0.46rem;
+      gap: var(--space-2);
     }
 
     .photo-mount {
-      padding: 0.22rem;
+      padding: var(--space-1);
     }
 
     .marks-column {
-      --mark-size: 3.9rem;
-      gap: 0.56rem;
+      --mark-size: var(--icon-size-5xl);
+      gap: var(--space-2);
     }
 
     .identity-page[data-mode="forge"] .marks-column {
-      --mark-size: 3.15rem;
-      gap: 0.36rem;
+      --mark-size: var(--icon-size-4xl);
+      gap: var(--space-1-5);
     }
 
     .printed-marks {
-      gap: 0.68rem;
+      gap: var(--space-2-5);
     }
 
     .seal-zone {
@@ -903,8 +907,8 @@
     }
 
     .glued-sticker {
-      padding: 0.3rem 0.44rem 0.32rem;
-      gap: 0.08rem;
+      padding: var(--space-1) var(--space-2) var(--space-1-5);
+      gap: var(--space-0-5);
     }
 
     .sticker-head strong {
@@ -917,7 +921,7 @@
     }
 
     .cover-track-block {
-      padding-top: 0.14rem;
+      padding-top: var(--space-0-5);
     }
 
     .burned-stamp-canvas {

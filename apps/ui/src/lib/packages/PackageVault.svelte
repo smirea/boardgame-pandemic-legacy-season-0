@@ -647,16 +647,16 @@
 <style>
   .live-vault-bar {
     max-width: 68rem;
-    margin: 0 auto 0.7rem;
+    margin: 0 auto var(--space-3);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
   }
 
   .live-vault-tabs {
     display: inline-flex;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .paper-tab.close-board {
@@ -671,7 +671,7 @@
     display: grid;
     grid-template-columns: minmax(0, 34rem) minmax(0, 32rem);
     justify-content: center;
-    gap: 1.3rem;
+    gap: var(--space-5);
     align-items: start;
   }
 
@@ -679,12 +679,12 @@
   .folio-stage,
   .unbox-column {
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .game-box-well {
     position: relative;
-    padding: 0.65rem;
+    padding: var(--space-2-5);
     background: color-mix(in srgb, var(--surface-desk-wood) 88%, var(--ink-paper));
     border: 2.5px solid var(--ink-paper);
     box-shadow: var(--shadow-document);
@@ -693,13 +693,13 @@
 
   .tray-interior {
     display: grid;
-    gap: 0.42rem;
+    gap: var(--space-1-5);
   }
 
   .tray-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.42rem;
+    gap: var(--space-1-5);
   }
 
   .box-slot {
@@ -731,7 +731,7 @@
     color: var(--signal-attention);
     display: grid;
     place-content: center;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     cursor: pointer;
   }
 
@@ -757,12 +757,12 @@
   .seam-tabs {
     display: flex;
     justify-content: space-between;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .lip-tab,
   .paper-tab {
-    padding: 0.34rem 0.68rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -779,7 +779,7 @@
 
   .false-bottom-well {
     display: grid;
-    gap: 0.44rem;
+    gap: var(--space-2);
   }
 
   .false-bottom-canvas {
@@ -813,7 +813,7 @@
     position: absolute;
     right: 0.7rem;
     bottom: 0.7rem;
-    padding: 0.26rem 0.62rem;
+    padding: var(--space-1) var(--space-2-5);
     background: var(--surface-manila);
     border: 1.6px solid var(--ink-paper);
     color: var(--ink-paper);
@@ -825,9 +825,9 @@
   }
 
   .unbox-sheet {
-    padding: 0.92rem 1.08rem;
+    padding: var(--space-3-5) var(--space-4);
     display: grid;
-    gap: 0.68rem;
+    gap: var(--space-2-5);
     color: var(--ink-paper);
   }
 
@@ -835,9 +835,9 @@
     display: flex;
     justify-content: space-between;
     align-items: start;
-    gap: 0.5rem;
+    gap: var(--space-2);
     border-bottom: 1.5px solid var(--border-paper);
-    padding-bottom: 0.4rem;
+    padding-bottom: var(--space-1-5);
   }
 
   .micro-label {
@@ -850,7 +850,7 @@
   }
 
   h3 {
-    margin: 0.1rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-2xl);
     font-weight: 800;
@@ -858,7 +858,7 @@
   }
 
   .slot-pill {
-    padding: 0.16rem 0.54rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.5px solid var(--ink-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -886,8 +886,8 @@
 
   .emerge-tray {
     display: grid;
-    gap: 0.36rem;
-    padding: 0.56rem 0.68rem;
+    gap: var(--space-1-5);
+    padding: var(--space-2) var(--space-2-5);
     border: 1.4px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 65%, transparent);
   }
@@ -896,8 +896,8 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.55rem;
-    padding-top: 0.28rem;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
     border-top: 1px dashed var(--border-paper);
   }
 
@@ -914,7 +914,7 @@
   }
 
   .archive-note {
-    padding-top: 0.42rem;
+    padding-top: var(--space-1-5);
     border-top: 1px solid var(--border-paper);
   }
 
@@ -933,15 +933,15 @@
   .folio-ears {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.28rem;
-    padding-left: 1.2rem;
+    gap: var(--space-1);
+    padding-left: var(--space-5);
     position: relative;
     z-index: 1;
-    margin-bottom: -2px;
+    margin-bottom: calc(-1 * var(--space-0-5));
   }
 
   .folio-ear {
-    padding: 0.3rem 0.78rem 0.26rem;
+    padding: var(--space-1) var(--space-3) var(--space-1);
     border: 1.6px solid var(--ink-paper);
     border-bottom: 0;
     border-radius: 5px 5px 0 0;
@@ -957,7 +957,7 @@
 
   .folio-ear[aria-selected="true"] {
     background: var(--surface-manila);
-    padding-bottom: 0.34rem;
+    padding-bottom: var(--space-1-5);
   }
 
   .folio-board {
@@ -970,28 +970,28 @@
     outline-offset: -6px;
     box-shadow: var(--shadow-document);
     transform: rotate(-0.35deg);
-    padding: 0.95rem 1.05rem;
+    padding: var(--space-4) var(--space-4);
   }
 
   .folio-pockets {
     display: grid;
     grid-template-columns: 1.1fr 1.1fr 0.72fr;
-    gap: 0.48rem;
-    padding: 0.56rem;
+    gap: var(--space-2);
+    padding: var(--space-2);
     background-size: cover;
     border: 1.2px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-map-margin) 28%, transparent);
   }
 
   .perf-pocket {
-    padding: 0.52rem 0.52rem;
+    padding: var(--space-2) var(--space-2);
     border: 1.8px dashed color-mix(in srgb, var(--ink-paper) 72%, transparent);
     background: color-mix(in srgb, var(--surface-manila) 72%, transparent);
     color: var(--ink-paper);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.44rem;
+    gap: var(--space-2);
     cursor: pointer;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-map-margin) 36%, transparent);
   }
@@ -1033,11 +1033,11 @@
 
   .door-entries {
     display: grid;
-    gap: 0.42rem;
+    gap: var(--space-1-5);
   }
 
   .door-card {
-    padding: 0.54rem 0.68rem;
+    padding: var(--space-2) var(--space-2-5);
     border: 1.2px solid var(--border-paper);
     background: var(--surface-map-margin);
   }

@@ -51,19 +51,19 @@
 
 <style>
   .bench {
-    padding: 0.8rem 1.35rem 0.9rem;
+    padding: var(--space-3) var(--space-5) var(--space-3-5);
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .bench-controls {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
   }
 
   .ctrl {
-    padding: 0.26rem 0.56rem;
+    padding: var(--space-1) var(--space-2);
     border: 1px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);

@@ -102,7 +102,7 @@
                   onusecard(idx, offer);
                 }}
               >
-                <InlineSymbol id={offer.symbol} size="0.95rem" />
+                <InlineSymbol id={offer.symbol} size="base" />
                 <span class="use-label">{offer.label}</span>
               </button>
             {/each}
@@ -152,7 +152,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
     pointer-events: none;
     transition:
       transform var(--duration-standard) var(--ease-mechanical),
@@ -178,8 +178,8 @@
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.18rem 0.58rem;
+    gap: var(--space-1-5);
+    padding: var(--space-0-5) var(--space-2-5);
     background: var(--surface-panel-solid);
     border: 1.5px solid var(--seat-col);
     border-radius: 999px;
@@ -227,7 +227,7 @@
   .slot {
     position: relative;
     pointer-events: auto;
-    margin-left: -1.3rem;
+    margin-left: calc(-1 * var(--space-5));
   }
 
   .slot:first-child {
@@ -235,7 +235,7 @@
   }
 
   .fan.dense .slot {
-    margin-left: -1.75rem;
+    margin-left: calc(-1 * var(--space-7));
   }
 
   .fan.dense .slot:first-child {
@@ -266,10 +266,10 @@
 
   @container hud (width < 1040px) {
     .slot {
-      margin-left: -1.45rem;
+      margin-left: calc(-1 * var(--space-6));
     }
     .fan.dense .slot {
-      margin-left: -1.8rem;
+      margin-left: calc(-1 * var(--space-7));
     }
     .card-btn {
       width: 4.25rem;
@@ -301,20 +301,20 @@
 
   .copy-pips {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: var(--space-1);
+    right: var(--space-1);
     z-index: 1;
     display: inline-flex;
-    gap: 2px;
-    padding: 2px 3px;
+    gap: var(--space-0-5);
+    padding: var(--space-0-5);
     border-radius: 3px;
     background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
     pointer-events: none;
   }
 
   .pip {
-    width: 5px;
-    height: 5px;
+    width: var(--space-1-5);
+    height: var(--space-1-5);
     border-radius: 50%;
     display: block;
   }
@@ -349,8 +349,8 @@
     display: none;
     flex-direction: column;
     align-items: center;
-    gap: 0.24rem;
-    padding-bottom: 0.75rem;
+    gap: var(--space-1);
+    padding-bottom: var(--space-3);
     z-index: 1;
     pointer-events: auto;
   }
@@ -364,8 +364,8 @@
   .use-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.34rem;
-    padding: 0.22rem 0.64rem 0.22rem 0.34rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2-5) var(--space-1) var(--space-1-5);
     background: var(--surface-manila);
     border: 1.5px solid var(--ink-paper);
     border-radius: 999px;

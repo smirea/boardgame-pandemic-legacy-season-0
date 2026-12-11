@@ -33,7 +33,7 @@
 <style>
   .page {
     display: grid;
-    gap: 1rem;
-    padding: 1.5rem 2rem 2.5rem;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--space-8) var(--space-10);
   }
 </style>

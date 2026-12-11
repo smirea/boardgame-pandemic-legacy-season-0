@@ -173,7 +173,7 @@
             }))}
           >
             <span class="cutout-stage">
-              <AgentPortrait {palette} {seat} width={82} height={98} transparent />
+              <AgentPortrait {palette} {seat} size="md" fill transparent />
               {#if voted}
                 <span class="vote-stamp" aria-hidden="true">✓</span>
               {:else}
@@ -250,7 +250,7 @@
           }))}
         >
           <span class="cutout-stage">
-            <AgentPortrait {palette} {seat} width={82} height={98} transparent />
+            <AgentPortrait {palette} {seat} size="md" fill transparent />
             {#if choice}
               <span class="choice-pill" data-side={choice}>{choice === "A" ? optionA.tag : optionB.tag}</span>
             {:else}
@@ -310,7 +310,7 @@
 <style>
   .consensus-gate {
     display: grid;
-    gap: 0.56rem;
+    gap: var(--space-2);
     overflow: visible;
   }
 
@@ -318,7 +318,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .gate-kicker {
@@ -330,7 +330,7 @@
   }
 
   .gate-state {
-    padding: 0.14rem 0.48rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
@@ -357,9 +357,9 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--seat-count, 4), minmax(0, 1fr));
-    gap: 0.34rem;
-    padding: 0.42rem 0.16rem 0.34rem;
-    margin-top: 1.75rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-0-5) var(--space-1-5);
+    margin-top: var(--space-7);
     border-top: 1.5px solid var(--border-paper);
     border-bottom: 1.5px solid var(--border-paper);
     overflow: visible;
@@ -368,13 +368,13 @@
   .voter-cutout {
     position: relative;
     width: 100%;
-    padding: 0 0.08rem 0.18rem;
+    padding: 0 var(--space-0-5) var(--space-0-5);
     border: 0;
     background: transparent;
     color: var(--ink-paper);
     display: grid;
     justify-items: center;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
     cursor: pointer;
     overflow: visible;
     transition:
@@ -467,7 +467,7 @@
     position: absolute;
     top: -0.34rem;
     right: -0.34rem;
-    padding: 0.1rem 0.36rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--surface-map-margin);
     border: 1.5px dashed var(--seat-rim);
     color: var(--ink-paper);
@@ -482,7 +482,7 @@
     bottom: -0.45rem;
     left: 50%;
     transform: translateX(-50%);
-    padding: 0.1rem 0.38rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -511,7 +511,7 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--ink-paper);
-    padding-bottom: 0.06rem;
+    padding-bottom: var(--space-0-5);
     border-bottom: 2.5px solid var(--seat-rim);
     line-height: 1.1;
   }
@@ -522,21 +522,21 @@
   }
 
   .choice-bar .voter-name {
-    margin-top: 0.52rem;
+    margin-top: var(--space-2);
   }
 
   .tally-strips {
     display: grid;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .tally-card {
-    padding: 0.44rem 0.58rem;
+    padding: var(--space-2) var(--space-2-5);
     border: 1.5px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 62%, transparent);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.5rem;
+    gap: var(--space-2);
     align-items: center;
     color: var(--ink-paper);
   }
@@ -575,12 +575,12 @@
 
   .commit-action-btn {
     width: 100%;
-    padding: 0.56rem 0.85rem;
+    padding: var(--space-2) var(--space-3-5);
     border: 1.8px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     justify-items: center;
     box-shadow: var(--shadow-slip);
     cursor: pointer;

@@ -1,3 +1,4 @@
+import { pxToRem } from "#lib/design/tokens.ts";
 import { feedback } from "@stefan.inc/boardgame-engine/feedback";
 import { Box3, Raycaster, Vector2, Vector3 } from "three";
 import type { Camera, Mesh, Object3D, Scene, WebGLRenderer } from "three";
@@ -601,10 +602,10 @@ function mountTarget(
 ): number {
   const el = document.createElement("div");
   el.style.position = "absolute";
-  el.style.left = `${(target.x - originX).toFixed(1)}px`;
-  el.style.top = `${(target.y - originY).toFixed(1)}px`;
-  el.style.width = `${target.width.toFixed(1)}px`;
-  el.style.height = `${target.height.toFixed(1)}px`;
+  el.style.left = pxToRem(target.x - originX);
+  el.style.top = pxToRem(target.y - originY);
+  el.style.width = pxToRem(target.width);
+  el.style.height = pxToRem(target.height);
   el.style.pointerEvents = "none";
   const dataFn = target.data !== undefined ? () => target.data : undefined;
   const detach = feedback.at(target.source, target.name, dataFn)()(el);
@@ -665,10 +666,10 @@ export function prepareSceneFeedbackOverlays(): { scenes: number; targets: numbe
     const overlay = document.createElement("div");
     overlay.setAttribute("aria-hidden", "true");
     overlay.style.position = "absolute";
-    overlay.style.left = `${offsetLeft.toFixed(1)}px`;
-    overlay.style.top = `${offsetTop.toFixed(1)}px`;
-    overlay.style.width = `${canvasRect.width.toFixed(1)}px`;
-    overlay.style.height = `${canvasRect.height.toFixed(1)}px`;
+    overlay.style.left = pxToRem(offsetLeft);
+    overlay.style.top = pxToRem(offsetTop);
+    overlay.style.width = pxToRem(canvasRect.width);
+    overlay.style.height = pxToRem(canvasRect.height);
     overlay.style.pointerEvents = "none";
     overlay.style.overflow = "hidden";
 

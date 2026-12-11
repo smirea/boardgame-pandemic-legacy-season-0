@@ -409,7 +409,7 @@
   .nagra-deck {
     display: grid;
     justify-items: center;
-    gap: 0.65rem;
+    gap: var(--space-2-5);
     transform: rotate(-0.45deg);
   }
 
@@ -422,7 +422,7 @@
 
   .deck-error {
     margin: 0;
-    padding: 0.24rem 0.62rem;
+    padding: var(--space-1) var(--space-2-5);
     background: var(--surface-manila);
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
@@ -434,8 +434,8 @@
   .deck-apron {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.36rem 0.52rem;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2);
     background: var(--surface-panel-solid);
     border: 1.5px solid var(--border-strong);
     border-top: 2px solid var(--signal-attention);
@@ -443,7 +443,7 @@
   }
 
   .hardware-btn {
-    padding: 0.38rem 0.86rem;
+    padding: var(--space-1-5) var(--space-3-5);
     border: 1.5px solid var(--border-strong);
     background: var(--surface-desk);
     color: var(--ink-primary);
@@ -480,8 +480,8 @@
   .nagra-chassis {
     display: flex;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.26rem 0.48rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2);
     background: var(--surface-panel-solid);
     border: 1.5px solid var(--border-strong);
     border-top: 2.5px solid var(--signal-attention);
@@ -499,13 +499,13 @@
   .nagra-keys {
     display: inline-flex;
     align-items: center;
-    gap: 0.18rem;
+    gap: var(--space-0-5);
   }
 
   .mech-key {
     min-width: 1.65rem;
     height: 1.75rem;
-    padding: 0 0.28rem;
+    padding: 0 var(--space-1);
     border: 1px solid var(--border-strong);
     border-bottom: 2px solid var(--surface-desk);
     background: var(--surface-desk);
@@ -530,7 +530,7 @@
 
   .mech-key.speed,
   .mech-key.chip {
-    padding: 0 0.44rem;
+    padding: 0 var(--space-2);
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -558,7 +558,7 @@
     left: 0;
     right: 0;
     top: 50%;
-    height: 3px;
+    height: var(--space-0-5);
     transform: translateY(-50%);
     background: var(--border-strong);
   }
@@ -567,7 +567,7 @@
     position: absolute;
     left: 0;
     top: 50%;
-    height: 3px;
+    height: var(--space-0-5);
     transform: translateY(-50%);
     background: var(--signal-attention);
   }
@@ -606,8 +606,8 @@
 
   .archive-dossier {
     display: grid;
-    gap: 0.78rem;
-    padding: 1.05rem 1.2rem;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
     color: var(--ink-paper);
   }
 
@@ -615,20 +615,20 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.65rem;
-    padding-bottom: 0.55rem;
+    gap: var(--space-2-5);
+    padding-bottom: var(--space-2);
     border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
   }
 
   .head-left {
     display: grid;
-    gap: 0.16rem;
+    gap: var(--space-0-5);
   }
 
   .stamp {
     width: fit-content;
     white-space: nowrap;
-    padding: 0.1rem 0.36rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
@@ -647,17 +647,17 @@
 
   .head-right {
     display: inline-flex;
-    gap: 0.38rem;
+    gap: var(--space-1-5);
   }
 
   .archive-actions {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .manila-btn {
-    padding: 0.32rem 0.68rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -694,14 +694,14 @@
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 0.38rem;
+    gap: var(--space-1-5);
   }
 
   .tape-row {
     width: 100%;
     display: grid;
-    gap: 0.14rem;
-    padding: 0.48rem 0.62rem;
+    gap: var(--space-0-5);
+    padding: var(--space-2) var(--space-2-5);
     border: 1px solid var(--border-paper);
     border-left: 3px solid var(--surface-passport-allied);
     background: color-mix(in srgb, var(--surface-sticker) 78%, transparent);
@@ -720,7 +720,7 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-size: var(--font-size-sm);
   }
 

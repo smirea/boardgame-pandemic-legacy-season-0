@@ -197,15 +197,15 @@
 <style>
   .catalog-page {
     max-width: 81rem;
-    padding: 2rem 2.5rem 3rem;
+    padding: var(--space-8) var(--space-10) var(--space-12);
     display: grid;
-    gap: 2rem;
+    gap: var(--space-8);
   }
 
   .catalog-head {
     display: grid;
-    gap: 0.75rem;
-    padding-bottom: 1.5rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-6);
     border-bottom: 1px solid var(--border-subtle);
   }
 
@@ -214,7 +214,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: var(--space-3);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
@@ -249,21 +249,21 @@
 
   .controls {
     display: grid;
-    gap: 0.85rem;
-    margin-top: 0.4rem;
+    gap: var(--space-3-5);
+    margin-top: var(--space-1-5);
   }
 
   .group-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.38rem 0.7rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-3);
     cursor: pointer;
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -299,7 +299,7 @@
 
   .search-field {
     display: grid;
-    gap: 0.25rem;
+    gap: var(--space-1);
     max-width: 28rem;
   }
 
@@ -312,7 +312,7 @@
   }
 
   input[type="search"] {
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     font-size: var(--font-size-sm);
     color: var(--ink-primary);
     background: var(--surface-chrome);
@@ -325,23 +325,23 @@
 
   .groups-stack {
     display: grid;
-    gap: 2.1rem;
+    gap: var(--space-8);
   }
 
   .group-section {
     display: grid;
-    gap: 0.9rem;
+    gap: var(--space-3-5);
   }
 
   .group-head {
     display: grid;
-    gap: 0.25rem;
+    gap: var(--space-1);
   }
 
   .group-title-line {
     display: flex;
     align-items: baseline;
-    gap: 0.6rem;
+    gap: var(--space-2-5);
   }
 
   .group-num {
@@ -377,14 +377,14 @@
   .cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
-    gap: 0.9rem;
+    gap: var(--space-3-5);
   }
 
   .endpoint-card {
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    gap: 0.5rem;
-    padding: 1rem 1.1rem;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4);
     text-decoration: none;
     color: var(--ink-primary);
     background: var(--surface-chrome);
@@ -407,7 +407,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .card-route {
@@ -417,7 +417,7 @@
   }
 
   .card-status {
-    padding: 0.1rem 0.42rem;
+    padding: var(--space-0-5) var(--space-1-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     text-transform: uppercase;
@@ -463,8 +463,8 @@
   .card-metrics {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 0.75rem;
-    padding-top: 0.55rem;
+    gap: var(--space-1-5) var(--space-3);
+    padding-top: var(--space-2);
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -473,7 +473,7 @@
 
   .mini-metric {
     display: inline-flex;
-    gap: 0.25rem;
+    gap: var(--space-1);
   }
 
   .mini-label {
@@ -488,8 +488,8 @@
   .empty-state {
     display: grid;
     justify-items: start;
-    gap: 0.75rem;
-    padding: 1.5rem;
+    gap: var(--space-3);
+    padding: var(--space-6);
     background: var(--surface-chrome);
     border: 1px solid var(--border-subtle);
   }
@@ -500,7 +500,7 @@
   }
 
   .reset-btn {
-    padding: 0.45rem 0.85rem;
+    padding: var(--space-2) var(--space-3-5);
     cursor: pointer;
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);

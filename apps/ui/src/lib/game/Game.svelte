@@ -1365,7 +1365,7 @@
           <PaperSheet palette={assets.palette} stock="manila" elevated seed={67}>
             <div class="chat-inner">
               <div class="panel-head">
-                <InlineSymbol id="debrief" size="0.95rem" />
+                <InlineSymbol id="debrief" size="base" />
                 <strong>SHORTWAVE</strong>
                 <button type="button" class="close-link" onclick={() => (chatOpen = false)}>Close</button>
               </div>
@@ -1641,14 +1641,14 @@
     display: grid;
     place-items: center;
     background: var(--surface-desk);
-    padding: 2rem;
+    padding: var(--space-8);
   }
 
   .loading-card {
     display: grid;
-    gap: 0.6rem;
+    gap: var(--space-2-5);
     max-width: 28rem;
-    padding: 1.5rem 1.8rem;
+    padding: var(--space-6) var(--space-7);
     border: 1.5px solid var(--border-strong);
     background: var(--surface-chrome);
     box-shadow: var(--shadow-document);
@@ -1677,7 +1677,7 @@
     pointer-events: none;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .corner-slot.tl {
@@ -1708,11 +1708,11 @@
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .turn-btn {
-    padding: 0.3rem 0.64rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1.5px solid var(--border-strong);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
@@ -1751,8 +1751,8 @@
     z-index: var(--z-pick);
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.42rem 0.85rem;
+    gap: var(--space-3);
+    padding: var(--space-1-5) var(--space-3-5);
     border: 1.5px solid var(--signal-attention);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
@@ -1772,8 +1772,8 @@
 
   .phase-slip-inner {
     display: grid;
-    gap: 0.5rem;
-    padding: 0.85rem 1.05rem;
+    gap: var(--space-2);
+    padding: var(--space-3-5) var(--space-4);
     color: var(--ink-paper);
   }
 
@@ -1797,17 +1797,17 @@
   .slip-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .slip-actions-wrap {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .slip-primary {
-    padding: 0.42rem 0.88rem;
+    padding: var(--space-1-5) var(--space-3-5);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
@@ -1835,17 +1835,17 @@
   .log-inner,
   .chat-inner {
     display: grid;
-    gap: 0.45rem;
-    padding: 0.68rem 0.82rem;
+    gap: var(--space-2);
+    padding: var(--space-2-5) var(--space-3-5);
     color: var(--ink-paper);
   }
 
   .panel-head {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
     border-bottom: 1.5px solid var(--border-paper);
-    padding-bottom: 0.34rem;
+    padding-bottom: var(--space-1-5);
   }
 
   .panel-head strong {
@@ -1880,7 +1880,7 @@
 
   .chat-messages {
     display: grid;
-    gap: 0.26rem;
+    gap: var(--space-1);
     min-height: 4rem;
   }
 
@@ -1893,12 +1893,12 @@
 
   .chat-form {
     display: flex;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .chat-input {
     flex: 1;
-    padding: 0.32rem 0.5rem;
+    padding: var(--space-1-5) var(--space-2);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);
@@ -1911,7 +1911,7 @@
     top: 0.5rem;
     right: 0.75rem;
     z-index: var(--z-bar);
-    padding: 0.36rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--surface-manila);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
@@ -1931,8 +1931,8 @@
     z-index: var(--z-ping);
     display: inline-flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.42rem 0.7rem 0.42rem 0.9rem;
+    gap: var(--space-2-5);
+    padding: var(--space-1-5) var(--space-3) var(--space-1-5) var(--space-3-5);
     border: 1.5px solid var(--signal-attention);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
@@ -1948,7 +1948,7 @@
     font-size: var(--font-size-lg);
     line-height: 1;
     cursor: pointer;
-    padding: 0 0.2rem;
+    padding: 0 var(--space-1);
   }
 
   .notice-close:hover {
@@ -1976,8 +1976,8 @@
   .upkeep-map-bar-inner {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.48rem 0.78rem;
+    gap: var(--space-2-5);
+    padding: var(--space-2) var(--space-3);
     color: var(--ink-paper);
   }
 
@@ -1999,7 +1999,7 @@
   }
 
   .upkeep-bar-back {
-    padding: 0.22rem 0.62rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);

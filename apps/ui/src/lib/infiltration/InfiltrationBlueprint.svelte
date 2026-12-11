@@ -836,7 +836,9 @@
     return canvas.toDataURL("image/png");
   });
 
-  const tokenSize = $derived(siteId === "pearl" ? "2.3cqw" : "2.8cqw");
+  const tokenSize = $derived<"blueprint-compact" | "blueprint">(
+    siteId === "pearl" ? "blueprint-compact" : "blueprint",
+  );
   const tokenBox = $derived<"0003" | "0006">(siteId === "pearl" ? "0003" : "0006");
   const door41Allowed = $derived(
     siteId === "pearl" &&
@@ -870,7 +872,7 @@
               <span class="pin-ring"></span>
             </div>
             <div class="host-callout">
-              <InlineSymbol id={site.requiredAffiliation} size="1.05rem" />
+              <InlineSymbol id={site.requiredAffiliation} size="base" />
               <span>HOST: <strong>{site.city.replace("-", " ").toUpperCase()}</strong> · {site.name}</span>
             </div>
           </div>
@@ -894,7 +896,7 @@
       >
         <div class="sheet-titleblock">
           <h2>
-            <InlineSymbol id={site.requiredAffiliation} size="1.05em" />
+            <InlineSymbol id={site.requiredAffiliation} size="inline" />
             <span>{site.name}</span>
           </h2>
           <span class="sheet-kicker">{layout.sheetCode}</span>
@@ -1030,10 +1032,10 @@
 
                     <span class="room-badges">
                       {#if box.mopUp}
-                        <span class="mop-badge"><InlineSymbol id="cover" size="0.88em" /> Mop Up</span>
+                        <span class="mop-badge"><InlineSymbol id="cover" size="inline" /> Mop Up</span>
                       {/if}
                       {#if box.objective}
-                        <span class="obj-badge"><InlineSymbol id="target" size="0.88em" /> Objective</span>
+                        <span class="obj-badge"><InlineSymbol id="target" size="inline" /> Objective</span>
                       {/if}
                       {#if box.id === "pearl-monitoring-room" && peekCharges > 0}
                         <span class="ability-stamp">PEEK ×{peekCharges}</span>
@@ -1157,7 +1159,7 @@
               aria-label={`${pawn.name} inside ${roomDefById[pawn.room]?.name ?? pawn.room}`}
               {@attach feedback("InfiltrationPawn", () => ({ seat: pawn.seat, room: pawn.room, active: pawn.active }))}
             >
-              <AgentPortrait {palette} seat={pawn.seat} width={44} height={54} />
+              <AgentPortrait {palette} seat={pawn.seat} size="sm" fill />
             </div>
           {/each}
         {:else}
@@ -1169,7 +1171,7 @@
             aria-label="Active operative inside room"
             {@attach feedback("InfiltrationPawn", () => ({ seat: "green", room: pawnRoom }))}
           >
-            <AgentPortrait {palette} seat="green" width={48} height={58} />
+            <AgentPortrait {palette} seat="green" size="sm" fill />
           </div>
         {/if}
 
@@ -1349,7 +1351,7 @@
             onclick={() => toggleLiveCard(card.cardId)}
             data-testid={`infiltration-card-${card.cityId}`}
           >
-            <CityCard {palette} {mapBase} city={card.cityId} shownAt={68} />
+            <CityCard {palette} {mapBase} city={card.cityId} size="xs" fill />
           </button>
         {:else}
           <span class="bp-status-note">No City cards currently in {agentRoster[liveActivePassport].surname}'s hand.</span>
@@ -1364,7 +1366,7 @@
             aria-label={`Toggle ${card.name} (Keypad ${card.keypad}) for Rule R or Hatchway`}
             onclick={() => toggleHandCard(idx)}
           >
-            <CityCard {palette} {mapBase} city={card.cityId} shownAt={68} />
+            <CityCard {palette} {mapBase} city={card.cityId} size="xs" fill />
           </button>
         {/each}
       {/if}
@@ -1376,7 +1378,7 @@
   .stage {
     width: min(70rem, calc(100vw - 2.5rem));
     display: grid;
-    gap: 0.48rem;
+    gap: var(--space-2);
     max-width: 72rem;
     margin-inline: auto;
   }
@@ -1388,7 +1390,7 @@
     z-index: var(--z-hud);
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .sheet-margin-controls .aside-tab {
@@ -1396,7 +1398,7 @@
   }
 
   .sheet-margin-note {
-    padding: 0.2rem 0.54rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.2px solid var(--signal-attention);
     background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--signal-attention);
@@ -1416,7 +1418,7 @@
     left: 0.38rem;
     bottom: 0.34rem;
     z-index: var(--z-hud);
-    padding: 0.2rem 0.52rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--border-blueprint);
     background: color-mix(in srgb, var(--surface-blueprint-deep) 95%, var(--surface-desk));
     color: var(--ink-blueprint);
@@ -1452,7 +1454,7 @@
   .aside-tab {
     position: absolute;
     z-index: var(--z-hud);
-    padding: 0.2rem 0.56rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--border-blueprint);
     background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--ink-blueprint);
@@ -1527,8 +1529,8 @@
     left: 0.75rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.42rem 0.78rem;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-3);
     background: var(--surface-manila);
     color: var(--ink-paper);
     border: 1.5px solid var(--ink-paper);
@@ -1560,7 +1562,7 @@
     max-width: 66%;
     display: flex;
     align-items: baseline;
-    gap: 0.9cqw;
+    gap: var(--space-3);
     pointer-events: none;
   }
 
@@ -1578,7 +1580,7 @@
     margin: 0;
     display: inline-flex;
     align-items: center;
-    gap: 0.42cqw;
+    gap: var(--space-1-5);
     font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: 800;
@@ -1653,7 +1655,7 @@
     position: relative;
     width: 100%;
     height: 100%;
-    padding: 0.48cqw 0.62cqw;
+    padding: var(--space-1-5) var(--space-2);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1709,7 +1711,7 @@
 
   .room-title-stack {
     display: grid;
-    gap: 0.08cqw;
+    gap: var(--space-0-5);
     width: 100%;
     min-width: 0;
   }
@@ -1735,7 +1737,7 @@
   .room-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.28cqw;
+    gap: var(--space-1);
   }
 
   .mop-badge,
@@ -1744,8 +1746,8 @@
   .d41-stamp {
     display: inline-flex;
     align-items: center;
-    gap: 0.18rem;
-    padding: 0.08cqw 0.4cqw;
+    gap: var(--space-0-5);
+    padding: var(--space-0-5) var(--space-1-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-weight: 700;
@@ -1801,7 +1803,7 @@
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 0.18cqw;
+    gap: var(--space-0-5);
     border: 2px dashed var(--border-blueprint);
     background-color: var(--surface-blueprint-deep);
     background-size: 100% 100%;
@@ -1855,7 +1857,7 @@
     position: absolute;
     transform: translate(-50%, -50%);
     display: flex;
-    gap: 0.25cqw;
+    gap: var(--space-1);
     z-index: var(--z-ring);
   }
 
@@ -1891,7 +1893,7 @@
     place-items: center;
     width: 1.72rem;
     height: 1.72rem;
-    padding: 0.16rem;
+    padding: var(--space-0-5);
     border: 1.8px solid var(--ink-blueprint);
     border-radius: 3px;
     background: var(--surface-blueprint-deep);
@@ -1921,8 +1923,8 @@
   }
 
   .refusal-line {
-    margin: 0.3rem 0 0;
-    padding-top: 0.25rem;
+    margin: var(--space-1) 0 0;
+    padding-top: var(--space-1);
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
@@ -1934,8 +1936,8 @@
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    gap: 0.72rem;
-    padding: 0.08rem 0 0;
+    gap: var(--space-3);
+    padding: var(--space-0-5) 0 0;
   }
 
   .hand-card-slip {

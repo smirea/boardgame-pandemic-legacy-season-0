@@ -2,6 +2,7 @@
   import type { Affiliation, CityId, PassportColor, RegionId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
+  import { CARD_WIDTH_REM, CARD_WIDTH_VARS, rootFontSizePx, type CardSize } from "#lib/design/tokens.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { CARD } from "./cityCard.ts";
   import {
@@ -32,7 +33,8 @@
     code?: string;
     body?: string;
     timing?: string;
-    shownAt?: number;
+    size?: CardSize;
+    fill?: boolean;
   };
 
   let {
@@ -49,7 +51,8 @@
     code = "70",
     body = "",
     timing,
-    shownAt = 210,
+    size = "xl",
+    fill = false,
   }: Props = $props();
 
   let element = $state<HTMLCanvasElement>();
@@ -76,7 +79,8 @@
 
   $effect(() => {
     if (!element) return;
-    const resolution = Math.min(4, Math.max(2, Math.ceil((shownAt * devicePixelRatio) / CARD.width)));
+    const shownPx = CARD_WIDTH_REM[size] * rootFontSizePx();
+    const resolution = Math.min(4, Math.max(2, Math.ceil((shownPx * devicePixelRatio) / CARD.width)));
     let painted: HTMLCanvasElement;
     if (kind === "threat") {
       painted = paintThreatCard(
@@ -171,7 +175,7 @@
   bind:this={element}
   role="img"
   aria-label={cardInfo.label}
-  style:width="{shownAt}px"
+  style:width={fill ? "100%" : CARD_WIDTH_VARS[size]}
   {@attach feedback("DeckCard", () => cardInfo.data)}
 ></canvas>
 

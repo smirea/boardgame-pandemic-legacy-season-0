@@ -365,7 +365,7 @@
                 city={cid}
                 title={inc?.title}
                 body={inc?.body}
-                shownAt={126}
+                size="sm"
               />
             </button>
             <div class="f-arrows">
@@ -456,7 +456,7 @@
     <section class="desk-slip-cluster" aria-label="Active crisis card and interrupt">
       <div class="drawn-card-frame">
         {#if crisis === "escalation"}
-          <DeckCard {palette} {mapBase} art={deckArt} kind="escalation" shownAt={114} />
+          <DeckCard {palette} {mapBase} art={deckArt} kind="escalation" size="sm" />
           {#if escalationStep === 2}
             <button
               type="button"
@@ -474,12 +474,12 @@
                 kind="event"
                 title="Counter-Intelligence"
                 body="Put 1 card from the Threat discard pile into the game end area. Play any time. You may play this between the Add Agents and Intensify steps of an escalation. Not an action."
-                shownAt={110}
+                size="sm"
               />
             </button>
           {/if}
         {:else if crisis === "satellite"}
-          <DeckCard {palette} {mapBase} art={deckArt} kind="satellite" region="europe" shownAt={118} />
+          <DeckCard {palette} {mapBase} art={deckArt} kind="satellite" region="europe" size="sm" />
         {:else if crisis === "incident"}
           <DeckCard
             {palette}
@@ -489,10 +489,10 @@
             city="east-berlin"
             title={THREAT_INCIDENTS["east-berlin"]!.title}
             body={THREAT_INCIDENTS["east-berlin"]!.body}
-            shownAt={118}
+            size="sm"
           />
         {:else}
-          <DeckCard {palette} {mapBase} art={deckArt} kind="infection" city="cairo" shownAt={118} />
+          <DeckCard {palette} {mapBase} art={deckArt} kind="infection" city="cairo" size="sm" />
         {/if}
       </div>
 
@@ -578,7 +578,7 @@
     z-index: var(--z-hud);
     display: flex;
     align-items: flex-end;
-    gap: 0.58rem;
+    gap: var(--space-2-5);
     max-width: min(40rem, calc(100% - 1.4rem));
   }
 
@@ -590,13 +590,13 @@
   }
 
   .desk-slip-cluster.passport-open .mitigation-sheet {
-    padding: 0.36rem 0.54rem;
-    gap: 0.24rem;
+    padding: var(--space-1-5) var(--space-2);
+    gap: var(--space-1);
     max-width: 29rem;
   }
 
   .desk-slip-cluster.passport-open .foil-rub-bay {
-    padding: 0.24rem 0.38rem;
+    padding: var(--space-1) var(--space-1-5);
   }
 
   .desk-slip-cluster.passport-open .foil-pip-canvas {
@@ -612,7 +612,7 @@
   .drawn-card-frame {
     display: flex;
     align-items: flex-end;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
     flex-shrink: 0;
   }
 
@@ -633,10 +633,10 @@
 
   .crisis-slip,
   .mitigation-sheet {
-    padding: 0.5rem 0.68rem;
+    padding: var(--space-2) var(--space-2-5);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
     max-width: 24.5rem;
   }
 
@@ -649,11 +649,11 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .badge {
-    padding: 0.14rem 0.5rem;
+    padding: var(--space-0-5) var(--space-2);
     font-family: var(--font-display);
     font-size: var(--font-size-xs);
     font-weight: 800;
@@ -684,12 +684,12 @@
   .step-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .step-pill,
   .action-btn {
-    padding: 0.28rem 0.56rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -713,7 +713,7 @@
   }
 
   .played-stamp {
-    padding: 0.24rem 0.52rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.6px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-typewriter);
@@ -725,15 +725,15 @@
   .mitigation-body {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.78rem;
+    gap: var(--space-3);
     align-items: center;
   }
 
   .foil-rub-bay {
     display: grid;
     justify-items: center;
-    gap: 0.24rem;
-    padding: 0.42rem 0.56rem;
+    gap: var(--space-1);
+    padding: var(--space-1-5) var(--space-2);
     border: 1.4px dashed var(--border-paper);
     background: var(--surface-security-paper);
   }
@@ -747,7 +747,7 @@
 
   .mitigation-options {
     display: grid;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   /* Forecast spread of 6 real painted Threat DeckCards clear of the bottom 3D Passports */
@@ -759,33 +759,33 @@
     z-index: var(--z-hud);
     display: grid;
     justify-items: center;
-    gap: 0.58rem;
+    gap: var(--space-2-5);
     max-width: calc(100% - 1.5rem);
   }
 
   .forecast-header {
-    padding: 0.36rem 0.7rem;
+    padding: var(--space-1-5) var(--space-3);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
+    gap: var(--space-2-5);
     color: var(--ink-paper);
   }
 
   .forecast-fan {
     display: flex;
     align-items: flex-start;
-    gap: 0.52rem;
+    gap: var(--space-2);
   }
 
   .forecast-slot {
     display: grid;
     justify-items: center;
-    gap: 0.26rem;
+    gap: var(--space-1);
   }
 
   .slot-rank {
-    padding: 0.08rem 0.44rem;
+    padding: var(--space-0-5) var(--space-2);
     background: var(--surface-manila);
     border: 1.2px solid var(--ink-paper);
     color: var(--ink-paper);
@@ -811,11 +811,11 @@
 
   .f-arrows {
     display: flex;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .f-arrows button {
-    padding: 0.1rem 0.42rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);

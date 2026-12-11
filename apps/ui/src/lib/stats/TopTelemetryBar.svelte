@@ -206,7 +206,7 @@
                   </div>
                   {#snippet trigger()}
                     <span class="mission-chip" data-status={obj.status}>
-                      <InlineSymbol id="target" size="0.8rem" />
+                      <InlineSymbol id="target" size="xs" />
                       <span>{compactObjectiveTitle(obj.title)}</span>
                       {#if shortObjectiveProgress(obj)}<b>{shortObjectiveProgress(obj)}</b>{/if}
                     </span>
@@ -253,7 +253,7 @@
               </div>
               {#snippet trigger()}
                 <span class="ledger-item interactive" aria-label={`Player deck: ${game.playerDeckCount} cards (${insights.playerDeck.turnsLeft} turns)`}>
-                  <InlineSymbol id="debrief" size="0.82rem" />
+                  <InlineSymbol id="debrief" size="xs" />
                   <b>{game.playerDeckCount}</b>
                 </span>
               {/snippet}
@@ -283,7 +283,7 @@
               </div>
               {#snippet trigger()}
                 <span class="ledger-item interactive" aria-label={`Threat level ${game.threatLevel}, ${game.threatDeckCount} cards left`}>
-                  <InlineSymbol id="agent" size="0.82rem" />
+                  <InlineSymbol id="agent" size="xs" />
                   <b>{game.threatLevel}</b>
                 </span>
               {/snippet}
@@ -306,7 +306,7 @@
                   <div class="slip-grid">
                     {#each insights.threat.atRisk.slice(0, 8) as risk (`${risk.city}-${risk.kind}`)}
                       <p class="slip-line">
-                        <InlineSymbol id={risk.kind} size="0.85rem" />
+                        <InlineSymbol id={risk.kind} size="sm" />
                         <strong>{pack.cityById[risk.city].name}</strong>: {pct(risk.odds)} {risk.kind === "outbreak" ? "Outbreak" : "Incident"}
                         {#if risk.kind === "outbreak" && risk.chainCities.length > 1}
                           (chain: +{risk.chainCities.length - 1} {risk.chainCities.length - 1 === 1 ? "city" : "cities"})
@@ -322,13 +322,13 @@
             {/if}
 
             <span class="ledger-item" data-warn={incidentsPlaced >= 5} aria-label={`Incidents: ${incidentsPlaced} of 8`}>
-              <InlineSymbol id="incident" size="0.82rem" />
+              <InlineSymbol id="incident" size="xs" />
               <b>{incidentsPlaced}/8</b>
             </span>
           {/if}
 
           <span class="ledger-item" aria-label={`Funding level ${campaign.funding}`}>
-            <InlineSymbol id="action" size="0.82rem" />
+            <InlineSymbol id="action" size="xs" />
             <b>{campaign.funding}</b>
           </span>
 
@@ -434,8 +434,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.16rem;
-    padding: 0.2rem 0.56rem 0.22rem;
+    gap: var(--space-0-5);
+    padding: var(--space-1) var(--space-2) var(--space-1);
     color: var(--ink-paper);
   }
 
@@ -444,11 +444,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .strip-row-ledger {
-    padding-top: 0.14rem;
+    padding-top: var(--space-0-5);
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
 
@@ -471,8 +471,8 @@
   .mission-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
-    padding: 0.06rem 0.28rem;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-1);
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     color: var(--ink-paper);
@@ -502,7 +502,7 @@
   .ledger-item {
     display: inline-flex;
     align-items: center;
-    gap: 0.16rem;
+    gap: var(--space-0-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-weight: 700;
@@ -528,7 +528,7 @@
   .risk-tag,
   .restriction-tag {
     display: inline-block;
-    padding: 0.06rem 0.34rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
@@ -540,7 +540,7 @@
   }
 
   .ledger-link {
-    padding: 0.05rem 0.22rem;
+    padding: var(--space-0-5) var(--space-1);
     background: transparent;
     border: 0;
     border-bottom: 1.5px solid transparent;
@@ -560,7 +560,7 @@
   }
 
   .ledger-link.site-link {
-    padding: 0.04rem 0.34rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--surface-blueprint-deep);
     color: var(--ink-blueprint);
   }
@@ -571,7 +571,7 @@
   }
 
   .ledger-link.sabik-link {
-    padding: 0.04rem 0.34rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--signal-classified);
     color: var(--surface-map-margin);
   }
@@ -583,7 +583,7 @@
 
   .slip-grid {
     display: grid;
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .slip-line {
@@ -596,11 +596,11 @@
   .chronicle-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .chron-pill {
-    padding: 0.05rem 0.28rem;
+    padding: var(--space-0-5) var(--space-1);
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);

@@ -40,7 +40,7 @@
   }
 
   .desk-surface.padded {
-    padding: 1.5rem 1.75rem;
+    padding: var(--space-6) var(--space-7);
   }
 
   .desk-surface.transparent {

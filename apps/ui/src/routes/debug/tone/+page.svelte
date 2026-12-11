@@ -269,14 +269,14 @@
 
   main {
     max-width: 78rem;
-    padding: 2rem 2.5rem 5rem;
+    padding: var(--space-8) var(--space-10) var(--space-20);
   }
 
   .crumb-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
@@ -301,7 +301,7 @@
 
   .status-badge {
     margin-left: auto;
-    padding: 0.18rem 0.55rem;
+    padding: var(--space-0-5) var(--space-2);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--signal-warning);
@@ -324,7 +324,7 @@
   }
 
   h1 {
-    margin: 0.6rem 0 0;
+    margin: var(--space-2-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-5xl);
     font-weight: 800;
@@ -335,14 +335,14 @@
   }
 
   .lede {
-    margin: 0.75rem 0 0;
+    margin: var(--space-3) 0 0;
     font-size: var(--font-size-lg);
     line-height: 1.4;
   }
 
   section {
-    margin-top: 3rem;
-    padding-top: 1.5rem;
+    margin-top: var(--space-12);
+    padding-top: var(--space-6);
     border-top: 1px solid var(--border-strong);
   }
 
@@ -354,7 +354,7 @@
 
   .note {
     max-width: 52rem;
-    margin: 0.5rem 0 1.25rem;
+    margin: var(--space-2) 0 var(--space-5);
     font-size: var(--font-size-base);
     line-height: 1.45;
     color: var(--ink-muted);
@@ -363,7 +363,7 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
+    gap: var(--space-4);
   }
 
   .card {
@@ -374,7 +374,7 @@
     display: grid;
     align-content: end;
     aspect-ratio: 16 / 10;
-    padding: 1rem 1.1rem;
+    padding: var(--space-4) var(--space-4);
     border: 0;
     background: var(--field);
     color: var(--type);
@@ -457,8 +457,8 @@
     position: relative;
     display: grid;
     justify-self: start;
-    margin: -0.4rem -0.6rem;
-    padding: 0.4rem 0.6rem;
+    margin: calc(-1 * var(--space-1-5)) calc(-1 * var(--space-2-5));
+    padding: var(--space-1-5) var(--space-2-5);
     background: var(--field);
   }
 
@@ -483,7 +483,7 @@
   }
 
   .year {
-    margin-top: 0.3rem;
+    margin-top: var(--space-1);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
     font-weight: 700;
@@ -493,13 +493,13 @@
   .light {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    gap: var(--space-4);
   }
 
   .board {
     display: grid;
-    gap: 1.1rem;
-    padding: 1.25rem;
+    gap: var(--space-4);
+    padding: var(--space-5);
     background: var(--surface-chrome);
   }
 
@@ -518,13 +518,13 @@
   .row {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   figure {
     display: grid;
     align-content: start;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
     margin: 0;
   }
 
@@ -551,14 +551,14 @@
   .type {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2rem;
+    gap: var(--space-8);
   }
 
   .specimen {
     display: flex;
     align-items: baseline;
-    gap: 0.75rem;
-    margin: 0.5rem 0 0;
+    gap: var(--space-3);
+    margin: var(--space-2) 0 0;
     line-height: 1.25;
   }
 
@@ -605,7 +605,7 @@
 
   th,
   td {
-    padding: 0.7rem 0.9rem;
+    padding: var(--space-3) var(--space-3-5);
     border-bottom: 1px solid var(--border-subtle);
     text-align: left;
     vertical-align: top;
@@ -644,18 +644,18 @@
   .camp {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3rem;
-    margin-top: 1.75rem;
+    gap: var(--space-12);
+    margin-top: var(--space-7);
   }
 
   ul {
-    margin: 0.6rem 0 0;
+    margin: var(--space-2-5) 0 0;
     padding: 0;
     list-style: none;
   }
 
   li {
-    padding: 0.5rem 0;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border-subtle);
     font-size: var(--font-size-base);
     line-height: 1.4;
@@ -669,7 +669,7 @@
     display: grid;
     grid-template-columns: 19rem minmax(0, 1fr);
     gap: 0;
-    margin: 1rem 0 0;
+    margin: var(--space-4) 0 0;
     font-size: var(--font-size-base);
     line-height: 1.4;
   }
@@ -677,7 +677,7 @@
   dt,
   dd {
     margin: 0;
-    padding: 0.6rem 0;
+    padding: var(--space-2-5) 0;
     border-bottom: 1px solid var(--border-subtle);
   }
 

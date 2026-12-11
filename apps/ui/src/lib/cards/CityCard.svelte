@@ -2,6 +2,7 @@
   import { pack } from "@repo/game";
   import type { CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { CARD_WIDTH_REM, CARD_WIDTH_VARS, rootFontSizePx, type CardSize } from "#lib/design/tokens.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { CARD, NO_MARKS, paintCityCard } from "./cityCard.ts";
   import type { CardMarks } from "./cityCard.ts";
@@ -11,10 +12,10 @@
     mapBase: HTMLImageElement;
     city: CityId;
     marks?: CardMarks;
-    /** How wide the card is shown, in CSS pixels, so it is painted at the size it is seen and no finer. */
-    shownAt: number;
+    size?: CardSize;
+    fill?: boolean;
   };
-  let { palette, mapBase, city, marks = NO_MARKS, shownAt }: Props = $props();
+  let { palette, mapBase, city, marks = NO_MARKS, size = "xl", fill = false }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   const def = $derived(pack.cities.find((entry) => entry.id === city)!);
@@ -36,19 +37,26 @@
   );
 
   $effect(() => {
-    const painted = paintCityCard(palette, mapBase, city, marks, (shownAt / CARD.width) * window.devicePixelRatio);
+    const shownPx = CARD_WIDTH_REM[size] * rootFontSizePx();
+    const resolution = Math.min(4, Math.max(1.5, (shownPx / CARD.width) * window.devicePixelRatio));
+    const painted = paintCityCard(palette, mapBase, city, marks, resolution);
     canvas.width = painted.width;
     canvas.height = painted.height;
     canvas.getContext("2d")!.drawImage(painted, 0, 0);
   });
 </script>
 
-<canvas bind:this={canvas} role="img" aria-label={label} {@attach feedback("CityCard", () => ({ city, marks }))}></canvas>
+<canvas
+  bind:this={canvas}
+  role="img"
+  aria-label={label}
+  style:width={fill ? "100%" : CARD_WIDTH_VARS[size]}
+  {@attach feedback("CityCard", () => ({ city, marks, size }))}
+></canvas>
 
 <style>
   canvas {
     display: block;
-    width: 100%;
     aspect-ratio: 250 / 350;
     border-radius: 3.5% / 2.5%;
     box-shadow: var(--shadow-slip);

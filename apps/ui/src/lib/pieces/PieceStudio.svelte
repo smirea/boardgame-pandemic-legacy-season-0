@@ -266,7 +266,7 @@
           <ul class="manifest-list">
             {#each SUPPLY_MANIFEST as item (item.label)}
               <li>
-                <span class="sym-box"><InlineSymbol id={item.symbol} size="1.2rem" /></span>
+                <span class="sym-box"><InlineSymbol id={item.symbol} size="lg" /></span>
                 <div class="item-copy">
                   <strong>{item.label}</strong>
                   <span>{item.note}</span>
@@ -294,7 +294,7 @@
                   box={tok.box}
                   flipped={Boolean(flippedTokens[tok.key])}
                   matched={highlighted && Boolean(flippedTokens[tok.key])}
-                  size="2.75rem"
+                  size="lg"
                   onclick={() => toggleToken(tok.key)}
                 />
                 <span class="disc-box">{tok.box}</span>
@@ -307,7 +307,7 @@
               <InspectSlip {palette} stamp="ADHESIVE STICKER" headline={st.label} tone={st.tone} stock="manila">
                 {#snippet trigger()}
                   <button type="button" class="sticker-peel">
-                    <InlineSymbol id={st.symbol} size="1.05rem" />
+                    <InlineSymbol id={st.symbol} size="base" />
                     <span>{st.label}</span>
                   </button>
                 {/snippet}
@@ -324,7 +324,7 @@
 <style>
   .studio {
     display: grid;
-    gap: 1rem;
+    gap: var(--space-4);
   }
 
   .stage-shell {
@@ -337,15 +337,15 @@
   .stage-canvas {
     position: relative;
     width: 100%;
-    height: clamp(285px, 43vh, 415px);
+    height: clamp(18rem, 43vh, 26rem);
     background: var(--surface-desk-wood-grain);
   }
 
   .stage-labels {
     display: flex;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.42rem 0.9rem;
+    gap: var(--space-4);
+    padding: var(--space-1-5) var(--space-3-5);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border-top: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
@@ -358,8 +358,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.65rem 1.25rem;
-    padding: 0.7rem 0.9rem;
+    gap: var(--space-2-5) var(--space-5);
+    padding: var(--space-3) var(--space-3-5);
     background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
     border: 1px solid var(--border-strong);
   }
@@ -368,7 +368,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .ctrl-label {
@@ -383,14 +383,14 @@
   .btn-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.32rem;
-    padding: 0.24rem 0.56rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2);
     border: 1.5px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);
@@ -424,20 +424,20 @@
   .sheets-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
+    gap: var(--space-5);
     align-items: start;
   }
 
   .sheet-body {
-    padding: 1.15rem 1.35rem;
+    padding: var(--space-5) var(--space-5);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.75rem;
+    gap: var(--space-3);
   }
 
   .sheet-head {
     border-bottom: 1.5px solid var(--border-paper);
-    padding-bottom: 0.45rem;
+    padding-bottom: var(--space-2);
   }
 
   .kicker {
@@ -450,7 +450,7 @@
   }
 
   h2 {
-    margin: 0.15rem 0 0;
+    margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
     font-size: var(--font-size-xl);
     font-weight: 800;
@@ -464,15 +464,15 @@
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 0.48rem;
+    gap: var(--space-2);
   }
 
   .manifest-list li {
     display: grid;
     grid-template-columns: 1.8rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.55rem;
-    padding-bottom: 0.42rem;
+    gap: var(--space-2);
+    padding-bottom: var(--space-1-5);
     border-bottom: 1px dashed var(--border-paper);
   }
 
@@ -488,7 +488,7 @@
 
   .item-copy {
     display: grid;
-    gap: 0.08rem;
+    gap: var(--space-0-5);
   }
 
   .item-copy strong {
@@ -508,7 +508,7 @@
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
     font-weight: 700;
-    padding: 0.12rem 0.44rem;
+    padding: var(--space-0-5) var(--space-2);
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
   }
@@ -516,14 +516,14 @@
   .token-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.65rem 0.5rem;
+    gap: var(--space-2-5) var(--space-2);
     justify-items: center;
   }
 
   .token-cell {
     display: grid;
     justify-items: center;
-    gap: 0.22rem;
+    gap: var(--space-1);
   }
 
   .disc-box {
@@ -536,16 +536,16 @@
   .sticker-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
-    padding-top: 0.35rem;
+    gap: var(--space-2);
+    padding-top: var(--space-1-5);
     border-top: 1px solid var(--border-paper);
   }
 
   .sticker-peel {
     display: inline-flex;
     align-items: center;
-    gap: 0.36rem;
-    padding: 0.28rem 0.62rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2-5);
     border: 1.5px solid var(--ink-paper);
     border-radius: 3px;
     background: var(--surface-map-margin);

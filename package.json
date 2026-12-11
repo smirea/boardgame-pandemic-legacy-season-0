@@ -7,6 +7,7 @@
     "dev": "concurrently --raw -k -s first \"bun --filter @repo/server dev\" \"bun --filter @repo/ui dev --host 127.0.0.1\"",
     "env:generate": "env-manager gen --local",
     "gen:content": "bun scripts/gen-content.ts",
+    "gen:theme": "bun scripts/gen-theme.ts",
     "lint": "oxlint --fix",
     "lint:ci": "oxlint",
     "lint:design": "bun scripts/lint-design.ts",

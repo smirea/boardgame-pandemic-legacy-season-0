@@ -516,26 +516,26 @@
   .audio-desk {
     display: grid;
     grid-template-columns: 0.94fr 1.24fr;
-    gap: 1.05rem;
+    gap: var(--space-4);
     align-items: start;
   }
 
   .nagra-column,
   .studio-column {
     display: grid;
-    gap: 0.72rem;
+    gap: var(--space-3);
   }
 
   /* Integrated brushed-steel Nagra III hardware housing resting directly on walnut */
   .nagra-unit {
-    padding: 0.56rem;
+    padding: var(--space-2);
     background-size: cover;
     border: 3px solid var(--ink-paper);
     outline: 1.5px solid var(--surface-cover-foil);
     outline-offset: -5px;
     box-shadow: var(--shadow-document);
     display: grid;
-    gap: 0.48rem;
+    gap: var(--space-2);
   }
 
   .nagra-plate-housing {
@@ -549,17 +549,17 @@
   }
 
   .deck-recess {
-    padding: 0.44rem 0.48rem;
+    padding: var(--space-2) var(--space-2);
     background: color-mix(in srgb, var(--ink-paper) 78%, transparent);
     border: 1.5px solid var(--surface-cover-foil);
     display: grid;
-    gap: 0.46rem;
+    gap: var(--space-2);
   }
 
   .mechanical-keys {
     display: grid;
     grid-template-columns: 1.15fr 1fr 0.9fr 0.9fr;
-    gap: 0.3rem;
+    gap: var(--space-1);
   }
 
   .mechanical-keys :global(.inspect-anchor) {
@@ -568,7 +568,7 @@
 
   .mech-key {
     width: 100%;
-    padding: 0.34rem 0.3rem;
+    padding: var(--space-1-5) var(--space-1);
     border: 1.4px solid var(--surface-cover-foil);
     border-bottom: 3px solid var(--ink-paper);
     background: var(--surface-reference-card);
@@ -580,7 +580,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
+    gap: var(--space-1);
     cursor: pointer;
   }
 
@@ -607,9 +607,9 @@
   .rotary-gain {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.56rem;
+    gap: var(--space-2);
     align-items: center;
-    padding-top: 0.34rem;
+    padding-top: var(--space-1-5);
     border-top: 1px solid var(--border-subtle);
   }
 
@@ -638,17 +638,17 @@
 
   .dial-notch {
     position: absolute;
-    top: 2px;
+    top: var(--space-0-5);
     left: 50%;
-    width: 2px;
-    height: 7px;
-    margin-left: -1px;
+    width: var(--space-0-5);
+    height: var(--space-2);
+    transform: translateX(-50%);
     background: var(--signal-attention);
   }
 
   .gain-col {
     display: grid;
-    gap: 0.2rem;
+    gap: var(--space-1);
   }
 
   .plate-engraving {
@@ -662,11 +662,11 @@
   .detent-group {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .detent {
-    padding: 0.2rem 0.26rem;
+    padding: var(--space-1) var(--space-1);
     border: 1px solid var(--surface-cover-foil);
     background: var(--surface-reference-card);
     color: var(--ink-primary);
@@ -684,9 +684,9 @@
   }
 
   .reel-ledger {
-    padding: 0.56rem 0.74rem;
+    padding: var(--space-2) var(--space-3);
     display: grid;
-    gap: 0.26rem;
+    gap: var(--space-1);
     color: var(--ink-paper);
   }
 
@@ -716,9 +716,9 @@
 
   .cue-sheet,
   .foley-patchbay {
-    padding: 0.62rem 0.78rem;
+    padding: var(--space-2-5) var(--space-3);
     display: grid;
-    gap: 0.5rem;
+    gap: var(--space-2);
     color: var(--ink-paper);
   }
 
@@ -726,13 +726,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     border-bottom: 1.4px solid var(--border-paper);
-    padding-bottom: 0.26rem;
+    padding-bottom: var(--space-1);
   }
 
   .meter-pill {
-    padding: 0.08rem 0.42rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
@@ -744,12 +744,12 @@
   .mix-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.46rem 0.7rem;
+    gap: var(--space-2) var(--space-3);
   }
 
   .mix-cell {
     display: grid;
-    gap: 0.2rem;
+    gap: var(--space-1);
   }
 
   .cell-label {
@@ -763,11 +763,11 @@
   .pill-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .mix-btn {
-    padding: 0.2rem 0.48rem;
+    padding: var(--space-1) var(--space-2);
     border: 1.4px solid var(--border-paper);
     background: color-mix(in srgb, var(--surface-map-margin) 72%, transparent);
     color: var(--ink-paper);
@@ -786,23 +786,23 @@
 
   .foley-family {
     display: grid;
-    gap: 0.18rem;
+    gap: var(--space-0-5);
   }
 
   .foley-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.26rem;
+    gap: var(--space-1);
   }
 
   .period-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .period-grid .mix-btn {
-    padding: 0.2rem 0.2rem;
+    padding: var(--space-1) var(--space-1);
     font-size: var(--font-size-xs);
   }
 
@@ -813,12 +813,12 @@
   .bus-faders {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .bus {
     display: grid;
-    gap: 0.12rem;
+    gap: var(--space-0-5);
   }
 
   .bus input {
@@ -828,11 +828,12 @@
 
   .sr-only {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
+    width: 0;
+    height: 0;
+    margin: 0;
     padding: 0;
     border: 0;
+    overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
   }
@@ -844,12 +845,12 @@
   .foley-pad {
     position: relative;
     width: 100%;
-    padding: 0.26rem 0.32rem;
+    padding: var(--space-1) var(--space-1-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.08rem;
+    gap: var(--space-0-5);
     text-align: left;
     cursor: pointer;
     box-shadow: var(--shadow-slip);
@@ -883,19 +884,19 @@
 
   .voice-bus {
     display: grid;
-    gap: 0.26rem;
-    padding-top: 0.32rem;
+    gap: var(--space-1);
+    padding-top: var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
   }
 
   .voice-row {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.34rem;
+    gap: var(--space-1-5);
   }
 
   .voice-btn {
-    padding: 0.3rem 0.38rem;
+    padding: var(--space-1) var(--space-1-5);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);

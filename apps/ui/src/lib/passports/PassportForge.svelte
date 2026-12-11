@@ -24,7 +24,7 @@
     type WardrobeId,
   } from "#lib/agents/builderCatalog.ts";
   import { agentRoster, updateSeatAlias } from "#lib/agents/identity.svelte.ts";
-  import { AFFILIATION_TOKENS } from "#lib/design/tokens.ts";
+  import { AFFILIATION_TOKENS, pxToRem } from "#lib/design/tokens.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
@@ -636,7 +636,7 @@
         >
           <span class="seat-tape" aria-hidden="true"></span>
           <div class="print-photo">
-            <AgentPortrait {palette} {seat} {affiliation} width={68} height={82} />
+            <AgentPortrait {palette} {seat} {affiliation} size="md" fill />
             {#if seatSealed}
               <canvas class="mini-ok-seal" {@attach drawMiniSeal(seat)} aria-hidden="true"></canvas>
             {/if}
@@ -719,7 +719,7 @@
                   equipped,
                 }))}
               >
-                <TracedIcon id={cat.icon} size="0.96rem" />
+                <TracedIcon id={cat.icon} size="base" />
                 <span>{TAB_LABELS[cat.id]}</span>
               </button>
             {/each}
@@ -734,7 +734,7 @@
                 aria-label="Shuffle disguise"
                 onclick={shuffleDisguise}
               >
-                <TracedIcon id="shuffle" size="1.08rem" />
+                <TracedIcon id="shuffle" size="base" />
               </button>
             {/snippet}
           </InspectSlip>
@@ -892,7 +892,7 @@
                         peeled: false,
                       }))}
                     >
-                      <InlineSymbol id={occupationRoleIcon(occ.id)} size="0.98rem" />
+                      <InlineSymbol id={occupationRoleIcon(occ.id)} size="base" />
                       <strong>{occ.name}</strong>
                     </button>
                   {/snippet}
@@ -951,7 +951,7 @@
         class="flying-prop"
         src={flyingImgSrc}
         alt=""
-        style:width={`${flightPath.width}px`}
+        style:width={pxToRem(flightPath.width)}
         style:transform={`translate(${fx}px, ${fy}px) translate(-50%, -50%) scale(${1 + t * 0.16}) rotate(${t * 9}deg)`}
       />
     {/if}
@@ -962,7 +962,7 @@
       {@const fy = flightPath.endY + t * (flightPath.startY - flightPath.endY) - Math.sin(t * Math.PI) * 28}
       <div
         class="flying-sticker-card"
-        style:width={`${flightPath.width}px`}
+        style:width={pxToRem(flightPath.width)}
         style:background-image={`url(${stickerBg})`}
         style:transform={`translate(${fx}px, ${fy}px) translate(-50%, -50%) scale(${1 + t * 0.1}) rotate(${t * -6}deg)`}
         aria-hidden="true"
@@ -976,15 +976,15 @@
 <style>
   .live-forge-bar {
     max-width: 82rem;
-    margin: 0 auto 0.15rem;
-    padding: 0 1.05rem;
+    margin: 0 auto var(--space-0-5);
+    padding: 0 var(--space-4);
     display: flex;
     align-items: center;
     justify-content: flex-end;
   }
 
   .forge-bar-btn {
-    padding: 0.34rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -998,8 +998,8 @@
   }
 
   .stamp-commit-link {
-    margin-top: 0.25rem;
-    padding: 0.24rem 0.62rem;
+    margin-top: var(--space-1);
+    padding: var(--space-1) var(--space-2-5);
     border: 1.2px solid color-mix(in srgb, var(--ink-passport-foil) 65%, transparent);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     color: var(--surface-map-margin);
@@ -1019,19 +1019,19 @@
     position: relative;
     display: grid;
     grid-template-columns: 5.7rem minmax(22.4rem, 26.2rem) minmax(0, 1fr);
-    gap: 0.9rem;
+    gap: var(--space-3-5);
     align-items: center;
     min-height: clamp(31rem, calc(100vh - 9.8rem), 41rem);
     max-width: 82rem;
     margin-inline: auto;
-    padding: 0.72rem 1.05rem;
+    padding: var(--space-3) var(--space-4);
   }
 
   /* ── Left Seat Photographic Contact Prints ────────────────────────── */
 
   .seat-rail {
     display: grid;
-    gap: 0.56rem;
+    gap: var(--space-2);
     justify-items: center;
     align-content: center;
   }
@@ -1039,12 +1039,12 @@
   .seat-print {
     position: relative;
     width: 5.55rem;
-    padding: 0.24rem 0.24rem 0.28rem;
+    padding: var(--space-1) var(--space-1) var(--space-1);
     border: 1.5px solid color-mix(in srgb, var(--ink-paper) 42%, transparent);
     background: var(--surface-sticker);
     box-shadow: var(--shadow-slip);
     display: grid;
-    gap: 0.16rem;
+    gap: var(--space-0-5);
     justify-items: center;
     cursor: pointer;
     transform: rotate(var(--print-rot));
@@ -1113,14 +1113,14 @@
   }
 
   .leather-frame {
-    padding: 0.62rem;
+    padding: var(--space-2-5);
     border-radius: 8px;
     background-size: 220px 220px;
     box-shadow: var(--shadow-document);
   }
 
   .page-stack {
-    padding: 0 4px 4px 0;
+    padding: 0 var(--space-1) var(--space-1) 0;
     background: var(--surface-map-margin);
     border-right: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
@@ -1139,14 +1139,14 @@
   .forger-tools {
     min-width: 0;
     display: grid;
-    gap: 0.75rem;
+    gap: var(--space-3);
     align-content: center;
   }
 
   .valise-shell {
     position: relative;
     min-width: 0;
-    padding: 0.62rem 0.68rem 0.68rem;
+    padding: var(--space-2-5) var(--space-2-5) var(--space-2-5);
     border-radius: 9px;
     border: 2.5px solid var(--ink-paper);
     outline: 1px dashed color-mix(in srgb, var(--ink-passport-foil) 46%, transparent);
@@ -1167,32 +1167,32 @@
   }
 
   .brass-cap.tl {
-    top: 3px;
-    left: 3px;
+    top: var(--space-0-5);
+    left: var(--space-0-5);
     border-right: 0;
     border-bottom: 0;
     border-top-left-radius: 5px;
   }
 
   .brass-cap.tr {
-    top: 3px;
-    right: 3px;
+    top: var(--space-0-5);
+    right: var(--space-0-5);
     border-left: 0;
     border-bottom: 0;
     border-top-right-radius: 5px;
   }
 
   .brass-cap.bl {
-    bottom: 3px;
-    left: 3px;
+    bottom: var(--space-0-5);
+    left: var(--space-0-5);
     border-right: 0;
     border-top: 0;
     border-bottom-left-radius: 5px;
   }
 
   .brass-cap.br {
-    bottom: 3px;
-    right: 3px;
+    bottom: var(--space-0-5);
+    right: var(--space-0-5);
     border-left: 0;
     border-top: 0;
     border-bottom-right-radius: 5px;
@@ -1203,8 +1203,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
-    gap: 0.34rem;
-    padding: 0.24rem 0.26rem 0;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-1) 0;
     border-bottom: 2px solid color-mix(in srgb, var(--ink-passport-foil) 55%, var(--ink-paper) 45%);
     background: color-mix(in srgb, var(--ink-paper) 34%, transparent);
     border-radius: 5px 5px 0 0;
@@ -1214,7 +1214,7 @@
     min-width: 0;
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.22rem;
+    gap: var(--space-1);
   }
 
   /* Leather & cloth index pull-tabs rising out of the open attaché case lid (zero dots, zero yellow fill!) */
@@ -1224,8 +1224,8 @@
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 0.12rem;
-    padding: 0.34rem 0.12rem 0.28rem;
+    gap: var(--space-0-5);
+    padding: var(--space-1-5) var(--space-0-5) var(--space-1);
     border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 34%, transparent);
     border-bottom: 0;
     border-radius: 5px 5px 0 0;
@@ -1259,7 +1259,7 @@
   .shuffle-icon-btn {
     width: 2.3rem;
     height: 2.3rem;
-    margin-bottom: 0.18rem;
+    margin-bottom: var(--space-0-5);
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 52%, transparent);
     border-radius: 4px;
@@ -1278,7 +1278,7 @@
 
   /* Continuous woven dark wool-felt baize interior (seamless cover across the entire tray with zero tile seam!) */
   .valise-interior {
-    padding: 0.72rem;
+    padding: var(--space-3);
     border-radius: 0 0 5px 5px;
     border: 1.5px solid var(--ink-paper);
     border-top: 0;
@@ -1293,15 +1293,15 @@
     background: color-mix(in srgb, var(--surface-valise-well) 86%, transparent);
     border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 28%, transparent);
     border-radius: 3px;
-    padding: 0.36rem 0.44rem;
+    padding: var(--space-1-5) var(--space-2);
     display: grid;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
   }
 
   .film-sprockets {
     display: flex;
     justify-content: space-between;
-    padding-inline: 0.25rem;
+    padding-inline: var(--space-1);
   }
 
   .film-sprockets span {
@@ -1315,21 +1315,21 @@
   .contact-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.46rem;
+    gap: var(--space-2);
   }
 
   .contact-grid[data-count="4"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-inline: 1.2rem;
+    padding-inline: var(--space-5);
   }
 
   .contact-frame {
     position: relative;
-    padding: 0.2rem 0.24rem 0.24rem;
+    padding: var(--space-1) var(--space-1) var(--space-1);
     border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 22%, transparent);
     background: var(--surface-photo-backdrop-edge);
     display: grid;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
     justify-items: center;
     cursor: pointer;
   }
@@ -1382,7 +1382,7 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 0.72rem;
+    gap: var(--space-3);
     min-height: 15.8rem;
   }
 
@@ -1390,14 +1390,14 @@
     flex: 0 1 calc(33.33% - 0.5rem);
     min-width: 0;
     position: relative;
-    padding: 0.34rem 0.42rem 0.3rem;
+    padding: var(--space-1-5) var(--space-1-5) var(--space-1);
     border: 0;
     border-radius: 12px;
     background: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
     cursor: pointer;
     transition:
       background var(--duration-fast) var(--ease-mechanical),
@@ -1406,7 +1406,7 @@
 
   .felt-compartments[data-count="2"] .felt-well {
     flex: 0 1 calc(46% - 0.4rem);
-    padding: 0.58rem 0.65rem 0.46rem;
+    padding: var(--space-2-5) var(--space-2-5) var(--space-2);
   }
 
   .felt-compartments[data-count="4"] .felt-well {
@@ -1487,13 +1487,13 @@
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.68rem;
+    gap: var(--space-2-5);
     align-items: end;
   }
 
   .sticker-sheet {
     min-width: 0;
-    padding: 0.44rem 0.48rem 0.5rem;
+    padding: var(--space-2) var(--space-2) var(--space-2);
     border-radius: 5px;
     border: 1.4px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
     background-size: cover;
@@ -1504,7 +1504,7 @@
   .sheet-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .sheet-grid :global(.inspect-anchor) {
@@ -1518,7 +1518,7 @@
     width: 100%;
     min-width: 0;
     min-height: 2.65rem;
-    padding: 0.3rem 0.44rem;
+    padding: var(--space-1) var(--space-2);
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     outline: 1px solid color-mix(in srgb, var(--ink-paper) 14%, transparent);
     outline-offset: -3px;
@@ -1528,7 +1528,7 @@
     box-shadow: 0 2px 4px color-mix(in srgb, var(--ink-paper) 28%, transparent);
     display: flex;
     align-items: center;
-    gap: 0.32rem;
+    gap: var(--space-1-5);
     text-align: left;
     cursor: pointer;
     transform: rotate(var(--cut-rot));
@@ -1571,7 +1571,7 @@
   .stamp-props {
     display: flex;
     align-items: flex-end;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
   }
 
   .ink-pad-prop {
@@ -1619,7 +1619,7 @@
     top: 0;
     z-index: var(--z-flight);
     pointer-events: none;
-    padding: 0.45rem 0.65rem;
+    padding: var(--space-2) var(--space-2-5);
     border-radius: 5px;
     background-size: cover;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 38%, transparent);
@@ -1642,15 +1642,15 @@
   @media (max-height: 780px), (max-width: 1340px) {
     .live-forge-bar {
     max-width: 82rem;
-    margin: 0 auto 0.15rem;
-    padding: 0 1.05rem;
+    margin: 0 auto var(--space-0-5);
+    padding: 0 var(--space-4);
     display: flex;
     align-items: center;
     justify-content: flex-end;
   }
 
   .forge-bar-btn {
-    padding: 0.34rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
@@ -1664,8 +1664,8 @@
   }
 
   .stamp-commit-link {
-    margin-top: 0.25rem;
-    padding: 0.24rem 0.62rem;
+    margin-top: var(--space-1);
+    padding: var(--space-1) var(--space-2-5);
     border: 1.2px solid color-mix(in srgb, var(--ink-passport-foil) 65%, transparent);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     color: var(--surface-map-margin);
@@ -1683,40 +1683,40 @@
 
   .forge-desk {
       grid-template-columns: 4.9rem minmax(20.2rem, 22rem) minmax(0, 1fr);
-      gap: 0.65rem;
+      gap: var(--space-2-5);
       min-height: clamp(27rem, calc(100vh - 9.2rem), 34.5rem);
-      padding: 0.44rem 0.78rem;
+      padding: var(--space-2) var(--space-3);
     }
 
     .seat-rail {
-      gap: 0.44rem;
+      gap: var(--space-2);
     }
 
     .seat-print {
       width: 4.75rem;
-      padding: 0.18rem 0.18rem 0.22rem;
+      padding: var(--space-0-5) var(--space-0-5) var(--space-1);
     }
 
     .leather-frame {
-      padding: 0.44rem;
+      padding: var(--space-2);
     }
 
     .valise-shell {
-      padding: 0.4rem 0.44rem 0.44rem;
+      padding: var(--space-1-5) var(--space-2) var(--space-2);
     }
 
     .valise-tab {
-      padding: 0.24rem 0.06rem 0.2rem;
+      padding: var(--space-1) var(--space-0-5) var(--space-1);
       font-size: var(--font-size-xs);
     }
 
     .valise-interior {
-      padding: 0.44rem;
+      padding: var(--space-2);
     }
 
     .felt-compartments {
       min-height: 11.8rem;
-      gap: 0.48rem;
+      gap: var(--space-2);
     }
 
     .well-recess {
@@ -1733,13 +1733,13 @@
     }
 
     .sticker-sheet {
-      padding: 0.34rem 0.4rem 0.4rem;
+      padding: var(--space-1-5) var(--space-1-5) var(--space-1-5);
     }
 
     .die-cut-sticker {
       min-height: 2.35rem;
-      padding: 0.24rem 0.34rem;
-      gap: 0.24rem;
+      padding: var(--space-1) var(--space-1-5);
+      gap: var(--space-1);
     }
 
     .die-cut-sticker strong {

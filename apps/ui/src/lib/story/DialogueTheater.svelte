@@ -456,7 +456,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 0.55rem;
+    gap: var(--space-2);
     pointer-events: none;
   }
 
@@ -470,7 +470,7 @@
 
   .meta-act,
   .meta-loc {
-    padding: 0.16rem 0.55rem;
+    padding: var(--space-0-5) var(--space-2);
     background: color-mix(in srgb, var(--surface-desk) 86%, transparent);
     border: 1px solid color-mix(in srgb, var(--speaker-accent) 45%, transparent);
     font-family: var(--font-typewriter);
@@ -552,13 +552,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0.9rem 1rem 0.65rem;
+    padding: var(--space-3-5) var(--space-4) var(--space-2-5);
     z-index: 1;
     pointer-events: auto;
   }
 
   .nagra-center.has-meta {
-    padding-top: 2.45rem;
+    padding-top: var(--space-10);
   }
 
   .nagra-canvas {
@@ -577,20 +577,20 @@
     }
 
     .dialogue-dock {
-      margin-bottom: 0.65rem;
+      margin-bottom: var(--space-2-5);
     }
 
     .speech-card {
-      gap: 0.45rem;
-      padding: 0.72rem 1.05rem 0.66rem;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4) var(--space-2-5);
     }
 
     .nagra-center {
-      padding: 0.65rem 1rem 0.5rem;
+      padding: var(--space-2-5) var(--space-4) var(--space-2);
     }
 
     .nagra-center.has-meta {
-      padding-top: 2.55rem;
+      padding-top: var(--space-10);
     }
 
     .nagra-canvas {
@@ -603,20 +603,22 @@
     position: relative;
     z-index: 1;
     width: min(44rem, calc(100% - 2.4rem));
-    margin: 0 auto 1rem;
+    margin: 0 auto var(--space-4);
     pointer-events: auto;
   }
 
   .dialogue-dock.side-left {
+    /* lint-design:allow-layout-math */
     margin-left: clamp(14rem, 23vw, 21.5rem);
-    margin-right: 1.25rem;
+    margin-right: var(--space-5);
     width: auto;
     max-width: 44rem;
   }
 
   .dialogue-dock.side-right {
+    /* lint-design:allow-layout-math */
     margin-right: clamp(14rem, 23vw, 21.5rem);
-    margin-left: 1.25rem;
+    margin-left: var(--space-5);
     width: auto;
     max-width: 44rem;
   }
@@ -624,8 +626,8 @@
   .speech-card {
     position: relative;
     display: grid;
-    gap: 0.65rem;
-    padding: 0.95rem 1.2rem 0.82rem;
+    gap: var(--space-2-5);
+    padding: var(--space-4) var(--space-5) var(--space-3-5);
     background: color-mix(in srgb, var(--surface-desk) 95%, var(--surface-chrome));
     border: 1.5px solid color-mix(in srgb, var(--speaker-accent) 68%, var(--border-strong));
     border-left: 4px solid var(--speaker-accent);
@@ -681,7 +683,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.45rem 0.7rem;
+    gap: var(--space-2) var(--space-3);
   }
 
   .speaker-name {
@@ -704,7 +706,7 @@
 
   .beat-stamp {
     margin-left: auto;
-    padding: 0.08rem 0.42rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
@@ -714,7 +716,7 @@
   }
 
   .live-badge {
-    padding: 0.06rem 0.4rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: color-mix(in srgb, var(--speaker-accent) 24%, transparent);
     border: 1px solid var(--speaker-accent);
     font-family: var(--font-display);
@@ -743,8 +745,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.6rem;
-    padding-top: 0.5rem;
+    gap: var(--space-2-5);
+    padding-top: var(--space-2);
     border-top: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent);
   }
 
@@ -753,11 +755,11 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .voice-btn {
-    padding: 0.34rem 0.78rem;
+    padding: var(--space-1-5) var(--space-3);
     border: 1.5px solid var(--speaker-accent);
     background: var(--speaker-accent);
     color: var(--ink-paper);
@@ -778,14 +780,14 @@
   .vu-bars {
     display: inline-flex;
     align-items: flex-end;
-    gap: 3px;
+    gap: var(--space-0-5);
     height: 1.3rem;
-    padding: 0 0.25rem;
+    padding: 0 var(--space-1);
   }
 
   .vu-bars i {
     display: block;
-    width: 3px;
+    width: var(--space-0-5);
     background: var(--speaker-accent);
     transition: height 90ms linear;
   }
@@ -793,12 +795,12 @@
   .pose-strip {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    margin-left: 0.25rem;
+    gap: var(--space-1);
+    margin-left: var(--space-1);
   }
 
   .pose-chip {
-    padding: 0.24rem 0.52rem;
+    padding: var(--space-1) var(--space-2);
     border: 1px solid var(--border-strong);
     background: transparent;
     color: var(--ink-muted);
@@ -819,8 +821,8 @@
   .beat-pips {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    margin-right: 0.2rem;
+    gap: var(--space-1);
+    margin-right: var(--space-1);
   }
 
   .beat-pip {
@@ -844,7 +846,7 @@
   }
 
   .nav-btn {
-    padding: 0.3rem 0.68rem;
+    padding: var(--space-1) var(--space-2-5);
     border: 1px solid var(--border-strong);
     background: transparent;
     color: var(--surface-map-margin);

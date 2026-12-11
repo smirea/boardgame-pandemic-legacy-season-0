@@ -208,7 +208,7 @@
       {@attach anchoredTopLayer(() => anchorEl, {
         align: isRight ? "right" : "left",
         placement: isTop ? "bottom" : "top",
-        gap: 6,
+        gap: "1-5",
       })}
       {@attach feedback("OperativeDossierPeek", () => ({
         seat,
@@ -221,7 +221,7 @@
         <div class="dossier-spread" style:--seat-col={seatAccent}>
           <div class="dossier-body">
             <div class="dossier-portrait">
-              <AgentPortrait {palette} {seat} width={72} height={88} transparent />
+              <AgentPortrait {palette} {seat} size="md" fill transparent />
             </div>
 
             <div class="dossier-meta">
@@ -230,7 +230,7 @@
                 <span class="dossier-passports">
                   {#each unlockedAffiliations as aff (aff)}
                     <span class="aff-pill" class:current={aff === identity.affiliation}>
-                      <InlineSymbol id={aff} size="1.05rem" />
+                      <InlineSymbol id={aff} size="base" />
                     </span>
                   {/each}
                 </span>
@@ -347,7 +347,7 @@
       ></button>
 
       <div class="bust" aria-hidden="true">
-        <AgentPortrait {palette} {seat} width={78} height={96} transparent />
+        <AgentPortrait {palette} {seat} size="md" fill transparent />
       </div>
 
       <svg class="cut" class:black-seat={isBlackSeat} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -383,21 +383,21 @@
         }))}
       >
         <div class="name-row">
-          <InlineSymbol id={identity.affiliation} size="0.98rem" />
+          <InlineSymbol id={identity.affiliation} size="base" />
           <strong class="surname">{identity.surname}</strong>
         </div>
 
         <div class="loc-row">
           <span class="city-chip">{cityName}</span>
           <span class="cover-badge" class:low={stats.coverRemaining <= 3} aria-label={`${stats.coverRemaining} cover remaining`}>
-            <InlineSymbol id="cover" size="0.82rem" />
+            <InlineSymbol id="cover" size="sm" />
             <b>{stats.coverRemaining}</b>
           </span>
         </div>
 
         {#if symptomCount > 0}
           <span class="trait-chip hazard">
-            <InlineSymbol id="medusa" size="0.8rem" />
+            <InlineSymbol id="medusa" size="xs" />
             <span>{symptomCount > 1 ? `${symptomCount} Symptoms` : "Symptomatic"}</span>
           </span>
         {/if}
@@ -443,7 +443,7 @@
             {/if}
 
             {#if group.symbol}
-              <InlineSymbol id={group.symbol} size="0.98rem" />
+              <InlineSymbol id={group.symbol} size="base" />
             {/if}
             {#if group.count > 1}
               <b class="mini-count">{group.count}</b>
@@ -460,7 +460,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.28rem;
+    gap: var(--space-1);
     width: 10rem;
     pointer-events: none;
   }
@@ -491,7 +491,7 @@
 
   .slip.active {
     height: 5.35rem;
-    margin-bottom: 0.45rem;
+    margin-bottom: var(--space-2);
   }
 
   @container hud (width < 1040px) {
@@ -500,14 +500,14 @@
     }
     .slip.active {
       height: 4.35rem;
-      margin-bottom: 0.26rem;
+      margin-bottom: var(--space-1);
     }
   }
 
   .slip.selected::after {
     content: "";
     position: absolute;
-    inset: -3px;
+    inset: calc(-1 * var(--space-0-5));
     border: 1.5px solid var(--signal-attention);
     border-radius: 5px;
     pointer-events: none;
@@ -640,7 +640,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.16rem;
+    gap: var(--space-0-5);
     z-index: 1;
     pointer-events: none;
   }
@@ -664,7 +664,7 @@
   .name-row {
     display: inline-flex;
     align-items: center;
-    gap: 0.22rem;
+    gap: var(--space-1);
   }
 
   .right .name-row {
@@ -691,7 +691,7 @@
   .loc-row {
     display: inline-flex;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .right .loc-row {
@@ -699,7 +699,7 @@
   }
 
   .city-chip {
-    padding: 0.06rem 0.3rem;
+    padding: var(--space-0-5) var(--space-1);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
@@ -714,8 +714,8 @@
   .cover-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.16rem;
-    padding: 0.04rem 0.26rem;
+    gap: var(--space-0-5);
+    padding: var(--space-0-5) var(--space-1);
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
@@ -735,8 +735,8 @@
   .trait-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
-    padding: 0.06rem 0.32rem;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
     background: color-mix(in srgb, var(--surface-chrome) 88%, transparent);
@@ -762,7 +762,7 @@
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 0.22rem;
+    gap: var(--space-1);
     pointer-events: none;
   }
 
@@ -798,7 +798,7 @@
     --card-w: 1.95rem;
     display: flex;
     width: 100%;
-    padding-top: 0.14rem;
+    padding-top: var(--space-0-5);
     pointer-events: none;
   }
 
@@ -811,7 +811,7 @@
     flex-direction: column;
     width: auto;
     align-items: flex-start;
-    padding-top: 0.2rem;
+    padding-top: var(--space-1);
   }
 
   .mini-hand.vertical.right {
@@ -820,14 +820,14 @@
 
   .mini-hand.vertical-br {
     padding-top: 0;
-    padding-bottom: 0.12rem;
+    padding-bottom: var(--space-0-5);
   }
 
   /* With 4+ groups in BR, pair into a compact 2-column outer-margin grid so every stack's count badge stays 100% readable */
   .mini-hand.vertical-br.two-col {
     display: grid;
     grid-template-columns: repeat(2, 1.38rem);
-    gap: 0.16rem 0.14rem;
+    gap: var(--space-0-5);
     justify-items: end;
     align-items: end;
   }
@@ -857,17 +857,19 @@
   }
 
   .mini-stack + .mini-stack {
-    margin-left: min(0.26rem, calc((100% - var(--n) * var(--card-w)) / max(1, var(--n) - 1)));
+    /* lint-design:allow-layout-math */
+    margin-left: min(var(--space-1), calc((100% - var(--n) * var(--card-w)) / max(1, var(--n) - 1)));
   }
 
   .mini-hand.vertical .mini-stack + .mini-stack {
     margin-left: 0;
-    margin-top: -0.52rem;
+    margin-top: calc(-1 * var(--space-2));
   }
 
   .mini-hand.vertical-br .mini-stack + .mini-stack {
     margin-left: 0;
-    margin-top: min(-0.62rem, calc((4.65rem - var(--n) * 2.06rem) / max(1, var(--n) - 1)));
+    /* lint-design:allow-layout-math */
+    margin-top: min(calc(-1 * var(--space-2-5)), calc((4.65rem - var(--n) * 2.06rem) / max(1, var(--n) - 1)));
   }
 
   .mini-hand.vertical-br.two-col .mini-stack + .mini-stack {
@@ -927,7 +929,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.08rem;
+    gap: var(--space-0-5);
     background: var(--card-col);
     color: var(--card-tint);
     overflow: hidden;
@@ -937,7 +939,7 @@
 
   .mini-hand.vertical:not(.two-col) .mini-card {
     justify-content: flex-start;
-    padding-top: 0.22rem;
+    padding-top: var(--space-1);
   }
 
   .mini-stack.symptom .mini-card {
@@ -959,7 +961,7 @@
     place-items: center;
     min-width: 1.22rem;
     height: 1.22rem;
-    padding: 0 0.16rem;
+    padding: 0 var(--space-0-5);
     border-radius: 50%;
     background: color-mix(in srgb, var(--ink-paper) 82%, transparent);
     border: 1px solid var(--surface-map-margin);
@@ -989,8 +991,8 @@
   .dossier-spread {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.62rem 0.84rem 0.72rem;
+    gap: var(--space-2);
+    padding: var(--space-2-5) var(--space-3-5) var(--space-3);
     border-left: 4px solid var(--seat-col);
     color: var(--ink-paper);
     min-width: 20rem;
@@ -1001,7 +1003,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 0.68rem;
+    gap: var(--space-2-5);
   }
 
   .dossier-portrait {
@@ -1020,14 +1022,14 @@
 
   .dossier-meta {
     display: grid;
-    gap: 0.26rem;
+    gap: var(--space-1);
   }
 
   .dossier-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   .dossier-name {
@@ -1042,13 +1044,13 @@
   .dossier-passports {
     display: inline-flex;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   /* Full-color affiliation medallions (never washed out); active affiliation gets a crisp gold ring */
   .aff-pill {
     display: inline-flex;
-    padding: 1px;
+    padding: var(--space-0-5);
     border-radius: 50%;
     border: 1.5px solid transparent;
   }
@@ -1062,7 +1064,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     font-weight: 600;
@@ -1106,7 +1108,7 @@
   .dossier-cover {
     display: inline-flex;
     align-items: center;
-    gap: 0.14rem;
+    gap: var(--space-0-5);
   }
 
   .cover-pip-canvas {
@@ -1118,11 +1120,11 @@
   .dossier-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.26rem;
+    gap: var(--space-1);
   }
 
   .d-tag {
-    padding: 0.1rem 0.4rem;
+    padding: var(--space-0-5) var(--space-1-5);
     border-radius: 2px;
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
@@ -1142,12 +1144,12 @@
 
   .dossier-actions {
     display: flex;
-    gap: 0.34rem;
-    padding-top: 0.14rem;
+    gap: var(--space-1-5);
+    padding-top: var(--space-0-5);
   }
 
   .dossier-btn {
-    padding: 0.18rem 0.48rem;
+    padding: var(--space-0-5) var(--space-2);
     background: var(--surface-map-margin);
     border: 1.2px solid var(--ink-paper);
     color: var(--ink-paper);
@@ -1163,7 +1165,7 @@
   }
 
   .peek-fan {
-    padding-top: 0.28rem;
+    padding-top: var(--space-1);
     border-top: 1px solid var(--border-paper);
   }
 

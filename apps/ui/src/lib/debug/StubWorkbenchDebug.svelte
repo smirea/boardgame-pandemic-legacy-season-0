@@ -150,15 +150,15 @@
 <style>
   .stub-page {
     max-width: 73rem;
-    padding: 2rem 2.5rem 3rem;
+    padding: var(--space-8) var(--space-10) var(--space-12);
     display: grid;
-    gap: 1.5rem;
+    gap: var(--space-6);
   }
 
   .page-head {
     display: grid;
-    gap: 0.75rem;
-    padding-bottom: 1.25rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-5);
     border-bottom: 1px solid var(--border-subtle);
   }
 
@@ -166,7 +166,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
   }
@@ -191,7 +191,7 @@
 
   .status-badge {
     margin-left: auto;
-    padding: 0.18rem 0.55rem;
+    padding: var(--space-0-5) var(--space-2);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     font-weight: 700;
@@ -224,7 +224,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.75rem 1rem;
+    gap: var(--space-3) var(--space-4);
   }
 
   h1 {
@@ -238,7 +238,7 @@
   }
 
   .route-code {
-    padding: 0.25rem 0.6rem;
+    padding: var(--space-1) var(--space-2-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-sm);
     color: var(--signal-attention);
@@ -257,14 +257,14 @@
   .metrics {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.65rem;
-    margin-top: 0.25rem;
+    gap: var(--space-2-5);
+    margin-top: var(--space-1);
   }
 
   .metric-chip {
     display: grid;
-    gap: 0.1rem;
-    padding: 0.5rem 0.8rem;
+    gap: var(--space-0-5);
+    padding: var(--space-2) var(--space-3);
     background: var(--surface-chrome);
     border: 1px solid var(--border-subtle);
     border-left: 3px solid var(--surface-manila-deep);
@@ -288,15 +288,15 @@
   .stage-placeholder {
     display: grid;
     place-items: center;
-    gap: 0.65rem;
-    padding: 2.4rem 1.75rem;
+    gap: var(--space-2-5);
+    padding: var(--space-10) var(--space-7);
     text-align: center;
     background: color-mix(in srgb, var(--surface-chrome) 75%, transparent);
     border: 1px dashed var(--border-strong);
   }
 
   .placeholder-stamp {
-    padding: 0.25rem 0.75rem;
+    padding: var(--space-1) var(--space-3);
     font-family: var(--font-display);
     font-size: var(--font-size-base);
     font-weight: 700;
@@ -320,14 +320,14 @@
   .spec-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    gap: var(--space-4);
   }
 
   .spec-panel {
     display: grid;
     align-content: start;
-    gap: 0.85rem;
-    padding: 1.15rem 1.25rem;
+    gap: var(--space-3-5);
+    padding: var(--space-5) var(--space-5);
     background: var(--surface-chrome);
     border: 1px solid var(--border-subtle);
   }
@@ -336,8 +336,8 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.55rem;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--border-subtle);
   }
 
@@ -360,9 +360,9 @@
 
   ul {
     margin: 0;
-    padding-left: 1.15rem;
+    padding-left: var(--space-5);
     display: grid;
-    gap: 0.55rem;
+    gap: var(--space-2);
     font-size: var(--font-size-sm);
     line-height: 1.48;
     color: var(--ink-primary);
@@ -374,8 +374,8 @@
 
   .refs-panel {
     display: grid;
-    gap: 0.7rem;
-    padding: 1rem 1.25rem;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
     background: var(--surface-chrome);
     border: 1px solid var(--border-subtle);
   }
@@ -383,11 +383,11 @@
   .refs-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--space-2);
   }
 
   .ref-chip {
-    padding: 0.3rem 0.6rem;
+    padding: var(--space-1) var(--space-2-5);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);
     color: var(--ink-primary);
@@ -398,14 +398,14 @@
   .pager {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-    padding-top: 0.5rem;
+    gap: var(--space-4);
+    padding-top: var(--space-2);
   }
 
   .pager-link {
     display: grid;
-    gap: 0.18rem;
-    padding: 0.85rem 1rem;
+    gap: var(--space-0-5);
+    padding: var(--space-3-5) var(--space-4);
     text-decoration: none;
     color: var(--ink-primary);
     background: var(--surface-chrome);

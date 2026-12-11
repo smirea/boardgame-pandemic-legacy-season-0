@@ -46,6 +46,6 @@
 <style>
   main {
     max-width: 82rem;
-    padding: 1.5rem 2rem 3.5rem;
+    padding: var(--space-6) var(--space-8) var(--space-14);
   }
 </style>

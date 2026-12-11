@@ -208,16 +208,16 @@
     z-index: var(--z-host);
     display: grid;
     justify-items: end;
-    gap: 0.45rem;
+    gap: var(--space-2);
     max-width: min(34rem, calc(100vw - 1.5rem));
   }
 
   .debug-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: var(--space-2);
     width: fit-content;
-    padding: 0.34rem 0.68rem;
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1.5px solid var(--border-strong);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
@@ -244,8 +244,8 @@
 
   .debug-panel {
     display: grid;
-    gap: 0.6rem;
-    padding: 0.75rem;
+    gap: var(--space-2-5);
+    padding: var(--space-3);
     border: 1.5px solid var(--border-strong);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
@@ -258,7 +258,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--space-1-5);
   }
 
   .label {
@@ -268,17 +268,17 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-muted);
-    margin-right: 0.25rem;
+    margin-right: var(--space-1);
   }
 
   .btn-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.28rem;
+    gap: var(--space-1);
   }
 
   .chip {
-    padding: 0.22rem 0.5rem;
+    padding: var(--space-1) var(--space-2);
     border: 1px solid var(--border-strong);
     background: var(--surface-desk);
     color: var(--ink-primary);
@@ -300,7 +300,7 @@
 
   .cp-input {
     width: 8rem;
-    padding: 0.22rem 0.42rem;
+    padding: var(--space-1) var(--space-1-5);
     border: 1px solid var(--border-strong);
     background: var(--surface-desk);
     color: var(--ink-primary);
@@ -310,20 +310,20 @@
 
   .milestones-block {
     display: grid;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .milestone-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.32rem;
+    gap: var(--space-1-5);
   }
 
   .ms-btn {
     display: grid;
-    gap: 0.1rem;
+    gap: var(--space-0-5);
     text-align: left;
-    padding: 0.35rem 0.48rem;
+    padding: var(--space-1-5) var(--space-2);
     border: 1px solid var(--border-subtle);
     background: var(--surface-desk);
     color: var(--ink-primary);
@@ -349,7 +349,7 @@
 
   .status-line {
     margin: 0;
-    padding-top: 0.35rem;
+    padding-top: var(--space-1-5);
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
     font-size: var(--font-size-xs);

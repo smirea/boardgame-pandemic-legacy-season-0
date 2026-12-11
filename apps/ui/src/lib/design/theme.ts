@@ -1,0 +1,342 @@
+import {
+  DEFAULT_Z_LAYERS,
+  defineTokens,
+  type CssVarName,
+} from "@stefan.inc/boardgame-engine";
+
+export const THEME = defineTokens({
+  font: {
+    ui: '"Jost", ui-sans-serif, system-ui, sans-serif',
+    display: '"Saira Condensed", ui-sans-serif, system-ui, sans-serif',
+    typewriter: '"Courier Prime", ui-monospace, monospace',
+  },
+
+  fontSize: {
+    xs: "0.75rem",
+    sm: "0.875rem",
+    base: "1rem",
+    lg: "1.125rem",
+    xl: "1.25rem",
+    "2xl": "1.5rem",
+    "3xl": "1.875rem",
+    "4xl": "2.25rem",
+    "5xl": "3rem",
+    "6xl": "3.75rem",
+    "7xl": "4.5rem",
+    "8xl": "6rem",
+    "9xl": "8rem",
+  },
+
+  space: {
+    "0": "0rem",
+    "0-5": "0.125rem",
+    "1": "0.25rem",
+    "1-5": "0.375rem",
+    "2": "0.5rem",
+    "2-5": "0.625rem",
+    "3": "0.75rem",
+    "3-5": "0.875rem",
+    "4": "1rem",
+    "5": "1.25rem",
+    "6": "1.5rem",
+    "7": "1.75rem",
+    "8": "2rem",
+    "9": "2.25rem",
+    "10": "2.5rem",
+    "11": "2.75rem",
+    "12": "3rem",
+    "14": "3.5rem",
+    "16": "4rem",
+    "20": "5rem",
+    "24": "6rem",
+    "26": "6.5rem",
+    "28": "7rem",
+    "32": "8rem",
+  },
+
+  iconSize: {
+    xs: "0.75rem",
+    sm: "0.875rem",
+    base: "1rem",
+    lg: "1.25rem",
+    xl: "1.5rem",
+    "2xl": "1.75rem",
+    "3xl": "2.5rem",
+    "4xl": "3.25rem",
+    "5xl": "4rem",
+    "6xl": "4.5rem",
+  },
+
+  portraitWidth: {
+    "2xs": "1.875rem",
+    xs: "2.5rem",
+    sm: "3.25rem",
+    md: "4.5rem",
+    lg: "11.25rem",
+    xl: "13.75rem",
+  },
+
+  cardWidth: {
+    xs: "4.5rem",
+    sm: "7.5rem",
+    md: "8.5rem",
+    lg: "10.5rem",
+    xl: "14rem",
+    "2xl": "18rem",
+    "3xl": "21.5rem",
+    "4xl": "25.5rem",
+  },
+
+  tokenSize: {
+    sm: "2rem",
+    md: "2.375rem",
+    lg: "2.75rem",
+  },
+
+  surface: {
+    desk: "#111518",
+    chrome: "#181d22",
+    panel: "rgb(24 29 34 / 0.92)",
+    panelSolid: "#181d22",
+    referenceCard: "#2b2f31",
+    mapOcean: "#2b596b",
+    mapLand: "#cbc4b0",
+    mapMargin: "#e5dfd0",
+    manila: "#e2dcc8",
+    manilaDeep: "#d6c8a8",
+    securityPaper: "#e3e0cb",
+    sticker: "#f2ede1",
+    passportPageAllied: "#dde4d5",
+    passportPageNeutral: "#e2dfd0",
+    passportPageSoviet: "#e6dcd4",
+    photoBackdrop: "#314143",
+    photoBackdropEdge: "#172022",
+    valiseFelt: "#1a2123",
+    valiseWell: "#111618",
+    liability: "#4d3417",
+    passportAllied: "#153e2b",
+    passportNeutral: "#1c3350",
+    passportSoviet: "#63191d",
+    passportCover: "var(--surface-passport-allied)",
+    coverFoil: "#a7aeb5",
+    blueprint: "#4a769e",
+    blueprintDeep: "#365a7b",
+    deskWood: "#3a2417",
+    deskWoodGrain: "#1f120a",
+    ceramic: "#ece5d2",
+    coffee: "#2a160c",
+    ashtray: "#7d5a2a",
+    cigar: "#6b4526",
+    cigarBand: "#c9302a",
+    ash: "#b9b6ae",
+    vapor: "#f3efe6",
+    table: "var(--surface-desk)",
+    paper: "var(--surface-manila)",
+  },
+
+  ink: {
+    primary: "#e2dcc8",
+    muted: "#939da6",
+    paper: "#1c1915",
+    paperMuted: "#575042",
+    liability: "#d8a94e",
+    stampAllied: "#1d4e6e",
+    stampNeutral: "#2b4a3c",
+    stampSoviet: "#96221c",
+    passportFoil: "#d9b443",
+    blueprint: "#f0f6fb",
+    pencil: "#2b2b30",
+  },
+
+  border: {
+    subtle: "rgb(226 220 200 / 0.12)",
+    strong: "rgb(226 220 200 / 0.28)",
+    paper: "rgb(28 25 21 / 0.22)",
+    blueprint: "rgb(240 246 251 / 0.65)",
+  },
+
+  wash: {
+    subtle: "rgb(226 220 200 / 0.05)",
+  },
+
+  line: {
+    mapCrease: "rgb(229 223 208 / 0.48)",
+  },
+
+  region: {
+    "north-america": "#5c4b86",
+    "north-america-tint": "#ebe5f6",
+    "south-america": "#246a87",
+    "south-america-tint": "#dceef5",
+    europe: "#bf9128",
+    "europe-tint": "#f8efd2",
+    africa: "#2e7550",
+    "africa-tint": "#d9ece0",
+    asia: "#b35a30",
+    "asia-tint": "#f4dfd3",
+    "pacific-rim": "#b33849",
+    "pacific-rim-tint": "#f6dce0",
+  },
+
+  affiliation: {
+    medallion: "#1b1f1e",
+    allied: "#48a4da",
+    neutral: "#c8ccc2",
+    soviet: "#df5430",
+  },
+
+  seat: {
+    black: "#23272a",
+    "black-rim": "#cfd4cd",
+    green: "#2e7c5a",
+    pink: "#c95a70",
+    white: "#ede8d8",
+    "white-rim": "#5d666e",
+  },
+
+  signal: {
+    espionage: "#dc3222",
+    espionageDeep: "#a82113",
+    classified: "#f07d1a",
+    classifiedDeep: "#b3540d",
+    medusa: "#9cc41e",
+    blueprint: "#4f93d1",
+    attention: "#ffd84d",
+    attentionHalo: "rgb(17 21 24 / 0.9)",
+    positive: "#5fd0a0",
+    warning: "#f0b23c",
+    danger: "var(--signal-espionage)",
+    dangerDeep: "var(--signal-espionage-deep)",
+  },
+
+  light: {
+    lamp: "#ffe3ba",
+    window: "#8fb4d9",
+    room: "#2a3340",
+    ember: "#ff7a2a",
+  },
+
+  shadow: {
+    slip: "0 2px 4px rgb(0 0 0 / 0.35), 0 8px 20px rgb(0 0 0 / 0.4)",
+    document: "0 24px 56px rgb(0 0 0 / 0.62), inset 0 0 40px rgb(87 72 48 / 0.16)",
+    lifted: "0 12px 28px rgb(0 0 0 / 0.55)",
+  },
+
+  duration: {
+    fast: "160ms",
+    standard: "240ms",
+    deliberate: "420ms",
+  },
+
+  ease: {
+    mechanical: "cubic-bezier(0.2, 0.85, 0.25, 1)",
+  },
+
+  z: DEFAULT_Z_LAYERS,
+
+  app: {
+    bg: "var(--surface-desk)",
+    text: "var(--ink-primary)",
+    muted: "var(--ink-muted)",
+    panel: "var(--surface-chrome)",
+    panelText: "var(--ink-primary)",
+    border: "var(--border-subtle)",
+    accent: "var(--surface-manila)",
+    accentInk: "var(--ink-paper)",
+    error: "var(--signal-espionage)",
+  },
+});
+
+export type FontSizeName = keyof typeof THEME.value.fontSize;
+export type SpaceName = keyof typeof THEME.value.space;
+export type IconSizeName = keyof typeof THEME.value.iconSize;
+export type PortraitSize = keyof typeof THEME.value.portraitWidth;
+export type CardSize = keyof typeof THEME.value.cardWidth;
+export type TokenSizeName = keyof typeof THEME.value.tokenSize;
+
+function parseRemMap<K extends string>(values: Readonly<Record<K, string>>): Record<K, number> {
+  return Object.fromEntries(
+    Object.entries(values).map(([k, v]) => [k, Number((v as string).replace(/rem$/, ""))]),
+  ) as Record<K, number>;
+}
+
+export const FONT_SIZE_REM: Readonly<Record<FontSizeName, number>> = parseRemMap(THEME.value.fontSize);
+export const SPACE_REM: Readonly<Record<SpaceName, number>> = parseRemMap(THEME.value.space);
+export const ICON_SIZE_REM: Readonly<Record<IconSizeName, number>> = parseRemMap(THEME.value.iconSize);
+export const PORTRAIT_WIDTH_REM: Readonly<Record<PortraitSize, number>> = parseRemMap(THEME.value.portraitWidth);
+export const CARD_WIDTH_REM: Readonly<Record<CardSize, number>> = parseRemMap(THEME.value.cardWidth);
+export const TOKEN_SIZE_REM: Readonly<Record<TokenSizeName, number>> = parseRemMap(THEME.value.tokenSize);
+
+export const PORTRAIT_ASPECT_RATIO = 5 / 6;
+
+export const TAILWIND_THEME: Readonly<Record<string, CssVarName>> = {
+  "--font-sans": THEME.name.font.ui,
+  "--font-display": THEME.name.font.display,
+  "--font-mono": THEME.name.font.typewriter,
+
+  "--text-xs": THEME.name.fontSize.xs,
+  "--text-sm": THEME.name.fontSize.sm,
+  "--text-base": THEME.name.fontSize.base,
+  "--text-lg": THEME.name.fontSize.lg,
+  "--text-xl": THEME.name.fontSize.xl,
+  "--text-2xl": THEME.name.fontSize["2xl"],
+  "--text-3xl": THEME.name.fontSize["3xl"],
+  "--text-4xl": THEME.name.fontSize["4xl"],
+  "--text-5xl": THEME.name.fontSize["5xl"],
+  "--text-6xl": THEME.name.fontSize["6xl"],
+  "--text-7xl": THEME.name.fontSize["7xl"],
+  "--text-8xl": THEME.name.fontSize["8xl"],
+  "--text-9xl": THEME.name.fontSize["9xl"],
+
+  "--color-desk": THEME.name.surface.desk,
+  "--color-chrome": THEME.name.surface.chrome,
+  "--color-panel": THEME.name.surface.panelSolid,
+  "--color-manila": THEME.name.surface.manila,
+  "--color-manila-deep": THEME.name.surface.manilaDeep,
+  "--color-passport": THEME.name.surface.passportCover,
+  "--color-passport-allied": THEME.name.surface.passportAllied,
+  "--color-passport-neutral": THEME.name.surface.passportNeutral,
+  "--color-passport-soviet": THEME.name.surface.passportSoviet,
+  "--color-blueprint": THEME.name.surface.blueprint,
+
+  "--color-ink": THEME.name.ink.primary,
+  "--color-muted": THEME.name.ink.muted,
+  "--color-paper-ink": THEME.name.ink.paper,
+  "--color-paper-muted": THEME.name.ink.paperMuted,
+  "--color-foil": THEME.name.ink.passportFoil,
+
+  "--color-border": THEME.name.border.subtle,
+  "--color-border-strong": THEME.name.border.strong,
+
+  "--color-espionage": THEME.name.signal.espionage,
+  "--color-classified": THEME.name.signal.classified,
+  "--color-medusa": THEME.name.signal.medusa,
+  "--color-attention": THEME.name.signal.attention,
+  "--color-positive": THEME.name.signal.positive,
+  "--color-warning": THEME.name.signal.warning,
+
+  "--color-app": THEME.name.app.bg,
+  "--color-app-ink": THEME.name.app.text,
+  "--color-panel-ink": THEME.name.app.panelText,
+  "--color-accent": THEME.name.app.accent,
+  "--color-accent-ink": THEME.name.app.accentInk,
+  "--color-error": THEME.name.app.error,
+};
+
+const GENERATED_HEADER = `/*
+ * GENERATED FILE — DO NOT EDIT DIRECTLY.
+ * Source of truth: apps/ui/src/lib/design/theme.ts
+ * Regenerate with: bun run gen:theme
+ */
+`;
+
+export function renderThemeCss(): string {
+  return (
+    GENERATED_HEADER +
+    THEME.toCss({
+      selector: "html[data-theme]",
+      colorScheme: "dark",
+      tailwindTheme: TAILWIND_THEME,
+    })
+  );
+}

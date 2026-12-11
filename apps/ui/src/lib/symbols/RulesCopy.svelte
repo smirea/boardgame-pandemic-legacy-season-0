@@ -20,12 +20,12 @@
     <InlineSymbol id={segment.id} />
   {:else if ondebrief}
     <button type="button" class="debrief-stamp" onclick={() => ondebrief(segment.code)}>
-      <InlineSymbol id="debrief" size="0.95em" />
+      <InlineSymbol id="debrief" size="inline" />
       <span>{segment.code}</span>
     </button>
   {:else}
     <span class="debrief-stamp">
-      <InlineSymbol id="debrief" size="0.95em" />
+      <InlineSymbol id="debrief" size="inline" />
       <span>{segment.code}</span>
     </span>
   {/if}
@@ -35,9 +35,9 @@
   .debrief-stamp {
     display: inline-flex;
     align-items: center;
-    gap: 0.22em;
-    padding: 0.04em 0.36em 0.02em 0.26em;
-    margin: 0 0.08em;
+    gap: var(--space-0-5);
+    padding: 0 var(--space-1);
+    margin: 0 var(--space-0-5);
     border: 1px solid var(--signal-classified-deep);
     background: color-mix(in srgb, var(--signal-classified) 16%, transparent);
     color: inherit;

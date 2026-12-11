@@ -124,7 +124,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1rem 1.25rem;
+    padding: var(--space-4) var(--space-5);
     background: color-mix(in srgb, var(--surface-desk) 64%, transparent);
     transition: background var(--duration-fast) var(--ease-mechanical);
     overflow: hidden;
@@ -132,7 +132,7 @@
 
   .tabletop-overlay.align-bottom {
     align-items: flex-end;
-    padding: 0 1rem 0.65rem;
+    padding: 0 var(--space-4) var(--space-2-5);
   }
 
   .tabletop-overlay.aside {
@@ -162,7 +162,7 @@
     transform: translateX(-50%);
     z-index: var(--z-menu);
     pointer-events: auto;
-    padding: 0.48rem 1.05rem;
+    padding: var(--space-2) var(--space-4);
     border: 1.5px solid var(--ink-passport-foil);
     background: var(--surface-desk);
     color: var(--surface-map-margin);

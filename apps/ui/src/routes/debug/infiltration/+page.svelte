@@ -49,7 +49,7 @@
           aria-pressed={siteId === item.id}
           onclick={() => (siteId = item.id)}
         >
-          <InlineSymbol id={item.requiredAffiliation} size="0.95rem" />
+          <InlineSymbol id={item.requiredAffiliation} size="base" />
           <span>{item.name}</span>
         </button>
       {/each}
@@ -99,8 +99,8 @@
 <style>
   .page {
     display: grid;
-    gap: 0.42rem;
-    padding: 0.55rem 1.35rem 0.65rem;
+    gap: var(--space-1-5);
+    padding: var(--space-2) var(--space-5) var(--space-2-5);
   }
 
   .bench-controls {
@@ -108,7 +108,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.45rem 0.9rem;
+    gap: var(--space-2) var(--space-3-5);
   }
 
   .site-tabs,
@@ -116,14 +116,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
+    gap: var(--space-1-5);
   }
 
   .bench-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.38rem;
-    padding: 0.32rem 0.64rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-2-5);
     border: 1px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);

@@ -401,7 +401,7 @@
                       class="mission-chip"
                       {@attach feedback("MissionObjective", () => ({ title: obj.title, progress: obj.progress }))}
                     >
-                      <InlineSymbol id="target" size="0.86rem" />
+                      <InlineSymbol id="target" size="sm" />
                       <span>{obj.short}</span>
                       <b>{obj.progress}</b>
                     </span>
@@ -489,7 +489,7 @@
     {#if logOpen}
       <div
         class="log-anchor"
-        {@attach anchoredTopLayer(() => missionStripEl, { align: "center", placement: "bottom", gap: 6 })}
+        {@attach anchoredTopLayer(() => missionStripEl, { align: "center", placement: "bottom", gap: "1-5" })}
       >
         <PaperSheet {palette} stock="security" elevated tilt={0.3} seed={71}>
           <div class="log-slip" {@attach feedback("FieldLogSlip", () => ({ entries: table.stage.log.length }))}>
@@ -580,7 +580,7 @@
       <ol class="center-turn-steps" style:--active-seat-col={activeSeatAccent} aria-label="Turn steps taken">
         {#each turnSteps.slice(-2) as step (step.id)}
           <li>
-            <InlineSymbol id={step.symbol} size="0.8rem" />
+            <InlineSymbol id={step.symbol} size="xs" />
             <b>{step.label}</b>
           </li>
         {/each}
@@ -659,8 +659,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.16rem;
-    padding: 0.18rem 0.5rem 0.2rem;
+    gap: var(--space-0-5);
+    padding: var(--space-0-5) var(--space-2) var(--space-1);
     color: var(--ink-paper);
   }
 
@@ -668,15 +668,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .strip-row-ledger {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.34rem;
-    padding-top: 0.12rem;
+    gap: var(--space-1-5);
+    padding-top: var(--space-0-5);
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
 
@@ -698,8 +698,8 @@
   .mission-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.22rem;
-    padding: 0.08rem 0.3rem;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-1);
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     color: var(--ink-paper);
@@ -718,7 +718,7 @@
 
   .restriction-tag {
     display: inline-block;
-    padding: 0.08rem 0.38rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
@@ -748,7 +748,7 @@
   }
 
   .ledger-link {
-    padding: 0.06rem 0.24rem;
+    padding: var(--space-0-5) var(--space-1);
     background: transparent;
     border: 0;
     border-bottom: 1.5px solid transparent;
@@ -795,10 +795,10 @@
   }
 
   .log-slip {
-    padding: 0.52rem 0.72rem;
+    padding: var(--space-2) var(--space-3);
     color: var(--ink-paper);
     display: grid;
-    gap: 0.24rem;
+    gap: var(--space-1);
   }
 
   .obj-kicker {
@@ -827,7 +827,7 @@
     z-index: var(--z-hud);
     display: flex;
     flex-direction: column;
-    gap: 0.36rem;
+    gap: var(--space-1-5);
     pointer-events: none;
   }
 
@@ -872,7 +872,7 @@
   @container hud (width < 1040px) {
     .corner-slot.br {
       bottom: 0.22rem;
-      gap: 0.22rem;
+      gap: var(--space-1);
     }
   }
 
@@ -880,7 +880,7 @@
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: var(--space-1);
   }
 
   .center-turn-steps {
@@ -891,7 +891,7 @@
     z-index: var(--z-hud);
     display: flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -906,8 +906,8 @@
   .center-turn-steps li {
     display: inline-flex;
     align-items: center;
-    gap: 0.26rem;
-    padding: 0.14rem 0.44rem;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-2);
     background: color-mix(in srgb, var(--surface-manila) 94%, transparent);
     border-left: 3px solid var(--active-seat-col, var(--seat-green));
     color: var(--ink-paper);
@@ -920,7 +920,7 @@
 
   .turn-btn,
   .restore-hud {
-    padding: 0.18rem 0.42rem;
+    padding: var(--space-0-5) var(--space-1-5);
     background: var(--surface-panel-solid);
     border: 1.5px solid var(--border-strong);
     color: var(--ink-primary);

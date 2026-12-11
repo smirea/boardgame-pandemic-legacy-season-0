@@ -7,6 +7,7 @@
   import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
+  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
@@ -92,8 +93,11 @@
     const vh = typeof window !== "undefined" ? window.innerHeight : 900;
     const rawX = (rect?.left ?? 0) + hoverCallout.x;
     const rawY = (rect?.top ?? 0) + hoverCallout.y;
-    const x = Math.max(96, Math.min(vw - 96, rawX));
-    const y = Math.max(54, Math.min(vh - 16, rawY));
+    const padX = remToPx(6);
+    const padTop = remToPx(3.5);
+    const padBottom = remToPx(1);
+    const x = Math.max(padX, Math.min(vw - padX, rawX));
+    const y = Math.max(padTop, Math.min(vh - padBottom, rawY));
     return { seat: hoverCallout.seat, x, y, identity: agentRoster[hoverCallout.seat] };
   });
 
@@ -191,8 +195,8 @@
     class="standee-callout"
     role="status"
     aria-live="polite"
-    style:left={clampedCallout ? `${clampedCallout.x}px` : "0px"}
-    style:top={clampedCallout ? `${clampedCallout.y}px` : "0px"}
+    style:left={clampedCallout ? pxToRem(clampedCallout.x) : "0"}
+    style:top={clampedCallout ? pxToRem(clampedCallout.y) : "0"}
     style:--seat-col={clampedCallout
       ? clampedCallout.seat === "white"
         ? "var(--seat-white-rim)"
@@ -202,7 +206,7 @@
       : "var(--seat-black-rim)"}
   >
     {#if clampedCallout}
-      <InlineSymbol id={clampedCallout.identity.affiliation} size="1.15rem" />
+      <InlineSymbol id={clampedCallout.identity.affiliation} size="lg" />
       <span class="callout-name">{clampedCallout.identity.surname}</span>
     {/if}
   </div>
@@ -229,8 +233,8 @@
     pointer-events: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.24rem 0.62rem 0.24rem 0.44rem;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2-5) var(--space-1) var(--space-2);
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     border: 2.5px solid var(--seat-col);

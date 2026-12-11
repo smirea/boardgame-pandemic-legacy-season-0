@@ -37,6 +37,6 @@
 
 <style>
   main {
-    padding: 1.25rem 1.5rem 3rem;
+    padding: var(--space-5) var(--space-6) var(--space-12);
   }
 </style>
