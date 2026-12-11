@@ -48,6 +48,7 @@
 <section
   bind:this={panelEl}
   class="action-popover"
+  class:expanded={showUnavailable}
   aria-label={`${surname}'s field actions`}
   {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 10 })}
   {@attach feedback("OperativeActionPanel", () => ({
@@ -131,8 +132,13 @@
     background: transparent;
     overflow: visible;
     width: 21.5rem;
+    max-width: calc(100vw - 2rem);
     z-index: var(--z-tooltip);
     animation: sheet-rise var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .action-popover.expanded {
+    width: 34.5rem;
   }
 
   /* Tactile printed 1962 Reference Card layout on canvas-grained stock (reference/1) */
@@ -186,6 +192,26 @@
 
   .action-list li + li {
     border-top: 1px solid var(--border-subtle);
+  }
+
+  /* Match the printed two-column Season 0 Reference Card (reference/1) when unavailable rows are expanded */
+  .blocked-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.7rem;
+  }
+
+  .blocked-list li + li {
+    border-top: 0;
+  }
+
+  .blocked-list li:nth-child(n + 3) {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .blocked-list li:nth-child(even) {
+    border-left: 1px solid var(--border-subtle);
+    padding-left: 0.45rem;
   }
 
   .action-row {

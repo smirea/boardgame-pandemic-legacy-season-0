@@ -85,6 +85,13 @@
     viewedSeat && visibleSeats.includes(viewedSeat) ? viewedSeat : table.inHand,
   );
   const activeIdentity = $derived(agentRoster[table.inHand]);
+  const activeSeatAccent = $derived(
+    table.inHand === "black"
+      ? "var(--seat-black)"
+      : table.inHand === "white"
+        ? "var(--seat-white)"
+        : `var(--seat-${table.inHand})`,
+  );
   const dockIdentity = $derived(agentRoster[dockSeat]);
 
   // Cache painted canvas data URLs per card so switching seats or eras never repaints identical city cards.
@@ -353,7 +360,13 @@
               <span class="strip-sep" aria-hidden="true">·</span>
               {#each config.objectives as obj (obj.title)}
                 <InspectSlip {palette} stamp={config.month} headline={obj.title} compact>
-                  <p class="slip-text"><strong>{obj.progress}</strong> complete</p>
+                  <p class="slip-text">
+                    {#if obj.progress.includes("/")}
+                      <strong>{obj.progress}</strong> complete
+                    {:else}
+                      <strong>{obj.progress}</strong>
+                    {/if}
+                  </p>
                   {#snippet trigger()}
                     <span
                       class="mission-chip"
@@ -528,8 +541,8 @@
       {/if}
     {/each}
 
-    {#if seatAtCorner.get("br") === table.inHand && turnSteps.length > 0 && table.held === null && table.open === null}
-      <ol class="center-turn-steps" aria-label="Turn steps taken">
+    {#if turnSteps.length > 0 && table.held === null && table.open === null}
+      <ol class="center-turn-steps" style:--active-seat-col={activeSeatAccent} aria-label="Turn steps taken">
         {#each turnSteps.slice(-2) as step (step.id)}
           <li>
             <InlineSymbol id={step.symbol} size="0.8rem" />
@@ -622,24 +635,6 @@
     justify-content: center;
     gap: 0.24rem;
     white-space: nowrap;
-  }
-
-  @container hud (width < 1040px) {
-    .mission-strip {
-      padding: 0.14rem 0.34rem 0.16rem;
-    }
-    .strip-row-primary {
-      gap: 0.14rem;
-    }
-    .mission-chip {
-      padding: 0.05rem 0.2rem;
-      gap: 0.14rem;
-      font-size: 0.72rem;
-    }
-    .restriction-tag {
-      padding: 0.05rem 0.24rem;
-      font-size: 0.68rem;
-    }
   }
 
   .strip-row-ledger {
@@ -858,6 +853,11 @@
     padding: 0;
     list-style: none;
     pointer-events: none;
+    transition: opacity var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .hud-stage:has(:global(.hand-dock .slot:hover)) .center-turn-steps {
+    opacity: 0;
   }
 
   .center-turn-steps li {
@@ -866,7 +866,7 @@
     gap: 0.26rem;
     padding: 0.14rem 0.44rem;
     background: color-mix(in srgb, var(--surface-manila) 94%, transparent);
-    border-left: 3px solid var(--seat-green);
+    border-left: 3px solid var(--active-seat-col, var(--seat-green));
     color: var(--ink-paper);
     box-shadow: var(--shadow-slip);
     font-family: var(--font-ui);

@@ -147,17 +147,11 @@
   {#if isTop}
     {@render seatCard()}
     {@render miniHand("vertical")}
-    {#if active}{@render turnTrack()}{/if}
   {:else if isBottomRight}
-    <!-- Keep BR compact below Sydney & ANGELES; when another seat is docked, show compact overlapping mini-cards in the walnut gap right of the BR passport stack -->
-    <div class="br-row">
-      {#if showHand && groups.length > 0}
-        {@render miniHand("compact-inline")}
-      {/if}
-      {@render seatCard()}
-    </div>
+    <!-- Stack BR's mini-hand vertically along the far-right outer walnut edge above the bust when another seat is docked -->
+    {@render miniHand("vertical-br")}
+    {@render seatCard()}
   {:else}
-    {#if active}{@render turnTrack()}{/if}
     {@render miniHand("horizontal")}
     {@render seatCard()}
   {/if}
@@ -280,26 +274,6 @@
   {/if}
 </div>
 
-{#snippet turnTrack()}
-  <div class="turn-rail" class:right={isRight} {@attach feedback("ActiveTurnPips", () => ({ seat, actionsLeft, steps: turnSteps.length }))}>
-    <div class="pips" role="img" aria-label={`${actionsLeft} of 4 actions left`}>
-      {#each [0, 1, 2, 3] as idx (idx)}
-        <i class:on={idx < actionsLeft} aria-hidden="true"></i>
-      {/each}
-    </div>
-    {#if turnSteps.length > 0}
-      <ol class="turn-steps">
-        {#each turnSteps.slice(-2) as step (step.id)}
-          <li>
-            <InlineSymbol id={step.symbol} size="0.78rem" />
-            <b>{step.label}</b>
-          </li>
-        {/each}
-      </ol>
-    {/if}
-  </div>
-{/snippet}
-
 {#snippet seatCard()}
   <div class="seat-wrap">
     <div class="slip" class:active class:selected>
@@ -326,18 +300,16 @@
       </svg>
 
       {#if active}
-        {#if isBottomRight}
-          <span
-            class="inline-pips"
-            role="img"
-            aria-label={`${actionsLeft} of 4 actions left`}
-            {@attach feedback("ActiveTurnPips", () => ({ seat, actionsLeft, steps: turnSteps.length }))}
-          >
-            {#each [0, 1, 2, 3] as idx (idx)}
-              <i class:on={idx < actionsLeft} aria-hidden="true"></i>
-            {/each}
-          </span>
-        {/if}
+        <span
+          class="inline-pips"
+          role="img"
+          aria-label={`${actionsLeft} of 4 actions left`}
+          {@attach feedback("ActiveTurnPips", () => ({ seat, actionsLeft, steps: turnSteps.length }))}
+        >
+          {#each [0, 1, 2, 3] as idx (idx)}
+            <i class:on={idx < actionsLeft} aria-hidden="true"></i>
+          {/each}
+        </span>
         <span class="turn-stamp">CURRENT TURN</span>
       {/if}
 
@@ -374,13 +346,13 @@
   </div>
 {/snippet}
 
-{#snippet miniHand(layout: "horizontal" | "vertical" | "compact-inline")}
+{#snippet miniHand(layout: "horizontal" | "vertical" | "vertical-br")}
   {#if showHand && groups.length > 0}
     <div
       class="mini-hand"
       class:right={isRight}
-      class:vertical={layout === "vertical"}
-      class:compact-inline={layout === "compact-inline"}
+      class:vertical={layout === "vertical" || layout === "vertical-br"}
+      class:vertical-br={layout === "vertical-br"}
       style:--n={groups.length}
       role="group"
       aria-label={`${identity.surname}'s cards`}
@@ -432,37 +404,14 @@
     pointer-events: none;
   }
 
-  .corner.br {
-    width: auto;
-  }
-
   @container hud (width < 1040px) {
-    .corner:not(.br) {
+    .corner {
       width: 9.1rem;
     }
   }
 
   .corner.right {
     align-items: flex-end;
-  }
-
-  .br-row {
-    display: inline-flex;
-    align-items: flex-end;
-    justify-content: flex-end;
-    gap: 0.12rem;
-    pointer-events: none;
-  }
-
-  .br-row .seat-wrap {
-    width: 10rem;
-    flex: none;
-  }
-
-  @container hud (width < 1040px) {
-    .br-row .seat-wrap {
-      width: 9.1rem;
-    }
   }
 
   .seat-wrap {
@@ -744,15 +693,21 @@
     color: var(--surface-map-margin);
   }
 
+  /* Unified inline action pips on the side of the slip opposite CURRENT TURN, keeping Month Track & passports 100% clear */
   .inline-pips {
     position: absolute;
-    left: 0;
+    right: 0.1rem;
     top: 95%;
     z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 0.22rem;
     pointer-events: none;
+  }
+
+  .right .inline-pips {
+    right: auto;
+    left: 0;
   }
 
   .inline-pips i {
@@ -775,78 +730,6 @@
   .inline-pips i:not(.on) {
     transform: scale(0.84);
     opacity: 0.65;
-  }
-
-  .turn-rail {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
-    pointer-events: none;
-  }
-
-  .turn-rail.right {
-    align-items: flex-end;
-  }
-
-  .pips {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.24rem;
-    padding: 0.14rem 0.34rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .pips i {
-    width: 0.7rem;
-    height: 0.7rem;
-    border-radius: 50%;
-    border: 1.4px dashed var(--border-strong);
-    background: color-mix(in srgb, var(--surface-desk) 65%, transparent);
-    transition:
-      background var(--duration-fast) var(--ease-mechanical),
-      transform var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .pips i.on {
-    border-style: solid;
-    border-color: var(--ink-paper);
-    background: var(--signal-attention);
-    box-shadow: 0 1px 3px var(--ink-paper);
-  }
-
-  .pips i:not(.on) {
-    transform: scale(0.84);
-    opacity: 0.7;
-  }
-
-  .turn-steps {
-    display: flex;
-    flex-direction: column;
-    gap: 0.16rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .turn-steps li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.24rem;
-    padding: 0.12rem 0.38rem;
-    background: color-mix(in srgb, var(--surface-manila) 94%, transparent);
-    border-left: 3px solid var(--seat-col);
-    color: var(--ink-paper);
-    box-shadow: var(--shadow-slip);
-    font-family: var(--font-ui);
-    font-size: 0.74rem;
-    white-space: nowrap;
-  }
-
-  .turn-steps b {
-    font-weight: 700;
   }
 
   /* Compact Season 2-style mini-cards painted with the canonical RegionPatternDefs */
@@ -874,11 +757,9 @@
     align-items: flex-end;
   }
 
-  .mini-hand.compact-inline {
-    width: auto;
+  .mini-hand.vertical-br {
     padding-top: 0;
-    padding-bottom: 0.34rem;
-    margin-right: -0.35rem;
+    padding-bottom: 0.12rem;
   }
 
   .mini-stack {
@@ -895,9 +776,9 @@
     height: 2.48rem;
   }
 
-  .mini-hand.compact-inline .mini-stack {
-    width: 1.32rem;
-    height: 1.92rem;
+  .mini-hand.vertical-br .mini-stack {
+    width: 1.56rem;
+    height: 2.06rem;
   }
 
   .mini-stack + .mini-stack {
@@ -909,8 +790,9 @@
     margin-top: -0.52rem;
   }
 
-  .mini-hand.compact-inline .mini-stack + .mini-stack {
-    margin-left: -0.44rem;
+  .mini-hand.vertical-br .mini-stack + .mini-stack {
+    margin-left: 0;
+    margin-top: min(-0.92rem, calc((4.65rem - var(--n) * 2.06rem) / max(1, var(--n) - 1)));
   }
 
   .mini-hand.vertical .mini-stack:hover {
