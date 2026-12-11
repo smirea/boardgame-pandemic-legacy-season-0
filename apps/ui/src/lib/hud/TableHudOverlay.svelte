@@ -484,7 +484,11 @@
     {#each cornersOrder as place (place)}
       {@const seat = seatAtCorner.get(place)}
       {#if seat}
-        <div class="corner-slot {place}" class:with-controls={place === "br"}>
+        <div
+          class="corner-slot {place}"
+          class:with-controls={place === "br"}
+          class:tucked={place === "br" && table.held !== null}
+        >
           <OperativeCorner
             {palette}
             {seat}
@@ -634,7 +638,6 @@
     align-items: center;
     justify-content: center;
     gap: 0.24rem;
-    white-space: nowrap;
   }
 
   .strip-row-ledger {
@@ -644,7 +647,6 @@
     gap: 0.34rem;
     padding-top: 0.12rem;
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
-    white-space: nowrap;
   }
 
   .strip-month {
@@ -653,6 +655,7 @@
     font-weight: 800;
     letter-spacing: 0.04em;
     color: var(--surface-blueprint-deep);
+    white-space: nowrap;
   }
 
   .strip-sep {
@@ -672,6 +675,7 @@
     font-size: 0.76rem;
     font-weight: 600;
     line-height: 1.18;
+    white-space: nowrap;
     cursor: help;
   }
 
@@ -690,14 +694,8 @@
     font-size: 0.74rem;
     font-weight: 800;
     letter-spacing: 0.06em;
-    cursor: help;
-  }
-
-  .ledger-cluster {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.24rem;
     white-space: nowrap;
+    cursor: help;
   }
 
   .ledger-item {
@@ -706,6 +704,7 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper-muted);
+    white-space: nowrap;
   }
 
   .ledger-item b {
@@ -824,6 +823,19 @@
     right: 0.48rem;
     align-items: flex-end;
     z-index: var(--z-pick);
+    transition:
+      transform var(--duration-standard) var(--ease-mechanical),
+      opacity var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .corner-slot.br.tucked {
+    opacity: 0;
+    transform: translateY(1.8rem);
+    pointer-events: none;
+  }
+
+  .corner-slot.br.tucked :global(*) {
+    pointer-events: none;
   }
 
   @container hud (width < 1040px) {

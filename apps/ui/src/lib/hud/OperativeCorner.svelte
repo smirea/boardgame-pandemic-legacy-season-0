@@ -115,12 +115,11 @@
     closeTimer = setTimeout(() => {
       closeTimer = null;
       hovered = false;
-    }, 140);
+    }, 220);
   }
 </script>
 
 <div
-  bind:this={anchorEl}
   class="corner {place}"
   class:active
   class:selected
@@ -166,7 +165,7 @@
       {@attach anchoredTopLayer(() => anchorEl, {
         align: isRight ? "right" : "left",
         placement: isTop ? "bottom" : "top",
-        gap: 6,
+        gap: 4,
       })}
       {@attach feedback("OperativeDossierPeek", () => ({
         seat,
@@ -275,7 +274,7 @@
 </div>
 
 {#snippet seatCard()}
-  <div class="seat-wrap">
+  <div bind:this={anchorEl} class="seat-wrap">
     <div class="slip" class:active class:selected>
       <button
         type="button"
