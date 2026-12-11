@@ -18,3 +18,4 @@ export * from "./odds";
 export * from "./ui";
 export * from "./timeline";
 export * from "./scenarios";
+export * from "./wardrobe";

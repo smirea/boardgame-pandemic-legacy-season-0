@@ -736,6 +736,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
   switch (top.t) {
     case "create-aliases": {
+      if (!seat) return "Only seated operatives can sign passports";
       const ans = answer as Extract<Answer, { t: "create-aliases" }>;
       const validOccs = new Set(
         pack.occupations.filter((o) => o.affiliation === top.affiliation).map((o) => o.id),
@@ -744,6 +745,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
       for (const color of PASSPORT_COLORS) {
         const entry = ans.entries[color];
         if (!entry) return `Missing entry for ${color} passport`;
+        const signed = top.signed?.[color];
+        if (signed && (signed.name !== entry.name || signed.occupation !== entry.occupation)) return "Passport already signed";
         if (!entry.name.trim()) return `Alias name for ${color} passport cannot be empty`;
         if (!validOccs.has(entry.occupation)) {
           return `${entry.occupation} is not a valid ${top.affiliation} occupation`;

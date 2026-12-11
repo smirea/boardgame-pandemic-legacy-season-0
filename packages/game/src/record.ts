@@ -58,7 +58,7 @@ export function recordingFrames(
   recording: GameRecording,
   options?: { freeze?: boolean },
 ): World[] {
-  return framesOf(recording, options).map((save) => save.world);
+  return framesOf(recording, options).map((save) => save.world.campaign.wardrobe ? save.world : parseSave(save).world);
 }
 
 export function parseGameRecording(raw: unknown): GameRecording {

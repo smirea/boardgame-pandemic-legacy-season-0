@@ -1,3 +1,4 @@
+import { createWardrobe } from "./wardrobe";
 import { pack } from "./content/pack";
 import {
   activeContactsList,
@@ -87,6 +88,7 @@ export function newCampaign(seed: number): Campaign {
   ) as Record<PassportColor, Passport>;
 
   return {
+    wardrobe: createWardrobe(),
     rng: createRng(seed),
     month: 0,
     attempt: 1,

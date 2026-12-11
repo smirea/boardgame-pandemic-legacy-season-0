@@ -1,3 +1,4 @@
+import { applyFitting, defaultAliasEntries, createWardrobe, fittingRefusal, markSeen, unseenGear, validateWardrobe, type Fitting } from "./wardrobe";
 import { createDebugController, entriesSince } from "@stefan.inc/boardgame-engine";
 import type { DebugController, DebugStorage } from "@stefan.inc/boardgame-engine";
 import type { Action } from "./actions";
@@ -33,7 +34,7 @@ import {
   seatOfPlayer,
   topFrame,
 } from "./helpers";
-import type { Affiliation, EventId, PassportColor, PlayerId, SeatId } from "./ids";
+import type { Affiliation, OccupationId, EventId, PassportColor, PlayerId, SeatId } from "./ids";
 import { PASSPORT_COLORS, SEAT_IDS } from "./ids";
 import {
   applyPurchase,
@@ -63,6 +64,9 @@ import type { AnimationCue } from "./timeline";
 import { buildAnimationCues } from "./timeline";
 
 export type Command =
+  | { type: "SIGN_PASSPORT"; player: PlayerId; color: PassportColor; affiliation: Affiliation; name: string; occupation: OccupationId }
+  | ({ type: "FIT"; player: PlayerId } & Fitting)
+  | { type: "SEEN_GEAR"; player: PlayerId; items: string[] }
   | { type: "JOIN"; player: PlayerId; name: string; seat?: SeatId }
   | { type: "LEAVE"; player: PlayerId }
   | { type: "SEAT"; player: PlayerId; seat: SeatId }
@@ -312,6 +316,29 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
   const c = world.campaign;
 
   switch (cmd.type) {
+    case "SIGN_PASSPORT": {
+      if (!seat || !game || c.seating.find(s => s.seat === seat)?.passport !== cmd.color) return "This is not your passport";
+      if (top?.t !== "decide" || top.decision.t !== "create-aliases" || top.decision.affiliation !== cmd.affiliation) return "Passport office closed";
+      if (top.decision.signed?.[cmd.color]) return "Already signed";
+      if (typeof cmd.name !== "string" || !cmd.name.trim() || cmd.name.length > 36) return "Enter an alias name of up to 36 characters";
+      if (!pack.occupations.some(o => o.id === cmd.occupation && o.affiliation === cmd.affiliation)) return "Invalid occupation";
+      if (Object.values(top.decision.signed ?? {}).some(s => s.occupation === cmd.occupation)) return "Occupation already assigned";
+      return null;
+    }
+    case "FIT": {
+      if (!seat || !game || c.month === 0) return "A seated operative is required";
+      if (c.seating.find(s => s.seat === seat)?.passport !== cmd.color) return "This is not your passport";
+      const forging = top?.t === "decide" && top.decision.t === "create-aliases" && top.decision.affiliation === cmd.affiliation;
+      if (top?.t === "decide" && top.decision.t === "create-aliases" && forging && top.decision.signed?.[cmd.color]) return "Already signed";
+      if (!forging && !c.passports[cmd.color]?.aliases[cmd.affiliation]?.created) return "Passport not issued";
+      return fittingRefusal(c.wardrobe, cmd, forging && cmd.affiliation === "allied");
+    }
+    case "SEEN_GEAR": {
+      if (!seat) return "A seated viewer is required";
+      if (!Array.isArray(cmd.items) || !cmd.items.length || new Set(cmd.items).size !== cmd.items.length) return "Invalid wardrobe receipt";
+      const fresh = unseenGear(c.wardrobe,cmd.player);
+      return cmd.items.every(id => fresh.includes(id)) ? null : "Unknown or already seen piece";
+    }
     case "JOIN": {
       if (phase !== "lobby") return "Players can only join in the lobby";
       if (!cmd.name.trim()) return "Player name cannot be empty";
@@ -624,6 +651,33 @@ function applyCommand(draft: EngineState, cmd: Command): void {
   const seat = seatOfPlayer(world, cmd.player);
 
   switch (cmd.type) {
+    case "SIGN_PASSPORT": {
+      const top = topFrame(world);
+      if (top?.t !== "decide" || top.decision.t !== "create-aliases") throw new Error("No forge in progress");
+      const decision = top.decision;
+      const signed = decision.signed ??= {};
+      signed[cmd.color] = {name: cmd.name.trim(), occupation: cmd.occupation};
+      world.campaign.wardrobe.operatives[cmd.color].fixed = true;
+      if (world.game!.seats.every(s => signed[world.game!.players[s].passport!])) {
+        applyDecide(world,{t:"create-aliases", entries:defaultAliasEntries(decision.affiliation,signed)});
+      }
+      break;
+    }
+    case "FIT":
+      applyFitting(world.campaign.wardrobe,cmd);
+      // Keep unrelated fittings through movement undo. A reward vanishes with its final stamp.
+      for (const prev of draft.undo) {
+        if (!fittingRefusal(prev.campaign.wardrobe,cmd,false)) applyFitting(prev.campaign.wardrobe,cmd);
+      }
+      break;
+    case "SEEN_GEAR":
+      markSeen(world.campaign.wardrobe,cmd.player,cmd.items);
+      for (const prev of draft.undo) {
+        const fresh = unseenGear(prev.campaign.wardrobe,cmd.player);
+        const visible = cmd.items.filter(id => fresh.includes(id));
+        if (visible.length) markSeen(prev.campaign.wardrobe,cmd.player,visible);
+      }
+      break;
     case "JOIN": {
       const assignedSeat =
         cmd.seat ?? SEAT_IDS.find((s) => !world.table.seats.some((ts) => ts.seat === s))!;
@@ -872,6 +926,8 @@ export const gameEngine = createStackEngine<
       };
     }
     if (
+      cmd.type === "FIT" ||
+      cmd.type === "SEEN_GEAR" ||
       cmd.type === "UNDO" ||
       cmd.type === "JOIN" ||
       cmd.type === "LEAVE" ||
@@ -904,7 +960,7 @@ export function createEngineState(
   options: { seed?: number; save?: Save; world?: World } = {},
 ): EngineState {
   if (options.save) {
-    return { world: structuredClone(options.save.world), undo: [] };
+    return { world: parseSave(options.save).world, undo: [] };
   }
   if (options.world) {
     return { world: structuredClone(options.world), undo: [] };
@@ -942,7 +998,13 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     typedGame.playerDeckPiles = normalizePlayerDeckPiles(typedGame);
     typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
   }
-  return world as unknown as World;
+  const result = world as unknown as World;
+  for (const campaign of [result.campaign, result.game?.prologueRestore]) {
+    if (!campaign) continue;
+    if (campaign.wardrobe === undefined) campaign.wardrobe = createWardrobe();
+    validateWardrobe(campaign.wardrobe);
+  }
+  return result;
 }
 
 /** Parses v2 saves natively and upgrades legacy v1 saves into the Effect Stack format. */

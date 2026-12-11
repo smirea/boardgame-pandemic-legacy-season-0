@@ -1,0 +1,373 @@
+import { pack } from "./content/pack";
+import {
+  AFFILIATIONS,
+  PASSPORT_COLORS,
+  REGIONS,
+  type Affiliation,
+  type CityId,
+  type PassportColor,
+  type OccupationId,
+  type PlayerId,
+  type RegionId,
+} from "./ids";
+
+export function defaultAliasEntries(
+  affiliation: Affiliation,
+  signed: Partial<Record<PassportColor, { name: string; occupation: OccupationId }>> = {},
+): Record<PassportColor, { name: string; occupation: OccupationId }> {
+  const occs = pack.occupations.filter((o) => o.affiliation === affiliation).map((o) => o.id);
+  const codenames: Record<Affiliation, readonly string[]> = {
+    allied: ["Dr. Carter", "Dr. Bennett", "Dr. Mercer", "Dr. Hayes"],
+    neutral: ["Alex Novak", "Sasha Lind", "Robin Cruz", "Morgan Sato"],
+    soviet: ["Viktor Orlov", "Elena Morozova", "Dmitri Volkov", "Nadia Petrova"],
+  };
+  for (const [key, entry] of Object.entries(signed)) {
+    const index = PASSPORT_COLORS.indexOf(key as PassportColor);
+    const other = occs.indexOf(entry.occupation);
+    occs[other] = occs[index]!;
+    occs[index] = entry.occupation;
+  }
+  return Object.fromEntries(
+    PASSPORT_COLORS.map((color, idx) => [
+      color,
+      signed[color] ?? { name: codenames[affiliation][idx]!, occupation: occs[idx]! },
+    ]),
+  ) as Record<PassportColor, { name: string; occupation: OccupationId }>;
+}
+
+export const people = {
+  marcel: { frame: "male", cuts: ["Side part", "Crop", "Quiff"] },
+  simone: { frame: "female", cuts: ["Marcel waves", "Curls", "Bob"] },
+  vera: { frame: "female", cuts: ["Pompadour", "Crop"] },
+  ellis: { frame: "male", cuts: ["Waves", "Close crop", "High curl"] },
+  june: { frame: "female", cuts: ["Natural", "Hollywood", "Chignon"] },
+  ken: { frame: "male", cuts: ["Side part", "Crop", "Quiff"] },
+  sylvie: { frame: "female", cuts: ["French twist", "Pixie", "Waves"] },
+  otto: { frame: "male", cuts: ["Side part", "Crop", "Quiff"] },
+} as const;
+
+export type Person = keyof typeof people;
+export const peopleIds = Object.keys(people) as Person[];
+export type BodyFrame = (typeof people)[Person]["frame"];
+export const gearSlots = ["wardrobe", "hat", "eyewear", "accessory", "facialHair"] as const;
+export type GearSlot = (typeof gearSlots)[number];
+export type Gear = {
+  id: string;
+  label: string;
+  slot: GearSlot;
+  design: string;
+  finish: number;
+  frame?: BodyFrame;
+};
+export type Booklet = { color: PassportColor; affiliation: Affiliation };
+export type AgentAppearance = Record<GearSlot, string> & { baseId: Person; hair: number };
+type Disguise = Omit<AgentAppearance, "baseId">;
+export type EntryStamp = { city: CityId; month: number; attempt: 1 | 2 };
+type Book = { stamps: EntryStamp[]; look: Disguise };
+type Operative = { person: Person; fixed: boolean; books: Record<Affiliation, Book> };
+export type Wardrobe = {
+  operatives: Record<PassportColor, Operative>;
+  seen: { viewer: PlayerId; items: string[] }[];
+};
+
+function gear(slot: GearSlot, design: string, label: string, finish = 0, frame?: BodyFrame): Gear {
+  return {
+    id: `${slot}-${design}-${finish}`,
+    label,
+    slot,
+    design,
+    finish,
+    ...(frame && { frame }),
+  };
+}
+
+export const starterGear = [
+  gear("wardrobe", "flight", "Aviator"),
+  gear("wardrobe", "wool", "Greatcoat"),
+  gear("wardrobe", "trench", "Macintosh"),
+  gear("wardrobe", "sailor", "Marinière"),
+  gear("hat", "fedora", "Fedora"),
+  gear("hat", "beret", "Beret"),
+  gear("hat", "flat", "Newsboy"),
+  gear("hat", "pillbox", "Pillbox", 0, "female"),
+  gear("eyewear", "horn", "Horn rims"),
+  gear("eyewear", "round", "Wire rims"),
+  gear("eyewear", "pilot", "Sun visor"),
+  gear("eyewear", "cat", "Cat eyes"),
+  gear("accessory", "swallow", "Swallow"),
+  gear("accessory", "rose", "Rose"),
+  gear("accessory", "plane", "Clipper"),
+  gear("facialHair", "pencil", "Pencil", 0, "male"),
+  gear("facialHair", "chevron", "Chevron", 0, "male"),
+  gear("facialHair", "handlebar", "Handlebar", 0, "male"),
+  gear("facialHair", "goatee", "Van Dyke", 0, "male"),
+];
+
+const hatDesigns = [
+  "mariner",
+  "bowler",
+  "panama",
+  "fur",
+  "alpine",
+  "leather",
+  "pith",
+  "ski",
+  "trilby",
+  "fedora",
+  "beret",
+  "flat",
+];
+const pinDesigns = [
+  "compass",
+  "yacht",
+  "tiger",
+  "butterfly",
+  "sun",
+  "globe",
+  "palm",
+  "wings",
+  "summit",
+  "swallow",
+  "rose",
+  "plane",
+];
+const lensDesigns = ["pilot", "cat", "round", "horn", "square", "club"];
+const tailoring = [
+  gear("wardrobe", "dinner", "Monte Carlo"),
+  gear("wardrobe", "parka", "Chamonix"),
+  gear("wardrobe", "captain", "Admiralty"),
+  gear("wardrobe", "country", "Highlands"),
+  gear("wardrobe", "velvet", "Cabaret"),
+  gear("wardrobe", "tweed", "Savile Row"),
+  gear("wardrobe", "moto", "Speedway"),
+  gear("wardrobe", "flight", "Night flight", 1),
+  gear("wardrobe", "trench", "Bordeaux", 1),
+  gear("wardrobe", "parka", "Glacier", 1),
+  gear("wardrobe", "wool", "Baltic", 1),
+  gear("wardrobe", "velvet", "Opera", 1),
+];
+
+// This edition order is part of the save format. A booklet's seven grants are a pure
+// function of first arrivals, so a replay or undo cannot spend RNG or reissue a piece.
+const editions = [
+  "black-allied",
+  "green-allied",
+  "pink-allied",
+  "white-allied",
+  "black-neutral",
+  "green-neutral",
+  "pink-neutral",
+  "white-neutral",
+  "black-soviet",
+  "green-soviet",
+  "pink-soviet",
+  "white-soviet",
+];
+export const travelAwards = editions.flatMap((edition, index) => {
+  const [color, affiliation] = edition.split("-") as [PassportColor, Affiliation];
+  const hat = hatDesigns[index]!;
+  const pin = pinDesigns[index]!;
+  const lens = lensDesigns[index % lensDesigns.length]!;
+  const finish = index < lensDesigns.length ? 1 : 3;
+  const pieces: Record<RegionId | "world", Gear> = {
+    "north-america": gear("hat", hat, `Atlantic ${hat}`, 1),
+    "south-america": gear("accessory", pin, `Rio ${pin}`, 1),
+    europe: gear("eyewear", lens, `${finish === 1 ? "Amber" : "Jade"} ${lens}`, finish),
+    africa: gear("hat", hat, `Sahara ${hat}`, 2),
+    asia: gear("accessory", pin, `Kyoto ${pin}`, 2),
+    "pacific-rim": gear("eyewear", lens, `${finish === 1 ? "Smoke" : "Azure"} ${lens}`, finish + 1),
+    world: tailoring[index]!,
+  };
+  return ([...REGIONS, "world"] as const).map((region) => ({
+    color,
+    affiliation,
+    region,
+    item: pieces[region],
+    cities: pack.cities.filter((c) => region === "world" || c.region === region).map((c) => c.id),
+  }));
+});
+export const wardrobeCatalog = [...starterGear, ...travelAwards.map((a) => a.item)];
+const byId = new Map(wardrobeCatalog.map((item) => [item.id, item]));
+export const booklets = PASSPORT_COLORS.flatMap((color) =>
+  AFFILIATIONS.map((affiliation) => ({ color, affiliation })),
+);
+if (
+  byId.size !== wardrobeCatalog.length ||
+  booklets.some(
+    (b) =>
+      travelAwards.filter((a) => sameBook(a, b) && a.cities.length).length !== REGIONS.length + 1,
+  )
+)
+  throw new Error("Duplicate gear or incomplete passport awards");
+
+export function gearById(id: string) {
+  const item = byId.get(id);
+  if (!item) throw new Error(`Unknown wardrobe piece: ${id}`);
+  return item;
+}
+
+export function sameBook(a: Booklet, b: Booklet) {
+  return a.color === b.color && a.affiliation === b.affiliation;
+}
+
+export function bareLook(): Disguise {
+  return {
+    hair: 0,
+    wardrobe: "none",
+    hat: "none",
+    eyewear: "none",
+    accessory: "none",
+    facialHair: "none",
+  };
+}
+export function createWardrobe(): Wardrobe {
+  const book = (): Book => ({ stamps: [], look: bareLook() });
+  return {
+    operatives: Object.fromEntries(
+      PASSPORT_COLORS.map((color, i) => [
+        color,
+        {
+          person: peopleIds[i]!,
+          fixed: false,
+          books: { allied: book(), neutral: book(), soviet: book() },
+        },
+      ]),
+    ) as Wardrobe["operatives"],
+    seen: [],
+  };
+}
+export function booklet(w: Wardrobe, b: Booklet) {
+  return w.operatives[b.color].books[b.affiliation];
+}
+export function appearanceFor(w: Wardrobe, b: Booklet): AgentAppearance {
+  return { ...booklet(w, b).look, baseId: w.operatives[b.color].person };
+}
+export function earned(w: Wardrobe, award: (typeof travelAwards)[number]) {
+  const stamps = booklet(w, award).stamps;
+  return (
+    stamps.length >= award.cities.length &&
+    award.cities.every((city) => stamps.some((s) => s.city === city))
+  );
+}
+export function unlockedGear(w: Wardrobe) {
+  return [...starterGear, ...travelAwards.filter((a) => earned(w, a)).map((a) => a.item)];
+}
+export function unseenGear(w: Wardrobe, viewer: PlayerId) {
+  const seen = w.seen.find((s) => s.viewer === viewer)?.items;
+  return travelAwards
+    .filter((a) => earned(w, a) && !seen?.includes(a.item.id))
+    .map((a) => a.item.id);
+}
+export function wornBy(w: Wardrobe, item: Gear) {
+  return booklets.find((b) => booklet(w, b).look[item.slot] === item.id);
+}
+
+export type Fitting = Booklet & { slot: GearSlot | "hair" | "baseId"; value: string };
+export function fittingRefusal(w: Wardrobe, change: Fitting, forging: boolean): string | null {
+  const { color, affiliation, slot, value } = change;
+  if (
+    !PASSPORT_COLORS.includes(color) ||
+    !AFFILIATIONS.includes(affiliation) ||
+    typeof value !== "string"
+  ) {
+    return "Invalid passport fitting";
+  }
+  const agent = w.operatives[color];
+  const profile = people[agent.person];
+  if (slot === "baseId") {
+    if (!peopleIds.includes(value as Person)) return "Unknown operative";
+    if (agent.fixed && !forging) return "This operative has signed their identity";
+    if (PASSPORT_COLORS.some((c) => c !== color && w.operatives[c].person === value))
+      return "Already assigned";
+    const next = people[value as Person];
+    for (const book of Object.values(agent.books)) {
+      for (const category of gearSlots) {
+        const id = book.look[category];
+        if (id === "none") continue;
+        const item = gearById(id);
+        if (item.frame && item.frame !== next.frame) return `Return ${item.label} first`;
+      }
+    }
+    return null;
+  }
+  if (slot === "hair")
+    return profile.cuts.some((_, i) => String(i) === value) ? null : "Unavailable haircut";
+  if (!gearSlots.includes(slot)) return "Invalid wardrobe slot";
+  if (value === "none") return null;
+  const item = byId.get(value);
+  if (!item || item.slot !== slot) return "That piece does not fit this slot";
+  if (item.frame && profile.frame !== item.frame) return "Incompatible frame";
+  if (!unlockedGear(w).includes(item)) return "Not yet earned";
+  const wearer = wornBy(w, item);
+  return wearer && !sameBook(wearer, change) ? "In use by another passport" : null;
+}
+
+export function applyFitting(w: Wardrobe, change: Fitting) {
+  const { slot, value } = change;
+  const agent = w.operatives[change.color];
+  const look = booklet(w, change).look;
+  if (slot === "baseId") {
+    agent.person = value as Person;
+    for (const b of Object.values(agent.books)) b.look.hair = 0;
+  } else if (slot === "hair") look.hair = Number(value);
+  else look[slot] = value;
+  agent.fixed = true;
+}
+
+export function markSeen(w: Wardrobe, viewer: PlayerId, items: string[]) {
+  const seen = w.seen.find((s) => s.viewer === viewer);
+  if (seen) seen.items.push(...items);
+  else w.seen.push({ viewer, items: [...items] });
+}
+
+export function validateWardrobe(w: Wardrobe) {
+  const invalid = (detail: string) => {
+    throw new Error(`Invalid saved wardrobe: ${detail}`);
+  };
+  const peopleUsed = new Set<Person>();
+  for (const color of PASSPORT_COLORS) {
+    const op = w.operatives[color];
+    if (
+      !op ||
+      !peopleIds.includes(op.person) ||
+      peopleUsed.has(op.person) ||
+      typeof op.fixed !== "boolean"
+    )
+      invalid(color);
+    peopleUsed.add(op.person);
+    for (const affiliation of AFFILIATIONS) {
+      const { stamps, look } = op.books[affiliation];
+      if (
+        !Array.isArray(stamps) ||
+        new Set(stamps.map((s) => s.city)).size !== stamps.length ||
+        stamps.some(
+          (s) =>
+            !Object.hasOwn(pack.cityById, s.city) ||
+            typeof s.city !== "string" ||
+            !Number.isInteger(s.month) ||
+            s.month < 1 ||
+            s.month > 12 ||
+            (s.attempt !== 1 && s.attempt !== 2),
+        )
+      )
+        invalid("visa stamp");
+      if (!Number.isInteger(look.hair) || !people[op.person].cuts[look.hair]) invalid("hair");
+      for (const slot of gearSlots) {
+        const why = fittingRefusal(w, { color, affiliation, slot, value: look[slot] }, false);
+        if (why) invalid(why);
+      }
+    }
+  }
+  if (!Array.isArray(w.seen) || new Set(w.seen.map((s) => s.viewer)).size !== w.seen.length)
+    invalid("viewers");
+  const grants = new Set(travelAwards.filter((a) => earned(w, a)).map((a) => a.item.id));
+  for (const { viewer, items } of w.seen) {
+    if (
+      typeof viewer !== "string" ||
+      !Array.isArray(items) ||
+      new Set(items).size !== items.length ||
+      items.some((id) => !grants.has(id))
+    )
+      invalid("receipts");
+  }
+}
