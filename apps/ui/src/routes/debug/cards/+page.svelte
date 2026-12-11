@@ -135,7 +135,7 @@
 
   const with_ = (marks: Partial<CardMarks>): CardMarks => ({ ...NO_MARKS, ...marks });
   const EXAMPLES: { title: string; note: string; city: CityId; marks: CardMarks }[] = [
-    { title: "As dealt", note: "Name on a label, keypad on a key, region down the spine, allegiance as the watermark.", city: "paris", marks: NO_MARKS },
+    { title: "As dealt", note: "Name on a label, keypad on a key, region down the spine, allegiance medallion beside the region.", city: "paris", marks: NO_MARKS },
     { title: "Standing in it", note: "Your pin, in your colour.", city: "cairo", marks: with_({ here: "pink" }) },
     { title: "Shown at the gate", note: "Stamped, not spent.", city: "london", marks: with_({ shown: true }) },
     { title: "Clipped into a set", note: "Second of the three it takes.", city: "lagos", marks: with_({ counted: { place: 2, of: 3 } }) },
