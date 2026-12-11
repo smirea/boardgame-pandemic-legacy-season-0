@@ -814,34 +814,18 @@
               src={inkPadUrl}
               alt="Open hinged brass ink pad"
             />
-            <InspectSlip
-              {palette}
-              compact
-              stamp={meta.stampDate}
-              headline={isSealed ? "Lift Seal" : "Authorize Alias"}
-              placement="top"
-              align="right"
+            <button
+              type="button"
+              class="stamp-handle"
+              class:awaiting={!isSealed}
+              bind:this={stampHandleEl}
+              aria-pressed={isSealed}
+              aria-label={isSealed ? "Lift authorization seal" : "Authorize passport with wooden stamp"}
+              style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
+              onclick={toggleSeal}
             >
-              <p class="slip-copy">
-                {isSealed
-                  ? `Lift the ${meta.stampDate} seal from ${activeAlias.surname}.`
-                  : `Ink and slam the ${meta.stampDate} seal onto the signature.`}
-              </p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="stamp-handle"
-                  class:awaiting={!isSealed}
-                  bind:this={stampHandleEl}
-                  aria-pressed={isSealed}
-                  aria-label={isSealed ? "Lift authorization seal" : "Authorize passport with wooden stamp"}
-                  style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
-                  onclick={toggleSeal}
-                >
-                  <img src={stampHandleUrl} alt="Turned-mahogany brass rubber stamp" />
-                </button>
-              {/snippet}
-            </InspectSlip>
+              <img src={stampHandleUrl} alt="Turned-mahogany brass rubber stamp" />
+            </button>
           </div>
         </div>
       </div>

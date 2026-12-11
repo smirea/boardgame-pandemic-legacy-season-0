@@ -15,7 +15,6 @@
     occupationRoleIcon,
     paintCoverPipCanvas,
     paintRubberStamp,
-    paintSignatureCanvas,
     type CoverPip,
   } from "./passportData.ts";
 
@@ -92,19 +91,6 @@
   const stickerBg = $derived(stickerPaperTextureUrl(palette, 31));
   const shownOccupation = $derived(previewOccupation ?? occupation);
   const fullName = $derived(`${initials} ${surname}`.trim());
-  const sigSeed = $derived(seat.length * 17 + affiliation.length * 11 + surname.length * 5);
-
-  function drawSignature(node: HTMLCanvasElement) {
-    const w = 152;
-    const h = 34;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    node.width = w * dpr;
-    node.height = h * dpr;
-    const ctx = node.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintSignatureCanvas(ctx, palette, sigSeed, w, h);
-  }
 
   function drawForgeSeal(node: HTMLCanvasElement) {
     const w = 154;
@@ -189,16 +175,11 @@
       {@attach feedback("PassportHeader", () => ({ affiliation, seat, serial }))}
     >
       <span class="seat-wedge" style:--seat-col={`var(--seat-${seat})`} aria-hidden="true"></span>
-      <div class="band-left">
-        <InlineSymbol id={affiliation} size="1.3rem" />
-        <strong>{AFFILIATION_TOKENS[affiliation].label.toUpperCase()} PASSPORT</strong>
-      </div>
       <span class="band-serial">{serial}</span>
     </header>
   {/if}
 
   <div class="identity-body">
-    <!-- Top Row: Oversized Watermark-Free Portrait + Screenprinted Pawn & Medallion + Bearer Signature / Seal -->
     <div class="identity-top">
       <div
         class="photo-mount"
@@ -236,49 +217,48 @@
             affiliation,
           }))}
         >
-          <InspectSlip
-            {palette}
-            compact
-            stamp={`${seat.toUpperCase()} SEAT`}
-            headline={`${seat[0]!.toUpperCase()}${seat.slice(1)} Operative`}
-          >
-            <p class="slip-copy">Matches the {seat} operative standee.</p>
-            {#snippet trigger()}
-              <span class="seat-pawn" style:--seat-col={`var(--seat-${seat})`}>
-                <TracedIcon id="pawn" size="3.15rem" />
-              </span>
-            {/snippet}
-          </InspectSlip>
-
-          <InspectSlip
-            {palette}
-            compact
-            stamp="AFFILIATION"
-            headline={`${AFFILIATION_TOKENS[affiliation].label} Clearance`}
-          >
-            <p class="slip-copy">Matches {AFFILIATION_TOKENS[affiliation].label} cities and symbols.</p>
-            {#snippet trigger()}
-              <span class="aff-seal">
-                <InlineSymbol id={affiliation} size="3.15rem" />
-              </span>
-            {/snippet}
-          </InspectSlip>
+          <span class="seat-pawn" style:--seat-col={`var(--seat-${seat})`}>
+            <TracedIcon id="pawn" size="var(--mark-size, 4.65rem)" label={`${seat} operative`} />
+          </span>
+          <span class="aff-seal">
+            <InlineSymbol id={affiliation} size="var(--mark-size, 4.65rem)" labeled />
+          </span>
         </div>
 
-        <!-- Handwritten Bearer Signature (also the clickable rubber-stamp target in Forge mode) -->
+        <div
+          class="name-field"
+          {@attach feedback(mode === "forge" ? "ForgeSurname" : "PassportName", () => ({ name: fullName }))}
+        >
+          <div class="name-line" class:forge-name={mode === "forge"}>
+            {#if mode === "forge"}
+              <span class="typed-initials">{initials}</span>
+              <span class="surname-sizer" data-value={surname || "SURNAME"}>
+                <input
+                  type="text"
+                  class="surname-input"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value={surname}
+                  oninput={(e) => onSurnameChange?.((e.currentTarget as HTMLInputElement).value)}
+                  aria-label="Passport surname"
+                />
+              </span>
+            {:else}
+              <span class="typed-value">{fullName}</span>
+            {/if}
+          </div>
+        </div>
+
         {#if mode === "forge"}
           <button
             type="button"
-            class="signature-zone interactive"
+            class="seal-zone"
             class:awaiting-seal={!isSealed}
             bind:this={sealTargetEl}
-            aria-label={isSealed ? "Lift authorization seal" : "Press authorization seal onto signature"}
+            aria-label={isSealed ? "Lift authorization seal" : "Press authorization seal"}
             onclick={onSealClick}
             {@attach feedback("ForgeAuthorizationStamp", () => ({ sealed: isSealed, stampDate }))}
           >
-            <canvas class="signature-canvas" {@attach drawSignature} aria-hidden="true"></canvas>
-            <span class="signature-rule" aria-hidden="true"></span>
-            <span class="signature-caption">SIGNATURE OF BEARER</span>
             {#if stampImpact > 0.02}
               <canvas
                 class="rubber-seal-canvas"
@@ -289,43 +269,12 @@
               ></canvas>
             {/if}
           </button>
-        {:else}
-          <div class="signature-zone">
-            <canvas class="signature-canvas" {@attach drawSignature} aria-hidden="true"></canvas>
-            <span class="signature-rule" aria-hidden="true"></span>
-            <span class="signature-caption">SIGNATURE OF BEARER</span>
-          </div>
         {/if}
       </div>
     </div>
 
-    <!-- Unified Name Field (Initials + Surname on ink baseline) -->
     <div
-      class="name-field"
-      {@attach feedback(mode === "forge" ? "ForgeSurname" : "PassportName", () => ({ name: fullName }))}
-    >
-      <div class="name-line">
-        {#if mode === "forge"}
-          <span class="typed-initials">{initials}</span>
-          <input
-            type="text"
-            class="surname-input"
-            autocomplete="off"
-            spellcheck="false"
-            value={surname}
-            oninput={(e) => onSurnameChange?.((e.currentTarget as HTMLInputElement).value)}
-            aria-label="Passport surname"
-          />
-        {:else}
-          <span class="typed-value">{fullName}</span>
-        {/if}
-      </div>
-      <span class="well-caption">NAME</span>
-    </div>
-
-    <!-- Printed Dashed Occupation Well with Glued Paper-Grained Die-Cut Sticker -->
-    <div
-      class="printed-well occ-well"
+      class="sticker-slot occ-slot"
       bind:this={occWellEl}
       {@attach feedback(mode === "forge" ? "ForgeOccupationSticker" : "OccupationSticker", () => ({
         id: occupation.id,
@@ -349,13 +298,12 @@
         </div>
         <p class="sticker-rules"><RulesCopy text={shownOccupation.text} /></p>
       </div>
-      <span class="well-caption">COVER OCCUPATION</span>
     </div>
 
-    <!-- Printed Dashed Specialization Well (always printed like real scan; glued sticker in Apr/Aug) -->
     <div
-      class="printed-well spec-well"
+      class="sticker-slot spec-slot"
       class:empty={!specialization}
+      aria-label={!specialization ? "Empty specialization slot" : undefined}
       {@attach feedback(mode === "forge" ? "ForgeSpecializationSticker" : "SpecializationSticker", () => ({
         id: specialization?.id ?? null,
         name: specialization?.name ?? null,
@@ -369,10 +317,8 @@
           <p class="sticker-rules"><RulesCopy text={specialization.text} /></p>
         </div>
       {/if}
-      <span class="well-caption">SPECIALIZATION</span>
     </div>
 
-    <!-- Booklet Mode: 10-Pip Brushed Metallic Silver Foil Cover Track (Zero Burn Spoiler!) -->
     {#if mode === "booklet" && coverTrack.length > 0}
       <div
         class="cover-track-block"
@@ -386,51 +332,60 @@
           {#each coverTrack as outcome, idx (idx)}
             {@const scratched = idx < effectiveScratched}
             {@const isNext = !isBurned && idx === effectiveScratched}
-            {@const tip = coverPipSummary(outcome, scratched)}
-            <InspectSlip
-              {palette}
-              compact
-              stamp={`PIP ${idx + 1} / ${coverTrack.length}`}
-              headline={!scratched && isBurned ? "Alias Burned" : tip.title}
-              tone={(scratched && outcome === "burned") || (!scratched && isBurned) ? "refusal" : "normal"}
-              placement="top"
-            >
-              <p class="slip-copy">
-                {scratched || isNext
-                  ? tip.body
-                  : isBurned
-                    ? "Alias already burned; remaining cover sealed."
-                    : `Scratch pip ${effectiveScratched + 1} first.`}
-              </p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="pip-btn"
-                  data-next={isNext}
-                  data-scratched={scratched}
-                  data-locked={!scratched && !isNext}
-                  aria-label={`Cover pip ${idx + 1}: ${scratched ? outcome : isNext ? "next unscratched" : isBurned ? "sealed after burn" : "locked unscratched"}`}
-                  aria-pressed={scratched}
-                  onpointerdown={(e) => onPipPointerDown?.(idx, e)}
-                  onpointermove={(e) => onPipPointerMove?.(idx, e)}
-                  onpointerup={() => onPipPointerUp?.(idx)}
-                  onpointercancel={() => onPipPointerUp?.(idx)}
-                  onkeydown={(e) => onPipKeyDown?.(idx, e)}
-                  {@attach feedback("CoverPip", () => ({
-                    index: idx + 1,
-                    scratched,
-                    isNext,
-                  }))}
-                >
-                  <canvas {@attach drawPipCanvas(idx)}></canvas>
-                </button>
-              {/snippet}
-            </InspectSlip>
+            {@const showTip = scratched && outcome !== "empty"}
+            {#if showTip}
+              {@const tip = coverPipSummary(outcome, true)}
+              <InspectSlip
+                {palette}
+                compact
+                headline={tip.title}
+                tone={outcome === "burned" ? "refusal" : "normal"}
+                placement="top"
+              >
+                <p class="slip-copy">{tip.body}</p>
+                {#snippet trigger()}
+                  <button
+                    type="button"
+                    class="pip-btn"
+                    data-next={false}
+                    data-scratched={true}
+                    data-locked={false}
+                    aria-label={`Cover pip ${idx + 1}: ${outcome}`}
+                    aria-pressed={true}
+                    {@attach feedback("CoverPip", () => ({
+                      index: idx + 1,
+                      scratched: true,
+                      isNext: false,
+                    }))}
+                  >
+                    <canvas {@attach drawPipCanvas(idx)}></canvas>
+                  </button>
+                {/snippet}
+              </InspectSlip>
+            {:else}
+              <button
+                type="button"
+                class="pip-btn"
+                data-next={isNext}
+                data-scratched={scratched}
+                data-locked={!scratched && !isNext}
+                aria-label={`Cover pip ${idx + 1}: ${scratched ? outcome : isNext ? "next unscratched" : isBurned ? "sealed after burn" : "locked unscratched"}`}
+                aria-pressed={scratched}
+                onpointerdown={(e) => onPipPointerDown?.(idx, e)}
+                onpointermove={(e) => onPipPointerMove?.(idx, e)}
+                onpointerup={() => onPipPointerUp?.(idx)}
+                onpointercancel={() => onPipPointerUp?.(idx)}
+                onkeydown={(e) => onPipKeyDown?.(idx, e)}
+                {@attach feedback("CoverPip", () => ({
+                  index: idx + 1,
+                  scratched,
+                  isNext,
+                }))}
+              >
+                <canvas {@attach drawPipCanvas(idx)}></canvas>
+              </button>
+            {/if}
           {/each}
-        </div>
-        <div class="cover-foot">
-          <strong>COVER</strong>
-          <span>{effectiveScratched} / {coverTrack.length}</span>
         </div>
       </div>
     {/if}
@@ -468,9 +423,9 @@
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    padding: 0.42rem 0.85rem 0.42rem 1.85rem;
+    justify-content: flex-end;
+    min-height: 2.2rem;
+    padding: 0.36rem 0.85rem 0.36rem 1.85rem;
     background: var(--surface-passport-allied);
     color: var(--ink-passport-foil);
     border-bottom: 2px solid var(--ink-passport-foil);
@@ -494,16 +449,6 @@
     clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
-  .band-left {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-family: var(--font-display);
-    font-size: 1.02rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-  }
-
   .band-serial {
     font-family: var(--font-typewriter);
     font-size: 0.86rem;
@@ -516,23 +461,28 @@
 
   .identity-body {
     position: relative;
-    padding: 0.56rem 0.9rem 0.52rem;
+    padding: 0.62rem 0.9rem 0.62rem;
     display: flex;
     flex-direction: column;
-    gap: 0.34rem;
+    gap: 0.56rem;
     min-height: 0;
   }
 
   .identity-page[data-mode="booklet"] .identity-body {
-    padding: 0.48rem 1.32rem 0.44rem 0.92rem;
-    gap: 0.28rem;
+    padding: 0.6rem 1.32rem 0.56rem 0.92rem;
+    gap: 0.52rem;
   }
 
   .identity-top {
     display: grid;
     grid-template-columns: minmax(10.8rem, 12rem) minmax(0, 1fr);
-    gap: 0.76rem;
+    gap: 0.72rem;
     align-items: center;
+  }
+
+  .identity-page[data-mode="forge"] .identity-top {
+    grid-template-columns: minmax(9.8rem, 11rem) minmax(0, 1fr);
+    gap: 0.62rem;
   }
 
   .photo-mount {
@@ -604,123 +554,111 @@
   }
 
   .marks-column {
+    --mark-size: 4.65rem;
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 0.72rem;
+    gap: 0.88rem;
+    min-width: 0;
+  }
+
+  .identity-page[data-mode="forge"] .marks-column {
+    --mark-size: 3.85rem;
+    gap: 0.54rem;
   }
 
   .printed-marks {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.85rem;
+    gap: 0.95rem;
   }
 
   .seat-pawn {
     display: inline-grid;
     place-items: center;
     color: var(--seat-col);
-    cursor: help;
     filter:
-      drop-shadow(0 0 0.7px var(--ink-paper))
-      drop-shadow(0 1px 1.2px color-mix(in srgb, var(--ink-paper) 55%, transparent));
+      drop-shadow(0 0 0.8px var(--ink-paper))
+      drop-shadow(0 1.5px 2px color-mix(in srgb, var(--ink-paper) 55%, transparent));
   }
 
   .aff-seal {
     display: inline-grid;
     place-items: center;
-    cursor: help;
   }
 
-  /* Signature of Bearer & Forge Rubber-Stamp Landing Zone */
-  .signature-zone {
+  /* Forge Rubber-Stamp Landing Target (dashed empty slot when unsealed, bare ink seal once pressed) */
+  .seal-zone {
     position: relative;
-    width: 100%;
-    max-width: 11.4rem;
-    padding: 0.28rem 0.35rem 0.22rem;
-    border: 1px solid transparent;
-    border-radius: 4px;
+    width: 8.8rem;
+    height: 3.35rem;
+    padding: 0;
+    border: 1.5px dashed transparent;
+    border-radius: 6px;
     background: transparent;
-    display: grid;
-    justify-items: center;
-    gap: 0.1rem;
-  }
-
-  .signature-zone.interactive {
     cursor: pointer;
     transition: border-color var(--duration-fast) var(--ease-mechanical);
   }
 
-  /* Reserve --signal-attention strictly for "act next": unsealed passport awaiting stamp */
-  .signature-zone.awaiting-seal {
-    border: 1.5px dashed color-mix(in srgb, var(--signal-attention) 85%, var(--ink-paper) 15%);
+  .seal-zone.awaiting-seal {
+    border-color: color-mix(in srgb, var(--signal-attention) 85%, var(--ink-paper) 15%);
     background: color-mix(in srgb, var(--signal-attention) 8%, transparent);
   }
 
-  .signature-zone.interactive:hover {
+  .seal-zone:hover {
     border-color: var(--signal-attention);
   }
 
-  .signature-canvas {
-    display: block;
-    width: 9.4rem;
-    height: auto;
-    margin-top: 0.45rem;
-    opacity: 0.86;
-  }
-
-  .signature-rule {
-    display: block;
-    width: 100%;
-    height: 1.2px;
-    background: color-mix(in srgb, var(--ink-paper) 55%, transparent);
-  }
-
-  .signature-caption {
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--ink-paper-muted);
-    margin-top: 0.06rem;
-  }
-
-  /* Position oval date/affiliation seal cleanly over the signature wave so SIGNATURE OF BEARER reads unobstructed */
   .rubber-seal-canvas {
     position: absolute;
-    left: 52%;
-    top: 22%;
+    left: 50%;
+    top: 50%;
     width: 8.2rem;
     height: auto;
     mix-blend-mode: multiply;
     pointer-events: none;
   }
 
-  /* ── Unified Name Baseline ─────────────────────────────────────────── */
+  /* ── Centered Operative Name (Right of Portrait) ───────────────────── */
 
   .name-field {
+    width: 100%;
+    min-width: 0;
     display: grid;
-    gap: 0.12rem;
+    justify-items: center;
   }
 
   .name-line {
-    display: flex;
+    display: inline-flex;
     align-items: baseline;
-    gap: 0.42rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.36rem;
+    max-width: 100%;
+    padding: 0 0.24rem 0.14rem;
     border-bottom: 1.8px solid var(--ink-paper);
-    padding-bottom: 0.08rem;
+    text-align: center;
   }
 
   .typed-initials,
   .typed-value,
-  .surname-input {
+  .surname-input,
+  .surname-sizer::after {
     font-family: var(--font-typewriter);
-    font-size: 1.26rem;
+    font-size: 1.18rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ink-paper);
+    line-height: 1.15;
+  }
+
+  .identity-page[data-mode="forge"] .typed-initials,
+  .identity-page[data-mode="forge"] .surname-input,
+  .identity-page[data-mode="forge"] .surname-sizer::after {
+    font-size: 1.04rem;
+    letter-spacing: 0.04em;
   }
 
   .typed-initials {
@@ -728,12 +666,29 @@
     color: var(--ink-paper-muted);
   }
 
+  .surname-sizer {
+    display: inline-grid;
+    align-items: baseline;
+    min-width: 4ch;
+    max-width: 100%;
+  }
+
+  .surname-sizer::after {
+    content: attr(data-value) " ";
+    grid-area: 1 / 1;
+    visibility: hidden;
+    white-space: pre;
+    pointer-events: none;
+  }
+
   .surname-input {
+    grid-area: 1 / 1;
     width: 100%;
     min-width: 0;
     padding: 0;
     border: 0;
     background: transparent;
+    text-align: center;
     outline: none;
   }
 
@@ -741,43 +696,29 @@
     border-bottom-color: var(--signal-espionage-deep);
   }
 
-  /* ── Printed Dashed Wells + Glued Paper-Grained Die-Cut Stickers ───── */
+  /* ── Glued Paper-Grained Die-Cut Stickers (Dashed Outline Strictly for Empty Slots) ── */
 
-  .printed-well {
+  .sticker-slot {
     position: relative;
-    padding: 0.22rem 0.26rem 0.16rem;
-    border: 1.4px dashed color-mix(in srgb, var(--ink-paper-muted) 72%, transparent);
-    border-radius: 7px;
     display: grid;
-    gap: 0.26rem;
   }
 
-  .spec-well.empty {
-    min-height: 3.1rem;
-    align-content: end;
-    padding: 0.28rem 0.44rem 0.2rem;
+  .spec-slot.empty {
+    min-height: 3.6rem;
+    border: 1.4px dashed color-mix(in srgb, var(--ink-paper-muted) 65%, transparent);
+    border-radius: 7px;
   }
 
-  .well-caption {
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    color: var(--ink-paper-muted);
-    line-height: 1.05;
-  }
-
-  /* Real glued die-cut 1962 sticker: textured ivory stock, rounded corners, minimal glue shadow, gentle tilt clearing caption */
   .glued-sticker {
-    padding: 0.28rem 0.48rem 0.28rem;
+    padding: 0.42rem 0.58rem 0.44rem;
     border-radius: 5px;
     background-size: cover;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     outline: 1px solid color-mix(in srgb, var(--ink-paper) 14%, transparent);
     outline-offset: -3px;
-    box-shadow: 0 1px 1.5px color-mix(in srgb, var(--ink-paper) 26%, transparent);
+    box-shadow: 0 1.5px 2.5px color-mix(in srgb, var(--ink-paper) 26%, transparent);
     display: grid;
-    gap: 0.08rem;
+    gap: 0.14rem;
     transform: rotate(-0.45deg);
     transition: opacity var(--duration-fast) var(--ease-mechanical);
   }
@@ -822,8 +763,8 @@
   .sticker-rules {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 0.82rem;
-    line-height: 1.26;
+    font-size: 0.85rem;
+    line-height: 1.3;
     color: var(--ink-paper);
   }
 
@@ -831,15 +772,14 @@
 
   .cover-track-block {
     margin-top: auto;
-    padding-top: 0.12rem;
+    padding-top: 0.24rem;
     display: grid;
-    gap: 0.14rem;
   }
 
   .cover-pips {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
-    gap: 0.16rem;
+    gap: 0.18rem;
   }
 
   .cover-pips :global(.inspect-anchor) {
@@ -877,22 +817,6 @@
     height: auto;
   }
 
-  .cover-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-family: var(--font-display);
-    font-size: 0.82rem;
-    letter-spacing: 0.08em;
-  }
-
-  .cover-foot span {
-    font-family: var(--font-typewriter);
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--ink-paper-muted);
-  }
-
   /* Distressed Canvas ALIAS BURNED Stamp slammed diagonally across portrait edge & surname */
   .burned-stamp-canvas {
     position: absolute;
@@ -914,19 +838,29 @@
   /* ── 1280×720 Laptop Compact Scale (Keep Portrait Big, Rules >= 13px, Labels >= 11.5px!) ── */
 
   @media (max-height: 780px), (max-width: 1340px) {
+    .identity-band {
+      min-height: 2rem;
+      padding: 0.3rem 0.72rem 0.3rem 1.7rem;
+    }
+
     .identity-body {
-      padding: 0.36rem 0.68rem 0.32rem;
-      gap: 0.2rem;
+      padding: 0.44rem 0.68rem 0.44rem;
+      gap: 0.36rem;
     }
 
     .identity-page[data-mode="booklet"] .identity-body {
-      padding: 0.32rem 1.05rem 0.3rem 0.68rem;
-      gap: 0.18rem;
+      padding: 0.42rem 1.05rem 0.4rem 0.68rem;
+      gap: 0.34rem;
     }
 
     .identity-top {
-      grid-template-columns: minmax(8.8rem, 9.7rem) minmax(0, 1fr);
+      grid-template-columns: minmax(8.8rem, 9.8rem) minmax(0, 1fr);
       gap: 0.56rem;
+    }
+
+    .identity-page[data-mode="forge"] .identity-top {
+      grid-template-columns: minmax(8rem, 8.9rem) minmax(0, 1fr);
+      gap: 0.46rem;
     }
 
     .photo-mount {
@@ -934,42 +868,48 @@
     }
 
     .marks-column {
-      gap: 0.32rem;
+      --mark-size: 3.9rem;
+      gap: 0.56rem;
     }
 
-    .signature-zone {
-      padding: 0.16rem 0.24rem 0.12rem;
+    .identity-page[data-mode="forge"] .marks-column {
+      --mark-size: 3.15rem;
+      gap: 0.36rem;
     }
 
-    .signature-canvas {
-      width: 7.4rem;
-      margin-top: 0.35rem;
+    .printed-marks {
+      gap: 0.68rem;
+    }
+
+    .seal-zone {
+      width: 6.9rem;
+      height: 2.65rem;
     }
 
     .rubber-seal-canvas {
-      top: 25%;
       width: 6.4rem;
     }
 
     .typed-initials,
     .typed-value,
-    .surname-input {
-      font-size: 1.08rem;
+    .surname-input,
+    .surname-sizer::after {
+      font-size: 1.04rem;
     }
 
-    .printed-well {
-      padding: 0.16rem 0.2rem 0.1rem;
-      gap: 0.22rem;
+    .identity-page[data-mode="forge"] .typed-initials,
+    .identity-page[data-mode="forge"] .surname-input,
+    .identity-page[data-mode="forge"] .surname-sizer::after {
+      font-size: 0.92rem;
     }
 
-    .spec-well.empty {
-      min-height: 2.15rem;
-      padding: 0.2rem 0.34rem 0.14rem;
+    .spec-slot.empty {
+      min-height: 2.6rem;
     }
 
     .glued-sticker {
-      padding: 0.2rem 0.4rem 0.2rem;
-      gap: 0.04rem;
+      padding: 0.3rem 0.44rem 0.32rem;
+      gap: 0.08rem;
     }
 
     .sticker-head strong {
@@ -978,12 +918,11 @@
 
     .sticker-rules {
       font-size: 0.8125rem;
-      line-height: 1.16;
+      line-height: 1.2;
     }
 
     .cover-track-block {
-      padding-top: 0.06rem;
-      gap: 0.08rem;
+      padding-top: 0.14rem;
     }
 
     .burned-stamp-canvas {
