@@ -54,7 +54,7 @@
   class="action-popover"
   class:expanded={showUnavailable}
   aria-label={`${surname}'s field actions`}
-  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 54 })}
+  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 102 })}
   {@attach feedback("OperativeActionPanel", () => ({
     surname,
     legal: available.length,

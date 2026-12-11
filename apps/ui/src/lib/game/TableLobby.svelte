@@ -652,8 +652,8 @@
   }
 
   .passport-badge[aria-pressed="true"][data-color="pink"] {
-    background: var(--signal-espionage-deep);
-    border-color: var(--signal-espionage-deep);
+    background: color-mix(in srgb, var(--seat-pink) 72%, var(--ink-paper));
+    border-color: var(--seat-pink);
   }
 
   .passport-badge[aria-pressed="true"][data-color="white"] {

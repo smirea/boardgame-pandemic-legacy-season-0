@@ -91,7 +91,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const plate = paintNagraPlate(p, reelAngle, playing ? 0.56 : 0.08);
-    ctx.drawImage(plate, 18, 22, 184, 88, 0, 0, w, h);
+    const sx = plate.width / 220;
+    const sy = plate.height / 186;
+    ctx.drawImage(plate, 18 * sx, 22 * sy, 184 * sx, 88 * sy, 0, 0, w, h);
   });
 
   // Focus- & reduced-motion-gated reel rotation when replay plays
@@ -596,7 +598,7 @@
 
   .archive-drawer {
     position: fixed;
-    top: 3.4rem;
+    top: 6.2rem;
     left: 1rem;
     z-index: var(--z-cover);
     width: min(24rem, calc(100vw - 2rem));
