@@ -8,7 +8,6 @@
     type PassportColor,
     type PlayerView,
     type Purchase,
-    type RegionId,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, untrack } from "svelte";
@@ -30,18 +29,27 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
+  export type UpkeepCityTargetRequest =
+    | { kind: "asset"; asset: AssetId; passport: PassportColor; affiliation: Affiliation; sovietOnly: boolean }
+    | { kind: "permanent-safehouse" }
+    | { kind: "counter-surveillance" };
+
   let {
     view,
     session,
     palette,
     mapBase,
     steppedAside = $bindable(false),
+    hideAsideReturn = false,
+    onpickcity,
   }: {
     view: PlayerView;
     session: SessionView;
     palette: Palette;
     mapBase: HTMLImageElement;
     steppedAside?: boolean;
+    hideAsideReturn?: boolean;
+    onpickcity?: (req: UpkeepCityTargetRequest) => void;
   } = $props();
 
   const campaign = $derived(view.campaign);
@@ -58,13 +66,6 @@
   let upkeepTab = $state<UpkeepTab>("gear");
   let targetPassport = $state<PassportColor>("green");
   let targetAffiliation = $state<Affiliation>("allied");
-  let pendingCityPurchase = $state<
-    | { kind: "asset"; asset: AssetId; sovietOnly: boolean }
-    | { kind: "permanent-safehouse" }
-    | { kind: "counter-surveillance" }
-    | null
-  >(null);
-  let cityFilterRegion = $state<RegionId | "all">("all");
   let evalStampCanvas = $state<HTMLCanvasElement | null>(null);
 
   const stage = new Stage();
@@ -82,7 +83,6 @@
     lastPhase = ph;
     untrack(() => {
       steppedAside = false;
-      pendingCityPurchase = null;
       if (view.phase === "over") {
         soundscape.playFoley("stamp-thump");
         if (stage.poses.stamp) stage.poses.stamp.drop = 0;
@@ -233,28 +233,9 @@
     return !match || match.slotsUsed >= 3;
   });
 
-  const candidateCitiesForPending = $derived.by(() => {
-    const req = pendingCityPurchase;
-    if (!req || !game) return [];
-    if (req.kind === "permanent-safehouse") {
-      return (upkeep?.safehouseCities ?? []).map((id) => pack.cityById[id]);
-    }
-    if (req.kind === "counter-surveillance") {
-      return pack.cities.filter((c) => {
-        const st = game.cities[c.id];
-        return st && st.surveillance > 0 && (cityFilterRegion === "all" || c.region === cityFilterRegion);
-      });
-    }
-    return pack.cities.filter((c) => {
-      if (req.sovietOnly && c.affiliation !== "soviet") return false;
-      return cityFilterRegion === "all" || c.region === cityFilterRegion;
-    });
-  });
-
   function sendPurchase(purchase: Purchase) {
     const err = session.sendAsActive((player) => ({ type: "PURCHASE", player, purchase }));
     if (!err) {
-      pendingCityPurchase = null;
       soundscape.playFoley("stamp-thump");
     } else {
       soundscape.playFoley("ui-reject");
@@ -268,9 +249,14 @@
       return;
     }
     if (def.needsCity) {
-      cityFilterRegion = "all";
-      pendingCityPurchase = { kind: "asset", asset: assetId, sovietOnly: Boolean(def.sovietOnly) };
       soundscape.playFoley("radio-click");
+      onpickcity?.({
+        kind: "asset",
+        asset: assetId,
+        passport: targetPassport,
+        affiliation: targetAffiliation,
+        sovietOnly: Boolean(def.sovietOnly),
+      });
       return;
     }
     sendPurchase({
@@ -406,6 +392,7 @@
     origin={overlayOrigin}
     label={overlayLabel}
     returnLabel="Return to Desk Spread"
+    {hideAsideReturn}
     bind:steppedAside
   >
     {#if view.phase === "setup.events" && game}
@@ -852,7 +839,6 @@
               aria-selected={upkeepTab === tabItem.id}
               onclick={() => {
                 upkeepTab = tabItem.id as UpkeepTab;
-                pendingCityPurchase = null;
                 soundscape.playFoley("paper-slide");
               }}
               data-testid={`upkeep-tab-${tabItem.id}`}
@@ -863,84 +849,27 @@
           {/each}
         </div>
 
-        {#if pendingCityPurchase}
-          <div class="city-picker-wrap">
-            <PaperSheet {palette} stock="security" elevated tilt={-0.18} seed={317}>
-              <div class="city-picker-inner" role="region" aria-label="Select city for sticker">
-                <div class="city-picker-head">
-                  <strong>
-                    {#if pendingCityPurchase.kind === "permanent-safehouse"}
-                      Place Permanent Safehouse (6 BU)
-                    {:else if pendingCityPurchase.kind === "counter-surveillance"}
-                      Place Counter-Surveillance Sticker (3 BU)
-                    {:else}
-                      Assign City · {pack.assetById[pendingCityPurchase.asset].name}
-                    {/if}
-                  </strong>
-                  <button type="button" class="btn-secondary" onclick={() => (pendingCityPurchase = null)}>
-                    Back
-                  </button>
-                </div>
-
-                {#if pendingCityPurchase.kind !== "permanent-safehouse"}
-                  <div class="region-filter-row">
-                    {#each ["all", "north-america", "south-america", "europe", "africa", "asia", "pacific-rim"] as const as reg (reg)}
-                      <button
-                        type="button"
-                        class="reg-btn"
-                        aria-pressed={cityFilterRegion === reg}
-                        onclick={() => (cityFilterRegion = reg)}
-                      >
-                        {reg === "all" ? "All Regions" : pack.regionNames[reg]}
-                      </button>
-                    {/each}
-                  </div>
-                {/if}
-
-                <div class="city-chip-grid">
-                  {#each candidateCitiesForPending.slice(0, 24) as c (c.id)}
-                    <button
-                      type="button"
-                      class="city-pick-btn"
-                      data-aff={c.affiliation}
-                      onclick={() => {
-                        if (!pendingCityPurchase) return;
-                        if (pendingCityPurchase.kind === "permanent-safehouse") {
-                          sendPurchase({ t: "permanent-safehouse", city: c.id });
-                        } else if (pendingCityPurchase.kind === "counter-surveillance") {
-                          sendPurchase({ t: "counter-surveillance", city: c.id });
-                        } else {
-                          sendPurchase({
-                            t: "asset",
-                            passport: targetPassport,
-                            affiliation: targetAffiliation,
-                            asset: pendingCityPurchase.asset,
-                            city: c.id,
-                          });
-                        }
-                      }}
-                      data-testid={`upkeep-city-${c.id}`}
-                    >
-                      {c.name}
-                    </button>
-                  {/each}
-                </div>
-              </div>
-            </PaperSheet>
-          </div>
-        {:else if upkeepTab === "board"}
+        {#if upkeepTab === "board"}
           <div class="sticker-spread">
             <button
               type="button"
               class="sticker-tile wide"
               style:background-image={`url(${stickerBg})`}
               disabled={budgetRemaining < 6 || upkeep.safehouseCities.length === 0}
-              onclick={() => (pendingCityPurchase = { kind: "permanent-safehouse" })}
+              onclick={() => {
+                soundscape.playFoley("radio-click");
+                onpickcity?.({ kind: "permanent-safehouse" });
+              }}
               data-testid="buy-permanent-safehouse"
               {@attach feedback("UpkeepBoardSticker", () => ({ kind: "permanent-safehouse", cost: 6 }))}
             >
-              <span class="sticker-cost">6 BU</span>
-              <strong>Permanent Safehouse</strong>
+              <div class="board-sticker-head">
+                <span class="board-emblem" aria-hidden="true">
+                  <InlineSymbol id="safehouse" size="1.8rem" />
+                </span>
+                <span class="sticker-cost">6 BU</span>
+              </div>
+              <strong class="sticker-name">Permanent Safehouse</strong>
               <p>
                 {upkeep.safehouseCities.length > 0
                   ? `Make a temporary safehouse permanent (${upkeep.safehouseCities.map((c) => pack.cityById[c].name).join(", ")}).`
@@ -954,8 +883,8 @@
               style:background-image={`url(${stickerBg})`}
               disabled={budgetRemaining < 3 || campaign.availableCounterSurveillance <= 0}
               onclick={() => {
-                cityFilterRegion = "all";
-                pendingCityPurchase = { kind: "counter-surveillance" };
+                soundscape.playFoley("radio-click");
+                onpickcity?.({ kind: "counter-surveillance" });
               }}
               data-testid="buy-counter-surveillance"
               {@attach feedback("UpkeepBoardSticker", () => ({
@@ -964,8 +893,13 @@
                 left: campaign.availableCounterSurveillance,
               }))}
             >
-              <span class="sticker-cost">3 BU</span>
-              <strong>Counter-Surveillance Sticker</strong>
+              <div class="board-sticker-head">
+                <span class="board-emblem" aria-hidden="true">
+                  <InlineSymbol id="surveillance" size="1.8rem" />
+                </span>
+                <span class="sticker-cost">3 BU</span>
+              </div>
+              <strong class="sticker-name">Counter-Surveillance Sticker</strong>
               <p>Permanently reduce a city's surveillance by 1 ({campaign.availableCounterSurveillance} in sheet).</p>
             </button>
           </div>
@@ -1464,6 +1398,7 @@
     width: 11.4rem;
     padding: 0.45rem;
     border: 1.5px solid var(--border-paper);
+    background-color: var(--surface-sticker);
     background-size: 160px 160px;
     color: var(--ink-paper);
     text-align: left;
@@ -1476,13 +1411,31 @@
   .sticker-tile.wide {
     width: 19rem;
     padding: 0.78rem 0.92rem;
-    gap: 0.38rem;
+    gap: 0.42rem;
+  }
+
+  .board-sticker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .board-emblem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
   }
 
   .sticker-tile.wide p {
     margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.35;
+    font-size: 0.86rem;
+    line-height: 1.38;
     color: var(--ink-paper-muted);
   }
 
@@ -1491,9 +1444,25 @@
     border-color: var(--signal-attention);
   }
 
+  /* Keep disabled paper stock 100% opaque (never frosted glass over the map!) and signal unavailability with muted ink & desaturated art */
   .sticker-tile:disabled {
-    opacity: 0.46;
+    opacity: 1;
+    background-color: var(--surface-manila-deep);
+    color: var(--ink-paper-muted);
+    border-color: var(--border-paper);
     cursor: not-allowed;
+  }
+
+  .sticker-tile:disabled .sticker-art img {
+    filter: grayscale(0.85) opacity(0.58);
+  }
+
+  .sticker-tile:disabled .board-emblem {
+    opacity: 0.58;
+  }
+
+  .sticker-tile:disabled .sticker-cost {
+    background: var(--ink-paper-muted);
   }
 
   .sticker-art {
@@ -1539,53 +1508,15 @@
     color: var(--ink-paper-muted);
   }
 
-  .city-picker-wrap,
   .receipt-wrap {
     width: min(46rem, 100%);
   }
 
-  .city-picker-inner,
   .receipt-inner {
     display: grid;
     gap: 0.6rem;
     padding: 0.85rem 1rem;
     color: var(--ink-paper);
-  }
-
-  .city-picker-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-  }
-
-  .region-filter-row,
-  .city-chip-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-  }
-
-  .reg-btn,
-  .city-pick-btn {
-    padding: 0.28rem 0.56rem;
-    border: 1.5px solid var(--border-paper);
-    background: var(--surface-sticker);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: 0.8rem;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .reg-btn[aria-pressed="true"] {
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
-  }
-
-  .city-pick-btn:hover {
-    border-color: var(--signal-espionage-deep);
-    background: var(--surface-manila-deep);
   }
 
   .receipt-row {

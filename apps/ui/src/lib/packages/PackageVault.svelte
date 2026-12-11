@@ -463,7 +463,9 @@
             <header class="unbox-head">
               <div>
                 <span class="micro-label">
-                  SAFE DEPOSIT BOX {activeBoxMeta.id}{boxStates[selectedBox] === "opened" ? ` · ${activeBoxMeta.month}` : ""}
+                  {boxStates[selectedBox] === "opened"
+                    ? `SAFE DEPOSIT BOX ${activeBoxMeta.id} · ${activeBoxMeta.month}`
+                    : "CIA ARCHIVE VAULT"}
                 </span>
                 <h3>
                   {boxStates[selectedBox] === "opened"
@@ -504,7 +506,9 @@
                   ? trayLifted
                     ? "The molded tray is lifted, exposing a corrugated cardboard false bottom sealed along the center seam. Drag outward across the seam — or pry it open below — to inspect what lies underneath."
                     : "Box 0003 is missing from the upper molded tray. Lift the tray insert to inspect the box well underneath."
-                  : `Safe Deposit Box ${selectedBox} is still sealed to prevent campaign spoilers.${live ? " Continue the campaign to unlock it." : ` Open the box lid and click Box ${selectedBox} to unseal its contents onto the desk.`}`}
+                  : live
+                    ? "Vault seal intact. Awaiting Langley unseal authorization."
+                    : `Open the box lid and click Box ${selectedBox} to inspect its contents.`}
               </p>
               {#if !live || (selectedBox === "0003" && (live.allowFalseBottomTear || live.openedBoxes.includes("0003")))}
                 <button
@@ -616,7 +620,9 @@
             {:else}
               <div class="door-card">
                 <p>
-                  Perforated pocket sealed to prevent campaign spoilers.{live ? " Unlocks when directed by the Legacy Deck or Debrief Book." : ` Click Door ${selectedDoor} on the manila folio to tear along its perforations and inspect its contents.`}
+                  {live
+                    ? "Perforated flap intact. Awaiting dossier clearance."
+                    : `Click Door ${selectedDoor} on the manila folio to tear along its perforations and inspect its contents.`}
                 </p>
               </div>
               {#if !live}

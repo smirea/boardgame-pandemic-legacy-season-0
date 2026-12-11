@@ -15,7 +15,9 @@
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
-  import LiveCampaignOverlay from "#lib/campaign/LiveCampaignOverlay.svelte";
+  import LiveCampaignOverlay, {
+    type UpkeepCityTargetRequest,
+  } from "#lib/campaign/LiveCampaignOverlay.svelte";
   import LiveDecisionOverlay from "#lib/crisis/LiveDecisionOverlay.svelte";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import FoldersArchive, { type FolderTab } from "#lib/folders/FoldersArchive.svelte";
@@ -82,6 +84,7 @@
   let logOpen = $state(false);
   let actionsOpen = $state(false);
   let activeEventDraft = $state<MapEventDraft | null>(null);
+  let pendingUpkeepCity = $state<UpkeepCityTargetRequest | null>(null);
   let vaultOpen = $state(false);
   let vaultInitialBox = $state<BoxId | undefined>(undefined);
   let vaultAllowFalseBottom = $state(false);
@@ -407,8 +410,33 @@
     return out;
   });
 
+  const upkeepMapLegalCities = $derived.by<Set<CityId>>(() => {
+    const out = new Set<CityId>();
+    const req = pendingUpkeepCity;
+    if (!req || !game || view?.phase !== "upkeep" || spectator) return out;
+    if (req.kind === "permanent-safehouse") {
+      for (const id of game.upkeep?.safehouseCities ?? []) out.add(id);
+      return out;
+    }
+    if (req.kind === "counter-surveillance") {
+      for (const c of pack.cities) {
+        if ((game.cities[c.id]?.surveillance ?? 0) > 0) out.add(c.id);
+      }
+      return out;
+    }
+    for (const c of pack.cities) {
+      if (req.sovietOnly && c.affiliation !== "soviet") continue;
+      out.add(c.id);
+    }
+    return out;
+  });
+
   const legalCities = $derived(
-    activeEventDraft ? eventMapLegalCities : new Set(directMapCommands.keys()),
+    pendingUpkeepCity
+      ? upkeepMapLegalCities
+      : activeEventDraft
+        ? eventMapLegalCities
+        : new Set(directMapCommands.keys()),
   );
 
   // Paint live hands for every visible operative seat with real copy pips & live engine card uses.
@@ -536,6 +564,9 @@
         activeEventDraft = null;
         pendingUnrecordedCardId = null;
       }
+      if (v.phase !== "upkeep") {
+        pendingUpkeepCity = null;
+      }
     });
   });
 
@@ -543,6 +574,34 @@
     if (spectator || !view || view.phase === "lobby") return;
     if (table.open) {
       table.closePassport();
+      return;
+    }
+    if (pendingUpkeepCity && game && view.phase === "upkeep") {
+      if (!upkeepMapLegalCities.has(city)) {
+        soundscape.playFoley("ui-reject");
+        return;
+      }
+      const req = pendingUpkeepCity;
+      const purchase =
+        req.kind === "permanent-safehouse"
+          ? ({ t: "permanent-safehouse", city } as const)
+          : req.kind === "counter-surveillance"
+            ? ({ t: "counter-surveillance", city } as const)
+            : ({
+                t: "asset",
+                passport: req.passport,
+                affiliation: req.affiliation,
+                asset: req.asset,
+                city,
+              } as const);
+      const err = session.sendAsActive((player) => ({ type: "PURCHASE", player, purchase }));
+      if (!err) {
+        soundscape.playFoley("stamp-thump");
+        pendingUpkeepCity = null;
+        campaignSteppedAside = false;
+      } else {
+        soundscape.playFoley("ui-reject");
+      }
       return;
     }
     if (activeEventDraft && game) {
@@ -688,7 +747,10 @@
       event.preventDefault();
       actionsOpen = !actionsOpen;
     } else if (event.key === "Escape") {
-      if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
+      if (pendingUpkeepCity) {
+        pendingUpkeepCity = null;
+        campaignSteppedAside = false;
+      } else if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
       else if (activeEventDraft) activeEventDraft = null;
       else if (openBookletSeat) openBookletSeat = null;
       else if (vaultOpen) vaultOpen = false;
@@ -1057,6 +1119,43 @@
       {/if}
       </div>
 
+      {#if pendingUpkeepCity && !spectator}
+        {@const reqLabel =
+          pendingUpkeepCity.kind === "permanent-safehouse"
+            ? "Permanent Safehouse"
+            : pendingUpkeepCity.kind === "counter-surveillance"
+              ? "Counter-Surveillance Sticker"
+              : pack.assetById[pendingUpkeepCity.asset].name}
+        <aside
+          class="upkeep-map-bar"
+          role="status"
+          {@attach feedback("UpkeepMapTargetBar", () => ({ kind: pendingUpkeepCity?.kind }))}
+        >
+          <PaperSheet palette={assets.palette} stock="manila" elevated tilt={-0.15} seed={431}>
+            <div class="upkeep-map-bar-inner">
+              <strong class="upkeep-bar-name">{reqLabel}</strong>
+              <span class="upkeep-bar-hint">
+                {pendingUpkeepCity.kind === "asset" && pendingUpkeepCity.sovietOnly
+                  ? "Click any glowing Soviet city on the map"
+                  : "Click any glowing city on the map"}
+              </span>
+              <button
+                type="button"
+                class="upkeep-bar-back"
+                data-testid="cancel-upkeep-city"
+                onclick={() => {
+                  pendingUpkeepCity = null;
+                  campaignSteppedAside = false;
+                  soundscape.playFoley("paper-slide");
+                }}
+              >
+                Back to Requisition
+              </button>
+            </div>
+          </PaperSheet>
+        </aside>
+      {/if}
+
       <!-- Live Setup / Postgame / Upkeep & Crisis / Ritual Decision physical overlays -->
       {#if showCampaignOverlay}
         <LiveCampaignOverlay
@@ -1064,7 +1163,12 @@
           {session}
           palette={assets.palette}
           mapBase={assets.mapBase}
+          hideAsideReturn={Boolean(pendingUpkeepCity)}
           bind:steppedAside={campaignSteppedAside}
+          onpickcity={(req) => {
+            pendingUpkeepCity = req;
+            campaignSteppedAside = true;
+          }}
         />
       {:else if showDecisionOverlay && pendingTop}
         <LiveDecisionOverlay
@@ -1610,5 +1714,52 @@
   .hud-layer.tucked {
     opacity: 0;
     pointer-events: none;
+  }
+
+  .upkeep-map-bar {
+    position: fixed;
+    top: 3.95rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-pick);
+    width: min(44rem, calc(100vw - 24rem));
+  }
+
+  .upkeep-map-bar-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.48rem 0.78rem;
+    color: var(--ink-paper);
+  }
+
+  .upkeep-bar-name {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--signal-espionage-deep);
+    flex-shrink: 0;
+  }
+
+  .upkeep-bar-hint {
+    flex: 1;
+    font-family: var(--font-typewriter);
+    font-size: 0.8rem;
+    color: var(--ink-paper-muted);
+  }
+
+  .upkeep-bar-back {
+    padding: 0.22rem 0.62rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-sticker);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 </style>

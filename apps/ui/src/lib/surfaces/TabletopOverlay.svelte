@@ -11,6 +11,7 @@
     label,
     origin = "center",
     steppedAside = $bindable(false),
+    hideAsideReturn = false,
     returnLabel = "Return",
     align = "center",
     children,
@@ -18,6 +19,7 @@
     label: string;
     origin?: OverlayOrigin;
     steppedAside?: boolean;
+    hideAsideReturn?: boolean;
     returnLabel?: string;
     align?: "center" | "bottom";
     children: Snippet;
@@ -93,7 +95,7 @@
   aria-modal={!steppedAside}
   aria-label={label}
 >
-  {#if steppedAside}
+  {#if steppedAside && !hideAsideReturn}
     <button
       type="button"
       class="return-pill"

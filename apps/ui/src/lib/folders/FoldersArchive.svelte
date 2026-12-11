@@ -46,14 +46,20 @@
     const clean = rawId.replace(/^legacy\/?/i, "").replace(/^operations\/?/i, "OPS ");
     const lower = clean.toLowerCase();
     if (lower.startsWith("00-05")) return "DESK 4";
-    if (lower.startsWith("01-05")) return "JAN EVAL";
-    if (lower.startsWith("03-06")) return "MAR EVAL";
+    if (lower.startsWith("01-")) return "JAN EVAL";
+    if (lower.startsWith("02-")) return "FEB EVAL";
+    if (lower.startsWith("03-")) return "MAR EVAL";
     if (lower.startsWith("04-01")) return "APR MEMO";
-    if (lower.startsWith("05-07")) return "MAY EVAL";
+    if (lower.startsWith("04-")) return "APR EVAL";
+    if (lower.startsWith("05-")) return "MAY EVAL";
     if (lower.startsWith("06-")) return "JUN EVAL";
-    if (lower.startsWith("07-05")) return "JUL EVAL";
+    if (lower.startsWith("07-")) return "JUL EVAL";
     if (lower.startsWith("08-10")) return "AUG MEMO";
-    if (lower.startsWith("09-09")) return "SEP EVAL";
+    if (lower.startsWith("08-")) return "AUG EVAL";
+    if (lower.startsWith("09-")) return "SEP EVAL";
+    if (lower.startsWith("10-")) return "OCT EVAL";
+    if (lower.startsWith("11-")) return "NOV EVAL";
+    if (lower.startsWith("12-")) return "DEC EVAL";
     if (/^\d{2}-\d{2}/.test(clean)) return "FIELD MEMO";
     return clean.toUpperCase();
   }
@@ -71,9 +77,10 @@
       .replace(/Place this card in your (Intelligence|Personnel) file\.?/gi, "")
       .replace(/Keep this card in your (Intelligence|Personnel) file\.?/gi, "")
       .replace(/\s*->\s*/g, " — ")
-      .replace(/\n+/g, " ")
-      .replace(/\s+/g, " ")
+      .replace(/\n{2,}/g, "\n\n")
+      .replace(/[ \t]+/g, " ")
       .replace(/\s+(?=Q\d+:)/g, "\n")
+      .replace(/\s+(?=AGENT SABIK\b)/g, "\n\n")
       .trim();
   }
 
@@ -824,7 +831,7 @@
 
   .folder-assembly {
     display: grid;
-    grid-template-columns: 13.5rem 14.5rem;
+    grid-template-columns: 14.8rem 14.5rem;
     gap: 0.5rem;
     align-items: start;
   }
@@ -901,8 +908,9 @@
   .file-serial,
   .file-count {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
+    white-space: nowrap;
     color: var(--ink-paper-muted);
   }
 
