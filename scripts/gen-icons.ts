@@ -65,6 +65,19 @@ export const ICON_SPECS: readonly IconSpec[] = [
   { id: "weapon-match", subject: "a wooden strike-anywhere matchstick burning with a bold stylized flame at its tip" },
   { id: "weapon-hands", subject: "two dramatic hands gripping and tearing a paper document apart down the middle" },
   { id: "weapon-acid", subject: "a vintage glass laboratory conical flask emitting fizzing bubbles and vapor drops" },
+
+  // Campaign-unlocked & expanded gameplay icons
+  { id: "checkpoint", subject: "a 1962 Cold War border roadblock barrier gate arm with striped crossbar resting on two heavy vertical stanchion posts" },
+  { id: "control-center", subject: "a brutalist 1962 Soviet concrete command bunker tower topped with a bold radar dish antenna" },
+  { id: "exposed", subject: "an open geometric warning triangle containing a central microbial pathogen droplet spot" },
+  { id: "contaminated", subject: "a stark biohazard warning skull-free contaminated zone emblem made of three interlocking toxic fume clouds over a sharp horizontal hazard bar" },
+  { id: "tunnel", subject: "an arched underground concrete secret bunker tunnel portal with bold concentric receding arch rings leading into darkness" },
+  { id: "bug", subject: "a 1962 covert electronic listening wiretap microphone bug with round transmitter disc and two crisp radiating radio signal arcs" },
+  { id: "briefcase", subject: "a sleek 1962 diplomat hard-shell spy attache briefcase front silhouette with top carry handle and two crisp latch clasps" },
+  { id: "action-token", subject: "a heavy round embossed espionage coin token with a bold sharp lightning bolt cut out of the center" },
+  { id: "chronic-infection", subject: "a bold medical caduceus-free dark circular stamp emblem with a spiked viral pathogen ring encircling a stark central cross" },
+  { id: "quarantine", subject: "a heavy military cordon shield emblem crossed by bold diagonal quarantine tape bars" },
+  { id: "relapse", subject: "a sharp jagged circular medical setback arrow looping backward around a central biohazard droplet" },
 ];
 
 export type TracedIconData = {

@@ -1,6 +1,9 @@
 import { pack } from "@repo/game";
 import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
 
+export { CARD_ART_MANIFEST, getCardArtUrl } from "./artManifest.generated.ts";
+export { STORY_BEAT_MANIFEST, getStoryBeat } from "./storyManifest.generated.ts";
+
 export type StoryMode = "theater" | "debrief" | "reports" | "forks";
 
 export type TheaterBeat = {
