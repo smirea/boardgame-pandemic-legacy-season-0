@@ -508,9 +508,6 @@
                     body={def.text}
                     shownAt={eventCardWidth}
                   />
-                  <span class="funded-seal" data-picked={picked} aria-hidden="true">
-                    {picked ? "✓ FUNDED" : "RESERVE"}
-                  </span>
                 </button>
               {/snippet}
             </InspectSlip>
@@ -1187,23 +1184,6 @@
     outline-offset: 2px;
   }
 
-  .funded-seal {
-    padding: 0.14rem 0.52rem;
-    border: 1.5px solid var(--border-strong);
-    background: var(--surface-desk);
-    color: var(--ink-muted);
-    font-family: var(--font-display);
-    font-size: 0.74rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-  }
-
-  .funded-seal[data-picked="true"] {
-    border-color: var(--surface-map-margin);
-    background: var(--surface-passport-allied);
-    color: var(--surface-map-margin);
-  }
-
   .passport-spread-row {
     display: flex;
     flex-wrap: wrap;
@@ -1305,17 +1285,17 @@
 
   .eval-obj-list {
     display: grid;
-    gap: 0.42rem;
+    gap: 0;
+    border-top: 1px solid var(--border-paper);
   }
 
   .eval-obj-row {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.38rem 0.58rem;
-    border: 1.5px solid var(--border-paper);
-    background: var(--surface-sticker);
-    font-size: 0.9rem;
+    gap: 0.5rem;
+    padding: 0.44rem 0.1rem;
+    border-bottom: 1px solid var(--border-paper);
+    font-size: 0.92rem;
   }
 
   .eval-obj-row[data-status="completed"] .obj-mark {

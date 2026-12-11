@@ -150,19 +150,21 @@
             {/each}
           </div>
 
-        {:else if eventId === "a-holdover-from-the-war" && game.supplies.safehouses <= 0}
-          <div class="chip-row">
-            {#each citiesWithSafehouses as shCity (shCity.id)}
-              <button
-                type="button"
-                class="pick-chip"
-                aria-pressed={draft.holdoverRelocate === shCity.id}
-                onclick={() => (draft = { ...draft, holdoverRelocate: shCity.id })}
-              >
-                Relocate from {shCity.name}
-              </button>
-            {/each}
-          </div>
+        {:else if eventId === "a-holdover-from-the-war"}
+          {#if game.supplies.safehouses <= 0}
+            <div class="chip-row">
+              {#each citiesWithSafehouses as shCity (shCity.id)}
+                <button
+                  type="button"
+                  class="pick-chip"
+                  aria-pressed={draft.holdoverRelocate === shCity.id}
+                  onclick={() => (draft = { ...draft, holdoverRelocate: shCity.id })}
+                >
+                  Relocate from {shCity.name}
+                </button>
+              {/each}
+            </div>
+          {/if}
 
         {:else if eventId === "bureaucratic-entanglements" || eventId === "trial-vaccine"}
           {@const isVaccine = eventId === "trial-vaccine"}

@@ -45,11 +45,11 @@ export const BOX_METADATA: Record<BoxId, SafeDepositBoxMeta> = {
     month: "SEPTEMBER · FALSE BOTTOM",
     title: "PEARL Compound · Lake Baikal",
     inFalseBottom: true,
-    summary: "Absent from the tray for 8 months: lift the tray and pry the loose cardboard seam to unfold the 14-door, 17-room PEARL blueprint.",
+    summary: "Hidden beneath the tray insert since January: lift the tray and pry the loose seam to unfold the 17-room PEARL facility blueprint.",
     emergeItems: [
-      { label: "17-Room PEARL Blueprint Foldout", destination: "Novosibirsk Site Switcher" },
-      { label: "18 Box 0003 Security Tokens", destination: "PEARL Room Wall Slots" },
-      { label: "Rule Sticker R (Multi-Symbol)", destination: "Field Manual Slot R" },
+      { label: "PEARL Facility Architectural Blueprint", destination: "Lake Baikal · Novosibirsk" },
+      { label: "18 Classified Security Tokens", destination: "Compound Security Corridors" },
+      { label: "Field Directive R (Multi-Symbol)", destination: "Field Manual No. N4245.3" },
     ],
   },
   "0004": {

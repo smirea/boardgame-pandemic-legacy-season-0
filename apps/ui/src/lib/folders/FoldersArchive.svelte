@@ -585,7 +585,6 @@
                     <p class="rule-para"><RulesCopy text={para} /></p>
                   {/each}
                 </div>
-                <span class="unlock-note">{selectedRule.unlockedBy}</span>
               {:else}
                 <h3>BLANK RULEBOOK SLOT {selectedRule.letter}</h3>
                 <p class="doc-body">
@@ -606,14 +605,16 @@
               </div>
               <div class="cal-head-right">
                 <span class="dec-warning">DEC · ONE CHANCE ONLY</span>
-                <ScanPeek
-                  {palette}
-                  title="Game Calendar – 1962"
-                  code="CAL-62"
-                  scanPath="media/original/b5e3f04c9b8167f5bde1ceb24bb49d0e9695b308.jpg"
-                  caption="Original printed Z-Man Games Game Calendar – 1962 (Prologue starts at Funding 5; Funding deltas −1 / +1 / +2; Door 14 triggers above 10)."
-                  bind:open={calendarScanOpen}
-                />
+                {#if !live}
+                  <ScanPeek
+                    {palette}
+                    title="Game Calendar – 1962"
+                    code="CAL-62"
+                    scanPath="media/original/b5e3f04c9b8167f5bde1ceb24bb49d0e9695b308.jpg"
+                    caption="Original printed Z-Man Games Game Calendar – 1962 (Prologue starts at Funding 5; Funding deltas −1 / +1 / +2; Door 14 triggers above 10)."
+                    bind:open={calendarScanOpen}
+                  />
+                {/if}
               </div>
             </header>
 
@@ -796,8 +797,8 @@
   }
 
   .cal-delta-line {
-    font-size: 0.57rem;
-    letter-spacing: 0.05em;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
     white-space: nowrap;
   }
 
@@ -805,29 +806,37 @@
     padding: 0.22rem 0;
   }
 
-  .folder-spread,
+  .folder-spread {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.05rem;
+    align-items: start;
+    max-width: 66rem;
+    margin-inline: auto;
+  }
+
   .manual-spread {
     display: grid;
-    grid-template-columns: 1.06fr 1fr;
+    grid-template-columns: 1.04fr 1fr;
     gap: 1.05rem;
-    align-items: stretch;
+    align-items: start;
   }
 
   .folder-assembly {
     display: grid;
-    grid-template-columns: 0.96fr 0.78fr;
-    gap: 0.45rem;
-    align-items: stretch;
+    grid-template-columns: 13.5rem 14.5rem;
+    gap: 0.5rem;
+    align-items: start;
   }
 
-  /* Authentic clean stamped folder cover matching printed scans */
+  /* Authentic compact manila folder spine + stamped cover (no giant blank paper void) */
   .folder-cover {
-    padding: 0.55rem 0.7rem 0.7rem;
+    padding: 0.55rem 0.65rem 0.65rem;
     color: var(--ink-paper);
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0.35rem;
-    min-height: 23.5rem;
+    min-height: 15.5rem;
   }
 
   .folder-tab-ear {
@@ -836,9 +845,9 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
   }
 
   .cover-frame {
@@ -892,7 +901,7 @@
   .file-serial,
   .file-count {
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -945,32 +954,34 @@
 
   .clip-code {
     justify-self: start;
-    padding: 0.04rem 0.3rem;
+    padding: 0.06rem 0.34rem;
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.58rem;
+    font-size: 0.72rem;
     font-weight: 700;
   }
 
   .protruding-slip strong {
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 800;
     line-height: 1.15;
   }
 
   .pulled-doc {
     display: grid;
+    align-self: start;
+    max-width: 34rem;
   }
 
   .doc-sheet,
   .rule-detail,
   .manual-slots,
   .calendar-sheet {
-    padding: 0.72rem 0.9rem;
+    padding: 0.82rem 1rem;
     display: grid;
-    gap: 0.48rem;
+    gap: 0.52rem;
     color: var(--ink-paper);
   }
 
@@ -995,26 +1006,26 @@
   .micro-stamp {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
   }
 
   h3 {
     margin: 0.06rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.16rem;
+    font-size: 1.18rem;
     font-weight: 800;
     text-transform: uppercase;
   }
 
   .code-pill {
-    padding: 0.1rem 0.46rem;
+    padding: 0.12rem 0.48rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -1039,8 +1050,8 @@
 
   .rule-para {
     margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.35;
+    font-size: 0.84rem;
+    line-height: 1.4;
   }
 
   .doc-foot,
@@ -1048,8 +1059,8 @@
     padding-top: 0.38rem;
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
-    line-height: 1.32;
+    font-size: 0.74rem;
+    line-height: 1.34;
     color: var(--ink-paper-muted);
   }
 
@@ -1113,7 +1124,7 @@
 
   .slot-state {
     font-family: var(--font-typewriter);
-    font-size: 0.54rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1171,35 +1182,35 @@
 
   .cal-top span {
     font-family: var(--font-typewriter);
-    font-size: 0.58rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
 
   .attempt-stack {
     display: grid;
-    gap: 0.16rem;
+    gap: 0.18rem;
   }
 
   .att-line {
     display: grid;
-    grid-template-columns: 2.3rem minmax(0, 1fr);
-    gap: 0.22rem;
+    grid-template-columns: 2.85rem minmax(0, 1fr);
+    gap: 0.24rem;
     align-items: center;
   }
 
   .att-slot {
     font-family: var(--font-typewriter);
-    font-size: 0.54rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
 
   .att-badge {
-    padding: 0.08rem 0.22rem;
+    padding: 0.08rem 0.24rem;
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.56rem;
+    font-size: 0.72rem;
     font-weight: 700;
     text-align: center;
     white-space: nowrap;

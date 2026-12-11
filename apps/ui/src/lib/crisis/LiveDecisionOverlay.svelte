@@ -98,11 +98,8 @@
       foilDragging = false;
 
       if (d.t === "psych-questions") {
-        const init: Record<number, "AGREE" | "DISAGREE" | 1 | 2 | 3 | 4 | 5> = {};
-        for (const q of d.questions) {
-          init[q.number] = q.kind === "agree-disagree" ? "AGREE" : 3;
-        }
-        psychDraft = init;
+        // Leave optical bubbles unmarked so players actively record every answer before filing.
+        psychDraft = {};
       } else if (d.t === "forecast") {
         forecastOrder = d.cards.map((c) => c.id);
       } else if (d.t === "escalation") {
@@ -255,6 +252,7 @@
 
 <TabletopOverlay
   origin={decision.t === "forecast" || decision.t === "escalation" ? "deck" : "center"}
+  align={decision.t === "sabik-offer" || decision.t === "december-choice" ? "bottom" : "center"}
   label={`Field decision: ${decision.t}`}
   returnLabel="Return to Decision"
   bind:steppedAside
@@ -1523,41 +1521,43 @@
     gap: 0.45rem;
   }
 
-  /* Optical-bubble Psych Evaluation card (01-05b) */
+  /* Optical-bubble Psych Evaluation card matching printed 01-05b (hairline-ruled on card stock, zero sub-boxes) */
   .psych-list {
     display: grid;
-    gap: 0.52rem;
+    gap: 0;
+    border-top: 1.5px solid var(--ink-paper);
   }
 
   .psych-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.36rem;
-    padding: 0.5rem 0.65rem;
-    border: 1.5px solid var(--border-paper);
-    background: var(--surface-sticker);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.65rem 0.1rem;
+    border-bottom: 1px solid var(--border-paper);
   }
 
   .psych-prompt {
     margin: 0;
-    font-size: 0.9rem;
-    line-height: 1.35;
+    font-size: 0.92rem;
+    line-height: 1.38;
     color: var(--ink-paper);
   }
 
   .bubble-group {
     display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
+    align-items: center;
+    gap: 0.55rem;
+    flex-shrink: 0;
   }
 
   .bubble-opt {
     display: inline-flex;
     align-items: center;
-    gap: 0.38rem;
-    padding: 0.28rem 0.65rem;
-    border: 1.5px solid var(--border-paper);
-    background: var(--surface-manila);
+    gap: 0.34rem;
+    padding: 0.24rem 0.42rem;
+    border: 0;
+    background: transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
     font-size: 0.82rem;
@@ -1567,16 +1567,15 @@
   }
 
   .bubble-dot {
-    width: 0.72rem;
-    height: 0.72rem;
+    width: 0.92rem;
+    height: 0.92rem;
     border-radius: 50%;
-    border: 1.6px solid var(--ink-paper);
+    border: 2px solid var(--ink-paper);
     background: transparent;
   }
 
-  .bubble-opt[aria-checked="true"] {
-    border-color: var(--ink-paper);
-    background: var(--surface-manila-deep);
+  .bubble-opt:hover .bubble-dot {
+    background: color-mix(in srgb, var(--ink-paper) 22%, transparent);
   }
 
   .bubble-opt[aria-checked="true"] .bubble-dot {
@@ -1584,8 +1583,9 @@
   }
 
   .bubble-opt.num {
-    width: 2.15rem;
-    height: 2.15rem;
+    width: 2rem;
+    height: 2rem;
+    border: 1.8px solid var(--ink-paper);
     border-radius: 50%;
     justify-content: center;
     padding: 0;
@@ -1644,13 +1644,14 @@
     background: var(--surface-manila-deep);
   }
 
-  /* November Schism & December Final Confrontation (dramatic character bust over darkened desk) */
+  /* November Schism & December Final Confrontation — bust anchored flush to bottom viewport edge like DialogueTheater */
   .confrontation-stage {
-    width: min(68rem, 100%);
+    width: min(72rem, 100%);
     display: grid;
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr);
     align-items: end;
-    gap: 1.25rem;
+    gap: 1.4rem;
+    margin-bottom: -0.65rem;
   }
 
   .bust-stage {
@@ -1658,18 +1659,22 @@
     justify-content: center;
     align-items: flex-end;
     pointer-events: none;
+    line-height: 0;
   }
 
   .confrontation-bust {
     width: 100%;
-    max-height: 33rem;
+    max-height: 36rem;
     object-fit: contain;
+    object-position: bottom center;
+    display: block;
     filter: drop-shadow(0 18px 28px var(--shadow-heavy));
   }
 
   .schism-desk-right {
     display: grid;
     gap: 0.8rem;
+    padding-bottom: 1.5rem;
   }
 
   .schism-artifacts {

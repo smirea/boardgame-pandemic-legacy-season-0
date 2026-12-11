@@ -87,7 +87,9 @@ export function buildLiveActionRows(
     }
     return true;
   });
-  const eventActions = options.filter((o) => o.category === "event");
+  const eventActions = options.filter(
+    (o) => o.category === "event" && o.command.type === "PLAY" && !TARGETED_EVENTS.has(o.command.play.e),
+  );
   const travelOptions = options.filter(
     (o) =>
       o.category === "action" &&

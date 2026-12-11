@@ -313,6 +313,9 @@
   );
 
   const activeBoxMeta = $derived(BOX_METADATA[selectedBox]);
+  const canRevealFalseBottom = $derived(
+    !live || Boolean(live.allowFalseBottomTear) || live.openedBoxes.includes("0003"),
+  );
   const activeBoxNote = $derived.by(() => {
     const entries = (pack.boxArchive[selectedBox] ?? []).map((e) => e.trim()).filter((e) => e.length > 18);
     return entries[0] ? completeSentences(entries[0], 240) : "";
@@ -412,19 +415,25 @@
                     <img src={boxImages[id]} alt={`Safe Deposit Box ${id} (${boxStates[id]})`} />
                   </button>
                 {/each}
-                <button
-                  type="button"
-                  class="missing-slot"
-                  aria-pressed={selectedBox === "0003"}
-                  onclick={toggleTray}
-                >
-                  <strong>0003?</strong>
-                  <span>Lift Tray →</span>
-                </button>
+                {#if canRevealFalseBottom}
+                  <button
+                    type="button"
+                    class="missing-slot"
+                    aria-pressed={selectedBox === "0003"}
+                    onclick={toggleTray}
+                  >
+                    <strong>0003?</strong>
+                    <span>Lift Tray →</span>
+                  </button>
+                {:else}
+                  <div class="empty-tray-cavity" aria-hidden="true"></div>
+                {/if}
               </div>
               <div class="tray-lip">
                 <button type="button" class="lip-tab" onclick={toggleLid}>Replace Box Lid</button>
-                <button type="button" class="lip-tab" onclick={toggleTray}>Lift Tray Insert</button>
+                {#if canRevealFalseBottom}
+                  <button type="button" class="lip-tab" onclick={toggleTray}>Lift Tray Insert</button>
+                {/if}
               </div>
             </div>
           {/if}
@@ -724,6 +733,12 @@
     font-family: var(--font-typewriter);
     font-size: 0.76rem;
     font-weight: 700;
+  }
+
+  .empty-tray-cavity {
+    border: 1.5px solid var(--border-subtle);
+    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
+    box-shadow: inset 0 4px 10px var(--shadow-heavy);
   }
 
   .tray-lip,
