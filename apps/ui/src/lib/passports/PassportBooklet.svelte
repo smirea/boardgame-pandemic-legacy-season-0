@@ -13,6 +13,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { fitLine } from "./prints.ts";
   import { onMount } from "svelte";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
@@ -381,7 +382,21 @@
       {/if}
     </nav>
     <div class="desk">
-      {#if covers.length || chronic || live?.tempAlias || showTempAlias}
+      {#if !unlocked.length && live?.tempAlias}
+        <section class="field-id" {@attach feedback("TemporaryAliasSlip")}>
+          <div class="badge">
+            <strong>Field ID</strong>
+            <AgentPortrait {palette} {seat} fill />
+            <h2>{roster.given} {roster.surname}</h2>
+            <em>Temporary alias</em>
+          </div>
+          <div class="assignment">
+            <OccupationSlip id={live.tempAlias} />
+            <p>When you lose cover, discard one card if possible.</p>
+            <small>Visas begin with your first signed passport.</small>
+          </div>
+        </section>
+      {:else if covers.length || chronic || live?.tempAlias || showTempAlias}
         <aside>
           {#each covers as cover (cover.aff)}
             <button
@@ -403,7 +418,7 @@
                 <h2>{temp.name}</h2>
                 <RulesCopy text={temp.text} />
               {/if}
-              <p>0 cover · −1 card</p>
+              <p>Lose cover · Discard a card if possible</p>
             </div>
           {/if}
         </aside>
@@ -514,6 +529,63 @@
   }
   aside button:hover {
     transform: rotate(4deg);
+  }
+  .field-id {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    width: min(46rem, 100dvh);
+    align-items: center;
+    gap: var(--space-7);
+  }
+  .badge,
+  .assignment p,
+  .assignment small {
+    background: var(--surface-manila) var(--paper);
+    background-blend-mode: multiply;
+    box-shadow: var(--shadow-document);
+    padding: var(--space-3);
+  }
+  .badge {
+    rotate: -5deg;
+    text-align: center;
+    outline: 0.18rem double var(--ink-stamp-neutral);
+    outline-offset: -0.5rem;
+    padding: var(--space-5);
+    text-transform: uppercase;
+  }
+  .badge strong {
+    display: block;
+    background: var(--surface-blueprint-deep);
+    color: var(--surface-map-margin);
+    font-size: var(--font-size-overlay-title);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.1em;
+    margin-bottom: var(--space-2);
+  }
+  .badge h2 {
+    font-size: var(--font-size-sheet-title);
+    margin: var(--space-2) 0;
+  }
+  .badge em {
+    color: var(--ink-stamp-soviet);
+    font-family: var(--font-typewriter);
+    font-size: var(--font-size-label);
+  }
+  .assignment {
+    height: min(30rem, 66dvh);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: var(--space-2);
+    rotate: 3deg;
+  }
+  .assignment p {
+    font-size: var(--font-size-card-title);
+    color: var(--ink-stamp-soviet);
+  }
+  .assignment small {
+    font-size: var(--font-size-button);
   }
   .chronic,
   .temp,

@@ -5,6 +5,7 @@
     type BoxId,
     type CityId,
     type InfiltrationSiteId,
+    type OccupationId,
     type PassportColor,
     type PlayerView,
     type SeatId,
@@ -607,16 +608,15 @@
     chronicInfections: number;
     infiltrationLabel: string | null;
     burned: boolean;
-    tempAlias: string | null;
+    tempAlias: OccupationId | null;
     playerName: string;
   } {
     const seatId = seatByPassport[passport];
     const tableSeat = view?.table.seats.find((s) => s.seat === seatId);
     const pl = seatId && game ? game.players[seatId] : null;
     const pData = campaign?.passports[passport];
-    const activeAff = pl?.activeAlias ?? "allied";
-    const alias = pData?.aliases[activeAff];
-    const totalCover = alias?.coverTrackLength ?? 10;
+    const alias = pl?.activeAlias ? pData?.aliases[pl.activeAlias] : null;
+    const totalCover = alias?.coverTrackLength ?? 0;
     const scratchedCover = alias?.coverScratched ?? 0;
 
     const coverTrack: CoverPip[] = Array.from({ length: totalCover }, (_, idx) => {
@@ -643,10 +643,6 @@
       ? `${pack.roomById[pl.infiltration.room]?.name ?? pl.infiltration.room} (Infiltration)`
       : null;
 
-    const tempName = pl?.tempAlias
-      ? (pack.occupations.find((o) => o.id === pl.tempAlias)?.name ?? pl.tempAlias)
-      : null;
-
     return {
       stats: {
         specialization: specName,
@@ -661,7 +657,7 @@
       chronicInfections: pData?.chronicInfections ?? 0,
       infiltrationLabel: infLabel,
       burned: Boolean(alias?.burned),
-      tempAlias: tempName,
+      tempAlias: pl?.tempAlias ?? null,
       playerName: tableSeat?.name ?? agentRoster[passport].surname,
     };
   }
@@ -1680,7 +1676,9 @@
       </TabletopOverlay>
     {/if}
 
-    {#if campaign && !spectator}<TravelNotice wardrobe={campaign.wardrobe}/>{/if}
+    {#if campaign && !spectator && !openBookletSeat}
+      <TravelNotice wardrobe={campaign.wardrobe} />
+    {/if}
     {#if session.notice}
       <div class="notice-banner" role="status" aria-live="polite">
         <span>{session.notice.text}</span>

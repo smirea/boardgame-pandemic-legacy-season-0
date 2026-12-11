@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type Affiliation, type CityId, type PassportColor } from "@repo/game";
+  import { pack, type OccupationId, type Affiliation, type CityId, type PassportColor } from "@repo/game";
   import type { SeatCorner } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { HandFan as EngineHandFan } from "@stefan.inc/boardgame-engine/svelte";
@@ -8,7 +8,8 @@
   import type { AgentIdentity } from "#lib/agents/identity.svelte.ts";
 
   import { getCoverTrack, paintCoverPipCanvas, type CoverPip } from "#lib/passports/passportData.ts";
-  import {paintPassportCover} from "#lib/scene/art.ts";
+  import { occupationPrint } from "#lib/passports/prints.ts";
+  import { paintPassportCover } from "#lib/scene/art.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { seatPassportAffiliations } from "#lib/scene/table.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -72,7 +73,7 @@
     chronicInfections?: number;
     infiltrationLabel?: string | null;
     burned?: boolean;
-    tempAlias?: string | null;
+    tempAlias?: OccupationId | null;
     onselect: () => void;
     onopenpassport: () => void;
   } = $props();
@@ -89,7 +90,7 @@
         : `var(--seat-${seat})`,
   );
   const cityName = $derived(infiltrationLabel ?? pack.cityById[city].name);
-  const booklet = $derived(featured && !showHand ? paintPassportCover(palette,seat,identity,{burned:!!burned}).toDataURL("image/webp",0.8) : null);
+  const booklet = $derived(featured && !showHand && !tempAlias ? paintPassportCover(palette,seat,identity,{burned:!!burned}).toDataURL("image/webp",0.8) : null);
   const stats = $derived(liveStats ?? seatDossierStats(seat, identity.affiliation, era));
   const coverTrack = $derived<readonly CoverPip[]>(
     liveCoverTrack ?? getCoverTrack(seat, identity.affiliation),
@@ -189,7 +190,12 @@
   }))}
 >
   {@render seatCard()}
-  {#if booklet}
+  {#if featured && !showHand && tempAlias}
+    <button class="mini-booklet temporary" aria-label={`Open ${identity.surname}’s field ID`} onclick={() => {dismissPeek();onopenpassport();}}>
+      <img src={occupationPrint(tempAlias)} alt=""/>
+      <span>Field ID</span>
+    </button>
+  {:else if booklet}
     <button class="mini-booklet" aria-label={`Open ${identity.surname}’s passport`} onclick={() => {dismissPeek();onopenpassport();}}>
       <img src={booklet} alt=""/>
     </button>
@@ -241,7 +247,7 @@
               </div>
 
               <div class="dossier-sub">
-                <span>{tempAlias ? `Temp: ${tempAlias}` : identity.trade}</span>
+                <span>{tempAlias ? pack.occupationById[tempAlias].name : identity.trade}</span>
                 <span class="dot" aria-hidden="true">·</span>
                 <span class="dossier-city">{cityName}</span>
                 {#if actionTokens > 0}
@@ -262,6 +268,9 @@
                 <div class="dossier-spec">{stats.specialization}</div>
               {/if}
 
+              {#if tempAlias}
+                <div class="dossier-spec">Lose cover · Discard a card if possible</div>
+              {:else if coverTrack.length}
               <div class="dossier-cover" aria-label={`${stats.coverRemaining} of ${coverTrack.length} cover pips intact`}>
                 {#each coverTrack as pip, idx (idx)}
                   {@const scratched = idx < stats.scratchedCover}
@@ -273,6 +282,7 @@
                 {/each}
               </div>
 
+              {/if}
               {#if stats.assets.length > 0 || stats.liabilities.length > 0}
                 <div class="dossier-tags">
                   {#each stats.assets as asset, idx (`${asset}-${idx}`)}
@@ -306,7 +316,7 @@
                     onopenpassport();
                   }}
                 >
-                  Open Passport
+                  {tempAlias && era === "prologue" ? "Open field ID" : "Open passport"}
                 </button>
               </div>
             </div>
@@ -384,10 +394,12 @@
 
         <div class="loc-row">
           <span class="city-chip">{cityName}</span>
+          {#if coverTrack.length}
           <span class="cover-badge" class:low={stats.coverRemaining <= 3} aria-label={`${stats.coverRemaining} cover remaining`}>
             <InlineSymbol id="cover" size="sm" />
             <b>{stats.coverRemaining}</b>
           </span>
+          {/if}
         </div>
 
         {#if symptomCount > 0}
@@ -498,6 +510,23 @@
     width:100%;
     border-radius:0.2rem;
     box-shadow:0 0.15rem var(--surface-manila),0 0.28rem var(--surface-desk),var(--shadow-lifted);
+  }
+  .temporary {
+    padding: var(--space-1);
+    background: var(--surface-manila) url("../game/art/grain.svg");
+    box-shadow: var(--shadow-document);
+    font-size: var(--font-size-button);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    color: var(--ink-paper);
+    text-transform: uppercase;
+  }
+  .temporary img {
+    aspect-ratio: 1;
+    object-fit: cover;
+    box-shadow: none;
+    margin-bottom: var(--space-1);
   }
   .mini-booklet:hover,.mini-booklet:focus-visible{transform:rotate(-4deg) translateY(-0.5rem) scale(1.13);}
   .mini-hand {
