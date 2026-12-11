@@ -1,16 +1,21 @@
 <script lang="ts">
-  import type { PassportColor } from "@repo/game";
+  import type { Affiliation, CityId, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { Canvas } from "@threlte/core";
   import { onMount } from "svelte";
   import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
-  import type { BoardCityPieces, BoardSatellite } from "./parts/BoardPieces.svelte";
+  import type {
+    BoardCityPieces,
+    BoardRiskSpotlight,
+    BoardSatellite,
+  } from "./parts/BoardPieces.svelte";
   import type { ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import type { Table } from "./table.svelte.ts";
 
@@ -24,8 +29,21 @@
     onambient?: (moving: boolean) => void;
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
+    checkpoints?: readonly [CityId, CityId][];
+    mapStickers?: MapStickerState;
+    legalCities?: ReadonlySet<CityId>;
+    riskSpotlights?: readonly BoardRiskSpotlight[];
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
+    showGameBox?: boolean;
+    boxAlert?: boolean;
+    openedBoxesCount?: number;
+    oncityclick?: (city: CityId) => void;
+    oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
+    onpawnclick?: (seat: PassportColor) => void;
+    onpassportclick?: (seat: PassportColor, affiliation: Affiliation, stackIndex: number) => void;
+    ondeckclick?: () => void;
+    ongameboxclick?: () => void;
     clockSec?: number;
     cameraShake?: readonly [number, number, number];
     preserveDrawingBuffer?: boolean;
@@ -40,8 +58,21 @@
     onambient,
     boardPieces,
     satellites,
+    checkpoints,
+    mapStickers,
+    legalCities,
+    riskSpotlights,
     explosions,
     visibleSeats,
+    showGameBox,
+    boxAlert,
+    openedBoxesCount,
+    oncityclick,
+    oncityhover,
+    onpawnclick,
+    onpassportclick,
+    ondeckclick,
+    ongameboxclick,
     clockSec,
     cameraShake,
     preserveDrawingBuffer = false,
@@ -132,8 +163,21 @@
         onhovercallout={(next) => (hoverCallout = next)}
         {boardPieces}
         {satellites}
+        {checkpoints}
+        {mapStickers}
+        {legalCities}
+        {riskSpotlights}
         {explosions}
         {visibleSeats}
+        {showGameBox}
+        {boxAlert}
+        {openedBoxesCount}
+        {oncityclick}
+        {oncityhover}
+        {onpawnclick}
+        {onpassportclick}
+        {ondeckclick}
+        {ongameboxclick}
         {clockSec}
         {cameraShake}
         {onready}

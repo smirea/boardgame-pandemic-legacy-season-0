@@ -24,6 +24,33 @@ const PLATE_HEIGHT = CITY_NAME_SIZE + 3;
 
 export type Area = { x: number; y: number; width: number; height: number };
 
+export type CityStickerState = {
+  permanentSafehouse?: boolean;
+  exposedIntensity?: number | null;
+  contaminated?: boolean;
+  controlCenter?: boolean;
+  bugged?: boolean;
+  counterSurveillance?: boolean;
+  trial?: boolean;
+  target?: boolean;
+  eliminated?: boolean;
+};
+
+export type MapStickerState = Partial<Record<CityId, CityStickerState>>;
+
+/** Stable cache key so DeskScene repaints the 3D map texture only when permanent/live stickers change. */
+export function mapStickerKey(stickers?: MapStickerState): string {
+  if (!stickers) return "";
+  const parts: string[] = [];
+  for (const city of pack.cities) {
+    const s = stickers[city.id];
+    if (!s) continue;
+    const flags = `${s.permanentSafehouse ? "S" : ""}${s.exposedIntensity ?? ""}${s.contaminated ? "C" : ""}${s.controlCenter ? "K" : ""}${s.bugged ? "B" : ""}${s.counterSurveillance ? "N" : ""}${s.trial ? "T" : ""}${s.target ? "X" : ""}${s.eliminated ? "E" : ""}`;
+    if (flags) parts.push(`${city.id}:${flags}`);
+  }
+  return parts.join("|");
+}
+
 /**
  * Draws the 1962 illustrated cartographic base map over `area` in sheet units. Both the full desk sheet and
  * every city card cut from this same artwork, so a card shows the exact sculpted coast the pawn stands on.
@@ -148,7 +175,13 @@ function safehouse(paint: Paint, palette: Palette, x: number, y: number) {
   paint.restore();
 }
 
-function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<RegionId, CanvasPattern>) {
+function city(
+  paint: Paint,
+  palette: Palette,
+  id: CityId,
+  patterns: Record<RegionId, CanvasPattern>,
+  sticker?: CityStickerState,
+) {
   const def = pack.cities.find((entry) => entry.id === id)!;
   const tile = CITY_TILES[id];
   const { x, y, width, height } = tile.box;
@@ -164,9 +197,44 @@ function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<Regio
   roundedRect(paint, x, y, width, height, radius);
   paint.fillStyle = patterns[def.region];
   paint.fill();
-  paint.lineWidth = 2.4;
-  paint.strokeStyle = palette.ink;
+  paint.lineWidth = sticker?.contaminated ? 3.4 : sticker?.controlCenter ? 3.2 : 2.4;
+  paint.strokeStyle = sticker?.contaminated
+    ? palette.medusa
+    : sticker?.controlCenter
+      ? palette.stampDeep
+      : palette.ink;
   paint.stroke();
+
+  if (sticker?.contaminated) {
+    paint.save();
+    roundedRect(paint, x + 2, y + 2, width - 4, height - 4, radius - 1);
+    paint.clip();
+    paint.fillStyle = palette.medusa;
+    paint.globalAlpha = 0.24;
+    paint.fillRect(x, y, width, height);
+    paint.globalAlpha = 0.78;
+    paint.beginPath();
+    paint.moveTo(x + width - 18, y);
+    paint.lineTo(x + width, y);
+    paint.lineTo(x + width, y + 18);
+    paint.closePath();
+    paint.fill();
+    paint.restore();
+  }
+
+  if (sticker?.eliminated) {
+    paint.save();
+    paint.strokeStyle = palette.ink;
+    paint.globalAlpha = 0.48;
+    paint.lineWidth = 3;
+    paint.beginPath();
+    paint.moveTo(x + 6, y + 6);
+    paint.lineTo(x + width - 6, y + height - 6);
+    paint.moveTo(x + width - 6, y + 6);
+    paint.lineTo(x + 6, y + height - 6);
+    paint.stroke();
+    paint.restore();
+  }
 
   // Clean map tile with no empty surveillance holes — sculptural 3D Surveillance Eye tokens sit directly on active cities.
   const name = def.name.toUpperCase();
@@ -178,11 +246,12 @@ function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<Regio
   const plateWidth = Math.max(width + 6, paint.measureText(name).width + 12);
   const plateTop = tile.plateTop;
   roundedRect(paint, centre - plateWidth / 2, plateTop, plateWidth, PLATE_HEIGHT, 4);
-  paint.fillStyle = palette.margin;
+  paint.fillStyle = sticker?.target ? palette.stampDeep : palette.margin;
   paint.fill();
   paint.lineWidth = 1.8;
+  paint.strokeStyle = palette.ink;
   paint.stroke();
-  paint.fillStyle = palette.ink;
+  paint.fillStyle = sticker?.target ? palette.margin : palette.ink;
   paint.fillText(name, centre + 0.25, plateTop + PLATE_HEIGHT / 2 + 1.5);
 
   const affiliation = palette.affiliation[def.affiliation];
@@ -191,7 +260,83 @@ function city(paint: Paint, palette: Palette, id: CityId, patterns: Record<Regio
     glyph: affiliation.color,
     rim: palette.margin,
   });
-  if (def.printedSafehouse) safehouse(paint, palette, x + width + 5, y + 2);
+
+  if (def.printedSafehouse || sticker?.permanentSafehouse) {
+    safehouse(paint, palette, x + width + 5, y + 2);
+  }
+
+  if (sticker?.exposedIntensity && sticker.exposedIntensity > 0) {
+    const bx = x + width - 22;
+    const by = y - 10;
+    paint.save();
+    roundedRect(paint, bx, by, 26, 15, 3);
+    paint.fillStyle = palette.classifiedDeep;
+    paint.fill();
+    paint.lineWidth = 1.4;
+    paint.strokeStyle = palette.margin;
+    paint.stroke();
+    paint.fillStyle = palette.margin;
+    paint.font = `800 10.5px ${palette.font.display}`;
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.fillText(`E${sticker.exposedIntensity}`, bx + 13, by + 8);
+    paint.restore();
+  }
+
+  if (sticker?.counterSurveillance) {
+    const cx = x - 10;
+    const cy = y + height - 12;
+    paint.save();
+    roundedRect(paint, cx, cy, 20, 14, 3);
+    paint.fillStyle = palette.sticker;
+    paint.fill();
+    paint.lineWidth = 1.4;
+    paint.strokeStyle = palette.ink;
+    paint.stroke();
+    paint.fillStyle = palette.stampBlue;
+    paint.font = `800 9.5px ${palette.font.display}`;
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.fillText("CS", cx + 10, cy + 7.5);
+    paint.restore();
+  }
+
+  if (sticker?.controlCenter) {
+    const kx = x + width - 6;
+    const ky = y + height - 8;
+    paint.save();
+    paint.beginPath();
+    paint.arc(kx, ky, 9.5, 0, Math.PI * 2);
+    paint.fillStyle = palette.stampDeep;
+    paint.fill();
+    paint.lineWidth = 1.8;
+    paint.strokeStyle = palette.margin;
+    paint.stroke();
+    paint.fillStyle = sticker.bugged ? palette.foil : palette.margin;
+    paint.font = `800 9px ${palette.font.display}`;
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.fillText(sticker.bugged ? "BUG" : "CC", kx, ky + 0.5);
+    paint.restore();
+  }
+
+  if (sticker?.trial) {
+    const tx = x + 12;
+    const ty = y - 10;
+    paint.save();
+    roundedRect(paint, tx - 14, ty, 32, 15, 3);
+    paint.fillStyle = palette.attention;
+    paint.fill();
+    paint.lineWidth = 1.4;
+    paint.strokeStyle = palette.ink;
+    paint.stroke();
+    paint.fillStyle = palette.ink;
+    paint.font = `800 9.5px ${palette.font.display}`;
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.fillText("TRIAL", tx + 2, ty + 8);
+    paint.restore();
+  }
 }
 
 /** `only` narrows the drawing to the routes of one city, for a card that wants those heavier than the rest. */
@@ -268,7 +413,12 @@ function creases(paint: Paint, palette: Palette) {
 const COFFEE_RING = { x: 1015, y: 690 };
 
 /** The whole digital map sheet: Gemini-illustrated 1962 cartographic base + crisp token-driven gameplay layers. */
-export function paintMap(palette: Palette, mapBase: HTMLImageElement, resolution: number): HTMLCanvasElement {
+export function paintMap(
+  palette: Palette,
+  mapBase: HTMLImageElement,
+  resolution: number,
+  stickers?: MapStickerState,
+): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
   paintTerrain(paint, palette, mapBase, { x: 0, y: 0, width: SHEET_W, height: SHEET_H });
   regionBorders(paint, palette);
@@ -283,7 +433,7 @@ export function paintMap(palette: Palette, mapBase: HTMLImageElement, resolution
   ) as Record<RegionId, CanvasPattern>;
   // Far cities first, so a name plate is never painted over by the tile of the city in front of it.
   const order = [...pack.cities].sort((a, b) => CITY_POS[a.id].y - CITY_POS[b.id].y);
-  for (const entry of order) city(paint, palette, entry.id, patterns);
+  for (const entry of order) city(paint, palette, entry.id, patterns, stickers?.[entry.id]);
   edgeSigns(paint, palette);
 
   coffeeStains(paint, palette);

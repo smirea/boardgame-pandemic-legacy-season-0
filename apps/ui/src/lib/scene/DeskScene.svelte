@@ -3,15 +3,20 @@
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import { Color, PMREMGenerator, RepeatWrapping, Vector3 } from "three";
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
-  import type { Affiliation, PassportColor, RegionId } from "@repo/game";
+  import type { Affiliation, CityId, PassportColor, RegionId } from "@repo/game";
   import { agentRoster, builderImageStore } from "#lib/agents/identity.svelte.ts";
   import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
-  import { CITY_NAME_SIZE, paintMap } from "#lib/board/mapTexture.ts";
+  import {
+    CITY_NAME_SIZE,
+    mapStickerKey,
+    paintMap,
+    type MapStickerState,
+  } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
   import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood } from "./art.ts";
   import { projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
@@ -27,11 +32,16 @@
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
-  import BoardPieces, { type BoardCityPieces, type BoardSatellite } from "./parts/BoardPieces.svelte";
+  import BoardPieces, {
+    type BoardCityPieces,
+    type BoardRiskSpotlight,
+    type BoardSatellite,
+  } from "./parts/BoardPieces.svelte";
   import Card from "./parts/Card.svelte";
   import CoffeeCup from "./parts/CoffeeCup.svelte";
   import ExplosionBurst, { type ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import FoldedMap from "./parts/FoldedMap.svelte";
+  import GameBox3D from "./parts/GameBox3D.svelte";
   import HoverRing from "./parts/HoverRing.svelte";
   import MonthTrack from "./parts/MonthTrack.svelte";
   import Passport from "./parts/Passport.svelte";
@@ -55,8 +65,21 @@
     onhovercallout?: (callout: { seat: PassportColor; x: number; y: number } | null) => void;
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
+    checkpoints?: readonly [CityId, CityId][];
+    mapStickers?: MapStickerState;
+    legalCities?: ReadonlySet<CityId>;
+    riskSpotlights?: readonly BoardRiskSpotlight[];
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
+    showGameBox?: boolean;
+    boxAlert?: boolean;
+    openedBoxesCount?: number;
+    oncityclick?: (city: CityId) => void;
+    oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
+    onpawnclick?: (seat: PassportColor) => void;
+    onpassportclick?: (seat: PassportColor, affiliation: Affiliation, stackIndex: number) => void;
+    ondeckclick?: () => void;
+    ongameboxclick?: () => void;
     clockSec?: number;
     cameraShake?: readonly [number, number, number];
     onready?: (handle: { renderNow: () => void }) => void;
@@ -71,8 +94,21 @@
     onhovercallout,
     boardPieces = [],
     satellites = [],
+    checkpoints = [],
+    mapStickers,
+    legalCities,
+    riskSpotlights = [],
     explosions = [],
     visibleSeats,
+    showGameBox = false,
+    boxAlert = false,
+    openedBoxesCount = 0,
+    oncityclick,
+    oncityhover,
+    onpawnclick,
+    onpassportclick,
+    ondeckclick,
+    ongameboxclick,
     clockSec,
     cameraShake = [0, 0, 0],
     onready,
@@ -181,11 +217,10 @@
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
 
-  const { sheet, wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatDiscs } = (() => {
+  const { wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatDiscs } = (() => {
     const wood = print(paintWood(palette));
     wood.wrapS = wood.wrapT = RepeatWrapping;
     return {
-      sheet: print(paintMap(palette, mapBase, MAP_RESOLUTION)),
       wood,
       blinds: print(paintBlinds()),
       cardBack: print(paintCardBack(palette)),
@@ -195,6 +230,59 @@
       threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
     };
   })();
+
+  // Dynamic map sheet texture: repainted only when campaign stickers actually change.
+  const stickerKey = $derived(mapStickerKey(mapStickers));
+  let sheet = $state.raw<CanvasTexture>(
+    untrack(() => print(paintMap(palette, mapBase, MAP_RESOLUTION))),
+  );
+  let paintedStickerKey = "";
+  $effect(() => {
+    const key = stickerKey;
+    if (key === paintedStickerKey) return;
+    paintedStickerKey = key;
+    const prev = sheet;
+    sheet = print(paintMap(palette, mapBase, MAP_RESOLUTION, mapStickers));
+    prev.dispose();
+    invalidate();
+  });
+
+  // Dynamic TensionRing cities & satellite regions from live boardPieces (union with dreadPose demo rings).
+  const dynamicAgentRings = $derived.by(() => {
+    const out = new Map<CityId, number>();
+    for (const c of TRACKED_AGENT_CITIES) {
+      const v = dreadPose[agentChannel(c)] ?? 0;
+      if (v > 0.001) out.set(c, v);
+    }
+    for (const p of effectiveBoardPieces) {
+      if ((p.agents ?? 0) >= 3) out.set(p.city, Math.max(out.get(p.city) ?? 0, 1));
+    }
+    return [...out.entries()];
+  });
+
+  const dynamicMedusaRings = $derived.by(() => {
+    const out = new Map<CityId, number>();
+    for (const c of TRACKED_MEDUSA_CITIES) {
+      const v = dreadPose[medusaChannel(c)] ?? 0;
+      if (v > 0.001) out.set(c, v);
+    }
+    for (const p of effectiveBoardPieces) {
+      if ((p.cubes ?? 0) >= 3) out.set(p.city, Math.max(out.get(p.city) ?? 0, 1));
+    }
+    return [...out.entries()];
+  });
+
+  const dynamicSatRings = $derived.by(() => {
+    const out = new Map<RegionId, number>();
+    for (const r of TRACKED_SAT_REGIONS) {
+      const v = dreadPose[satChannel(r)] ?? 0;
+      if (v > 0.001) out.set(r, v);
+    }
+    for (const s of satellites) {
+      out.set(s.region, Math.max(out.get(s.region) ?? 0, 1));
+    }
+    return [...out.entries()];
+  });
 
   // Live stacked passport textures synchronized with `agentRoster` and `table.passportStackCount`
   // so every seat's unlocked affiliation booklets (1, 2, or 3) sit slightly fanned on their side of the map.
@@ -356,7 +444,8 @@
   onDestroy(() => {
     scene.environment = null;
     room.dispose();
-    for (const texture of [sheet, wood, blinds, cardBack, ...cardFaces, ...monthFaces, monthCross, ...threatDiscs]) {
+    sheet.dispose();
+    for (const texture of [wood, blinds, cardBack, ...cardFaces, ...monthFaces, monthCross, ...threatDiscs]) {
       texture.dispose();
     }
   });
@@ -659,23 +748,63 @@
   <T.MeshStandardMaterial map={wood} roughness={0.5} />
 </T.Mesh>
 
-<FoldedMap {sheet} onhover={(city) => table.hover(city)} oncity={(city) => table.clickCity(city)} />
+<FoldedMap
+  {sheet}
+  onhover={(city) => {
+    table.hover(city);
+    if (oncityhover) {
+      if (!city || !lens) {
+        oncityhover(null, null);
+      } else {
+        const at = CITY_POS[city];
+        const spot = sharedStandSpot(city, 1);
+        projectVec.set(spot.x, spot.y + 0.015, spot.z);
+        projectVec.project(lens);
+        const x = ((projectVec.x + 1) / 2) * $size.width;
+        const y = ((1 - projectVec.y) / 2) * $size.height;
+        void at;
+        oncityhover(city, { x, y });
+      }
+    }
+  }}
+  oncity={(city) => (oncityclick ? oncityclick(city) : table.clickCity(city))}
+/>
 <HoverRing pose={poses.ring!} color={palette.attention} />
 
-{#each TRACKED_AGENT_CITIES as city, index (city)}
-  <TensionRing center={CITY_POS[city]} color={palette.stamp} kind="city" drawn={dreadPose[agentChannel(city)] ?? 0} {ambient} phase={index * 1.1} {clockSec} />
+{#each dynamicAgentRings as [city, drawn], index (city)}
+  <TensionRing center={CITY_POS[city]} color={palette.stamp} kind="city" {drawn} {ambient} phase={index * 1.1} {clockSec} />
 {/each}
 
-{#each TRACKED_MEDUSA_CITIES as city, index (city)}
-  <TensionRing center={CITY_POS[city]} color={palette.medusa} kind="city" drawn={dreadPose[medusaChannel(city)] ?? 0} {ambient} phase={index * 1.4 + 0.5} {clockSec} />
+{#each dynamicMedusaRings as [city, drawn], index (city)}
+  <TensionRing center={CITY_POS[city]} color={palette.medusa} kind="city" {drawn} {ambient} phase={index * 1.4 + 0.5} {clockSec} />
 {/each}
 
-{#each TRACKED_SAT_REGIONS as region, index (region)}
-  <TensionRing center={SAT_CENTERS[region]} color={palette.blueprint} kind="satellite" drawn={dreadPose[satChannel(region)] ?? 0} {ambient} phase={0.3 + index} {clockSec} />
+{#each dynamicSatRings as [region, drawn], index (region)}
+  <TensionRing center={SAT_CENTERS[region]} color={palette.blueprint} kind="satellite" {drawn} {ambient} phase={0.3 + index} {clockSec} />
 {/each}
 
-{#if effectiveBoardPieces.length > 0 || satellites.length > 0}
-  <BoardPieces pieces={effectiveBoardPieces} {satellites} {models} {palette} {onhot} />
+{#if effectiveBoardPieces.length > 0 || satellites.length > 0 || checkpoints.length > 0 || (legalCities && legalCities.size > 0) || riskSpotlights.length > 0}
+  <BoardPieces
+    pieces={effectiveBoardPieces}
+    {satellites}
+    {checkpoints}
+    {legalCities}
+    {riskSpotlights}
+    {models}
+    {palette}
+    {onhot}
+    {oncityclick}
+  />
+{/if}
+
+{#if showGameBox}
+  <GameBox3D
+    {palette}
+    alert={boxAlert}
+    openedCount={openedBoxesCount}
+    onopen={ongameboxclick}
+    {onhot}
+  />
 {/if}
 
 {#each explosions as spec (spec.id)}
@@ -721,7 +850,7 @@
     show3dCallout={false}
     hoverScale={h.zoom}
     hoverOffset={[h.dx, h.dy, h.dz]}
-    onpick={() => table.pickPawn(seat)}
+    onpick={() => (onpawnclick ? onpawnclick(seat) : table.pickPawn(seat))}
     onhoverchange={(over) => handleSeatHover(seat, over)}
     {onhot}
   />
@@ -741,7 +870,10 @@
     affiliation={passport.affiliation}
     stackIndex={passport.stackIndex}
     stackTotal={passport.stackTotal}
-    onopen={() => table.togglePassport(passport.seat, passport.stackIndex)}
+    onopen={() =>
+      onpassportclick
+        ? onpassportclick(passport.seat, passport.affiliation, passport.stackIndex)
+        : table.togglePassport(passport.seat, passport.stackIndex)}
     {onhot}
   />
 {/each}
@@ -754,7 +886,7 @@
     edge={palette.margin}
     glow={palette.lamp}
     feedbackTag={cardFeedbackTag(index)}
-    onpick={() => table.clickCard(index)}
+    onpick={() => (ondeckclick ? ondeckclick() : table.clickCard(index))}
     {onhot}
   />
 {/each}
