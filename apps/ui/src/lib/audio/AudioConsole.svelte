@@ -200,21 +200,16 @@
           </div>
 
           <div class="rotary-gain">
-            <InspectSlip {palette} stamp="GAIN" headline="Output Gain">
-              <p class="slip-text">Cycle gain: 25% · 50% · 75% · 100%.</p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="dial-face"
-                  aria-label={`Cycle master output gain (${Math.round(soundscape.volume * 100)}%)`}
-                  onclick={cycleVolumeDetent}
-                >
-                  <span class="dial-knob" style:transform={`rotate(${dialAngle}deg)`}>
-                    <span class="dial-notch"></span>
-                  </span>
-                </button>
-              {/snippet}
-            </InspectSlip>
+            <button
+              type="button"
+              class="dial-face"
+              aria-label={`Cycle master output gain (${Math.round(soundscape.volume * 100)}%)`}
+              onclick={cycleVolumeDetent}
+            >
+              <span class="dial-knob" style:transform={`rotate(${dialAngle}deg)`}>
+                <span class="dial-notch"></span>
+              </span>
+            </button>
             <div class="gain-col">
               <span class="plate-engraving">OUTPUT GAIN</span>
               <div class="detent-group" role="group" aria-label="Master output volume">
@@ -348,20 +343,15 @@
 
           <div class="foley-grid">
             {#each FOLEY_CATALOG as cue (cue.id)}
-              <InspectSlip {palette} stamp={cue.family.toUpperCase()} headline={cue.label}>
-                <p class="slip-text">{cue.detail}</p>
-                {#snippet trigger()}
-                  <button
-                    type="button"
-                    class="foley-pad"
-                    aria-pressed={soundscape.lastFoley === cue.id}
-                    onclick={() => triggerFoley(cue.id)}
-                  >
-                    <span class="pad-family">{cue.family}</span>
-                    <strong>{cue.label}</strong>
-                  </button>
-                {/snippet}
-              </InspectSlip>
+              <button
+                type="button"
+                class="foley-pad"
+                aria-pressed={soundscape.lastFoley === cue.id}
+                onclick={() => triggerFoley(cue.id)}
+              >
+                <span class="pad-family">{cue.family}</span>
+                <strong>{cue.label}</strong>
+              </button>
             {/each}
           </div>
 
@@ -662,10 +652,6 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.34rem;
-  }
-
-  .foley-grid :global(.inspect-anchor) {
-    width: 100%;
   }
 
   .foley-pad {

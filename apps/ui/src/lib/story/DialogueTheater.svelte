@@ -35,7 +35,6 @@
     beatIndex?: number;
     actLabel?: string;
     locationLabel?: string;
-    prevLabel?: string;
     poses?: readonly CharacterPose[];
     activePoseId?: PoseId;
     onselectpose?: (id: PoseId) => void;
@@ -49,7 +48,6 @@
     beatIndex = $bindable(0),
     actLabel,
     locationLabel,
-    prevLabel,
     poses,
     activePoseId,
     onselectpose,
@@ -184,11 +182,6 @@
   });
 
   const dualBusts = $derived(Boolean(leftBust && rightBust));
-  const prevDestination = $derived.by(() => {
-    if (prevLabel) return prevLabel;
-    if (beats.length > 1) return beats[(beatIndex - 1 + beats.length) % beats.length]!.title;
-    return "Previous briefing";
-  });
 
   const enterPose = $derived(stage.poses.dialogue?.enter ?? 1);
 
@@ -361,12 +354,7 @@
           {/if}
 
           {#if beats.length > 1 || onstep}
-            <InspectSlip {palette} compact stamp="BACK" headline="Previous Line" placement="top">
-              <p class="slip-copy">{prevDestination}</p>
-              {#snippet trigger()}
-                <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
-              {/snippet}
-            </InspectSlip>
+            <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
             <button type="button" class="nav-btn primary" onclick={() => step(1)}>Next →</button>
           {/if}
         </div>

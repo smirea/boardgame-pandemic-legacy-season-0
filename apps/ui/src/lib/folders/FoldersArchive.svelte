@@ -8,7 +8,6 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import ScanPeek from "#lib/symbols/ScanPeek.svelte";
 
@@ -408,58 +407,41 @@
             <div class="cal-grid">
               {#each CALENDAR_DATA as row, idx (row.month)}
                 {@const reached = idx < visibleCalendarRows}
-                <InspectSlip
-                  {palette}
-                  stamp={row.isPrologue ? "PROLOGUE" : `${row.month} 1962`}
-                  headline={row.isDec ? "Final Mission — One Chance Only" : `${row.month} Campaign Record`}
-                >
-                  <p class="slip-copy">
+                <div class="cal-cell" class:reached class:december={row.isDec} class:prologue={row.isPrologue}>
+                  <div class="cal-top">
+                    <strong>{row.month}</strong>
+                    <span>
+                      FUNDING {reached
+                        ? row.fundingLate !== undefined
+                          ? `${row.fundingEarly} → ${row.fundingLate}`
+                          : row.fundingEarly
+                        : "—"}
+                    </span>
+                  </div>
+                  <div class="attempt-stack">
                     {#if row.isDec}
-                      No late half of December exists. Succeed or fail, the 1962 campaign resolves permanently after this single mission.
-                    {:else if row.isPrologue}
-                      Opening Prologue starts at Funding 5 (no permanent map changes). January Early begins at Funding 5.
+                      <div class="att-line dec-single">
+                        <span class="att-slot">FINAL</span>
+                        <span class="att-badge dec-only">ONE CHANCE ONLY</span>
+                      </div>
                     {:else}
-                      Early Funding: {row.fundingEarly} ({row.early}){row.late !== "—" ? ` · Late Funding: ${row.fundingLate} (${row.late})` : " · Advanced directly to next month"}.
-                    {/if}
-                  </p>
-                  {#snippet trigger()}
-                    <div class="cal-cell" class:reached class:december={row.isDec} class:prologue={row.isPrologue}>
-                      <div class="cal-top">
-                        <strong>{row.month}</strong>
-                        <span>
-                          FUNDING {reached
-                            ? row.fundingLate !== undefined
-                              ? `${row.fundingEarly} → ${row.fundingLate}`
-                              : row.fundingEarly
-                            : "—"}
+                      <div class="att-line">
+                        <span class="att-slot">{row.isPrologue ? "ALL" : "EARLY"}</span>
+                        <span class="att-badge" data-eval={reached ? row.early : "LOCKED"}>
+                          {reached ? row.early : "—"}
                         </span>
                       </div>
-                      <div class="attempt-stack">
-                        {#if row.isDec}
-                          <div class="att-line dec-single">
-                            <span class="att-slot">FINAL</span>
-                            <span class="att-badge dec-only">ONE CHANCE ONLY</span>
-                          </div>
-                        {:else}
-                          <div class="att-line">
-                            <span class="att-slot">{row.isPrologue ? "ALL" : "EARLY"}</span>
-                            <span class="att-badge" data-eval={reached ? row.early : "LOCKED"}>
-                              {reached ? row.early : "—"}
-                            </span>
-                          </div>
-                          {#if !row.isPrologue}
-                            <div class="att-line">
-                              <span class="att-slot">LATE</span>
-                              <span class="att-badge" data-eval={reached ? row.late : "LOCKED"}>
-                                {reached ? row.late : "—"}
-                              </span>
-                            </div>
-                          {/if}
-                        {/if}
-                      </div>
-                    </div>
-                  {/snippet}
-                </InspectSlip>
+                      {#if !row.isPrologue}
+                        <div class="att-line">
+                          <span class="att-slot">LATE</span>
+                          <span class="att-badge" data-eval={reached ? row.late : "LOCKED"}>
+                            {reached ? row.late : "—"}
+                          </span>
+                        </div>
+                      {/if}
+                    {/if}
+                  </div>
+                </div>
               {/each}
             </div>
           </section>
@@ -876,16 +858,10 @@
     white-space: nowrap;
   }
 
-  /* Full-width Game Calendar ledger: explicit width: 100% inside InspectSlip prevents shrunk cells! */
   .cal-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.38rem;
-  }
-
-  .cal-grid :global(.inspect-anchor) {
-    display: block;
-    width: 100%;
   }
 
   .cal-cell {
@@ -895,7 +871,6 @@
     background: color-mix(in srgb, var(--surface-map-margin) 56%, transparent);
     display: grid;
     gap: 0.24rem;
-    cursor: help;
     box-sizing: border-box;
   }
 
@@ -980,11 +955,5 @@
     background: var(--signal-espionage-deep);
     border-color: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
-  }
-
-  .slip-copy {
-    margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.35;
   }
 </style>

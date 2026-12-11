@@ -102,17 +102,6 @@
     soundscape.playFoley("paper-slide");
   }
 
-  const prevTheaterLabel = $derived.by(() => {
-    if (activeBeatIdx > 0) {
-      const prevBeat = activeScene.beats[activeBeatIdx - 1]!;
-      return `${activeScene.tabLabel} · ${prevBeat.title}`;
-    }
-    const prevScene =
-      STORY_THEATER_SCENES[(activeSceneIdx - 1 + STORY_THEATER_SCENES.length) % STORY_THEATER_SCENES.length]!;
-    const prevBeat = prevScene.beats[prevScene.beats.length - 1]!;
-    return `${prevScene.tabLabel} · ${prevBeat.title}`;
-  });
-
   function stepTheaterBeat(delta: -1 | 1) {
     if (soundscape.auditioningCast) soundscape.stopVoice();
     const nextBeat = activeBeatIdx + delta;
@@ -425,7 +414,6 @@
           bind:beatIndex={activeBeatIdx}
           actLabel={activeBeat.act ?? activeScene.act}
           locationLabel={activeBeat.location ?? activeScene.location}
-          prevLabel={prevTheaterLabel}
           onselectbeat={(idx) => (activeBeatIdx = idx)}
           onstep={stepTheaterBeat}
         />

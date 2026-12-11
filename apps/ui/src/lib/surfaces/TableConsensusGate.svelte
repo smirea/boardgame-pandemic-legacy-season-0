@@ -7,7 +7,6 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { SEATS } from "#lib/scene/layout.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
   export type ConsensusOption = {
     tag: string;
@@ -131,48 +130,35 @@
         {#each seats as seat (seat)}
           {@const voted = effectiveVoted(seat)}
           {@const isIdle = idleSeat === seat}
-          <InspectSlip {palette} stamp={`${seat.toUpperCase()} SEAT`} headline={agentRoster[seat].surname}>
-            <p class="slip-text">
-              {completed
-                ? `${agentRoster[seat].surname}'s sign-off is permanently recorded for this completed act.`
-                : isIdle
-                  ? `${agentRoster[seat].surname} is currently idle. Remaining operatives can override.`
-                  : voted
-                    ? `${agentRoster[seat].surname} has signed off. Click to withhold vote.`
-                    : `${agentRoster[seat].surname} has not voted yet. Click to sign off.`}
-            </p>
-            {#snippet trigger()}
-              <button
-                type="button"
-                class="voter-cutout"
-                class:voted
-                class:missing={!voted}
-                class:idle={isIdle}
-                style:--seat-col={`var(--seat-${seat})`}
-                style:--seat-rim={seatRim(seat)}
-                style:--seat-ink={seatInk(seat)}
-                aria-pressed={voted}
-                disabled={completed || isIdle}
-                onclick={() => toggleUnanimousSeat(seat)}
-                {@attach feedback("ConsensusVote", () => ({
-                  seat,
-                  surname: agentRoster[seat].surname,
-                  voted,
-                  idle: isIdle,
-                }))}
-              >
-                <span class="cutout-stage">
-                  <AgentPortrait {palette} {seat} width={82} height={98} transparent />
-                  {#if voted}
-                    <span class="vote-stamp" aria-hidden="true">✓</span>
-                  {:else}
-                    <span class="missing-mark" aria-hidden="true">{isIdle ? "IDLE" : "?"}</span>
-                  {/if}
-                </span>
-                <span class="voter-name">{agentRoster[seat].surname}</span>
-              </button>
-            {/snippet}
-          </InspectSlip>
+          <button
+            type="button"
+            class="voter-cutout"
+            class:voted
+            class:missing={!voted}
+            class:idle={isIdle}
+            style:--seat-col={`var(--seat-${seat})`}
+            style:--seat-rim={seatRim(seat)}
+            style:--seat-ink={seatInk(seat)}
+            aria-pressed={voted}
+            disabled={completed || isIdle}
+            onclick={() => toggleUnanimousSeat(seat)}
+            {@attach feedback("ConsensusVote", () => ({
+              seat,
+              surname: agentRoster[seat].surname,
+              voted,
+              idle: isIdle,
+            }))}
+          >
+            <span class="cutout-stage">
+              <AgentPortrait {palette} {seat} width={82} height={98} transparent />
+              {#if voted}
+                <span class="vote-stamp" aria-hidden="true">✓</span>
+              {:else}
+                <span class="missing-mark" aria-hidden="true">{isIdle ? "IDLE" : "?"}</span>
+              {/if}
+            </span>
+            <span class="voter-name">{agentRoster[seat].surname}</span>
+          </button>
         {/each}
       </div>
     {/if}
@@ -217,34 +203,29 @@
       {#each seats as seat (seat)}
         {@const choice = choiceVotes[seat]}
         {@const leading = majorityChoice === choice}
-        <InspectSlip {palette} stamp={`${seat.toUpperCase()} SEAT`} headline={agentRoster[seat].surname}>
-          <p class="slip-text">Switch {agentRoster[seat].surname}'s vote between {optionA.tag} and {optionB.tag}.</p>
-          {#snippet trigger()}
-            <button
-              type="button"
-              class="voter-cutout choice-cutout"
-              class:voted={leading}
-              class:minority={!leading}
-              style:--seat-col={`var(--seat-${seat})`}
-              style:--seat-rim={seatRim(seat)}
-              style:--seat-ink={seatInk(seat)}
-              aria-pressed={choice === "A"}
-              onclick={() => toggleChoiceSeat(seat)}
-              {@attach feedback("ConsensusVote", () => ({
-                seat,
-                surname: agentRoster[seat].surname,
-                choice,
-                leading,
-              }))}
-            >
-              <span class="cutout-stage">
-                <AgentPortrait {palette} {seat} width={82} height={98} transparent />
-                <span class="choice-pill" data-side={choice}>{choice === "A" ? optionA.tag : optionB.tag}</span>
-              </span>
-              <span class="voter-name">{agentRoster[seat].surname}</span>
-            </button>
-          {/snippet}
-        </InspectSlip>
+        <button
+          type="button"
+          class="voter-cutout choice-cutout"
+          class:voted={leading}
+          class:minority={!leading}
+          style:--seat-col={`var(--seat-${seat})`}
+          style:--seat-rim={seatRim(seat)}
+          style:--seat-ink={seatInk(seat)}
+          aria-pressed={choice === "A"}
+          onclick={() => toggleChoiceSeat(seat)}
+          {@attach feedback("ConsensusVote", () => ({
+            seat,
+            surname: agentRoster[seat].surname,
+            choice,
+            leading,
+          }))}
+        >
+          <span class="cutout-stage">
+            <AgentPortrait {palette} {seat} width={82} height={98} transparent />
+            <span class="choice-pill" data-side={choice}>{choice === "A" ? optionA.tag : optionB.tag}</span>
+          </span>
+          <span class="voter-name">{agentRoster[seat].surname}</span>
+        </button>
       {/each}
     </div>
 
@@ -346,11 +327,6 @@
     margin-top: 1.75rem;
     border-top: 1.5px solid var(--border-paper);
     border-bottom: 1.5px solid var(--border-paper);
-    overflow: visible;
-  }
-
-  .portrait-vote-bar :global(.inspect-anchor) {
-    width: 100%;
     overflow: visible;
   }
 
@@ -613,11 +589,5 @@
     font-size: 0.74rem;
     font-weight: 700;
     opacity: 0.9;
-  }
-
-  .slip-text {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.38;
   }
 </style>
