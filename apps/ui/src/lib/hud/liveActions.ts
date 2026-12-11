@@ -176,6 +176,20 @@ export function buildLiveActionRows(
   return rows;
 }
 
+const TARGETED_EVENTS = new Set([
+  "airlift",
+  "a-holdover-from-the-war",
+  "bureaucratic-entanglements",
+  "encoded-messages",
+  "weekend-rendezvous",
+  "scramble-teams",
+  "diversion",
+  "undocumented-actions",
+  "trial-vaccine",
+  "spectrum-interference",
+  "counter-intelligence",
+]);
+
 /**
  * Maps every hovered card in the bottom hand dock to its exact legal engine Command offers
  * (Commercial Flight, Unrecorded Flight, Build Safehouse, Share Intel, Play Event).
@@ -203,13 +217,15 @@ export function buildLiveCardUses(
     const match = options.find(
       (o) => o.command.type === "PLAY" && o.command.play.e === card.eventId,
     );
+    const needsComposer = TARGETED_EVENTS.has(card.eventId);
     offers.push({
       key: `event-${card.eventId}`,
-      label: match ? "Play Event" : "Event · Not Now",
+      label: match ? (needsComposer ? "Play Event…" : "Play Event") : "Event · Not Now",
       detail: card.rule ?? "",
       symbol: "debrief",
       disabled: !match,
-      actionKind: "command",
+      actionKind: needsComposer ? "event-composer" : "command",
+      eventId: card.eventId,
       ...(match ? { command: match.command } : {}),
     });
     return offers;

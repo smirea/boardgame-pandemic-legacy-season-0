@@ -60,7 +60,8 @@ export type CardUseOffer = {
   symbol: SymbolId;
   disabled?: boolean;
   city?: CityId;
-  actionKind?: "fly" | "safehouse" | "unrecorded" | "event" | "share" | "team" | "command";
+  eventId?: EventId;
+  actionKind?: "fly" | "safehouse" | "unrecorded" | "event" | "event-composer" | "share" | "team" | "command";
   command?: Command;
 };
 

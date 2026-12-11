@@ -4,6 +4,7 @@
     type Affiliation,
     type BoxId,
     type CityId,
+    type EventId,
     type PassportColor,
     type PlayerView,
     type SeatId,
@@ -31,6 +32,7 @@
     buildLiveCardUses,
   } from "#lib/hud/liveActions.ts";
   import { computeCityCopyPips, liveCardPainter } from "#lib/hud/liveCards.svelte.ts";
+  import LiveActionComposer from "#lib/hud/LiveActionComposer.svelte";
   import OperativeActionPanel from "#lib/hud/OperativeActionPanel.svelte";
   import OperativeCorner from "#lib/hud/OperativeCorner.svelte";
   import OperativeHandDock from "#lib/hud/OperativeHandDock.svelte";
@@ -77,6 +79,8 @@
   let chatOpen = $state(false);
   let logOpen = $state(false);
   let actionsOpen = $state(false);
+  let composerOpen = $state(false);
+  let composerEvent = $state<EventId | null>(null);
   let vaultOpen = $state(false);
   let vaultInitialBox = $state<BoxId | undefined>(undefined);
   let vaultAllowFalseBottom = $state(false);
@@ -357,6 +361,9 @@
   });
 
   const liveActionRows = $derived(buildLiveActionRows(view, options));
+  const totalLegalActionsAndEvents = $derived(
+    options.filter((o) => o.category === "action" || o.category === "event").length,
+  );
 
   function liveDossierFor(passport: PassportColor): {
     stats: SeatDossierStats;
@@ -453,6 +460,8 @@
       sequencer.syncAtmosphere(v, table, { spectator });
       if (v.phase !== "playing.actions") {
         actionsOpen = false;
+        composerOpen = false;
+        composerEvent = null;
         pendingUnrecordedCardId = null;
       }
     });
@@ -493,6 +502,14 @@
       soundscape.playFoley("radio-click");
       return;
     }
+    if (offer.actionKind === "event-composer" && offer.eventId) {
+      pendingUnrecordedCardId = null;
+      actionsOpen = false;
+      composerEvent = offer.eventId;
+      composerOpen = true;
+      soundscape.playFoley("paper-slide");
+      return;
+    }
     if (offer.command) {
       pendingUnrecordedCardId = null;
       session.send(offer.command);
@@ -518,7 +535,10 @@
       actionsOpen = !actionsOpen;
     } else if (event.key === "Escape") {
       if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
-      else if (openBookletSeat) openBookletSeat = null;
+      else if (composerOpen) {
+        composerOpen = false;
+        composerEvent = null;
+      } else if (openBookletSeat) openBookletSeat = null;
       else if (vaultOpen) vaultOpen = false;
       else if (foldersOpen) foldersOpen = false;
       else if (table.open) table.closePassport();
@@ -826,8 +846,28 @@
             locationName={pack.cityById[table.at[activePassport]]?.name ?? ""}
             actions={liveActionRows}
             actionsLeft={game.actionsLeft}
+            allOptionsCount={totalLegalActionsAndEvents}
             onchoose={handleActionRow}
+            onopenall={() => {
+              actionsOpen = false;
+              composerEvent = null;
+              composerOpen = true;
+              soundscape.playFoley("paper-slide");
+            }}
             onclose={() => (actionsOpen = false)}
+          />
+        {/if}
+
+        {#if composerOpen && !spectator}
+          <LiveActionComposer
+            {view}
+            {session}
+            palette={assets.palette}
+            initialEvent={composerEvent}
+            onclose={() => {
+              composerOpen = false;
+              composerEvent = null;
+            }}
           />
         {/if}
       {/if}

@@ -13,7 +13,9 @@
     locationName = "",
     actions,
     actionsLeft = 0,
+    allOptionsCount = 0,
     onchoose,
+    onopenall,
     onclose,
   }: {
     palette: Palette;
@@ -22,7 +24,9 @@
     locationName?: string;
     actions: readonly Season0ActionRow[];
     actionsLeft?: number;
+    allOptionsCount?: number;
     onchoose: (action: Season0ActionRow) => void;
+    onopenall?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -97,6 +101,17 @@
         <p class="empty-note">
           {actionsLeft <= 0 ? "0 actions left — End Turn or Undo Z." : "Click a highlighted city on the map or play a card."}
         </p>
+      {/if}
+
+      {#if onopenall && allOptionsCount > available.length}
+        <button
+          type="button"
+          class="unavail-toggle"
+          data-testid="open-all-orders"
+          onclick={onopenall}
+        >
+          All Legal Orders ({allOptionsCount}) →
+        </button>
       {/if}
 
       {#if unavailable.length > 0}
