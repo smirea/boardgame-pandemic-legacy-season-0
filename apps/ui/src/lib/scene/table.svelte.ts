@@ -177,34 +177,59 @@ export class Table {
     return { actor, who: seatName(seat), rest, open: PASSPORT_OPEN };
   }
 
-  /** Updates how many unlocked passports sit in each seat's stack and which desk corner each seat owns. */
-  configurePassports(stackCount: 1 | 2 | 3, corners?: Partial<Record<PassportColor, SeatCorner>>) {
+  /** Non-undoable Threat Level sync used when switching scenarios or mounting a bench preset. */
+  setThreatSlot(index: number) {
+    const rate = THREAT_RATES[index];
+    if (rate === undefined || index === this.threatSlot) return;
+    this.threatSlot = index;
+    const pose = threatSlotPose(index);
+    const target = this.stage.poses["threat-marker"];
+    if (target) {
+      Object.assign(target, { x: pose.x, y: pose.y, z: pose.z, rx: pose.rx, rz: pose.rz });
+    }
+    this.stage.onwake?.();
+  }
+
+  /** Updates how many unlocked passports sit in each seat's stack, which desk corner each seat owns, and optionally syncs Threat Level atomically. */
+  configurePassports(
+    stackCount: 1 | 2 | 3,
+    corners?: Partial<Record<PassportColor, SeatCorner>>,
+    options?: { threatSlot?: number },
+  ) {
     const nextCorners: Record<PassportColor, SeatCorner> = { ...SEAT_DEFAULT_CORNER, ...corners };
     const changed =
       this.passportStackCount !== stackCount ||
       SEATS.some((seat) => this.seatCorners[seat] !== nextCorners[seat]);
-    if (!changed) return;
 
-    if (this.open) {
-      this.open = null;
-      this.openSlot = null;
+    if (changed) {
+      // Cancel in-flight runs and clear prior undo history so old corner/stack animations cannot overwrite the new layout.
+      this.#before = [];
+      this.stage.reset();
+      if (this.open) {
+        this.open = null;
+        this.openSlot = null;
+      }
       const cam = this.stage.poses.camera;
       if (cam) Object.assign(cam, CAMERA.home);
+
+      this.passportStackCount = stackCount;
+      this.seatCorners = nextCorners;
+      for (const seat of SEATS) {
+        const topPose = this.#passportRestPose(seat, stackCount - 1, stackCount);
+        const topTarget = this.stage.poses[`passport-${seat}`];
+        if (topTarget) Object.assign(topTarget, topPose);
+        for (let slot = 0; slot < 2; slot++) {
+          const subPose = this.#passportRestPose(seat, Math.min(slot, stackCount - 1), stackCount);
+          const subTarget = this.stage.poses[`passport-${seat}-stack-${slot}`];
+          if (subTarget) Object.assign(subTarget, subPose);
+        }
+      }
+      this.stage.onwake?.();
     }
 
-    this.passportStackCount = stackCount;
-    this.seatCorners = nextCorners;
-    for (const seat of SEATS) {
-      const topPose = this.#passportRestPose(seat, stackCount - 1, stackCount);
-      const topTarget = this.stage.poses[`passport-${seat}`];
-      if (topTarget) Object.assign(topTarget, topPose);
-      for (let slot = 0; slot < 2; slot++) {
-        const subPose = this.#passportRestPose(seat, Math.min(slot, stackCount - 1), stackCount);
-        const subTarget = this.stage.poses[`passport-${seat}-stack-${slot}`];
-        if (subTarget) Object.assign(subTarget, subPose);
-      }
+    if (options?.threatSlot !== undefined) {
+      this.setThreatSlot(options.threatSlot);
     }
-    this.stage.onwake?.();
   }
 
   #card(index: number): CardMove {

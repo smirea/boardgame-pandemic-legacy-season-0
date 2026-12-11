@@ -209,11 +209,11 @@ export type SeatDossierStats = {
   assets: readonly string[];
   liabilities: readonly string[];
   scratchedCover: number;
-  burnAt: number;
+  totalCover: number;
   coverRemaining: number;
 };
 
-/** Summarizes an operative's live passport stats (cover pips, specialization, assets, liabilities) for the given era. */
+/** Summarizes an operative's live passport stats without spoiling the hidden burn-pip threshold. */
 export function seatDossierStats(
   seat: PassportColor,
   affiliation: Affiliation,
@@ -221,8 +221,9 @@ export function seatDossierStats(
 ): SeatDossierStats {
   const preset = PASSPORT_PRESETS[seat][affiliation];
   const track = getCoverTrack(seat, affiliation);
-  const burnAt = burnPipIndex(track);
-  const scratchedCover = Math.min(burnAt - 1, ERA_CONFIG[era].seatCoverScratched[seat]);
+  const totalCover = track.length;
+  const maxSafeScratch = Math.max(0, burnPipIndex(track) - 1);
+  const scratchedCover = Math.min(maxSafeScratch, ERA_CONFIG[era].seatCoverScratched[seat]);
   const spec = pack.specializations.find((s) => s.id === preset.specializationId)?.name ?? null;
   const assetLimit = era === "prologue" ? 0 : era === "april" ? 1 : 2;
   const liabilityLimit = era === "prologue" ? 0 : era === "april" ? 1 : 2;
@@ -239,8 +240,8 @@ export function seatDossierStats(
     assets,
     liabilities,
     scratchedCover,
-    burnAt,
-    coverRemaining: Math.max(0, burnAt - scratchedCover),
+    totalCover,
+    coverRemaining: Math.max(0, totalCover - scratchedCover),
   };
 }
 

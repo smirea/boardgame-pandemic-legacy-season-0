@@ -54,6 +54,7 @@
 <div
   class="hand-dock"
   class:tucked
+  inert={tucked}
   style:--seat-col={seatAccent}
   {@attach feedback("OperativeHandDock", () => ({
     seat,
@@ -153,6 +154,10 @@
   .hand-dock.tucked {
     transform: translateX(-50%) translateY(5.6rem);
     opacity: 0;
+    pointer-events: none;
+  }
+
+  .hand-dock.tucked * {
     pointer-events: none;
   }
 

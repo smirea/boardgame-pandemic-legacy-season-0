@@ -50,6 +50,14 @@ export class Playback {
     return this.#history.length > 0;
   }
 
+  /** Cancels every active run and clears undo history before an atomic scene reconfiguration. */
+  reset() {
+    this.#running = [];
+    this.#history = [];
+    this.#owner.clear();
+    this.#speed.clear();
+  }
+
   /** `passing` motion (a hover, a glance) plays like any other but is not logged and cannot be undone. */
   play(sequence: Sequence, kind: "action" | "passing" = "action"): Timeline {
     const timeline = compile(sequence, this.#poses);

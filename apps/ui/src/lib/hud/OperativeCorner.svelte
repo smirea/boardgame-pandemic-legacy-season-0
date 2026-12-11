@@ -3,6 +3,7 @@
   import type { SeatCorner } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { HandFan as EngineHandFan } from "@stefan.inc/boardgame-engine/svelte";
+  import { onDestroy } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import type { AgentIdentity } from "#lib/agents/identity.svelte.ts";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
@@ -110,6 +111,8 @@
   $effect(() => {
     if (suppressPeek) dismissPeek();
   });
+
+  onDestroy(dismissPeek);
 
   function onEnter() {
     if (suppressPeek) return;
@@ -222,8 +225,8 @@
                 <div class="dossier-spec">{stats.specialization}</div>
               {/if}
 
-              <div class="dossier-cover" aria-label={`${stats.coverRemaining} of ${stats.burnAt} cover pips intact`}>
-                {#each coverTrack.slice(0, stats.burnAt) as pip, idx (idx)}
+              <div class="dossier-cover" aria-label={`${stats.coverRemaining} of ${coverTrack.length} cover pips intact`}>
+                {#each coverTrack as pip, idx (idx)}
                   {@const scratched = idx < stats.scratchedCover}
                   <canvas
                     class="cover-pip-canvas"

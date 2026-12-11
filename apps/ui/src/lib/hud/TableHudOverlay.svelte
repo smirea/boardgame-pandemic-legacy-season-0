@@ -55,7 +55,9 @@
   let actionsLeft = $state(4);
   let actionsOpen = $state(false);
   let viewedSeat = $state<PassportColor | null>(null);
-  let actionHistory = $state<{ prevActions: number; seqName: string }[]>([]);
+  let actionHistory = $state<
+    { kind: "stage" | "local"; prevActions: number; seqName?: string; stageLogId?: number }[]
+  >([]);
   let turnSteps = $state<TurnStepEntry[]>([]);
   let nextStepId = 1;
   let logOpen = $state(false);
@@ -155,16 +157,24 @@
     }),
   );
 
-  // Keep 3D Threat Level track, unlocked stacked passports (1/2/3), and seat corner positions synchronized.
+  // Keep 3D Threat Level track, unlocked stacked passports (1/2/3), and seat corner positions synchronized atomically.
   $effect(() => {
     const slot = config.threatSlot;
     const stackCount = config.passportStackCount;
     const corners = cornerBySeat;
     const seats = visibleSeats;
     untrack(() => {
-      table.selectThreat(slot);
-      table.configurePassports(stackCount, corners);
+      const stackOrCornerChanged =
+        table.passportStackCount !== stackCount ||
+        seats.some((seat) => table.seatCorners[seat] !== corners[seat]);
+      table.configurePassports(stackCount, corners, { threatSlot: slot });
+      if (stackOrCornerChanged) {
+        actionHistory = [];
+        turnSteps = [];
+        actionsLeft = 4;
+      }
       if (!seats.includes(table.inHand)) {
+        if (table.open) table.closePassport();
         table.pickPawn(seats[0]!);
       }
       if (viewedSeat && !seats.includes(viewedSeat)) {
@@ -172,6 +182,11 @@
       }
     });
   });
+
+  function toggleActions() {
+    if (!actionsOpen && table.open) table.closePassport();
+    actionsOpen = !actionsOpen;
+  }
 
   function onWindowKeydown(event: KeyboardEvent) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -181,7 +196,7 @@
       handleUndo();
     } else if (event.key === "a" || event.key === "A") {
       event.preventDefault();
-      actionsOpen = !actionsOpen;
+      toggleActions();
     } else if (event.key === "Escape") {
       if (table.open) table.closePassport();
       else if (actionsOpen) actionsOpen = false;
@@ -190,13 +205,24 @@
   }
 
   function spendMoveToCity(city: CityId, actionLabel: string, symbol: TurnStepEntry["symbol"]) {
+    if (table.open) table.closePassport();
     const prevActions = actionsLeft;
     table.clickCity(city);
     const seqName = table.stage.log[0]?.lines[0]?.split(":")[0]?.trim() ?? "";
-    actionHistory = [...actionHistory, { prevActions, seqName }];
+    actionHistory = [...actionHistory, { kind: "stage", prevActions, seqName }];
     actionsLeft = Math.max(0, actionsLeft - 1);
     turnSteps = [...turnSteps, { id: nextStepId++, label: actionLabel, symbol }];
     lastNotice = `${actionLabel} (${actionsLeft} of 4 actions left)`;
+    soundscape.playFoley("paper-slide");
+  }
+
+  function spendLocalAction(actionLabel: string, symbol: TurnStepEntry["symbol"], notice: string) {
+    const prevActions = actionsLeft;
+    const stageLogId = table.stage.log[0]?.id ?? 0;
+    actionHistory = [...actionHistory, { kind: "local", prevActions, stageLogId }];
+    actionsLeft = Math.max(0, actionsLeft - 1);
+    turnSteps = [...turnSteps, { id: nextStepId++, label: actionLabel, symbol }];
+    lastNotice = notice;
     soundscape.playFoley("paper-slide");
   }
 
@@ -240,11 +266,8 @@
     }
     if (offer.actionKind === "safehouse" && offer.city) {
       if (actionsLeft <= 0) return;
-      actionsLeft = Math.max(0, actionsLeft - 1);
       const name = pack.cityById[offer.city].name;
-      turnSteps = [...turnSteps, { id: nextStepId++, label: `Safehouse · ${name}`, symbol: "safehouse" }];
-      lastNotice = `Established Safehouse in ${name}`;
-      soundscape.playFoley("paper-slide");
+      spendLocalAction(`Safehouse · ${name}`, "safehouse", `Established Safehouse in ${name}`);
       return;
     }
     if (offer.actionKind === "unrecorded") {
@@ -260,10 +283,7 @@
       spendMoveToCity(row.targetCity, row.label, row.symbol);
       return;
     }
-    actionsLeft = Math.max(0, actionsLeft - 1);
-    turnSteps = [...turnSteps, { id: nextStepId++, label: row.label, symbol: row.symbol }];
-    lastNotice = `${row.label} (${actionsLeft} of 4 actions left)`;
-    soundscape.playFoley("paper-slide");
+    spendLocalAction(row.label, row.symbol, `${row.label} (${Math.max(0, actionsLeft - 1)} of 4 actions left)`);
   }
 
   function formatFieldLog(raw: string): string {
@@ -273,12 +293,21 @@
   }
 
   function handleUndo() {
+    const top = actionHistory[actionHistory.length - 1];
+    const currentStageLogId = table.stage.log[0]?.id ?? 0;
+    if (top?.kind === "local" && (top.stageLogId === currentStageLogId || !table.stage.canUndo)) {
+      actionHistory = actionHistory.slice(0, -1);
+      actionsLeft = top.prevActions;
+      turnSteps = turnSteps.slice(0, -1);
+      lastNotice = `Action reversed (${actionsLeft} of 4 actions remaining)`;
+      soundscape.playFoley("paper-slide");
+      return;
+    }
     if (!table.stage.canUndo) return;
     table.undo();
     const undoneLine = table.stage.log[0]?.lines[0] ?? "";
     const undoneName = undoneLine.match(/^Undo:\s*"([^"]+)"/i)?.[1]?.trim() ?? "";
-    const top = actionHistory[actionHistory.length - 1];
-    if (top && (!top.seqName || top.seqName === undoneName)) {
+    if (top?.kind === "stage" && (!top.seqName || top.seqName === undoneName)) {
       actionHistory = actionHistory.slice(0, -1);
       actionsLeft = top.prevActions;
       turnSteps = turnSteps.slice(0, -1);
@@ -290,6 +319,7 @@
   }
 
   function endTurn() {
+    if (table.open) table.closePassport();
     actionsLeft = 4;
     actionHistory = [];
     turnSteps = [];
@@ -488,6 +518,7 @@
           class="corner-slot {place}"
           class:with-controls={place === "br"}
           class:tucked={place === "br" && table.held !== null}
+          inert={place === "br" && table.held !== null}
         >
           <OperativeCorner
             {palette}
@@ -525,14 +556,14 @@
                 type="button"
                 class="turn-btn"
                 aria-expanded={actionsOpen}
-                onclick={() => (actionsOpen = !actionsOpen)}
+                onclick={toggleActions}
               >
                 Actions
               </button>
               <button
                 type="button"
                 class="turn-btn"
-                disabled={!table.stage.canUndo}
+                disabled={!table.stage.canUndo && actionHistory.length === 0}
                 onclick={handleUndo}
               >
                 Undo Z

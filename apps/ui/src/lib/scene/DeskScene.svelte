@@ -302,6 +302,12 @@
       const affiliations = seatPassportAffiliations(id.affiliation, stackTotal);
       affiliations.forEach((aff, stackIndex) => {
         const alias = id.aliases[aff];
+        void alias.appearance.baseId;
+        void alias.appearance.wardrobe;
+        void alias.appearance.hat;
+        void alias.appearance.eyewear;
+        void alias.appearance.facialHair;
+        void alias.appearance.accessory;
         const aliasIdentity =
           aff === id.affiliation
             ? id
@@ -323,7 +329,7 @@
           leather: palette.affiliation[aff].cover,
           cover: print(paintPassportCover(palette, seat, aliasIdentity)),
           relief: pressed(paintPassportRelief(palette, aliasIdentity), anisotropy),
-          bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], alias.disguise, aliasIdentity)),
+          bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], alias.disguise, aliasIdentity, alias.appearance)),
           identity: print(paintPassportIdentity(palette, seat, aliasIdentity)),
         });
       });

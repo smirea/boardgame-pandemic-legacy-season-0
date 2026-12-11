@@ -50,6 +50,15 @@ export class Stage {
     });
   }
 
+  /** Cancels in-flight motion and clears undo history before an atomic desk reconfiguration. */
+  reset() {
+    untrack(() => {
+      this.#playback.reset();
+      this.canUndo = false;
+      this.onwake?.();
+    });
+  }
+
   /** Advances by `ms` scaled by `speed` and reports whether anything moved, so the caller knows to draw a frame. */
   tick(ms: number): boolean {
     return this.#playback.tick(ms * this.speed);
