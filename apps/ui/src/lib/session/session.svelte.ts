@@ -644,7 +644,7 @@ export class GameSession implements SessionView {
       legalOptions: (seat) => {
         if (!this.#engine) return [];
         const world = this.#engine.state.world;
-        const targetSeat = seat ?? this.view?.game?.active ?? world.table.seats[0]?.seat;
+        const targetSeat = seat ?? decisionOwner(world) ?? world.game?.active ?? world.table.seats[0]?.seat;
         const player = world.table.seats.find((s) => s.seat === targetSeat)?.player ?? this.player;
         return optionsFor(world, player, this.#engine.state.undo.length);
       },
@@ -656,7 +656,7 @@ export class GameSession implements SessionView {
           const undoLen = this.#engine.state.undo.length;
           let picked: OptionItem | undefined;
           for (const ts of w.table.seats) {
-            const opts = optionsFor(w, ts.player, undoLen);
+            const opts = optionsFor(w, ts.player, undoLen).filter((o) => o.command.type !== "UNDO");
             picked = opts.find((o) => o.category === "decision") ?? opts[0];
             if (picked) break;
           }

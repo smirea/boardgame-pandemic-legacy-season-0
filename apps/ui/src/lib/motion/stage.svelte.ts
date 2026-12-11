@@ -5,8 +5,10 @@ import { describe } from "./sequence.ts";
 import type { Channels, Sequence, Timeline } from "./sequence.ts";
 
 const LOG_LENGTH = 6;
+const RECENT_LENGTH = 24;
 
 export type LogEntry = { id: number; lines: string[] };
+export type RecentSequence = { id: number; name: string; kind: "action" | "passing"; lines: string[] };
 
 /**
  * The desk's live poses, as state components can read, with a running log of what each sequence said it would do.
@@ -15,6 +17,7 @@ export type LogEntry = { id: number; lines: string[] };
 export class Stage {
   poses = $state<Record<string, Channels>>({});
   log = $state.raw<LogEntry[]>([]);
+  recent = $state.raw<RecentSequence[]>([]);
   canUndo = $state(false);
   undoDepth = $state(0);
   /** Playback rate multiplier (1 = real time; 0.25/0.5 for inspection, 2 for fast-forward). */
@@ -25,16 +28,22 @@ export class Stage {
 
   #playback = new Playback(this.poses);
   #logId = 0;
+  #recentId = 0;
 
   add(actor: string, channels: Channels) {
     this.poses[actor] = { ...channels };
   }
 
-  /** `passing` motion (a hover, a glance) plays like any other but is not logged and cannot be undone. */
+  /** `passing` motion (a hover, a glance, or cue-driven live motion) plays without joining the local undo stack. */
   play(sequence: Sequence, kind: "action" | "passing" = "action"): Timeline {
     return untrack(() => {
       const timeline = this.#playback.play(sequence, kind);
-      if (kind === "action") this.#note(describe(timeline));
+      const lines = describe(timeline);
+      this.recent = [{ id: ++this.#recentId, name: sequence.name, kind, lines }, ...this.recent].slice(
+        0,
+        RECENT_LENGTH,
+      );
+      if (kind === "action") this.#note(lines);
       this.#started();
       return timeline;
     });

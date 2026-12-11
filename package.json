@@ -12,6 +12,7 @@
     "lint:arch": "bun scripts/lint-arch.ts",
     "lint:ci": "oxlint",
     "lint:design": "bun scripts/lint-design.ts",
+    "probe:motion": "bun scripts/motion-probe.ts",
     "postinstall": "[ ! -d .git ] || lefthook install",
     "server:dev": "bun --filter @repo/server dev",
     "server:start": "bun --filter @repo/server start",
