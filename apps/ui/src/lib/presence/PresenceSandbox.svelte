@@ -568,13 +568,13 @@
     justify-content: space-between;
     align-items: baseline;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
   .ledger-line strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 800;
     color: var(--ink-paper);
     font-variant-numeric: tabular-nums;

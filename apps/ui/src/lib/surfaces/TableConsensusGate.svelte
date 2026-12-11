@@ -334,7 +334,7 @@
     border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -472,7 +472,7 @@
     border: 1.5px dashed var(--seat-rim);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.1;
   }
@@ -506,7 +506,7 @@
 
   .voter-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -561,14 +561,14 @@
 
   .tally-label {
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 600;
     line-height: 1.26;
   }
 
   .tally-count {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
@@ -613,7 +613,7 @@
 
   .btn-label {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -621,7 +621,7 @@
 
   .btn-caption {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     opacity: 0.9;
   }

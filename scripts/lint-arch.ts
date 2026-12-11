@@ -2,7 +2,7 @@
 import { $, Glob } from "bun";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
 
@@ -21,6 +21,8 @@ const RULES = {
     "Use #lib/* subpath imports in apps/ui/src instead of deprecated $lib/* aliases.",
   "debug-catalog-parity":
     "Every built /debug/<slug>/+page.svelte must match a non-stub entry in apps/ui/src/lib/debug/catalog.ts, every non-stub entry must have a page, and built pages must import production modules from #lib/.",
+  "debug-isolation-parity":
+    "Every kind:\"subsystem\" /debug/<slug> page must directly mount production .svelte components that are reachable from live non-debug routes (+page.svelte / replay/+page.svelte) and must never mount dead debug-only doppelgänger components.",
 } as const;
 
 export type ArchRule = keyof typeof RULES;
@@ -37,7 +39,7 @@ function stripCommentsOnly(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, blank);
 }
 
-const IMPORT_SPECIFIER = /\b(?:import|export)\b[^'"\n]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+const IMPORT_SPECIFIER = /\b(?:import|export)\b[^'";]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
 
 function extractImports(source: string): { specifier: string; index: number; raw: string }[] {
   const clean = stripCommentsOnly(source);
@@ -128,24 +130,77 @@ export function lintArchSource(file: string, source: string): ArchViolation[] {
   return violations.sort((a, b) => a.line - b.line);
 }
 
+const DEBUG_SHELL_COMPONENT = /(?:^|\/)(?:BenchHeader|[^/]+Debug)\.svelte$/;
+
+function resolveUiImport(fromFile: string, specifier: string): string | null {
+  if (specifier.startsWith("#lib/")) {
+    return `apps/ui/src/lib/${specifier.slice(5)}`;
+  }
+  if (specifier.startsWith(".")) {
+    const joined = join(dirname(fromFile), specifier).replace(/\\/g, "/");
+    return joined;
+  }
+  return null;
+}
+
+export function computeLiveProductionGraph(
+  files: ReadonlyMap<string, string>,
+  entryPoints: readonly string[] = [
+    "apps/ui/src/routes/+layout.svelte",
+    "apps/ui/src/routes/+page.svelte",
+    "apps/ui/src/routes/replay/+page.svelte",
+  ],
+): Set<string> {
+  const visited = new Set<string>();
+  const queue: string[] = [];
+  for (const entry of entryPoints) {
+    if (files.has(entry)) {
+      visited.add(entry);
+      queue.push(entry);
+    }
+  }
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    const source = files.get(current);
+    if (!source) continue;
+    for (const imp of extractImports(source)) {
+      const target = resolveUiImport(current, imp.specifier);
+      if (!target) continue;
+      const candidates = [target, `${target}.ts`, `${target}.svelte`, `${target}/index.ts`];
+      for (const cand of candidates) {
+        if (files.has(cand) && !visited.has(cand)) {
+          visited.add(cand);
+          queue.push(cand);
+          break;
+        }
+      }
+    }
+  }
+  return visited;
+}
+
 export function lintDebugCatalogParity(
   catalogSource: string,
   routePages: ReadonlyMap<string, string>,
+  liveGraph?: ReadonlySet<string>,
 ): ArchViolation[] {
   const violations: ArchViolation[] = [];
   const catalogFile = "apps/ui/src/lib/debug/catalog.ts";
 
-  // Extract { slug: "...", ..., status: "..." } pairs from DEBUG_ENDPOINTS.
+  // Extract { slug, kind, status } entries from DEBUG_ENDPOINTS.
   const endpointsStart = catalogSource.indexOf("export const DEBUG_ENDPOINTS");
   const slice = endpointsStart === -1 ? catalogSource : catalogSource.slice(endpointsStart);
-  const catalogEntries = new Map<string, { status: string; line: number }>();
+  const catalogEntries = new Map<string, { status: string; kind: string; line: number }>();
 
-  for (const m of slice.matchAll(/slug\s*:\s*["']([a-z0-9-]+)["'][\s\S]*?status\s*:\s*["'](stub|in-progress|ready)["']/g)) {
+  for (const m of slice.matchAll(
+    /slug\s*:\s*["']([a-z0-9-]+)["'][\s\S]*?kind\s*:\s*["'](subsystem|workbench)["'][\s\S]*?status\s*:\s*["'](stub|in-progress|ready)["']/g,
+  )) {
     const slug = m[1]!;
-    const status = m[2]!;
+    const kind = m[2]!;
+    const status = m[3]!;
     const absIdx = (endpointsStart === -1 ? 0 : endpointsStart) + m.index;
     const line = catalogSource.slice(0, absIdx).split("\n").length;
-    catalogEntries.set(slug, { status, line });
+    catalogEntries.set(slug, { status, kind, line });
   }
 
   for (const [slug, pageSource] of routePages) {
@@ -177,6 +232,36 @@ export function lintDebugCatalogParity(
         text: `/debug/${slug} must mount a production module from #lib/ (no standalone debug doppelgängers)`,
       });
     }
+
+    if (liveGraph && entry?.kind === "subsystem") {
+      const svelteTargets = imports
+        .map((i) => ({ imp: i, resolved: resolveUiImport(pageFile, i.specifier) }))
+        .filter(
+          (x): x is { imp: { specifier: string; index: number; raw: string }; resolved: string } =>
+            Boolean(x.resolved && x.resolved.endsWith(".svelte") && !DEBUG_SHELL_COMPONENT.test(x.resolved)),
+        );
+
+      const liveMounts = svelteTargets.filter((x) => liveGraph.has(x.resolved));
+      if (liveMounts.length === 0) {
+        violations.push({
+          file: pageFile,
+          line: 1,
+          rule: "debug-isolation-parity",
+          text: `subsystem /debug/${slug} mounts no production .svelte component reachable from live routes`,
+        });
+      }
+      for (const target of svelteTargets) {
+        if (!liveGraph.has(target.resolved)) {
+          const line = pageSource.slice(0, target.imp.index).split("\n").length;
+          violations.push({
+            file: pageFile,
+            line,
+            rule: "debug-isolation-parity",
+            text: `${target.imp.specifier} is mounted by subsystem /debug/${slug} but has 0 live production callers`,
+          });
+        }
+      }
+    }
   }
 
   for (const [slug, entry] of catalogEntries) {
@@ -202,10 +287,13 @@ export async function lintArchTree(root = ROOT): Promise<ArchViolation[]> {
     "apps/ui/src/**/*.{ts,svelte}",
   ];
 
+  const uiSources = new Map<string, string>();
   for (const pattern of patterns) {
     const files = [...new Glob(pattern).scanSync({ cwd: root })].sort();
     for (const file of files) {
-      violations.push(...lintArchSource(file, await Bun.file(resolve(root, file)).text()));
+      const text = await Bun.file(resolve(root, file)).text();
+      if (file.startsWith("apps/ui/src/")) uiSources.set(file, text);
+      violations.push(...lintArchSource(file, text));
     }
   }
 
@@ -218,7 +306,8 @@ export async function lintArchTree(root = ROOT): Promise<ArchViolation[]> {
     if (slug === "[id]") continue;
     routePages.set(slug, await Bun.file(resolve(root, file)).text());
   }
-  violations.push(...lintDebugCatalogParity(catalogSource, routePages));
+  const liveGraph = computeLiveProductionGraph(uiSources);
+  violations.push(...lintDebugCatalogParity(catalogSource, routePages, liveGraph));
 
   return violations;
 }

@@ -169,7 +169,7 @@
 
   .slip-head strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;

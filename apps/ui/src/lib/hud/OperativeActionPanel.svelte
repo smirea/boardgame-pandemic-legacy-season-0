@@ -263,7 +263,7 @@
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-ui);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     line-height: 1;
     cursor: pointer;
   }
@@ -367,7 +367,7 @@
 
   .row-why {
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.28;
     color: var(--signal-warning);
   }
@@ -386,7 +386,7 @@
     gap: var(--space-1-5);
     padding-top: var(--space-1);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
@@ -396,7 +396,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     cursor: pointer;
   }
@@ -416,7 +416,7 @@
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 700;
     text-align: left;
     cursor: pointer;

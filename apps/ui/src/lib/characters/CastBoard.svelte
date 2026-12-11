@@ -160,7 +160,7 @@
     align-items: center;
     gap: var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -186,7 +186,7 @@
 
     .chip-name {
       gap: var(--space-1);
-      font-size: var(--font-size-sm);
+      font-size: var(--font-size-control);
       letter-spacing: 0.03em;
     }
 

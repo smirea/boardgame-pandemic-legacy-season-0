@@ -232,7 +232,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-4xl);
+    font-size: var(--font-size-hero);
     font-weight: 700;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -242,7 +242,7 @@
   .lead {
     margin: 0;
     max-width: 60rem;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.55;
     color: var(--ink-primary);
   }
@@ -265,7 +265,7 @@
     gap: var(--space-1-5);
     padding: var(--space-1-5) var(--space-3);
     cursor: pointer;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 500;
     color: var(--ink-primary);
     background: var(--surface-chrome);
@@ -313,7 +313,7 @@
 
   input[type="search"] {
     padding: var(--space-2) var(--space-3);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-primary);
     background: var(--surface-chrome);
     border: 1px solid var(--border-strong);
@@ -346,7 +346,7 @@
 
   .group-num {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--signal-classified);
   }
@@ -354,7 +354,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -412,14 +412,14 @@
 
   .card-route {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--signal-attention);
   }
 
   .card-status {
     padding: var(--space-0-5) var(--space-1-5);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     border: 1px solid var(--border-subtle);
@@ -447,7 +447,7 @@
   h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 700;
     line-height: 1.1;
     color: var(--surface-manila);

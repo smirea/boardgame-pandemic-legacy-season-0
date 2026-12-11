@@ -90,7 +90,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     cursor: pointer;
     transition:
@@ -164,7 +164,7 @@
 
   .proof-stamp {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -179,7 +179,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 70%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 700;
     cursor: pointer;
   }

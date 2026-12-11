@@ -1179,14 +1179,14 @@
     align-items: center;
     gap: var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.05em;
   }
 
   .temp-sub {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.24;
     color: var(--ink-paper-muted);
@@ -1603,7 +1603,7 @@
 
   .tally-city {
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 600;
     line-height: 1.04;
     color: var(--ink-paper);
@@ -1751,7 +1751,7 @@
     }
 
     .temp-head {
-      font-size: var(--font-size-xs);
+      font-size: var(--font-size-label);
       letter-spacing: 0.03em;
     }
 
@@ -1795,7 +1795,7 @@
 
     .asset-title strong,
     .liability-head strong {
-      font-size: var(--font-size-sm);
+      font-size: var(--font-size-label);
     }
 
     .liability-strip {
@@ -1861,7 +1861,7 @@
     }
 
     .tally-city {
-      font-size: var(--font-size-sm);
+      font-size: var(--font-size-body);
       line-height: 1;
     }
   }

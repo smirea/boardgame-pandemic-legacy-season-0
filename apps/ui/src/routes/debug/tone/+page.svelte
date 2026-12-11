@@ -578,7 +578,6 @@
     font-weight: 700;
   }
 
-  .specimen[data-size="xs"] { font-size: var(--font-size-xs); }
   .specimen[data-size="sm"] { font-size: var(--font-size-sm); }
   .specimen[data-size="base"] { font-size: var(--font-size-base); }
   .specimen[data-size="lg"] { font-size: var(--font-size-lg); }
@@ -590,7 +589,7 @@
     flex: none;
     width: 7.5rem;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 400;
     letter-spacing: 0;
     color: var(--ink-muted);

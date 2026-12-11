@@ -39,7 +39,7 @@
     align-items: center;
     gap: var(--space-1-5);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;

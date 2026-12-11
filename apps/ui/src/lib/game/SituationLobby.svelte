@@ -283,10 +283,9 @@
           <PaperSheet {palette} stock="security" elevated tilt={-0.65} seed={19}>
             <section class="clearance-slip" data-testid="lobby-name-gate">
               <div class="slip-header">
-                <span class="file-stamp">CIA · FORM N4245</span>
                 <InlineSymbol id="allied" size="xl" />
+                <h1 class="clearance-title">SITUATION ROOM</h1>
               </div>
-              <h1 class="clearance-title">PANDEMIC LEGACY: SEASON 0</h1>
               {#if inviteRoom}
                 <p class="invite-line">Dispatch waiting for room <strong>{inviteRoom}</strong></p>
               {/if}
@@ -325,7 +324,7 @@
               <header class="portfolio-head">
                 <div class="head-brand">
                   <InlineSymbol id="allied" size="lg" />
-                  <h1>SEASON 0 · 1962</h1>
+                  <h1>SITUATION ROOM</h1>
                   {#if lobbySnap}
                     <span class="signal-pip" class:live={lobbySnap.status === "connected"}>
                       {lobbySnap.status === "connected" ? "Shortwave live" : lobbySnap.status}
@@ -672,23 +671,13 @@
   .slip-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-  }
-
-  .file-stamp {
-    padding: var(--space-0-5) var(--space-2);
-    border: 1.5px solid var(--signal-espionage-deep);
-    color: var(--signal-espionage-deep);
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    gap: var(--space-2);
   }
 
   .clearance-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-display);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1.05;
@@ -698,7 +687,7 @@
   .invite-line {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper-muted);
   }
 
@@ -747,7 +736,7 @@
 
   .signal-pip {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -777,7 +766,7 @@
     background: color-mix(in srgb, var(--surface-sticker) 75%, transparent);
     border-left: 3.5px solid var(--surface-passport-allied);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
   }
 
   .portfolio-block {
@@ -800,7 +789,7 @@
   .block-head h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.07em;
     color: var(--ink-paper);
@@ -808,7 +797,7 @@
 
   .peer-tally {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper-muted);
   }
 
@@ -878,12 +867,12 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-2);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
   }
 
   .row-code {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
@@ -891,7 +880,7 @@
   .row-sub {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
@@ -905,7 +894,7 @@
     color: inherit;
     text-align: left;
     cursor: pointer;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
   }
 
   .save-actions {
@@ -927,7 +916,7 @@
     background: color-mix(in srgb, var(--surface-sticker) 88%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
   }
 
@@ -939,7 +928,7 @@
 
   .type-input.compact {
     padding: var(--space-1) var(--space-2);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     width: 10.5rem;
   }
 
@@ -1021,7 +1010,7 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
   }
 
@@ -1080,14 +1069,14 @@
   .cipher-slip h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     letter-spacing: 0.06em;
   }
 
   .cipher-err {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--signal-espionage-deep);
   }
 

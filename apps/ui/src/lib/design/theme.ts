@@ -12,7 +12,6 @@ export const THEME = defineTokens({
   },
 
   fontSize: {
-    xs: "0.75rem",
     sm: "0.875rem",
     base: "1rem",
     lg: "1.125rem",
@@ -26,15 +25,18 @@ export const THEME = defineTokens({
     "8xl": "6rem",
     "9xl": "8rem",
 
-    // Recurring UI typography roles aliased to the base scale
-    label: "var(--font-size-xs)",
-    telemetry: "var(--font-size-xs)",
-    control: "var(--font-size-xs)",
-    button: "var(--font-size-sm)",
-    body: "var(--font-size-sm)",
-    cardTitle: "var(--font-size-base)",
+    // Semantic UI typography roles aliased to the base scale (components use these, never raw steps)
+    label: "var(--font-size-sm)",
+    telemetry: "var(--font-size-sm)",
+    control: "var(--font-size-sm)",
+    button: "var(--font-size-base)",
+    body: "var(--font-size-base)",
+    cardTitle: "var(--font-size-lg)",
     sheetTitle: "var(--font-size-xl)",
     overlayTitle: "var(--font-size-2xl)",
+    display: "var(--font-size-3xl)",
+    hero: "var(--font-size-4xl)",
+    poster: "var(--font-size-5xl)",
   },
 
   space: {
@@ -289,6 +291,32 @@ function parseRemMap<K extends string>(
   ) as Record<K, number>;
 }
 
+export const SEMANTIC_FONT_SIZE_ROLES = [
+  "label",
+  "telemetry",
+  "control",
+  "button",
+  "body",
+  "cardTitle",
+  "sheetTitle",
+  "overlayTitle",
+  "display",
+  "hero",
+  "poster",
+] as const satisfies readonly FontSizeName[];
+
+export type SemanticFontSizeRole = (typeof SEMANTIC_FONT_SIZE_ROLES)[number];
+
+export const SEMANTIC_FONT_SIZE_VARS: ReadonlySet<string> = new Set(
+  SEMANTIC_FONT_SIZE_ROLES.map((role) => THEME.name.fontSize[role]),
+);
+
+export const RAW_FONT_SIZE_SCALE_VARS: ReadonlySet<string> = new Set(
+  (Object.keys(THEME.name.fontSize) as FontSizeName[])
+    .filter((key) => !(SEMANTIC_FONT_SIZE_ROLES as readonly string[]).includes(key))
+    .map((key) => THEME.name.fontSize[key]),
+);
+
 export const FONT_SIZE_REM: Readonly<Record<FontSizeName, number>> = parseRemMap(
   THEME.value.fontSize,
   THEME.name.fontSize,
@@ -321,7 +349,6 @@ export const TAILWIND_THEME: Readonly<Record<string, CssVarName>> = {
   "--font-display": THEME.name.font.display,
   "--font-mono": THEME.name.font.typewriter,
 
-  "--text-xs": THEME.name.fontSize.xs,
   "--text-sm": THEME.name.fontSize.sm,
   "--text-base": THEME.name.fontSize.base,
   "--text-lg": THEME.name.fontSize.lg,
@@ -342,6 +369,9 @@ export const TAILWIND_THEME: Readonly<Record<string, CssVarName>> = {
   "--text-card-title": THEME.name.fontSize.cardTitle,
   "--text-sheet-title": THEME.name.fontSize.sheetTitle,
   "--text-overlay-title": THEME.name.fontSize.overlayTitle,
+  "--text-display": THEME.name.fontSize.display,
+  "--text-hero": THEME.name.fontSize.hero,
+  "--text-poster": THEME.name.fontSize.poster,
 
   "--color-desk": THEME.name.surface.desk,
   "--color-chrome": THEME.name.surface.chrome,

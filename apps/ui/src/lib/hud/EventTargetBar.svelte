@@ -583,7 +583,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     cursor: pointer;
   }
@@ -617,7 +617,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     text-transform: uppercase;
     cursor: pointer;

@@ -737,13 +737,13 @@
 
   .missing-slot strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
   }
 
   .missing-slot span {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 
@@ -767,7 +767,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -818,7 +818,7 @@
     border: 1.6px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     box-shadow: var(--shadow-slip);
@@ -852,7 +852,7 @@
   h3 {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -880,7 +880,7 @@
 
   .box-summary {
     margin: 0;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.46;
   }
 
@@ -903,13 +903,13 @@
 
   .emerge-row strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 800;
   }
 
   .emerge-row span {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
@@ -948,7 +948,7 @@
     background: var(--surface-manila-deep);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -1008,7 +1008,7 @@
 
   .hollow-num {
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -1016,7 +1016,7 @@
 
   .pocket-cue {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.18;
     text-align: left;

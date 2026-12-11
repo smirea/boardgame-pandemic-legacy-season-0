@@ -230,7 +230,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-4xl);
+    font-size: var(--font-size-hero);
     font-weight: 700;
     letter-spacing: 0.02em;
     line-height: 1.05;
@@ -240,7 +240,7 @@
   .route-code {
     padding: var(--space-1) var(--space-2-5);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     color: var(--signal-attention);
     background: var(--surface-chrome);
     border: 1px solid var(--border-subtle);
@@ -249,7 +249,7 @@
   .summary {
     margin: 0;
     max-width: 60rem;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.55;
     color: var(--ink-primary);
   }
@@ -280,7 +280,7 @@
 
   .metric-value {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-variant-numeric: tabular-nums;
     color: var(--ink-primary);
   }
@@ -298,7 +298,7 @@
   .placeholder-stamp {
     padding: var(--space-1) var(--space-3);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 700;
     letter-spacing: 0.12em;
     color: var(--surface-manila);
@@ -344,7 +344,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -363,7 +363,7 @@
     padding-left: var(--space-5);
     display: grid;
     gap: var(--space-2);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.48;
     color: var(--ink-primary);
   }
@@ -427,13 +427,13 @@
 
   .pager-dir {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
   .pager-link strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     font-weight: 700;
     color: var(--surface-manila);
   }

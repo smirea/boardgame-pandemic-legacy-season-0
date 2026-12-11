@@ -1,31 +1,35 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
-  import { loadMapBase } from "#lib/board/mapBase.ts";
+  import type { MilestoneId } from "@repo/game";
+  import { onDestroy, onMount } from "svelte";
   import BenchHeader from "#lib/debug/BenchHeader.svelte";
-  import TableHudOverlay, { type HudEra } from "#lib/hud/TableHudOverlay.svelte";
-  import { loadDeskModels, type DeskModels } from "#lib/scene/models.ts";
-  import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
+  import Game from "#lib/game/Game.svelte";
+  import { GameSession } from "#lib/session/session.svelte.ts";
 
-  let palette = $state<Palette>();
-  let models = $state.raw<DeskModels>();
-  let mapBase = $state.raw<HTMLImageElement>();
-  let symptomArt = $state.raw<HTMLImageElement>();
-  let era = $state<HudEra>("april");
+  type HudPreset = { id: MilestoneId; label: string };
+  const PRESETS: readonly HudPreset[] = [
+    { id: "prologue-play", label: "Prologue (Minimal)" },
+    { id: "april-play", label: "April (Symptoms + Dual Passport)" },
+    { id: "september-pearl", label: "September (PEARL + Satellites + Restrictions)" },
+  ];
+
+  let preset = $state<MilestoneId>("april-play");
   let seatCount = $state<2 | 3 | 4>(4);
+  let session = $state<GameSession | null>(null);
 
-  onMount(async () => {
-    const read = readPalette();
-    const [loadedModels, loadedMap, loadedSymptom] = await Promise.all([
-      loadDeskModels(),
-      loadMapBase(),
-      loadImageAsset("/art/cards/symptom-memory.webp").catch(() => undefined),
-      loadPaintFonts(read),
-    ]);
-    models = loadedModels;
-    mapBase = loadedMap;
-    symptomArt = loadedSymptom;
-    palette = read;
+  function load(nextPreset: MilestoneId, nextSeats: 2 | 3 | 4) {
+    preset = nextPreset;
+    seatCount = nextSeats;
+    session?.loadMilestone(nextPreset, nextSeats);
+  }
+
+  onMount(() => {
+    const next = new GameSession({ mode: "solo", title: "HUD Specimen", persist: false });
+    next.loadMilestone(preset, seatCount);
+    session = next;
+  });
+
+  onDestroy(() => {
+    session?.close();
   });
 </script>
 
@@ -33,47 +37,66 @@
   <title>Tabletop HUD, Hand & Turn Controls — Season 0 /debug</title>
 </svelte:head>
 
-<main class="bench">
-  <BenchHeader slug="hud" compact />
-
-  <div class="bench-controls">
-    <div class="ctrl-group" role="group" aria-label="Era complexity">
-      <button type="button" class="ctrl" aria-pressed={era === "prologue"} onclick={() => (era = "prologue")}>
-        Prologue (Minimal)
-      </button>
-      <button type="button" class="ctrl" aria-pressed={era === "april"} onclick={() => (era = "april")}>
-        April (Symptoms + Dual Passport)
-      </button>
-      <button type="button" class="ctrl" aria-pressed={era === "september"} onclick={() => (era = "september")}>
-        September (PEARL + Satellites + Restrictions)
-      </button>
-    </div>
-
-    <div class="ctrl-group" role="group" aria-label="Seat count">
-      {#each ([2, 3, 4] as const) as count (count)}
-        <button type="button" class="ctrl" aria-pressed={seatCount === count} onclick={() => (seatCount = count)}>
-          {count} Seats
-        </button>
-      {/each}
+<div class="bench-shell">
+  <div class="bench-bar">
+    <BenchHeader slug="hud" compact />
+    <div class="bench-controls">
+      <div class="ctrl-group" role="group" aria-label="Era complexity">
+        {#each PRESETS as p (p.id)}
+          <button
+            type="button"
+            class="ctrl"
+            aria-pressed={preset === p.id}
+            onclick={() => load(p.id, seatCount)}
+          >
+            {p.label}
+          </button>
+        {/each}
+      </div>
+      <div class="ctrl-group" role="group" aria-label="Seat count">
+        {#each ([2, 3, 4] as const) as count (count)}
+          <button
+            type="button"
+            class="ctrl"
+            aria-pressed={seatCount === count}
+            onclick={() => load(preset, count)}
+          >
+            {count} Seats
+          </button>
+        {/each}
+      </div>
     </div>
   </div>
 
-  {#if palette && models && mapBase}
-    <TableHudOverlay {palette} {models} {mapBase} initialSymptomArt={symptomArt} {era} {seatCount} />
+  {#if session}
+    <div class="stage-frame">
+      <Game {session} />
+    </div>
   {/if}
-</main>
+</div>
 
 <style>
-  .bench {
-    padding: var(--space-3) var(--space-5) var(--space-3-5);
+  .bench-shell {
+    position: relative;
+    min-height: 100vh;
+  }
+
+  .bench-bar {
+    position: fixed;
+    left: var(--space-4);
+    bottom: var(--space-3);
+    z-index: var(--z-modal);
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1-5);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lifted);
   }
 
   .bench-controls {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
     gap: var(--space-2);
   }
 
@@ -99,5 +122,11 @@
     background: var(--signal-attention);
     border-color: var(--signal-attention);
     color: var(--ink-paper);
+  }
+
+  .stage-frame {
+    position: relative;
+    width: 100%;
+    height: 100vh;
   }
 </style>

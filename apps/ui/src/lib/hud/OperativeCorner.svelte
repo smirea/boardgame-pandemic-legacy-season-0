@@ -606,7 +606,7 @@
     transform-origin: 0 0;
     transform: rotate(-7.5deg);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     line-height: 1;
@@ -966,7 +966,7 @@
     background: color-mix(in srgb, var(--ink-paper) 82%, transparent);
     border: 1px solid var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     line-height: 1;
     color: var(--surface-map-margin);
@@ -1066,7 +1066,7 @@
     align-items: center;
     gap: var(--space-1);
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 600;
     line-height: 1.28;
     color: var(--ink-paper-muted);
@@ -1098,7 +1098,7 @@
 
   .dossier-spec {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1127,7 +1127,7 @@
     padding: var(--space-0-5) var(--space-1-5);
     border-radius: 2px;
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.22;
   }

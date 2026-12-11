@@ -1664,7 +1664,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     flex-shrink: 0;
   }
@@ -1868,7 +1868,7 @@
 
   .psych-prompt {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.38;
     color: var(--ink-paper);
   }
@@ -1889,7 +1889,7 @@
     background: transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -1962,7 +1962,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-button);
     font-weight: 800;
     text-align: left;
     cursor: pointer;

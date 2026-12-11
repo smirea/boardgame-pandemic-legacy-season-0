@@ -725,19 +725,14 @@
             {/each}
           </div>
 
-          <InspectSlip {palette} compact stamp="COVER" headline="Shuffle Disguise" placement="top" align="right">
-            <p class="slip-copy">Randomize unlocked outfit and props.</p>
-            {#snippet trigger()}
-              <button
-                type="button"
-                class="shuffle-icon-btn"
-                aria-label="Shuffle disguise"
-                onclick={shuffleDisguise}
-              >
-                <TracedIcon id="shuffle" size="base" />
-              </button>
-            {/snippet}
-          </InspectSlip>
+          <button
+            type="button"
+            class="shuffle-icon-btn"
+            aria-label="Shuffle disguise"
+            onclick={shuffleDisguise}
+          >
+            <TracedIcon id="shuffle" size="base" />
+          </button>
         </div>
 
         <!-- Woven Dark Wool-Felt Interior Baize -->
@@ -1341,7 +1336,7 @@
   .frame-num {
     justify-self: start;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     color: var(--ink-passport-foil);
     letter-spacing: 0.06em;
@@ -1469,7 +1464,7 @@
 
   .well-label {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1545,7 +1540,7 @@
   .die-cut-sticker strong {
     min-width: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -1625,7 +1620,7 @@
     border: 1px solid color-mix(in srgb, var(--ink-paper) 38%, transparent);
     box-shadow: var(--shadow-lifted);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 800;
     text-transform: uppercase;
     color: var(--ink-paper);
@@ -1743,7 +1738,7 @@
     }
 
     .die-cut-sticker strong {
-      font-size: var(--font-size-xs);
+      font-size: var(--font-size-label);
     }
 
     .ink-pad-prop {

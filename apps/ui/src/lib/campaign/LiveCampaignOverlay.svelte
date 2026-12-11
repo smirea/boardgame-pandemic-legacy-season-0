@@ -474,31 +474,26 @@
             {@const def = pack.eventById[evId]}
             {@const picked = selectedEvents.includes(evId)}
             {@const tilt = ((idx % 5) - 2) * 0.75}
-            <InspectSlip {palette} compact stamp={picked ? "FUNDED" : "RESERVE"} headline={def.name}>
-              <p class="slip-copy"><RulesCopy text={def.text} /></p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="desk-card-pick"
-                  class:picked
-                  style:--card-tilt={`${tilt}deg`}
-                  aria-pressed={picked}
-                  onclick={() => toggleEventPick(evId)}
-                  data-testid={`event-pick-${evId}`}
-                  {@attach feedback("EventDraftCard", () => ({ id: evId, picked }))}
-                >
-                  <DeckCard
-                    {palette}
-                    {mapBase}
-                    kind="event"
-                    artUrl={getCardArtUrl("event", evId)}
-                    title={def.name}
-                    body={def.text}
-                    size={eventCardSize}
-                  />
-                </button>
-              {/snippet}
-            </InspectSlip>
+            <button
+              type="button"
+              class="desk-card-pick"
+              class:picked
+              style:--card-tilt={`${tilt}deg`}
+              aria-pressed={picked}
+              onclick={() => toggleEventPick(evId)}
+              data-testid={`event-pick-${evId}`}
+              {@attach feedback("EventDraftCard", () => ({ id: evId, picked }))}
+            >
+              <DeckCard
+                {palette}
+                {mapBase}
+                kind="event"
+                artUrl={getCardArtUrl("event", evId)}
+                title={def.name}
+                body={def.text}
+                size={eventCardSize}
+              />
+            </button>
           {/each}
         </div>
       </section>
@@ -1071,7 +1066,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     cursor: pointer;
   }
@@ -1167,7 +1162,7 @@
     align-items: center;
     gap: var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1182,7 +1177,7 @@
 
   .cover-line {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
@@ -1234,7 +1229,7 @@
     gap: var(--space-2);
     padding: var(--space-2) var(--space-0-5);
     border-bottom: 1px solid var(--border-paper);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
   }
 
   .eval-obj-row[data-status="completed"] .obj-mark {
@@ -1248,7 +1243,7 @@
 
   .obj-mark {
     font-weight: 800;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
   }
 
   .stamp-plate {
@@ -1265,7 +1260,7 @@
 
   .eval-delta {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.05em;
     color: var(--ink-paper-muted);
@@ -1338,7 +1333,7 @@
     align-items: center;
     gap: var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.04em;
   }
@@ -1490,7 +1485,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 800;
   }
 
@@ -1502,7 +1497,7 @@
 
   .sticker-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     line-height: 1.15;
   }
@@ -1532,7 +1527,7 @@
     padding: var(--space-1-5) var(--space-2-5);
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
   }
 
   .empty-copy {

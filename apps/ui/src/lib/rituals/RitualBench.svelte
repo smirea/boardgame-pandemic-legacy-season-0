@@ -1305,7 +1305,7 @@
     justify-items: center;
     gap: var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.04em;
     filter: drop-shadow(0 4px 6px var(--surface-desk));
@@ -1370,7 +1370,7 @@
 
   .hold-note {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
@@ -1380,7 +1380,7 @@
     background: color-mix(in srgb, var(--surface-manila) 90%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.05em;
     box-shadow: var(--shadow-slip);
@@ -1448,7 +1448,7 @@
   h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -1474,7 +1474,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     cursor: pointer;
   }

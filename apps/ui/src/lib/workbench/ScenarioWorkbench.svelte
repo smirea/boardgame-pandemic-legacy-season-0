@@ -486,7 +486,7 @@
         <section class="panel-pad" aria-label="Printed Original Scan Archive Browser">
           <header class="panel-head">
             <div>
-              <span class="micro-label">ARCHIVAL REFERENCE · PRINTED SEASON 0 ORIGINALS</span>
+              <span class="micro-label">ARCHIVAL REFERENCE · PRINTED ORIGINALS</span>
               <h3>ORIGINAL COMPONENT SCAN INSPECTOR</h3>
             </div>
             <ScanPeek
@@ -569,7 +569,7 @@
   h3 {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -639,7 +639,7 @@
 
   .ms-chip strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
   }
 
@@ -666,14 +666,14 @@
 
   .kv span {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
 
   .kv strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
@@ -744,7 +744,7 @@
     background: var(--surface-manila);
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.06em;
     color: var(--ink-paper);

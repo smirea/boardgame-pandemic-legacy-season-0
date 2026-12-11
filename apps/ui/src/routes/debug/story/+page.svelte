@@ -1,16 +1,54 @@
 <script lang="ts">
+  import type { ReadingEntry, ReadingKind } from "@repo/game";
   import { onMount } from "svelte";
   import BenchHeader from "#lib/debug/BenchHeader.svelte";
-  import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
   import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
-  import DebriefStoryStage from "#lib/story/DebriefStoryStage.svelte";
-  import { DEBRIEF_HIGHLIGHTS, type StoryMode } from "#lib/story/storyData.ts";
+  import { READING_DISPOSITIONS } from "#lib/story/dispositions.ts";
+  import LiveReadingOverlay from "#lib/story/LiveReadingOverlay.svelte";
+  import { STORY_BEAT_MANIFEST } from "#lib/story/storyData.ts";
 
-  const entry = DEBUG_ENDPOINT_BY_SLUG.story;
+  type StoryGroup = "debrief" | "operations" | "box" | "door";
+  const STORY_REFS = Object.keys(READING_DISPOSITIONS)
+    .filter((ref) => READING_DISPOSITIONS[ref] === "story" && !ref.startsWith("legacy/"))
+    .sort();
+
+  const GROUPS: readonly { id: StoryGroup; label: string }[] = [
+    { id: "debrief", label: "Debriefs" },
+    { id: "operations", label: "Operations" },
+    { id: "box", label: "Safe Deposit Boxes" },
+    { id: "door", label: "Dossier Doors" },
+  ];
+
   let palette = $state<Palette>();
-  let mode = $state<StoryMode>("theater");
-  let debriefNumber = $state(123);
-  let spoilerMask = $state(true);
+  let group = $state<StoryGroup>("debrief");
+  let selectedRef = $state("debrief/123");
+  let steppedAside = $state(false);
+
+  const visibleRefs = $derived(STORY_REFS.filter((ref) => ref.startsWith(`${group}/`)));
+
+  function selectGroup(next: StoryGroup) {
+    group = next;
+    const first = STORY_REFS.find((r) => r.startsWith(`${next}/`));
+    if (first) selectedRef = first;
+    steppedAside = false;
+  }
+
+  const activeReadings = $derived.by<readonly ReadingEntry[]>(() => {
+    const meta = STORY_BEAT_MANIFEST[selectedRef];
+    if (!meta) throw new Error(`Missing story manifest entry "${selectedRef}"`);
+    const kind = selectedRef.split("/")[0] as ReadingKind;
+    return [
+      {
+        id: 1,
+        kind,
+        ref: selectedRef,
+        title: meta.locationLabel ?? selectedRef,
+        text: "",
+        month: 8,
+        gameIndex: 0,
+      },
+    ];
+  });
 
   onMount(async () => {
     const read = readPalette();
@@ -20,81 +58,93 @@
 </script>
 
 <svelte:head>
-  <title>{entry.title} — Season 0 /debug</title>
+  <title>Story Scenes, Debrief Book & Moral Forks — Season 0 /debug</title>
 </svelte:head>
 
 <main class="bench">
-  <BenchHeader slug="story" compact />
-
-  <div class="bench-controls">
-    <div class="ctrl-group" role="group" aria-label="Story surface mode">
-      <button type="button" class="ctrl" aria-pressed={mode === "theater"} onclick={() => (mode = "theater")}>
-        Espionage Story Theater
-      </button>
-      <button type="button" class="ctrl" aria-pressed={mode === "debrief"} onclick={() => (mode = "debrief")}>
-        Debrief Book N4245.4
-      </button>
-      <button type="button" class="ctrl" aria-pressed={mode === "reports"} onclick={() => (mode = "reports")}>
-        Field Reports (File or Rip)
-      </button>
-      <button type="button" class="ctrl" aria-pressed={mode === "forks"} onclick={() => (mode = "forks")}>
-        Synced Moral Forks
-      </button>
-    </div>
-
-    {#if mode === "debrief"}
-      <div class="ctrl-group" role="group" aria-label="Debrief highlights and spoiler mask">
-        {#each DEBRIEF_HIGHLIGHTS.slice(0, 5) as beat (beat.number)}
-          <button
-            type="button"
-            class="ctrl"
-            aria-pressed={debriefNumber === beat.number}
-            onclick={() => (debriefNumber = beat.number)}
-          >
-            {beat.label}
-          </button>
-        {/each}
-        <button type="button" class="ctrl" aria-pressed={spoilerMask} onclick={() => (spoilerMask = !spoilerMask)}>
-          {spoilerMask ? "Spoilers Masked" : "Spoilers Open"}
+  <div class="bench-bar">
+    <BenchHeader slug="story" compact />
+    <div class="ctrl-group" role="group" aria-label="Story archive family">
+      {#each GROUPS as g (g.id)}
+        <button
+          type="button"
+          class="ctrl"
+          aria-pressed={group === g.id}
+          onclick={() => selectGroup(g.id)}
+        >
+          {g.label}
         </button>
-      </div>
-    {/if}
+      {/each}
+    </div>
+    <div class="ref-strip" role="group" aria-label="Story entries">
+      {#each visibleRefs as ref (ref)}
+        <button
+          type="button"
+          class="ctrl"
+          aria-pressed={selectedRef === ref}
+          onclick={() => {
+            selectedRef = ref;
+            steppedAside = false;
+          }}
+        >
+          {ref.replace(/^[a-z]+\//, "")}
+        </button>
+      {/each}
+    </div>
   </div>
 
   {#if palette}
-    <DebriefStoryStage {palette} bind:mode bind:debriefNumber {spoilerMask} />
+    <LiveReadingOverlay
+      {palette}
+      readings={activeReadings}
+      bind:steppedAside
+      onack={() => {
+        const idx = visibleRefs.indexOf(selectedRef);
+        selectedRef = visibleRefs[(idx + 1) % visibleRefs.length]!;
+      }}
+    />
   {/if}
 </main>
 
 <style>
   .bench {
-    padding: var(--space-2) var(--space-5) var(--space-2);
+    min-height: 100vh;
+    background: var(--surface-desk);
+  }
+
+  .bench-bar {
+    position: fixed;
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-3);
+    z-index: var(--z-modal);
     display: grid;
     gap: var(--space-1-5);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lifted);
   }
 
-  .bench-controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
-  .ctrl-group {
+  .ctrl-group,
+  .ref-strip {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
   }
 
+  .ref-strip {
+    max-height: 5.5rem;
+    overflow-y: auto;
+  }
+
   .ctrl {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);
-    font-family: var(--font-display);
+    font-family: var(--font-typewriter);
     font-size: var(--font-size-control);
-    font-weight: 700;
-    letter-spacing: 0.04em;
     cursor: pointer;
   }
 

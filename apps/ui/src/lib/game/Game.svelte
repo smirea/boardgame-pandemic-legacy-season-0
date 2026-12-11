@@ -85,7 +85,6 @@
 
   let assets = $state.raw<DeskAssetBundle | null>(getCachedDeskAssets());
   let loadError = $state<string | null>(null);
-  let hudHidden = $state(false);
   let chatOpen = $state(false);
   let logOpen = $state(false);
   let actionsOpen = $state(false);
@@ -128,11 +127,16 @@
           loadError = cause instanceof Error ? cause.message : String(cause);
         });
     }
+    const host = window as typeof window & { __desk?: Table; __sequencer?: LiveCueSequencer };
+    host.__desk = table;
+    host.__sequencer = sequencer;
     const unsub = session.onTransition((cues, nextView) => {
-      sequencer.ingest(cues, nextView, spectator);
+      sequencer.ingest(cues, nextView, table, spectator);
     });
     return () => {
       unsub();
+      if (host.__desk === table) delete host.__desk;
+      if (host.__sequencer === sequencer) delete host.__sequencer;
     };
   });
 
@@ -603,7 +607,7 @@
     if (!v) return;
     untrack(() => {
       const threatSlot = v.game?.threatLevelIndex ?? 0;
-      table.configurePassports(count, corners, { threatSlot, glide: !spectator });
+      table.configurePassports(count, corners, { glide: !spectator });
       const at: Partial<Record<PassportColor, CityId>> = {};
       if (v.game) {
         for (const pl of Object.values(v.game.players)) {
@@ -991,7 +995,7 @@
 
     {#if view.phase === "lobby"}
       <TableLobby {session} palette={assets.palette} {spectator} {onleave} />
-    {:else if !hudHidden}
+    {:else}
       <div class="hud-layer" class:tucked={overlayModalActive}>
       <TopTelemetryBar
         {view}
@@ -1039,7 +1043,6 @@
                 session.send(opt.command);
               }
             }}
-        onclearhud={() => (hudHidden = true)}
         {onleave}
       />
 
@@ -1402,10 +1405,6 @@
           </PaperSheet>
         </aside>
       {/if}
-    {:else}
-      <button type="button" class="restore-hud" onclick={() => (hudHidden = false)}>
-        Restore HUD
-      </button>
     {/if}
 
     {#if !spectator && activeSetpieceRitual}
@@ -1416,7 +1415,7 @@
             ritual="card-tear"
             syncedWitness={false}
             live={{
-              code: "MAY 1962 · DR. HELEN MORRIS",
+              code: "MAY · DR. HELEN MORRIS",
               title: "Destroy Coop's Discretionary Budget",
               ruleText: "By order of Dr. Helen Morris, choose an implement and permanently destroy Cooper's Discretionary Budget card.",
               commitLabel: "Destroy Discretionary Budget",
@@ -1670,7 +1669,7 @@
   .loading-card h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-display);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1770,7 +1769,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     box-shadow: var(--shadow-lifted);
   }
 
@@ -1864,7 +1863,7 @@
   .panel-head strong {
     flex: 1;
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     letter-spacing: 0.08em;
   }
 
@@ -1873,7 +1872,7 @@
     background: transparent;
     color: var(--ink-paper-muted);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     text-transform: uppercase;
     cursor: pointer;
@@ -1882,7 +1881,7 @@
   .log-line,
   .chat-line {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.32;
   }
 
@@ -1900,7 +1899,7 @@
   .chat-empty {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
@@ -1916,24 +1915,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-  }
-
-  .restore-hud {
-    position: fixed;
-    top: 0.5rem;
-    right: 0.75rem;
-    z-index: var(--z-bar);
-    padding: var(--space-1-5) var(--space-3);
-    border: 1.5px solid var(--surface-manila);
-    background: var(--surface-panel-solid);
-    color: var(--ink-primary);
-    font-family: var(--font-display);
-    font-size: var(--font-size-button);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
+    font-size: var(--font-size-body);
   }
 
   .notice-banner {
@@ -1950,7 +1932,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     box-shadow: var(--shadow-lifted);
   }
 
@@ -1958,7 +1940,7 @@
     border: 0;
     background: transparent;
     color: var(--ink-muted);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     line-height: 1;
     cursor: pointer;
     padding: 0 var(--space-1);
@@ -2017,7 +1999,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     text-transform: uppercase;
     cursor: pointer;

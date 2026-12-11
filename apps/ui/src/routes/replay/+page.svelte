@@ -427,7 +427,7 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
   }
 
@@ -685,7 +685,7 @@
   .error-line {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--signal-espionage-deep);
   }
 
@@ -721,12 +721,12 @@
     justify-content: space-between;
     align-items: baseline;
     gap: var(--space-2);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
   }
 
   .tape-eval {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     color: var(--surface-passport-allied);
     text-transform: uppercase;
@@ -734,7 +734,7 @@
 
   .tape-meta {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 </style>

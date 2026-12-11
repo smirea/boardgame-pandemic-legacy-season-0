@@ -305,7 +305,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
   }
 
   .milestones-block {
@@ -337,13 +337,13 @@
 
   .ms-btn strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     letter-spacing: 0.03em;
   }
 
   .ms-btn span {
     font-family: var(--font-ui);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     color: var(--ink-muted);
   }
 
@@ -352,7 +352,7 @@
     padding-top: var(--space-1-5);
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     color: var(--signal-positive);
   }
 </style>

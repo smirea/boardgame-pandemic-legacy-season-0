@@ -59,7 +59,7 @@ function describeSave(save: Save) {
         }`;
 
   return {
-    defaultName: campaign.month === 0 ? "Operation MEDUSA — 1962" : `${m} · Season 0`,
+    defaultName: campaign.month === 0 ? "Operation MEDUSA" : `Operation MEDUSA · ${m}`,
     subtitle,
     players: seatNames,
     meta: {

@@ -701,7 +701,7 @@
   .cue-line {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.34;
     color: var(--ink-paper);
@@ -710,7 +710,7 @@
   .foley-readout {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
@@ -868,7 +868,7 @@
 
   .pad-family {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;

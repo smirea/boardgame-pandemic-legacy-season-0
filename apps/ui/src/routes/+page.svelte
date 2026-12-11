@@ -310,7 +310,7 @@
   .status-slip h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-display);
     font-weight: 800;
     line-height: 1;
     text-transform: uppercase;

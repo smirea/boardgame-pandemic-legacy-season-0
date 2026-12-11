@@ -1,7 +1,8 @@
-import { pack, type AnimationCue, type CityId, type PlayerView } from "@repo/game";
+import { pack, type AnimationCue, type CityId, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { deriveAudioSnapshot } from "#lib/audio/contract.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+import { classifyTravelMode } from "#lib/board/mapData.ts";
 import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
 import { CALM_DREAD, type DreadState } from "#lib/scene/dread.ts";
 import type { ExplosionKind, ExplosionSpec } from "#lib/scene/parts/ExplosionBurst.svelte";
@@ -14,10 +15,493 @@ export type LiveLogLine = {
   kind: "routine" | "crisis" | "story";
 };
 
+export type CueKind = AnimationCue["cue"];
+type CueOf<K extends CueKind> = Extract<AnimationCue, { cue: K }>;
+
+export type CueVisualChannel =
+  | "stage-sequence"
+  | "board-diff"
+  | "overlay"
+  | "hud-state";
+
+export type CueHandlerContext = {
+  view: PlayerView;
+  table: Table | null;
+  spectator: boolean;
+  pushLine: (text: string, kind: LiveLogLine["kind"]) => void;
+  triggerExplosion: (city: CityId, kind: ExplosionKind) => void;
+  triggerShake: (amp: number, durationMs: number) => void;
+};
+
+export type CueBinding<K extends CueKind> = {
+  readonly visual: CueVisualChannel;
+  readonly run: (item: CueOf<K>, ctx: CueHandlerContext) => void;
+};
+
+function cityName(city: CityId): string {
+  const def = pack.cityById[city];
+  if (!def) throw new Error(`Unknown city in animation cue: "${city}"`);
+  return def.name;
+}
+
+function passportFor(view: PlayerView, seat: SeatId): PassportColor | null {
+  return view.campaign.seating.find((s) => s.seat === seat)?.passport ?? null;
+}
+
+function foley(ctx: CueHandlerContext, cue: Parameters<typeof soundscape.playFoley>[0]): void {
+  if (!ctx.spectator) soundscape.playFoley(cue);
+}
+
+function stinger(ctx: CueHandlerContext, kind: Parameters<typeof soundscape.playStinger>[0]): void {
+  if (!ctx.spectator) soundscape.playStinger(kind);
+}
+
 /**
- * Unified tabletop choreography coordinator: translates engine `AnimationCue[]` into
- * animated 3D ExplosionBursts, camera shakes, DreadState atmosphere shifts,
- * Opus High's adaptive 1962 espionage score / 51 foley cues / 13 stingers, and field log lines.
+ * Exhaustive choreography registry: TypeScript fails compilation if any `AnimationCue` variant
+ * from `@repo/game` lacks an explicit visual channel and runtime handler here.
+ */
+export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
+  "phase-change": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      if (item.to === "upkeep" && ctx.table) {
+        const monthIdx = ctx.view.campaign.month - 1;
+        if (monthIdx >= 0 && monthIdx < 12) {
+          ctx.table.animateMonthCross(monthIdx, true);
+        }
+      }
+      if (item.to === "playing.draw") {
+        foley(ctx, "paper-slide");
+      }
+    },
+  },
+  "turn-changed": {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "pawn-pickup");
+      const color = passportFor(ctx.view, item.seat);
+      if (color) ctx.table?.nudgePawn(color);
+    },
+  },
+  "reading-modal": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "paper-slide");
+      ctx.pushLine(item.title, "story");
+    },
+  },
+  "box-opened": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "box-lid");
+      stinger(ctx, item.box === "0003" ? "false-bottom" : "box-reveal");
+      ctx.pushLine(`Opened Safe Deposit Box ${item.box}`, "story");
+    },
+  },
+  "box-destroyed": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "weapon-shredder");
+      ctx.triggerShake(0.01, 280);
+      ctx.pushLine(`Destroyed Box ${item.box} unopened`, "story");
+    },
+  },
+  "door-opened": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "door-peel");
+      ctx.pushLine(`Opened Door ${item.door}`, "story");
+    },
+  },
+  "pawn-move": {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      const mode = classifyTravelMode(item.from, item.to);
+      foley(ctx, mode === "air" ? "vehicle-plane" : mode === "sea" ? "vehicle-boat" : "vehicle-car");
+      ctx.pushLine(`${cityName(item.to)} arrival`, "routine");
+    },
+  },
+  "team-move": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "van-roll");
+      ctx.table?.pulseCity(item.to, `Team deployed to ${cityName(item.to)}`);
+    },
+  },
+  "card-drawn": {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "card-deal");
+      if (item.cards.length > 0) ctx.table?.animateCardDraw();
+    },
+  },
+  "threat-drawn": {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "card-flip");
+      ctx.table?.pulseCity(item.city, `Threat drawn: ${cityName(item.city)}`);
+    },
+  },
+  "event-played": {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "card-play");
+      ctx.table?.animateCardDiscard();
+      ctx.pushLine(`Event: ${item.detail}`, "routine");
+    },
+  },
+  "symptom-changed": {
+    visual: "hud-state",
+    run: (item, ctx) => {
+      foley(ctx, item.action === "gained" ? "symptom-lock" : "card-discard");
+      ctx.pushLine(
+        item.action === "gained" ? `Symptom gained: ${item.name}` : `Symptom cleared: ${item.name}`,
+        item.action === "gained" ? "crisis" : "routine",
+      );
+    },
+  },
+  "agents-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, item.to > item.from ? "agent-add" : "agent-neutralize");
+      ctx.table?.pulseCity(
+        item.city,
+        item.to > item.from ? `Agent placed in ${cityName(item.city)}` : `Agent neutralized in ${cityName(item.city)}`,
+      );
+    },
+  },
+  "cubes-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, item.to > item.from ? "cube-add" : "cube-treat");
+      ctx.table?.pulseCity(
+        item.city,
+        item.to > item.from ? `MEDUSA spread in ${cityName(item.city)}` : `MEDUSA treated in ${cityName(item.city)}`,
+      );
+    },
+  },
+  "safehouse-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      if (item.present) {
+        foley(ctx, "safehouse-build");
+        ctx.table?.pulseCity(item.city, `Safehouse built in ${cityName(item.city)}`);
+        ctx.pushLine(`Safehouse in ${cityName(item.city)}`, "routine");
+      }
+    },
+  },
+  "permanent-safehouse-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      if (item.present) {
+        foley(ctx, "sticker-press");
+        ctx.table?.pulseCity(item.city, `Permanent safehouse in ${cityName(item.city)}`);
+        ctx.pushLine(`Permanent safehouse in ${cityName(item.city)}`, "story");
+      }
+    },
+  },
+  "surveillance-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "sticker-press");
+      ctx.table?.pulseCity(item.city, `Surveillance shifted in ${cityName(item.city)}`);
+    },
+  },
+  "city-exposed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "sticker-press");
+      ctx.table?.pulseCity(item.city, `${cityName(item.city)} exposed`);
+      ctx.pushLine(`${cityName(item.city)} exposed to MEDUSA`, "crisis");
+    },
+  },
+  "city-quarantined": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "stamp-thump");
+      ctx.table?.pulseCity(item.city, `${cityName(item.city)} quarantined`);
+      ctx.pushLine(`${cityName(item.city)} quarantined`, "story");
+    },
+  },
+  "city-contaminated": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "outbreak-surge");
+      ctx.table?.pulseCity(item.city, `${cityName(item.city)} contaminated`);
+      ctx.pushLine(`${cityName(item.city)} contaminated`, "crisis");
+    },
+  },
+  "control-center-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "sticker-press");
+      ctx.table?.pulseCity(item.city, `Control center in ${cityName(item.city)}`);
+    },
+  },
+  "control-center-bugged": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "radio-click");
+      ctx.table?.pulseCity(item.city, `Control center bugged in ${cityName(item.city)}`);
+      ctx.pushLine(`Bugged control center in ${cityName(item.city)}`, "story");
+    },
+  },
+  "checkpoint-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      if (item.present) {
+        foley(ctx, "checkpoint-place");
+        ctx.table?.pulseCity(item.edge[0], `Checkpoint between ${cityName(item.edge[0])} and ${cityName(item.edge[1])}`);
+      }
+    },
+  },
+  "pursuit-changed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      if (item.present) {
+        foley(ctx, "pursuit-step");
+        ctx.table?.pulseCity(item.city, `Pursuit entered ${cityName(item.city)}`);
+      }
+    },
+  },
+  "pursuit-spread": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "pursuit-step");
+      ctx.pushLine(item.detail, "crisis");
+    },
+  },
+  incident: {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "incident-hit");
+      stinger(ctx, "incident");
+      ctx.triggerExplosion(item.city, "incident");
+      ctx.triggerShake(0.012, 340);
+      ctx.pushLine(`INCIDENT in ${cityName(item.city)}`, "crisis");
+    },
+  },
+  outbreak: {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "outbreak-surge");
+      stinger(ctx, "outbreak");
+      ctx.triggerExplosion(item.city, "medusa");
+      ctx.triggerShake(0.015, 420);
+      ctx.pushLine(`MEDUSA OUTBREAK in ${cityName(item.city)}`, "crisis");
+    },
+  },
+  escalation: {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      stinger(ctx, "escalation");
+      ctx.triggerShake(0.008, 260);
+      ctx.pushLine(`ESCALATION: ${item.detail}`, "crisis");
+    },
+  },
+  satellite: {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "radar-ping");
+      ctx.pushLine(`Satellite ${item.action} (${item.region})`, "crisis");
+    },
+  },
+  "cover-scratch": {
+    visual: "overlay",
+    run: (_item, ctx) => {
+      foley(ctx, "foil-scratch");
+    },
+  },
+  "alias-burned": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "stamp-thump");
+      stinger(ctx, "alias-burned");
+      ctx.triggerShake(0.009, 240);
+      ctx.pushLine(`ALIAS BURNED (${item.passport.toUpperCase()})`, "crisis");
+    },
+  },
+  "alias-created": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "stamp-thump");
+      ctx.pushLine(`Forged ${item.alias} cover: ${item.name}`, "story");
+    },
+  },
+  "alias-changed": {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "paper-slide");
+      const color = passportFor(ctx.view, item.seat);
+      if (color) ctx.table?.nudgePawn(color);
+    },
+  },
+  "temp-alias-picked": {
+    visual: "hud-state",
+    run: (_item, ctx) => {
+      foley(ctx, "paper-slide");
+    },
+  },
+  "chronic-infection-added": {
+    visual: "overlay",
+    run: (_item, ctx) => {
+      foley(ctx, "sticker-press");
+    },
+  },
+  "contact-killed": {
+    visual: "overlay",
+    run: (_item, ctx) => {
+      foley(ctx, "contact-strike");
+    },
+  },
+  "asset-acquired": {
+    visual: "hud-state",
+    run: (_item, ctx) => {
+      foley(ctx, "sticker-press");
+    },
+  },
+  "liability-added": {
+    visual: "hud-state",
+    run: (_item, ctx) => {
+      foley(ctx, "stamp-thump");
+    },
+  },
+  "restriction-changed": {
+    visual: "hud-state",
+    run: (item, ctx) => {
+      foley(ctx, item.action === "added" ? "stamp-thump" : "paper-rip");
+      ctx.pushLine(`Restriction ${item.action}: ${item.restriction}`, item.action === "added" ? "crisis" : "story");
+    },
+  },
+  "card-destroyed": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "paper-rip");
+      ctx.pushLine(`Destroyed ${item.title}`, "story");
+    },
+  },
+  "intel-filed": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "folder-tuck");
+      ctx.pushLine(`Filed intel: ${item.title}`, "story");
+    },
+  },
+  "personnel-filed": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "folder-tuck");
+      ctx.pushLine(`Filed personnel record: ${item.title}`, "story");
+    },
+  },
+  "security-token-revealed": {
+    visual: "overlay",
+    run: (_item, ctx) => {
+      foley(ctx, "security-token-flip");
+    },
+  },
+  "pearl-door-opened": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "door-peel");
+      ctx.pushLine(`Opened PEARL Door ${item.door}`, "story");
+    },
+  },
+  "pearl-tunnel-unlocked": {
+    visual: "overlay",
+    run: (_item, ctx) => {
+      foley(ctx, "hatchway-unlock");
+    },
+  },
+  "pearl-door41-placed": {
+    visual: "overlay",
+    run: (_item, ctx) => {
+      foley(ctx, "stamp-thump");
+      ctx.triggerShake(0.01, 260);
+      ctx.pushLine("Records Room overlay placed (Door 41)", "story");
+    },
+  },
+  "target-revealed": {
+    visual: "board-diff",
+    run: (item, ctx) => {
+      foley(ctx, "stamp-thump");
+      ctx.table?.pulseCity(item.city, `Target identified: ${cityName(item.city)}`);
+      ctx.pushLine(`Target confirmed: ${cityName(item.city)}`, "story");
+    },
+  },
+  "funding-changed": {
+    visual: "hud-state",
+    run: (item, ctx) => {
+      foley(ctx, "action-token-clink");
+      ctx.pushLine(`Funding ${item.from} -> ${item.to}`, "routine");
+    },
+  },
+  "action-tokens-changed": {
+    visual: "hud-state",
+    run: (_item, ctx) => {
+      foley(ctx, "action-token-clink");
+    },
+  },
+  "threat-level-changed": {
+    visual: "stage-sequence",
+    run: (item, ctx) => {
+      foley(ctx, "stamp-thump");
+      const slot = ctx.view.game?.threatLevelIndex;
+      if (slot !== undefined) ctx.table?.animateThreatMove(slot);
+      ctx.pushLine(`Threat level ${item.from} -> ${item.to}`, "crisis");
+    },
+  },
+  "branch-chosen": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      stinger(ctx, "sabik-unmask");
+      ctx.pushLine(item.branch === "sabik" ? "Allied with Sabik" : "Remained with Langley", "story");
+    },
+  },
+  "relapse-triggered": {
+    visual: "stage-sequence",
+    run: (_item, ctx) => {
+      foley(ctx, "symptom-lock");
+      ctx.triggerShake(0.008, 240);
+      ctx.pushLine("MEDUSA relapse triggered", "crisis");
+    },
+  },
+  "infiltration-step": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      foley(ctx, "pawn-place");
+      ctx.pushLine(item.detail, "routine");
+    },
+  },
+  "objective-resolved": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      stinger(ctx, item.status === "completed" ? "objective-complete" : "objective-fail");
+      ctx.pushLine(`${item.objective}: ${item.status.toUpperCase()}`, item.status === "completed" ? "story" : "crisis");
+    },
+  },
+  "game-ended": {
+    visual: "overlay",
+    run: (item, ctx) => {
+      const evaln = ctx.view.game?.outcome?.evaluation;
+      stinger(ctx, evaln === "FAILING" ? "defeat" : "victory");
+      ctx.pushLine(item.reason, "story");
+    },
+  },
+};
+
+function dispatchCue<K extends CueKind>(item: CueOf<K>, ctx: CueHandlerContext): void {
+  const binding = CUE_BINDINGS[item.cue] as CueBinding<K> | undefined;
+  if (!binding) {
+    throw new Error(`Unhandled AnimationCue "${String(item.cue)}" in CUE_BINDINGS`);
+  }
+  binding.run(item, ctx);
+}
+
+/**
+ * Unified tabletop choreography coordinator translating every `@repo/game` `AnimationCue`
+ * into 3D `Table` sequences, `ExplosionBurst` effects, camera shakes, atmosphere shifts,
+ * adaptive espionage audio, and field log lines.
  */
 export class LiveCueSequencer {
   recentLines = $state.raw<LiveLogLine[]>([]);
@@ -33,6 +517,10 @@ export class LiveCueSequencer {
     if (typeof window !== "undefined") {
       this.#detachRaf = attachStageRaf(this.#stage);
     }
+  }
+
+  get stage(): Stage {
+    return this.#stage;
   }
 
   get explosions(): ExplosionSpec[] {
@@ -96,126 +584,20 @@ export class LiveCueSequencer {
       december: c.month >= 12,
     };
 
-    table.setDread(nextDread, "Atmosphere synchronized", {
-      kind: "passing",
-      threatSlot: g.threatLevelIndex,
-    });
+    table.setDread(nextDread, "Atmosphere synchronized", { kind: "passing" });
   }
 
-  ingest(cues: readonly AnimationCue[], view: PlayerView, spectator = false): void {
+  ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false): void {
+    const ctx: CueHandlerContext = {
+      view,
+      table,
+      spectator,
+      pushLine: (text, kind) => this.#pushLine(text, kind),
+      triggerExplosion: (city, kind) => this.#triggerExplosion(city, kind),
+      triggerShake: (amp, durationMs) => this.#triggerShake(amp, durationMs),
+    };
     for (const item of cues) {
-      switch (item.cue) {
-        case "pawn-move":
-          if (!spectator) soundscape.playFoley("vehicle-car");
-          this.#pushLine(`${pack.cityById[item.to]?.name ?? item.to} arrival`, "routine");
-          break;
-        case "agents-changed":
-          if (!spectator) {
-            soundscape.playFoley(item.to > item.from ? "agent-add" : "agent-neutralize");
-          }
-          break;
-        case "cubes-changed":
-          if (!spectator) {
-            soundscape.playFoley(item.to > item.from ? "cube-add" : "cube-treat");
-          }
-          break;
-        case "team-move":
-          if (!spectator) soundscape.playFoley("van-roll");
-          break;
-        case "safehouse-changed":
-        case "permanent-safehouse-changed":
-          if (!spectator && item.present) soundscape.playFoley("safehouse-build");
-          if (item.present) {
-            this.#pushLine(`Safehouse in ${pack.cityById[item.city]?.name ?? item.city}`, "routine");
-          }
-          break;
-        case "checkpoint-changed":
-          if (!spectator && item.present) soundscape.playFoley("checkpoint-place");
-          break;
-        case "incident":
-          if (!spectator) {
-            soundscape.playFoley("incident-hit");
-            soundscape.playStinger("incident");
-          }
-          this.#triggerExplosion(item.city, "incident");
-          this.#triggerShake(0.012, 340);
-          this.#pushLine(`INCIDENT in ${pack.cityById[item.city]?.name ?? item.city}!`, "crisis");
-          break;
-        case "outbreak":
-          if (!spectator) {
-            soundscape.playFoley("outbreak-surge");
-            soundscape.playStinger("outbreak");
-          }
-          this.#triggerExplosion(item.city, "medusa");
-          this.#triggerShake(0.015, 420);
-          this.#pushLine(`MEDUSA OUTBREAK in ${pack.cityById[item.city]?.name ?? item.city}!`, "crisis");
-          break;
-        case "escalation":
-          if (!spectator) soundscape.playStinger("escalation");
-          this.#triggerShake(0.008, 260);
-          this.#pushLine(`ESCALATION: ${item.detail}`, "crisis");
-          break;
-        case "satellite":
-          if (!spectator) soundscape.playFoley("radar-ping");
-          this.#pushLine(`Satellite ${item.action} (${item.region})`, "crisis");
-          break;
-        case "cover-scratch":
-          if (!spectator) soundscape.playFoley("foil-scratch");
-          break;
-        case "alias-burned":
-          if (!spectator) {
-            soundscape.playFoley("stamp-thump");
-            soundscape.playStinger("alias-burned");
-          }
-          this.#pushLine(`ALIAS BURNED (${item.passport.toUpperCase()})!`, "crisis");
-          break;
-        case "box-opened":
-          if (!spectator) {
-            soundscape.playFoley("box-lid");
-            soundscape.playStinger(item.box === "0003" ? "false-bottom" : "box-reveal");
-          }
-          this.#pushLine(`Opened Safe Deposit Box ${item.box}`, "story");
-          break;
-        case "door-opened":
-        case "pearl-door-opened":
-          if (!spectator) soundscape.playFoley("door-peel");
-          this.#pushLine(`Opened Door ${item.door}`, "story");
-          break;
-        case "pearl-tunnel-unlocked":
-          if (!spectator) soundscape.playFoley("hatchway-unlock");
-          break;
-        case "contact-killed":
-          if (!spectator) soundscape.playFoley("contact-strike");
-          break;
-        case "chronic-infection-added":
-          if (!spectator) soundscape.playFoley("sticker-press");
-          break;
-        case "relapse-triggered":
-          if (!spectator) soundscape.playFoley("symptom-lock");
-          break;
-        case "objective-resolved":
-          if (!spectator) {
-            soundscape.playStinger(
-              item.status === "completed" ? "objective-complete" : "objective-fail",
-            );
-          }
-          this.#pushLine(`${item.objective}: ${item.status.toUpperCase()}`, item.status === "completed" ? "story" : "crisis");
-          break;
-        case "card-drawn":
-          if (!spectator) soundscape.playFoley("card-deal");
-          break;
-        case "event-played":
-          if (!spectator) soundscape.playFoley("card-play");
-          this.#pushLine(`Event: ${item.detail}`, "routine");
-          break;
-        case "game-ended":
-          if (!spectator) {
-            const evaln = view.game?.outcome?.evaluation;
-            soundscape.playStinger(evaln === "FAILING" ? "defeat" : "victory");
-          }
-          this.#pushLine(item.reason, "story");
-          break;
-      }
+      dispatchCue(item, ctx);
     }
   }
 

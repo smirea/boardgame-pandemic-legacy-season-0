@@ -3,7 +3,7 @@ import { $, Glob } from "bun";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { renderThemeCss } from "../apps/ui/src/lib/design/theme.ts";
+import { RAW_FONT_SIZE_SCALE_VARS, renderThemeCss } from "../apps/ui/src/lib/design/theme.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const UI_SRC = "apps/ui/src";
@@ -28,7 +28,13 @@ const TABLE_ONLY_RULES = new Set<string>([
   "no-css-gradient",
   "color-only-region",
   "missing-feedback-tag",
+  "no-slop-copy",
+  "redundant-tooltip",
 ]);
+
+const COMMERCIAL_TITLE_ALLOWLIST =
+  /\/lib\/(?:feedback\.ts$|scene\/parts\/GameBox3D\.svelte$|packages\/PackageVault\.svelte$|trailer\/TrailerStage\.svelte$|debug\/)/;
+const RAW_SCALE_SHOWCASE_ALLOWLIST = /\/routes\/debug\/tone\//;
 
 // Design tokens, spacing scales, and color rules govern DOM/CSS interfaces — not 3D scene renders or
 // procedural canvas/asset generators (which freely use literal shading, lighting, and texture pixels).
@@ -57,9 +63,11 @@ const RULES = {
   "raw-color": "No raw color literal. Use a semantic token from apps/ui/src/lib/design/theme.ts (color-mix() over tokens is allowed).",
   "raw-font": "No font-family literal. Use --font-ui, --font-display, or --font-typewriter.",
   "raw-font-size":
-    "font-size and --font-size-* aliases must use a --font-size-* token directly (no raw values, calc(), clamp(), or shorthand font). Display sizes >= 3rem (whole 1/8-rem fractions) may opt out with /* lint-design:allow-display-size */.",
+    "font-size and --font-size-* aliases must use a semantic --font-size-* role token directly (no raw values, calc(), clamp(), or shorthand font). Display sizes >= 3rem (whole 1/8-rem fractions) may opt out with /* lint-design:allow-display-size */.",
+  "semantic-font-size":
+    "Use semantic typography role tokens (--font-size-label, --font-size-telemetry, --font-size-control, --font-size-button, --font-size-body, --font-size-card-title, --font-size-sheet-title, --font-size-overlay-title, --font-size-display, --font-size-hero, --font-size-poster) instead of raw scale tokens (--font-size-sm, --font-size-base, text-sm, etc.).",
   "font-scale":
-    "Theme --font-size-* tokens must be whole 1/8-rem fractions >= 0.75rem (base 16px) or direct var(--font-size-*) aliases, and every referenced --font-size-* token must be defined.",
+    "Theme --font-size-* tokens must be whole 1/8-rem fractions >= 0.875rem (14px at 16px base) or direct var(--font-size-*) aliases, and every referenced --font-size-* token must be defined.",
   "no-px-size":
     "Never use px for UI sizing, spacing, or inset/offset positioning. Use rem or --space-* / component size tokens so the UI scales with the viewport root font size.",
   "raw-spacing":
@@ -85,6 +93,10 @@ const RULES = {
     "Do not hand-code --region-* token strings in script/TS. Import REGION_TOKENS from #lib/design/tokens.ts.",
   "missing-feedback-tag":
     "Major DOM tabletop components (>= 250 lines) must tag the surface with {@attach feedback(...)} from @stefan.inc/boardgame-engine/feedback.",
+  "no-slop-copy":
+    "Keep in-world UI free of commercial game branding (Pandemic Legacy / Season 0), bureaucratic era/agency kickers (CIA · 1962, PROLOGUE · 1962, FORM N4245), and resting-table Hide/Clear HUD toggles.",
+  "redundant-tooltip":
+    "Use InspectSlip strictly for hidden depth (deck odds, Threat memory, refusal reasons). Never wrap readable DeckCard/CityCard artifacts, repeat trigger copy in a popup, or pack > 6 InspectSlips into one component.",
 } as const;
 
 type Rule = keyof typeof RULES;
@@ -157,8 +169,9 @@ const REM_LITERAL = /^(?:0?\.\d+|\d+(?:\.\d+)?)rem$/;
 const PX_VALUE = /(?:^|[^\w])-?(?:\d+(?:\.\d+)?|\.\d+)px\b|\}px\b/i;
 const DISPLAY_ALLOW_COMMENT = /\/\*\s*lint-design:allow-display-size\s*\*\//;
 const LAYOUT_MATH_ALLOW_COMMENT = /\/\*\s*lint-design:allow-layout-math\s*\*\//;
-const MIN_FONT_REM = 0.75;
+const MIN_FONT_REM = 0.875;
 const MIN_BESPOKE_DISPLAY_REM = 3;
+const MAX_INSPECT_SLIPS_PER_COMPONENT = 6;
 
 const SPACING_PROPS = new Set([
   "padding",
@@ -434,7 +447,7 @@ function scanCss(
   report: (index: number, rule: Rule, text: string) => void,
   offset = 0,
   defined?: ReadonlySet<string> | DefinedScaleTokens,
-  options: { hasAmbientAttr?: boolean } = {},
+  options: { hasAmbientAttr?: boolean; allowRawFontScale?: boolean } = {},
 ) {
   const scales = normalizeDefined(defined);
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, blank);
@@ -463,11 +476,15 @@ function scanCss(
       report(offset + m.index, "ambient-animation-gate", m[0].trim());
     }
 
-    if (scales.fontSizes && (prop === "font-size" || FONT_SIZE_PROP.test(prop))) {
+    if (prop === "font-size" || FONT_SIZE_PROP.test(prop)) {
       const v = rawVal.trim().replace(/\s*!important$/, "");
       const ref = FONT_SIZE_VAR.exec(v)?.[1];
-      if (ref && !scales.fontSizes.has(ref) && !localFontSizes.has(ref)) {
-        report(offset + m.index, "font-scale", m[0].trim());
+      if (ref) {
+        if (scales.fontSizes && !scales.fontSizes.has(ref) && !localFontSizes.has(ref)) {
+          report(offset + m.index, "font-scale", m[0].trim());
+        } else if (!options.allowRawFontScale && RAW_FONT_SIZE_SCALE_VARS.has(ref)) {
+          report(offset + m.index, "semantic-font-size", m[0].trim());
+        }
       }
     }
     if (scales.spaces && spaceRefs.length > 0) {
@@ -488,6 +505,7 @@ const TAILWIND: [RegExp, Rule][] = [
     /(?<![\w-])text-\[(?!length:var\(--font-size-[a-z0-9-]+\)\])(?:[^\]"']*(?:\d(?:px|rem|em|vw|vh|cqw|cqh|%|pt|ch)|clamp\(|calc\(|min\(|max\(|length:))[^\]"']*\]/,
     "raw-font-size",
   ],
+  [/(?<![\w:-])text-(?:xs|sm|base|lg|xl|[2-9]xl)(?![\w-])/, "semantic-font-size"],
   [
     /(?<![\w-])(?:min-|max-)?(?:w|h|size|p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|inset|inset-x|inset-y|top|right|bottom|left|basis|space-x|space-y)-\[[^\]]*\dpx[^\]]*\]/,
     "no-px-size",
@@ -532,6 +550,7 @@ function scanMarkup(
   markup: string,
   report: (index: number, rule: Rule, text: string) => void,
   defined?: ReadonlySet<string> | DefinedScaleTokens,
+  options: { allowRawFontScale?: boolean } = {},
 ) {
   const scales = normalizeDefined(defined);
   for (const tag of openingTags(markup)) {
@@ -570,17 +589,25 @@ function scanMarkup(
     }
 
     for (const [pattern, rule] of TAILWIND) {
+      if (rule === "semantic-font-size" && options.allowRawFontScale) continue;
       for (const hit of tag.raw.matchAll(new RegExp(pattern.source, "g"))) {
         report(tag.index + hit.index, rule, hit[0]);
       }
     }
-    for (const m of tag.raw.matchAll(/\sstyle\s*=\s*"([^"]*)"/g)) scanCss(`${m[1]};`, report, tag.index + m.index, scales);
+    for (const m of tag.raw.matchAll(/\sstyle\s*=\s*"([^"]*)"/g)) {
+      scanCss(`${m[1]};`, report, tag.index + m.index, scales, { allowRawFontScale: options.allowRawFontScale });
+    }
     for (const dir of styleDirectives(tag.raw)) {
       const { rules, spaceRefs } = declarationRules(dir.prop, dir.rawVal);
       for (const rule of rules) report(tag.index + dir.index, rule, dir.text);
-      if (scales.fontSizes && (dir.prop === "font-size" || FONT_SIZE_PROP.test(dir.prop))) {
+      if (dir.prop === "font-size" || FONT_SIZE_PROP.test(dir.prop)) {
         const ref = FONT_SIZE_VAR.exec(dir.rawVal.trim())?.[1];
-        if (ref && !scales.fontSizes.has(ref)) report(tag.index + dir.index, "font-scale", dir.text);
+        if (ref) {
+          if (scales.fontSizes && !scales.fontSizes.has(ref)) report(tag.index + dir.index, "font-scale", dir.text);
+          else if (!options.allowRawFontScale && RAW_FONT_SIZE_SCALE_VARS.has(ref)) {
+            report(tag.index + dir.index, "semantic-font-size", dir.text);
+          }
+        }
       }
       if (scales.spaces && spaceRefs.length > 0) {
         for (const ref of spaceRefs) {
@@ -597,14 +624,21 @@ function scanMarkup(
   }
 }
 
-function scanScript(script: string, report: (index: number, rule: Rule, text: string) => void) {
+function scanScript(
+  script: string,
+  report: (index: number, rule: Rule, text: string) => void,
+  options: { allowRawFontScale?: boolean } = {},
+) {
   for (const m of script.matchAll(/(["'`])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\1/gi)) {
     report(m.index, "raw-color", m[0]);
   }
   for (const m of script.matchAll(/\.style\.fontSize\s*=\s*([^;\n]+)/g)) {
     const val = m[1]!.trim();
-    if (!/^["'`]var\(\s*--font-size-[a-z0-9-]+\s*\)["'`]$/.test(val)) {
+    const match = /^["'`]var\(\s*(--font-size-[a-z0-9-]+)\s*\)["'`]$/.exec(val);
+    if (!match) {
       report(m.index, "raw-font-size", m[0].trim());
+    } else if (!options.allowRawFontScale && RAW_FONT_SIZE_SCALE_VARS.has(match[1]!)) {
+      report(m.index, "semantic-font-size", m[0].trim());
     }
   }
   for (const m of script.matchAll(/(["'`])(?:var\(\s*)?--region-(?:[a-z0-9-]+|\$\{[^}]+\})(?:\s*\))?\1/g)) {
@@ -615,6 +649,104 @@ function scanScript(script: string, report: (index: number, rule: Rule, text: st
     const val = m[2]!.trim();
     if (NO_PX_JS_PROPS.has(prop) && /px["'`]/.test(val)) {
       report(m.index, "no-px-size", m[0].trim());
+    }
+  }
+}
+
+const COMMERCIAL_TITLE_PATTERN = /\b(?:Pandemic\s+Legacy|Season\s+0)\b/gi;
+const BUREAUCRATIC_KICKER_PATTERNS: readonly RegExp[] = [
+  /\b(?:CIA|PROLOGUE|JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER|JAN|FEB|MAR|APR|JUN|JUL|AUG|SEP|OCT|NOV|DEC|LANGLEY)\s*[·•—-]\s*1962\b/gi,
+  /\bCIA\s*[·•—-]\s*FORM\b/gi,
+  /\bFORM\s+N\d+\b/gi,
+];
+const HIDE_HUD_PATTERN = /\b(?:Restore\s+HUD|hudHidden|onclearhud)\b/g;
+
+function stripJsComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, blank);
+}
+
+function scanSlopCopy(
+  file: string,
+  markup: string,
+  script: string,
+  report: (index: number, rule: Rule, text: string) => void,
+) {
+  const allowCommercialTitle = COMMERCIAL_TITLE_ALLOWLIST.test(file);
+  const scanText = (text: string) => {
+    if (!allowCommercialTitle) {
+      for (const m of text.matchAll(COMMERCIAL_TITLE_PATTERN)) {
+        report(m.index, "no-slop-copy", m[0]);
+      }
+    }
+    for (const pat of BUREAUCRATIC_KICKER_PATTERNS) {
+      for (const m of text.matchAll(new RegExp(pat.source, "gi"))) {
+        report(m.index, "no-slop-copy", m[0]);
+      }
+    }
+    for (const m of text.matchAll(HIDE_HUD_PATTERN)) {
+      report(m.index, "no-slop-copy", m[0]);
+    }
+  };
+
+  scanText(markup);
+  const cleanScript = stripJsComments(script);
+  // Scan quoted string/template literals in script for user-facing slop copy and hide-HUD state identifiers.
+  for (const m of cleanScript.matchAll(HIDE_HUD_PATTERN)) {
+    report(m.index, "no-slop-copy", m[0]);
+  }
+  for (const str of cleanScript.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g)) {
+    const literal = str[0]!;
+    if (!allowCommercialTitle) {
+      for (const m of literal.matchAll(COMMERCIAL_TITLE_PATTERN)) {
+        report(str.index + m.index, "no-slop-copy", m[0]);
+      }
+    }
+    for (const pat of BUREAUCRATIC_KICKER_PATTERNS) {
+      for (const m of literal.matchAll(new RegExp(pat.source, "gi"))) {
+        report(str.index + m.index, "no-slop-copy", m[0]);
+      }
+    }
+  }
+}
+
+function scanRedundantTooltips(
+  markup: string,
+  report: (index: number, rule: Rule, text: string) => void,
+) {
+  const blocks = [...markup.matchAll(/<InspectSlip\b([\s\S]*?)<\/InspectSlip>/g)];
+  if (blocks.length > MAX_INSPECT_SLIPS_PER_COMPONENT) {
+    report(
+      blocks[MAX_INSPECT_SLIPS_PER_COMPONENT]!.index,
+      "redundant-tooltip",
+      `${blocks.length} InspectSlip instances in one component (max ${MAX_INSPECT_SLIPS_PER_COMPONENT})`,
+    );
+  }
+  for (const block of blocks) {
+    const full = block[0]!;
+    const startIdx = block.index;
+    const cardMatch = /<(?:DeckCard|CityCard)\b/.exec(full);
+    if (cardMatch) {
+      report(startIdx + cardMatch.index, "redundant-tooltip", `InspectSlip wraps readable ${cardMatch[0].slice(1)}`);
+      continue;
+    }
+
+    const triggerMatch = /\{#snippet\s+trigger\(\)\}([\s\S]*?)\{\/snippet\}/.exec(full);
+    if (!triggerMatch) continue;
+    const openEnd = full.indexOf(">");
+    const openTag = openEnd === -1 ? "" : full.slice(0, openEnd);
+    const body = full.slice(openEnd + 1, triggerMatch.index).trim();
+    const trigger = triggerMatch[1]!;
+
+    // Catch tooltips whose body repeats an already-rendered trigger expression without adding depth.
+    const bodyExprs = [...body.matchAll(/\{([a-zA-Z_$][\w$.]*)\}/g)].map((m) => m[1]!);
+    const triggerExprs = new Set([...trigger.matchAll(/\{([a-zA-Z_$][\w$.]*)\}/g)].map((m) => m[1]!));
+    const headlineExpr = /\bheadline\s*=\s*\{([a-zA-Z_$][\w$.]*)\}/.exec(openTag)?.[1];
+    if (
+      bodyExprs.length > 0 &&
+      bodyExprs.every((e) => triggerExprs.has(e)) &&
+      (!headlineExpr || triggerExprs.has(headlineExpr))
+    ) {
+      report(startIdx, "redundant-tooltip", `InspectSlip body repeats trigger expressions (${bodyExprs.join(", ")})`);
     }
   }
 }
@@ -754,6 +886,7 @@ export function lintSource(
   const violations: Violation[] = [];
   const devTooling = DEV_TOOLING.test(file);
   const renderOrAsset = RENDER_OR_ASSET_GEN.test(file);
+  const allowRawFontScale = RAW_SCALE_SHOWCASE_ALLOWLIST.test(file);
   const report = (index: number, rule: Rule, text: string) => {
     if (devTooling && TABLE_ONLY_RULES.has(rule)) return;
     if (renderOrAsset && INTERFACE_ONLY_RULES.has(rule)) return;
@@ -764,9 +897,11 @@ export function lintSource(
   if (file.endsWith(".svelte")) {
     const { script, style, markup } = splitSvelte(source);
     const hasAmbientAttr = /\bdata-ambient-animation\b/.test(markup);
-    scanScript(script, report);
-    scanCss(style, report, 0, scales, { hasAmbientAttr });
-    scanMarkup(markup, report, scales);
+    scanScript(script, report, { allowRawFontScale });
+    scanCss(style, report, 0, scales, { hasAmbientAttr, allowRawFontScale });
+    scanMarkup(markup, report, scales, { allowRawFontScale });
+    scanSlopCopy(file, markup, script, report);
+    scanRedundantTooltips(markup, report);
     if (/\brole\s*=\s*["']tooltip["']/.test(markup)) {
       const absMatch = /position\s*:\s*absolute/.exec(style);
       if (absMatch) report(absMatch.index, "trapped-tooltip", absMatch[0]);
@@ -792,9 +927,10 @@ export function lintSource(
       report(0, "missing-feedback-tag", `${file} (${lineCount} lines) missing {@attach feedback(...)}`);
     }
   } else if (file.endsWith(".css")) {
-    scanCss(source, report, 0, scales, { hasAmbientAttr: /\bdata-ambient-animation\b/.test(source) });
+    scanCss(source, report, 0, scales, { hasAmbientAttr: /\bdata-ambient-animation\b/.test(source), allowRawFontScale });
   } else {
-    scanScript(source, report);
+    scanScript(source, report, { allowRawFontScale });
+    scanSlopCopy(file, "", source, report);
   }
   return violations.sort((a, b) => a.line - b.line);
 }

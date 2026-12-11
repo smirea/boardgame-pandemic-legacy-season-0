@@ -326,7 +326,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -357,7 +357,7 @@
 
   .tier {
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -377,7 +377,7 @@
   }
 
   .cue-label {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 600;
   }
 
@@ -408,7 +408,7 @@
     background: var(--wash-subtle);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     cursor: pointer;
   }
@@ -442,7 +442,7 @@
   }
 
   .dread-label {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
@@ -473,7 +473,7 @@
     list-style: none;
     border-bottom: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     line-height: 1.42;
     color: var(--ink-muted);
   }

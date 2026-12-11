@@ -10,6 +10,7 @@ export type DebugGroupId =
   | "tooling";
 
 export type DebugEndpointStatus = "stub" | "in-progress" | "ready";
+export type DebugEndpointKind = "subsystem" | "workbench";
 
 export type DebugSlug =
   | "tone"
@@ -48,6 +49,7 @@ export type DebugEndpoint = {
   slug: DebugSlug;
   href: `/debug/${DebugSlug}`;
   group: DebugGroupId;
+  kind: DebugEndpointKind;
   title: string;
   shortTitle: string;
   status: DebugEndpointStatus;
@@ -119,6 +121,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "tone",
     href: "/debug/tone",
     group: "foundations",
+    kind: "workbench",
     title: "Tone, Theme & Materials",
     shortTitle: "Tone & Theme",
     status: "in-progress",
@@ -156,6 +159,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "symbology",
     href: "/debug/symbology",
     group: "foundations",
+    kind: "workbench",
     title: "Symbology, Tooltips & Scan Peek",
     shortTitle: "Symbology & Inspection",
     status: "in-progress",
@@ -189,6 +193,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "animations",
     href: "/debug/animations",
     group: "foundations",
+    kind: "workbench",
     title: "Animations, Interactions & Tension",
     shortTitle: "Animations & Tension",
     status: "in-progress",
@@ -224,6 +229,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "renderer",
     href: "/debug/renderer",
     group: "tabletop",
+    kind: "subsystem",
     title: "3D Tabletop & World Map",
     shortTitle: "Renderer & Map",
     status: "in-progress",
@@ -259,6 +265,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "pieces",
     href: "/debug/pieces",
     group: "tabletop",
+    kind: "workbench",
     title: "Pieces, Standees, Vehicles & Tokens",
     shortTitle: "Pieces & Vehicles",
     status: "in-progress",
@@ -294,6 +301,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "cards",
     href: "/debug/cards",
     group: "tabletop",
+    kind: "subsystem",
     title: "Cards & Decks",
     shortTitle: "Cards & Decks",
     status: "in-progress",
@@ -330,6 +338,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "infiltration",
     href: "/debug/infiltration",
     group: "tabletop",
+    kind: "subsystem",
     title: "Infiltration Blueprints",
     shortTitle: "Infiltration",
     status: "in-progress",
@@ -364,6 +373,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "characters",
     href: "/debug/characters",
     group: "agents",
+    kind: "workbench",
     title: "Characters, Cast & Voices",
     shortTitle: "Characters & Cast",
     status: "in-progress",
@@ -397,6 +407,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "passports",
     href: "/debug/passports",
     group: "agents",
+    kind: "subsystem",
     title: "Passports, Cover & Travel Stamps",
     shortTitle: "Passports",
     status: "in-progress",
@@ -431,6 +442,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "character-builder",
     href: "/debug/character-builder",
     group: "agents",
+    kind: "subsystem",
     title: "Character Builder & Passport Forge",
     shortTitle: "Character Builder",
     status: "in-progress",
@@ -464,6 +476,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "characters-3d",
     href: "/debug/characters-3d",
     group: "agents",
+    kind: "workbench",
     title: "3D Characters & Wardrobe Arena",
     shortTitle: "3D Characters",
     status: "ready",
@@ -495,6 +508,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "legacy-deck",
     href: "/debug/legacy-deck",
     group: "campaign",
+    kind: "subsystem",
     title: "Legacy Deck & Briefings",
     shortTitle: "Legacy Deck",
     status: "in-progress",
@@ -528,6 +542,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "packages",
     href: "/debug/packages",
     group: "campaign",
+    kind: "subsystem",
     title: "Package Opening, Game Box & Doors",
     shortTitle: "Packages & Box",
     status: "in-progress",
@@ -561,6 +576,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "rituals",
     href: "/debug/rituals",
     group: "campaign",
+    kind: "subsystem",
     title: "Destruction, Scratch-Off & Rituals",
     shortTitle: "Rituals & Destruction",
     status: "in-progress",
@@ -595,6 +611,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "story",
     href: "/debug/story",
     group: "campaign",
+    kind: "subsystem",
     title: "Story Scenes, Debrief Book & Moral Forks",
     shortTitle: "Story & Debriefs",
     status: "in-progress",
@@ -628,6 +645,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "audio",
     href: "/debug/audio",
     group: "campaign",
+    kind: "workbench",
     title: "Music, Foley & Soundscape",
     shortTitle: "Music & Audio",
     status: "in-progress",
@@ -661,6 +679,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "hud",
     href: "/debug/hud",
     group: "gameplay",
+    kind: "subsystem",
     title: "Tabletop HUD, Hand & Turn Controls",
     shortTitle: "HUD & Hand",
     status: "in-progress",
@@ -695,6 +714,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "crisis",
     href: "/debug/crisis",
     group: "gameplay",
+    kind: "subsystem",
     title: "Crises, Escalations & Turn Events",
     shortTitle: "Crises & Turns",
     status: "in-progress",
@@ -728,6 +748,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "folders",
     href: "/debug/folders",
     group: "gameplay",
+    kind: "subsystem",
     title: "Folders, Field Manual & Archives",
     shortTitle: "Folders & Manual",
     status: "in-progress",
@@ -760,6 +781,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "campaign-flow",
     href: "/debug/campaign-flow",
     group: "gameplay",
+    kind: "subsystem",
     title: "Lobby, Setup, Upkeep & Finale",
     shortTitle: "Lobby, Upkeep & Finale",
     status: "in-progress",
@@ -791,6 +813,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "presence",
     href: "/debug/presence",
     group: "tooling",
+    kind: "workbench",
     title: "Multiplayer, Cursors, Drawings & Consensus",
     shortTitle: "Presence & Tools",
     status: "in-progress",
@@ -823,6 +846,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "workbench",
     href: "/debug/workbench",
     group: "tooling",
+    kind: "workbench",
     title: "Scenarios, Studio & Replays",
     shortTitle: "Scenarios & Studio",
     status: "in-progress",
@@ -831,7 +855,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     metrics: [
       { label: "Milestones", value: String(MILESTONES.length) },
       { label: "Target Viewports", value: "1440×900 / 1280×720" },
-      { label: "Design Critic", value: "calibrated" },
+      { label: "Design Critic", value: "needs calibration" },
     ],
     inventory: [
       "Deterministic Milestone Scenario Launcher for all 16 MILESTONES in packages/game/src/scenarios.ts (lobby, prologue-play, january-forge … december-cia, december-sabik)",
@@ -857,6 +881,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "trailer",
     href: "/debug/trailer",
     group: "tooling",
+    kind: "workbench",
     title: "Launch Trailer Director & Export",
     shortTitle: "Launch Trailer",
     status: "ready",
@@ -888,6 +913,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     slug: "game",
     href: "/debug/game",
     group: "tooling",
+    kind: "subsystem",
     title: "Solo Debug Tabletop",
     shortTitle: "Solo Debug",
     status: "ready",

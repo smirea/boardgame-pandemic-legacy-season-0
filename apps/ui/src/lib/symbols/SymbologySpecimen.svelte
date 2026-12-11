@@ -26,7 +26,7 @@
       title: "Player Reference Card",
       code: "REF-01",
       scanPath: "original/cbbe8deb28ff96660d038cbe4468bb590bf4c66a.jpg",
-      caption: "Original printed action sheet showing Season 0 silhouettes for Agents, Safehouses, Vans, and Targets.",
+      caption: "Original printed action sheet showing silhouettes for Agents, Safehouses, Vans, and Targets.",
     },
     {
       title: "Legacy Deck Part 1",
@@ -325,7 +325,7 @@
 
   .file-tag {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -334,7 +334,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -380,7 +380,7 @@
 
   .glyph-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -395,7 +395,7 @@
   .tip-token {
     margin: var(--space-1-5) 0 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper-muted);
   }
 
@@ -410,7 +410,7 @@
 
   .voice-display {
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1.3;
@@ -419,14 +419,14 @@
 
   .voice-ui {
     font-family: var(--font-ui);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.5;
     color: var(--ink-paper);
   }
 
   .voice-typewriter {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     line-height: 1.5;
     color: var(--ink-paper);
@@ -458,7 +458,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 70%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -510,7 +510,7 @@
     display: grid;
     gap: var(--space-1-5);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-variant-numeric: tabular-nums;
   }
 
@@ -551,7 +551,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 65%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 700;
     cursor: pointer;
   }
@@ -565,7 +565,7 @@
   .scan-summary {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.42;
     color: var(--ink-paper);
   }

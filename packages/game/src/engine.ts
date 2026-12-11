@@ -157,8 +157,8 @@ export function createInitialWorld(seed = 1): World {
     world,
     "system",
     "campaign/intro",
-    "Pandemic Legacy: Season 0 — Briefing",
-    "1962. You are medical graduates recruited by the CIA to investigate a dangerous new Soviet bioweapon codenamed Project MEDUSA. Prologue starts first (non-permanent training mission), followed by January through December.",
+    "Situation Room Briefing",
+    "You are medical graduates recruited to investigate a dangerous new Soviet bioweapon codenamed Project MEDUSA. Prologue starts first (non-permanent training mission), followed by January through December.",
   );
   return world;
 }

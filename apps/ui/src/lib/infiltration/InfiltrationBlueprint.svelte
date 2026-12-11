@@ -1403,7 +1403,7 @@
     background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--signal-attention);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 
@@ -1423,7 +1423,7 @@
     background: color-mix(in srgb, var(--surface-blueprint-deep) 95%, var(--surface-desk));
     color: var(--ink-blueprint);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1459,7 +1459,7 @@
     background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--ink-blueprint);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1535,7 +1535,7 @@
     color: var(--ink-paper);
     border: 1.5px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     box-shadow: var(--shadow-slip);
   }
 
@@ -1582,7 +1582,7 @@
     align-items: center;
     gap: var(--space-1-5);
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1718,7 +1718,7 @@
 
   .door-num {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     line-height: 1;
     opacity: 0.86;
@@ -1726,7 +1726,7 @@
 
   .room-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -1848,7 +1848,7 @@
 
   .flap-num {
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     line-height: 1;
   }

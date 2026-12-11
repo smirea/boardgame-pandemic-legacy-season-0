@@ -238,7 +238,7 @@
     padding: var(--space-0-5) var(--space-1-5);
     border: 1.5px solid var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -271,7 +271,7 @@
 
   .slip-content {
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.42;
     color: var(--ink-paper);
   }

@@ -28,7 +28,6 @@
     onopenfolders,
     onopensite,
     onhelpfromsabik,
-    onclearhud,
     onleave,
   }: {
     view: PlayerView;
@@ -43,7 +42,6 @@
     onopenfolders?: () => void;
     onopensite?: (siteId: InfiltrationSiteId) => void;
     onhelpfromsabik?: () => void;
-    onclearhud?: () => void;
     onleave?: () => void;
   } = $props();
 
@@ -63,7 +61,7 @@
   const monthBadge = $derived(
     campaign.month === 0
       ? "PROLOGUE"
-      : `${campaign.monthName.slice(0, 3).toUpperCase()} 1962${campaign.attempt === 2 ? " · II" : ""}`,
+      : `${campaign.monthName.slice(0, 3).toUpperCase()}${campaign.attempt === 2 ? " · II" : ""}`,
   );
 
   const atRiskSpotlights = $derived.by<BoardRiskSpotlight[]>(() => {
@@ -152,7 +150,7 @@
           <!-- Month & 12-Month Campaign Chronicle Hover -->
           <InspectSlip
             {palette}
-            stamp={campaign.branch === "sabik" ? "ZODIAC CHRONICLE" : "1962 CAMPAIGN CHRONICLE"}
+            stamp={campaign.branch === "sabik" ? "ZODIAC CHRONICLE" : "CAMPAIGN CHRONICLE"}
             headline={`${campaign.monthName} · Attempt ${campaign.attempt}`}
             compact
           >
@@ -366,25 +364,16 @@
             {/each}
           {/if}
           {#if campaign.helpFromSabikBoxesLeft !== null && campaign.helpFromSabikBoxesLeft > 0 && onhelpfromsabik}
-            <InspectSlip
-              {palette}
-              stamp="HELP FROM SABIK"
-              headline={`Operations 81 · ${campaign.helpFromSabikBoxesLeft} Left`}
-              compact
+            <button
+              type="button"
+              class="ledger-link sabik-link"
+              disabled={!canUseSabikHelp}
+              onclick={onhelpfromsabik}
+              aria-label={`Help from Sabik: ignore one Restriction this turn (${campaign.helpFromSabikBoxesLeft} uses left)`}
+              data-testid="hud-help-sabik"
             >
-              <p class="slip-line">Check 1 box (free) to ignore a Restriction for this turn.</p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="ledger-link sabik-link"
-                  disabled={!canUseSabikHelp}
-                  onclick={onhelpfromsabik}
-                  data-testid="hud-help-sabik"
-                >
-                  SABIK ({campaign.helpFromSabikBoxesLeft})
-                </button>
-              {/snippet}
-            </InspectSlip>
+              SABIK ({campaign.helpFromSabikBoxesLeft})
+            </button>
           {/if}
           {#if onopenbox}
             <button type="button" class="ledger-link" onclick={onopenbox} data-testid="hud-box-btn">BOX</button>
@@ -401,9 +390,6 @@
             </button>
           {/if}
           <AudioMenu surface="paper" {palette} />
-          {#if onclearhud}
-            <button type="button" class="ledger-link" onclick={onclearhud}>CLEAR</button>
-          {/if}
           {#if onleave}
             <button type="button" class="ledger-link" onclick={onleave}>LOBBY</button>
           {/if}
@@ -454,7 +440,7 @@
 
   .strip-month {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.04em;
     color: var(--surface-blueprint-deep);
@@ -588,7 +574,7 @@
 
   .slip-line {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.32;
     color: var(--ink-paper);
   }

@@ -3,24 +3,31 @@ import { lintLayoutFontBase, lintSource, lintThemeFontScale } from "./lint-desig
 
 const BASE_SCALES = {
   fontSizes: new Set([
-    "--font-size-xs",
     "--font-size-sm",
     "--font-size-base",
     "--font-size-lg",
     "--font-size-xl",
     "--font-size-2xl",
     "--font-size-5xl",
+    "--font-size-label",
+    "--font-size-telemetry",
+    "--font-size-control",
+    "--font-size-button",
+    "--font-size-body",
+    "--font-size-card-title",
+    "--font-size-sheet-title",
+    "--font-size-overlay-title",
   ]),
   spaces: new Set(["--space-0", "--space-1", "--space-2", "--space-4", "--space-6"]),
 };
 
 describe("design lint font-size, spacing, and zero-px rules", () => {
-  test("font-size must reference a defined --font-size-* token or local semantic alias", () => {
+  test("font-size must reference a semantic typography role token or local alias and rejects raw scale steps", () => {
     const ok = `
       <style>
-        :root { --font-size-card-header: var(--font-size-xl); }
+        :root { --font-size-card-header: var(--font-size-sheet-title); }
         h2 { font-size: var(--font-size-card-header); }
-        p { font-size: var(--font-size-sm); }
+        p { font-size: var(--font-size-body); }
         button { font-size: inherit; }
       </style>
     `;
@@ -29,6 +36,13 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
     const undefinedToken = `<style>p { font-size: var(--font-size-xxs); }</style>`;
     expect(lintSource("apps/ui/src/lib/Card.svelte", undefinedToken, BASE_SCALES).map((v) => v.rule)).toEqual([
       "font-scale",
+    ]);
+
+    const rawScaleToken = `<div class="text-xs text-sm"></div><style>p { font-size: var(--font-size-sm); }</style>`;
+    expect(lintSource("apps/ui/src/lib/Card.svelte", rawScaleToken, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "semantic-font-size",
+      "semantic-font-size",
+      "semantic-font-size",
     ]);
   });
 
@@ -138,12 +152,12 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
     ]);
   });
 
-  test("theme.css font-size, space, and component rem scales must be whole 1/8-rem fractions", () => {
+  test("theme.css font-size, space, and component rem scales must be whole 1/8-rem fractions at or above 0.875rem", () => {
     const validTheme = `
       html[data-theme] {
-        --font-size-xs: 0.75rem;
         --font-size-sm: 0.875rem;
-        --font-size-card-header: var(--font-size-sm);
+        --font-size-base: 1rem;
+        --font-size-label: var(--font-size-sm);
         --space-0: 0rem;
         --space-1: 0.25rem;
         --space-card-pad: var(--space-1);
@@ -152,12 +166,12 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
     `;
     const ok = lintThemeFontScale("apps/ui/src/routes/theme.css", validTheme);
     expect(ok.violations).toEqual([]);
-    expect([...ok.defined].sort()).toEqual(["--font-size-card-header", "--font-size-sm", "--font-size-xs"]);
+    expect([...ok.defined].sort()).toEqual(["--font-size-base", "--font-size-label", "--font-size-sm"]);
     expect([...ok.spaces].sort()).toEqual(["--space-0", "--space-1", "--space-card-pad"]);
 
     const invalidTheme = `
       html[data-theme] {
-        --font-size-tiny: 0.625rem;
+        --font-size-xs: 0.75rem;
         --font-size-weird: 0.82rem;
         --space-weird: 0.33rem;
         --space-dangling: var(--space-missing);
@@ -299,5 +313,64 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
     expect(lintSource("apps/ui/src/lib/stats/BigSheet.svelte", tagged, BASE_SCALES)).toEqual([]);
 
     expect(lintSource("apps/ui/src/lib/characters3d/Character3DScene.svelte", untagged, BASE_SCALES)).toEqual([]);
+  });
+
+  test("in-world UI rejects commercial title branding, bureaucratic era kickers, and Hide HUD toggles", () => {
+    const bad = `
+      <script>
+        let hudHidden = false;
+        const badge = "PROLOGUE · 1962";
+      </script>
+      <span>CIA · FORM N4245</span>
+      <h1>Pandemic Legacy: Season 0</h1>
+      <button>Restore HUD</button>
+    `;
+    expect(lintSource("apps/ui/src/lib/game/BadLobby.svelte", bad, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "no-slop-copy",
+      "no-slop-copy",
+      "no-slop-copy",
+      "no-slop-copy",
+      "no-slop-copy",
+      "no-slop-copy",
+      "no-slop-copy",
+    ]);
+
+    expect(
+      lintSource(
+        "apps/ui/src/lib/packages/PackageVault.svelte",
+        `<img alt="Pandemic Legacy Season 0 box lid" />`,
+        BASE_SCALES,
+      ),
+    ).toEqual([]);
+  });
+
+  test("InspectSlip rejects wrapping readable cards, repeating trigger copy, and exceeding density cap", () => {
+    const wrapsCard = `
+      <InspectSlip {palette} headline={def.name}>
+        <p>{def.text}</p>
+        {#snippet trigger()}<DeckCard title={def.name} body={def.text} />{/snippet}
+      </InspectSlip>
+    `;
+    expect(lintSource("apps/ui/src/lib/campaign/CardWrap.svelte", wrapsCard, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "redundant-tooltip",
+    ]);
+
+    const repeatsTrigger = `
+      <InspectSlip {palette} headline={def.name}>
+        <p>{def.name}</p>
+        {#snippet trigger()}<span>{def.name}</span>{/snippet}
+      </InspectSlip>
+    `;
+    expect(
+      lintSource("apps/ui/src/lib/hud/EchoTip.svelte", repeatsTrigger, BASE_SCALES).map((v) => v.rule),
+    ).toEqual(["redundant-tooltip"]);
+
+    const okHiddenDepth = `
+      <InspectSlip {palette} headline={def.name}>
+        <p>{def.text}</p>
+        {#snippet trigger()}<span>{def.name}</span>{/snippet}
+      </InspectSlip>
+    `;
+    expect(lintSource("apps/ui/src/lib/hud/GoodTip.svelte", okHiddenDepth, BASE_SCALES)).toEqual([]);
   });
 });

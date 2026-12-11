@@ -191,7 +191,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -201,7 +201,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-display);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -237,7 +237,7 @@
   .try li {
     padding: var(--space-1-5) 0;
     border-bottom: 1px solid var(--border-subtle);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.4;
   }
 
@@ -246,7 +246,7 @@
     padding: var(--space-2) var(--space-3-5);
     border: 1px solid var(--border-strong);
     background: var(--wash-subtle);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-button);
     font-weight: 600;
     color: var(--ink-primary);
     cursor: pointer;
@@ -267,14 +267,14 @@
     padding: 0 var(--space-1-5);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
   }
 
   .log ol {
     padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.5;
     color: var(--ink-muted);
   }
@@ -292,7 +292,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-1-5) var(--space-4);
     margin: 0;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.35;
   }
 

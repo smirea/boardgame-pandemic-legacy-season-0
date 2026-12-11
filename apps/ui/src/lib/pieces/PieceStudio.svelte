@@ -349,7 +349,7 @@
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border-top: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     letter-spacing: 0.04em;
     color: var(--ink-primary);
   }
@@ -373,7 +373,7 @@
 
   .ctrl-label {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -395,7 +395,7 @@
     background: var(--surface-chrome);
     color: var(--ink-primary);
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 600;
     cursor: pointer;
     transition:
@@ -493,7 +493,7 @@
 
   .item-copy strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     letter-spacing: 0.03em;
     text-transform: uppercase;
   }
@@ -506,7 +506,7 @@
 
   .qty {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     padding: var(--space-0-5) var(--space-2);
     border: 1.5px solid var(--ink-paper);
@@ -528,7 +528,7 @@
 
   .disc-box {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -551,7 +551,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;

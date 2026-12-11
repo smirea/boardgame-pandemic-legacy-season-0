@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { lintArchSource, lintDebugCatalogParity } from "./lint-arch";
+import { computeLiveProductionGraph, lintArchSource, lintDebugCatalogParity } from "./lint-arch";
 
 describe("architecture boundary lints", () => {
   test("@repo/game rejects Math.random, wall-clock Date/performance calls, and framework/runtime imports", () => {
@@ -66,26 +66,37 @@ describe("architecture boundary lints", () => {
     ]);
   });
 
-  test("/debug catalog entries and built route pages stay in parity and built pages mount #lib/ modules", () => {
+  test("/debug catalog entries and built route pages stay in parity and subsystem pages mount live production components", () => {
     const catalog = `
       export const DEBUG_ENDPOINTS = [
-        { slug: "cards", status: "ready" },
-        { slug: "stubbed", status: "stub" },
-        { slug: "missing-page", status: "in-progress" },
+        { slug: "cards", kind: "subsystem", status: "ready" },
+        { slug: "crisis", kind: "subsystem", status: "ready" },
+        { slug: "stubbed", kind: "workbench", status: "stub" },
+        { slug: "missing-page", kind: "workbench", status: "in-progress" },
       ];
     `;
     const pages = new Map<string, string>([
       ["cards", `<script>import CityCard from "#lib/cards/CityCard.svelte";</script>`],
+      ["crisis", `<script>import DeadStage from "#lib/crisis/DeadStage.svelte";</script>`],
       ["stubbed", `<script>const inlineOnly = true;</script>`],
       ["unlisted", `<script>import x from "#lib/design/tokens.ts";</script>`],
     ]);
+    const uiFiles = new Map<string, string>([
+      ["apps/ui/src/routes/+page.svelte", `<script>import Game from "#lib/game/Game.svelte";</script>`],
+      ["apps/ui/src/lib/game/Game.svelte", `<script>import CityCard from "#lib/cards/CityCard.svelte";</script>`],
+      ["apps/ui/src/lib/cards/CityCard.svelte", `<div />`],
+      ["apps/ui/src/lib/crisis/DeadStage.svelte", `<div />`],
+    ]);
+    const liveGraph = computeLiveProductionGraph(uiFiles);
 
-    const issues = lintDebugCatalogParity(catalog, pages);
-    expect(issues.map((v) => `${v.file}:${v.text}`)).toEqual([
-      `apps/ui/src/lib/debug/catalog.ts:/debug/stubbed has a built page but catalog status is still "stub"`,
-      `apps/ui/src/routes/debug/stubbed/+page.svelte:/debug/stubbed must mount a production module from #lib/ (no standalone debug doppelgängers)`,
-      `apps/ui/src/routes/debug/unlisted/+page.svelte:/debug/unlisted has a built page but no entry in catalog.ts`,
-      `apps/ui/src/lib/debug/catalog.ts:/debug/missing-page is marked "in-progress" in catalog.ts without a +page.svelte route`,
+    const issues = lintDebugCatalogParity(catalog, pages, liveGraph);
+    expect(issues.map((v) => `${v.rule}:${v.file}:${v.text}`)).toEqual([
+      `debug-isolation-parity:apps/ui/src/routes/debug/crisis/+page.svelte:subsystem /debug/crisis mounts no production .svelte component reachable from live routes`,
+      `debug-isolation-parity:apps/ui/src/routes/debug/crisis/+page.svelte:#lib/crisis/DeadStage.svelte is mounted by subsystem /debug/crisis but has 0 live production callers`,
+      `debug-catalog-parity:apps/ui/src/lib/debug/catalog.ts:/debug/stubbed has a built page but catalog status is still "stub"`,
+      `debug-catalog-parity:apps/ui/src/routes/debug/stubbed/+page.svelte:/debug/stubbed must mount a production module from #lib/ (no standalone debug doppelgängers)`,
+      `debug-catalog-parity:apps/ui/src/routes/debug/unlisted/+page.svelte:/debug/unlisted has a built page but no entry in catalog.ts`,
+      `debug-catalog-parity:apps/ui/src/lib/debug/catalog.ts:/debug/missing-page is marked "in-progress" in catalog.ts without a +page.svelte route`,
     ]);
   });
 });

@@ -138,7 +138,7 @@
 
   .home-link {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     color: var(--ink-muted);
     text-decoration: none;
     transition: color var(--duration-fast) var(--ease-mechanical);
@@ -190,7 +190,7 @@
 
   .index-title {
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 700;
     letter-spacing: 0.04em;
     line-height: 1.1;
@@ -198,7 +198,7 @@
 
   .index-total {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--signal-attention);
     font-variant-numeric: tabular-nums;
@@ -230,7 +230,7 @@
     gap: var(--space-1-5);
     padding: 0 var(--space-2);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -296,14 +296,14 @@
   }
 
   .nav-title {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 500;
     line-height: 1.2;
   }
 
   .nav-slug {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
@@ -313,7 +313,7 @@
     padding: var(--space-2-5) var(--space-4);
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 

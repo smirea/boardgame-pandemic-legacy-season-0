@@ -698,7 +698,7 @@
     justify-content: space-between;
     gap: var(--space-2);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
   }
 
   .tab-badge {
@@ -721,7 +721,7 @@
 
   .tab-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -730,7 +730,7 @@
 
   .tab-sub {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     color: var(--ink-muted);
   }
 
@@ -765,7 +765,7 @@
     border: 1px solid var(--signal-attention);
     color: var(--signal-attention);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     letter-spacing: 0.06em;
   }
 
@@ -785,7 +785,7 @@
     background: color-mix(in srgb, var(--surface-desk) 84%, transparent);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-primary);
     font-variant-numeric: tabular-nums;
     pointer-events: none;
@@ -882,7 +882,7 @@
   .provider-line {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
@@ -893,7 +893,7 @@
 
   .section-label {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -917,7 +917,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 600;
     cursor: pointer;
     transition:
@@ -953,7 +953,7 @@
 
   .extra-name {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
@@ -988,7 +988,7 @@
   h3 {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1019,7 +1019,7 @@
   .stat-cell dd {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--ink-paper);
     font-variant-numeric: tabular-nums;
@@ -1118,7 +1118,7 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     color: var(--ink-paper);
     font-variant-numeric: tabular-nums;

@@ -148,9 +148,9 @@
           <header class="dossier-head">
             <div class="head-meta">
               <div class="head-kicker-row">
-                <span class="classified-stamp">
-                  {campaign.branch === "sabik" ? "ZODIAC DIRECTIVE" : "CIA · 1962"}
-                </span>
+                {#if campaign.branch === "sabik"}
+                  <span class="classified-stamp">ZODIAC DIRECTIVE</span>
+                {/if}
                 <span class="month-pill">{campaign.monthName}</span>
                 {#if campaign.month > 0 && campaign.attempt === 2}
                   <span class="attempt-pill">2ND ATTEMPT</span>
@@ -266,12 +266,12 @@
                         class="passport-badge"
                         data-color={color}
                         data-testid={`assign-passport-${entry.seat}-${color}`}
+                        aria-label={`${color} passport`}
                         aria-pressed={passport === color}
                         disabled={spectator}
                         onclick={() => assignPassport(entry.seat, color)}
                       >
                         <span class="badge-spine" data-color={color} aria-hidden="true"></span>
-                        <span class="badge-label">{color}</span>
                       </button>
                     {/each}
                   </div>
@@ -373,7 +373,7 @@
     background: transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -429,14 +429,14 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.1em;
   }
 
   .month-pill {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -455,14 +455,14 @@
 
   .campaign-tally {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper-muted);
   }
 
   .operation-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-display);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.03em;
@@ -482,7 +482,7 @@
     background: var(--ink-paper);
     color: var(--surface-manila);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
   }
@@ -557,7 +557,7 @@
 
   .codename-line {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -602,7 +602,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 600;
   }
 
@@ -616,16 +616,12 @@
   .passport-badge {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-    border: 1.4px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
+    justify-content: center;
+    padding: var(--space-1);
+    width: 2.25rem;
+    height: 1.75rem;
+    border: 1.5px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: var(--font-size-label);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     cursor: pointer;
     box-shadow: var(--shadow-slip);
     transition:
@@ -640,32 +636,14 @@
   }
 
   .passport-badge[aria-pressed="true"] {
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
-    border-color: var(--ink-paper);
+    border-color: var(--signal-attention);
+    box-shadow: 0 0 0 2px var(--signal-attention);
     transform: translateY(-1px);
   }
 
-  .passport-badge[aria-pressed="true"][data-color="green"] {
-    background: var(--surface-passport-allied);
-    border-color: var(--surface-passport-allied);
-  }
-
-  .passport-badge[aria-pressed="true"][data-color="pink"] {
-    background: color-mix(in srgb, var(--seat-pink) 72%, var(--ink-paper));
-    border-color: var(--seat-pink);
-  }
-
-  .passport-badge[aria-pressed="true"][data-color="white"] {
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    border-color: var(--ink-paper);
-    box-shadow: inset 0 0 0 1.5px var(--ink-paper);
-  }
-
   .badge-spine {
-    width: 0.42rem;
-    height: 1.05rem;
+    width: 100%;
+    height: 100%;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
   }
 
@@ -695,7 +673,7 @@
     background: color-mix(in srgb, var(--surface-manila-deep) 40%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -762,7 +740,7 @@
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;

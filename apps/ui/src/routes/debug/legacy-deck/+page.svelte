@@ -1,78 +1,129 @@
 <script lang="ts">
+  import { pack, type ReadingEntry } from "@repo/game";
   import { onMount } from "svelte";
-  import { loadMapBase } from "#lib/board/mapBase.ts";
   import BenchHeader from "#lib/debug/BenchHeader.svelte";
-  import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
-  import LegacyDeckReader from "#lib/legacy/LegacyDeckReader.svelte";
-  import { LEGACY_SHOWCASE_IDS } from "#lib/legacy/legacyData.ts";
   import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
+  import { READING_DISPOSITIONS, isStoryReading } from "#lib/story/dispositions.ts";
+  import LiveReadingOverlay from "#lib/story/LiveReadingOverlay.svelte";
 
-  const entry = DEBUG_ENDPOINT_BY_SLUG["legacy-deck"];
+  const ALL_LEGACY_IDS = [...pack.legacyDrawOrder, ...pack.sealedLegacyOrder];
+  const STORY_LEGACY_IDS = ALL_LEGACY_IDS.filter((id) => isStoryReading(id));
+  const AUTO_HANDLED_COUNT = ALL_LEGACY_IDS.length - STORY_LEGACY_IDS.length;
+
   let palette = $state<Palette>();
-  let mapBase = $state.raw<HTMLImageElement>();
-  let cardId = $state("legacy/00-01");
+  let selectedId = $state(STORY_LEGACY_IDS[0]!);
+  let steppedAside = $state(false);
+
+  function monthOf(ref: string): number {
+    const m = /(?:sealed-)?(\d{2})-/.exec(ref);
+    return m ? Number(m[1]) : 0;
+  }
+
+  const activeReadings = $derived.by<readonly ReadingEntry[]>(() => {
+    const card = pack.legacyArchive[selectedId];
+    if (!card) throw new Error(`Missing legacy card "${selectedId}"`);
+    return [
+      {
+        id: 1,
+        kind: "legacy",
+        ref: selectedId,
+        title: card.code,
+        text: "",
+        month: monthOf(selectedId),
+        gameIndex: 0,
+      },
+    ];
+  });
 
   onMount(async () => {
     const read = readPalette();
-    const [loadedMap] = await Promise.all([loadMapBase(), loadPaintFonts(read)]);
-    mapBase = loadedMap;
+    await loadPaintFonts(read);
     palette = read;
   });
 </script>
 
 <svelte:head>
-  <title>{entry.title} — Season 0 /debug</title>
+  <title>Legacy Deck & Briefings — Season 0 /debug</title>
 </svelte:head>
 
 <main class="bench">
-  <BenchHeader slug="legacy-deck" compact />
-
-  <div class="bench-controls" role="group" aria-label="Jump to canonical Legacy Deck beats">
-    {#each LEGACY_SHOWCASE_IDS as item (item.id)}
-      <button
-        type="button"
-        class="ctrl"
-        aria-pressed={cardId === item.id}
-        onclick={() => (cardId = item.id)}
-      >
-        {item.label}
-      </button>
-    {/each}
+  <div class="bench-bar">
+    <BenchHeader slug="legacy-deck" compact />
+    <div class="meta-line">
+      <span>{STORY_LEGACY_IDS.length} story beats · {AUTO_HANDLED_COUNT} auto-handled ({Object.keys(READING_DISPOSITIONS).length} total refs classified)</span>
+    </div>
+    <div class="ctrl-group" role="group" aria-label="Story legacy cards">
+      {#each STORY_LEGACY_IDS as id (id)}
+        <button
+          type="button"
+          class="ctrl"
+          aria-pressed={selectedId === id}
+          onclick={() => {
+            selectedId = id;
+            steppedAside = false;
+          }}
+        >
+          {id.replace(/^legacy\//, "")}
+        </button>
+      {/each}
+    </div>
   </div>
 
   {#if palette}
-    <LegacyDeckReader {palette} {mapBase} bind:cardId />
+    <LiveReadingOverlay
+      {palette}
+      readings={activeReadings}
+      bind:steppedAside
+      onack={() => {
+        const idx = STORY_LEGACY_IDS.indexOf(selectedId);
+        selectedId = STORY_LEGACY_IDS[(idx + 1) % STORY_LEGACY_IDS.length]!;
+      }}
+    />
   {/if}
 </main>
 
 <style>
   .bench {
-    padding: var(--space-3-5) var(--space-5) var(--space-4);
-    display: grid;
-    gap: var(--space-2-5);
+    min-height: 100vh;
+    background: var(--surface-desk);
   }
 
-  .bench-controls {
+  .bench-bar {
+    position: fixed;
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-3);
+    z-index: var(--z-modal);
+    display: grid;
+    gap: var(--space-1-5);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lifted);
+  }
+
+  .meta-line {
+    font-family: var(--font-typewriter);
+    font-size: var(--font-size-telemetry);
+    color: var(--ink-muted);
+  }
+
+  .ctrl-group {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1-5);
+    gap: var(--space-1);
+    max-height: 7rem;
+    overflow-y: auto;
   }
 
   .ctrl {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-0-5) var(--space-1-5);
     border: 1px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);
-    font-family: var(--font-display);
+    font-family: var(--font-typewriter);
     font-size: var(--font-size-control);
-    font-weight: 700;
-    letter-spacing: 0.05em;
     cursor: pointer;
-  }
-
-  .ctrl:hover {
-    border-color: var(--signal-attention);
-    color: var(--signal-attention);
   }
 
   .ctrl[aria-pressed="true"] {

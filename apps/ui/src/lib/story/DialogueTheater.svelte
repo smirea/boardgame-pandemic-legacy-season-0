@@ -7,7 +7,6 @@
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintNagraPlate } from "#lib/surfaces/materials.ts";
-  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
   export type DialogueBeat = {
     id: string;
@@ -349,25 +348,14 @@
           {#if beats.length > 1}
             <div class="beat-pips" role="tablist" aria-label="Dialogue lines">
               {#each beats as entry, idx (entry.id)}
-                <InspectSlip
-                  {palette}
-                  compact
-                  stamp={entry.month.split(" · ")[0]}
-                  headline={entry.title}
-                  placement="top"
-                >
-                  <p class="slip-copy">Line {idx + 1} of {beats.length}</p>
-                  {#snippet trigger()}
-                    <button
-                      type="button"
-                      class="beat-pip"
-                      class:active={idx === beatIndex}
-                      class:done={idx < beatIndex}
-                      aria-label={`${entry.month.split(" · ")[0]}: ${entry.title}`}
-                      onclick={() => pickBeat(idx)}
-                    ></button>
-                  {/snippet}
-                </InspectSlip>
+                <button
+                  type="button"
+                  class="beat-pip"
+                  class:active={idx === beatIndex}
+                  class:done={idx < beatIndex}
+                  aria-label={`${entry.title} (${idx + 1} of ${beats.length})`}
+                  onclick={() => pickBeat(idx)}
+                ></button>
               {/each}
             </div>
           {/if}
@@ -646,12 +634,6 @@
     border-top: 3px solid var(--speaker-accent);
   }
 
-  .slip-copy {
-    margin: 0;
-    font-size: var(--font-size-body);
-    line-height: 1.32;
-  }
-
   /* Speech tail pointing directly toward the active flanking bust */
   .side-left .speech-card::before,
   .side-right .speech-card::before {
@@ -688,7 +670,7 @@
 
   .speaker-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -697,7 +679,7 @@
 
   .speaker-role {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -729,14 +711,14 @@
   .speech-line {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.48;
     color: var(--surface-map-margin);
   }
 
   .speech-line.tape-line {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.52;
   }
 

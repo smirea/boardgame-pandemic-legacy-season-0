@@ -731,7 +731,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     cursor: pointer;
   }
@@ -809,7 +809,7 @@
   }
 
   .cal-delta-line {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     letter-spacing: 0.04em;
     white-space: nowrap;
   }
@@ -924,7 +924,7 @@
     padding: var(--space-0-5) var(--space-2-5);
     border: 2.5px solid var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.12em;
     transform: rotate(-3deg);
@@ -977,7 +977,7 @@
 
   .protruding-slip strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     line-height: 1.15;
   }
@@ -1028,7 +1028,7 @@
   h3 {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -1063,7 +1063,7 @@
 
   .rule-para {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.4;
   }
 
@@ -1089,7 +1089,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     white-space: nowrap;
     cursor: pointer;
@@ -1131,13 +1131,13 @@
 
   .slot-letter {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: 800;
   }
 
   .slot-state {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1147,7 +1147,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     white-space: nowrap;
@@ -1189,13 +1189,13 @@
     align-items: baseline;
     gap: var(--space-1);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
   }
 
   .cal-top span {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1214,7 +1214,7 @@
 
   .att-slot {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }

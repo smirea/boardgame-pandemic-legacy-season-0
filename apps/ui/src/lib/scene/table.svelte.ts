@@ -218,40 +218,46 @@ export class Table {
     const movedSeats = this.activeSeats.filter((seat) => nextAt[seat] !== this.at[seat]);
 
     if (movedSeats.length > 0 || poolChanged) {
-      if (options.animate && movedSeats.length === 1 && !poolChanged && !this.open) {
-        const seat = movedSeats[0]!;
-        const actor = `pawn-${seat}`;
-        const here = this.stage.poses[actor];
-        const originCity = this.at[seat];
-        const destCity = nextAt[seat];
-        const shuffles: Shuffle[] = this.activeSeats
-          .filter((other) => other !== seat && (this.at[other] === originCity || this.at[other] === destCity))
-          .map((other) => ({
-          actor: `pawn-${other}`,
-          to: this.#standing(other, nextAt),
-          why:
-            this.at[other] === destCity
-              ? `slides over to make room in ${cityName(destCity)}`
-              : `takes the space left in ${cityName(this.at[other])}`,
-        }));
-        const mode = classifyTravelMode(originCity, destCity);
-        const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, destCity, CITY_POS) : null;
-        const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
+      if (options.animate && movedSeats.length > 0 && !poolChanged && !this.open) {
+        const prevAt = { ...this.at };
         this.at = nextAt;
-        if (here) {
-          this.stage.play(
-            pawnHop(
-              actor,
-              seatName(seat),
-              { x: here.x!, y: here.y!, z: here.z! },
-              this.#standing(seat, nextAt),
-              cityName(destCity),
-              shuffles,
-              mode,
-              waypoints,
-            ),
-            "passing",
-          );
+        const movingSet = new Set(movedSeats);
+        for (const seat of movedSeats) {
+          const actor = `pawn-${seat}`;
+          const here = this.stage.poses[actor];
+          const originCity = prevAt[seat];
+          const destCity = nextAt[seat];
+          const shuffles: Shuffle[] = this.activeSeats
+            .filter(
+              (other) =>
+                !movingSet.has(other) && (prevAt[other] === originCity || prevAt[other] === destCity),
+            )
+            .map((other) => ({
+              actor: `pawn-${other}`,
+              to: this.#standing(other, nextAt),
+              why:
+                prevAt[other] === destCity
+                  ? `slides over to make room in ${cityName(destCity)}`
+                  : `takes the space left in ${cityName(prevAt[other])}`,
+            }));
+          const mode = classifyTravelMode(originCity, destCity);
+          const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, destCity, CITY_POS) : null;
+          const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
+          if (here) {
+            this.stage.play(
+              pawnHop(
+                actor,
+                seatName(seat),
+                { x: here.x!, y: here.y!, z: here.z! },
+                this.#standing(seat, nextAt),
+                cityName(destCity),
+                shuffles,
+                mode,
+                waypoints,
+              ),
+              "passing",
+            );
+          }
         }
       } else {
         this.at = nextAt;
@@ -280,16 +286,20 @@ export class Table {
     }
 
     if (options.crossedMonths) {
-      let monthChanged = false;
       const nextMonths = CAMPAIGN_MONTHS.map((_, idx) => Boolean(options.crossedMonths?.[idx]));
+      let snapped = false;
       for (let i = 0; i < nextMonths.length; i++) {
         if (this.crossedMonths[i] !== nextMonths[i]) {
-          monthChanged = true;
-          const mPose = this.stage.poses[`month-${i}`];
-          if (mPose) mPose.crossed = nextMonths[i] ? 1 : 0;
+          if (options.animate) {
+            this.animateMonthCross(i, nextMonths[i]!);
+          } else {
+            snapped = true;
+            const mPose = this.stage.poses[`month-${i}`];
+            if (mPose) mPose.crossed = nextMonths[i] ? 1 : 0;
+          }
         }
       }
-      if (monthChanged) {
+      if (snapped) {
         this.crossedMonths = nextMonths;
         this.stage.onwake?.();
       }
@@ -298,16 +308,20 @@ export class Table {
     if (options.threatSlot !== undefined) {
       const clamped = Math.max(0, Math.min(THREAT_RATES.length - 1, options.threatSlot));
       if (clamped !== this.threatSlot) {
-        this.setThreatSlot(clamped);
+        if (options.animate) {
+          this.animateThreatMove(clamped);
+        } else {
+          this.setThreatSlot(clamped);
+        }
       }
     }
   }
 
-  /** Updates how many unlocked passports sit in each seat's stack, which desk corner each seat owns, and optionally syncs Threat Level atomically. */
+  /** Updates how many unlocked passports sit in each seat's stack and which desk corner each seat owns. */
   configurePassports(
     stackCount: 1 | 2 | 3,
     corners?: Partial<Record<PassportColor, SeatCorner>>,
-    options?: { threatSlot?: number; glide?: boolean },
+    options?: { glide?: boolean },
   ) {
     const nextCorners: Record<PassportColor, SeatCorner> = { ...SEAT_DEFAULT_CORNER, ...corners };
     const stackChanged = this.passportStackCount !== stackCount;
@@ -366,10 +380,71 @@ export class Table {
         this.stage.onwake?.();
       }
     }
+  }
 
-    if (options?.threatSlot !== undefined) {
-      this.setThreatSlot(options.threatSlot);
+  /** Live-play cue choreography: animates a card peeling off the 3D Player Deck onto the table. */
+  animateCardDraw() {
+    if (this.deck.length === 0) {
+      const returning = [...(this.held === null ? [] : [this.held]), ...this.pile.toReversed()];
+      if (returning.length > 0) {
+        this.stage.play(
+          cardsRestacked(returning.map((index, position) => ({ card: this.#card(index), deck: this.#onDeck(position) }))),
+          "passing",
+        );
+        this.deck = returning;
+        this.pile = [];
+        this.held = null;
+      }
     }
+    const top = this.deck.at(-1);
+    if (top === undefined) return;
+    const held = this.held === null ? null : { card: this.#card(this.held), pile: this.#onPile(this.pile.length) };
+    this.stage.play(cardDrawn(this.#card(top), this.#onDeck(this.deck.length - 1).y!, readingPose(), held), "passing");
+    if (this.held !== null) this.pile.push(this.held);
+    this.deck.pop();
+    this.held = top;
+  }
+
+  /** Live-play cue choreography: tosses the active card onto the 3D discard pile. */
+  animateCardDiscard() {
+    const index = this.held ?? this.deck.at(-1);
+    if (index === undefined) return;
+    this.stage.play(cardDiscarded(this.#card(index), this.#onPile(this.pile.length)), "passing");
+    if (index === this.held) {
+      this.held = null;
+    } else {
+      this.deck.pop();
+    }
+    this.pile.push(index);
+  }
+
+  /** Live-play cue choreography: glides the 3D Threat Level marker along the track. */
+  animateThreatMove(index: number) {
+    const rate = THREAT_RATES[index];
+    if (rate === undefined || index === this.threatSlot) return;
+    this.threatSlot = index;
+    this.stage.play(threatMoved(threatSlotPose(index), index, rate), "passing");
+  }
+
+  /** Live-play cue choreography: strokes a grease-pencil cross-off onto a campaign month chit. */
+  animateMonthCross(index: number, crossed: boolean) {
+    const month = CAMPAIGN_MONTHS[index];
+    if (!month || this.crossedMonths[index] === crossed) return;
+    this.crossedMonths[index] = crossed;
+    this.stage.play(monthToggled(index, month.name, crossed), "passing");
+  }
+
+  /** Live-play cue choreography: draws the attention ring around a city where board pieces changed. */
+  pulseCity(city: CityId, label?: string) {
+    const at = CITY_POS[city];
+    if (!at) return;
+    this.stage.play(ringTo(sheetToDesk({ x: at.x, y: at.y + 3 }), label ?? cityName(city)), "passing");
+  }
+
+  /** Live-play cue choreography: lifts and settles a pawn when its turn starts or its alias shifts. */
+  nudgePawn(seat: PassportColor) {
+    if (this.open) return;
+    this.stage.play(pawnPicked(`pawn-${seat}`, seatName(seat), this.#standing(seat, this.at)), "passing");
   }
 
   #card(index: number): CardMove {

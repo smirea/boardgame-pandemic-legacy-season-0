@@ -186,7 +186,7 @@
     color: var(--ink-primary);
     box-shadow: var(--shadow-slip);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -212,7 +212,7 @@
   .viewing-back {
     color: var(--signal-attention);
     font-family: var(--font-ui);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0;
   }
@@ -372,7 +372,7 @@
     color: var(--ink-paper);
     box-shadow: var(--shadow-lifted);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;

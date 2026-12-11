@@ -343,7 +343,7 @@
   h1 {
     margin: var(--space-2-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-5xl);
+    font-size: var(--font-size-poster);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -354,7 +354,7 @@
   .lede {
     max-width: 52rem;
     margin: var(--space-3) 0 0;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-card-title);
     line-height: 1.4;
   }
 
@@ -370,7 +370,7 @@
 
   h2 span {
     margin-left: var(--space-2-5);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-muted);
   }
 
@@ -402,7 +402,7 @@
   .controls p,
   .examples p {
     margin: var(--space-1-5) 0 0;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.4;
     color: var(--ink-muted);
   }
@@ -412,7 +412,7 @@
     border: 1px solid var(--border-strong);
     background: transparent;
     font: inherit;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-button);
     font-weight: 600;
     color: var(--ink-primary);
     cursor: pointer;
@@ -436,7 +436,7 @@
 
   .quiet {
     margin: var(--space-5) 0 0;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     color: var(--ink-muted);
   }
 

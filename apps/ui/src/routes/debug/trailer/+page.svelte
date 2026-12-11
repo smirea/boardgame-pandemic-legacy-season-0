@@ -79,7 +79,7 @@
 
   dt {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     text-transform: uppercase;
     color: var(--ink-muted);
   }
@@ -87,7 +87,7 @@
   dd {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--ink-primary);
   }

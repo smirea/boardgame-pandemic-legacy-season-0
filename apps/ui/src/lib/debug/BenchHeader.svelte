@@ -56,7 +56,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-display);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -108,7 +108,7 @@
   .lede {
     margin: 0;
     max-width: 58rem;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-body);
     line-height: 1.42;
     color: var(--ink-muted);
   }
