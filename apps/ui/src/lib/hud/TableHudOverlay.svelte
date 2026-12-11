@@ -56,7 +56,7 @@
   let actionsOpen = $state(false);
   let viewedSeat = $state<PassportColor | null>(null);
   let actionHistory = $state<
-    { kind: "stage" | "local"; prevActions: number; seqName?: string; stageLogId?: number }[]
+    { kind: "stage" | "local"; prevActions: number; seqName?: string; stageUndoDepth?: number }[]
   >([]);
   let turnSteps = $state<TurnStepEntry[]>([]);
   let nextStepId = 1;
@@ -218,8 +218,8 @@
 
   function spendLocalAction(actionLabel: string, symbol: TurnStepEntry["symbol"], notice: string) {
     const prevActions = actionsLeft;
-    const stageLogId = table.stage.log[0]?.id ?? 0;
-    actionHistory = [...actionHistory, { kind: "local", prevActions, stageLogId }];
+    const stageUndoDepth = table.stage.undoDepth;
+    actionHistory = [...actionHistory, { kind: "local", prevActions, stageUndoDepth }];
     actionsLeft = Math.max(0, actionsLeft - 1);
     turnSteps = [...turnSteps, { id: nextStepId++, label: actionLabel, symbol }];
     lastNotice = notice;
@@ -294,8 +294,7 @@
 
   function handleUndo() {
     const top = actionHistory[actionHistory.length - 1];
-    const currentStageLogId = table.stage.log[0]?.id ?? 0;
-    if (top?.kind === "local" && (top.stageLogId === currentStageLogId || !table.stage.canUndo)) {
+    if (top?.kind === "local" && top.stageUndoDepth === table.stage.undoDepth) {
       actionHistory = actionHistory.slice(0, -1);
       actionsLeft = top.prevActions;
       turnSteps = turnSteps.slice(0, -1);
@@ -563,7 +562,7 @@
               <button
                 type="button"
                 class="turn-btn"
-                disabled={!table.stage.canUndo && actionHistory.length === 0}
+                disabled={!table.stage.canUndo && !actionHistory.some((entry) => entry.kind === "local")}
                 onclick={handleUndo}
               >
                 Undo Z

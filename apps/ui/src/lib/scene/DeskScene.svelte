@@ -318,6 +318,7 @@
                 trade: pack.occupationById[alias.occupationId]?.name ?? id.trade,
                 serial: alias.serial,
               };
+        const aliasAppearance = aff === id.affiliation ? id.appearance : alias.appearance;
         built.push({
           key: `${seat}-${aff}-${stackIndex}`,
           seat,
@@ -329,7 +330,7 @@
           leather: palette.affiliation[aff].cover,
           cover: print(paintPassportCover(palette, seat, aliasIdentity)),
           relief: pressed(paintPassportRelief(palette, aliasIdentity), anisotropy),
-          bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], alias.disguise, aliasIdentity, alias.appearance)),
+          bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], alias.disguise, aliasIdentity, aliasAppearance)),
           identity: print(paintPassportIdentity(palette, seat, aliasIdentity)),
         });
       });

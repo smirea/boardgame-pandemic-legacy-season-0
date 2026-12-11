@@ -202,7 +202,8 @@ export class Table {
       SEATS.some((seat) => this.seatCorners[seat] !== nextCorners[seat]);
 
     if (changed) {
-      // Cancel in-flight runs and clear prior undo history so old corner/stack animations cannot overwrite the new layout.
+      // Settle any in-flight non-passport motion (pawns, cards, months) to its final pose before clearing history.
+      this.stage.tick(100_000);
       this.#before = [];
       this.stage.reset();
       if (this.open) {
