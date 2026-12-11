@@ -89,7 +89,7 @@
     background: var(--surface-chrome);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     letter-spacing: 0.04em;
     cursor: pointer;

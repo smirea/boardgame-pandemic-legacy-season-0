@@ -25,6 +25,16 @@ export const THEME = defineTokens({
     "7xl": "4.5rem",
     "8xl": "6rem",
     "9xl": "8rem",
+
+    // Recurring UI typography roles aliased to the base scale
+    label: "var(--font-size-xs)",
+    telemetry: "var(--font-size-xs)",
+    control: "var(--font-size-xs)",
+    button: "var(--font-size-sm)",
+    body: "var(--font-size-sm)",
+    cardTitle: "var(--font-size-base)",
+    sheetTitle: "var(--font-size-xl)",
+    overlayTitle: "var(--font-size-2xl)",
   },
 
   space: {
@@ -254,18 +264,55 @@ export type PortraitSize = keyof typeof THEME.value.portraitWidth;
 export type CardSize = keyof typeof THEME.value.cardWidth;
 export type TokenSizeName = keyof typeof THEME.value.tokenSize;
 
-function parseRemMap<K extends string>(values: Readonly<Record<K, string>>): Record<K, number> {
+function parseRemMap<K extends string>(
+  values: Readonly<Record<K, string>>,
+  names: Readonly<Record<K, CssVarName>>,
+): Record<K, number> {
+  const byVar = new Map<string, string>(
+    (Object.keys(values) as K[]).map((k) => [names[k], values[k]]),
+  );
+  const resolveRem = (raw: string, seen = new Set<string>()): number => {
+    const alias = /^var\(\s*(--[a-z0-9-]+)\s*\)$/.exec(raw.trim())?.[1];
+    if (alias) {
+      if (seen.has(alias)) throw new Error(`Cyclic design token alias: ${alias}`);
+      const target = byVar.get(alias);
+      if (target === undefined) throw new Error(`Unknown design token alias: ${alias}`);
+      seen.add(alias);
+      return resolveRem(target, seen);
+    }
+    const parsed = Number(raw.replace(/rem$/, ""));
+    if (!Number.isFinite(parsed)) throw new Error(`Expected rem value, got: ${raw}`);
+    return parsed;
+  };
   return Object.fromEntries(
-    Object.entries(values).map(([k, v]) => [k, Number((v as string).replace(/rem$/, ""))]),
+    (Object.keys(values) as K[]).map((k) => [k, resolveRem(values[k])]),
   ) as Record<K, number>;
 }
 
-export const FONT_SIZE_REM: Readonly<Record<FontSizeName, number>> = parseRemMap(THEME.value.fontSize);
-export const SPACE_REM: Readonly<Record<SpaceName, number>> = parseRemMap(THEME.value.space);
-export const ICON_SIZE_REM: Readonly<Record<IconSizeName, number>> = parseRemMap(THEME.value.iconSize);
-export const PORTRAIT_WIDTH_REM: Readonly<Record<PortraitSize, number>> = parseRemMap(THEME.value.portraitWidth);
-export const CARD_WIDTH_REM: Readonly<Record<CardSize, number>> = parseRemMap(THEME.value.cardWidth);
-export const TOKEN_SIZE_REM: Readonly<Record<TokenSizeName, number>> = parseRemMap(THEME.value.tokenSize);
+export const FONT_SIZE_REM: Readonly<Record<FontSizeName, number>> = parseRemMap(
+  THEME.value.fontSize,
+  THEME.name.fontSize,
+);
+export const SPACE_REM: Readonly<Record<SpaceName, number>> = parseRemMap(
+  THEME.value.space,
+  THEME.name.space,
+);
+export const ICON_SIZE_REM: Readonly<Record<IconSizeName, number>> = parseRemMap(
+  THEME.value.iconSize,
+  THEME.name.iconSize,
+);
+export const PORTRAIT_WIDTH_REM: Readonly<Record<PortraitSize, number>> = parseRemMap(
+  THEME.value.portraitWidth,
+  THEME.name.portraitWidth,
+);
+export const CARD_WIDTH_REM: Readonly<Record<CardSize, number>> = parseRemMap(
+  THEME.value.cardWidth,
+  THEME.name.cardWidth,
+);
+export const TOKEN_SIZE_REM: Readonly<Record<TokenSizeName, number>> = parseRemMap(
+  THEME.value.tokenSize,
+  THEME.name.tokenSize,
+);
 
 export const PORTRAIT_ASPECT_RATIO = 5 / 6;
 
@@ -287,6 +334,14 @@ export const TAILWIND_THEME: Readonly<Record<string, CssVarName>> = {
   "--text-7xl": THEME.name.fontSize["7xl"],
   "--text-8xl": THEME.name.fontSize["8xl"],
   "--text-9xl": THEME.name.fontSize["9xl"],
+  "--text-label": THEME.name.fontSize.label,
+  "--text-telemetry": THEME.name.fontSize.telemetry,
+  "--text-control": THEME.name.fontSize.control,
+  "--text-button": THEME.name.fontSize.button,
+  "--text-body": THEME.name.fontSize.body,
+  "--text-card-title": THEME.name.fontSize.cardTitle,
+  "--text-sheet-title": THEME.name.fontSize.sheetTitle,
+  "--text-overlay-title": THEME.name.fontSize.overlayTitle,
 
   "--color-desk": THEME.name.surface.desk,
   "--color-chrome": THEME.name.surface.chrome,

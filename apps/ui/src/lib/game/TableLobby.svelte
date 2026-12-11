@@ -448,7 +448,7 @@
     background: var(--signal-classified-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.06em;
   }
@@ -494,7 +494,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -550,7 +550,7 @@
 
   .operative-name {
     font-family: var(--font-ui);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 700;
     color: var(--ink-paper);
   }
@@ -570,7 +570,7 @@
     background: transparent;
     color: var(--ink-paper-muted);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -622,7 +622,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -723,7 +723,7 @@
     align-items: center;
     gap: var(--space-2);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     letter-spacing: 0.06em;
     color: var(--signal-espionage-deep);
   }
@@ -744,7 +744,7 @@
 
   .warn-text {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--signal-espionage-deep);
     font-weight: 700;
   }

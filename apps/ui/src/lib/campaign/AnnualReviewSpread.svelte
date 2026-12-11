@@ -530,7 +530,7 @@
   .kicker {
     display: block;
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--signal-espionage-deep);
@@ -540,7 +540,7 @@
   .clipping-head h3 {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -570,7 +570,7 @@
   }
 
   .score-badge span {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 800;
     letter-spacing: 0.06em;
   }
@@ -593,7 +593,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -674,7 +674,7 @@
 
   .record-note {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper-muted);
   }
 
@@ -684,7 +684,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -725,7 +725,7 @@
     border-bottom: none;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.08em;
     line-height: 1.1;
@@ -745,7 +745,7 @@
 
   .pocket-caption {
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.06em;
     color: var(--ink-paper);
@@ -778,7 +778,7 @@
   .epilogue-text {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.34;
   }
 
@@ -794,7 +794,7 @@
     border-left: 3px solid var(--surface-blueprint-deep);
     background: color-mix(in srgb, var(--surface-manila) 55%, transparent);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.32;
   }
 
@@ -883,7 +883,7 @@
   .op-info span,
   .op-info small {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 
@@ -902,7 +902,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;

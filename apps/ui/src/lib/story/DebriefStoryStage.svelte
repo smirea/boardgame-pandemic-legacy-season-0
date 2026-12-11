@@ -752,7 +752,7 @@
 
   .col-kicker {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -813,7 +813,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     cursor: pointer;
   }
@@ -840,7 +840,7 @@
 
   .act-chip {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
@@ -865,13 +865,13 @@
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.24;
   }
 
   .debrief-rules {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     line-height: 1.3;
   }
@@ -1022,7 +1022,7 @@
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 
@@ -1034,7 +1034,7 @@
   .ops-copy {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.44;
   }
 
@@ -1058,7 +1058,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -1091,7 +1091,7 @@
 
   .ripped-caption {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--signal-espionage);
@@ -1138,7 +1138,7 @@
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.44;
   }
 
@@ -1154,13 +1154,13 @@
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.38;
   }
 
   .outcome-rules {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     line-height: 1.36;
   }

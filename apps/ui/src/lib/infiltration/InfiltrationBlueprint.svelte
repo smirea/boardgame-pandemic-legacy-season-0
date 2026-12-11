@@ -1568,7 +1568,7 @@
 
   .sheet-kicker {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.05em;
     color: var(--ink-blueprint);
@@ -1749,7 +1749,7 @@
     gap: var(--space-0-5);
     padding: var(--space-0-5) var(--space-1-5);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     border: 1px solid var(--border-paper);
     background: var(--surface-manila);
@@ -1841,7 +1841,7 @@
 
   .flap-tag {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.05em;
   }
@@ -1927,7 +1927,7 @@
     padding-top: var(--space-1);
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }

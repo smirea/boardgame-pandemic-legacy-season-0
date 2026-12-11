@@ -158,7 +158,7 @@
     align-items: center;
     gap: var(--space-2);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
   }
 
   .crumb {
@@ -321,7 +321,7 @@
 
   .quiet {
     margin: var(--space-2-5) 0 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.4;
     color: var(--ink-muted);
   }

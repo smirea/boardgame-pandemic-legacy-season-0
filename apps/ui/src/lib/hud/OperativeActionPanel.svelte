@@ -251,7 +251,7 @@
 
   .card-head strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--signal-attention);
@@ -344,7 +344,7 @@
     align-items: baseline;
     gap: var(--space-1-5);
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.03em;
     line-height: 1.15;
@@ -352,14 +352,14 @@
 
   .free-tag {
     font-style: normal;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-family: var(--font-typewriter);
     color: var(--signal-positive);
   }
 
   .row-detail {
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.3;
     color: var(--ink-primary);
     opacity: 0.86;
@@ -375,7 +375,7 @@
   .empty-note {
     margin: var(--space-1) 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-primary);
   }
 

@@ -392,7 +392,7 @@
     border-color: var(--border-strong);
     color: var(--ink-muted);
     font-family: var(--font-ui);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 600;
     letter-spacing: 0;
     cursor: default;

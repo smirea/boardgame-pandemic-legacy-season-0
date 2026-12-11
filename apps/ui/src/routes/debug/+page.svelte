@@ -216,7 +216,7 @@
     justify-content: space-between;
     gap: var(--space-3);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
   }
 
   .kicker {
@@ -289,7 +289,7 @@
 
   .pill-code {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--signal-classified);
   }
 
@@ -305,7 +305,7 @@
 
   .search-label {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--ink-muted);
@@ -363,14 +363,14 @@
 
   .group-count {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
   }
 
   .group-desc {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-muted);
   }
 
@@ -455,7 +455,7 @@
 
   .card-summary {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.48;
     color: var(--ink-muted);
   }
@@ -467,7 +467,7 @@
     padding-top: var(--space-2);
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-variant-numeric: tabular-nums;
   }
 
@@ -503,7 +503,7 @@
     padding: var(--space-2) var(--space-3-5);
     cursor: pointer;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     color: var(--ink-paper);
     background: var(--surface-manila);
     border: 1px solid var(--surface-manila);

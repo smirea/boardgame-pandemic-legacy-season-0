@@ -262,7 +262,7 @@
 
   .slip-title {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;

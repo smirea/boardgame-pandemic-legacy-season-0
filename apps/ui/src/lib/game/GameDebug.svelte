@@ -222,7 +222,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     cursor: pointer;
     box-shadow: var(--shadow-lifted);
   }
@@ -263,7 +263,7 @@
 
   .label {
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -283,7 +283,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     cursor: pointer;
   }
 

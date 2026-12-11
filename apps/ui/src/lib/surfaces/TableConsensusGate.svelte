@@ -323,7 +323,7 @@
 
   .gate-kicker {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -458,7 +458,7 @@
     display: grid;
     place-items: center;
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     line-height: 1;
   }
@@ -487,7 +487,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -554,7 +554,7 @@
 
   .tally-tag {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     letter-spacing: 0.05em;
   }

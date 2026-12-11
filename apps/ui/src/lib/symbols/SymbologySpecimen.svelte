@@ -437,7 +437,7 @@
     border-left: 3px solid var(--signal-classified-deep);
     background: color-mix(in srgb, var(--signal-classified) 14%, transparent);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper);
   }
 
@@ -485,7 +485,7 @@
   .refusal-reason {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
@@ -493,7 +493,7 @@
   .legal-reason {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 700;
     color: var(--surface-passport-allied);
   }

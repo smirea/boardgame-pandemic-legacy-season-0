@@ -627,7 +627,7 @@
 
   @container hud (width < 1040px) {
     .turn-stamp {
-      font-size: var(--font-size-xs);
+      font-size: var(--font-size-label);
       letter-spacing: 0.06em;
     }
   }
@@ -673,7 +673,7 @@
 
   .surname {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -704,7 +704,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.15;
     color: var(--ink-primary);
@@ -720,7 +720,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
@@ -742,7 +742,7 @@
     background: color-mix(in srgb, var(--surface-chrome) 88%, transparent);
     color: var(--ink-primary);
     font-family: var(--font-ui);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.15;
     white-space: nowrap;
@@ -1034,7 +1034,7 @@
 
   .dossier-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -1080,14 +1080,14 @@
 
   .token-badge {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--surface-blueprint-deep);
   }
 
   .chronic-badge {
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     color: var(--signal-espionage-deep);
   }
@@ -1154,7 +1154,7 @@
     border: 1.2px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;

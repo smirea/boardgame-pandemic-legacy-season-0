@@ -474,7 +474,7 @@
     background: color-mix(in srgb, var(--surface-desk) 86%, transparent);
     border: 1px solid color-mix(in srgb, var(--speaker-accent) 45%, transparent);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -648,7 +648,7 @@
 
   .slip-copy {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.32;
   }
 
@@ -709,7 +709,7 @@
     padding: var(--space-0-5) var(--space-1-5);
     border: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--surface-map-margin);
@@ -720,7 +720,7 @@
     background: color-mix(in srgb, var(--speaker-accent) 24%, transparent);
     border: 1px solid var(--speaker-accent);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.1em;
     color: var(--speaker-accent);
@@ -764,7 +764,7 @@
     background: var(--speaker-accent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -805,7 +805,7 @@
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -851,7 +851,7 @@
     background: transparent;
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;

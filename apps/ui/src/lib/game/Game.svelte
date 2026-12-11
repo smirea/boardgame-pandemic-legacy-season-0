@@ -1665,7 +1665,7 @@
 
   .kicker {
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.12em;
     color: var(--signal-classified);
@@ -1717,7 +1717,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1779,7 +1779,7 @@
 
   .slip-kicker {
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.1em;
     color: var(--signal-espionage-deep);
@@ -1788,7 +1788,7 @@
   .slip-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     line-height: 1.1;
     color: var(--ink-paper);
@@ -1812,7 +1812,7 @@
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1916,7 +1916,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1983,7 +1983,7 @@
 
   .upkeep-bar-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1994,7 +1994,7 @@
   .upkeep-bar-hint {
     flex: 1;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper-muted);
   }
 

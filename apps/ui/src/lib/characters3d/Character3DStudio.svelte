@@ -814,7 +814,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     cursor: pointer;
     transition:
       border-color var(--duration-fast) var(--ease-mechanical),
@@ -858,7 +858,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -868,7 +868,7 @@
   .status-pill {
     padding: 0 var(--space-1-5);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--signal-warning);
     border: 1px solid var(--signal-warning);
@@ -979,7 +979,7 @@
   .kicker {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1011,7 +1011,7 @@
 
   .stat-cell dt {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     text-transform: uppercase;
     color: var(--ink-paper-muted);
   }
@@ -1028,7 +1028,7 @@
   .detail-rows {
     display: grid;
     gap: var(--space-1);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.4;
   }
 
@@ -1045,7 +1045,7 @@
     padding-left: var(--space-4);
     display: grid;
     gap: var(--space-1);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.4;
     color: var(--ink-paper-muted);
   }
@@ -1087,7 +1087,7 @@
 
   .cmp-title {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -1095,7 +1095,7 @@
 
   .cmp-tag {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--signal-classified-deep);
   }
@@ -1109,7 +1109,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-1) var(--space-2);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-paper-muted);
   }
 

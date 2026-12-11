@@ -383,7 +383,7 @@
 
   .cue-code {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
@@ -454,7 +454,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-variant-numeric: tabular-nums;
   }
 
@@ -485,7 +485,7 @@
 
   .quiet {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.45;
     color: var(--ink-muted);
   }

@@ -704,7 +704,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -795,7 +795,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.05em;
     box-shadow: var(--shadow-slip);
@@ -857,7 +857,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     letter-spacing: 0.06em;
   }
@@ -889,7 +889,7 @@
   .cover-heading h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     letter-spacing: 0.15em;
   }
@@ -913,7 +913,7 @@
   .file-serial,
   .file-count {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     white-space: nowrap;
     color: var(--ink-paper-muted);
@@ -971,7 +971,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 
@@ -1019,7 +1019,7 @@
   .micro-stamp {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -1038,7 +1038,7 @@
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     white-space: nowrap;
   }
@@ -1051,7 +1051,7 @@
 
   .doc-body {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.48;
     white-space: pre-line;
   }
@@ -1072,7 +1072,7 @@
     padding-top: var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.34;
     color: var(--ink-paper-muted);
   }
@@ -1223,7 +1223,7 @@
     padding: var(--space-0-5) var(--space-1);
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     text-align: center;
     white-space: nowrap;

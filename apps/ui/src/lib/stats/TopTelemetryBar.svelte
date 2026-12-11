@@ -476,7 +476,7 @@
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     color: var(--ink-paper);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 600;
     line-height: 1.16;
     white-space: nowrap;
@@ -495,7 +495,7 @@
 
   .mission-chip b {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--surface-blueprint-deep);
   }
 
@@ -504,7 +504,7 @@
     align-items: center;
     gap: var(--space-0-5);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper-muted);
@@ -518,7 +518,7 @@
 
   .ledger-item b {
     color: var(--ink-paper);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
   }
 
   .ledger-item[data-warn="true"] b {
@@ -532,7 +532,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -546,7 +546,7 @@
     border-bottom: 1.5px solid transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -603,7 +603,7 @@
     padding: var(--space-0-5) var(--space-1);
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 

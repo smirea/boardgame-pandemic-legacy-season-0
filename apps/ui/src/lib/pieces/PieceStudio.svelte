@@ -443,7 +443,7 @@
   .kicker {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.1em;
     color: var(--ink-paper-muted);
@@ -452,7 +452,7 @@
   h2 {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -499,7 +499,7 @@
   }
 
   .item-copy span {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     color: var(--ink-paper-muted);
     line-height: 1.35;
   }

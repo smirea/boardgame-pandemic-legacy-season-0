@@ -278,7 +278,7 @@
     align-items: center;
     gap: var(--space-2);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
   }
 
   .crumb {
@@ -347,7 +347,7 @@
   }
 
   h2 {
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
     font-weight: 700;
     color: var(--ink-primary);
   }
@@ -543,7 +543,7 @@
   }
 
   figcaption {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 600;
     line-height: 1.2;
   }

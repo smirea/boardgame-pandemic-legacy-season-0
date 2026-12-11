@@ -300,7 +300,7 @@
     align-items: center;
     gap: var(--space-2);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
   }
 
   .crumb {
@@ -365,7 +365,7 @@
   }
 
   h2 {
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-sheet-title);
   }
 
   h2 span {
@@ -376,7 +376,7 @@
 
   h3 {
     margin-top: var(--space-3);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
   }
 
   ul {

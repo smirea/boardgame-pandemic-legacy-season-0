@@ -740,7 +740,7 @@
   .head-brand h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     letter-spacing: 0.06em;
   }
@@ -764,7 +764,7 @@
 
   .callsign-name {
     font-family: var(--font-ui);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 700;
   }
 
@@ -949,7 +949,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -987,7 +987,7 @@
     background: transparent;
     color: var(--ink-paper-muted);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1041,7 +1041,7 @@
     border-radius: 0 0 4px 4px;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;

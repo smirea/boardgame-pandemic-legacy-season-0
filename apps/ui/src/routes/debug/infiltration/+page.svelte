@@ -128,7 +128,7 @@
     background: var(--surface-chrome);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;

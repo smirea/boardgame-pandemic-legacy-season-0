@@ -655,7 +655,7 @@
   .badge {
     padding: var(--space-0-5) var(--space-2);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--surface-map-margin);
@@ -676,7 +676,7 @@
 
   .meta-text {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -694,7 +694,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     cursor: pointer;
   }
@@ -708,7 +708,7 @@
 
   .solo-copy {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.4;
   }
 
@@ -717,7 +717,7 @@
     border: 1.6px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 

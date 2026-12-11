@@ -51,7 +51,7 @@
     border: 1px solid var(--border-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 </style>

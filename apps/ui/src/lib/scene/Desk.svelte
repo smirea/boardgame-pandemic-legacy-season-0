@@ -262,7 +262,7 @@
 
   .callout-name {
     font-family: var(--font-display);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-card-title);
     font-weight: 800;
     letter-spacing: 0.08em;
     line-height: 1;

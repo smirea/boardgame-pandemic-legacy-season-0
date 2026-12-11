@@ -635,7 +635,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     font-weight: 800;
     letter-spacing: 0.05em;
     box-shadow: var(--shadow-lifted);
@@ -748,7 +748,7 @@
 
   .plate-kicker {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.1em;
     opacity: 0.88;
@@ -882,7 +882,7 @@
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
   }
@@ -904,7 +904,7 @@
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.1em;
     transform: rotate(-4deg);
@@ -1024,7 +1024,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     cursor: pointer;
   }
@@ -1040,7 +1040,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     cursor: pointer;
   }
@@ -1064,7 +1064,7 @@
     margin: 0;
     padding: var(--space-1) var(--space-2) var(--space-1-5);
     border-top: 1px dashed var(--border-paper);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.32;
     color: var(--ink-paper);
   }
@@ -1097,7 +1097,7 @@
   .report-kicker {
     padding: 0 var(--space-2);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1163,7 +1163,7 @@
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 

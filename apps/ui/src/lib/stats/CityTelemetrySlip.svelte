@@ -178,7 +178,7 @@
 
   .region-tag {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     color: var(--ink-paper-muted);
     text-transform: uppercase;
@@ -189,7 +189,7 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     color: var(--ink-paper-muted);
     font-variant-numeric: tabular-nums;
@@ -209,7 +209,7 @@
     padding-top: var(--space-1);
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.04em;
     color: var(--surface-passport-allied);

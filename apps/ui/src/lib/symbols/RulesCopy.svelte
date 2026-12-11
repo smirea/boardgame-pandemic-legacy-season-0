@@ -42,7 +42,7 @@
     background: color-mix(in srgb, var(--signal-classified) 16%, transparent);
     color: inherit;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     line-height: 1.2;
     vertical-align: baseline;

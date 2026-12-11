@@ -574,7 +574,7 @@
     background: var(--surface-reference-card);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.06em;
     display: inline-flex;
@@ -653,7 +653,7 @@
 
   .plate-engraving {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.1em;
     color: var(--surface-map-margin);
@@ -671,7 +671,7 @@
     background: var(--surface-reference-card);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
@@ -692,7 +692,7 @@
 
   .micro-stamp {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -736,7 +736,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-telemetry);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -754,7 +754,7 @@
 
   .cell-label {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -772,7 +772,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 72%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -803,7 +803,7 @@
 
   .period-grid .mix-btn {
     padding: var(--space-1) var(--space-1);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
   }
 
   .mix-cell.wide {
@@ -877,7 +877,7 @@
 
   .foley-pad strong {
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     line-height: 1.1;
   }
@@ -901,7 +901,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-control);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -915,7 +915,7 @@
 
   .slip-text {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.34;
   }
 </style>

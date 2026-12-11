@@ -1425,7 +1425,7 @@
 
   .micro-stamp {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1435,7 +1435,7 @@
     padding: var(--space-0-5) var(--space-2);
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 700;
   }
 
@@ -1463,7 +1463,7 @@
 
   .rule-block p {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.44;
   }
 

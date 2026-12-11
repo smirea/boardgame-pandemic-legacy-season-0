@@ -193,7 +193,7 @@
     padding: 0 var(--space-1);
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
   }
 
   .photo-mount {
@@ -216,7 +216,7 @@
   figcaption {
     max-width: 44rem;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.42;
     color: var(--ink-paper-muted);
   }

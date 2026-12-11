@@ -169,7 +169,7 @@
 
   .chip-occ {
     font-family: var(--font-ui);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
   }
 
@@ -191,7 +191,7 @@
     }
 
     .chip-occ {
-      font-size: var(--font-size-xs);
+      font-size: var(--font-size-label);
     }
   }
 </style>

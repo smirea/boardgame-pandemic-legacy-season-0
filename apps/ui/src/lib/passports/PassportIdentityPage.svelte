@@ -761,7 +761,7 @@
   .sticker-rules {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.3;
     color: var(--ink-paper);
   }
@@ -829,7 +829,7 @@
 
   .slip-copy {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.32;
   }
 
@@ -916,7 +916,7 @@
     }
 
     .sticker-rules {
-      font-size: var(--font-size-sm);
+      font-size: var(--font-size-body);
       line-height: 1.2;
     }
 

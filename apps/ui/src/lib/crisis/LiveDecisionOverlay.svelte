@@ -1586,7 +1586,7 @@
   .kicker {
     display: block;
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.1em;
     color: var(--signal-espionage-deep);
@@ -1596,7 +1596,7 @@
   .bar-inner h2 {
     margin: var(--space-0-5) 0 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-overlay-title);
     font-weight: 800;
     line-height: 1.12;
     color: var(--ink-paper);
@@ -1605,7 +1605,7 @@
   .dec-body,
   .waiting-copy {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.4;
     color: var(--ink-paper);
   }
@@ -1675,7 +1675,7 @@
 
   .esc-step p {
     margin: var(--space-0-5) 0 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.3;
     color: var(--ink-paper-muted);
   }
@@ -1740,7 +1740,7 @@
     border: 1.5px solid var(--ink-passport-foil);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     font-weight: 800;
     letter-spacing: 0.08em;
   }
@@ -1819,7 +1819,7 @@
 
   .liability-sticker p {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.35;
     color: var(--ink-paper-muted);
   }
@@ -1945,7 +1945,7 @@
   .report-copy {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.44;
     color: var(--ink-paper);
   }
@@ -2060,7 +2060,7 @@
   .schism-quote {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-body);
     line-height: 1.44;
     color: var(--ink-paper);
   }
@@ -2093,7 +2093,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     cursor: pointer;
   }
@@ -2114,7 +2114,7 @@
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -2140,7 +2140,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-button);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;

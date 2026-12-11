@@ -102,7 +102,7 @@ Three semantic typographic voices (self-hosted and wired in [apps/ui/src/routes/
 - **Default UI & Rules (`--font-ui`):** Clean mid-century geometric sans for controls, passport labels, action prompts, and readable rules copy.
 - **Display & Headlines (`--font-display`):** Bold squared-condensed industrial display for city titles, operation headlines, calendar headers, and high-stakes alerts (`ESCALATION`, `STOP`, `ALIAS BURNED`).
 - **Typewriter & Telemetry (`--font-typewriter`):** Authentic mechanical monospace (with `tabular-nums`) for narrative briefings, Debrief Book flavor quotes, stamped classifications, card index codes, and live numeric odds.
-- **Type & Spacing Scales (`--font-size-*`, `--space-*`, component size tokens):** Whole `1/8-rem` fraction scales in `theme.ts` (`0.75rem` font floor, zero `px` sizing/spacing), enforced by `bun run lint:design`.
+- **Type & Spacing Scales (`--font-size-*`, `--space-*`, component size tokens):** Whole `1/8-rem` fraction scales in `theme.ts` (`0.75rem` font floor, zero `px` sizing/spacing), with semantic font-size role aliases (`--font-size-label`, `--font-size-telemetry`, `--font-size-control`, `--font-size-button`, `--font-size-body`, `--font-size-card-title`, `--font-size-sheet-title`, `--font-size-overlay-title`) for recurring UI roles, enforced by `bun run lint:design`.
 
 ### Orthogonal Semantic Identities (Never Color Alone)
 Season 0 tracks several overlapping identity axes at once, so **color is always reinforced by pattern, silhouette, or icon** via `REGION_TOKENS`, `AFFILIATION_TOKENS`, and `SEAT_TOKENS`:

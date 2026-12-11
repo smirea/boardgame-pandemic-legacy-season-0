@@ -150,7 +150,7 @@
 
   .file-code {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     letter-spacing: 0.08em;
     padding: var(--space-0-5) var(--space-1-5);
     color: var(--signal-classified);
@@ -206,7 +206,7 @@
 
   .index-meta {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
   }
@@ -239,7 +239,7 @@
 
   .group-code {
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
     color: var(--signal-classified);
   }
 
@@ -325,7 +325,7 @@
     padding: 0 var(--space-1);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-label);
   }
 
   .stage {
