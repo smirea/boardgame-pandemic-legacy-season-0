@@ -51,14 +51,35 @@ export function deskBackdropUrl(palette: Palette, mood: "normal" | "tense" | "de
     paint.fillRect(0, 0, width, height);
     paint.restore();
 
-    // Subtle cool Venetian-blind bars entering from upper-right.
+    // Softly feathered cool Venetian-blind window light spanning the entire desk with zero hard cutoff edges.
     const blinds = paintBlinds();
+    const { canvas: blindLayer, context: bctx } = makeCanvas(width, height, 1);
+    bctx.save();
+    bctx.translate(width * 0.62, height * 0.36);
+    bctx.rotate(-0.34);
+    bctx.drawImage(blinds, -width, -height, width * 2.2, height * 2.2);
+    bctx.restore();
+    bctx.save();
+    bctx.globalCompositeOperation = "destination-in";
+    const blindMask = bctx.createRadialGradient(
+      width * 0.78,
+      height * 0.14,
+      width * 0.06,
+      width * 0.62,
+      height * 0.36,
+      width * 0.68,
+    );
+    blindMask.addColorStop(0, palette.margin);
+    blindMask.addColorStop(0.55, palette.margin);
+    blindMask.addColorStop(1, "transparent");
+    bctx.fillStyle = blindMask;
+    bctx.fillRect(0, 0, width, height);
+    bctx.restore();
+
     paint.save();
-    paint.translate(width * 0.74, height * 0.14);
-    paint.rotate(-0.34);
     paint.globalCompositeOperation = "screen";
-    paint.globalAlpha = mood === "december" ? 0.05 : 0.09;
-    paint.drawImage(blinds, -360, -240, 760, 560);
+    paint.globalAlpha = mood === "december" ? 0.045 : 0.085;
+    paint.drawImage(blindLayer, 0, 0);
     paint.restore();
 
     // Edge vignette so paper objects pop cleanly against walnut.

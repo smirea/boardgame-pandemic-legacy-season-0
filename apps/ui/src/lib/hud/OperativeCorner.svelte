@@ -18,6 +18,7 @@
     seatDossierStats,
     type HudEra,
     type PaintedHandCard,
+    type SeatDossierStats,
     type TurnStepEntry,
   } from "./hudData.ts";
 
@@ -36,6 +37,15 @@
     suppressPeek = false,
     actionsLeft = 4,
     turnSteps = [],
+    playerName,
+    liveStats,
+    liveCoverTrack,
+    liveAffiliations,
+    actionTokens = 0,
+    chronicInfections = 0,
+    infiltrationLabel = null,
+    burned = false,
+    tempAlias = null,
     onselect,
     onopenpassport,
   }: {
@@ -53,6 +63,15 @@
     suppressPeek?: boolean;
     actionsLeft?: number;
     turnSteps?: readonly TurnStepEntry[];
+    playerName?: string;
+    liveStats?: SeatDossierStats;
+    liveCoverTrack?: readonly CoverPip[];
+    liveAffiliations?: readonly Affiliation[];
+    actionTokens?: number;
+    chronicInfections?: number;
+    infiltrationLabel?: string | null;
+    burned?: boolean;
+    tempAlias?: string | null;
     onselect: () => void;
     onopenpassport: () => void;
   } = $props();
@@ -68,13 +87,15 @@
         ? "var(--seat-white)"
         : `var(--seat-${seat})`,
   );
-  const cityName = $derived(pack.cityById[city].name);
-  const stats = $derived(seatDossierStats(seat, identity.affiliation, era));
-  const coverTrack = $derived<readonly CoverPip[]>(getCoverTrack(seat, identity.affiliation));
+  const cityName = $derived(infiltrationLabel ?? pack.cityById[city].name);
+  const stats = $derived(liveStats ?? seatDossierStats(seat, identity.affiliation, era));
+  const coverTrack = $derived<readonly CoverPip[]>(
+    liveCoverTrack ?? getCoverTrack(seat, identity.affiliation),
+  );
   const groups = $derived(groupHandForCorner(cards));
   const symptomCount = $derived(cards.filter((c) => c.symptom).length);
   const unlockedAffiliations = $derived<readonly Affiliation[]>(
-    seatPassportAffiliations(identity.affiliation, unlockedCount),
+    liveAffiliations ?? seatPassportAffiliations(identity.affiliation, unlockedCount),
   );
 
   /** Paint each dossier cover pip using the canonical passport scratch-off canvas painter (one source of truth). */
@@ -205,7 +226,7 @@
 
             <div class="dossier-meta">
               <div class="dossier-head">
-                <strong class="dossier-name">{identity.surname}</strong>
+                <strong class="dossier-name">{playerName ? `${playerName} · ${identity.surname}` : identity.surname}</strong>
                 <span class="dossier-passports">
                   {#each unlockedAffiliations as aff (aff)}
                     <span class="aff-pill" class:current={aff === identity.affiliation}>
@@ -216,9 +237,21 @@
               </div>
 
               <div class="dossier-sub">
-                <span>{identity.trade}</span>
+                <span>{tempAlias ? `Temp: ${tempAlias}` : identity.trade}</span>
                 <span class="dot" aria-hidden="true">·</span>
                 <span class="dossier-city">{cityName}</span>
+                {#if actionTokens > 0}
+                  <span class="dot" aria-hidden="true">·</span>
+                  <span class="token-badge">+{actionTokens} ACT</span>
+                {/if}
+                {#if chronicInfections > 0}
+                  <span class="dot" aria-hidden="true">·</span>
+                  <span class="chronic-badge">CHRONIC ×{chronicInfections}</span>
+                {/if}
+                {#if burned}
+                  <span class="dot" aria-hidden="true">·</span>
+                  <span class="chronic-badge">BURNED</span>
+                {/if}
               </div>
 
               {#if stats.specialization}
@@ -1040,6 +1073,20 @@
     font-family: var(--font-typewriter);
     font-weight: 700;
     color: var(--ink-paper);
+  }
+
+  .token-badge {
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--surface-blueprint-deep);
+  }
+
+  .chronic-badge {
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--signal-espionage-deep);
   }
 
   .dot {

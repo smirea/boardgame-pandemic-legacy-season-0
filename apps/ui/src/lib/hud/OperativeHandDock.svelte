@@ -81,7 +81,7 @@
       {@const rot = cardAngle(idx)}
       {@const drop = Math.abs(rot) * 0.9}
       {@const isHere = card.city !== undefined && card.city === currentCity}
-      {@const uses = getCardUses(card, currentCity, pieces, actionsLeft, isActiveSeat)}
+      {@const uses = card.usesOverride ?? getCardUses(card, currentCity, pieces, actionsLeft, isActiveSeat)}
       <div
         class="slot"
         class:symptom={card.symptom}
@@ -121,6 +121,19 @@
             stationed: isHere,
           }))}
         >
+          {#if card.copyPips && card.kind === "city"}
+            <span class="copy-pips" aria-hidden="true">
+              {#each Array.from({ length: card.copyPips.inHands }) as _, i (`h-${i}`)}
+                <i class="pip hand"></i>
+              {/each}
+              {#each Array.from({ length: card.copyPips.inDeck }) as _, i (`d-${i}`)}
+                <i class="pip deck"></i>
+              {/each}
+              {#each Array.from({ length: card.copyPips.discarded }) as _, i (`x-${i}`)}
+                <i class="pip disc"></i>
+              {/each}
+            </span>
+          {/if}
           <img src={card.src} alt={card.label} />
         </button>
       </div>
@@ -284,6 +297,39 @@
     border-radius: 4px;
     border: 1.5px solid var(--ink-paper);
     box-shadow: var(--shadow-lifted);
+  }
+
+  .copy-pips {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 1;
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px 3px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
+    pointer-events: none;
+  }
+
+  .pip {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    display: block;
+  }
+
+  .pip.hand {
+    background: var(--signal-positive);
+  }
+
+  .pip.deck {
+    background: var(--signal-attention);
+  }
+
+  .pip.disc {
+    background: var(--ink-muted);
+    opacity: 0.65;
   }
 
   .slot.symptom .card-btn img {

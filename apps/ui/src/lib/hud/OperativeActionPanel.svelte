@@ -11,6 +11,7 @@
     anchor,
     surname,
     actions,
+    actionsLeft = 0,
     onchoose,
     onclose,
   }: {
@@ -18,6 +19,7 @@
     anchor: () => HTMLElement | null;
     surname: string;
     actions: readonly Season0ActionRow[];
+    actionsLeft?: number;
     onchoose: (action: Season0ActionRow) => void;
     onclose: () => void;
   } = $props();
@@ -69,7 +71,12 @@
         <ul class="action-list">
           {#each available as row (row.id)}
             <li>
-              <button type="button" class="action-row" onclick={() => onchoose(row)}>
+              <button
+                type="button"
+                class="action-row"
+                data-testid={`action-row-${row.id}`}
+                onclick={() => onchoose(row)}
+              >
                 <InlineSymbol id={row.symbol} size="1.3rem" />
                 <span class="row-copy">
                   <span class="row-title">
@@ -83,7 +90,9 @@
           {/each}
         </ul>
       {:else}
-        <p class="empty-note">0 actions left — End Turn or Undo Z.</p>
+        <p class="empty-note">
+          {actionsLeft <= 0 ? "0 actions left — End Turn or Undo Z." : "Click a highlighted city on the map or play a card."}
+        </p>
       {/if}
 
       {#if unavailable.length > 0}

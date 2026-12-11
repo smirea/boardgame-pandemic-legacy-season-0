@@ -2,6 +2,7 @@ import {
   createGameSession as createEngineSession,
   createMilestoneScenario,
   createRecording,
+  decisionOwner,
   optionsFor,
   parseSave,
   recordGameStep,
@@ -108,6 +109,7 @@ export interface SessionView {
   readonly cueEpoch: number;
   readonly canManageSeats: boolean;
   readonly canUndo: boolean;
+  onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void;
   selectLocalPlayer(id: PlayerId): void;
   send(command: Command): string | null;
   sendAsActive(build: (player: PlayerId) => Command): string | null;
@@ -123,6 +125,19 @@ export interface SessionView {
 }
 
 const GONE_MS = 25_000;
+
+function effectiveSoloViewer(world: World, fallback: PlayerId): PlayerId {
+  const ownerSeat = decisionOwner(world);
+  if (ownerSeat) {
+    const owner = world.table.seats.find((s) => s.seat === ownerSeat)?.player;
+    if (owner) return owner;
+  }
+  if (world.game) {
+    const active = world.table.seats.find((s) => s.seat === world.game!.active)?.player;
+    if (active) return active;
+  }
+  return world.table.seats[0]?.player ?? fallback;
+}
 
 export class GameSession implements SessionView {
   view = $state.raw<PlayerView | null>(null);
@@ -199,8 +214,13 @@ export class GameSession implements SessionView {
     } else {
       const host = createHost<Msg, Presence, HostEnvelope, PlayerView>({
         ...baseConfig,
-        view: (envelope, viewerId) =>
-          viewFor(envelope.world, viewerId as string, 40, envelope.undoDepth),
+        view: (envelope, viewerId) => {
+          const targetViewer =
+            options.mode === "solo"
+              ? effectiveSoloViewer(envelope.world, viewerId as string)
+              : (viewerId as string);
+          return viewFor(envelope.world, targetViewer, 40, envelope.undoDepth);
+        },
       });
       this.#net = host;
       this.#host = host;
@@ -633,7 +653,8 @@ export class GameSession implements SessionView {
   }
 
   #publishEngineState(state: EngineState, cues: readonly AnimationCue[]): void {
-    const viewer = this.mode === "solo" ? this.activeLocalPlayer : this.player;
+    const viewer =
+      this.mode === "solo" ? effectiveSoloViewer(state.world, this.player) : this.player;
     const nextView = viewFor(state.world, viewer, 40, state.undo.length);
     this.view = nextView;
     this.#syncRosterFromView(nextView);

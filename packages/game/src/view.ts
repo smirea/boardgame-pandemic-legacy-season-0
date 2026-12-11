@@ -24,6 +24,8 @@ import type {
 import { PASSPORT_COLORS } from "./ids";
 import type { CampaignStats, GameInsights } from "./odds";
 import { computeCampaignStats, computeGameInsights } from "./odds";
+import type { OptionItem } from "./options";
+import { optionsFor } from "./options";
 import { decisionOwner } from "./plays";
 import type {
   AliasPage,
@@ -96,6 +98,7 @@ export type PlayerView = {
   canUndo: boolean;
   undoDepth: number;
   decisionOwner: SeatId | null;
+  options: OptionItem[];
   campaignStats: CampaignStats;
   campaign: {
     month: number;
@@ -232,6 +235,7 @@ export function viewFor(
     canUndo: phase === "playing.actions" && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
     undoDepth,
     decisionOwner: decisionOwner(world),
+    options: optionsFor(world, viewer, undoDepth),
     campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,

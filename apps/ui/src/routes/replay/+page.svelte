@@ -2,21 +2,25 @@
   import { REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
   import { isTyping } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { ReplayTransport } from "@stefan.inc/boardgame-engine/svelte";
   import { onDestroy, onMount } from "svelte";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import Game from "#lib/game/Game.svelte";
   import SituationBackdrop from "#lib/game/SituationBackdrop.svelte";
+  import { readPalette, type Palette } from "#lib/scene/palette.ts";
   import { loadReplay, ReplaySessionView, type LoadedReplay } from "#lib/session/replay.svelte.ts";
   import { replayLibrary, type ReplaySummary } from "#lib/session/replays.ts";
   import { LS } from "#lib/storage.ts";
+  import { paintNagraPlate } from "#lib/surfaces/materials.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
 
   const session = new ReplaySessionView();
   type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
   const saved =
     typeof window !== "undefined"
-      ? LS.get("replay", { speed: 1, panel: true, bubbles: true })
-      : { speed: 1, panel: true, bubbles: true };
+      ? LS.get("replay", { speed: 1, panel: false, bubbles: true })
+      : { speed: 1, panel: false, bubbles: true };
 
+  let palette = $state.raw<Palette | null>(null);
   let loaded = $state.raw<LoadedReplay | null>(null);
   let summaries = $state.raw<ReplaySummary[]>([]);
   let currentId = $state<string | null>(null);
@@ -27,33 +31,32 @@
       ? (saved.speed as ReplaySpeed)
       : 1,
   );
-  let panelOpen = $state(saved?.panel ?? true);
-  let keysOpen = $state(false);
+  let panelOpen = $state(false);
   let error = $state<string | null>(null);
   let loading = $state(false);
-  let pageIdx = $state(0);
   let fileInput = $state<HTMLInputElement>();
-
-  const PAGE_SIZE = 7;
 
   $effect(() => {
     LS.set({ replay: { speed, panel: panelOpen, bubbles: true } });
+    soundscape.hushForReplay(speed);
   });
 
-  const total = $derived(loaded?.record.steps.length ?? 0);
-  const currentStep = $derived(frame > 0 ? (loaded?.record.steps[frame - 1] ?? null) : null);
-  const currentWorld = $derived(loaded?.frames[frame] ?? null);
-  const pageCount = $derived(Math.max(1, Math.ceil(summaries.length / PAGE_SIZE)));
-  const visibleSummaries = $derived(
-    summaries.slice(pageIdx * PAGE_SIZE, pageIdx * PAGE_SIZE + PAGE_SIZE),
-  );
+  onDestroy(() => {
+    soundscape.hushForReplay(1);
+    session.dispose();
+  });
 
+  const nagraUrl = $derived(palette ? paintNagraPlate(palette, frame * 0.45, playing ? 0.62 : 0.14).toDataURL("image/png") : null);
+  const total = $derived(loaded?.record.steps.length ?? 0);
+  const currentWorld = $derived(loaded?.frames[frame] ?? null);
   const turnFrames = $derived([
     0,
     ...(loaded?.markers ?? [])
       .filter((m) => m.kind === "turn")
       .map((m) => m.frame),
   ]);
+
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
   function openRaw(raw: unknown, id?: string) {
     error = null;
@@ -64,6 +67,7 @@
       const startFrame = next.frames.length > 1 && next.frames[0]?.game === null ? 1 : 0;
       frame = startFrame;
       playing = false;
+      panelOpen = false;
       session.setWorld(next.frames[startFrame] ?? null);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
@@ -76,7 +80,7 @@
     try {
       const rec = await replayLibrary.get(summary.id);
       if (!rec) {
-        error = "Recording could not be found in browser storage.";
+        error = "Tape missing from browser storage.";
         return;
       }
       openRaw(rec, summary.id);
@@ -95,7 +99,7 @@
     try {
       openRaw(JSON.parse(await file.text()) as unknown);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : "Invalid replay JSON file";
+      error = cause instanceof Error ? cause.message : "Invalid replay JSON.";
     }
   }
 
@@ -125,8 +129,7 @@
       playing = false;
       return;
     }
-    const baseMs = 680;
-    const timer = setTimeout(() => seek(frame + 1), Math.max(120, Math.round(baseMs / speed)));
+    const timer = setTimeout(() => seek(frame + 1), Math.max(120, Math.round(680 / speed)));
     return () => clearTimeout(timer);
   });
 
@@ -141,13 +144,12 @@
     else if (event.key === " ") playing = !playing;
     else if (event.key === "s" || event.key === "S") cycleSpeed();
     else if (event.key === "t" || event.key === "T") panelOpen = !panelOpen;
-    else if (event.key === "?") keysOpen = !keysOpen;
-    else if (event.key === "Escape" && keysOpen) keysOpen = false;
     else return;
     event.preventDefault();
   }
 
   onMount(async () => {
+    palette = readPalette();
     loading = true;
     try {
       const list = await replayLibrary.list();
@@ -165,14 +167,10 @@
       loading = false;
     }
   });
-
-  onDestroy(() => {
-    session.dispose();
-  });
 </script>
 
 <svelte:head>
-  <title>Replay Archive — Pandemic Legacy: Season 0</title>
+  <title>Field Archive — Pandemic Legacy: Season 0</title>
 </svelte:head>
 
 <svelte:window onkeydown={onKeydown} />
@@ -190,127 +188,137 @@
   }))}
 >
   {#if loaded && session.view}
-    <Game {session} spectator />
+    <Game {session} spectator onleave={() => (location.href = "/")} />
 
-    <div class="transport-wrap">
-      <ReplayTransport
-        {frame}
-        {total}
-        turn={currentWorld?.game?.turn ?? 0}
-        clock={currentStep
-          ? new Date(currentStep.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          : ""}
-        markers={loaded.markers}
-        markerColors={{
-          incident: "var(--signal-espionage)",
-          outbreak: "var(--signal-medusa)",
-          outcome: "var(--signal-positive)",
-          schism: "var(--signal-classified)",
-        }}
-        markerShapes={{
-          incident: "diamond",
-          outbreak: "circle",
-          outcome: "star",
-          schism: "flag",
-        }}
-        {playing}
-        {speed}
-        panel={panelOpen}
-        {keysOpen}
-        onseek={seek}
-        onplay={() => (playing = !playing)}
-        onspeed={cycleSpeed}
-        onturn={jumpTurn}
-        onpanel={() => (panelOpen = !panelOpen)}
-        onkeys={() => (keysOpen = !keysOpen)}
-      />
-    </div>
+    <!-- Compact Nagra III Transport Dock centered cleanly between the bottom 3D leather passports -->
+    {#if palette}
+      <div class="nagra-dock" data-testid="transport">
+        <PaperSheet {palette} stock="reference" elevated tilt={0} seed={31}>
+          <footer class="nagra-bar" aria-label="Replay tape transport">
+            <div class="nagra-btns">
+              <button type="button" class="t-btn" aria-label="Start" onclick={() => seek(0)}>⏮</button>
+              <button type="button" class="t-btn" aria-label="Step back" onclick={() => seek(frame - 1)}>◀</button>
+              <button
+                type="button"
+                class="t-btn play"
+                aria-label={playing ? "Pause" : "Play"}
+                onclick={() => (playing = !playing)}
+                data-testid="play"
+              >
+                {playing ? "❚❚" : "▶"}
+              </button>
+              <button type="button" class="t-btn" aria-label="Step forward" onclick={() => seek(frame + 1)}>▶</button>
+              <button type="button" class="t-btn" aria-label="End" onclick={() => seek(total)}>⏭</button>
+              <button type="button" class="t-btn speed" onclick={cycleSpeed}>{speed}×</button>
+            </div>
+
+            <input
+              class="tape-scrub"
+              type="range"
+              min="0"
+              max={Math.max(1, total)}
+              value={frame}
+              aria-label="Tape position"
+              oninput={(e) => seek(Number(e.currentTarget.value))}
+            />
+
+            <span class="tape-counter">
+              <strong>{frame}/{total}</strong>
+              <span>Turn {currentWorld?.game?.turn ?? 0}</span>
+            </span>
+
+            <button
+              type="button"
+              class="t-btn chip"
+              aria-pressed={panelOpen}
+              onclick={() => (panelOpen = !panelOpen)}
+              data-testid="toggle-panel"
+            >
+              Tapes
+            </button>
+          </footer>
+        </PaperSheet>
+      </div>
+    {/if}
   {:else}
     <SituationBackdrop />
   {/if}
 
-  {#if !loaded || panelOpen}
+  {#if palette && (!loaded || panelOpen)}
     <aside
-      class="archive-panel"
-      class:floating={!loaded}
-      aria-label="Replay archive"
+      class="archive-wrap"
+      class:centered={!loaded}
+      aria-label="Field tape archive"
       {@attach feedback("ReplayArchivePanel", () => ({ recordings: summaries.length, currentId }))}
     >
-      <header class="archive-head">
-        <div>
-          <span class="kicker">CIA FIELD ARCHIVES · 1962</span>
-          <h1>Operation Replays</h1>
-        </div>
-        <a class="head-link" href="/">Lobby</a>
-      </header>
+      <PaperSheet {palette} stock="manila" elevated tilt={loaded ? 0.35 : -0.45} seed={59}>
+        <div class="archive-dossier">
+          <header class="archive-head">
+            <div class="head-left">
+              <span class="stamp">NAGRA III · ARCHIVE N4245</span>
+              <h1>FIELD RECORDINGS</h1>
+            </div>
+            <div class="head-right">
+              {#if loaded}
+                <button type="button" class="manila-btn" onclick={() => (panelOpen = false)}>
+                  Close
+                </button>
+              {/if}
+              <a class="manila-btn" href="/">Lobby</a>
+            </div>
+          </header>
 
-      <div class="archive-actions">
-        <button type="button" class="action-btn" onclick={() => fileInput?.click()}>
-          Load Replay JSON
-        </button>
-        <input
-          bind:this={fileInput}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onchange={onUploadFile}
-        />
-      </div>
+          {#if !loaded && nagraUrl}
+            <div class="nagra-preview">
+              <img class="nagra-img" src={nagraUrl} alt="Nagra III field tape recorder" />
+            </div>
+          {/if}
 
-      {#if error}
-        <p class="error-box" role="alert">{error}</p>
-      {/if}
-
-      {#if loading}
-        <p class="muted">Loading recorded missions…</p>
-      {:else if summaries.length === 0}
-        <p class="muted">
-          No missions recorded in this browser yet. Play a game from the lobby or solo debug table, and every turn is archived automatically.
-        </p>
-      {:else}
-        <ul class="recording-list">
-          {#each visibleSummaries as item (item.id)}
-            <li>
-              <button
-                type="button"
-                class="rec-row"
-                aria-current={currentId === item.id ? "true" : undefined}
-                onclick={() => openSummary(item)}
-              >
-                <span class="rec-top">
-                  <strong>{item.monthName}{item.attempt === 2 ? " (2nd)" : ""}</strong>
-                  <span class="rec-eval">{item.evaluation ?? "In Progress"}</span>
-                </span>
-                <span class="rec-meta">
-                  {item.steps} steps · {item.turns} turns · {item.players.join(", ") || "Solo"}
-                </span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-
-        {#if pageCount > 1}
-          <div class="pager">
-            <button
-              type="button"
-              class="action-btn"
-              disabled={pageIdx <= 0}
-              onclick={() => (pageIdx -= 1)}
-            >
-              Prev
+          <div class="archive-actions">
+            <button type="button" class="manila-btn strong" onclick={() => fileInput?.click()}>
+              Load Tape JSON
             </button>
-            <span class="muted">Page {pageIdx + 1} / {pageCount}</span>
-            <button
-              type="button"
-              class="action-btn"
-              disabled={pageIdx >= pageCount - 1}
-              onclick={() => (pageIdx += 1)}
-            >
-              Next
-            </button>
+            <input
+              bind:this={fileInput}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onchange={onUploadFile}
+            />
           </div>
-        {/if}
-      {/if}
+
+          {#if error}
+            <p class="error-line" role="alert">{error}</p>
+          {/if}
+
+          {#if loading}
+            <p class="quiet-copy">Reading magnetic archive…</p>
+          {:else if summaries.length === 0}
+            <p class="quiet-copy">No recorded missions on file yet.</p>
+          {:else}
+            <ul class="tape-list">
+              {#each summaries.slice(0, 6) as item (item.id)}
+                <li>
+                  <button
+                    type="button"
+                    class="tape-row"
+                    aria-current={currentId === item.id ? "true" : undefined}
+                    onclick={() => openSummary(item)}
+                  >
+                    <span class="tape-top">
+                      <strong>{item.monthName}{item.attempt === 2 ? " (2nd)" : ""}</strong>
+                      <span class="tape-eval">{item.evaluation ?? "In Progress"}</span>
+                    </span>
+                    <span class="tape-meta">
+                      {plural(item.steps, "step")} · {plural(item.turns, "turn")} · {item.players.join(", ") || "Solo"}
+                    </span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+      </PaperSheet>
     </aside>
   {/if}
 </div>
@@ -319,8 +327,7 @@
   .replay-root {
     position: fixed;
     inset: 0;
-    background: var(--surface-desk);
-    color: var(--ink-primary);
+    background: var(--surface-desk-wood-grain);
     font-family: var(--font-ui);
     overflow: hidden;
   }
@@ -330,35 +337,110 @@
     place-items: center;
   }
 
-  .transport-wrap {
+  /* Compact Nagra Transport resting cleanly in the center walnut gap between BL and BR 3D passports */
+  .nagra-dock {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3.6rem;
+    left: 50%;
+    bottom: 0.42rem;
+    transform: translateX(-50%);
     z-index: var(--z-host);
+    width: min(27.5rem, 37.5vw);
   }
 
-  .archive-panel {
-    position: fixed;
-    top: 0.75rem;
-    right: 0.75rem;
-    z-index: var(--z-host);
+  .nagra-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.3rem 0.52rem;
+    color: var(--ink-primary);
+  }
+
+  .nagra-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+  }
+
+  .t-btn {
+    min-width: 1.9rem;
+    height: 1.9rem;
+    padding: 0 0.38rem;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-desk);
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .t-btn:hover {
+    border-color: var(--signal-attention);
+  }
+
+  .t-btn.play {
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    border-color: var(--surface-manila);
+    min-width: 2.3rem;
+  }
+
+  .t-btn.speed,
+  .t-btn.chip {
+    padding: 0 0.55rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .t-btn.chip[aria-pressed="true"] {
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+    border-color: var(--signal-attention);
+  }
+
+  .tape-scrub {
+    flex: 1 1 3rem;
+    min-width: 3rem;
+    accent-color: var(--surface-manila);
+    cursor: pointer;
+  }
+
+  .tape-counter {
     display: grid;
-    gap: 0.7rem;
-    width: min(21rem, calc(100vw - 1.5rem));
-    padding: 1rem 1.1rem;
-    border: 1.5px solid var(--border-strong);
-    background: var(--surface-panel-solid);
-    box-shadow: var(--shadow-document);
+    text-align: right;
+    font-family: var(--font-typewriter);
+    font-size: 0.78rem;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
-  .archive-panel.floating {
+  .tape-counter span {
+    color: var(--ink-muted);
+  }
+
+  /* Left-docked manila archive drawer when loaded (never covers the top-right Threat track!) */
+  .archive-wrap {
+    position: fixed;
+    top: 3.4rem;
+    left: 0.9rem;
+    z-index: var(--z-host);
+    width: min(23rem, calc(100vw - 2rem));
+    animation: slide-in var(--duration-fast) var(--ease-mechanical) both;
+  }
+
+  .archive-wrap.centered {
     position: relative;
     top: auto;
-    right: auto;
-    width: min(30rem, 92vw);
-    padding: 1.4rem 1.6rem;
+    left: auto;
+    width: min(31rem, 92vw);
+  }
+
+  .archive-dossier {
+    display: grid;
+    gap: 0.85rem;
+    padding: 1.2rem 1.35rem 1.25rem;
+    color: var(--ink-paper);
   }
 
   .archive-head {
@@ -366,132 +448,155 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    padding-bottom: 0.55rem;
-    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
 
-  .kicker {
-    display: block;
+  .head-left {
+    display: grid;
+    gap: 0.22rem;
+  }
+
+  .head-right {
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+
+  .stamp {
+    width: fit-content;
+    padding: 0.08rem 0.42rem;
+    border: 1.5px solid var(--signal-espionage-deep);
+    color: var(--signal-espionage-deep);
     font-family: var(--font-display);
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.12em;
-    color: var(--signal-classified);
+    letter-spacing: 0.1em;
   }
 
   .archive-head h1 {
-    margin: 0.1rem 0 0;
+    margin: 0;
     font-family: var(--font-display);
-    font-size: 1.55rem;
+    font-size: 1.65rem;
     font-weight: 800;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1;
   }
 
-  .head-link,
-  .action-btn {
-    padding: 0.28rem 0.62rem;
-    border: 1px solid var(--border-strong);
-    background: transparent;
-    color: var(--ink-primary);
+  .nagra-preview {
+    display: flex;
+    justify-content: center;
+    padding: 0.2rem 0;
+  }
+
+  .nagra-img {
+    width: 11rem;
+    height: auto;
+    border-radius: 3px;
+    box-shadow: var(--shadow-slip);
+  }
+
+  .archive-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .manila-btn {
+    padding: 0.36rem 0.76rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
-    font-weight: 700;
+    font-size: 0.84rem;
+    font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
   }
 
-  .head-link:hover,
-  .action-btn:hover:not(:disabled) {
-    border-color: var(--surface-manila);
-    background: var(--wash-subtle);
+  .manila-btn:hover {
+    border-color: var(--ink-paper);
+    background: var(--surface-sticker);
   }
 
-  .action-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  .manila-btn.strong {
+    background: var(--surface-passport-allied);
+    color: var(--surface-map-margin);
+    border-color: var(--surface-passport-allied);
   }
 
-  .archive-actions {
-    display: flex;
-    gap: 0.45rem;
-  }
-
-  .recording-list {
+  .tape-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.35rem;
+    gap: 0.42rem;
   }
 
-  .rec-row {
+  .tape-row {
     width: 100%;
     display: grid;
     gap: 0.14rem;
     text-align: left;
-    padding: 0.46rem 0.6rem;
-    border: 1px solid var(--border-subtle);
-    background: var(--surface-desk);
-    color: var(--ink-primary);
+    padding: 0.52rem 0.68rem;
+    border: 1.5px solid var(--border-paper);
+    background: color-mix(in srgb, var(--surface-map-margin) 76%, transparent);
+    color: var(--ink-paper);
     cursor: pointer;
   }
 
-  .rec-row:hover,
-  .rec-row[aria-current="true"] {
-    border-color: var(--surface-manila);
-    background: var(--surface-chrome);
+  .tape-row:hover,
+  .tape-row[aria-current="true"] {
+    border-color: var(--ink-paper);
+    background: var(--surface-sticker);
   }
 
-  .rec-top {
+  .tape-top {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 0.45rem;
-  }
-
-  .rec-top strong {
-    font-family: var(--font-display);
-    font-size: 0.92rem;
-    letter-spacing: 0.03em;
-  }
-
-  .rec-eval {
-    font-family: var(--font-typewriter);
-    font-size: 0.7rem;
-    color: var(--signal-positive);
-  }
-
-  .rec-meta {
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    color: var(--ink-muted);
-  }
-
-  .pager {
-    display: flex;
-    align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
   }
 
-  .muted {
-    margin: 0;
-    font-family: var(--font-typewriter);
-    font-size: 0.78rem;
-    line-height: 1.45;
-    color: var(--ink-muted);
+  .tape-top strong {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    letter-spacing: 0.03em;
   }
 
-  .error-box {
-    margin: 0;
-    padding: 0.45rem 0.6rem;
-    border-left: 2px solid var(--signal-espionage);
-    background: var(--wash-subtle);
-    color: var(--signal-espionage);
+  .tape-eval {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--surface-passport-allied);
+  }
+
+  .tape-meta {
+    font-family: var(--font-typewriter);
+    font-size: 0.82rem;
+    color: var(--ink-paper-muted);
+  }
+
+  .quiet-copy {
+    margin: 0;
+    font-family: var(--font-typewriter);
+    font-size: 0.88rem;
+    color: var(--ink-paper-muted);
+  }
+
+  .error-line {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    border-left: 3px solid var(--signal-espionage-deep);
+    font-family: var(--font-typewriter);
+    font-size: 0.84rem;
+    color: var(--signal-espionage-deep);
+  }
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
   }
 </style>

@@ -2,7 +2,7 @@ import { pack } from "@repo/game";
 import type { Affiliation, CityId, PassportColor } from "@repo/game";
 import type { SeatCorner } from "@stefan.inc/boardgame-engine";
 import { CITY_POS, classifyTravelMode, computeSeaRoute } from "#lib/board/mapData.ts";
-import type { Channels, Sequence } from "#lib/motion/sequence.ts";
+import type { Channels, Sequence, Step } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
 import { CALM_DREAD, dreadChannels, type DreadState } from "./dread.ts";
 import {
@@ -295,38 +295,64 @@ export class Table {
   configurePassports(
     stackCount: 1 | 2 | 3,
     corners?: Partial<Record<PassportColor, SeatCorner>>,
-    options?: { threatSlot?: number },
+    options?: { threatSlot?: number; glide?: boolean },
   ) {
     const nextCorners: Record<PassportColor, SeatCorner> = { ...SEAT_DEFAULT_CORNER, ...corners };
-    const changed =
-      this.passportStackCount !== stackCount ||
-      SEATS.some((seat) => this.seatCorners[seat] !== nextCorners[seat]);
+    const stackChanged = this.passportStackCount !== stackCount;
+    const movedSeats = SEATS.filter((seat) => this.seatCorners[seat] !== nextCorners[seat]);
+    const changed = stackChanged || movedSeats.length > 0;
 
     if (changed) {
-      // Settle any in-flight non-passport motion (pawns, cards, months) to its final pose before clearing history.
-      this.stage.tick(100_000);
-      this.#before = [];
-      this.stage.reset();
-      if (this.open) {
-        this.open = null;
-        this.openSlot = null;
-      }
-      const cam = this.stage.poses.camera;
-      if (cam) Object.assign(cam, CAMERA.home);
-
-      this.passportStackCount = stackCount;
-      this.seatCorners = nextCorners;
-      for (const seat of SEATS) {
-        const topPose = this.#passportRestPose(seat, stackCount - 1, stackCount);
-        const topTarget = this.stage.poses[`passport-${seat}`];
-        if (topTarget) Object.assign(topTarget, topPose);
-        for (let slot = 0; slot < 2; slot++) {
-          const subPose = this.#passportRestPose(seat, Math.min(slot, stackCount - 1), stackCount);
-          const subTarget = this.stage.poses[`passport-${seat}-stack-${slot}`];
-          if (subTarget) Object.assign(subTarget, subPose);
+      if (options?.glide && !stackChanged && !this.open) {
+        this.seatCorners = nextCorners;
+        const steps: Step[] = [];
+        for (const seat of movedSeats) {
+          steps.push({
+            move: `passport-${seat}`,
+            ms: 340,
+            to: this.#passportRestPose(seat, stackCount - 1, stackCount),
+            ease: "glide",
+            as: `${seatName(seat)} passport glides to its desk corner`,
+          });
+          for (let slot = 0; slot < 2; slot++) {
+            steps.push({
+              move: `passport-${seat}-stack-${slot}`,
+              ms: 340,
+              to: this.#passportRestPose(seat, Math.min(slot, stackCount - 1), stackCount),
+              ease: "glide",
+              as: `${seatName(seat)} reserve passport glides to its desk corner`,
+            });
+          }
         }
+        if (steps.length > 0) {
+          this.stage.play({ name: "Passports glide to seats", steps: [{ together: steps }] }, "passing");
+        }
+      } else {
+        // Settle any in-flight non-passport motion (pawns, cards, months) to its final pose before clearing history.
+        this.stage.tick(100_000);
+        this.#before = [];
+        this.stage.reset();
+        if (this.open) {
+          this.open = null;
+          this.openSlot = null;
+        }
+        const cam = this.stage.poses.camera;
+        if (cam) Object.assign(cam, CAMERA.home);
+
+        this.passportStackCount = stackCount;
+        this.seatCorners = nextCorners;
+        for (const seat of SEATS) {
+          const topPose = this.#passportRestPose(seat, stackCount - 1, stackCount);
+          const topTarget = this.stage.poses[`passport-${seat}`];
+          if (topTarget) Object.assign(topTarget, topPose);
+          for (let slot = 0; slot < 2; slot++) {
+            const subPose = this.#passportRestPose(seat, Math.min(slot, stackCount - 1), stackCount);
+            const subTarget = this.stage.poses[`passport-${seat}-stack-${slot}`];
+            if (subTarget) Object.assign(subTarget, subPose);
+          }
+        }
+        this.stage.onwake?.();
       }
-      this.stage.onwake?.();
     }
 
     if (options?.threatSlot !== undefined) {

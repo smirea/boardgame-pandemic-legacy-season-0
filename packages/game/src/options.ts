@@ -1767,18 +1767,19 @@ export function optionsFor(
           command: { type: "BEGIN_JANUARY", player },
         });
       }
-      if (world.campaign.month >= 1) {
-        for (const ts of world.table.seats) {
-          const cur = world.campaign.seating.find((s) => s.seat === ts.seat)?.passport ?? null;
-          for (const color of PASSPORT_COLORS) {
-            if (color === cur) continue;
-            addIfLegal(out, world, undoDepth, {
-              key: `assign-passport:${ts.seat}:${color}`,
-              label: `Assign ${color} passport to ${ts.seat} (${ts.player})`,
-              category: "lobby",
-              command: { type: "ASSIGN_PASSPORT", player, seat: ts.seat, passport: color },
-            });
-          }
+      for (const ts of world.table.seats) {
+        const cur =
+          world.campaign.seating.find((s) => s.seat === ts.seat)?.passport ??
+          PASSPORT_COLORS[Number(ts.seat.split("-")[1] ?? 1) - 1] ??
+          null;
+        for (const color of PASSPORT_COLORS) {
+          if (color === cur) continue;
+          addIfLegal(out, world, undoDepth, {
+            key: `assign-passport:${ts.seat}:${color}`,
+            label: `Assign ${color} passport to ${ts.seat} (${ts.player})`,
+            category: "lobby",
+            command: { type: "ASSIGN_PASSPORT", player, seat: ts.seat, passport: color },
+          });
         }
       }
       if (world.campaign.door14State === "ignored") {

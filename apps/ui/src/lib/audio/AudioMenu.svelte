@@ -4,6 +4,11 @@
   import { audioSettings } from "./settings.svelte.ts";
   import { soundscape } from "./soundscape.svelte.ts";
 
+  type Props = {
+    surface?: "desk" | "paper";
+  };
+  let { surface = "desk" }: Props = $props();
+
   let open = $state(false);
   let wrap = $state<HTMLElement>();
   let panel = $state<HTMLElement>();
@@ -75,6 +80,8 @@
   <button
     type="button"
     class="trigger"
+    data-surface={surface}
+    data-testid="audio-menu-trigger"
     aria-expanded={open}
     aria-label={audioSettings.muted ? "Sound muted, open mixer" : "Open sound mixer"}
     onclick={() => {
@@ -168,16 +175,30 @@
   .trigger {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.12rem 0.36rem;
+    gap: 0.24rem;
+    padding: 0.1rem 0.34rem;
     border: 1px solid var(--border-subtle);
     background: transparent;
     color: var(--ink-primary);
-    font-family: var(--font-typewriter);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
     cursor: pointer;
+    transition: border-color var(--duration-fast) var(--ease-mechanical), color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .trigger[data-surface="paper"] {
+    border-color: transparent;
+    border-bottom: 1.5px solid transparent;
+    color: var(--ink-paper);
+    padding: 0.05rem 0.22rem;
+  }
+
+  .trigger[data-surface="paper"]:hover,
+  .trigger[data-surface="paper"][aria-expanded="true"] {
+    color: var(--signal-espionage-deep);
+    border-bottom-color: var(--signal-espionage-deep);
   }
 
   .trigger:hover,

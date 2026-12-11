@@ -1,0 +1,518 @@
+<script lang="ts">
+  import { pack, type PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import AudioMenu from "#lib/audio/AudioMenu.svelte";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+
+  let {
+    view,
+    palette,
+    chatCount = 0,
+    logOpen = false,
+    chatOpen = false,
+    onspotlight,
+    ontogglelog,
+    ontogglechat,
+    onopenbox,
+    onopenfolders,
+    onclearhud,
+    onleave,
+  }: {
+    view: PlayerView;
+    palette: Palette;
+    chatCount?: number;
+    logOpen?: boolean;
+    chatOpen?: boolean;
+    onspotlight?: (spotlights: readonly BoardRiskSpotlight[]) => void;
+    ontogglelog?: () => void;
+    ontogglechat?: () => void;
+    onopenbox?: () => void;
+    onopenfolders?: () => void;
+    onclearhud?: () => void;
+    onleave?: () => void;
+  } = $props();
+
+  const campaign = $derived(view.campaign);
+  const game = $derived(view.game);
+  const insights = $derived(game?.insights ?? null);
+  const stats = $derived(view.campaignStats);
+
+  const pct = (p: number) => `${Math.round(p * 100)}%`;
+
+  const monthBadge = $derived(
+    campaign.month === 0
+      ? "PROLOGUE"
+      : `${campaign.monthName.slice(0, 3).toUpperCase()} 1962${campaign.attempt === 2 ? " · II" : ""}`,
+  );
+
+  const atRiskSpotlights = $derived.by<BoardRiskSpotlight[]>(() => {
+    if (!insights) return [];
+    return insights.threat.atRisk.map((r) => ({
+      city: r.city,
+      pct: Math.round(r.odds * 100),
+      kind: r.kind,
+    }));
+  });
+
+  const atRiskCount = $derived(insights?.threat.atRisk.length ?? 0);
+
+  const incidentsPlaced = $derived(game ? 8 - game.supplies.incidentOutbreakTokens : 0);
+
+  function compactObjectiveTitle(title: string): string {
+    const cleaned = title
+      .replace(/^Retrieve\s+/i, "")
+      .replace(/^Search for\s+/i, "")
+      .replace(/^Disrupt or Prevent All\s+/i, "Disrupt ")
+      .replace(/^Access Agent\s+/i, "")
+      .replace(/^Infiltrate\s+/i, "")
+      .replace(/^Establish\s+/i, "")
+      .replace(/^Prevent\s+/i, "")
+      .trim();
+    if (cleaned.length <= 20) return cleaned;
+    const words = cleaned.split(/\s+/);
+    let out = "";
+    for (const w of words) {
+      if (out && `${out} ${w}`.length > 20) break;
+      out = out ? `${out} ${w}` : w;
+    }
+    return out || words[0]!;
+  }
+
+  function shortObjectiveProgress(obj: NonNullable<PlayerView["game"]>["objectives"][number]): string {
+    if (obj.status === "completed") return "DONE";
+    if (obj.status === "failed") return "FAIL";
+    if (obj.kind === "disrupt-trial") return `${obj.trialCities.length} left`;
+    if (obj.kind === "unknown-city") {
+      return obj.targetRevealed && obj.revealedTargetCity
+        ? pack.cityById[obj.revealedTargetCity].name
+        : `${obj.remainingCandidates?.length ?? "?"} cand.`;
+    }
+    if (obj.kind === "infiltration") return obj.infiltrationRoom ? "Infiltrate" : "Active";
+    return "Active";
+  }
+
+  function highlightObjectiveTargets(obj: NonNullable<PlayerView["game"]>["objectives"][number]) {
+    const spots: BoardRiskSpotlight[] = [];
+    if (obj.revealedTargetCity) {
+      spots.push({ city: obj.revealedTargetCity, pct: 100, kind: "target" });
+    }
+    for (const c of obj.targetCities ?? []) spots.push({ city: c, pct: 100, kind: "target" });
+    for (const c of obj.trialCities) spots.push({ city: c, pct: 100, kind: "target" });
+    if (spots.length > 0) onspotlight?.(spots);
+  }
+</script>
+
+<header
+  class="top-center-band"
+  {@attach feedback("TopTelemetryBar", () => ({
+    month: campaign.month,
+    phase: view.phase,
+    playerDeck: game?.playerDeckCount ?? 0,
+    threatDeck: game?.threatDeckCount ?? 0,
+    atRisk: atRiskCount,
+  }))}
+>
+  <div class="mission-slip-wrap">
+    <PaperSheet {palette} stock="manila" tilt={-0.3} seed={29}>
+      <div class="mission-strip">
+        <div class="strip-row-primary">
+          <!-- Month & 12-Month Campaign Chronicle Hover -->
+          <InspectSlip
+            {palette}
+            stamp={campaign.branch === "sabik" ? "ZODIAC CHRONICLE" : "1962 CAMPAIGN CHRONICLE"}
+            headline={`${campaign.monthName} · Attempt ${campaign.attempt}`}
+            compact
+          >
+            <div class="slip-grid">
+              <p class="slip-line">
+                Record: <strong>{stats.succeedingCount}S</strong> · <strong>{stats.adequateCount}A</strong> · <strong>{stats.failingCount}F</strong> · Projected Score: <strong>{stats.projectedScore.total}</strong>
+              </p>
+              <p class="slip-line">
+                Boxes opened: <strong>{campaign.openedBoxes.length}/8</strong> · Doors: <strong>{campaign.openedDoors.length}</strong> · Passports burned: <strong>{stats.burnedAliases}</strong>
+              </p>
+              {#if campaign.results.length > 0}
+                <div class="chronicle-row">
+                  {#each campaign.results.slice(-6) as res (`${res.month}-${res.attempt}`)}
+                    <span class="chron-pill" data-eval={res.evaluation}>
+                      {(pack.monthNames[res.month] ?? `M${res.month}`).slice(0, 3)} {res.evaluation.slice(0, 1)}
+                    </span>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+            {#snippet trigger()}
+              <span class="strip-month">{monthBadge}</span>
+            {/snippet}
+          </InspectSlip>
+
+          {#if game && game.objectives.length > 0}
+            <span class="strip-sep" aria-hidden="true">·</span>
+            {#each game.objectives as obj (obj.id)}
+              <span
+                role="presentation"
+                onpointerenter={() => highlightObjectiveTargets(obj)}
+                onpointerleave={() => onspotlight?.([])}
+              >
+                <InspectSlip
+                  {palette}
+                  stamp={`OPS ${obj.cardCode} · ${obj.status.toUpperCase()}`}
+                  headline={obj.title}
+                  compact
+                >
+                  <div class="slip-grid">
+                    <p class="slip-line">{obj.description}</p>
+                    {#if obj.remainingCandidates && obj.remainingCandidates.length > 0 && !obj.targetRevealed}
+                      <p class="slip-line">
+                        Candidates ({obj.remainingCandidates.length}):
+                        <strong>{obj.remainingCandidates.slice(0, 8).map((c) => pack.cityById[c].name).join(", ")}{obj.remainingCandidates.length > 8 ? "…" : ""}</strong>
+                      </p>
+                    {/if}
+                    {#if obj.hint}
+                      <p class="slip-line"><em>{obj.hint}</em></p>
+                    {/if}
+                  </div>
+                  {#snippet trigger()}
+                    <span class="mission-chip" data-status={obj.status}>
+                      <InlineSymbol id="target" size="0.82rem" />
+                      <span>{compactObjectiveTitle(obj.title)}</span>
+                      <b>{shortObjectiveProgress(obj)}</b>
+                    </span>
+                  {/snippet}
+                </InspectSlip>
+              </span>
+            {/each}
+          {/if}
+        </div>
+
+        <div class="strip-row-ledger">
+          {#if game && insights}
+            <!-- Player Deck Odds Hover -->
+            <InspectSlip
+              {palette}
+              stamp={`PLAYER DECK · ${game.playerDeckCount} CARDS`}
+              headline={`${insights.playerDeck.turnsLeft} Turns Remaining`}
+              compact
+            >
+              <div class="slip-grid">
+                <p class="slip-line">
+                  Next draw Escalation: <strong>{pct(insights.playerDeck.escalationNextDraw)}</strong>
+                  {#if insights.playerDeck.escalationWithin !== null}
+                    (certain in ≤<strong>{insights.playerDeck.escalationWithin}</strong>t)
+                  {/if}
+                </p>
+                {#if insights.playerDeck.satellitesLeft > 0}
+                  <p class="slip-line">
+                    Satellites in deck: <strong>{insights.playerDeck.satellitesLeft}</strong> (next turn: <strong>{pct(insights.playerDeck.satelliteNextDraw)}</strong>)
+                  </p>
+                {/if}
+                <p class="slip-line">
+                  Remaining: <strong>{insights.playerDeck.byKind.city}</strong> Cities (A:{insights.playerDeck.byAffiliation.allied} N:{insights.playerDeck.byAffiliation.neutral} S:{insights.playerDeck.byAffiliation.soviet}) · <strong>{insights.playerDeck.byKind.event}</strong> Events
+                  {#if insights.playerDeck.byKind.relapse > 0}· <strong>RELAPSE</strong>{/if}
+                </p>
+              </div>
+              {#snippet trigger()}
+                <span class="ledger-item interactive">
+                  DECK <b>{game.playerDeckCount}</b> ({insights.playerDeck.turnsLeft}t)
+                </span>
+              {/snippet}
+            </InspectSlip>
+
+            <!-- Threat Deck & Intensified Strata Hover -->
+            <InspectSlip
+              {palette}
+              stamp={`THREAT LEVEL ${game.threatLevel} · ${game.threatDeckCount} LEFT`}
+              headline="Intensified Threat Memory"
+              compact
+            >
+              <div class="slip-grid">
+                {#if insights.threat.strata.length > 0}
+                  {#each insights.threat.strata.slice(0, 3) as stratum, idx (idx)}
+                    <p class="slip-line">
+                      Tier {idx + 1} ({stratum.size} cards):
+                      <strong>{stratum.cards.slice(0, 6).map((c) => pack.cityById[c.city].name).join(", ")}{stratum.cards.length > 6 ? "…" : ""}</strong>
+                    </p>
+                  {/each}
+                {:else}
+                  <p class="slip-line">Unintensified Threat deck ({game.threatDeckCount} cards remaining).</p>
+                {/if}
+                <p class="slip-line">
+                  Threat Discard: <strong>{game.threatDiscard.length}</strong> · Exiled: <strong>{game.gameEndArea.length}</strong>
+                </p>
+              </div>
+              {#snippet trigger()}
+                <span class="ledger-item interactive">
+                  THREAT <b>{game.threatLevel}</b> ({game.threatDeckCount})
+                </span>
+              {/snippet}
+            </InspectSlip>
+
+            <!-- At-Risk Cities Badge with 3D Board Spotlight -->
+            {#if atRiskCount > 0}
+              <span
+                role="presentation"
+                onpointerenter={() => onspotlight?.(atRiskSpotlights)}
+                onpointerleave={() => onspotlight?.([])}
+              >
+                <InspectSlip
+                  {palette}
+                  stamp="PRIMED FLASHPOINTS"
+                  headline={`${atRiskCount} Cities at Incident / Outbreak Risk`}
+                  tone="refusal"
+                  compact
+                >
+                  <div class="slip-grid">
+                    {#each insights.threat.atRisk.slice(0, 8) as risk (`${risk.city}-${risk.kind}`)}
+                      <p class="slip-line">
+                        <InlineSymbol id={risk.kind} size="0.85rem" />
+                        <strong>{pack.cityById[risk.city].name}</strong>: {pct(risk.odds)} {risk.kind === "outbreak" ? "Outbreak" : "Incident"}
+                        {#if risk.kind === "outbreak" && risk.chainCities.length > 0}
+                          (chain: +{risk.chainCities.length} cities)
+                        {/if}
+                      </p>
+                    {/each}
+                  </div>
+                  {#snippet trigger()}
+                    <span class="risk-tag">RISK {atRiskCount}</span>
+                  {/snippet}
+                </InspectSlip>
+              </span>
+            {/if}
+
+            <span class="ledger-item" data-warn={incidentsPlaced >= 5}>
+              INC <b>{incidentsPlaced}/8</b>
+            </span>
+          {/if}
+
+          <span class="ledger-item">
+            FUND <b>{campaign.funding}</b>
+          </span>
+
+          {#if game && game.activeRestrictions.length > 0}
+            <InspectSlip
+              {palette}
+              stamp="PSYCH OVERSIGHT"
+              headline={`${game.activeRestrictions.length} Active Restriction${game.activeRestrictions.length === 1 ? "" : "s"}`}
+              tone="refusal"
+              compact
+            >
+              <div class="slip-grid">
+                {#each game.activeRestrictions as rid (rid)}
+                  {@const rdef = pack.restrictions.find((r) => r.id === rid)}
+                  <p class="slip-line"><strong>{rdef?.name ?? rid}:</strong> {rdef?.text ?? ""}</p>
+                {/each}
+              </div>
+              {#snippet trigger()}
+                <span class="restriction-tag">OVERSIGHT ({game.activeRestrictions.length})</span>
+              {/snippet}
+            </InspectSlip>
+          {/if}
+
+          <span class="strip-sep" aria-hidden="true">|</span>
+          {#if onopenbox}
+            <button type="button" class="ledger-link" onclick={onopenbox} data-testid="hud-box-btn">BOX</button>
+          {/if}
+          {#if onopenfolders}
+            <button type="button" class="ledger-link" onclick={onopenfolders} data-testid="hud-folders-btn">FILES</button>
+          {/if}
+          {#if ontogglelog}
+            <button type="button" class="ledger-link" aria-pressed={logOpen} onclick={ontogglelog}>LOG</button>
+          {/if}
+          {#if ontogglechat}
+            <button type="button" class="ledger-link" aria-pressed={chatOpen} onclick={ontogglechat}>
+              CHAT{chatCount > 0 ? `(${chatCount})` : ""}
+            </button>
+          {/if}
+          <AudioMenu surface="paper" />
+          {#if onclearhud}
+            <button type="button" class="ledger-link" onclick={onclearhud}>CLEAR</button>
+          {/if}
+          {#if onleave}
+            <button type="button" class="ledger-link" onclick={onleave}>LOBBY</button>
+          {/if}
+        </div>
+      </div>
+    </PaperSheet>
+  </div>
+</header>
+
+<style>
+  .top-center-band {
+    position: fixed;
+    left: 50%;
+    top: 0.25rem;
+    transform: translateX(-50%);
+    z-index: var(--z-bar);
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+  }
+
+  .mission-slip-wrap {
+    pointer-events: auto;
+    width: fit-content;
+  }
+
+  .mission-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.16rem;
+    padding: 0.2rem 0.56rem 0.22rem;
+    color: var(--ink-paper);
+  }
+
+  .strip-row-primary,
+  .strip-row-ledger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+  }
+
+  .strip-row-ledger {
+    padding-top: 0.14rem;
+    border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
+  }
+
+  .strip-month {
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--surface-blueprint-deep);
+    white-space: nowrap;
+    cursor: help;
+  }
+
+  .strip-sep {
+    color: var(--ink-paper-muted);
+    opacity: 0.5;
+    font-weight: 700;
+  }
+
+  .mission-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.06rem 0.28rem;
+    background: var(--surface-map-margin);
+    border: 1.2px solid var(--border-paper);
+    color: var(--ink-paper);
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.16;
+    white-space: nowrap;
+    cursor: help;
+  }
+
+  .mission-chip[data-status="completed"] {
+    border-color: var(--signal-positive);
+    background: color-mix(in srgb, var(--signal-positive) 18%, var(--surface-map-margin));
+  }
+
+  .mission-chip[data-status="failed"] {
+    border-color: var(--signal-espionage-deep);
+    opacity: 0.72;
+  }
+
+  .mission-chip b {
+    font-family: var(--font-typewriter);
+    font-size: 0.7rem;
+    color: var(--surface-blueprint-deep);
+  }
+
+  .ledger-item {
+    font-family: var(--font-typewriter);
+    font-size: 0.73rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-paper-muted);
+    white-space: nowrap;
+  }
+
+  .ledger-item.interactive {
+    cursor: help;
+    border-bottom: 1px dotted color-mix(in srgb, var(--ink-paper) 35%, transparent);
+  }
+
+  .ledger-item b {
+    color: var(--ink-paper);
+    font-size: 0.76rem;
+  }
+
+  .ledger-item[data-warn="true"] b {
+    color: var(--signal-espionage-deep);
+  }
+
+  .risk-tag,
+  .restriction-tag {
+    display: inline-block;
+    padding: 0.06rem 0.34rem;
+    background: var(--signal-espionage-deep);
+    color: var(--surface-map-margin);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    cursor: help;
+  }
+
+  .ledger-link {
+    padding: 0.05rem 0.22rem;
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px solid transparent;
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .ledger-link:hover,
+  .ledger-link[aria-pressed="true"] {
+    border-bottom-color: var(--signal-espionage-deep);
+    color: var(--signal-espionage-deep);
+  }
+
+  .slip-grid {
+    display: grid;
+    gap: 0.28rem;
+  }
+
+  .slip-line {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.32;
+    color: var(--ink-paper);
+  }
+
+  .chronicle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.24rem;
+  }
+
+  .chron-pill {
+    padding: 0.05rem 0.28rem;
+    border: 1px solid var(--border-paper);
+    font-family: var(--font-typewriter);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .chron-pill[data-eval="SUCCEEDING"] {
+    background: color-mix(in srgb, var(--signal-positive) 22%, var(--surface-map-margin));
+  }
+
+  .chron-pill[data-eval="FAILING"] {
+    background: color-mix(in srgb, var(--signal-espionage) 22%, var(--surface-map-margin));
+  }
+</style>

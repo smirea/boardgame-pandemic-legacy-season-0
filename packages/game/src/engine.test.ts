@@ -1692,4 +1692,26 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(topDecision(novOffer.state.world)).toEqual({ t: "sabik-offer" });
     expect(violations(novOffer.state.world)).toEqual([]);
   });
+
+  test("ASSIGN_PASSPORT atomically swaps passport colors between seated operatives and exposes legal options in PlayerView", () => {
+    const session = createGameSession({ seed: 11 });
+    send(session, { type: "JOIN", player: "p1", name: "Alice" });
+    send(session, { type: "JOIN", player: "p2", name: "Bob" });
+
+    const viewBefore = viewFor(session.state.world, "p1");
+    expect(
+      viewBefore.options.some(
+        (o) =>
+          o.command.type === "ASSIGN_PASSPORT" &&
+          o.command.seat === "seat-1" &&
+          o.command.passport === "green",
+      ),
+    ).toBe(true);
+
+    send(session, { type: "ASSIGN_PASSPORT", player: "p1", seat: "seat-1", passport: "green" });
+    const viewAfter = viewFor(session.state.world, "p1");
+    expect(viewAfter.campaign.seating.find((s) => s.seat === "seat-1")?.passport).toBe("green");
+    expect(viewAfter.campaign.seating.find((s) => s.seat === "seat-2")?.passport).toBe("black");
+    expect(violations(session.state.world)).toEqual([]);
+  });
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { PASSPORT_COLORS, SEAT_IDS, type PassportColor, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -27,12 +28,11 @@
   const seats = $derived(view.table.seats);
   const canStart = $derived(!spectator && seats.length >= 2 && campaign.door14State !== "ignored");
 
+  let peekingBoard = $state(false);
   let editingPlayer = $state<string | null>(null);
   let nameDraft = $state("");
   let copiedInvite = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | null = null;
-
-  const connectedPeerIds = $derived(new Set(session.peers.filter((p) => p.connected).map((p) => p.id)));
 
   const seatNumber = (seatId: SeatId) => seatId.replace(/^seat-/, "");
 
@@ -58,13 +58,13 @@
 
   function assignPassport(seatId: SeatId, passport: PassportColor) {
     if (spectator) return;
-    session.sendAsActive((player) => ({
+    const err = session.sendAsActive((player) => ({
       type: "ASSIGN_PASSPORT",
       player,
       seat: seatId,
       passport,
     }));
-    soundscape.playFoley("paper-slide");
+    soundscape.playFoley(err ? "ui-reject" : "paper-slide");
   }
 
   function takeSeat(seatId: SeatId) {
@@ -110,257 +110,271 @@
   }
 </script>
 
-<div
-  class="table-lobby-overlay"
-  {@attach feedback("TableLobby", () => ({
-    month: campaign.month,
-    monthName: campaign.monthName,
-    seats: seats.length,
-    mode: session.mode,
-    branch: campaign.branch,
-  }))}
->
-  <div class="briefing-frame">
-    <PaperSheet {palette} stock="manila" coffeeRing elevated tilt={-0.35} seed={43}>
-      <section class="dossier" aria-label="Mission briefing room">
-        <header class="dossier-head">
-          <div class="head-meta">
-            <span class="classified-stamp">
-              {#if campaign.branch === "sabik"}
-                ZODIAC DIRECTIVE
-              {:else}
-                CIA SITUATION ROOM · 1962
-              {/if}
-            </span>
-            <h1 class="operation-title">{session.roomTitle || "Operation MEDUSA"}</h1>
-            <p class="operation-sub">
-              <strong>{campaign.monthName}</strong>
-              {#if campaign.month > 0 && campaign.attempt === 2}
-                <span class="attempt-pill">2ND ATTEMPT</span>
-              {/if}
-              <span class="sep" aria-hidden="true">·</span>
-              {#if campaign.month === 0}
-                Training Mission (non-permanent warm-up before January)
-              {:else}
-                Funding {campaign.funding} · {view.campaignStats.succeedingCount} Succeeding ·
-                {view.campaignStats.adequateCount} Adequate · {view.campaignStats.failingCount} Failing
-              {/if}
-            </p>
-          </div>
+<!-- Effortless step-aside toggle so players can inspect the entire 3D world map before launching -->
+{#if peekingBoard}
+  <div class="peek-return">
+    <PaperSheet {palette} stock="manila" elevated tilt={-0.3} seed={17}>
+      <button
+        type="button"
+        class="peek-btn"
+        onclick={() => {
+          peekingBoard = false;
+          soundscape.playFoley("paper-slide");
+        }}
+        data-testid="return-to-briefing"
+      >
+        Return to Briefing
+      </button>
+    </PaperSheet>
+  </div>
+{:else}
+  <div
+    class="table-lobby-overlay"
+    {@attach feedback("TableLobby", () => ({
+      month: campaign.month,
+      monthName: campaign.monthName,
+      seats: seats.length,
+      mode: session.mode,
+      branch: campaign.branch,
+    }))}
+  >
+    <div class="briefing-frame">
+      <PaperSheet {palette} stock="manila" elevated tilt={-0.35} seed={43}>
+        <section class="dossier" aria-label="Mission briefing room">
+          <header class="dossier-head">
+            <div class="head-meta">
+              <div class="head-kicker-row">
+                <span class="classified-stamp">
+                  {campaign.branch === "sabik" ? "ZODIAC DIRECTIVE" : "CIA · 1962"}
+                </span>
+                <span class="month-pill">{campaign.monthName}</span>
+                {#if campaign.month > 0 && campaign.attempt === 2}
+                  <span class="attempt-pill">2ND ATTEMPT</span>
+                {/if}
+                {#if campaign.month > 0}
+                  <span class="campaign-tally">
+                    Fund {campaign.funding} · {view.campaignStats.succeedingCount}S {view.campaignStats.adequateCount}A {view.campaignStats.failingCount}F
+                  </span>
+                {/if}
+              </div>
+              <h1 class="operation-title">{session.roomTitle || "Operation MEDUSA"}</h1>
+            </div>
 
-          <div class="head-controls">
-            {#if session.mode === "solo"}
-              <span class="mode-badge">SOLO TABLE</span>
-            {:else if session.room}
-              <span class="mode-badge">
-                {session.mode === "host" ? "HOST" : "GUEST"} · {session.room}
-              </span>
-              <button type="button" class="util-btn" onclick={copyInviteLink} data-testid="copy-invite">
-                {copiedInvite ? "Copied Link" : "Copy Invite"}
+            <div class="head-controls">
+              {#if session.room}
+                <span class="room-code">{session.room}</span>
+                <button type="button" class="util-btn" onclick={copyInviteLink} data-testid="copy-invite">
+                  {copiedInvite ? "Copied" : "Copy Invite"}
+                </button>
+              {/if}
+              <button
+                type="button"
+                class="util-btn"
+                onclick={() => {
+                  peekingBoard = true;
+                  soundscape.playFoley("paper-slide");
+                }}
+                data-testid="inspect-board-btn"
+              >
+                Inspect Board
               </button>
-            {/if}
-            {#if onleave}
-              <button type="button" class="util-btn" onclick={onleave} data-testid="leave-to-lobby">
-                Lobby
-              </button>
-            {/if}
-          </div>
-        </header>
+              {#if onleave}
+                <button type="button" class="util-btn" onclick={onleave} data-testid="leave-to-lobby">
+                  Lobby
+                </button>
+              {/if}
+            </div>
+          </header>
 
-        <div class="roster-header">
-          <h2 class="section-label">OPERATIVE ROSTER ({seats.length} / 4 SEATS)</h2>
-          {#if session.canManageSeats && !spectator && seats.length < 4}
-            <button
-              type="button"
-              class="add-seat-btn"
-              onclick={() => {
-                session.addSoloSeat();
-                soundscape.playFoley("paper-slide");
-              }}
-              data-testid="add-solo-seat"
-            >
-              + Add Operative
-            </button>
-          {/if}
-        </div>
-
-        <div class="seat-grid" role="list" aria-label="Operative seats">
-          {#each SEAT_IDS as seatId (seatId)}
-            {@const entry = seats.find((s) => s.seat === seatId) ?? null}
-            {#if entry}
-              {@const passport = passportForSeat(view, seatId)}
+          <div class="operative-spread" role="list" aria-label="Operatives">
+            {#each seats as entry (entry.seat)}
+              {@const passport = passportForSeat(view, entry.seat)}
               {@const identity = agentRoster[passport]}
               {@const isSelf = entry.player === session.player}
               {@const canEditName = !spectator && (session.mode === "solo" || isSelf)}
-              {@const isOnline =
-                session.mode === "solo" ||
-                isSelf ||
-                connectedPeerIds.has(entry.player as unknown as typeof session.peers[number]["id"])}
               <article
-                class="seat-card"
-                class:self={isSelf}
+                class="operative-slip"
                 style:--seat-accent={seatColorVar(passport)}
                 {@attach feedback("SeatCard", () => ({
-                  seat: seatId,
+                  seat: entry.seat,
                   name: entry.name,
                   passport,
                 }))}
               >
-                <div class="seat-top">
-                  <div class="seat-identity">
-                    <span class="seat-swatch" data-color={passport} aria-hidden="true"></span>
-                    <div class="seat-names">
-                      {#if editingPlayer === entry.player}
-                        <form
-                          class="rename-form"
-                          onsubmit={(e) => {
-                            e.preventDefault();
-                            commitRename(entry.player);
-                          }}
-                        >
-                          <!-- svelte-ignore a11y_autofocus -->
-                          <input
-                            class="rename-input"
-                            bind:value={nameDraft}
-                            autofocus
-                            maxlength="24"
-                            aria-label="Operative name"
-                            onblur={() => commitRename(entry.player)}
-                          />
-                        </form>
-                      {:else}
-                        <div class="seat-name-row">
-                          <strong class="seat-player-name">{entry.name}</strong>
-                          {#if canEditName}
-                            <button
-                              type="button"
-                              class="inline-action"
-                              onclick={() => startRename(entry.player, entry.name)}
-                            >
-                              Rename
-                            </button>
-                          {/if}
-                        </div>
-                      {/if}
-                      <span class="seat-meta">
-                        Seat {seatNumber(seatId)} · {identity.surname} · {isOnline ? "Ready" : "Offline"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {#if session.canManageSeats && !spectator && seats.length > 2}
-                    <button
-                      type="button"
-                      class="remove-btn"
-                      aria-label={`Remove ${entry.name}`}
-                      onclick={() => {
-                        session.removeSoloSeat(entry.player);
-                        soundscape.playFoley("paper-slide");
-                      }}
-                    >
-                      Remove
-                    </button>
-                  {/if}
+                <div class="portrait-frame">
+                  <AgentPortrait {palette} seat={passport} width={54} height={66} transparent />
                 </div>
 
-                <div class="passport-row" role="group" aria-label={`Passport color for ${entry.name}`}>
-                  <span class="passport-label">PASSPORT</span>
-                  <div class="passport-chips">
+                <div class="operative-body">
+                  <div class="operative-top">
+                    {#if editingPlayer === entry.player}
+                      <form
+                        class="rename-form"
+                        onsubmit={(e) => {
+                          e.preventDefault();
+                          commitRename(entry.player);
+                        }}
+                      >
+                        <!-- svelte-ignore a11y_autofocus -->
+                        <input
+                          class="rename-input"
+                          bind:value={nameDraft}
+                          autofocus
+                          maxlength="24"
+                          aria-label="Operative name"
+                          onblur={() => commitRename(entry.player)}
+                        />
+                      </form>
+                    {:else}
+                      <strong class="operative-name">{entry.name}</strong>
+                      {#if canEditName}
+                        <button
+                          type="button"
+                          class="inline-action"
+                          onclick={() => startRename(entry.player, entry.name)}
+                        >
+                          Rename
+                        </button>
+                      {/if}
+                    {/if}
+                    {#if session.canManageSeats && !spectator && seats.length > 2}
+                      <button
+                        type="button"
+                        class="remove-btn"
+                        aria-label={`Remove ${entry.name}`}
+                        onclick={() => {
+                          session.removeSoloSeat(entry.player);
+                          soundscape.playFoley("paper-slide");
+                        }}
+                      >
+                        Remove
+                      </button>
+                    {/if}
+                  </div>
+
+                  <span class="codename-line">{identity.surname}</span>
+
+                  <div class="passport-swatches" role="group" aria-label={`Passport for ${entry.name}`}>
                     {#each PASSPORT_COLORS as color (color)}
-                      {@const takenBy = seats.find((s) => s.seat !== seatId && passportForSeat(view, s.seat) === color)}
                       <button
                         type="button"
                         class="passport-chip"
                         data-color={color}
+                        data-testid={`assign-passport-${entry.seat}-${color}`}
                         aria-pressed={passport === color}
                         disabled={spectator}
-                        onclick={() => assignPassport(seatId, color)}
+                        onclick={() => assignPassport(entry.seat, color)}
                       >
                         <span class="chip-dot" data-color={color} aria-hidden="true"></span>
-                        <span>{color}{takenBy ? " ⇄" : ""}</span>
+                        <span>{color}</span>
                       </button>
                     {/each}
                   </div>
                 </div>
               </article>
-            {:else}
-              <article class="seat-card empty">
-                <div class="empty-inner">
-                  <span class="empty-seat-id">OPEN SEAT {seatNumber(seatId)}</span>
-                  {#if !spectator && session.mode !== "solo"}
-                    <button type="button" class="util-btn" onclick={() => takeSeat(seatId)}>
-                      Sit Here
-                    </button>
-                  {:else}
-                    <span class="empty-hint">
-                      {session.mode === "solo" ? "Optional operative slot" : "Waiting for peer"}
-                    </span>
-                  {/if}
-                </div>
-              </article>
-            {/if}
-          {/each}
-        </div>
+            {/each}
 
-        {#if campaign.door14State === "ignored"}
-          <div class="briefcase-alert" role="alert">
-            <div class="briefcase-copy">
-              <InlineSymbol id="debrief" size="1.1rem" />
-              <div>
-                <strong>UNATTENDED BRIEFCASE (DOOR 14)</strong>
-                <p>The black New Zealand briefcase still sits on the desk. Decide before beginning the month.</p>
+            {#if seats.length < 4 && !spectator}
+              {#if session.canManageSeats}
+                <button
+                  type="button"
+                  class="add-operative-slot"
+                  onclick={() => {
+                    session.addSoloSeat();
+                    soundscape.playFoley("paper-slide");
+                  }}
+                  data-testid="add-solo-seat"
+                >
+                  <span>+ Add Operative</span>
+                </button>
+              {:else}
+                {#each SEAT_IDS.filter((id) => !seats.some((s) => s.seat === id)).slice(0, 1) as openId (openId)}
+                  <button
+                    type="button"
+                    class="add-operative-slot"
+                    onclick={() => takeSeat(openId)}
+                  >
+                    <span>Claim Seat {seatNumber(openId)}</span>
+                  </button>
+                {/each}
+              {/if}
+            {/if}
+          </div>
+
+          {#if campaign.door14State === "ignored"}
+            <div class="briefcase-alert" role="alert">
+              <div class="briefcase-copy">
+                <InlineSymbol id="debrief" size="1.2rem" />
+                <strong>UNATTENDED BRIEFCASE · DOOR 14</strong>
+              </div>
+              <div class="briefcase-actions">
+                <button type="button" class="primary-btn" disabled={spectator} onclick={() => resolveBriefcase("open")}>
+                  Open (Door 19)
+                </button>
+                <button type="button" class="danger-btn" disabled={spectator} onclick={() => resolveBriefcase("blow-up")}>
+                  Detonate (Door 24)
+                </button>
               </div>
             </div>
-            <div class="briefcase-actions">
-              <button type="button" class="primary-btn" disabled={spectator} onclick={() => resolveBriefcase("open")}>
-                Open Briefcase (Door 19)
-              </button>
-              <button type="button" class="danger-btn" disabled={spectator} onclick={() => resolveBriefcase("blow-up")}>
-                Blow It Up (Door 24)
-              </button>
-            </div>
-          </div>
-        {/if}
+          {/if}
 
-        <footer class="dossier-foot">
-          <div class="foot-note">
+          <footer class="dossier-foot">
             {#if seats.length < 2}
-              <span class="warn-text">At least 2 operatives must be seated to launch.</span>
-            {:else if campaign.month === 0}
-              <span>Play the Prologue training mission first, or skip straight to January.</span>
+              <span class="warn-text">Minimum 2 operatives required.</span>
             {:else}
-              <span>All operatives stationed at the table. Review dossiers and launch when ready.</span>
+              <span></span>
             {/if}
-          </div>
 
-          <div class="foot-actions">
-            {#if campaign.month === 0 && !spectator}
+            <div class="foot-actions">
+              {#if campaign.month === 0 && !spectator}
+                <button
+                  type="button"
+                  class="secondary-btn"
+                  onclick={skipToJanuary}
+                  data-testid="skip-to-january"
+                >
+                  Skip to January
+                </button>
+              {/if}
               <button
                 type="button"
-                class="secondary-btn"
-                onclick={skipToJanuary}
-                data-testid="skip-to-january"
+                class="primary-btn"
+                disabled={!canStart}
+                onclick={startMission}
+                data-testid="start-mission"
               >
-                Skip to January
+                {campaign.month === 0 ? "Begin Prologue" : `Begin ${campaign.monthName}`}
               </button>
-            {/if}
-            <button
-              type="button"
-              class="primary-btn"
-              disabled={!canStart}
-              onclick={startMission}
-              data-testid="start-mission"
-            >
-              {campaign.month === 0 ? "Begin Prologue" : `Begin ${campaign.monthName}`}
-            </button>
-          </div>
-        </footer>
-      </section>
-    </PaperSheet>
+            </div>
+          </footer>
+        </section>
+      </PaperSheet>
+    </div>
   </div>
-</div>
+{/if}
 
 <style>
+  .peek-return {
+    position: fixed;
+    top: 0.75rem;
+    right: 1rem;
+    z-index: var(--z-cover);
+    animation: dossier-enter var(--duration-fast) var(--ease-mechanical) both;
+  }
+
+  .peek-btn {
+    padding: 0.5rem 1.05rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
   .table-lobby-overlay {
     position: fixed;
     inset: 0;
@@ -368,17 +382,18 @@
     display: grid;
     place-items: center;
     padding: 1.25rem;
-    background: color-mix(in srgb, var(--surface-desk) 56%, transparent);
+    background: color-mix(in srgb, var(--surface-desk) 38%, transparent);
     pointer-events: auto;
   }
 
   .briefing-frame {
-    width: min(52rem, calc(100vw - 2.5rem));
+    width: min(53rem, calc(100vw - 2.5rem));
+    animation: dossier-enter var(--duration-standard) var(--ease-mechanical) both;
   }
 
   .dossier {
     display: grid;
-    gap: 0.9rem;
+    gap: 1rem;
     padding: 1.25rem 1.45rem 1.2rem;
     color: var(--ink-paper);
   }
@@ -389,25 +404,54 @@
     justify-content: space-between;
     gap: 1rem;
     padding-bottom: 0.75rem;
-    border-bottom: 2px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
+    border-bottom: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
 
   .head-meta {
     display: grid;
-    gap: 0.22rem;
+    gap: 0.3rem;
+  }
+
+  .head-kicker-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
   }
 
   .classified-stamp {
-    display: inline-block;
-    width: fit-content;
-    padding: 0.1rem 0.42rem;
+    padding: 0.1rem 0.44rem;
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     font-weight: 800;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
+  }
+
+  .month-pill {
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
+    color: var(--surface-blueprint-deep);
+  }
+
+  .attempt-pill {
+    padding: 0.08rem 0.38rem;
+    background: var(--signal-classified-deep);
+    color: var(--surface-map-margin);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+
+  .campaign-tally {
+    font-family: var(--font-typewriter);
+    font-size: 0.84rem;
+    color: var(--ink-paper-muted);
   }
 
   .operation-title {
@@ -415,38 +459,9 @@
     font-family: var(--font-display);
     font-size: 1.95rem;
     font-weight: 800;
-    line-height: 1.02;
+    line-height: 1;
     letter-spacing: 0.03em;
     text-transform: uppercase;
-  }
-
-  .operation-sub {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    font-family: var(--font-typewriter);
-    font-size: 0.82rem;
-    color: var(--ink-paper-muted);
-  }
-
-  .operation-sub strong {
-    color: var(--ink-paper);
-  }
-
-  .attempt-pill {
-    padding: 0.06rem 0.36rem;
-    background: var(--signal-classified-deep);
-    color: var(--surface-map-margin);
-    font-family: var(--font-display);
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-  }
-
-  .sep {
-    opacity: 0.5;
   }
 
   .head-controls {
@@ -454,191 +469,111 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.4rem;
+    gap: 0.45rem;
   }
 
-  .mode-badge {
-    padding: 0.24rem 0.56rem;
-    background: var(--surface-desk);
+  .room-code {
+    padding: 0.28rem 0.6rem;
+    background: var(--ink-paper);
     color: var(--surface-manila);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: 0.84rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
   }
 
   .util-btn,
-  .add-seat-btn,
   .secondary-btn {
-    padding: 0.34rem 0.72rem;
+    padding: 0.36rem 0.78rem;
     border: 1.5px solid var(--border-paper);
-    background: color-mix(in srgb, var(--surface-map-margin) 70%, transparent);
+    background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
-    font-weight: 700;
+    font-size: 0.86rem;
+    font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
-    transition:
-      background var(--duration-fast) var(--ease-mechanical),
-      border-color var(--duration-fast) var(--ease-mechanical);
+    transition: background var(--duration-fast) var(--ease-mechanical);
   }
 
   .util-btn:hover,
-  .add-seat-btn:hover,
   .secondary-btn:hover {
-    background: var(--surface-map-margin);
+    background: var(--surface-sticker);
     border-color: var(--ink-paper);
   }
 
-  .roster-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .section-label {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 0.84rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    color: var(--ink-paper-muted);
-  }
-
-  .seat-grid {
+  .operative-spread {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.65rem;
+    gap: 0.8rem;
   }
 
-  .seat-card {
+  .operative-slip {
     display: grid;
-    gap: 0.52rem;
-    padding: 0.68rem 0.78rem;
-    background: color-mix(in srgb, var(--surface-map-margin) 82%, transparent);
-    border: 1.5px solid var(--border-paper);
-    border-left: 4px solid var(--seat-accent);
-  }
-
-  .seat-card.self {
-    background: var(--surface-sticker);
-    border-color: color-mix(in srgb, var(--ink-paper) 42%, transparent);
-    border-left: 4px solid var(--seat-accent);
-  }
-
-  .seat-card.empty {
-    border-style: dashed;
-    border-left-style: dashed;
-    border-left-width: 1.5px;
-    background: color-mix(in srgb, var(--surface-manila-deep) 44%, transparent);
-    align-content: center;
-  }
-
-  .empty-inner {
-    display: flex;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    min-height: 3.4rem;
+    gap: 0.72rem;
+    padding: 0.58rem 0.72rem;
+    background: color-mix(in srgb, var(--surface-sticker) 82%, transparent);
+    border-left: 4px solid var(--seat-accent);
+    box-shadow: var(--shadow-slip);
+    animation: dossier-enter var(--duration-fast) var(--ease-mechanical) both;
   }
 
-  .empty-seat-id {
-    font-family: var(--font-display);
-    font-size: 0.84rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--ink-paper-muted);
-  }
-
-  .empty-hint {
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    color: var(--ink-paper-muted);
-  }
-
-  .seat-top {
+  .portrait-frame {
+    width: 3.4rem;
+    height: 4.1rem;
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem;
+    align-items: flex-end;
+    justify-content: center;
+    background: color-mix(in srgb, var(--surface-manila-deep) 55%, transparent);
+    border: 1px solid var(--border-paper);
+    overflow: hidden;
   }
 
-  .seat-identity {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-  }
-
-  .seat-swatch {
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 50%;
-    flex: none;
-    border: 2px solid var(--ink-paper);
-  }
-
-  .seat-swatch[data-color="black"],
-  .chip-dot[data-color="black"] {
-    background: var(--seat-black);
-    border-color: var(--seat-black-rim);
-  }
-
-  .seat-swatch[data-color="green"],
-  .chip-dot[data-color="green"] {
-    background: var(--seat-green);
-  }
-
-  .seat-swatch[data-color="pink"],
-  .chip-dot[data-color="pink"] {
-    background: var(--seat-pink);
-  }
-
-  .seat-swatch[data-color="white"],
-  .chip-dot[data-color="white"] {
-    background: var(--seat-white);
-    border-color: var(--seat-white-rim);
-  }
-
-  .seat-names {
+  .operative-body {
     display: grid;
-    gap: 0.1rem;
+    gap: 0.22rem;
   }
 
-  .seat-name-row {
+  .operative-top {
     display: flex;
     align-items: baseline;
     gap: 0.45rem;
   }
 
-  .seat-player-name {
+  .operative-name {
     font-family: var(--font-ui);
-    font-size: 0.96rem;
+    font-size: 0.98rem;
     font-weight: 700;
     color: var(--ink-paper);
   }
 
-  .seat-meta {
+  .codename-line {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.82rem;
+    font-weight: 700;
     color: var(--ink-paper-muted);
   }
 
   .inline-action,
   .remove-btn {
-    padding: 0.1rem 0.34rem;
+    padding: 0.08rem 0.25rem;
     border: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--ink-paper) 35%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     background: transparent;
     color: var(--ink-paper-muted);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
+  }
+
+  .remove-btn {
+    margin-left: auto;
   }
 
   .inline-action:hover {
@@ -656,49 +591,33 @@
   }
 
   .rename-input {
-    width: 10.5rem;
-    padding: 0.14rem 0.35rem;
+    width: 10rem;
+    padding: 0.16rem 0.38rem;
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-ui);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     font-weight: 600;
   }
 
-  .passport-row {
+  .passport-swatches {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding-top: 0.36rem;
-    border-top: 1px solid color-mix(in srgb, var(--ink-paper) 14%, transparent);
-  }
-
-  .passport-label {
-    font-family: var(--font-display);
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--ink-paper-muted);
-  }
-
-  .passport-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
+    flex-wrap: nowrap;
+    gap: 0.24rem;
+    padding-top: 0.22rem;
   }
 
   .passport-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.16rem 0.42rem;
-    border: 1px solid var(--border-paper);
+    gap: 0.26rem;
+    padding: 0.16rem 0.4rem;
+    border: 1.2px solid var(--border-paper);
     background: transparent;
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 700;
     text-transform: capitalize;
     cursor: pointer;
@@ -712,10 +631,49 @@
   }
 
   .chip-dot {
-    width: 0.58rem;
-    height: 0.58rem;
+    width: 0.62rem;
+    height: 0.62rem;
     border-radius: 50%;
     border: 1px solid var(--ink-paper);
+  }
+
+  .chip-dot[data-color="black"] {
+    background: var(--seat-black);
+    border-color: var(--seat-black-rim);
+  }
+
+  .chip-dot[data-color="green"] {
+    background: var(--seat-green);
+  }
+
+  .chip-dot[data-color="pink"] {
+    background: var(--seat-pink);
+  }
+
+  .chip-dot[data-color="white"] {
+    background: var(--seat-white);
+    border-color: var(--seat-white-rim);
+  }
+
+  .add-operative-slot {
+    display: grid;
+    place-items: center;
+    min-height: 5.2rem;
+    border: 1.5px dashed color-mix(in srgb, var(--ink-paper) 36%, transparent);
+    background: color-mix(in srgb, var(--surface-manila-deep) 40%, transparent);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .add-operative-slot:hover {
+    background: color-mix(in srgb, var(--surface-sticker) 75%, transparent);
+    border-color: var(--ink-paper);
   }
 
   .briefcase-alert {
@@ -730,28 +688,17 @@
 
   .briefcase-copy {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.55rem;
-  }
-
-  .briefcase-copy strong {
-    display: block;
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: 0.92rem;
     letter-spacing: 0.06em;
     color: var(--signal-espionage-deep);
   }
 
-  .briefcase-copy p {
-    margin: 0.12rem 0 0;
-    font-size: 0.82rem;
-    color: var(--ink-paper);
-  }
-
   .briefcase-actions {
     display: flex;
-    gap: 0.45rem;
-    flex: none;
+    gap: 0.5rem;
   }
 
   .dossier-foot {
@@ -759,17 +706,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding-top: 0.75rem;
-    border-top: 2px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
-  }
-
-  .foot-note {
-    font-family: var(--font-typewriter);
-    font-size: 0.78rem;
-    color: var(--ink-paper-muted);
+    padding-top: 0.72rem;
+    border-top: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }
 
   .warn-text {
+    font-family: var(--font-typewriter);
+    font-size: 0.86rem;
     color: var(--signal-espionage-deep);
     font-weight: 700;
   }
@@ -778,17 +721,16 @@
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    flex: none;
   }
 
   .primary-btn,
   .danger-btn {
-    padding: 0.5rem 1.1rem;
+    padding: 0.5rem 1.15rem;
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: 0.96rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -815,7 +757,10 @@
     border-color: var(--signal-espionage-deep);
   }
 
-  .danger-btn:hover:not(:disabled) {
-    background: var(--signal-espionage);
+  @keyframes dossier-enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
   }
 </style>

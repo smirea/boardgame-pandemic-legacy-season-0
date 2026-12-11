@@ -203,10 +203,11 @@
 <style>
   .debug-shell {
     position: fixed;
-    left: 0.75rem;
-    bottom: 0.75rem;
+    right: 0.7rem;
+    top: 34%;
     z-index: var(--z-host);
     display: grid;
+    justify-items: end;
     gap: 0.45rem;
     max-width: min(34rem, calc(100vw - 1.5rem));
   }

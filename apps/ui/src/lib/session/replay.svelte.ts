@@ -111,6 +111,9 @@ export class ReplaySessionView implements SessionView {
     syncRosterFromView(nextView);
   }
 
+  onTransition(_listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
+    return () => {};
+  }
   selectLocalPlayer(): void {}
   send(_command: Command): string | null {
     return "Spectator replay mode is read-only";

@@ -22,9 +22,7 @@
   class="situation-backdrop"
   aria-hidden="true"
   style:background-image={woodUrl ? `url(${woodUrl})` : undefined}
->
-  <div class="cartographic-grid"></div>
-</div>
+></div>
 
 <style>
   .situation-backdrop {
@@ -33,15 +31,6 @@
     background-color: var(--surface-desk-wood-grain);
     background-size: cover;
     background-position: center;
-    pointer-events: none;
-  }
-
-  .cartographic-grid {
-    position: absolute;
-    inset: 1.4rem;
-    border: 1px solid color-mix(in srgb, var(--surface-manila) 12%, transparent);
-    outline: 1px solid color-mix(in srgb, var(--ink-passport-foil) 10%, transparent);
-    outline-offset: -8px;
     pointer-events: none;
   }
 </style>

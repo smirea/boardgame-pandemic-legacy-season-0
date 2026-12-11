@@ -2,6 +2,8 @@ import {
   pack,
   type Affiliation,
   type CityId,
+  type Command,
+  type EventId,
   type PassportColor,
   type RegionId,
 } from "@repo/game";
@@ -16,21 +18,31 @@ export type HudCardSpec =
   | { kind: "city"; id: string; city: CityId }
   | { kind: "symptom"; id: string; title: string; rule: string; severity: number };
 
+export type CardCopyPips = {
+  inDeck: number;
+  inHands: number;
+  discarded: number;
+};
+
 export type PaintedHandCard = {
   id: string;
-  kind: "city" | "symptom";
+  cardId?: string;
+  kind: "city" | "symptom" | "event" | "relapse";
   label: string;
   city?: CityId;
   region?: RegionId;
   affiliation?: Affiliation;
+  eventId?: EventId;
   symptom?: boolean;
   rule?: string;
+  copyPips?: CardCopyPips;
+  usesOverride?: readonly CardUseOffer[];
   src: string;
 };
 
 export type MiniCardGroup = {
   key: string;
-  kind: "region" | "symptom";
+  kind: "region" | "symptom" | "event";
   region?: RegionId;
   pattern?: RegionPatternKind;
   colorToken: string;
@@ -48,7 +60,8 @@ export type CardUseOffer = {
   symbol: SymbolId;
   disabled?: boolean;
   city?: CityId;
-  actionKind?: "fly" | "safehouse" | "unrecorded";
+  actionKind?: "fly" | "safehouse" | "unrecorded" | "event" | "share" | "team" | "command";
+  command?: Command;
 };
 
 export type Season0ActionRow = {
@@ -60,6 +73,15 @@ export type Season0ActionRow = {
   free?: boolean;
   reason?: string;
   targetCity?: CityId;
+  command?: Command;
+  pickerKind?:
+    | "assemble-team"
+    | "share-intel"
+    | "drive-team"
+    | "unrecorded-flight"
+    | "checkpoint"
+    | "infiltration"
+    | "event";
 };
 
 export type TurnStepEntry = {
@@ -252,10 +274,13 @@ export function seatDossierStats(
  */
 export function groupHandForCorner(cards: readonly PaintedHandCard[]): MiniCardGroup[] {
   const regionMap = new Map<RegionId, PaintedHandCard[]>();
+  const events: PaintedHandCard[] = [];
   const symptoms: PaintedHandCard[] = [];
 
   for (const card of cards) {
-    if (card.kind === "symptom" || !card.region) {
+    if (card.kind === "event") {
+      events.push(card);
+    } else if (card.kind === "symptom" || card.kind === "relapse" || !card.region) {
       symptoms.push(card);
     } else {
       const bucket = regionMap.get(card.region) ?? [];
@@ -277,6 +302,19 @@ export function groupHandForCorner(cards: readonly PaintedHandCard[]): MiniCardG
       count: bucket.length,
       label: `${bucket.length} ${token.label}: ${bucket.map((c) => c.label).join(", ")}`,
       cards: bucket,
+    });
+  }
+
+  for (const card of events) {
+    groups.push({
+      key: `event:${card.id}`,
+      kind: "event",
+      colorToken: "--signal-classified-deep",
+      tintToken: "--surface-manila",
+      symbol: "debrief",
+      count: 1,
+      label: card.label,
+      cards: [card],
     });
   }
 

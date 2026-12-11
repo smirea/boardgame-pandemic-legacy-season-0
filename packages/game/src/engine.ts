@@ -355,10 +355,6 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (!seat) return "Join the table first";
       if (!SEAT_IDS.includes(cmd.seat)) return "Invalid seat";
       if (!PASSPORT_COLORS.includes(cmd.passport)) return "Invalid passport color";
-      const usedByOther = c.seating.some(
-        (s) => s.seat !== cmd.seat && s.passport === cmd.passport,
-      );
-      if (usedByOther) return `${cmd.passport} passport is already assigned to another seat`;
       return null;
     }
 
@@ -673,9 +669,26 @@ function applyCommand(draft: EngineState, cmd: Command): void {
     }
 
     case "ASSIGN_PASSPORT": {
-      const existing = world.campaign.seating.find((s) => s.seat === cmd.seat);
-      if (existing) existing.passport = cmd.passport;
-      else world.campaign.seating.push({ seat: cmd.seat, passport: cmd.passport });
+      // Ensure every seated player has an explicit passport entry before swapping so swaps are atomic.
+      for (const s of world.table.seats) {
+        if (!world.campaign.seating.some((entry) => entry.seat === s.seat)) {
+          const fallback = defaultPassportForSeat(world, s.seat);
+          world.campaign.seating.push({ seat: s.seat, passport: fallback });
+        }
+      }
+      let existing = world.campaign.seating.find((s) => s.seat === cmd.seat);
+      if (!existing) {
+        existing = { seat: cmd.seat, passport: defaultPassportForSeat(world, cmd.seat) };
+        world.campaign.seating.push(existing);
+      }
+      const prevPassport = existing.passport;
+      const other = world.campaign.seating.find(
+        (s) => s.seat !== cmd.seat && s.passport === cmd.passport,
+      );
+      if (other) {
+        other.passport = prevPassport;
+      }
+      existing.passport = cmd.passport;
       break;
     }
 

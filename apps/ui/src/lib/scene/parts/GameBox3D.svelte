@@ -51,8 +51,8 @@
 
   onDestroy(() => lidTex.dispose());
 
-  // Resting cleanly on the walnut desk just off the far left edge of the folded map.
-  const BOX_POS: [number, number, number] = [-0.575, 0.024, -0.175];
+  // Resting cleanly on the walnut desk at mid-left edge, clear of top-left operative cards and the ashtray.
+  const BOX_POS: [number, number, number] = [-0.575, 0.024, -0.02];
 </script>
 
 <T.Group
