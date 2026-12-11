@@ -11,6 +11,7 @@
   import { SEATS } from "#lib/scene/layout.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { getCardArtUrl } from "#lib/story/storyData.ts";
+  import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
 
   export type AnnualReviewLiveProps = {
@@ -147,6 +148,7 @@
   });
 
   const reviewArtUrl = $derived(getCardArtUrl("story", "12-08-annual-review"));
+  const pocketBgUrl = $derived(paperTextureUrl(palette, "manila-deep", { seed: 1299 }));
 
   let stampCanvas = $state<HTMLCanvasElement | null>(null);
   $effect(() => {
@@ -226,6 +228,7 @@
 
 <div
   class="annual-spread"
+  class:is-live={Boolean(live)}
   data-branch={branch}
   {@attach feedback("AnnualReviewSpread", () => ({
     live: Boolean(live),
@@ -235,18 +238,18 @@
     filed,
   }))}
 >
-  <!-- Left Artifact: 12-08 Annual Review Score Card tucking cleanly behind the layered Personnel File pocket -->
+  <!-- Left Artifact: 1962 Annual Review Score Card tucking cleanly behind the fixed canvas-grained Personnel File sleeve -->
   <div class="review-column">
     <div class="finale-pocket-mask">
       <div
         class="review-sheet-motion"
-        style:transform={pose.tuck > 0.01 ? `translateY(${pose.tuck * 52}px) scale(${1 - pose.tuck * 0.025})` : undefined}
+        style:transform={pose.tuck > 0.01 ? `translateY(${pose.tuck * 24}px) scale(${1 - pose.tuck * 0.018})` : undefined}
       >
         <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.35} seed={1208}>
-          <section class="card-pad" aria-label="12-08 Annual Review Score Card">
+          <section class="card-pad" aria-label="1962 Annual Review Score Card">
             <header class="card-head">
               <div>
-                <span class="kicker">LEGACY 12-08 · {isSabik ? "PROJECT ZODIAC" : "CIA LANGLEY"}</span>
+                <span class="kicker">DECEMBER 1962 · {isSabik ? "PROJECT ZODIAC" : "CIA LANGLEY"}</span>
                 <h2>1962 Annual Review</h2>
               </div>
               <div class="score-badge" data-branch={branch}>
@@ -311,7 +314,7 @@
               {:else}
                 <div class="ledger-row">
                   <span>85 pts / SUCCEEDING · 55 pts / ADEQUATE · −40 / Early FAILING</span>
-                  <strong>12-08</strong>
+                  <strong>ANNUAL</strong>
                 </div>
                 <div class="ledger-row">
                   <span>+25 LION'S TOOTH · +25 MEDUSA Genome · −10 / Scarred City</span>
@@ -324,52 +327,61 @@
               </div>
             </div>
 
-            {#if stamped}
-              <div
-                class="stamp-imprint"
-                style:opacity={Math.min(1, pose.stamp * 1.4)}
-                style:transform={`rotate(-4deg) scale(${1.35 - pose.stamp * 0.35})`}
-                aria-hidden="true"
+            <!-- Fixed-height footer well so stamping & filing never collapses layout or teleports the folder pocket -->
+            <div class="card-cta-row">
+              <div class="stamp-well">
+                {#if stamped}
+                  <div
+                    class="stamp-imprint"
+                    style:opacity={Math.min(1, pose.stamp * 1.4)}
+                    style:transform={`rotate(-3deg) scale(${1.28 - pose.stamp * 0.28})`}
+                    aria-hidden="true"
+                  >
+                    <canvas bind:this={stampCanvas}></canvas>
+                  </div>
+                {:else}
+                  <span class="record-note">Keep in Personnel File as permanent record.</span>
+                {/if}
+              </div>
+              <button
+                type="button"
+                class="stamp-btn"
+                class:tucked={filed}
+                disabled={filed}
+                data-testid="finale-file-btn"
+                onclick={toggleFileReview}
               >
-                <canvas bind:this={stampCanvas}></canvas>
-              </div>
-            {/if}
-
-            {#if !filed}
-              <div class="card-cta-row">
-                <span class="record-note">Keep in Personnel File as permanent record.</span>
-                <button
-                  type="button"
-                  class="stamp-btn"
-                  data-testid="finale-file-btn"
-                  onclick={toggleFileReview}
-                >
-                  Stamp &amp; File Annual Review
-                </button>
-              </div>
-            {/if}
+                Stamp &amp; File Annual Review
+              </button>
+            </div>
           </section>
         </PaperSheet>
       </div>
     </div>
 
-    <!-- Layered Manila Personnel Folder Pocket Front Lip (always in front of the sliding 12-08 card) -->
+    <!-- Fixed Canvas-Grained Manila Personnel Folder Sleeve (never moves; card glides behind its upper lip) -->
     <div
-      class="personnel-pocket-lip"
+      class="personnel-pocket-sleeve"
       class:archived={filed}
+      style:background-image={`url(${pocketBgUrl})`}
       {@attach feedback("PersonnelFolderPocket", () => ({ filed }))}
     >
-      <div class="pocket-left">
-        <span class="pocket-ear">PERSONNEL FILE</span>
+      <span class="folder-tab-ear" style:background-image={`url(${pocketBgUrl})`}>PERSONNEL FILE</span>
+      <div class="pocket-bar-inner">
         <span class="pocket-caption">
-          {filed ? `D${bracketNumber} ${bracketMeta.stamp} · FILED` : "1962 PERMANENT RECORD POCKET"}
+          {filed ? `D${bracketNumber} ${bracketMeta.stamp} · FILED` : "1962 PERMANENT RECORD SLEEVE"}
         </span>
-      </div>
-      {#if filed}
-        <button type="button" class="pocket-pull-btn" data-testid="finale-pull-btn" onclick={toggleFileReview}>
+        <button
+          type="button"
+          class="pocket-pull-btn"
+          class:hidden-pull={!filed}
+          disabled={!filed}
+          data-testid="finale-pull-btn"
+          onclick={toggleFileReview}
+        >
           Pull Card Back
         </button>
-      {/if}
+      </div>
     </div>
   </div>
 
@@ -410,8 +422,8 @@
           <div class="year-metrics" {@attach feedback("YearDossierMetrics", () => ({ games: stats.monthGames, turns: stats.totalTurns }))}>
             <span><b>{stats.monthGames}</b> Missions</span>
             <span><b>{stats.totalTurns}</b> Turns</span>
-            <span><b>{stats.totalIncidents}</b> Incidents</span>
-            <span><b>{stats.totalOutbreaks}</b> Outbreaks</span>
+            <span><b>{stats.totalIncidents}</b> Inc</span>
+            <span><b>{stats.totalOutbreaks}</b> Out</span>
             <span><b>{campaign.openedBoxes.length}/8</b> Boxes</span>
             <span><b>{campaign.openedDoors.length}</b> Doors</span>
             <span><b>{campaign.pearlOpenedDoors.length}/14</b> PEARL</span>
@@ -421,7 +433,7 @@
         <div class="operative-strip" {@attach feedback("OperativeFinalRoster", () => ({ count: operatives.length }))}>
           {#each operatives as op (op.seat)}
             <div class="op-chip" data-seat={op.seat}>
-              <AgentPortrait {palette} seat={op.seat} width={88} height={106} />
+              <AgentPortrait {palette} seat={op.seat} width={88} height={106} transparent />
               <div class="op-info">
                 <strong>{op.name}</strong>
                 <span>{op.occName}</span>
@@ -454,12 +466,16 @@
 
 <style>
   .annual-spread {
-    width: min(72rem, calc(100vw - 2.5rem));
+    width: min(72rem, 100%);
     display: grid;
     grid-template-columns: 0.94fr 1.06fr;
-    gap: 0.9rem;
+    gap: 0.85rem;
     align-items: start;
     color: var(--ink-paper);
+  }
+
+  .annual-spread.is-live {
+    width: min(72rem, calc(100vw - 2.5rem));
   }
 
   .review-column {
@@ -469,7 +485,7 @@
 
   .finale-pocket-mask {
     overflow: hidden;
-    padding: 0.25rem 0.25rem 0;
+    padding: 0.2rem 0.25rem 0;
   }
 
   .review-sheet-motion {
@@ -479,10 +495,14 @@
   .card-pad,
   .clipping-pad {
     position: relative;
-    padding: 0.72rem 0.92rem 0.76rem;
+    padding: 0.66rem 0.88rem 0.72rem;
     display: grid;
-    gap: 0.42rem;
+    gap: 0.38rem;
     color: var(--ink-paper);
+  }
+
+  .card-pad {
+    padding-bottom: 1.55rem;
   }
 
   .card-head,
@@ -490,25 +510,25 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.65rem;
-    padding-bottom: 0.42rem;
+    gap: 0.6rem;
+    padding-bottom: 0.34rem;
     border-bottom: 1.5px solid var(--border-paper);
   }
 
   .kicker {
     display: block;
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     color: var(--signal-espionage-deep);
   }
 
   .card-head h2,
   .clipping-head h3 {
-    margin: 0.08rem 0 0;
+    margin: 0.06rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.24rem;
+    font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -519,7 +539,7 @@
     display: inline-flex;
     align-items: baseline;
     gap: 0.22rem;
-    padding: 0.2rem 0.56rem;
+    padding: 0.18rem 0.52rem;
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
@@ -532,22 +552,22 @@
   }
 
   .score-badge strong {
-    font-size: 1.35rem;
+    font-size: 1.32rem;
     font-weight: 800;
     line-height: 1;
   }
 
   .score-badge span {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
   }
 
   .specimen-controls {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.35rem;
+    gap: 0.32rem;
   }
 
   .mini-group {
@@ -556,14 +576,14 @@
   }
 
   .mini-btn {
-    padding: 0.18rem 0.44rem;
+    padding: 0.16rem 0.42rem;
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     cursor: pointer;
   }
 
@@ -575,56 +595,42 @@
   .art-frame {
     border: 1.4px solid var(--border-paper);
     overflow: hidden;
-    max-height: 5.2rem;
+    max-height: 4rem;
   }
 
   .art-frame img {
     display: block;
     width: 100%;
-    height: 5.2rem;
+    height: 4rem;
     object-fit: cover;
     object-position: center 35%;
   }
 
   .score-ledger {
     display: grid;
-    gap: 0.16rem;
+    gap: 0.14rem;
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: 0.84rem;
   }
 
   .ledger-row {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.16rem 0;
+    gap: 0.45rem;
+    padding: 0.15rem 0;
     border-bottom: 1px solid color-mix(in srgb, var(--border-paper) 55%, transparent);
   }
 
   .ledger-row.total {
-    margin-top: 0.14rem;
-    padding-top: 0.28rem;
+    margin-top: 0.12rem;
+    padding-top: 0.24rem;
     border-top: 2px solid var(--ink-paper);
     border-bottom: none;
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: 0.92rem;
     font-weight: 800;
     letter-spacing: 0.04em;
-  }
-
-  .stamp-imprint {
-    position: absolute;
-    right: 1.15rem;
-    top: 9.2rem;
-    pointer-events: none;
-    z-index: var(--z-above);
-  }
-
-  .stamp-imprint canvas {
-    display: block;
-    width: 13.2rem;
-    height: auto;
   }
 
   .card-cta-row {
@@ -632,111 +638,152 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.55rem;
-    padding-top: 0.28rem;
+    height: 4.1rem;
+    padding-top: 0.16rem;
+  }
+
+  .stamp-well {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .stamp-imprint {
+    pointer-events: none;
+    transform-origin: left center;
+  }
+
+  .stamp-imprint canvas {
+    display: block;
+    width: 11.4rem;
+    height: auto;
   }
 
   .record-note {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     color: var(--ink-paper-muted);
   }
 
   .stamp-btn {
-    padding: 0.4rem 0.82rem;
+    padding: 0.4rem 0.78rem;
     border: 2px solid var(--ink-paper);
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
     flex-shrink: 0;
+    transition: opacity var(--duration-fast) var(--ease-mechanical);
   }
 
-  .personnel-pocket-lip {
+  .stamp-btn.tucked {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .personnel-pocket-sleeve {
     position: relative;
     z-index: var(--z-bar);
-    margin-top: -0.6rem;
-    padding: 0.44rem 0.8rem;
-    background: var(--surface-manila-deep);
+    margin-top: -0.45rem;
+    padding: 0.52rem 0.85rem 0.56rem;
+    background-color: var(--surface-manila-deep);
+    background-size: 280px 280px;
     border: 2px solid var(--ink-paper);
     border-top: 3px double var(--ink-paper);
     box-shadow: var(--shadow-document);
+  }
+
+  .personnel-pocket-sleeve.archived {
+    border-color: var(--signal-espionage-deep);
+  }
+
+  .folder-tab-ear {
+    position: absolute;
+    right: 0.85rem;
+    top: -1.32rem;
+    padding: 0.14rem 0.6rem 0.1rem;
+    background-color: var(--surface-manila-deep);
+    background-size: 280px 280px;
+    border: 2px solid var(--ink-paper);
+    border-bottom: none;
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+  }
+
+  .personnel-pocket-sleeve.archived .folder-tab-ear {
+    border-color: var(--signal-espionage-deep);
+    color: var(--signal-espionage-deep);
+  }
+
+  .pocket-bar-inner {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 0.6rem;
   }
 
-  .personnel-pocket-lip.archived {
-    border-color: var(--signal-espionage-deep);
-  }
-
-  .pocket-left {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .pocket-ear {
-    padding: 0.1rem 0.46rem;
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
-    font-family: var(--font-typewriter);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-  }
-
   .pocket-caption {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 800;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     color: var(--ink-paper);
   }
 
   .pocket-pull-btn {
-    padding: 0.22rem 0.56rem;
+    padding: 0.24rem 0.6rem;
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
+    transition: opacity var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .pocket-pull-btn.hidden-pull {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .epilogue-passages {
     display: grid;
-    gap: 0.42rem;
+    gap: 0.34rem;
   }
 
   .epilogue-text {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.77rem;
-    line-height: 1.38;
+    font-size: 0.84rem;
+    line-height: 1.34;
   }
 
   .epilogue-text.tail {
-    padding-top: 0.36rem;
+    padding-top: 0.3rem;
     border-top: 1px solid color-mix(in srgb, var(--border-paper) 65%, transparent);
     font-style: italic;
   }
 
   .eval-quote {
     margin: 0;
-    padding: 0.42rem 0.56rem;
+    padding: 0.36rem 0.52rem;
     border-left: 3px solid var(--surface-blueprint-deep);
     background: color-mix(in srgb, var(--surface-manila) 55%, transparent);
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
-    line-height: 1.35;
+    font-size: 0.84rem;
+    line-height: 1.32;
   }
 
   .annual-spread[data-branch="sabik"] .eval-quote {
@@ -745,14 +792,17 @@
 
   .year-metrics {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.38rem 0.72rem;
-    padding: 0.3rem 0.45rem;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.2rem;
     border-top: 1px solid var(--border-paper);
     border-bottom: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     color: var(--ink-paper-muted);
+    white-space: nowrap;
   }
 
   .year-metrics b {
@@ -761,22 +811,20 @@
 
   .operative-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
-    gap: 0.4rem;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.5rem;
   }
 
   .op-chip {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.3rem 0.44rem;
-    border: 1.2px solid var(--border-paper);
+    gap: 0.48rem;
+    padding: 0.2rem 0.32rem 0.2rem 0.5rem;
     border-left: 3.5px solid var(--ink-paper);
-    background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
   }
 
   .op-chip :global(.agent-portrait) {
-    width: 2.85rem;
+    width: 2.75rem;
     height: auto;
     flex-shrink: 0;
   }
@@ -805,7 +853,7 @@
 
   .op-info strong {
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -814,7 +862,7 @@
   .op-info span,
   .op-info small {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     color: var(--ink-paper-muted);
   }
 
@@ -822,7 +870,7 @@
     display: flex;
     justify-content: flex-end;
     gap: 0.48rem;
-    padding-top: 0.22rem;
+    padding-top: 0.16rem;
   }
 
   .btn-secondary {
@@ -833,7 +881,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.76rem;
+    font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;

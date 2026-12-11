@@ -1172,15 +1172,15 @@
   {:else if decision.t === "december-choice"}
     {@const isCia = decision.variant === "cia-sabik"}
     <section
-      class="confrontation-stage"
+      class="confrontation-stage standoff-dual"
       aria-label="December Final Confrontation"
       {@attach feedback("DecemberStandoffStage", () => ({ variant: decision.variant }))}
     >
-      <div class="bust-stage" {@attach feedback("StandoffBust", () => ({ speaker: isCia ? "sabik" : "coop" }))}>
+      <div class="bust-stage" {@attach feedback("StandoffBust", () => ({ speaker: "sabik" }))}>
         <img
           class="confrontation-bust"
-          src={isCia ? "/art/characters/sabik-bitter.webp" : "/art/characters/coop-grim.webp"}
-          alt={isCia ? "Agent Sabik" : "John Cooper"}
+          src="/art/characters/sabik-intense.webp"
+          alt="Agent Sabik holding the COdA syringe"
           draggable="false"
         />
       </div>
@@ -1190,8 +1190,8 @@
           <div class="schism-slip">
             <header class="dec-head">
               <div>
-                <span class="kicker">DECEMBER 1962 · FINAL CONFRONTATION</span>
-                <h2>{isCia ? "Agent Sabik Holds the Syringe" : "John Cooper Stands Cornered"}</h2>
+                <span class="kicker">DECEMBER 1962 · {isCia ? "DEBRIEF 181" : "DEBRIEF 184"} · FINAL STANDOFF</span>
+                <h2>{isCia ? "Sabik Raises the Syringe" : "“This Is What You Did to Me.”"}</h2>
               </div>
               <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
                 Inspect Board
@@ -1199,9 +1199,11 @@
             </header>
 
             <p class="schism-quote">
-              {isCia
-                ? "Sabik's hand hovers over the injector in the dim bunker corridor. Decide together how the standoff ends."
-                : "Cooper drops his briefcase and meets your eyes across the concrete floor. Decide what you do with him."}
+              {#if isCia}
+                “You have to listen to me. I was set up! They betrayed me. They'll betray you too! Look at me! LOOK WHAT THEY DID TO ME!” Sabik brings the syringe toward Cooper's neck.
+              {:else}
+                “This is C0dA.” Sabik's voice is calm now, his hand steady as he walks toward the terrified Cooper with the filled syringe. “This is what you did to me.”
+              {/if}
             </p>
 
             {#if session.mode !== "solo"}
@@ -1217,12 +1219,12 @@
                   if (sid) session.castConsensusVote("december-choice", sid, next);
                 }}
                 optionA={{
-                  tag: "CHOICE A",
-                  label: isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik",
+                  tag: isCia ? "STOP SABIK" : "ALLOW",
+                  label: isCia ? "Forcefully Stop Sabik" : "Allow Sabik to Proceed",
                 }}
                 optionB={{
-                  tag: "CHOICE B",
-                  label: isCia ? "Talk Sabik Down" : "Let Cooper Walk Away",
+                  tag: isCia ? "TALK DOWN" : "STOP SABIK",
+                  label: isCia ? "Talk Sabik Out of Killing Cooper" : "Forcefully Stop Sabik",
                 }}
                 onCommitChoice={(choice) => {
                   soundscape.playFoley("stamp-thump");
@@ -1249,7 +1251,7 @@
                   }}
                   {@attach feedback("StandoffChoice", () => ({ choice: "a", variant: decision.variant }))}
                 >
-                  {isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik"}
+                  {isCia ? "Forcefully Stop Sabik" : "Allow Sabik to Proceed"}
                 </button>
                 <button
                   type="button"
@@ -1265,12 +1267,21 @@
                   }}
                   {@attach feedback("StandoffChoice", () => ({ choice: "b", variant: decision.variant }))}
                 >
-                  {isCia ? "Talk Sabik Down" : "Let Cooper Walk Away"}
+                  {isCia ? "Talk Sabik Down" : "Forcefully Stop Sabik"}
                 </button>
               </div>
             {/if}
           </div>
         </PaperSheet>
+      </div>
+
+      <div class="bust-stage opposing-bust" {@attach feedback("StandoffBust", () => ({ speaker: "coop" }))}>
+        <img
+          class="confrontation-bust coop-receding"
+          src="/art/characters/coop-grim.webp"
+          alt="John Cooper cornered"
+          draggable="false"
+        />
       </div>
     </section>
 
@@ -1956,6 +1967,18 @@
     align-items: end;
     gap: 1.4rem;
     margin-bottom: -0.65rem;
+  }
+
+  .confrontation-stage.standoff-dual {
+    width: min(78rem, calc(100vw - 1.5rem));
+    grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr) minmax(12rem, 16.5rem);
+    gap: 1rem;
+  }
+
+  .coop-receding {
+    max-height: 28rem;
+    opacity: 0.9;
+    filter: saturate(0.84) brightness(0.92) drop-shadow(0 14px 22px var(--shadow-heavy));
   }
 
   .bust-stage {

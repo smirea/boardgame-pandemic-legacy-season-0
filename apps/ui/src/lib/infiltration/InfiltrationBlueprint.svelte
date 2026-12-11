@@ -1063,26 +1063,28 @@
                   type="button"
                   class="entrance-threshold-btn primary"
                   data-testid="infiltration-enter"
+                  aria-label={`Enter ${site.name}`}
                   onclick={() => {
                     soundscape.playFoley("door-peel");
                     live.session.send(liveEnterOpt.command);
                   }}
                   {@attach feedback("EntranceThresholdAction", () => ({ action: "enter", siteId }))}
                 >
-                  ▸ Enter {site.name}
+                  ▸ Enter
                 </button>
               {:else if live && def.entrance && liveExitOpt}
                 <button
                   type="button"
                   class="entrance-threshold-btn"
                   data-testid="infiltration-exit"
+                  aria-label={`Exit to ${pack.cityById[site.city].name}`}
                   onclick={() => {
                     soundscape.playFoley("door-peel");
                     live.session.send(liveExitOpt.command);
                   }}
                   {@attach feedback("EntranceThresholdAction", () => ({ action: "exit", siteId }))}
                 >
-                  ◂ Exit to {pack.cityById[site.city].name}
+                  ◂ Exit
                 </button>
               {/if}
             </div>
@@ -1411,10 +1413,10 @@
 
   .entrance-threshold-btn {
     position: absolute;
-    right: 0.42rem;
-    top: 0.38rem;
+    left: 0.38rem;
+    bottom: 0.34rem;
     z-index: var(--z-hud);
-    padding: 0.22rem 0.58rem;
+    padding: 0.2rem 0.52rem;
     border: 1.5px solid var(--border-blueprint);
     background: color-mix(in srgb, var(--surface-blueprint-deep) 95%, var(--surface-desk));
     color: var(--ink-blueprint);
