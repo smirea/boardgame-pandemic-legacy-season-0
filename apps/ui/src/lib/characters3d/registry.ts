@@ -1,3 +1,6 @@
+import { codexSolBuilder } from "./builders/codex-sol/index.ts";
+import { ossMakehumanBuilder } from "./builders/oss-makehuman/index.ts";
+import { ossQuaterniusBuilder } from "./builders/oss-quaternius/index.ts";
 import { createStubBuilderEntry } from "./builders/stub.ts";
 import type { CharacterBuilderEntry } from "./types.ts";
 
@@ -6,21 +9,7 @@ import type { CharacterBuilderEntry } from "./types.ts";
  * Each delegate owns `apps/ui/src/lib/characters3d/builders/<id>/` and replaces its stub entry here.
  */
 export const CHARACTER_3D_BUILDERS: readonly CharacterBuilderEntry[] = [
-  createStubBuilderEntry({
-    id: "codex-sol",
-    shortName: "Codex 6.2 Sol",
-    title: "Codex GPT-6.2 Sol (high)",
-    meta: {
-      authorLabel: "Codex GPT-6.2 Sol",
-      category: "ai-delegate",
-      providerDetail: "codex · gpt-6.2-sol · reasoningEffort: high",
-      buildDurationSec: null,
-      approach: "Pending delegate build",
-      riggingSummary: "Pending",
-      assetSummary: "Pending",
-      notes: ["Awaiting delegate completion in isolated worktree."],
-    },
-  }),
+  codexSolBuilder,
   createStubBuilderEntry({
     id: "grok-fast",
     shortName: "Grok 4.7 Fast",
@@ -66,6 +55,8 @@ export const CHARACTER_3D_BUILDERS: readonly CharacterBuilderEntry[] = [
       notes: ["Awaiting delegate completion in isolated worktree."],
     },
   }),
+  ossMakehumanBuilder,
+  ossQuaterniusBuilder,
 ];
 
 export function getCharacter3DBuilder(id: string): CharacterBuilderEntry {

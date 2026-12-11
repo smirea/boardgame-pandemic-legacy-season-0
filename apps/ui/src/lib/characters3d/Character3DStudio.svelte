@@ -207,7 +207,7 @@
             {:else if cached}
               {cached.triangles.toLocaleString()} tris · {cached.rigJointCount} joints
             {:else}
-              {item.meta.approach}
+              ready to inspect
             {/if}
           </span>
         </button>
@@ -662,8 +662,8 @@
 
   .builder-rail {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: var(--space-2);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-1-5);
   }
 
   .builder-tab {

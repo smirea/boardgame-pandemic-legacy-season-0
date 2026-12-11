@@ -114,7 +114,7 @@
     { pos: readonly [number, number, number]; target: readonly [number, number, number] }
   > = {
     full: { pos: [0.22, 1.12, 3.05], target: [0, 0.92, 0] },
-    bust: { pos: [0.14, 1.48, 1.18], target: [0, 1.44, 0] },
+    bust: { pos: [0.16, 1.54, 1.46], target: [0, 1.48, 0] },
     profile: { pos: [2.55, 1.08, 0.72], target: [0, 0.92, 0] },
     back: { pos: [-0.22, 1.12, -3.05], target: [0, 0.92, 0] },
   };

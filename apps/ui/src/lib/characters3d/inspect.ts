@@ -72,11 +72,12 @@ export function collectRigStats(
   let hasVisibleBounds = false;
 
   root.traverse((obj) => {
-    if (obj instanceof Bone) {
+    const visible = isEffectivelyVisible(obj);
+    if (visible && obj instanceof Bone) {
       boneCount++;
       jointSet.add(obj);
     }
-    if (obj.userData?.socket || SOCKET_PATTERN.test(obj.name)) {
+    if (visible && (obj.userData?.socket || SOCKET_PATTERN.test(obj.name))) {
       socketSet.add(obj.name || String(obj.userData?.socket));
       jointSet.add(obj);
     }
@@ -85,7 +86,7 @@ export function collectRigStats(
       const counts = geometryCounts(obj.geometry);
       totalTriangles += counts.triangles;
 
-      if (obj instanceof SkinnedMesh) {
+      if (visible && obj instanceof SkinnedMesh) {
         skinnedMeshCount++;
         if (obj.skeleton) {
           for (const bone of obj.skeleton.bones) jointSet.add(bone);
@@ -107,9 +108,12 @@ export function collectRigStats(
         meshCount++;
         triangles += counts.triangles;
         vertices += counts.vertices;
-        obj.geometry.computeBoundingBox();
-        if (obj.geometry.boundingBox) {
-          tempBox.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
+        // Measure base position bounds (rather than Three's conservative sum of all morph targets)
+        // so high-morph rigs like MakeHuman report real standing height instead of 4.8m.
+        const posAttr = obj.geometry.getAttribute("position");
+        if (posAttr && posAttr.count > 0) {
+          tempBox.setFromBufferAttribute(posAttr as never);
+          tempBox.applyMatrix4(obj.matrixWorld);
           if (!hasVisibleBounds) {
             visibleBounds.copy(tempBox);
             hasVisibleBounds = true;
