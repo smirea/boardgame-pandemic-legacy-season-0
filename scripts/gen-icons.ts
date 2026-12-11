@@ -54,6 +54,11 @@ export const ICON_SPECS: readonly IconSpec[] = [
   { id: "pawn", subject: "a sleek minimalist wooden board game player pawn piece silhouette with round sphere head, smooth tapered neck, flared conical body, and flat wide circular base" },
   { id: "shuffle", subject: "two crisp crossing curved mid-century arrows pointing right representing shuffle or randomize" },
 
+  // Passport cover-track revealed icons
+  { id: "cover-liability", subject: "a pair of heavy 1962 steel police handcuffs arranged diagonally at a 35-degree angle with thick chunky circular shackle rings, prominent notched locking bars with keyhole dots, and two stout chain links connecting them so it fills the square composition" },
+  { id: "cover-discard", subject: "a solid upright rounded-corner playing card silhouette with a single bold thick white X cross cleanly cut out across the entire card face (hollow X negative space inside a solid black card, rounded corners, never filled triangles or hourglass shapes)" },
+  { id: "cover-burned", subject: "a bold stylized mid-century fire flame icon with sharp licking inner and outer flame tongues representing a burned alias" },
+
   // Wacky ritual destruction weapons
   { id: "weapon-scissors", subject: "a pair of heavy vintage tailor shears scissors opened wide in an X shape with two complete closed circular handle rings and sharp blades" },
   { id: "weapon-shredder", subject: "a heavy mechanical 1962 office paper shredder machine chewing a sheet into vertical strips" },

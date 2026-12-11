@@ -5,7 +5,7 @@
   import { onDestroy } from "svelte";
   import { agentRoster, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
-  import { AFFILIATION_TOKENS, REGION_TOKENS, inkOn } from "#lib/design/tokens.ts";
+  import { REGION_TOKENS, inkOn } from "#lib/design/tokens.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { paintPassportCover, type CoverIdentity } from "#lib/scene/art.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -25,15 +25,16 @@
   import PassportIdentityPage from "./PassportIdentityPage.svelte";
   import {
     PASSPORT_PRESETS,
+    TALLY_COLUMNS,
     UNLOCKED_BY_ERA,
     VISA_STAMPS_PER_PAGE,
     burnPipIndex,
+    citiesByRegion,
     getAsset,
     getCoverTrack,
     getLiability,
     getOccupation,
     getSpecialization,
-    missingCitiesByRegion,
     paintContactStrike,
     paintPenCrossCanvas,
     paintSingleVisaStamp,
@@ -172,15 +173,13 @@
   const allStamps = $derived([...dossier.stamps, ...extraStamps]);
   const totalBoardCities = pack.cities.length;
   const stampPageCount = $derived(Math.max(1, Math.ceil(allStamps.length / VISA_STAMPS_PER_PAGE)));
-  const stampPages = $derived(Array.from({ length: stampPageCount }, (_, i) => i));
   const totalVisaPages = $derived(stampPageCount + 1);
   const clampedVisaPage = $derived(Math.min(visaPageIndex, totalVisaPages - 1));
-  const isMissingCitiesPage = $derived(clampedVisaPage === stampPageCount);
+  const isTallyPage = $derived(clampedVisaPage === stampPageCount);
   const activeVisaStamps = $derived(
     allStamps.slice(clampedVisaPage * VISA_STAMPS_PER_PAGE, (clampedVisaPage + 1) * VISA_STAMPS_PER_PAGE),
   );
-  const missingByRegion = $derived(missingCitiesByRegion(allStamps));
-  const missingTotal = $derived(missingByRegion.reduce((sum, r) => sum + r.missing.length, 0));
+  const tallyByRegion = $derived(citiesByRegion(allStamps));
 
   // Pad printed wells cleanly to 3 asset slots + 2 liability slots matching the physical passport
   const assetWells = $derived([dossier.assets[0] ?? null, dossier.assets[1] ?? null, dossier.assets[2] ?? null]);
@@ -234,10 +233,9 @@
     stage.poses.booklet ?? { swapSlide: 0, burnStamp: 0, contactStrike: 0, pagePeel: 0, stampDrop: 1, scratchAnim: 1 },
   );
 
-  function flipRightPage() {
-    const next = pageMode === "dossier" ? "visas" : "dossier";
+  function openVisas() {
     stage.play({
-      name: next === "visas" ? "Peel and turn passport page to Visa Stamps" : "Turn passport page to Assets",
+      name: "Peel and turn passport page to Visa Stamps",
       steps: [
         { move: "booklet", to: { pagePeel: 1 }, ms: 150, ease: "snap" },
         { mark: "page-swap" },
@@ -245,7 +243,22 @@
       ],
     });
     scheduleAction(() => {
-      pageMode = next;
+      visaPageIndex = 0;
+      pageMode = "visas";
+    }, 150);
+  }
+
+  function returnToDossier() {
+    stage.play({
+      name: "Turn passport page to Assets and Liabilities",
+      steps: [
+        { move: "booklet", to: { pagePeel: 1 }, ms: 150, ease: "snap" },
+        { mark: "page-swap" },
+        { move: "booklet", to: { pagePeel: 0 }, ms: 190, ease: "settle" },
+      ],
+    });
+    scheduleAction(() => {
+      pageMode = "dossier";
     }, 150);
   }
 
@@ -255,7 +268,7 @@
     if (count > prevExtraCount) {
       const latest = extraStamps[count - 1];
       const targetStampPage = Math.max(0, Math.ceil((dossier.stamps.length + count) / VISA_STAMPS_PER_PAGE) - 1);
-      if (!isMissingCitiesPage) visaPageIndex = targetStampPage;
+      if (!isTallyPage) visaPageIndex = targetStampPage;
       stage.play({
         name: `Stamp ${latest?.city ?? "border"} entry visa`,
         steps: [
@@ -484,27 +497,27 @@
             <div class="infection-pips" aria-label={`${chronicInfections} chronic infection stickers`}>
               {#each [0, 1, 2] as idx (idx)}
                 {@const active = idx < chronicInfections}
-                <InspectSlip
-                  {palette}
-                  compact
-                  stamp="DEBRIEF 105"
-                  headline={active ? "Chronic Infection" : "Clear Case Slot"}
-                  tone={active ? "refusal" : "normal"}
-                  placement="top"
-                >
-                  <p class="slip-copy">
-                    {active
-                      ? `On Relapse: draw ${chronicInfections * 2} Symptom cards across all passports.`
-                      : "Uninfected leather case slot."}
-                  </p>
-                  {#snippet trigger()}
-                    <span class="infection-slot" data-active={active}>
-                      {#if active}
+                {#if active}
+                  <InspectSlip
+                    {palette}
+                    compact
+                    stamp="DEBRIEF 105"
+                    headline="Chronic Infection"
+                    tone="refusal"
+                    placement="top"
+                  >
+                    <p class="slip-copy">
+                      On Relapse: draw {chronicInfections * 2} Symptom cards across all passports.
+                    </p>
+                    {#snippet trigger()}
+                      <span class="infection-slot" data-active="true">
                         <InlineSymbol id="medusa" size="0.96rem" />
-                      {/if}
-                    </span>
-                  {/snippet}
-                </InspectSlip>
+                      </span>
+                    {/snippet}
+                  </InspectSlip>
+                {:else}
+                  <span class="infection-slot" data-active="false" aria-hidden="true"></span>
+                {/if}
               {/each}
             </div>
           </div>
@@ -512,22 +525,17 @@
 
         <!-- Compact Paper-Clipped Temporary Alias Fallback Card -->
         {#if showTempAlias}
-          <InspectSlip {palette} compact stamp="FALLBACK" headline="Temporary Alias" placement="top">
-            <p class="slip-copy">Zero cover pips: lose cover → discard 1 card instead.</p>
-            {#snippet trigger()}
-              <div class="temp-alias-bay" {@attach feedback("TemporaryAliasSlip", () => ({ seat }))}>
-                <PaperSheet {palette} stock="manila" tilt={-1.6} seed={71}>
-                  <div class="temp-inner">
-                    <div class="temp-head">
-                      <InlineSymbol id="cover" size="0.9rem" />
-                      <strong>TEMP ALIAS</strong>
-                    </div>
-                    <span class="temp-sub">0 cover · −1 card</span>
-                  </div>
-                </PaperSheet>
+          <div class="temp-alias-bay" {@attach feedback("TemporaryAliasSlip", () => ({ seat }))}>
+            <PaperSheet {palette} stock="manila" tilt={-1.6} seed={71}>
+              <div class="temp-inner">
+                <div class="temp-head">
+                  <InlineSymbol id="cover" size="0.9rem" />
+                  <strong>TEMP ALIAS</strong>
+                </div>
+                <span class="temp-sub">0 cover · −1 card</span>
               </div>
-            {/snippet}
-          </InspectSlip>
+            </PaperSheet>
+          </div>
         {/if}
       </aside>
     {/if}
@@ -553,16 +561,23 @@
               {@attach feedback("PassportHeader", () => ({
                 affiliation: activeAffiliation,
                 seat,
-                serial: liveAlias.serial,
+                pageMode,
               }))}
             >
               <div class="header-half left-half">
                 <span class="seat-wedge" style:--seat-col={`var(--seat-${seat})`} aria-hidden="true"></span>
-                <InlineSymbol id={activeAffiliation} size="1.3rem" />
-                <strong>{AFFILIATION_TOKENS[activeAffiliation].label.toUpperCase()} PASSPORT</strong>
               </div>
               <div class="header-half right-half">
-                <span class="header-serial">{liveAlias.serial}</span>
+                {#if pageMode === "visas"}
+                  <button
+                    type="button"
+                    class="header-dossier-btn"
+                    aria-label="Return to Assets and Liabilities"
+                    onclick={returnToDossier}
+                  >
+                    DOSSIER
+                  </button>
+                {/if}
               </div>
             </header>
 
@@ -577,7 +592,6 @@
               affiliation={activeAffiliation}
               {initials}
               surname={liveAlias.surname}
-              serial={liveAlias.serial}
               {occupation}
               {specialization}
               {coverTrack}
@@ -607,104 +621,105 @@
             >
               {#if pageMode === "dossier"}
                 <div class="dossier-wells">
-                  <!-- 3 Printed Dashed Rounded Asset Wells spanning the upper ~58% -->
                   {#each assetWells as slot, idx (slot?.assetId ?? `empty-asset-${idx}`)}
-                    <div class="printed-asset-well">
-                      {#if slot}
-                        {@const def = getAsset(slot.assetId)}
-                        {@const isContact = def.category === "contact"}
-                        {@const isMurdered = isContact && contactCrossedOut}
-                        {#if isContact}
-                          <button
-                            type="button"
-                            class="glued-asset contact-action"
-                            data-murdered={isMurdered}
-                            aria-pressed={isMurdered}
-                            style:background-image={`url(${stickerBg})`}
-                            style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.42}deg`}
-                            onclick={() => (contactCrossedOut = !contactCrossedOut)}
-                            {@attach feedback("AssetSticker", () => ({
-                              id: slot.assetId,
-                              category: def.category,
-                              city: slot.city ?? null,
-                              murdered: isMurdered,
-                            }))}
-                          >
-                            <div class="slot-header">
-                              <span class="asset-title">
-                                <InlineSymbol id="agent" size="1rem" />
-                                <strong>{def.name}</strong>
-                                {#if slot.city}
-                                  <em class="city-postmark">{slot.city}</em>
-                                {/if}
-                              </span>
-                            </div>
-                            <p class="slot-rules"><RulesCopy text={def.text} /></p>
-                            {#if pose.contactStrike > 0.02}
-                              <canvas class="strike-canvas" {@attach drawStrikeCanvas} aria-hidden="true"></canvas>
-                            {/if}
-                          </button>
-                        {:else}
-                          <div
-                            class="glued-asset"
-                            style:background-image={`url(${stickerBg})`}
-                            style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.42}deg`}
-                            {@attach feedback("AssetSticker", () => ({
-                              id: slot.assetId,
-                              category: def.category,
-                              city: slot.city ?? null,
-                              checkedBoxes: def.maxBoxes ? suitcaseChecked : null,
-                            }))}
-                          >
-                            <div class="slot-header">
-                              <span class="asset-title">
-                                {#if def.category === "visa"}
-                                  <TracedIcon id="visa" size="1.04rem" />
-                                {:else}
-                                  <InlineSymbol id="cover" size="0.98rem" />
-                                {/if}
-                                <strong>{def.name}</strong>
-                                {#if slot.city}
-                                  <em class="city-postmark">{slot.city}</em>
-                                {/if}
-                              </span>
-                            </div>
-                            <p class="slot-rules"><RulesCopy text={def.text} /></p>
-                            {#if def.maxBoxes}
-                              <div
-                                class="suitcase-row"
-                                role="group"
-                                aria-label="Suitcase Full of Money charges"
-                                {@attach feedback("SuitcaseCharges", () => ({
-                                  used: suitcaseChecked,
-                                  remaining: 3 - suitcaseChecked,
-                                }))}
-                              >
-                                {#each [0, 1, 2] as boxIdx (boxIdx)}
-                                  {@const used = boxIdx < suitcaseChecked}
-                                  <button
-                                    type="button"
-                                    class="money-box"
-                                    aria-label={`Suitcase charge ${boxIdx + 1} of 3 (${used ? "checked" : "unchecked"})`}
-                                    aria-pressed={used}
-                                    onclick={() =>
-                                      (suitcaseChecked = boxIdx + 1 === suitcaseChecked ? boxIdx : boxIdx + 1)}
-                                  >
-                                    {#if used}
-                                      <canvas class="pen-cross" {@attach drawPenCross(boxIdx)} aria-hidden="true"></canvas>
-                                    {/if}
-                                  </button>
-                                {/each}
-                              </div>
-                            {/if}
+                    {#if slot}
+                      {@const def = getAsset(slot.assetId)}
+                      {@const isContact = def.category === "contact"}
+                      {@const isMurdered = isContact && contactCrossedOut}
+                      {#if isContact}
+                        <button
+                          type="button"
+                          class="glued-asset contact-action"
+                          data-murdered={isMurdered}
+                          aria-pressed={isMurdered}
+                          style:background-image={`url(${stickerBg})`}
+                          style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.42}deg`}
+                          onclick={() => (contactCrossedOut = !contactCrossedOut)}
+                          {@attach feedback("AssetSticker", () => ({
+                            id: slot.assetId,
+                            category: def.category,
+                            city: slot.city ?? null,
+                            murdered: isMurdered,
+                          }))}
+                        >
+                          <div class="slot-header">
+                            <span class="asset-title">
+                              <InlineSymbol id="agent" size="1rem" />
+                              <strong>{def.name}</strong>
+                              {#if slot.city}
+                                <em class="city-postmark">{slot.city}</em>
+                              {/if}
+                            </span>
                           </div>
-                        {/if}
+                          <p class="slot-rules"><RulesCopy text={def.text} /></p>
+                          {#if pose.contactStrike > 0.02}
+                            <canvas class="strike-canvas" {@attach drawStrikeCanvas} aria-hidden="true"></canvas>
+                          {/if}
+                        </button>
+                      {:else}
+                        <div
+                          class="glued-asset"
+                          style:background-image={`url(${stickerBg})`}
+                          style:--sticker-rot={`${(idx % 2 === 0 ? -1 : 1) * 0.42}deg`}
+                          {@attach feedback("AssetSticker", () => ({
+                            id: slot.assetId,
+                            category: def.category,
+                            city: slot.city ?? null,
+                            checkedBoxes: def.maxBoxes ? suitcaseChecked : null,
+                          }))}
+                        >
+                          <div class="slot-header">
+                            <span class="asset-title">
+                              {#if def.category === "visa"}
+                                <TracedIcon id="visa" size="1.04rem" />
+                              {:else}
+                                <InlineSymbol id="cover" size="0.98rem" />
+                              {/if}
+                              <strong>{def.name}</strong>
+                              {#if slot.city}
+                                <em class="city-postmark">{slot.city}</em>
+                              {/if}
+                            </span>
+                          </div>
+                          <p class="slot-rules"><RulesCopy text={def.text} /></p>
+                          {#if def.maxBoxes}
+                            <div
+                              class="suitcase-row"
+                              role="group"
+                              aria-label="Suitcase Full of Money charges"
+                              {@attach feedback("SuitcaseCharges", () => ({
+                                used: suitcaseChecked,
+                                remaining: 3 - suitcaseChecked,
+                              }))}
+                            >
+                              {#each [0, 1, 2] as boxIdx (boxIdx)}
+                                {@const used = boxIdx < suitcaseChecked}
+                                <button
+                                  type="button"
+                                  class="money-box"
+                                  aria-label={`Suitcase charge ${boxIdx + 1} of 3 (${used ? "checked" : "unchecked"})`}
+                                  aria-pressed={used}
+                                  onclick={() =>
+                                    (suitcaseChecked = boxIdx + 1 === suitcaseChecked ? boxIdx : boxIdx + 1)}
+                                >
+                                  {#if used}
+                                    <canvas class="pen-cross" {@attach drawPenCross(boxIdx)} aria-hidden="true"></canvas>
+                                  {/if}
+                                </button>
+                              {/each}
+                            </div>
+                          {/if}
+                        </div>
                       {/if}
-                      <span class="well-caption">ASSET</span>
-                    </div>
+                    {:else}
+                      <div
+                        class="empty-dossier-slot"
+                        aria-label="Empty asset slot"
+                        {@attach feedback("EmptyAssetSlot", () => ({ index: idx + 1 }))}
+                      ></div>
+                    {/if}
                   {/each}
 
-                  <!-- 2 Rich Dark-Brown Liability Bars spanning the lower ~42% -->
                   {#each liabilityWells as slot, idx (slot?.liabilityId ?? `empty-liab-${idx}`)}
                     {#if slot}
                       {@const def = getLiability(slot.liabilityId)}
@@ -737,12 +752,13 @@
                           {/if}
                         </div>
                         <p class="liability-rules"><RulesCopy text={def.text} /></p>
-                        <span class="liability-caption">LIABILITY</span>
                       </div>
                     {:else}
-                      <div class="printed-asset-well">
-                        <span class="well-caption">LIABILITY</span>
-                      </div>
+                      <div
+                        class="empty-dossier-slot"
+                        aria-label="Empty liability slot"
+                        {@attach feedback("EmptyLiabilitySlot", () => ({ index: idx + 1 }))}
+                      ></div>
                     {/if}
                   {/each}
                 </div>
@@ -752,76 +768,67 @@
                   {@attach feedback("VisaSheet", () => ({
                     stamped: allStamps.length,
                     total: totalBoardCities,
-                    page: isMissingCitiesPage ? "unvisited" : clampedVisaPage + 1,
+                    page: isTallyPage ? "tally" : clampedVisaPage + 1,
+                    totalPages: totalVisaPages,
                   }))}
                 >
-                  <!-- Single clean uppercase visa bar (no redundant canvas title or duplicate serial!) -->
-                  <div class="visa-counter-bar">
-                    <span class="visa-count-pill">
-                      <strong>{allStamps.length} / {totalBoardCities}</strong> STAMPED
-                    </span>
-                    <div class="visa-pager" role="group" aria-label="Visa booklet pages">
-                      {#each stampPages as pageIdx (pageIdx)}
-                        <button
-                          type="button"
-                          class="pager-tab"
-                          aria-pressed={clampedVisaPage === pageIdx}
-                          onclick={() => turnVisaPage(pageIdx)}
-                        >
-                          P. {pageIdx + 1}
-                        </button>
-                      {/each}
-                      <button
-                        type="button"
-                        class="pager-tab"
-                        aria-pressed={isMissingCitiesPage}
-                        onclick={() => turnVisaPage(stampPageCount)}
-                      >
-                        UNVISITED ({missingTotal})
-                      </button>
-                    </div>
-                  </div>
-
-                  {#if isMissingCitiesPage}
+                  {#if isTallyPage}
                     <div
-                      class="missing-cities-page"
-                      aria-label="Unstamped cities grouped by region"
-                      {@attach feedback("UnvisitedCitiesIndex", () => ({ missingTotal }))}
+                      class="regional-tally"
+                      aria-label="Regional city travel tally"
+                      {@attach feedback("RegionalTally", () => ({
+                        stamped: allStamps.length,
+                        total: totalBoardCities,
+                      }))}
                     >
-                      <div class="missing-region-grid">
-                        {#each missingByRegion as group (group.region)}
-                          {@const regColor = palette.region[group.region].color}
-                          <div
-                            class="missing-region-card"
-                            {@attach feedback("MissingRegionCard", () => ({
-                              region: group.region,
-                              remaining: group.missing.length,
-                            }))}
-                          >
+                      {#each TALLY_COLUMNS as colRegions, colIdx (colIdx)}
+                        <div class="tally-column">
+                          {#each colRegions as regionId (regionId)}
+                            {@const group = tallyByRegion[regionId]}
+                            {@const regColor = palette.region[group.region].color}
                             <div
-                              class="missing-region-bar"
-                              style:background-color={regColor}
-                              style:color={inkOn(regColor)}
+                              class="tally-region"
+                              style:--city-count={group.cities.length}
+                              {@attach feedback("RegionalTallyBlock", () => ({
+                                region: group.region,
+                                visited: group.visitedCount,
+                                total: group.cities.length,
+                              }))}
                             >
-                              <svg class="region-pattern-swatch" viewBox="0 0 48 28" aria-hidden="true">
-                                <rect
-                                  width="48"
-                                  height="28"
-                                  fill={`url(#pass-${REGION_TOKENS[group.region].patternId})`}
-                                />
-                              </svg>
-                              <strong>{group.label}</strong>
-                              <span>{group.missing.length}/{group.total}</span>
+                              <div class="region-spine" aria-label={group.label}>
+                                <svg class="region-spine-bg" aria-hidden="true">
+                                  <rect
+                                    width="100%"
+                                    height="100%"
+                                    fill={`url(#pass-${REGION_TOKENS[group.region].patternId})`}
+                                  />
+                                </svg>
+                                <span
+                                  class="region-spine-name"
+                                  style:background-color={regColor}
+                                  style:color={inkOn(regColor)}
+                                >
+                                  {group.label}
+                                </span>
+                              </div>
+                              <ul class="tally-cities">
+                                {#each group.cities as city (city.name)}
+                                  <li
+                                    class="tally-city"
+                                    class:visited={city.visited}
+                                    data-visited={city.visited}
+                                    aria-label={city.visited ? `${city.name} (visited)` : city.name}
+                                  >
+                                    <span>{city.name}</span>
+                                  </li>
+                                {/each}
+                              </ul>
                             </div>
-                            <p class="missing-city-list">
-                              {group.missing.length > 0 ? group.missing.join(" · ") : "All stamped ✓"}
-                            </p>
-                          </div>
-                        {/each}
-                      </div>
+                          {/each}
+                        </div>
+                      {/each}
                     </div>
                   {:else}
-                    <!-- Scattered Individual Distressed Rubber-Ink Visa Stamps (each hoverable & Feedback-tagged!) -->
                     <div class="visa-stamp-field">
                       {#each activeVisaStamps as stamp, idx (`${stamp.city}-${stamp.date}`)}
                         {@const pos = visaStampPlacement(idx, clampedVisaPage * 19 + seat.length * 7)}
@@ -834,30 +841,18 @@
                           style:top={`${pos.topPct}%`}
                           style:transform={`translate(-50%, -50%) rotate(${pos.rotateDeg}deg) scale(${pos.scale * dropScale})`}
                         >
-                          <InspectSlip
-                            {palette}
-                            compact
-                            stamp={pack.regionNames[stamp.region].toUpperCase()}
-                            headline={stamp.city}
-                            placement="top"
-                          >
-                            <p class="slip-copy">Border entry recorded {stamp.date}.</p>
-                            {#snippet trigger()}
-                              <canvas
-                                class="visa-stamp-canvas"
-                                {@attach drawVisaStamp(stamp, idx)}
-                                {@attach feedback("VisaStamp", () => ({
-                                  city: stamp.city,
-                                  date: stamp.date,
-                                  region: stamp.region,
-                                }))}
-                                aria-label={`${stamp.city} visa stamp (${stamp.date})`}
-                              ></canvas>
-                            {/snippet}
-                          </InspectSlip>
+                          <canvas
+                            class="visa-stamp-canvas"
+                            {@attach drawVisaStamp(stamp, idx)}
+                            {@attach feedback("VisaStamp", () => ({
+                              city: stamp.city,
+                              date: stamp.date,
+                              region: stamp.region,
+                            }))}
+                            aria-label={`${stamp.city} visa stamp (${stamp.date})`}
+                          ></canvas>
                         </div>
                       {/each}
-                      <span class="visa-page-folio">PAGE {clampedVisaPage + 1}</span>
                     </div>
                   {/if}
                 </div>
@@ -873,17 +868,44 @@
                 ></div>
               {/if}
 
-              <!-- Genuine Folded Triangular Dog-Ear Paper Corner -->
-              <button
-                type="button"
-                class="dog-ear-corner"
-                aria-label={pageMode === "dossier" ? "Turn to Visa Stamps" : "Turn to Assets and Liabilities"}
-                onclick={flipRightPage}
-              >
-                <span class="dog-ear-under" aria-hidden="true"></span>
-                <span class="dog-ear-flap" aria-hidden="true"></span>
-                <span class="dog-ear-label">{pageMode === "dossier" ? `VISAS (${allStamps.length})` : "DOSSIER"}</span>
-              </button>
+              <!-- Previous Visa Page Folded Corner (on Visa Page 2+ and Tally Page) -->
+              {#if pageMode === "visas" && clampedVisaPage > 0}
+                <button
+                  type="button"
+                  class="dog-ear-corner prev-corner"
+                  aria-label="Turn to previous visa page"
+                  onclick={() => turnVisaPage(clampedVisaPage - 1)}
+                >
+                  <span class="dog-ear-under" aria-hidden="true"></span>
+                  <span class="dog-ear-flap" aria-hidden="true"></span>
+                  <span class="dog-ear-label">PREV</span>
+                </button>
+              {/if}
+
+              <!-- Next Page / Visas Folded Corner -->
+              {#if pageMode === "dossier"}
+                <button
+                  type="button"
+                  class="dog-ear-corner"
+                  aria-label="Turn to Visa Stamps"
+                  onclick={openVisas}
+                >
+                  <span class="dog-ear-under" aria-hidden="true"></span>
+                  <span class="dog-ear-flap" aria-hidden="true"></span>
+                  <span class="dog-ear-label">VISAS</span>
+                </button>
+              {:else if clampedVisaPage < totalVisaPages - 1}
+                <button
+                  type="button"
+                  class="dog-ear-corner"
+                  aria-label={clampedVisaPage + 1 === stampPageCount ? "Turn to regional tally" : "Turn to next visa page"}
+                  onclick={() => turnVisaPage(clampedVisaPage + 1)}
+                >
+                  <span class="dog-ear-under" aria-hidden="true"></span>
+                  <span class="dog-ear-flap" aria-hidden="true"></span>
+                  <span class="dog-ear-label">{clampedVisaPage + 1 === stampPageCount ? "TALLY" : "NEXT"}</span>
+                </button>
+              {/if}
             </section>
           </div>
         </div>
@@ -999,20 +1021,19 @@
     display: grid;
     place-items: center;
     background: color-mix(in srgb, var(--surface-desk) 70%, transparent);
-    cursor: help;
   }
 
   .infection-slot[data-active="true"] {
     border-style: solid;
     border-color: var(--signal-medusa);
     background: color-mix(in srgb, var(--signal-medusa) 26%, var(--surface-desk));
+    cursor: help;
   }
 
   .temp-alias-bay {
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    cursor: help;
   }
 
   .temp-inner {
@@ -1081,6 +1102,7 @@
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 2.3rem;
     background: var(--surface-passport-allied);
     color: var(--ink-passport-foil);
     border-bottom: 2px solid var(--ink-passport-foil);
@@ -1100,15 +1122,11 @@
     display: flex;
     align-items: center;
     gap: 0.46rem;
-    padding: 0.38rem 0.9rem;
+    padding: 0.28rem 0.9rem;
   }
 
   .left-half {
     padding-left: 1.85rem;
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
   }
 
   .right-half {
@@ -1116,12 +1134,27 @@
     padding-left: 1.35rem;
   }
 
-  .header-serial {
+  .header-dossier-btn {
+    padding: 0.14rem 0.56rem;
+    border: 1.2px solid color-mix(in srgb, var(--ink-passport-foil) 72%, transparent);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ink-paper) 24%, transparent);
+    color: var(--ink-passport-foil);
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--surface-map-margin);
+    letter-spacing: 0.09em;
+    cursor: pointer;
+    transition:
+      background var(--duration-fast) var(--ease-mechanical),
+      color var(--duration-fast) var(--ease-mechanical),
+      border-color var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .header-dossier-btn:hover {
+    background: var(--ink-passport-foil);
+    border-color: var(--ink-passport-foil);
+    color: var(--ink-paper);
   }
 
   .seat-wedge {
@@ -1150,56 +1183,44 @@
 
   .right-page {
     position: relative;
-    padding: 0.5rem 0.94rem 2.75rem 1.35rem;
+    padding: 0.56rem 0.94rem 2.55rem 1.38rem;
     display: grid;
     min-height: 0;
     overflow: hidden;
   }
 
+  .right-page.visas-mode {
+    padding: 0.56rem 0.94rem 2.38rem 1.38rem;
+  }
+
   .dossier-wells {
     display: grid;
-    grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.86fr));
-    gap: 0.34rem;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.88fr));
+    gap: 0.46rem;
     height: 100%;
     min-height: 0;
   }
 
-  .printed-asset-well {
-    position: relative;
-    padding: 0.2rem 0.26rem 0.14rem;
-    border: 1.4px dashed color-mix(in srgb, var(--ink-paper-muted) 70%, transparent);
+  .empty-dossier-slot {
+    border: 1.4px dashed color-mix(in srgb, var(--ink-paper-muted) 64%, transparent);
     border-radius: 7px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 0.26rem;
     min-height: 0;
   }
 
-  .well-caption {
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    color: var(--ink-paper-muted);
-    line-height: 1.05;
-  }
-
-  /* Glued rounded paper-grained die-cut Asset sticker (no SaaS left stripe!) */
+  /* Glued rounded paper-grained die-cut Asset sticker sitting directly on security paper */
   .glued-asset {
     position: relative;
-    flex: 1;
-    padding: 0.26rem 0.48rem 0.26rem;
+    padding: 0.42rem 0.58rem;
     border-radius: 5px;
     background-size: cover;
     border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
     outline: 1px solid color-mix(in srgb, var(--ink-paper) 14%, transparent);
     outline-offset: -3px;
-    box-shadow: 0 1px 1.5px color-mix(in srgb, var(--ink-paper) 24%, transparent);
+    box-shadow: 0 1.5px 2.5px color-mix(in srgb, var(--ink-paper) 24%, transparent);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.08rem;
+    gap: 0.14rem;
     text-align: left;
     color: var(--ink-paper);
     transform: rotate(var(--sticker-rot, 0deg));
@@ -1257,8 +1278,8 @@
   .slot-rules {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 0.82rem;
-    line-height: 1.24;
+    font-size: 0.85rem;
+    line-height: 1.28;
     color: var(--ink-paper);
   }
 
@@ -1299,16 +1320,16 @@
   }
 
   .liability-strip {
-    padding: 0.36rem 0.56rem 0.3rem;
+    padding: 0.42rem 0.58rem;
     border-radius: 6px;
     background-size: cover;
     border: 2px solid var(--ink-paper);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink-paper) 34%, transparent);
+    box-shadow: 0 1.5px 2.5px color-mix(in srgb, var(--ink-paper) 34%, transparent);
     color: var(--surface-map-margin);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 0.12rem;
+    justify-content: center;
+    gap: 0.18rem;
   }
 
   .liability-head {
@@ -1348,79 +1369,18 @@
   .liability-rules {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 0.82rem;
-    line-height: 1.24;
+    font-size: 0.85rem;
+    line-height: 1.28;
     color: var(--surface-manila);
   }
 
-  .liability-caption {
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    color: var(--ink-liability);
-  }
-
-  /* ── Organic Scattered Individual Visa Stamps & Unvisited Index ───── */
+  /* ── Full-Page Organic Visa Stamps & Boxless Regional Tally ───────── */
 
   .visa-page-wrap {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 0.34rem;
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
     min-height: 0;
-  }
-
-  .visa-counter-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.4rem;
-    padding-bottom: 0.28rem;
-    border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 28%, transparent);
-  }
-
-  .visa-count-pill {
-    font-family: var(--font-typewriter);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-    color: var(--ink-paper);
-  }
-
-  .visa-count-pill strong {
-    color: var(--signal-espionage-deep);
-  }
-
-  .visa-pager {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.24rem;
-  }
-
-  .pager-tab {
-    padding: 0.16rem 0.44rem;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: var(--ink-paper-muted);
-    font-family: var(--font-typewriter);
-    font-size: 0.75rem;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .pager-tab:hover {
-    color: var(--ink-paper);
-    border-bottom-color: var(--border-paper);
-  }
-
-  .pager-tab[aria-pressed="true"] {
-    color: var(--ink-paper);
-    border-bottom-color: var(--signal-espionage-deep);
-    background: color-mix(in srgb, var(--surface-sticker) 78%, transparent);
   }
 
   .visa-stamp-field {
@@ -1437,71 +1397,96 @@
 
   .visa-stamp-canvas {
     display: block;
-    width: 10.6rem;
+    width: 8.8rem;
     height: auto;
     mix-blend-mode: multiply;
-    cursor: help;
   }
 
-  .visa-page-folio {
-    position: absolute;
-    left: 0.1rem;
-    bottom: 0.08rem;
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: var(--ink-paper-muted);
-  }
-
-  .missing-cities-page {
-    display: grid;
-    align-content: start;
-    gap: 0.24rem;
-  }
-
-  .missing-region-grid {
+  .regional-tally {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.28rem;
+    gap: 0.72rem;
+    height: 100%;
+    min-height: 0;
   }
 
-  .missing-region-card {
-    border: 1px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
-    background: color-mix(in srgb, var(--surface-sticker) 84%, transparent);
+  .tally-column {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.42rem;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .tally-region {
+    flex: var(--city-count) 1 0;
+    min-height: 0;
     display: grid;
-    align-content: start;
+    grid-template-columns: 1.52rem minmax(0, 1fr);
+    gap: 0.44rem;
+    align-items: stretch;
   }
 
-  .missing-region-bar {
+  .region-spine {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 0.24rem;
-    padding: 0.12rem 0.3rem;
-    border-bottom: 1px solid var(--ink-paper);
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 2px;
+    border: 1px solid color-mix(in srgb, var(--ink-paper) 55%, transparent);
+  }
+
+  .region-spine-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .region-spine-name {
+    position: relative;
+    z-index: 1;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 0.14rem 0.06rem;
     font-family: var(--font-display);
-    font-size: 0.76rem;
-    letter-spacing: 0.04em;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
-  .missing-region-bar span {
-    margin-left: auto;
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-  }
-
-  .missing-city-list {
+  .tally-cities {
     margin: 0;
-    padding: 0.16rem 0.3rem 0.2rem;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+
+  .tally-city {
     font-family: var(--font-ui);
-    font-size: 0.8125rem;
-    line-height: 1.22;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.04;
     color: var(--ink-paper);
   }
 
-  /* ── Sheet Peel Sweep + Real Triangular Folded Paper Dog-Ear Corner ── */
+  .tally-city.visited span {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--signal-espionage-deep);
+    color: color-mix(in srgb, var(--ink-paper) 52%, transparent);
+  }
+
+  /* ── Sheet Peel Sweep + Folded Triangular Paper Dog-Ear Corners ───── */
 
   .page-peel-sweep {
     position: absolute;
@@ -1515,8 +1500,8 @@
     position: absolute;
     right: 0;
     bottom: 0;
-    width: 5.6rem;
-    height: 2.3rem;
+    width: 5.1rem;
+    height: 1.82rem;
     padding: 0;
     border: 0;
     background: transparent;
@@ -1547,14 +1532,37 @@
 
   .dog-ear-label {
     position: absolute;
-    right: 0.44rem;
-    bottom: 0.3rem;
+    right: 0.38rem;
+    bottom: 0.2rem;
     font-family: var(--font-typewriter);
     font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     color: var(--ink-paper);
     pointer-events: none;
+  }
+
+  .dog-ear-corner.prev-corner {
+    right: auto;
+    left: 0.8rem;
+  }
+
+  .dog-ear-corner.prev-corner .dog-ear-under {
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+  }
+
+  .dog-ear-corner.prev-corner .dog-ear-flap {
+    clip-path: polygon(0 0, 26% 0, 100% 100%, 74% 100%);
+    filter: drop-shadow(3px -2px 4px color-mix(in srgb, var(--ink-paper) 34%, transparent));
+  }
+
+  .dog-ear-corner.prev-corner:hover .dog-ear-flap {
+    transform: translate(3px, -2px);
+  }
+
+  .dog-ear-corner.prev-corner .dog-ear-label {
+    right: auto;
+    left: 0.44rem;
   }
 
   .slip-copy {
@@ -1606,28 +1614,30 @@
       padding: 0.44rem;
     }
 
+    .spread-header {
+      min-height: 2.05rem;
+    }
+
     .spread-pages {
       height: clamp(30.2rem, calc(100vh - 11.7rem), 34.2rem);
     }
 
     .right-page {
-      padding: 0.28rem 0.68rem 2.25rem 1rem;
+      padding: 0.34rem 0.68rem 2.15rem 1.05rem;
+    }
+
+    .right-page.visas-mode {
+      padding: 0.44rem 0.68rem 2.12rem 1.05rem;
     }
 
     .dossier-wells {
-      grid-template-rows: auto auto auto auto auto;
-      align-content: space-between;
-      gap: 0.16rem;
-    }
-
-    .printed-asset-well {
-      padding: 0.1rem 0.16rem 0.08rem;
-      gap: 0.2rem;
+      grid-template-rows: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.86fr));
+      gap: 0.28rem;
     }
 
     .glued-asset {
-      padding: 0.15rem 0.34rem 0.15rem;
-      gap: 0.03rem;
+      padding: 0.24rem 0.42rem;
+      gap: 0.06rem;
     }
 
     .asset-title strong,
@@ -1636,14 +1646,14 @@
     }
 
     .liability-strip {
-      padding: 0.16rem 0.38rem 0.14rem;
-      gap: 0.03rem;
+      padding: 0.24rem 0.44rem;
+      gap: 0.08rem;
     }
 
     .slot-rules,
     .liability-rules {
       font-size: 0.8125rem;
-      line-height: 1.13;
+      line-height: 1.16;
     }
 
     .suitcase-row {
@@ -1656,12 +1666,50 @@
     }
 
     .dog-ear-corner {
-      width: 5.2rem;
-      height: 1.98rem;
+      width: 4.5rem;
+      height: 1.56rem;
+    }
+
+    .dog-ear-corner.prev-corner {
+      left: 0.65rem;
+    }
+
+    .dog-ear-label {
+      font-size: 0.72rem;
+      bottom: 0.14rem;
+      right: 0.34rem;
+    }
+
+    .dog-ear-corner.prev-corner .dog-ear-label {
+      left: 0.34rem;
     }
 
     .visa-stamp-canvas {
-      width: 9rem;
+      width: 7.5rem;
+    }
+
+    .regional-tally {
+      gap: 0.54rem;
+    }
+
+    .tally-column {
+      gap: 0.24rem;
+    }
+
+    .tally-region {
+      grid-template-columns: 1.38rem minmax(0, 1fr);
+      gap: 0.34rem;
+    }
+
+    .region-spine-name {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      padding: 0.08rem 0.06rem;
+    }
+
+    .tally-city {
+      font-size: 0.8125rem;
+      line-height: 1;
     }
   }
 </style>

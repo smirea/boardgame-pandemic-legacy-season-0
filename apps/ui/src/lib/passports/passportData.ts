@@ -9,8 +9,37 @@ import {
   type SpecializationId,
 } from "@repo/game";
 import { makeCanvas, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
+import { TRACED_ICONS, type TracedIconId } from "#lib/symbols/tracedIcons.generated.ts";
 import type { SymbolId } from "#lib/symbols/symbols.ts";
 import type { Palette } from "#lib/scene/palette.ts";
+
+const tracedPathCache = new Map<TracedIconId, Path2D>();
+
+function paintTracedIcon(
+  ctx: CanvasRenderingContext2D,
+  id: TracedIconId,
+  cx: number,
+  cy: number,
+  drawSize: number,
+  color: string,
+) {
+  const icon = TRACED_ICONS[id];
+  if (!icon) return;
+  let path = tracedPathCache.get(id);
+  if (!path) {
+    path = new Path2D(icon.d);
+    tracedPathCache.set(id, path);
+  }
+  ctx.save();
+  ctx.translate(cx - drawSize / 2, cy - drawSize / 2);
+  const scale = drawSize / 512;
+  ctx.scale(scale, scale);
+  ctx.translate(0, 512);
+  ctx.scale(0.1, -0.1);
+  ctx.fillStyle = color;
+  ctx.fill(path);
+  ctx.restore();
+}
 
 export type CoverPip = (typeof pack.passportTracks)[keyof typeof pack.passportTracks][number];
 
@@ -114,6 +143,10 @@ export const PASSPORT_PRESETS: Record<PassportColor, Record<Affiliation, AliasDo
         { city: "ISTANBUL", date: "02 MAR 62", region: "europe", shape: "hex", tilt: 0.06 },
         { city: "CAIRO", date: "14 MAR 62", region: "africa", shape: "round", tilt: -0.09 },
         { city: "BOMBAY", date: "29 MAR 62", region: "asia", shape: "box", tilt: 0.1 },
+        { city: "TORONTO", date: "08 APR 62", region: "north-america", shape: "oval", tilt: -0.08 },
+        { city: "MADRID", date: "17 APR 62", region: "europe", shape: "round", tilt: 0.11 },
+        { city: "LAGOS", date: "25 APR 62", region: "africa", shape: "hex", tilt: -0.09 },
+        { city: "BANGKOK", date: "04 MAY 62", region: "asia", shape: "box", tilt: 0.07 },
       ],
     },
     neutral: {
@@ -171,7 +204,7 @@ export const PASSPORT_PRESETS: Record<PassportColor, Record<Affiliation, AliasDo
       stamps: [
         { city: "LONDON", date: "06 JAN 62", region: "europe", shape: "round", tilt: -0.14 },
         { city: "NEW YORK", date: "18 JAN 62", region: "north-america", shape: "box", tilt: 0.06 },
-        { city: "BERLIN", date: "03 FEB 62", region: "europe", shape: "hex", tilt: -0.07 },
+        { city: "EAST BERLIN", date: "03 FEB 62", region: "europe", shape: "hex", tilt: -0.07 },
       ],
     },
     neutral: {
@@ -244,7 +277,7 @@ export const PASSPORT_PRESETS: Record<PassportColor, Record<Affiliation, AliasDo
       stamps: [
         { city: "CAIRO", date: "27 JAN 62", region: "africa", shape: "hex", tilt: -0.11 },
         { city: "BOMBAY", date: "08 MAR 62", region: "asia", shape: "round", tilt: 0.09 },
-        { city: "BANGKOK", date: "24 APR 62", region: "pacific-rim", shape: "box", tilt: -0.05 },
+        { city: "BANGKOK", date: "24 APR 62", region: "asia", shape: "box", tilt: -0.05 },
       ],
     },
     soviet: {
@@ -329,8 +362,9 @@ export const BONUS_STAMP_CITIES: readonly TravelStamp[] = [
 ];
 
 /**
- * Paints one metallic silver scratch-off cover pip with progressive `scratch` fraction [0..1]
- * so pointer rubbing or Stage animation flakes metallic silver foil off the printed icon.
+ * Paints one metallic silver scratch-off cover pip with progressive `scratch` fraction [0..1].
+ * Fully scratched non-empty pips show only the bare revealed icon directly on the passport paper;
+ * only blank ("empty") scratched pips draw a dashed circular outline.
  */
 export function paintCoverPipCanvas(
   ctx: CanvasRenderingContext2D,
@@ -346,72 +380,41 @@ export function paintCoverPipCanvas(
   const r = size * 0.44;
   const rand = seeded(seed * 31 + 7);
   const clamped = Math.max(0, Math.min(1, scratch));
-
-  // Underneath: clean security paper + revealed canonical symbol
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = palette.securityPaper;
-  ctx.fill();
-  ctx.clip();
+  const fullyScratched = clamped >= 0.99;
 
   if (clamped > 0.05) {
-    // Subtle paper grain speckle under scratched foil (no horizontal notebook lines).
-    ctx.fillStyle = palette.inkMuted;
-    for (let i = 0; i < 18; i++) {
-      ctx.globalAlpha = (0.04 + rand() * 0.08) * clamped;
-      ctx.fillRect(rand() * size, rand() * size, 1.3, 1.3);
+    ctx.save();
+    if (!fullyScratched) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
     }
-    ctx.globalAlpha = 1;
 
-    const k = size / 64;
-    if (outcome === "liability") {
-      ctx.strokeStyle = palette.liability;
-      ctx.lineWidth = 3 * k;
+    if (outcome === "empty") {
       ctx.beginPath();
-      ctx.arc(cx - 10.5 * k, cy + 2.5 * k, 8.6 * k, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
+      ctx.strokeStyle = palette.inkMuted;
+      ctx.globalAlpha = 0.56;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 3.5]);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx + 10.5 * k, cy + 2.5 * k, 8.6 * k, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 2.4 * k;
-      ctx.beginPath();
-      ctx.moveTo(cx - 4.5 * k, cy - 6 * k);
-      ctx.lineTo(cx + 4.5 * k, cy - 6 * k);
-      ctx.stroke();
+    } else if (outcome === "liability") {
+      paintTracedIcon(ctx, "cover-liability", cx, cy, size * 0.94, palette.liability);
     } else if (outcome === "discard") {
-      ctx.strokeStyle = palette.ink;
-      ctx.lineWidth = 2.2 * k;
-      roundedRect(ctx, cx - 10.5 * k, cy - 13.5 * k, 21 * k, 27 * k, 2.5 * k);
-      ctx.stroke();
-      ctx.strokeStyle = palette.stamp;
-      ctx.lineWidth = 3.1 * k;
-      ctx.beginPath();
-      ctx.moveTo(cx - 13.5 * k, cy - 12 * k);
-      ctx.lineTo(cx + 13.5 * k, cy + 12 * k);
-      ctx.moveTo(cx + 13.5 * k, cy - 12 * k);
-      ctx.lineTo(cx - 13.5 * k, cy + 12 * k);
-      ctx.stroke();
+      paintTracedIcon(ctx, "cover-discard", cx, cy, size * 0.92, palette.stampDeep);
     } else if (outcome === "burned") {
-      ctx.fillStyle = palette.stamp;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 16 * k);
-      ctx.bezierCurveTo(cx + 12 * k, cy - 4 * k, cx + 14 * k, cy + 9 * k, cx, cy + 16 * k);
-      ctx.bezierCurveTo(cx - 14 * k, cy + 9 * k, cx - 12 * k, cy - 4 * k, cx, cy - 16 * k);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = palette.attention;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 5.5 * k);
-      ctx.bezierCurveTo(cx + 5.5 * k, cy + 1 * k, cx + 5.5 * k, cy + 8.5 * k, cx, cy + 12.5 * k);
-      ctx.bezierCurveTo(cx - 5.5 * k, cy + 8.5 * k, cx - 5.5 * k, cy + 1 * k, cx, cy - 5.5 * k);
-      ctx.closePath();
-      ctx.fill();
+      paintTracedIcon(ctx, "cover-burned", cx, cy, size * 0.94, palette.stamp);
     }
+    ctx.restore();
   }
 
   // Remaining brushed metallic silver foil layer peeling back with a ragged coin-rub edge
-  if (clamped < 0.99) {
+  if (!fullyScratched) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
     ctx.save();
     ctx.beginPath();
     if (clamped <= 0.01) {
@@ -431,7 +434,6 @@ export function paintCoverPipCanvas(
     }
     ctx.clip();
 
-    // Brushed metallic foil base with bright specular diagonal reflection streak
     const foilGrad = ctx.createLinearGradient(0, 0, size, size);
     foilGrad.addColorStop(0, palette.inkMuted);
     foilGrad.addColorStop(0.24, palette.steel);
@@ -442,7 +444,6 @@ export function paintCoverPipCanvas(
     ctx.fillStyle = foilGrad;
     ctx.fillRect(0, 0, size, size);
 
-    // Fine brushed metal lathe streaks
     ctx.strokeStyle = palette.margin;
     ctx.lineWidth = 0.85;
     for (let i = 0; i < 18; i++) {
@@ -454,7 +455,6 @@ export function paintCoverPipCanvas(
       ctx.stroke();
     }
 
-    // Subtle embossed coin rim highlight inside foil
     ctx.globalAlpha = 0.5;
     ctx.strokeStyle = palette.margin;
     ctx.lineWidth = 1.4;
@@ -462,30 +462,30 @@ export function paintCoverPipCanvas(
     ctx.arc(cx, cy, r - 2.2, Math.PI * 1.05, Math.PI * 1.85);
     ctx.stroke();
     ctx.restore();
-  }
 
-  // Flaking metallic silver crumbs left along the scratched rim
-  if (clamped > 0.05) {
-    for (let f = 0; f < 14; f++) {
-      const angle = rand() * Math.PI * 2;
-      const dist = r * (0.76 + rand() * 0.22);
-      ctx.fillStyle = f % 3 === 0 ? palette.margin : palette.steel;
-      ctx.globalAlpha = 0.72 + rand() * 0.25;
-      ctx.fillRect(cx + Math.cos(angle) * dist - 1.5, cy + Math.sin(angle) * dist - 1, 2.4 + rand() * 1.5, 1.5);
+    // Active flaking metallic silver crumbs during mid-rub only
+    if (clamped > 0.05) {
+      const crumbAlpha = 1 - clamped * 0.7;
+      for (let f = 0; f < 10; f++) {
+        const angle = rand() * Math.PI * 2;
+        const dist = r * (0.76 + rand() * 0.22);
+        ctx.fillStyle = f % 3 === 0 ? palette.margin : palette.steel;
+        ctx.globalAlpha = (0.55 + rand() * 0.3) * crumbAlpha;
+        ctx.fillRect(cx + Math.cos(angle) * dist - 1.5, cy + Math.sin(angle) * dist - 1, 2.4 + rand() * 1.5, 1.5);
+      }
     }
-  }
-  ctx.restore();
+    ctx.restore();
 
-  // Outer coin ring (crisp metallic rim when unscratched, ragged leftover foil ring when scratched)
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.strokeStyle = clamped > 0.5 ? palette.steel : palette.ink;
-  ctx.globalAlpha = clamped > 0.5 ? 0.92 : 0.48;
-  ctx.lineWidth = clamped > 0.5 ? 2.2 : 1.5;
-  if (clamped > 0.5) ctx.setLineDash([4, 3, 2, 5]);
-  ctx.stroke();
-  ctx.restore();
+    // Crisp metallic outer coin rim on unscratched / mid-rub foil
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = palette.ink;
+    ctx.globalAlpha = 0.48 * (1 - clamped * 0.75);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /** Paints a rough hand-drawn black fountain-pen strike-through using shared `pencilLine` from `board/paint.ts`. */
@@ -521,7 +521,7 @@ export function paintContactStrike(
   }
 }
 
-export const VISA_STAMPS_PER_PAGE = 6;
+export const VISA_STAMPS_PER_PAGE = 9;
 
 export const REGION_ORDER: readonly RegionId[] = [
   "north-america",
@@ -532,6 +532,12 @@ export const REGION_ORDER: readonly RegionId[] = [
   "pacific-rim",
 ];
 
+/** Two balanced 24-city columns (3 regions per column) so all 48 cities fill the final tally page evenly. */
+export const TALLY_COLUMNS: readonly (readonly RegionId[])[] = [
+  ["north-america", "europe", "pacific-rim"],
+  ["south-america", "africa", "asia"],
+];
+
 function normalizeCityName(name: string): string {
   return name
     .normalize("NFD")
@@ -540,26 +546,43 @@ function normalizeCityName(name: string): string {
     .replace(/[^A-Z]/g, "");
 }
 
-/** Groups every unvisited board city cleanly by the 6 regions for the final passport Visa page. */
-export function missingCitiesByRegion(stamps: readonly TravelStamp[]): {
+export type TallyCity = {
+  name: string;
+  visited: boolean;
+};
+
+export type RegionalTallyGroup = {
   region: RegionId;
   label: string;
-  total: number;
-  missing: string[];
-}[] {
+  cities: readonly TallyCity[];
+  visitedCount: number;
+};
+
+/** Groups all 48 board cities by region with visited flags for the final passport regional tally page. */
+export function citiesByRegion(stamps: readonly TravelStamp[]): Record<RegionId, RegionalTallyGroup> {
   const stampedSet = new Set(stamps.map((s) => normalizeCityName(s.city)));
-  return REGION_ORDER.map((region) => {
-    const cities = pack.cities.filter((c) => c.region === region);
-    const missing = cities
-      .filter((c) => !stampedSet.has(normalizeCityName(c.name)))
-      .map((c) => c.name);
+  const build = (region: RegionId): RegionalTallyGroup => {
+    const cities: TallyCity[] = pack.cities
+      .filter((c) => c.region === region)
+      .map((c) => ({
+        name: c.name,
+        visited: stampedSet.has(normalizeCityName(c.name)),
+      }));
     return {
       region,
       label: pack.regionNames[region],
-      total: cities.length,
-      missing,
+      cities,
+      visitedCount: cities.filter((c) => c.visited).length,
     };
-  });
+  };
+  return {
+    "north-america": build("north-america"),
+    "south-america": build("south-america"),
+    europe: build("europe"),
+    africa: build("africa"),
+    asia: build("asia"),
+    "pacific-rim": build("pacific-rim"),
+  };
 }
 
 /** Punches authentic ink-pad grain & paper fiber dropouts out of a freshly painted rubber stamp canvas. */
@@ -710,11 +733,11 @@ export function paintSingleVisaStamp(
 
     if (stamp.shape === "round") {
       ctx.beginPath();
-      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.arc(0, 0, 46, 0, Math.PI * 2);
       ctx.stroke();
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.arc(0, 0, 40, 0, Math.PI * 2);
       ctx.stroke();
     } else if (stamp.shape === "box") {
       roundedRect(ctx, -68, -32, 136, 64, 5);
@@ -745,24 +768,28 @@ export function paintSingleVisaStamp(
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `700 9.5px ${palette.font.display}`;
-    spaced(ctx, 1.5);
-    ctx.fillText(sub, 0, -20);
+    ctx.font = `700 10.5px ${palette.font.display}`;
+    spaced(ctx, 1.4);
+    ctx.fillText(sub, 0, -21);
 
-    ctx.font = `800 15.5px ${palette.font.display}`;
-    spaced(ctx, 1.2);
-    ctx.fillText(stamp.city, 0, -3);
-    ctx.fillRect(-38, 6, 76, 1.4);
+    const cityFontSize = stamp.city.length >= 12 ? 14 : stamp.city.length >= 9 ? 16 : 17.5;
+    const maxCityW = stamp.shape === "round" ? 72 : 114;
+    ctx.font = `800 ${cityFontSize}px ${palette.font.display}`;
+    spaced(ctx, 1.0);
+    ctx.fillText(stamp.city, 0, -3, maxCityW);
+    ctx.fillRect(-38, 7, 76, 1.5);
 
-    ctx.font = `700 12.5px ${palette.font.typewriter}`;
-    spaced(ctx, 0.3);
-    ctx.fillText(stamp.date, 0, 17);
+    const dateFontSize = stamp.shape === "round" ? 11.5 : 13;
+    const maxDateW = stamp.shape === "round" ? 64 : 114;
+    ctx.font = `700 ${dateFontSize}px ${palette.font.typewriter}`;
+    spaced(ctx, stamp.shape === "round" ? 0.1 : 0.3);
+    ctx.fillText(stamp.date, 0, 18.5, maxDateW);
     ctx.restore();
   };
 
   drawStamp(1.0, 0.8, 0.18);
-  drawStamp(0, 0, 0.88);
-  distressRubberInk(ctx, palette, width, height, seed * 73 + 9, 1.1);
+  drawStamp(0, 0, 0.9);
+  distressRubberInk(ctx, palette, width, height, seed * 73 + 9, 1.0);
 
   // Occasional handwritten border-examiner initials beside the stamp
   if (hasInitials) {
@@ -778,7 +805,7 @@ export function paintSingleVisaStamp(
   }
 }
 
-/** Deterministic organic placement for scattered Visa stamps (slight overlap + one brushing the edge). */
+/** Deterministic slightly disorganized placement for 9 border Visa stamps per passport page. */
 export function visaStampPlacement(idx: number, seed: number): {
   leftPct: number;
   topPct: number;
@@ -786,49 +813,28 @@ export function visaStampPlacement(idx: number, seed: number): {
   scale: number;
 } {
   const anchors: readonly [number, number][] = [
-    [27, 20],
-    [71, 24],
-    [32, 48],
-    [76, 52],
-    [26, 76],
-    [68, 79],
+    [21, 15],
+    [54, 19],
+    [81, 14],
+    [19, 47],
+    [49, 52],
+    [80, 45],
+    [22, 81],
+    [54, 84],
+    [81, 77],
   ];
   const [ax, ay] = anchors[idx % anchors.length]!;
   const rand = seeded(seed * 29 + idx * 17);
-  const jitterX = (rand() - 0.5) * 14;
-  const jitterY = (rand() - 0.5) * 10;
-  const rotateDeg = (rand() - 0.5) * 24;
-  const scale = 0.88 + rand() * 0.22;
+  const jitterX = (rand() - 0.5) * 12;
+  const jitterY = (rand() - 0.5) * 11;
+  const rotateDeg = (rand() - 0.5) * 30;
+  const scale = 0.9 + rand() * 0.16;
   return {
-    leftPct: ax + jitterX,
-    topPct: ay + jitterY,
+    leftPct: Math.max(15, Math.min(85, ax + jitterX)),
+    topPct: Math.max(12, Math.min(87, ay + jitterY)),
     rotateDeg,
     scale,
   };
-}
-
-/** Paints a flowing fountain-pen bearer signature on canvas using shared `pencilLine`. */
-export function paintSignatureCanvas(
-  ctx: CanvasRenderingContext2D,
-  palette: Palette,
-  seed: number,
-  width = 160,
-  height = 34,
-) {
-  ctx.clearRect(0, 0, width, height);
-  const rand = seeded(seed * 19 + 5);
-  const pts: [number, number][] = [];
-  const count = 28;
-  for (let i = 0; i <= count; i++) {
-    const t = i / count;
-    const x = 10 + t * (width - 20);
-    const wave =
-      Math.sin(i * (1.15 + rand() * 0.25)) * (6 + rand() * 5) +
-      Math.cos(i * 0.6) * 3.5;
-    const y = height * 0.56 + wave - t * 3;
-    pts.push([x, Math.max(4, Math.min(height - 4, y))]);
-  }
-  pencilLine(ctx, pts, { color: palette.ink, width: 1.75, seed: seed + 11, wobble: 0.9 });
 }
 
 /** Paints a hand-drawn waxy Chinagraph red grease-pencil loop around the selected Contact Sheet frame. */

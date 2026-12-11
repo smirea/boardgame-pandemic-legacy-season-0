@@ -557,7 +557,6 @@
               initials={activeInitials}
               surname={activeAlias.surname}
               onSurnameChange={updateSurname}
-              serial={activeAlias.serial}
               appearance={displayAppearance}
               previewingAppearance={Boolean(hoveredPreview)}
               occupation={activeOccupation}
@@ -744,7 +743,6 @@
             selectedOccupation: activeOccupation.id,
           }))}
         >
-          <span class="sheet-header">COVER OCCUPATIONS</span>
           <div class="sheet-grid">
             {#each tierOccupations as occ, idx (occ.id)}
               {@const applied = activeOccupation.id === occ.id}
@@ -804,9 +802,6 @@
           class:needs-action={!isSealed}
           {@attach feedback("DeskStamp", () => ({ affiliation, sealed: isSealed, sealedCount }))}
         >
-          {#if coordination === "four-seat"}
-            <span class="ready-tally">{sealedCount} / 4 SEALED</span>
-          {/if}
           <div class="stamp-props">
             <img
               class="ink-pad-prop"
@@ -814,34 +809,18 @@
               src={inkPadUrl}
               alt="Open hinged brass ink pad"
             />
-            <InspectSlip
-              {palette}
-              compact
-              stamp={meta.stampDate}
-              headline={isSealed ? "Lift Seal" : "Authorize Alias"}
-              placement="top"
-              align="right"
+            <button
+              type="button"
+              class="stamp-handle"
+              class:awaiting={!isSealed}
+              bind:this={stampHandleEl}
+              aria-pressed={isSealed}
+              aria-label={isSealed ? "Lift authorization seal" : "Authorize passport with wooden stamp"}
+              style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
+              onclick={toggleSeal}
             >
-              <p class="slip-copy">
-                {isSealed
-                  ? `Lift the ${meta.stampDate} seal from ${activeAlias.surname}.`
-                  : `Ink and slam the ${meta.stampDate} seal onto the signature.`}
-              </p>
-              {#snippet trigger()}
-                <button
-                  type="button"
-                  class="stamp-handle"
-                  class:awaiting={!isSealed}
-                  bind:this={stampHandleEl}
-                  aria-pressed={isSealed}
-                  aria-label={isSealed ? "Lift authorization seal" : "Authorize passport with wooden stamp"}
-                  style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
-                  onclick={toggleSeal}
-                >
-                  <img src={stampHandleUrl} alt="Turned-mahogany brass rubber stamp" />
-                </button>
-              {/snippet}
-            </InspectSlip>
+              <img src={stampHandleUrl} alt="Turned-mahogany brass rubber stamp" />
+            </button>
           </div>
         </div>
       </div>
@@ -1356,21 +1335,12 @@
 
   .sticker-sheet {
     min-width: 0;
-    padding: 0.42rem 0.48rem 0.5rem;
+    padding: 0.44rem 0.48rem 0.5rem;
     border-radius: 5px;
     border: 1.4px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
     background-size: cover;
     box-shadow: var(--shadow-slip);
     display: grid;
-    gap: 0.3rem;
-  }
-
-  .sheet-header {
-    font-family: var(--font-display);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--ink-paper-muted);
   }
 
   .sheet-grid {
@@ -1438,19 +1408,6 @@
   .stamp-station {
     display: grid;
     justify-items: center;
-    gap: 0.28rem;
-  }
-
-  .ready-tally {
-    font-family: var(--font-typewriter);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--ink-passport-foil);
-    padding: 0.1rem 0.44rem;
-    border: 1px solid color-mix(in srgb, var(--ink-passport-foil) 40%, transparent);
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--surface-desk) 76%, transparent);
   }
 
   .stamp-props {
