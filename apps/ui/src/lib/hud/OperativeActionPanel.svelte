@@ -1,0 +1,322 @@
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import type { Season0ActionRow } from "./hudData.ts";
+
+  let {
+    palette,
+    anchor,
+    surname,
+    actions,
+    onchoose,
+    onclose,
+  }: {
+    palette: Palette;
+    anchor: () => HTMLElement | null;
+    surname: string;
+    actions: readonly Season0ActionRow[];
+    onchoose: (action: Season0ActionRow) => void;
+    onclose: () => void;
+  } = $props();
+
+  let showUnavailable = $state(false);
+  let panelEl = $state<HTMLElement | null>(null);
+
+  const available = $derived(actions.filter((a) => a.legal));
+  const unavailable = $derived(actions.filter((a) => !a.legal));
+
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onclose();
+    }
+  }
+
+  function onWindowPointerDown(event: PointerEvent) {
+    const target = event.target as Node | null;
+    const btn = anchor();
+    if (target && (panelEl?.contains(target) || btn?.contains(target))) return;
+    onclose();
+  }
+</script>
+
+<svelte:window onkeydown={onWindowKeydown} onpointerdown={onWindowPointerDown} />
+
+<section
+  bind:this={panelEl}
+  class="action-popover"
+  class:expanded={showUnavailable}
+  aria-label={`${surname}'s field actions`}
+  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 10 })}
+  {@attach feedback("OperativeActionPanel", () => ({
+    surname,
+    legal: available.length,
+    unavailable: unavailable.length,
+    showUnavailable,
+  }))}
+>
+  <PaperSheet {palette} stock="reference" elevated tilt={0.35} seed={43}>
+    <div class="reference-card">
+      <header class="card-head">
+        <strong>{surname}</strong>
+        <button type="button" class="close-btn" aria-label="Close actions" onclick={onclose}>×</button>
+      </header>
+
+      {#if available.length > 0}
+        <ul class="action-list">
+          {#each available as row (row.id)}
+            <li>
+              <button type="button" class="action-row" onclick={() => onchoose(row)}>
+                <InlineSymbol id={row.symbol} size="1.3rem" />
+                <span class="row-copy">
+                  <span class="row-title">
+                    {row.label}
+                    {#if row.free}<em class="free-tag">free</em>{/if}
+                  </span>
+                  <span class="row-detail">{row.detail}</span>
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="empty-note">0 actions left — End Turn or Undo Z.</p>
+      {/if}
+
+      {#if unavailable.length > 0}
+        <button
+          type="button"
+          class="unavail-toggle"
+          aria-expanded={showUnavailable}
+          onclick={() => (showUnavailable = !showUnavailable)}
+        >
+          <span aria-hidden="true">{showUnavailable ? "▾" : "▸"}</span>
+          {#if showUnavailable}
+            Hide {unavailable.length} unavailable
+          {:else}
+            +{unavailable.length} unavailable
+          {/if}
+        </button>
+
+        {#if showUnavailable}
+          <ul class="action-list blocked-list">
+            {#each unavailable as row (row.id)}
+              <li>
+                <div class="action-row blocked">
+                  <InlineSymbol id={row.symbol} size="1.2rem" />
+                  <span class="row-copy">
+                    <span class="row-title">{row.label}</span>
+                    {#if row.reason}
+                      <span class="row-why">{row.reason}</span>
+                    {/if}
+                  </span>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/if}
+    </div>
+  </PaperSheet>
+</section>
+
+<style>
+  .action-popover {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    width: 21.5rem;
+    max-width: calc(100vw - 2rem);
+    z-index: var(--z-tooltip);
+    animation: sheet-rise var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .action-popover.expanded {
+    width: 34.5rem;
+  }
+
+  /* Tactile printed 1962 Reference Card layout on canvas-grained stock (reference/1) */
+  .reference-card {
+    padding: 0.65rem 0.78rem 0.72rem;
+    border-top: 3px solid var(--signal-attention);
+    color: var(--ink-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 0.36rem;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.3rem;
+    border-bottom: 1.5px solid var(--border-strong);
+  }
+
+  .card-head strong {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--signal-attention);
+  }
+
+  .close-btn {
+    padding: 0 0.35rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--font-ui);
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .close-btn:hover {
+    color: var(--ink-primary);
+  }
+
+  .action-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .action-list li + li {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* Match the printed two-column Season 0 Reference Card (reference/1) when unavailable rows are expanded */
+  .blocked-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.7rem;
+  }
+
+  .blocked-list li + li {
+    border-top: 0;
+  }
+
+  .blocked-list li:nth-child(n + 3) {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .blocked-list li:nth-child(even) {
+    border-left: 1px solid var(--border-subtle);
+    padding-left: 0.45rem;
+  }
+
+  .action-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.54rem;
+    width: 100%;
+    padding: 0.42rem 0.34rem;
+    border: 0;
+    border-left: 2.5px solid transparent;
+    background: transparent;
+    color: var(--ink-primary);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-mechanical),
+      background var(--duration-fast) var(--ease-mechanical);
+  }
+
+  button.action-row:hover {
+    border-left-color: var(--signal-attention);
+    background: var(--wash-subtle);
+  }
+
+  .action-row.blocked {
+    opacity: 0.84;
+    cursor: default;
+    padding: 0.32rem 0.34rem;
+  }
+
+  .row-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .row-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.36rem;
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    line-height: 1.15;
+  }
+
+  .free-tag {
+    font-style: normal;
+    font-size: 0.78rem;
+    font-family: var(--font-typewriter);
+    color: var(--signal-positive);
+  }
+
+  .row-detail {
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    line-height: 1.3;
+    color: var(--ink-primary);
+    opacity: 0.86;
+  }
+
+  .row-why {
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    line-height: 1.28;
+    color: var(--signal-warning);
+  }
+
+  .empty-note {
+    margin: 0.25rem 0;
+    font-family: var(--font-typewriter);
+    font-size: 0.85rem;
+    color: var(--ink-primary);
+  }
+
+  .unavail-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.32rem 0.28rem 0.12rem;
+    border: 0;
+    border-top: 1.5px solid var(--border-strong);
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .unavail-toggle:hover {
+    color: var(--signal-attention);
+  }
+
+  @keyframes sheet-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>

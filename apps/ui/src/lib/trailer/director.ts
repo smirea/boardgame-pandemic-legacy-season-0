@@ -82,7 +82,7 @@ let compiledCache: CompiledTrailers | null = null;
 function getCompiled(): CompiledTrailers {
   if (compiledCache) return compiledCache;
 
-  const greenRest = passportRest(SEATS.indexOf("green"));
+  const greenRest = passportRest(SEATS.indexOf("green"), 1, 2);
   const passportStart: Record<string, Channels> = {
     "passport-green": { x: greenRest.x, y: greenRest.y, z: greenRest.z, ry: greenRest.ry, open: 0 },
     camera: { ...CAM_WIDE_HERO },
@@ -436,9 +436,15 @@ export function applyDeskFrame(table: Table, timeMs: number) {
   };
 
   // Baseline passport rest poses & deck card stack.
+  const stackTotal = table.passportStackCount;
   for (const seat of SEATS) {
-    const rest = passportRest(SEATS.indexOf(seat));
-    setPose(`passport-${seat}`, { x: rest.x, y: rest.y, z: rest.z, ry: rest.ry, open: 0 });
+    const idx = SEATS.indexOf(seat);
+    const topRest = passportRest(idx, stackTotal - 1, stackTotal);
+    setPose(`passport-${seat}`, { x: topRest.x, y: topRest.y, z: topRest.z, ry: topRest.ry, open: 0 });
+    for (let slot = 0; slot < 2; slot++) {
+      const subRest = passportRest(idx, Math.min(slot, stackTotal - 1), stackTotal);
+      setPose(`passport-${seat}-stack-${slot}`, { x: subRest.x, y: subRest.y, z: subRest.z, ry: subRest.ry, open: 0 });
+    }
   }
   TRIAL_CARDS.forEach((_, idx) => {
     const turn = [3, -4, 2, -2, 5][idx % 5]!;

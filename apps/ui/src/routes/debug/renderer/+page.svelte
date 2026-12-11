@@ -97,7 +97,7 @@
       <ul class="try">
         <li>Click a city: the {seatLabel} agent hops there. Click a pawn to take that one in hand.</li>
         <li>Click any of the twelve month chits (JAN–DEC) to cross it off in grease pencil, or any Threat Level slot to hop the marker.</li>
-        <li>Click a passport on the near edge: it is thrown open and the camera leans in. Click it again to put it away.</li>
+        <li>Click any player's passport stack at their corner of the map: it is thrown open and the camera leans in. Click it again to put it away.</li>
         <li>Click the deck to draw a card to reading distance, the card to discard it, the empty deck to restack.</li>
         <li>Start a second move before the first lands. Nothing waits and nothing jumps.</li>
       </ul>

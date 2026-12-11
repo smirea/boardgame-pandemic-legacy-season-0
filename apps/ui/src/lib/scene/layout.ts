@@ -1,4 +1,5 @@
 import { pack, type CityId, type PassportColor } from "@repo/game";
+import type { SeatCorner } from "@stefan.inc/boardgame-engine";
 import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
@@ -137,7 +138,7 @@ export function standingSpot(city: CityId, place: number, sharing: number): Spot
 
 export const CAMERA = {
   fov: 24,
-  home: { x: 0, y: 1.47, z: 0.42, tx: 0, ty: 0, tz: 0.02 },
+  home: { x: 0, y: 1.6, z: 0.44, tx: 0, ty: 0, tz: 0.008 },
 };
 
 /** A held card or open document is read at this distance from the lens, square to it. */
@@ -200,9 +201,9 @@ export function threatSlotPose(index: number): SheetPose {
   return tileOnSheet(threatSlotCenter(index), diameter, diameter);
 }
 
-// Props sit strategically on empty ocean and map corners so the atlas fills the frame without blocking any city or route.
-export const CUP = { ...propOnSheet({ x: 1554, y: 118 }, 0.068), turn: 2.45 };
-export const ASHTRAY = { ...propOnSheet({ x: 162, y: 718 }, 0.064), turn: -0.45 };
+// Props sit strategically on open ocean margins so the atlas fills the frame without blocking cities, routes, passports, or corner HUDs.
+export const CUP = { ...propOnSheet({ x: 1655, y: 585 }, 0.064), turn: 2.45 };
+export const ASHTRAY = { ...propOnSheet({ x: 175, y: 715 }, 0.062), turn: -0.78 };
 
 export const CARD_SIZE = { width: 0.07, height: 0.098 };
 
@@ -211,15 +212,64 @@ function cardOnEdge(center: SheetPoint, turnOffset: number): Spot & { ry: number
   return { ...spot, ry: MAP_YAW + turnOffset };
 }
 
-/** Unmarked Player deck and discard sitting casually across the open bottom-right Indian Ocean onto the near border. */
-export const DECK = cardOnEdge({ x: 1185, y: 822 }, -4);
-export const PILE = cardOnEdge({ x: 1335, y: 828 }, 5);
+/** Unmarked Player deck and discard sitting casually across the open Southern Indian Ocean, clear of the bottom hand dock and BR passports. */
+export const DECK = cardOnEdge({ x: 1055, y: 735 }, -4);
+export const PILE = cardOnEdge({ x: 1190, y: 740 }, 5);
 
-export const PASSPORT = { width: 0.105, height: 0.148 };
+export const PASSPORT = { width: 0.084, height: 0.118 };
 
-/** Passports peek along the near-centre edge of the atlas, clear of Buenos Aires on the left and the deck on the right. */
-export function passportRest(index: number): Spot & { ry: number } {
-  const spread = [-0.255, -0.142, -0.029, 0.084][index]!;
-  const turn = [4, -3, 2, -4][index]!;
-  return { x: spread, y: 0.0068, z: MAP_D / 2 + 0.078, ry: turn };
+/** Vertical pitch between stacked leather passport booklets so stacked covers cast crisp shadows with zero Z-fighting. */
+export const PASSPORT_STACK_STEP = 0.0054;
+
+/** Canonical corner assignment for the four seats matching `placeSeats(SEATS, "green")` clockwise around the desk. */
+export const SEAT_DEFAULT_CORNER: Record<PassportColor, SeatCorner> = {
+  black: "tr",
+  green: "br",
+  pink: "bl",
+  white: "tl",
+};
+
+const CORNER_PASSPORT_ANCHOR: Record<
+  SeatCorner,
+  { cx: number; cy: number; ry: number; dx: number; dy: number; dry: number }
+> = {
+  tl: { cx: 322, cy: -56, ry: -86, dx: -8, dy: 0, dry: -4 },
+  tr: { cx: 1280, cy: -48, ry: 86, dx: 8, dy: 0, dry: 4 },
+  bl: { cx: 325, cy: 950, ry: 8, dx: -14, dy: 4, dry: 5 },
+  br: { cx: 1192, cy: 950, ry: -8, dx: -12, dy: 4, dry: 5 },
+};
+
+/**
+ * Resting pose for a passport booklet in a player's corner stack, slightly overlapping their side of the folded map.
+ * `stackIndex` is 0 for the bottom booklet up to `stackTotal - 1` for the active top booklet.
+ */
+export function passportRestForCorner(
+  corner: SeatCorner,
+  stackIndex = 0,
+  stackTotal = 1,
+): Spot & { ry: number } {
+  const anchor = CORNER_PASSPORT_ANCHOR[corner];
+  const depthFromTop = Math.max(0, stackTotal - 1 - stackIndex);
+  const center: SheetPoint = {
+    x: anchor.cx + anchor.dx * depthFromTop,
+    y: anchor.cy + anchor.dy * depthFromTop,
+  };
+  const ry = MAP_YAW + anchor.ry + anchor.dry * depthFromTop;
+  const baseSpot = propOnSheet(center, PASSPORT.width * 0.45, PASSPORT.height * 0.45);
+  // Passport.svelte pivots around its left spine (local x = 0), so offset back from the visual center.
+  const theta = (ry * Math.PI) / 180;
+  const originX = baseSpot.x - (PASSPORT.width / 2) * Math.cos(theta);
+  const originZ = baseSpot.z + (PASSPORT.width / 2) * Math.sin(theta);
+  return {
+    x: originX,
+    y: baseSpot.y + 0.0008 + stackIndex * PASSPORT_STACK_STEP,
+    z: originZ,
+    ry,
+  };
+}
+
+/** Top passport resting pose for a seat index in `SEATS`, anchored on that seat's side of the map. */
+export function passportRest(index: number, stackIndex = 0, stackTotal = 1): Spot & { ry: number } {
+  const seat = SEATS[index] ?? "green";
+  return passportRestForCorner(SEAT_DEFAULT_CORNER[seat], stackIndex, stackTotal);
 }

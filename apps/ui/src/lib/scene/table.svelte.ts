@@ -1,5 +1,6 @@
 import { pack } from "@repo/game";
-import type { CityId, PassportColor } from "@repo/game";
+import type { Affiliation, CityId, PassportColor } from "@repo/game";
+import type { SeatCorner } from "@stefan.inc/boardgame-engine";
 import { CITY_POS, classifyTravelMode, computeSeaRoute } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
@@ -9,9 +10,10 @@ import {
   CAMPAIGN_MONTHS,
   DECK,
   MAP_D,
-  passportRest,
+  passportRestForCorner,
   PILE,
   READING_DISTANCE,
+  SEAT_DEFAULT_CORNER,
   SEATS,
   sheetToDesk,
   standingPose,
@@ -42,15 +44,29 @@ export const TRIAL_CARDS: readonly CityId[] = ["london", "havana", "moscow", "ca
 export const CARD_THICKNESS = 0.0016;
 const TURNS = [3, -4, 2, -2, 5];
 
-// Clear of the peeking passports beneath and the player deck on the right.
-const PASSPORT_OPEN: Channels = { x: 0.055, y: 0.02, z: MAP_D / 2 - 0.088, ry: -1.5 };
+/** Canonical bottom-to-top affiliation list for a seat's physical passport stack (active affiliation always on top). */
+export function seatPassportAffiliations(active: Affiliation, count: 1 | 2 | 3): readonly Affiliation[] {
+  const all: readonly Affiliation[] = ["allied", "neutral", "soviet"];
+  const others = all.filter((aff) => aff !== active);
+  if (count === 1) return [active];
+  if (count === 2) return [others[0]!, active];
+  return [others[1]!, others[0]!, active];
+}
+
+/** Actor name in `Stage` for a booklet in a seat's stack (`passport-${seat}` is always the top active booklet). */
+export function passportActorName(seat: PassportColor, stackIndex: number, stackTotal: number): string {
+  return stackIndex >= stackTotal - 1 ? `passport-${seat}` : `passport-${seat}-stack-${stackIndex}`;
+}
+
+// Clear of all four corner passport stacks and the player deck on the right.
+const PASSPORT_OPEN: Channels = { x: 0.042, y: 0.02, z: MAP_D / 2 - 0.125, ry: -1.5 };
 const CAMERA_LEAN: Channels = {
   x: PASSPORT_OPEN.x!,
-  y: 0.62,
-  z: PASSPORT_OPEN.z! + 0.34,
+  y: 0.52,
+  z: PASSPORT_OPEN.z! + 0.28,
   tx: PASSPORT_OPEN.x!,
   ty: 0.02,
-  tz: PASSPORT_OPEN.z! - 0.008,
+  tz: PASSPORT_OPEN.z! - 0.006,
 };
 
 /**
@@ -75,10 +91,13 @@ function readingPose(): Channels {
   };
 }
 
+type OpenPassportSlot = { seat: PassportColor; stackIndex: number };
+
 type Snapshot = {
   at: Record<PassportColor, CityId>;
   inHand: PassportColor;
   open: PassportColor | null;
+  openSlot: OpenPassportSlot | null;
   deck: number[];
   pile: number[];
   held: number | null;
@@ -97,6 +116,9 @@ export class Table {
   at = $state<Record<PassportColor, CityId>>({ black: "moscow", green: "washington", pink: "paris", white: "cairo" });
   inHand = $state<PassportColor>("green");
   open = $state<PassportColor | null>(null);
+  openSlot = $state<OpenPassportSlot | null>(null);
+  passportStackCount = $state<1 | 2 | 3>(2);
+  seatCorners = $state<Record<PassportColor, SeatCorner>>({ ...SEAT_DEFAULT_CORNER });
   hovered = $state<CityId | null>(null);
   deck = $state<number[]>(TRIAL_CARDS.map((_, index) => index));
   pile = $state<number[]>([]);
@@ -123,7 +145,13 @@ export class Table {
         ferry: 0,
         plane: 0,
       });
-      this.stage.add(`passport-${seat}`, this.#passport(seat).rest);
+      this.stage.add(`passport-${seat}`, this.#passport(seat, this.passportStackCount - 1).rest);
+      for (let stackIndex = 0; stackIndex < 2; stackIndex++) {
+        this.stage.add(
+          `passport-${seat}-stack-${stackIndex}`,
+          this.#passportRestPose(seat, Math.min(stackIndex, this.passportStackCount - 1), this.passportStackCount),
+        );
+      }
     }
     TRIAL_CARDS.forEach((_, index) => this.stage.add(`card-${index}`, this.#onDeck(index)));
     CAMPAIGN_MONTHS.forEach((_, index) => this.stage.add(`month-${index}`, { crossed: 0 }));
@@ -136,9 +164,73 @@ export class Table {
     return standingPose(at[seat], sharing.indexOf(seat), sharing.length);
   }
 
-  #passport(seat: PassportColor): PassportMove {
-    const { ry, ...spot } = passportRest(SEATS.indexOf(seat));
-    return { actor: `passport-${seat}`, who: seatName(seat), rest: { ...spot, ry, open: 0 }, open: PASSPORT_OPEN };
+  #passportRestPose(seat: PassportColor, stackIndex: number, stackTotal: number): Channels {
+    const corner = this.seatCorners[seat] ?? SEAT_DEFAULT_CORNER[seat];
+    const { ry, ...spot } = passportRestForCorner(corner, stackIndex, stackTotal);
+    return { ...spot, ry, open: 0 };
+  }
+
+  #passport(seat: PassportColor, stackIndex = this.passportStackCount - 1): PassportMove {
+    const clampedIndex = Math.max(0, Math.min(this.passportStackCount - 1, stackIndex));
+    const actor = passportActorName(seat, clampedIndex, this.passportStackCount);
+    const rest = this.#passportRestPose(seat, clampedIndex, this.passportStackCount);
+    return { actor, who: seatName(seat), rest, open: PASSPORT_OPEN };
+  }
+
+  /** Non-undoable Threat Level sync used when switching scenarios or mounting a bench preset. */
+  setThreatSlot(index: number) {
+    const rate = THREAT_RATES[index];
+    if (rate === undefined || index === this.threatSlot) return;
+    this.threatSlot = index;
+    const pose = threatSlotPose(index);
+    const target = this.stage.poses["threat-marker"];
+    if (target) {
+      Object.assign(target, { x: pose.x, y: pose.y, z: pose.z, rx: pose.rx, rz: pose.rz });
+    }
+    this.stage.onwake?.();
+  }
+
+  /** Updates how many unlocked passports sit in each seat's stack, which desk corner each seat owns, and optionally syncs Threat Level atomically. */
+  configurePassports(
+    stackCount: 1 | 2 | 3,
+    corners?: Partial<Record<PassportColor, SeatCorner>>,
+    options?: { threatSlot?: number },
+  ) {
+    const nextCorners: Record<PassportColor, SeatCorner> = { ...SEAT_DEFAULT_CORNER, ...corners };
+    const changed =
+      this.passportStackCount !== stackCount ||
+      SEATS.some((seat) => this.seatCorners[seat] !== nextCorners[seat]);
+
+    if (changed) {
+      // Settle any in-flight non-passport motion (pawns, cards, months) to its final pose before clearing history.
+      this.stage.tick(100_000);
+      this.#before = [];
+      this.stage.reset();
+      if (this.open) {
+        this.open = null;
+        this.openSlot = null;
+      }
+      const cam = this.stage.poses.camera;
+      if (cam) Object.assign(cam, CAMERA.home);
+
+      this.passportStackCount = stackCount;
+      this.seatCorners = nextCorners;
+      for (const seat of SEATS) {
+        const topPose = this.#passportRestPose(seat, stackCount - 1, stackCount);
+        const topTarget = this.stage.poses[`passport-${seat}`];
+        if (topTarget) Object.assign(topTarget, topPose);
+        for (let slot = 0; slot < 2; slot++) {
+          const subPose = this.#passportRestPose(seat, Math.min(slot, stackCount - 1), stackCount);
+          const subTarget = this.stage.poses[`passport-${seat}-stack-${slot}`];
+          if (subTarget) Object.assign(subTarget, subPose);
+        }
+      }
+      this.stage.onwake?.();
+    }
+
+    if (options?.threatSlot !== undefined) {
+      this.setThreatSlot(options.threatSlot);
+    }
   }
 
   #card(index: number): CardMove {
@@ -159,6 +251,7 @@ export class Table {
         at: this.at,
         inHand: this.inHand,
         open: this.open,
+        openSlot: this.openSlot,
         deck: this.deck,
         pile: this.pile,
         held: this.held,
@@ -177,6 +270,7 @@ export class Table {
     this.at = before.at;
     this.inHand = before.inHand;
     this.open = before.open;
+    this.openSlot = before.openSlot;
     this.deck = before.deck;
     this.pile = before.pile;
     this.held = before.held;
@@ -282,18 +376,24 @@ export class Table {
     }
   }
 
-  togglePassport(seat: PassportColor) {
-    if (this.open === seat) return this.closePassport();
-    const closing = this.open ? this.#passport(this.open) : null;
-    this.#act(passportOpen(this.#passport(seat), CAMERA_LEAN, closing), () => {
+  togglePassport(seat: PassportColor, stackIndex = this.passportStackCount - 1) {
+    const targetSlot = Math.max(0, Math.min(this.passportStackCount - 1, stackIndex));
+    if (this.openSlot && this.openSlot.seat === seat && this.openSlot.stackIndex === targetSlot) {
+      return this.closePassport();
+    }
+    const closing = this.openSlot ? this.#passport(this.openSlot.seat, this.openSlot.stackIndex) : null;
+    this.#act(passportOpen(this.#passport(seat, targetSlot), CAMERA_LEAN, closing), () => {
       this.open = seat;
+      this.openSlot = { seat, stackIndex: targetSlot };
     });
   }
 
   closePassport() {
-    if (!this.open) return;
-    this.#act(passportClose(this.#passport(this.open), { ...CAMERA.home }), () => {
+    if (!this.openSlot) return;
+    const active = this.openSlot;
+    this.#act(passportClose(this.#passport(active.seat, active.stackIndex), { ...CAMERA.home }), () => {
       this.open = null;
+      this.openSlot = null;
     });
   }
 

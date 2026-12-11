@@ -364,8 +364,9 @@ export function paintPassportBearer(
   palette: Palette,
   seat: PassportColor,
   portrait?: HTMLImageElement | null,
-  disguise: DisguiseId = "none",
+  _disguise: DisguiseId = "none",
   identity: CoverIdentity = TRIAL_IDENTITIES[seat],
+  appearance: Parameters<typeof paintLayeredAppearance>[2] = agentRoster[seat].appearance,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = securityPage(palette, 3);
   pageHeader(paint, palette, identity, `${palette.affiliation[identity.affiliation].label.toUpperCase()} ALIAS`, "");
@@ -388,7 +389,7 @@ export function paintPassportBearer(
   paint.rect(0, 0, photo.width, photo.height);
   paint.clip();
   if (portrait) {
-    paintLayeredAppearance(paint, palette, agentRoster[seat].appearance, photo.width, photo.height, {
+    paintLayeredAppearance(paint, palette, appearance, photo.width, photo.height, {
       background: "studio",
       fallbackImage: portrait,
     });

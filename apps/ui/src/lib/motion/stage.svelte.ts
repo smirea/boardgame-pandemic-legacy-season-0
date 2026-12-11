@@ -16,6 +16,7 @@ export class Stage {
   poses = $state<Record<string, Channels>>({});
   log = $state.raw<LogEntry[]>([]);
   canUndo = $state(false);
+  undoDepth = $state(0);
   /** Playback rate multiplier (1 = real time; 0.25/0.5 for inspection, 2 for fast-forward). */
   speed = $state(1);
 
@@ -50,6 +51,16 @@ export class Stage {
     });
   }
 
+  /** Cancels in-flight motion and clears undo history before an atomic desk reconfiguration. */
+  reset() {
+    untrack(() => {
+      this.#playback.reset();
+      this.canUndo = false;
+      this.undoDepth = 0;
+      this.onwake?.();
+    });
+  }
+
   /** Advances by `ms` scaled by `speed` and reports whether anything moved, so the caller knows to draw a frame. */
   tick(ms: number): boolean {
     return this.#playback.tick(ms * this.speed);
@@ -57,6 +68,7 @@ export class Stage {
 
   #started() {
     this.canUndo = this.#playback.canUndo;
+    this.undoDepth = this.#playback.undoDepth;
     this.onwake?.();
   }
 
