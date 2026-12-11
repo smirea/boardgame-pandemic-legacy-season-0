@@ -37,8 +37,13 @@
   let liveTab = $state<FolderTab>("intelligence");
   let clippingPage = $state(0);
   const CLIPS_PER_PAGE = 6;
+  let lastInitialTab: FolderTab | undefined = undefined;
   $effect(() => {
-    if (live?.initialTab) liveTab = live.initialTab;
+    const nextInit = live?.initialTab;
+    if (nextInit && nextInit !== lastInitialTab) {
+      lastInitialTab = nextInit;
+      liveTab = nextInit;
+    }
   });
   const activeTab = $derived(live ? liveTab : tab);
 

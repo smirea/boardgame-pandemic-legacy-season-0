@@ -210,6 +210,29 @@
     }
   });
 
+  // Live token matching against selected CityCards in hand (supports Rule R region/affiliation/keypad + Portable Computer ±1).
+  function liveMatchesToken(sym: SecuritySymbol): boolean {
+    if (liveSelectedCardIds.length === 0) return false;
+    for (const cardId of liveSelectedCardIds) {
+      const entry = liveHandCityCards.find((c) => c.cardId === cardId);
+      if (!entry) continue;
+      const city = pack.cityById[entry.cityId];
+      if (sym.kind === "region" && city.region === sym.region) return true;
+      if (sym.kind === "affiliation" && city.affiliation === sym.affiliation) return true;
+      if (
+        sym.kind === "keypad" &&
+        (city.keypad === sym.value || (livePortableComputer && Math.abs(city.keypad - sym.value) === 1))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function cleanObjectiveButtonLabel(raw: string): string {
+    return raw.replace(/;\s*or\s+['"][^)]*$/i, "").replace(/\s*\(or\s+['"][^)]*\)?/gi, "").trim();
+  }
+
   // All operatives currently standing inside this infiltration site.
   const livePawnsInSite = $derived.by<{ seat: PassportColor; room: RoomId; active: boolean; name: string }[]>(() => {
     if (!live || !liveGame) return [];
@@ -837,63 +860,6 @@
       swapCharges,
     }))}
   >
-    {#if live}
-      <div class="live-bp-bar" {@attach feedback("InfiltrationLiveBar", () => ({ siteId, inSite: Boolean(liveActiveRoom) }))}>
-        <div class="live-bp-actions">
-          {#if liveEnterOpt}
-            <button
-              type="button"
-              class="bp-action-btn primary"
-              data-testid="infiltration-enter"
-              onclick={() => {
-                soundscape.playFoley("door-peel");
-                live.session.send(liveEnterOpt.command);
-              }}
-            >
-              Enter {site.name}
-            </button>
-          {/if}
-          {#if liveExitOpt}
-            <button
-              type="button"
-              class="bp-action-btn"
-              data-testid="infiltration-exit"
-              onclick={() => {
-                soundscape.playFoley("door-peel");
-                live.session.send(liveExitOpt.command);
-              }}
-            >
-              Exit to {pack.cityById[site.city].name}
-            </button>
-          {/if}
-          {#each liveCompleteObjOpts as objOpt (objOpt.key)}
-            <button
-              type="button"
-              class="bp-action-btn primary"
-              data-testid="infiltration-complete-obj"
-              onclick={() => {
-                soundscape.playStinger("objective-complete");
-                live.session.send(objOpt.command);
-              }}
-            >
-              {objOpt.label}
-            </button>
-          {/each}
-          {#if liveRevealTokenOpts.length > 0}
-            <span class="bp-status-note">Click any facedown Security token to reveal</span>
-          {/if}
-        </div>
-        <button
-          type="button"
-          class="bp-action-btn"
-          data-testid="infiltration-close"
-          onclick={live.onclose}
-        >
-          Return to World Map
-        </button>
-      </div>
-    {/if}
-
     <div class="viewport-frame">
       {#if !live}
         <!-- Real painted cartographic World Map resting underneath the cyanotype blueprint (debug specimen) -->
@@ -934,7 +900,34 @@
           <span class="sheet-kicker">{layout.sheetCode}</span>
         </div>
 
-        {#if !live && showAsideTab && !stepAside}
+        {#if live}
+          <div class="sheet-margin-controls" {@attach feedback("BlueprintMarginControls", () => ({ siteId, inSite: Boolean(liveActiveRoom) }))}>
+            {#if liveRevealTokenOpts.length > 0}
+              <span class="sheet-margin-note">Flip Facedown Token</span>
+            {/if}
+            {#each liveCompleteObjOpts as objOpt (objOpt.key)}
+              <button
+                type="button"
+                class="aside-tab obj-cta-tab"
+                data-testid="infiltration-complete-obj"
+                onclick={() => {
+                  soundscape.playStinger("objective-complete");
+                  live.session.send(objOpt.command);
+                }}
+              >
+                {cleanObjectiveButtonLabel(objOpt.label)}
+              </button>
+            {/each}
+            <button
+              type="button"
+              class="aside-tab"
+              data-testid="infiltration-close"
+              onclick={live.onclose}
+            >
+              Return to World Map
+            </button>
+          </div>
+        {:else if showAsideTab && !stepAside}
           <button type="button" class="aside-tab sheet-aside-tab" aria-pressed={false} onclick={toggleStepAside}>
             Step Aside to World Map
           </button>
@@ -1065,6 +1058,33 @@
                   <p class="refusal-line">{refusal}</p>
                 {/if}
               </InspectSlip>
+              {#if live && def.entrance && liveEnterOpt}
+                <button
+                  type="button"
+                  class="entrance-threshold-btn primary"
+                  data-testid="infiltration-enter"
+                  onclick={() => {
+                    soundscape.playFoley("door-peel");
+                    live.session.send(liveEnterOpt.command);
+                  }}
+                  {@attach feedback("EntranceThresholdAction", () => ({ action: "enter", siteId }))}
+                >
+                  ▸ Enter {site.name}
+                </button>
+              {:else if live && def.entrance && liveExitOpt}
+                <button
+                  type="button"
+                  class="entrance-threshold-btn"
+                  data-testid="infiltration-exit"
+                  onclick={() => {
+                    soundscape.playFoley("door-peel");
+                    live.session.send(liveExitOpt.command);
+                  }}
+                  {@attach feedback("EntranceThresholdAction", () => ({ action: "exit", siteId }))}
+                >
+                  ◂ Exit to {pack.cityById[site.city].name}
+                </button>
+              {/if}
             </div>
           {/if}
         {/each}
@@ -1128,6 +1148,7 @@
             <div
               class="moving-pawn"
               class:inactive-pawn={!pawn.active}
+              data-seat={pawn.seat}
               style:left={`${anchor.x - sameRoomBefore * 4.2}%`}
               style:top={`${anchor.y}%`}
               style:transform={`translate(-50%, -50%) translateY(${pawn.active ? -(pawnPose.lift ?? 0) : 0}px)`}
@@ -1234,7 +1255,7 @@
                           symbol={sym}
                           box={tokenBox}
                           {flipped}
-                          matched={false}
+                          matched={flipped && liveMatchesToken(sym)}
                           size={tokenSize}
                           onclick={() => handleLiveTokenClick(tok.id)}
                         />
@@ -1358,52 +1379,63 @@
     margin-inline: auto;
   }
 
-  .live-bp-bar {
+  .sheet-margin-controls {
+    position: absolute;
+    top: 1.35cqw;
+    right: 2.2cqw;
+    z-index: var(--z-hud);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-    padding: 0 0.25rem;
-  }
-
-  .live-bp-actions {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
   }
 
-  .bp-action-btn {
-    padding: 0.34rem 0.78rem;
-    border: 1.5px solid var(--border-blueprint);
-    background: var(--surface-blueprint-deep);
-    color: var(--ink-blueprint);
-    font-family: var(--font-display);
-    font-size: 0.84rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    box-shadow: var(--shadow-slip);
-    cursor: pointer;
+  .sheet-margin-controls .aside-tab {
+    position: static;
   }
 
-  .bp-action-btn.primary {
+  .sheet-margin-note {
+    padding: 0.2rem 0.54rem;
+    border: 1.2px solid var(--signal-attention);
+    background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
+    color: var(--signal-attention);
+    font-family: var(--font-typewriter);
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .obj-cta-tab {
     border-color: var(--signal-attention);
     background: var(--signal-attention);
     color: var(--ink-paper);
   }
 
-  .bp-action-btn:hover {
-    border-color: var(--signal-attention);
+  .entrance-threshold-btn {
+    position: absolute;
+    right: 0.42rem;
+    top: 0.38rem;
+    z-index: var(--z-hud);
+    padding: 0.22rem 0.58rem;
+    border: 1.5px solid var(--border-blueprint);
+    background: color-mix(in srgb, var(--surface-blueprint-deep) 95%, var(--surface-desk));
+    color: var(--ink-blueprint);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: var(--shadow-slip);
+    cursor: pointer;
   }
 
-  .bp-status-note {
-    font-family: var(--font-typewriter);
-    font-size: 0.84rem;
-    color: var(--ink-blueprint);
-    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
-    padding: 0.28rem 0.65rem;
-    border: 1px solid var(--border-blueprint);
+  .entrance-threshold-btn.primary {
+    border-color: var(--signal-attention);
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+  }
+
+  .entrance-threshold-btn:hover {
+    border-color: var(--signal-attention);
   }
 
   .inactive-pawn {
@@ -1742,6 +1774,22 @@
     background: var(--surface-map-margin);
     box-shadow: var(--shadow-lifted);
     pointer-events: none;
+  }
+
+  .moving-pawn[data-seat="black"] {
+    border-color: var(--seat-black);
+  }
+
+  .moving-pawn[data-seat="green"] {
+    border-color: var(--seat-green);
+  }
+
+  .moving-pawn[data-seat="pink"] {
+    border-color: var(--seat-pink);
+  }
+
+  .moving-pawn[data-seat="white"] {
+    border-color: var(--seat-white);
   }
 
   /* Unified Sealed PEARL Door Flap: canvas-textured perforated blueprint cardstock concealing hidden rooms */

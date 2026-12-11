@@ -188,19 +188,21 @@ export function buildAllLiveActionRows(
   excludeIds: ReadonlySet<string>,
 ): Season0ActionRow[] {
   if (!view?.game) return [];
-  const rows: Season0ActionRow[] = [];
+  const fieldRows: Season0ActionRow[] = [];
+  const travelRows: Season0ActionRow[] = [];
+  const travelKinds = new Set(["drive", "commercial-flight", "unrecorded-flight"]);
   for (const opt of options) {
     if (opt.category !== "action") continue;
     if (excludeIds.has(opt.key)) continue;
+    const actKind = opt.command.type === "ACTION" ? opt.command.action.a : "";
     const isFree =
-      opt.command.type === "ACTION" &&
-      (opt.command.action.a === "spend-action-token" ||
-        opt.command.action.a === "use-help-from-sabik" ||
-        opt.command.action.a === "tracking-device-peek" ||
-        opt.command.action.a === "aluminum-take" ||
-        opt.command.action.a === "crime-boss-remove" ||
-        opt.command.action.a === "politician-give");
-    rows.push({
+      actKind === "spend-action-token" ||
+      actKind === "use-help-from-sabik" ||
+      actKind === "tracking-device-peek" ||
+      actKind === "aluminum-take" ||
+      actKind === "crime-boss-remove" ||
+      actKind === "politician-give";
+    const row: Season0ActionRow = {
       id: opt.key,
       label: cleanOptionLabel(view, opt.label),
       detail: "",
@@ -208,9 +210,14 @@ export function buildAllLiveActionRows(
       legal: true,
       free: isFree,
       command: opt.command,
-    });
+    };
+    if (travelKinds.has(actKind)) {
+      travelRows.push(row);
+    } else {
+      fieldRows.push(row);
+    }
   }
-  return rows;
+  return [...fieldRows, ...travelRows];
 }
 
 const TARGETED_EVENTS = new Set([

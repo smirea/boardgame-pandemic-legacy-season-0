@@ -148,18 +148,22 @@
     white: false,
   });
 
+  let lastForgeKey = "";
   $effect(() => {
     const ms = effectiveMilestone;
-    const liveProp = live;
+    const isLive = Boolean(live);
+    const liveSeatsKey = live ? live.seats.join(",") : "";
     const aff = meta.affiliation;
+    const key = `${isLive ? "live" : "debug"}:${ms}:${aff}:${liveSeatsKey}`;
+    if (key === lastForgeKey) return;
+    lastForgeKey = key;
     const occs = tierOccupations;
     untrack(() => {
-      void ms;
       hoveredPreview = null;
       hoveredOccId = null;
-      if (liveProp) {
-        if (liveProp.seats.length > 0 && !liveProp.seats.includes(activeSeat)) {
-          activeSeat = liveProp.seats[0]!;
+      if (live) {
+        if (live.seats.length > 0 && !live.seats.includes(activeSeat)) {
+          activeSeat = live.seats[0]!;
         }
         // Guarantee 4 distinct valid occupations across all 4 passports for engine validation.
         const used = new Set<OccupationId>();
@@ -452,6 +456,10 @@
   }
 
   function toggleSeal() {
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
     const next = !sealedSeats[activeSeat];
     sealedSeats = { ...sealedSeats, [activeSeat]: next };
     updateSeatAlias(activeSeat, affiliation, {});

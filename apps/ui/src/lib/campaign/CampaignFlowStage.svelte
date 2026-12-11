@@ -18,6 +18,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import AnnualReviewSpread from "./AnnualReviewSpread.svelte";
 
   export type CampaignFlowPhase = "lobby" | "setup" | "evaluation" | "upkeep" | "finale";
 
@@ -71,17 +72,13 @@
   let door19Bonus = $state(false);
   let purchasedAssets = $state<string[]>(["visa-1"]);
 
-  // Finale state: canonical 12-08 Annual Review score tally + D243->D249 vs D246->D251 ZODIAC
-  let finaleBranch = $state<"cia" | "sabik">("cia");
-  let scoreBracket = $state<236 | 237 | 238 | 239 | 240>(236);
-  let finaleFiled = $state(false);
   let glancingAtMap = $state(false);
 
   const stage = new Stage();
-  stage.add("flow", { stamp: 1, tuck: 0, glance: 0 });
+  stage.add("flow", { stamp: 1, glance: 0 });
   const detachRaf = attachStageRaf(stage);
   onDestroy(detachRaf);
-  const pose = $derived(stage.poses.flow ?? { stamp: 1, tuck: 0, glance: 0 });
+  const pose = $derived(stage.poses.flow ?? { stamp: 1, glance: 0 });
 
   function slamStamp(name: string) {
     soundscape.playFoley("stamp-thump");
@@ -115,27 +112,6 @@
       if (!asset || asset.cost > budgetRemaining) return;
       purchasedAssets = [...purchasedAssets, id];
       slamStamp(`Requisition ${asset.name}`);
-    }
-  }
-
-  function fileAnnualReview() {
-    finaleFiled = !finaleFiled;
-    soundscape.playFoley(finaleFiled ? "stamp-thump" : "paper-slide");
-    if (finaleFiled) {
-      setTimeout(() => soundscape.playFoley("folder-tuck"), 180);
-      if (stage.poses.flow) stage.poses.flow.stamp = 0;
-      stage.play({
-        name: "Stamp and file 1962 Annual Review into Personnel Folder",
-        steps: [
-          { move: "flow", to: { stamp: 1 }, ms: 200, ease: "drop" },
-          { move: "flow", to: { tuck: 1 }, ms: 280, ease: "glide" },
-        ],
-      });
-    } else {
-      stage.play({
-        name: "Pull 1962 Annual Review back onto desk",
-        steps: [{ move: "flow", to: { tuck: 0, stamp: 1 }, ms: 220, ease: "settle" }],
-      });
     }
   }
 
@@ -198,21 +174,6 @@
     ADEQUATE: { failed: "1 Failed Objective", delta: "+1 Funding (5 → 6)", routing: "Advance to Next Month + Spend Budget", budget: "+4 Units" },
     FAILING: { failed: "2+ Failed Objectives", delta: "+2 Funding (5 → 7)", routing: "Replay Month (Late Attempt) · No Advance", budget: "+2 Units" },
   } as const;
-
-  const BRACKET_SCORES: Record<236 | 237 | 238 | 239 | 240, { range: string; sample: number }> = {
-    236: { range: "800 or higher", sample: 845 },
-    237: { range: "650 – 799", sample: 715 },
-    238: { range: "450 – 649", sample: 540 },
-    239: { range: "300 – 449", sample: 375 },
-    240: { range: "299 or lower", sample: 220 },
-  };
-
-  const reviewDebrief = $derived(pack.debriefArchive[scoreBracket] ?? pack.debriefArchive[236]!);
-  // Canonical victory epilogue chains: CIA Branch D243 -> D249 vs Sabik / ZODIAC Branch D246 -> D251
-  const epilogueLeadNum = $derived(finaleBranch === "cia" ? 243 : 246);
-  const epilogueTailNum = $derived(finaleBranch === "cia" ? 249 : 251);
-  const epilogueLead = $derived(pack.debriefArchive[epilogueLeadNum]!);
-  const epilogueTail = $derived(pack.debriefArchive[epilogueTailNum]!);
 </script>
 
 <DeskSurface {palette}>
@@ -226,9 +187,6 @@
       setupStep,
       evalTier,
       budgetRemaining,
-      finaleBranch,
-      scoreBracket,
-      finaleFiled,
       glancingAtMap,
     }))}
   >
@@ -626,113 +584,7 @@
           </section>
         </PaperSheet>
       {:else}
-        <!-- December Grand Finale: 12-08 Annual Review sliding cleanly into a masked Personnel File pocket -->
-        <div class="finale-desk-wrap">
-          <div class="finale-pocket-mask">
-            <div
-              class="finale-spread"
-              style:transform={pose.tuck > 0.01 ? `translateY(${pose.tuck * 44}px) scale(${1 - pose.tuck * 0.025})` : undefined}
-            >
-              <PaperSheet {palette} stock="manila-deep" tilt={-0.25} seed={1208}>
-                <section class="panel-pad finale-pad" aria-label="December Grand Finale and Annual Review">
-                  <header class="panel-head">
-                    <div>
-                      <span class="micro-stamp">DECEMBER 1962 · ANNUAL REVIEW & EPILOGUE</span>
-                      <h3>FINAL CAMPAIGN RETROSPECTIVE</h3>
-                    </div>
-                    <div class="mini-pills">
-                      {#if finaleFiled}
-                        <span
-                          class="filed-seal"
-                          style:transform={`rotate(-2.5deg) scale(${1.24 - pose.stamp * 0.24})`}
-                        >
-                          SEALED · PERSONNEL FOLDER ✓
-                        </span>
-                      {/if}
-                      <button
-                        type="button"
-                        class="mini-btn"
-                        aria-pressed={finaleBranch === "cia"}
-                        onclick={() => (finaleBranch = "cia")}
-                      >
-                        CIA Branch (D243 → D249)
-                      </button>
-                      <button
-                        type="button"
-                        class="mini-btn"
-                        aria-pressed={finaleBranch === "sabik"}
-                        onclick={() => (finaleBranch = "sabik")}
-                      >
-                        Sabik / ZODIAC (D246 → D251)
-                      </button>
-                    </div>
-                  </header>
-
-                  <div class="finale-columns">
-                    <!-- Left: Canonical 12-08 Annual Review Score Tally & Untruncated D236–D240 Bracket -->
-                    <div class="finale-card">
-                      <div class="score-head">
-                        <span class="micro-stamp">ANNUAL SCORE TALLY · TOTAL {BRACKET_SCORES[scoreBracket].sample} PTS</span>
-                        <div class="bracket-row">
-                          {#each ([236, 237, 238, 239, 240] as const) as num (num)}
-                            <button
-                              type="button"
-                              class="mini-btn"
-                              aria-pressed={scoreBracket === num}
-                              onclick={() => {
-                                scoreBracket = num;
-                                slamStamp(`Stamp score bracket D${num}`);
-                              }}
-                            >
-                              D{num}
-                            </button>
-                          {/each}
-                        </div>
-                      </div>
-                      <div class="tally-lines">
-                        <span>85 pts / SUCCEEDING · 55 pts / ADEQUATE · −40 pts / Early FAILING</span>
-                        <span>+25 LION'S TOOTH · +25 MEDUSA Genome · −10 / Exposed or Contaminated City</span>
-                      </div>
-                      <p class="eval-bracket-copy">
-                        <strong>Bracket ({BRACKET_SCORES[scoreBracket].range} · D{scoreBracket}):</strong> {reviewDebrief.fullText}
-                      </p>
-                    </div>
-
-                    <!-- Right: FULL UNTRUNCATED Branching Epilogue Chain (D243->D249 or D246->D251 ZODIAC) -->
-                    <div class="finale-card">
-                      <span class="micro-stamp">EPILOGUE · DEBRIEF {epilogueLeadNum} → {epilogueTailNum}</span>
-                      <p class="epilogue-copy">{epilogueLead.flavor.replace(/\n+/g, " ")}</p>
-                      <p class="epilogue-copy tail">{epilogueTail.flavor.replace(/\n+/g, " ")}</p>
-                    </div>
-                  </div>
-
-                  {#if !finaleFiled}
-                    <footer class="lobby-foot">
-                      <span>
-                        Score Bracket D{scoreBracket} ({BRACKET_SCORES[scoreBracket].range}) · Ready to stamp into Personnel File
-                      </span>
-                      <button type="button" class="stamp-cta" onclick={fileAnnualReview}>
-                        STAMP & FILE ANNUAL REVIEW
-                      </button>
-                    </footer>
-                  {/if}
-                </section>
-              </PaperSheet>
-            </div>
-          </div>
-
-          {#if finaleFiled || pose.tuck > 0.02}
-            <div class="personnel-pocket-lip" style:opacity={Math.max(finaleFiled ? 1 : 0, pose.tuck)}>
-              <div class="pocket-left">
-                <span class="pocket-tab-ear">PERSONNEL FILE · 1962 ARCHIVE</span>
-                <span class="pocket-status">ANNUAL REVIEW FILED INSIDE PERSONNEL POCKET</span>
-              </div>
-              <button type="button" class="stamp-cta" onclick={fileAnnualReview}>
-                Pull Back onto Desk
-              </button>
-            </div>
-          {/if}
-        </div>
+        <AnnualReviewSpread {palette} />
       {/if}
     </div>
 
@@ -1225,56 +1077,6 @@
     color: var(--surface-map-margin);
   }
 
-  /* Physical Personnel File pocket mask + lip at bottom edge of December Finale */
-  .finale-desk-wrap {
-    position: relative;
-    display: grid;
-  }
-
-  .finale-pocket-mask {
-    overflow: hidden;
-    padding: 0.25rem 0.2rem 0;
-  }
-
-  .personnel-pocket-lip {
-    position: relative;
-    z-index: var(--z-bar);
-    padding: 0.42rem 0.85rem;
-    background: var(--surface-manila-deep);
-    border: 2px solid var(--ink-paper);
-    border-top: 3px double var(--ink-paper);
-    box-shadow: var(--shadow-document);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.65rem;
-    color: var(--ink-paper);
-  }
-
-  .pocket-left {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.55rem;
-  }
-
-  .pocket-tab-ear {
-    padding: 0.1rem 0.5rem;
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
-    font-family: var(--font-typewriter);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-  }
-
-  .pocket-status {
-    font-family: var(--font-display);
-    font-size: 0.8rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-  }
-
   /* Upkeep 3-column untruncated catalog */
   .upkeep-grid {
     display: grid;
@@ -1394,66 +1196,6 @@
     font-family: var(--font-typewriter);
     font-size: 0.66rem;
     font-weight: 700;
-  }
-
-  /* December Grand Finale */
-  .finale-columns {
-    display: grid;
-    grid-template-columns: 0.92fr 1.18fr;
-    gap: 0.68rem;
-    align-items: start;
-  }
-
-  .finale-card {
-    padding: 0.54rem 0.68rem;
-    border: 1.5px solid var(--border-paper);
-    background: var(--surface-map-margin);
-    display: grid;
-    gap: 0.34rem;
-  }
-
-  .score-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.3rem;
-  }
-
-  .tally-lines {
-    display: grid;
-    gap: 0.12rem;
-    padding: 0.28rem 0.4rem;
-    background: color-mix(in srgb, var(--surface-manila) 72%, transparent);
-    border-left: 2.5px solid var(--ink-paper);
-    font-family: var(--font-typewriter);
-    font-size: 0.6rem;
-    color: var(--ink-paper-muted);
-  }
-
-  .eval-bracket-copy,
-  .epilogue-copy {
-    margin: 0;
-    font-family: var(--font-typewriter);
-    font-size: 0.7rem;
-    line-height: 1.34;
-  }
-
-  .epilogue-copy.tail {
-    padding-top: 0.3rem;
-    border-top: 1px dashed var(--border-paper);
-    font-style: italic;
-  }
-
-  .filed-seal {
-    padding: 0.12rem 0.42rem;
-    border: 2px solid var(--signal-espionage-deep);
-    color: var(--signal-espionage-deep);
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    white-space: nowrap;
   }
 
   .slip-text {

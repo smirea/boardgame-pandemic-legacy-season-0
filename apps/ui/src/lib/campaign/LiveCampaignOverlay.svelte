@@ -855,7 +855,11 @@
               type="button"
               class="sticker-tile wide"
               style:background-image={`url(${stickerBg})`}
-              disabled={budgetRemaining < 6 || upkeep.safehouseCities.length === 0}
+              disabled={
+                budgetRemaining < 6 ||
+                upkeep.safehouseCities.length === 0 ||
+                campaign.availablePermanentSafehouses <= 0
+              }
               onclick={() => {
                 soundscape.playFoley("radio-click");
                 onpickcity?.({ kind: "permanent-safehouse" });

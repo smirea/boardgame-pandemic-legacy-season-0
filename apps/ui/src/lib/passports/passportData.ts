@@ -680,10 +680,17 @@ export function paintRubberStamp(
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const mainSize = Math.round(height * (subtitle ? 0.3 : 0.4));
+    const maxTitleW = width * (shape === "round" ? 0.68 : 0.76);
+    let mainSize = Math.round(height * (subtitle ? 0.3 : 0.4));
     ctx.font = `800 ${mainSize}px ${palette.font.display}`;
-    spaced(ctx, mainSize * 0.1);
-    ctx.fillText(title, 0, subtitle ? -height * 0.09 : 1);
+    spaced(ctx, mainSize * 0.08);
+    const measured = ctx.measureText(title).width;
+    if (measured > maxTitleW && measured > 0) {
+      mainSize = Math.max(10, Math.floor(mainSize * (maxTitleW / measured)));
+      ctx.font = `800 ${mainSize}px ${palette.font.display}`;
+      spaced(ctx, mainSize * 0.06);
+    }
+    ctx.fillText(title, 0, subtitle ? -height * 0.09 : 1, maxTitleW);
 
     if (subtitle) {
       const ruleW = width * (shape === "round" ? 0.56 : 0.64);

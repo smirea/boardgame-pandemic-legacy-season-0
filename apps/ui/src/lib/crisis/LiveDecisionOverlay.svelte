@@ -1,11 +1,14 @@
 <script lang="ts">
   import {
     pack,
+    type AssetId,
+    type CityId,
     type Decision,
     type DeploymentAnswer,
     type LiabilityId,
     type PassportColor,
     type PlayerView,
+    type RegionId,
     type SeatId,
     type TransmissionMethod,
   } from "@repo/game";
@@ -60,13 +63,49 @@
   let foilScratch = $state(0);
   let foilDragging = $state(false);
   let foilCanvas = $state<HTMLCanvasElement | null>(null);
+  let genericPage = $state(0);
+  let genericRegion = $state<RegionId | "all">("all");
+  let armoryPendingAsset = $state<AssetId | null>(null);
+  const GENERIC_PAGE_SIZE = 12;
 
-  let schismVotes = $state<Record<PassportColor, "A" | "B">>({
-    green: "A",
-    black: "A",
-    pink: "A",
-    white: "A",
+  const ownerSeat = $derived(view.decisionOwner);
+  const canAct = $derived(session.mode === "solo" || !ownerSeat || view.viewerSeat === ownerSeat);
+  const myPassportColor = $derived<PassportColor | null>(
+    session.mode === "solo" || !view.viewerSeat ? null : passportForSeat(view, view.viewerSeat),
+  );
+  const seatIdByPassport = $derived.by(() => {
+    const out = {} as Partial<Record<PassportColor, SeatId>>;
+    for (const s of view.table.seats) {
+      out[passportForSeat(view, s.seat)] = s.seat;
+    }
+    return out;
   });
+
+  function syncedChoiceVotes(key: string): Partial<Record<PassportColor, "A" | "B">> {
+    const raw = session.consensusVotes[key] ?? {};
+    const out: Partial<Record<PassportColor, "A" | "B">> = {};
+    for (const color of visibleSeats) {
+      const sid = seatIdByPassport[color];
+      const v = sid ? raw[sid] : undefined;
+      if (v === "A" || v === "B") out[color] = v;
+    }
+    return out;
+  }
+
+  function syncedUnanimousVotes(key: string): Record<PassportColor, boolean> {
+    const raw = session.consensusVotes[key] ?? {};
+    const out: Record<PassportColor, boolean> = {
+      green: false,
+      black: false,
+      pink: false,
+      white: false,
+    };
+    for (const color of visibleSeats) {
+      const sid = seatIdByPassport[color];
+      out[color] = Boolean(sid && raw[sid] === "yes");
+    }
+    return out;
+  }
 
   const stickerBg = $derived(stickerPaperTextureUrl(palette, 61));
   const box0005Url = $derived(
@@ -98,6 +137,9 @@
       selectedKillIdx = null;
       foilScratch = 0;
       foilDragging = false;
+      genericPage = 0;
+      genericRegion = "all";
+      armoryPendingAsset = null;
 
       if (d.t === "psych-questions") {
         // Leave optical bubbles unmarked so players actively record every answer before filing.
@@ -131,17 +173,22 @@
   }
 
   function triggerScratchCover() {
+    if (!canAct) return;
     foilScratch = 1;
     soundscape.playFoley("foil-scratch");
-    session.sendAsActive((player) => ({
+    const err = session.sendAsActive((player) => ({
       type: "DECIDE",
       player,
       answer: { t: "cover-mitigation", choice: "scratch" },
     }));
+    if (err) {
+      foilScratch = 0;
+      soundscape.playFoley("ui-reject");
+    }
   }
 
   function onFoilDown(event: PointerEvent) {
-    if (foilScratch >= 0.99) return;
+    if (!canAct || foilScratch >= 0.99) return;
     foilDragging = true;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     foilScratch = Math.min(1, foilScratch + 0.34);
@@ -150,7 +197,7 @@
   }
 
   function onFoilMove(event: PointerEvent) {
-    if (!foilDragging || foilScratch >= 0.99) return;
+    if (!canAct || !foilDragging || foilScratch >= 0.99) return;
     const step = Math.hypot(event.movementX, event.movementY) / 90;
     if (step > 0.02) {
       foilScratch = Math.min(1, foilScratch + step);
@@ -183,11 +230,57 @@
     decision.t === "hand-limit" ? options.filter((o) => o.command.type === "PLAY") : [],
   );
 
-  const ownerSeat = $derived(view.decisionOwner);
   const ownerName = $derived.by(() => {
     if (!ownerSeat) return null;
     const pColor = passportForSeat(view, ownerSeat);
     return agentRoster[pColor].surname;
+  });
+
+  const filteredGenericOptions = $derived.by(() => {
+    if (genericRegion === "all") return decisionOptions;
+    return decisionOptions.filter((opt) => {
+      if (opt.command.type !== "DECIDE") return true;
+      const ans = opt.command.answer;
+      if ("city" in ans && ans.city) {
+        return pack.cityById[ans.city]?.region === genericRegion;
+      }
+      if ("edge" in ans && Array.isArray(ans.edge)) {
+        const [a, b] = ans.edge as [CityId, CityId];
+        return (
+          pack.cityById[a]?.region === genericRegion ||
+          pack.cityById[b]?.region === genericRegion
+        );
+      }
+      return true;
+    });
+  });
+
+  const genericNeedsRegionFilter = $derived(
+    decision.t === "place-counter-surveillance" ||
+      decision.t === "remove-agents-board" ||
+      decision.t === "place-free-checkpoint" ||
+      decision.t === "border-security",
+  );
+
+  const genericPageCount = $derived(
+    Math.max(1, Math.ceil(filteredGenericOptions.length / GENERIC_PAGE_SIZE)),
+  );
+  const clampedGenericPage = $derived(Math.min(genericPage, genericPageCount - 1));
+  const pagedGenericOptions = $derived(
+    filteredGenericOptions.slice(
+      clampedGenericPage * GENERIC_PAGE_SIZE,
+      (clampedGenericPage + 1) * GENERIC_PAGE_SIZE,
+    ),
+  );
+
+  const armoryCities = $derived.by(() => {
+    if (!armoryPendingAsset) return [];
+    const def = pack.assetById[armoryPendingAsset];
+    return pack.cities.filter((c) => {
+      if (def?.sovietOnly && c.affiliation !== "soviet") return false;
+      if (genericRegion !== "all" && c.region !== genericRegion) return false;
+      return true;
+    });
   });
 
   const killContactItems = $derived.by(() => {
@@ -266,6 +359,15 @@
       syncedWitness={session.mode !== "solo"}
       live={{
         seats: visibleSeats,
+        allowedSeat: myPassportColor,
+        syncedVotes: session.mode !== "solo" ? syncedUnanimousVotes("door14-briefcase") : undefined,
+        onToggleVote:
+          session.mode !== "solo"
+            ? (color, next) => {
+                const sid = seatIdByPassport[color];
+                if (sid) session.castConsensusVote("door14-briefcase", sid, next ? "yes" : null);
+              }
+            : undefined,
         onstepaside: stepAside,
         oncommit: (outcome) => {
           const choice = outcome === "blow-up" ? "blow-up" : "open";
@@ -419,6 +521,7 @@
                 type="button"
                 class="btn-primary danger"
                 data-testid="escalation-continue"
+                disabled={!canAct}
                 onclick={() => {
                   soundscape.playFoley("stamp-thump");
                   session.sendAsActive((player) => ({
@@ -428,7 +531,11 @@
                   }));
                 }}
               >
-                {decision.step === "intensify" ? "Intensify Threat Deck" : "Continue Escalation"}
+                {!canAct
+                  ? `Waiting for ${ownerName ?? "active operative"}`
+                  : decision.step === "intensify"
+                    ? "Intensify Threat Deck"
+                    : "Continue Escalation"}
               </button>
             </footer>
           </section>
@@ -457,6 +564,7 @@
                 type="button"
                 class="btn-primary"
                 data-testid="forecast-confirm"
+                disabled={!canAct}
                 onclick={() => {
                   soundscape.playFoley("card-deal");
                   session.sendAsActive((player) => ({
@@ -466,7 +574,7 @@
                   }));
                 }}
               >
-                Confirm Order
+                {canAct ? "Confirm Order" : `Waiting for ${ownerName ?? "active operative"}`}
               </button>
             </div>
           </div>
@@ -496,7 +604,7 @@
                 <button
                   type="button"
                   class="mini-move"
-                  disabled={idx === 0}
+                  disabled={!canAct || idx === 0}
                   aria-label={`Move ${city.name} earlier`}
                   onclick={() => moveForecastCard(idx, -1)}
                 >
@@ -505,7 +613,7 @@
                 <button
                   type="button"
                   class="mini-move"
-                  disabled={idx === forecastOrder.length - 1}
+                  disabled={!canAct || idx === forecastOrder.length - 1}
                   aria-label={`Move ${city.name} later`}
                   onclick={() => moveForecastCard(idx, 1)}
                 >
@@ -553,9 +661,10 @@
                 type="button"
                 class="btn-primary danger"
                 data-testid="cover-scratch-btn"
+                disabled={!canAct}
                 onclick={triggerScratchCover}
               >
-                Scratch Foil
+                {canAct ? "Scratch Foil" : `Waiting for ${ownerName ?? "operative"}`}
               </button>
             </div>
 
@@ -1001,8 +1110,13 @@
                 {palette}
                 mode="choice"
                 seats={visibleSeats}
+                allowedSeat={myPassportColor}
                 enabled
-                bind:choiceVotes={schismVotes}
+                choiceVotes={syncedChoiceVotes("sabik-offer")}
+                onToggleChoice={(color, next) => {
+                  const sid = seatIdByPassport[color];
+                  if (sid) session.castConsensusVote("sabik-offer", sid, next);
+                }}
                 optionA={{ tag: "LANGLEY", label: "Decline & Remain with CIA" }}
                 optionB={{ tag: "BOX 0005", label: "Accept Sabik's Offer" }}
                 onCommitChoice={(choice) => {
@@ -1095,8 +1209,13 @@
                 {palette}
                 mode="choice"
                 seats={visibleSeats}
+                allowedSeat={myPassportColor}
                 enabled
-                bind:choiceVotes={schismVotes}
+                choiceVotes={syncedChoiceVotes("december-choice")}
+                onToggleChoice={(color, next) => {
+                  const sid = seatIdByPassport[color];
+                  if (sid) session.castConsensusVote("december-choice", sid, next);
+                }}
                 optionA={{
                   tag: "CHOICE A",
                   label: isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik",
@@ -1244,23 +1363,163 @@
             </div>
           {/if}
 
-          {#if decisionOptions.length > 0}
+          {#if armoryPendingAsset}
+            {@const armDef = pack.assetById[armoryPendingAsset]}
+            <div class="region-filter-row">
+              <span class="kicker">ASSIGN CITY · {armDef?.name.toUpperCase()}</span>
+              <button
+                type="button"
+                class="btn-secondary"
+                onclick={() => {
+                  armoryPendingAsset = null;
+                  genericRegion = "all";
+                }}
+              >
+                ◂ Back to Armory
+              </button>
+            </div>
+            <div class="region-filter-row">
+              {#each (["all", "north-america", "south-america", "europe", "africa", "asia", "pacific-rim"] as const) as reg (reg)}
+                <button
+                  type="button"
+                  class="choice-chip"
+                  aria-pressed={genericRegion === reg}
+                  onclick={() => {
+                    genericRegion = reg;
+                    genericPage = 0;
+                  }}
+                >
+                  {reg === "all" ? "All Regions" : pack.regionNames[reg]}
+                </button>
+              {/each}
+            </div>
             <div class="chip-grid">
-              {#each decisionOptions.slice(0, 24) as opt (opt.key)}
+              {#each armoryCities.slice(clampedGenericPage * GENERIC_PAGE_SIZE, (clampedGenericPage + 1) * GENERIC_PAGE_SIZE) as city (city.id)}
+                <button
+                  type="button"
+                  class="choice-chip"
+                  disabled={!canAct}
+                  onclick={() => {
+                    const assetId = armoryPendingAsset!;
+                    soundscape.playFoley("stamp-thump");
+                    session.sendAsActive((player) => ({
+                      type: "DECIDE",
+                      player,
+                      answer: {
+                        t: "room-choice",
+                        choice: { room: "lg-armory", skip: false, asset: assetId, city: city.id },
+                      },
+                    }));
+                  }}
+                >
+                  {city.name}
+                </button>
+              {/each}
+            </div>
+            {#if armoryCities.length > GENERIC_PAGE_SIZE}
+              {@const armPages = Math.ceil(armoryCities.length / GENERIC_PAGE_SIZE)}
+              <div class="pager-row">
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  disabled={clampedGenericPage <= 0}
+                  onclick={() => (genericPage = Math.max(0, clampedGenericPage - 1))}
+                >
+                  ◂ Prev
+                </button>
+                <span class="waiting-copy">Leaf {clampedGenericPage + 1} / {armPages}</span>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  disabled={clampedGenericPage >= armPages - 1}
+                  onclick={() => (genericPage = Math.min(armPages - 1, clampedGenericPage + 1))}
+                >
+                  Next ▸
+                </button>
+              </div>
+            {/if}
+          {:else if decisionOptions.length > 0 && canAct}
+            {#if genericNeedsRegionFilter}
+              <div class="region-filter-row">
+                {#each (["all", "north-america", "south-america", "europe", "africa", "asia", "pacific-rim"] as const) as reg (reg)}
+                  <button
+                    type="button"
+                    class="choice-chip"
+                    aria-pressed={genericRegion === reg}
+                    onclick={() => {
+                      genericRegion = reg;
+                      genericPage = 0;
+                    }}
+                  >
+                    {reg === "all" ? "All Regions" : pack.regionNames[reg]}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+            <div class="chip-grid">
+              {#each pagedGenericOptions as opt (opt.key)}
+                {@const isArmoryCityAsset =
+                  decision.t === "room-choice" &&
+                  decision.room === "lg-armory" &&
+                  opt.command.type === "DECIDE" &&
+                  opt.command.answer.t === "room-choice" &&
+                  opt.command.answer.choice.room === "lg-armory" &&
+                  !opt.command.answer.choice.skip &&
+                  Boolean(pack.assetById[opt.command.answer.choice.asset]?.needsCity)}
                 <button
                   type="button"
                   class="choice-chip"
                   data-testid={`decide-${opt.key}`}
                   onclick={() => {
+                    if (
+                      isArmoryCityAsset &&
+                      opt.command.type === "DECIDE" &&
+                      opt.command.answer.t === "room-choice" &&
+                      opt.command.answer.choice.room === "lg-armory" &&
+                      !opt.command.answer.choice.skip
+                    ) {
+                      armoryPendingAsset = opt.command.answer.choice.asset;
+                      genericRegion = "all";
+                      genericPage = 0;
+                      soundscape.playFoley("radio-click");
+                      return;
+                    }
                     soundscape.playFoley("stamp-thump");
                     session.send(opt.command);
                   }}
                   {@attach feedback("DecisionOption", () => ({ decision: decision.t, key: opt.key }))}
                 >
-                  {cleanLabel(opt.label)}
+                  {isArmoryCityAsset &&
+                  opt.command.type === "DECIDE" &&
+                  opt.command.answer.t === "room-choice" &&
+                  opt.command.answer.choice.room === "lg-armory" &&
+                  !opt.command.answer.choice.skip
+                    ? `Add ${pack.assetById[opt.command.answer.choice.asset]?.name} (Choose City…)`
+                    : cleanLabel(opt.label)}
                 </button>
               {/each}
             </div>
+            {#if genericPageCount > 1}
+              <div class="pager-row">
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  disabled={clampedGenericPage <= 0}
+                  onclick={() => (genericPage = Math.max(0, clampedGenericPage - 1))}
+                >
+                  ◂ Prev
+                </button>
+                <span class="waiting-copy">Leaf {clampedGenericPage + 1} / {genericPageCount}</span>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  disabled={clampedGenericPage >= genericPageCount - 1}
+                  onclick={() => (genericPage = Math.min(genericPageCount - 1, clampedGenericPage + 1))}
+                >
+                  Next ▸
+                </button>
+              </div>
+            {/if}
           {:else}
             <p class="waiting-copy">Waiting for {ownerName ?? "active operative"}.</p>
           {/if}
@@ -1774,6 +2033,15 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.65rem;
+  }
+
+  .region-filter-row,
+  .pager-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
   }
 
   .chip-grid {

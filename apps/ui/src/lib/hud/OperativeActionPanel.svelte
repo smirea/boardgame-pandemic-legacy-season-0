@@ -30,6 +30,13 @@
 
   let showUnavailable = $state(false);
   let showMore = $state(false);
+  let morePage = $state(0);
+  const MORE_PAGE_SIZE = 10;
+  const morePageCount = $derived(Math.max(1, Math.ceil(extraActions.length / MORE_PAGE_SIZE)));
+  const clampedMorePage = $derived(Math.min(morePage, morePageCount - 1));
+  const pagedExtraActions = $derived(
+    extraActions.slice(clampedMorePage * MORE_PAGE_SIZE, (clampedMorePage + 1) * MORE_PAGE_SIZE),
+  );
   let panelEl = $state<HTMLElement | null>(null);
 
   const available = $derived(actions.filter((a) => a.legal));
@@ -122,7 +129,7 @@
 
         {#if showMore}
           <ul class="action-list blocked-list">
-            {#each extraActions.slice(0, 12) as row (row.id)}
+            {#each pagedExtraActions as row (row.id)}
               <li>
                 <button
                   type="button"
@@ -142,6 +149,27 @@
               </li>
             {/each}
           </ul>
+          {#if morePageCount > 1}
+            <div class="orders-pager">
+              <button
+                type="button"
+                class="pager-btn"
+                disabled={clampedMorePage <= 0}
+                onclick={() => (morePage = Math.max(0, clampedMorePage - 1))}
+              >
+                ◂ Prev
+              </button>
+              <span>Leaf {clampedMorePage + 1} / {morePageCount}</span>
+              <button
+                type="button"
+                class="pager-btn"
+                disabled={clampedMorePage >= morePageCount - 1}
+                onclick={() => (morePage = Math.min(morePageCount - 1, clampedMorePage + 1))}
+              >
+                Next ▸
+              </button>
+            </div>
+          {/if}
         {/if}
       {/if}
 
@@ -349,6 +377,33 @@
     font-family: var(--font-typewriter);
     font-size: 0.85rem;
     color: var(--ink-primary);
+  }
+
+  .orders-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding-top: 0.2rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.72rem;
+    color: var(--ink-paper-muted);
+  }
+
+  .pager-btn {
+    padding: 0.14rem 0.44rem;
+    border: 1px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .pager-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
   .unavail-toggle {

@@ -4,6 +4,7 @@
     type CityId,
     type Command,
     type EventId,
+    type PlayerId,
     type PlayerView,
     type RegionId,
     type RestrictionId,
@@ -21,11 +22,15 @@
 
   export type MapEventDraft = {
     eventId: EventId;
+    player: PlayerId;
     airliftTarget: { kind: "pawn"; seat: SeatId } | { kind: "team"; team: TeamId } | null;
     holdoverRelocate: CityId | null;
     multiCities: CityId[];
+    diversionStage: "sources" | "dest";
     diversionDest: CityId | null;
     rendezvousAnchor: CityId | null;
+    scrambleTeam: TeamId | null;
+    scrambleMoves: { team: TeamId; to: CityId }[];
   };
 
   let {
@@ -53,6 +58,8 @@
   let encodeCardB = $state<string | null>(null);
   let rendezvousSeats = $state<SeatId[]>([]);
   let spectrumRegions = $state<RegionId[]>([]);
+  let directPage = $state(0);
+  const DIRECT_PAGE_SIZE = 10;
 
   $effect(() => {
     const id = eventId;
@@ -63,6 +70,7 @@
       encodeCardB = null;
       rendezvousSeats = [];
       spectrumRegions = [];
+      directPage = 0;
       void id;
     });
   });
@@ -85,8 +93,15 @@
   const citiesWithSafehouses = $derived(
     game ? pack.cities.filter((c) => Boolean(game.cities[c.id]?.safehouse)) : [],
   );
-  const directEventMatches = $derived(
-    view.options.filter((o) => o.command.type === "PLAY" && o.command.play.e === eventId),
+  const directEventMatches = $derived.by(() => {
+    const ownerSeat = view.table.seats.find((s) => s.player === draft.player)?.seat;
+    const opts = ownerSeat && session.mode === "solo" ? session.optionsForSeat(ownerSeat) : view.options;
+    return opts.filter((o) => o.command.type === "PLAY" && o.command.play.e === eventId);
+  });
+  const directPageCount = $derived(Math.max(1, Math.ceil(directEventMatches.length / DIRECT_PAGE_SIZE)));
+  const clampedDirectPage = $derived(Math.min(directPage, directPageCount - 1));
+  const pagedDirectMatches = $derived(
+    directEventMatches.slice(clampedDirectPage * DIRECT_PAGE_SIZE, (clampedDirectPage + 1) * DIRECT_PAGE_SIZE),
   );
 </script>
 
@@ -114,7 +129,13 @@
           {:else if eventId === "trial-vaccine"}
             <span class="bar-hint">Click 2 cities with MEDUSA cubes on the map</span>
           {:else if eventId === "diversion"}
-            <span class="bar-hint">Click 1–3 cities with Incidents, then a destination city</span>
+            <span class="bar-hint">
+              {draft.diversionStage === "dest"
+                ? "Click any destination city on the map"
+                : "Click 1–3 cities with Incidents, then switch to Destination"}
+            </span>
+          {:else if eventId === "scramble-teams"}
+            <span class="bar-hint">Pick a Team van, then click an adjacent city (up to 3 total moves)</span>
           {/if}
 
           <button type="button" class="cancel-btn" onclick={onclose} data-testid="cancel-event-target">
@@ -184,7 +205,7 @@
               onclick={() =>
                 sendCommand({
                   type: "PLAY",
-                  player: session.activeLocalPlayer,
+                  player: draft.player,
                   play: isVaccine
                     ? { e: "trial-vaccine", targets: draft.multiCities }
                     : { e: "bureaucratic-entanglements", targets: draft.multiCities },
@@ -197,14 +218,29 @@
         {:else if eventId === "diversion"}
           <div class="chip-row">
             <span class="sel-text">
-              Sources: {draft.multiCities.map((c) => pack.cityById[c].name).join(", ") || "Click incident cities"}
+              Sources ({draft.multiCities.length}/3): {draft.multiCities.map((c) => pack.cityById[c].name).join(", ") || "Click incident cities"}
               {#if draft.diversionDest} · Dest: {pack.cityById[draft.diversionDest].name}{/if}
             </span>
+            {#if draft.multiCities.length >= 1}
+              <button
+                type="button"
+                class="pick-chip"
+                aria-pressed={draft.diversionStage === "dest"}
+                onclick={() =>
+                  (draft = {
+                    ...draft,
+                    diversionStage: draft.diversionStage === "dest" ? "sources" : "dest",
+                  })}
+              >
+                {draft.diversionStage === "dest" ? "Add More Sources" : "Pick Destination"}
+              </button>
+            {/if}
             {#if draft.multiCities.length > 0 || draft.diversionDest}
               <button
                 type="button"
                 class="pick-chip"
-                onclick={() => (draft = { ...draft, multiCities: [], diversionDest: null })}
+                onclick={() =>
+                  (draft = { ...draft, multiCities: [], diversionDest: null, diversionStage: "sources" })}
               >
                 Reset
               </button>
@@ -217,12 +253,52 @@
                 if (!draft.diversionDest) return;
                 sendCommand({
                   type: "PLAY",
-                  player: session.activeLocalPlayer,
+                  player: draft.player,
                   play: { e: "diversion", sources: draft.multiCities, to: draft.diversionDest },
                 });
               }}
             >
               Move Incidents
+            </button>
+          </div>
+
+        {:else if eventId === "scramble-teams"}
+          <div class="chip-row">
+            {#each activeTeams as tm (tm.id)}
+              <button
+                type="button"
+                class="pick-chip"
+                aria-pressed={draft.scrambleTeam === tm.id}
+                onclick={() => (draft = { ...draft, scrambleTeam: tm.id })}
+              >
+                {tm.affiliation.toUpperCase()} ({pack.cityById[tm.city!].name})
+              </button>
+            {/each}
+            <span class="sel-text">
+              Moves ({draft.scrambleMoves.length}/3):
+              {draft.scrambleMoves.map((m) => `${m.team}→${pack.cityById[m.to].name}`).join(", ") || "None"}
+            </span>
+            {#if draft.scrambleMoves.length > 0}
+              <button
+                type="button"
+                class="pick-chip"
+                onclick={() => (draft = { ...draft, scrambleMoves: [] })}
+              >
+                Clear
+              </button>
+            {/if}
+            <button
+              type="button"
+              class="confirm-btn"
+              disabled={draft.scrambleMoves.length < 1}
+              onclick={() =>
+                sendCommand({
+                  type: "PLAY",
+                  player: draft.player,
+                  play: { e: "scramble-teams", moves: draft.scrambleMoves },
+                })}
+            >
+              Scramble Teams
             </button>
           </div>
 
@@ -249,7 +325,7 @@
               onclick={() =>
                 sendCommand({
                   type: "PLAY",
-                  player: session.activeLocalPlayer,
+                  player: draft.player,
                   play: { e: "spectrum-interference", regions: spectrumRegions },
                 })}
             >
@@ -267,7 +343,7 @@
                 onclick={() =>
                   sendCommand({
                     type: "PLAY",
-                    player: session.activeLocalPlayer,
+                    player: draft.player,
                     play: { e: "undocumented-actions", restriction: rid as RestrictionId },
                   })}
               >
@@ -356,7 +432,7 @@
                 if (!encodeSeatA || !encodeSeatB || !encodeCardA || !encodeCardB) return;
                 sendCommand({
                   type: "PLAY",
-                  player: session.activeLocalPlayer,
+                  player: draft.player,
                   play: {
                     e: "encoded-messages",
                     seatA: encodeSeatA,
@@ -399,7 +475,7 @@
                 if (!draft.rendezvousAnchor) return;
                 sendCommand({
                   type: "PLAY",
-                  player: session.activeLocalPlayer,
+                  player: draft.player,
                   play: { e: "weekend-rendezvous", to: draft.rendezvousAnchor, seats: rendezvousSeats },
                 });
               }}
@@ -410,11 +486,30 @@
 
         {:else}
           <div class="chip-row">
-            {#each directEventMatches.slice(0, 14) as opt (opt.key)}
+            {#each pagedDirectMatches as opt (opt.key)}
               <button type="button" class="pick-chip" onclick={() => sendCommand(opt.command)}>
                 {opt.label.replace(/\s*\(or\s+['"][^)]*\)?/gi, "")}
               </button>
             {/each}
+            {#if directPageCount > 1}
+              <button
+                type="button"
+                class="pick-chip"
+                disabled={clampedDirectPage <= 0}
+                onclick={() => (directPage = Math.max(0, clampedDirectPage - 1))}
+              >
+                ◂ Prev
+              </button>
+              <span class="sel-text">{clampedDirectPage + 1}/{directPageCount}</span>
+              <button
+                type="button"
+                class="pick-chip"
+                disabled={clampedDirectPage >= directPageCount - 1}
+                onclick={() => (directPage = Math.min(directPageCount - 1, clampedDirectPage + 1))}
+              >
+                Next ▸
+              </button>
+            {/if}
           </div>
         {/if}
       </div>

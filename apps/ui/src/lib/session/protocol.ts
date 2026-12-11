@@ -1,4 +1,4 @@
-import type { Affiliation, AnimationCue, Command, PassportColor, PlayerView } from "@repo/game";
+import type { Affiliation, AnimationCue, Command, PassportColor, PlayerView, SeatId } from "@repo/game";
 import type { CursorTool, Point2D, SketchMsg } from "@stefan.inc/boardgame-engine";
 import { parseSketchMsg } from "@stefan.inc/boardgame-engine";
 import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
@@ -25,6 +25,7 @@ export type Msg =
   | { t: "cues"; cues: AnimationCue[] }
   | { t: "save-meta"; saveId: string; title: string }
   | { t: "chat"; entry: ChatEntry }
+  | { t: "consensus"; key: string; seat: SeatId; choice: string | null }
   | { t: "appearance"; seat: PassportColor; affiliation: Affiliation; appearance: AgentAppearance }
   | { t: "draw-ask" }
   | { t: "sketch"; message: SketchMsg }
@@ -89,6 +90,15 @@ export function parseMsg(raw: unknown): Msg {
       }
       return { t: "chat", entry: entry as unknown as ChatEntry };
     }
+    case "consensus":
+      if (
+        typeof obj.key !== "string" ||
+        typeof obj.seat !== "string" ||
+        (obj.choice !== null && typeof obj.choice !== "string")
+      ) {
+        throw new Error("Invalid consensus vote");
+      }
+      return { t: "consensus", key: obj.key, seat: obj.seat as SeatId, choice: obj.choice };
     case "appearance":
       if (
         typeof obj.seat !== "string" ||

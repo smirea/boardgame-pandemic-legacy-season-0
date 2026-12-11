@@ -468,7 +468,7 @@
       visas: preset.stamps.slice(0, 2).map((s) => [s.city, s.date] as [string, string]),
     };
     return paintPassportCover(palette, seat, coverIdentity, {
-      burned: Boolean(burnedAffiliations[aff]),
+      burned: live ? Boolean(live.passport.aliases[aff]?.burned) : Boolean(burnedAffiliations[aff]),
     }).toDataURL("image/png");
   }
 
@@ -491,16 +491,18 @@
   const stickerBg = $derived(stickerPaperTextureUrl(palette, 37));
   const liabilityPaperBg = $derived(paperTextureUrl(palette, "liability", { seed: 73 }));
 
-  function drawStrikeCanvas(node: HTMLCanvasElement) {
-    const width = Math.max(240, node.clientWidth || 320);
-    const height = Math.max(58, node.clientHeight || 72);
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    node.width = width * dpr;
-    node.height = height * dpr;
-    const ctx = node.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintContactStrike(ctx, palette, width, height, pose.contactStrike);
+  function drawStrikeCanvas(progress: number) {
+    return (node: HTMLCanvasElement) => {
+      const width = Math.max(240, node.clientWidth || 320);
+      const height = Math.max(58, node.clientHeight || 72);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      node.width = width * dpr;
+      node.height = height * dpr;
+      const ctx = node.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintContactStrike(ctx, palette, width, height, progress);
+    };
   }
 
   function drawPenCross(boxIdx: number) {
@@ -754,8 +756,8 @@
                             </span>
                           </div>
                           <p class="slot-rules"><RulesCopy text={def.text} /></p>
-                          {#if pose.contactStrike > 0.02}
-                            <canvas class="strike-canvas" {@attach drawStrikeCanvas} aria-hidden="true"></canvas>
+                          {#if isMurdered && (live || pose.contactStrike > 0.02)}
+                            <canvas class="strike-canvas" {@attach drawStrikeCanvas(live ? 1 : pose.contactStrike)} aria-hidden="true"></canvas>
                           {/if}
                         </button>
                       {:else}

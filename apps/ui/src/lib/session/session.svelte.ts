@@ -104,6 +104,7 @@ export interface SessionView {
   readonly cursors: Record<string, { x: number; z: number; tool?: CursorTool }>;
   readonly sketch: SvelteSketch;
   readonly chat: readonly ChatEntry[];
+  readonly consensusVotes: Readonly<Record<string, Readonly<Partial<Record<SeatId, string>>>>>;
   readonly notice: { text: string; at: number } | null;
   readonly lastCues: readonly AnimationCue[];
   readonly cueEpoch: number;
@@ -111,6 +112,8 @@ export interface SessionView {
   readonly canUndo: boolean;
   onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void;
   selectLocalPlayer(id: PlayerId): void;
+  optionsForSeat(seat: SeatId): readonly OptionItem[];
+  castConsensusVote(key: string, seat: SeatId, choice: string | null): void;
   send(command: Command): string | null;
   sendAsActive(build: (player: PlayerId) => Command): string | null;
   dismissNotice(): void;
@@ -164,6 +167,7 @@ export class GameSession implements SessionView {
   peers = $state.raw<PeerInfo[]>([]);
   cursors = $state.raw<Record<string, { x: number; z: number; tool?: CursorTool }>>({});
   chat = $state.raw<ChatEntry[]>([]);
+  consensusVotes = $state.raw<Record<string, Partial<Record<SeatId, string>>>>({});
   notice = $state<{ text: string; at: number } | null>(null);
   fatal = $state<string | null>(null);
   errorCode = $state<string | null>(null);
@@ -311,6 +315,14 @@ export class GameSession implements SessionView {
               { t: "save-meta", saveId: this.saveId ?? "remote", title: this.roomTitle },
               p.id,
             );
+            // Sync active consensus votes to joining peers.
+            for (const [key, votes] of Object.entries(this.consensusVotes)) {
+              for (const [seat, choice] of Object.entries(votes)) {
+                if (choice !== undefined) {
+                  this.#host.send({ t: "consensus", key, seat: seat as SeatId, choice }, p.id);
+                }
+              }
+            }
             // Sync customized alias appearances to joining peers.
             for (const color of ["black", "green", "pink", "white"] as const) {
               for (const aff of ["allied", "neutral", "soviet"] as const) {
@@ -428,6 +440,34 @@ export class GameSession implements SessionView {
     if (this.#engine) {
       this.#publishEngineState(this.#engine.state, []);
     }
+  }
+
+  optionsForSeat(seat: SeatId): readonly OptionItem[] {
+    if (this.#engine) {
+      const world = this.#engine.state.world;
+      const player = world.table.seats.find((s) => s.seat === seat)?.player;
+      if (player) return optionsFor(world, player, this.#engine.state.undo.length);
+    }
+    return this.view?.viewerSeat === seat ? (this.view?.options ?? []) : [];
+  }
+
+  castConsensusVote(key: string, seat: SeatId, choice: string | null): void {
+    if (this.mode !== "solo" && this.view?.viewerSeat !== seat) return;
+    this.#applyConsensusVote(key, seat, choice);
+    if (this.status === "connected") {
+      this.#net.send({ t: "consensus", key, seat, choice });
+    }
+  }
+
+  #applyConsensusVote(key: string, seat: SeatId, choice: string | null): void {
+    const prev = this.consensusVotes[key] ?? {};
+    const nextGroup: Partial<Record<SeatId, string>> = { ...prev };
+    if (choice === null) {
+      delete nextGroup[seat];
+    } else {
+      nextGroup[seat] = choice;
+    }
+    this.consensusVotes = { ...this.consensusVotes, [key]: nextGroup };
   }
 
   onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
@@ -823,6 +863,16 @@ export class GameSession implements SessionView {
           if (this.#host) {
             this.#host.send(msg, { except: from });
           }
+        }
+        break;
+      case "consensus":
+        if (this.#host) {
+          const owner = this.#engine?.state.world.table.seats.find((s) => s.seat === msg.seat)?.player;
+          if (owner && owner !== (from as string)) break;
+          this.#applyConsensusVote(msg.key, msg.seat, msg.choice);
+          this.#host.send(msg, { except: from });
+        } else {
+          this.#applyConsensusVote(msg.key, msg.seat, msg.choice);
         }
         break;
       case "appearance":

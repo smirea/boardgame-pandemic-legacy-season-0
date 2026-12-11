@@ -22,6 +22,7 @@
     caption,
     ping,
     idleSeat = null as PassportColor | null,
+    allowedSeat = null as PassportColor | null,
     completed = false,
     unanimousVotes = $bindable<Record<PassportColor, boolean>>({
       green: true,
@@ -29,7 +30,7 @@
       pink: true,
       white: true,
     }),
-    choiceVotes = $bindable<Record<PassportColor, "A" | "B">>({
+    choiceVotes = $bindable<Partial<Record<PassportColor, "A" | "B">>>({
       green: "A",
       black: "A",
       pink: "B",
@@ -38,6 +39,8 @@
     optionA = { tag: "OPTION A", label: "Option A" } as ConsensusOption,
     optionB = { tag: "OPTION B", label: "Option B" } as ConsensusOption,
     committedChoice = null as "A" | "B" | null,
+    onToggleUnanimous,
+    onToggleChoice,
     onCommitUnanimous,
     onCommitChoice,
   }: {
@@ -49,12 +52,15 @@
     caption?: string;
     ping?: string;
     idleSeat?: PassportColor | null;
+    allowedSeat?: PassportColor | null;
     completed?: boolean;
     unanimousVotes?: Record<PassportColor, boolean>;
-    choiceVotes?: Record<PassportColor, "A" | "B">;
+    choiceVotes?: Partial<Record<PassportColor, "A" | "B">>;
     optionA?: ConsensusOption;
     optionB?: ConsensusOption;
     committedChoice?: "A" | "B" | null;
+    onToggleUnanimous?: (seat: PassportColor, next: boolean) => void;
+    onToggleChoice?: (seat: PassportColor, next: "A" | "B") => void;
     onCommitUnanimous?: () => void;
     onCommitChoice?: (choice: "A" | "B") => void;
   } = $props();
@@ -65,17 +71,34 @@
 
   const votesA = $derived(seats.filter((s) => choiceVotes[s] === "A").length);
   const votesB = $derived(seats.filter((s) => choiceVotes[s] === "B").length);
-  const isTied = $derived(enabled && votesA === votesB);
-  const majorityChoice = $derived<"A" | "B" | null>(!enabled ? "A" : votesA > votesB ? "A" : votesB > votesA ? "B" : null);
+  const votesCast = $derived(votesA + votesB);
+  const missingChoiceVotes = $derived(enabled && votesCast < seats.length);
+  const isTied = $derived(enabled && !missingChoiceVotes && votesA === votesB);
+  const majorityChoice = $derived<"A" | "B" | null>(
+    !enabled ? "A" : missingChoiceVotes ? null : votesA > votesB ? "A" : votesB > votesA ? "B" : null,
+  );
 
   function toggleUnanimousSeat(seat: PassportColor) {
     if (completed || seat === idleSeat) return;
-    unanimousVotes = { ...unanimousVotes, [seat]: !unanimousVotes[seat] };
+    if (allowedSeat && seat !== allowedSeat) return;
+    const next = !unanimousVotes[seat];
+    if (onToggleUnanimous) {
+      onToggleUnanimous(seat, next);
+    } else {
+      unanimousVotes = { ...unanimousVotes, [seat]: next };
+    }
     soundscape.playFoley("radio-click");
   }
 
   function toggleChoiceSeat(seat: PassportColor) {
-    choiceVotes = { ...choiceVotes, [seat]: choiceVotes[seat] === "A" ? "B" : "A" };
+    if (allowedSeat && seat !== allowedSeat) return;
+    const cur = choiceVotes[seat];
+    const next: "A" | "B" = cur === "A" ? "B" : "A";
+    if (onToggleChoice) {
+      onToggleChoice(seat, next);
+    } else {
+      choiceVotes = { ...choiceVotes, [seat]: next };
+    }
     soundscape.playFoley("radio-click");
   }
 
@@ -140,7 +163,7 @@
             style:--seat-rim={seatRim(seat)}
             style:--seat-ink={seatInk(seat)}
             aria-pressed={voted}
-            disabled={completed || isIdle}
+            disabled={completed || isIdle || Boolean(allowedSeat && seat !== allowedSeat)}
             onclick={() => toggleUnanimousSeat(seat)}
             {@attach feedback("ConsensusVote", () => ({
               seat,
@@ -189,8 +212,12 @@
   {:else}
     <div class="gate-head">
       <span class="gate-kicker">TABLE CONSENSUS</span>
-      <span class="gate-state" data-ready={!isTied}>
-        {isTied ? "TIED 2–2" : `${Math.max(votesA, votesB)}/${seats.length} MAJORITY`}
+      <span class="gate-state" data-ready={!isTied && !missingChoiceVotes}>
+        {missingChoiceVotes
+          ? `${votesCast}/${seats.length} VOTED`
+          : isTied
+            ? "TIED"
+            : `${Math.max(votesA, votesB)}/${seats.length} MAJORITY`}
       </span>
     </div>
 
@@ -202,27 +229,33 @@
     >
       {#each seats as seat (seat)}
         {@const choice = choiceVotes[seat]}
-        {@const leading = majorityChoice === choice}
+        {@const leading = Boolean(choice && majorityChoice === choice)}
         <button
           type="button"
           class="voter-cutout choice-cutout"
           class:voted={leading}
-          class:minority={!leading}
+          class:minority={Boolean(choice) && !leading}
+          class:missing={!choice}
           style:--seat-col={`var(--seat-${seat})`}
           style:--seat-rim={seatRim(seat)}
           style:--seat-ink={seatInk(seat)}
           aria-pressed={choice === "A"}
+          disabled={Boolean(allowedSeat && seat !== allowedSeat)}
           onclick={() => toggleChoiceSeat(seat)}
           {@attach feedback("ConsensusVote", () => ({
             seat,
             surname: agentRoster[seat].surname,
-            choice,
+            choice: choice ?? null,
             leading,
           }))}
         >
           <span class="cutout-stage">
             <AgentPortrait {palette} {seat} width={82} height={98} transparent />
-            <span class="choice-pill" data-side={choice}>{choice === "A" ? optionA.tag : optionB.tag}</span>
+            {#if choice}
+              <span class="choice-pill" data-side={choice}>{choice === "A" ? optionA.tag : optionB.tag}</span>
+            {:else}
+              <span class="missing-mark" aria-hidden="true">?</span>
+            {/if}
           </span>
           <span class="voter-name">{agentRoster[seat].surname}</span>
         </button>
@@ -255,18 +288,20 @@
     <button
       type="button"
       class="commit-action-btn"
-      class:ready={!isTied}
-      class:warn={isTied}
-      disabled={isTied}
+      class:ready={!isTied && !missingChoiceVotes}
+      class:warn={isTied || missingChoiceVotes}
+      disabled={isTied || missingChoiceVotes}
       onclick={handleChoiceClick}
       {@attach ping ? pingable(ping) : () => {}}
     >
       <span class="btn-label">
-        {isTied
-          ? "Tied 2–2 · Break Tie to Commit"
-          : majorityChoice === "A"
-            ? `Commit Majority: ${optionA.tag}`
-            : `Commit Majority: ${optionB.tag}`}
+        {missingChoiceVotes
+          ? `Awaiting ${seats.length - votesCast} Operative${seats.length - votesCast === 1 ? "" : "s"}`
+          : isTied
+            ? "Tied · Break Tie to Commit"
+            : majorityChoice === "A"
+              ? `Commit Majority: ${optionA.tag}`
+              : `Commit Majority: ${optionB.tag}`}
       </span>
     </button>
   {/if}

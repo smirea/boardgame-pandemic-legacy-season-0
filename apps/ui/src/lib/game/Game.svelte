@@ -15,10 +15,10 @@
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
+  import AnnualReviewSpread from "#lib/campaign/AnnualReviewSpread.svelte";
   import LiveCampaignOverlay, {
     type UpkeepCityTargetRequest,
   } from "#lib/campaign/LiveCampaignOverlay.svelte";
-  import LiveFinaleOverlay from "#lib/campaign/LiveFinaleOverlay.svelte";
   import LiveDecisionOverlay from "#lib/crisis/LiveDecisionOverlay.svelte";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import FoldersArchive, { type FolderTab } from "#lib/folders/FoldersArchive.svelte";
@@ -177,11 +177,12 @@
 
   const isCampaignOverlayStep = $derived(
     view !== null &&
-      (view.phase === "setup.events" ||
-        view.phase === "setup.aliases" ||
-        pendingTop?.t === "pick-temp-alias" ||
-        view.phase === "over" ||
-        view.phase === "upkeep"),
+      (pendingTop?.t === "pick-temp-alias" ||
+        (!pendingTop &&
+          (view.phase === "setup.events" ||
+            view.phase === "setup.aliases" ||
+            view.phase === "over" ||
+            view.phase === "upkeep"))),
   );
 
   // Tuck corner HUD, top telemetry bar, and fanned hand dock whenever a full tabletop artifact covers the desk
@@ -419,14 +420,27 @@
         if (draft.multiCities.length < 2 && (game.cities[c.id]?.diseaseCubes ?? 0) > used) out.add(c.id);
       }
     } else if (draft.eventId === "diversion") {
-      if (draft.multiCities.length < 3) {
-        for (const c of pack.cities) {
-          const used = draft.multiCities.filter((x) => x === c.id).length;
-          if ((game.cities[c.id]?.incidents ?? 0) > used) out.add(c.id);
+      if (draft.diversionStage === "dest") {
+        for (const c of pack.cities) out.add(c.id);
+      } else {
+        if (draft.multiCities.length < 3) {
+          for (const c of pack.cities) {
+            const used = draft.multiCities.filter((x) => x === c.id).length;
+            if ((game.cities[c.id]?.incidents ?? 0) > used) out.add(c.id);
+          }
+        }
+        if (draft.multiCities.length >= 1) {
+          for (const c of pack.cities) out.add(c.id);
         }
       }
-      if (draft.multiCities.length >= 1) {
-        for (const c of pack.cities) out.add(c.id);
+    } else if (draft.eventId === "scramble-teams" && draft.scrambleTeam && draft.scrambleMoves.length < 3) {
+      const tm = game.teams.find((t) => t.id === draft.scrambleTeam);
+      let curCity = tm?.city ?? null;
+      for (const m of draft.scrambleMoves) {
+        if (m.team === draft.scrambleTeam) curCity = m.to;
+      }
+      if (curCity) {
+        for (const nb of pack.cityById[curCity].connections) out.add(nb);
       }
     } else if (draft.eventId === "weekend-rendezvous") {
       for (const c of pack.cities) out.add(c.id);
@@ -473,11 +487,12 @@
       const pl = game.players[s.seat];
       if (!pl) continue;
       const isAct = s.seat === game.active && !spectator;
+      const seatOpts = !spectator && session.mode === "solo" && !isAct ? session.optionsForSeat(s.seat) : options;
       out[pColor] = pl.hand.map((entry) => {
         const pips =
           entry.card.kind === "city" ? computeCityCopyPips(view, entry.card.city) : undefined;
         const painted = liveCardPainter.paintPlayerCard(assets!.palette, assets!.mapBase, entry, pips);
-        const usesOverride = buildLiveCardUses(painted, options, isAct);
+        const usesOverride = buildLiveCardUses(painted, seatOpts, isAct);
         return { ...painted, usesOverride };
       });
     }
@@ -585,8 +600,10 @@
       sequencer.syncAtmosphere(v, table, { spectator });
       if (v.phase !== "playing.actions") {
         actionsOpen = false;
-        activeEventDraft = null;
         pendingUnrecordedCardId = null;
+      }
+      if (!v.phase.startsWith("playing.")) {
+        activeEventDraft = null;
       }
       if (v.phase !== "upkeep") {
         pendingUpkeepCity = null;
@@ -651,7 +668,7 @@
       if (d.eventId === "airlift" && d.airliftTarget) {
         const err = session.send({
           type: "PLAY",
-          player: session.activeLocalPlayer,
+          player: d.player,
           play: { e: "airlift", target: d.airliftTarget, to: city },
         });
         if (!err) {
@@ -667,7 +684,7 @@
         }
         const err = session.send({
           type: "PLAY",
-          player: session.activeLocalPlayer,
+          player: d.player,
           play: {
             e: "a-holdover-from-the-war",
             city,
@@ -697,12 +714,32 @@
       if (d.eventId === "diversion") {
         const used = d.multiCities.filter((x) => x === city).length;
         const inc = game.cities[city]?.incidents ?? 0;
-        if (d.multiCities.length < 3 && inc > used && !d.diversionDest) {
-          activeEventDraft = { ...d, multiCities: [...d.multiCities, city] };
-          soundscape.playFoley("radio-click");
-        } else if (d.multiCities.length >= 1) {
+        if (d.diversionStage === "dest" && d.multiCities.length >= 1) {
           activeEventDraft = { ...d, diversionDest: city };
           soundscape.playFoley("radio-click");
+        } else if (d.multiCities.length < 3 && inc > used && !d.diversionDest) {
+          const nextSources = [...d.multiCities, city];
+          activeEventDraft = {
+            ...d,
+            multiCities: nextSources,
+            diversionStage: nextSources.length >= 3 ? "dest" : "sources",
+          };
+          soundscape.playFoley("radio-click");
+        } else if (d.multiCities.length >= 1) {
+          activeEventDraft = { ...d, diversionDest: city, diversionStage: "dest" };
+          soundscape.playFoley("radio-click");
+        }
+        return;
+      }
+      if (d.eventId === "scramble-teams" && d.scrambleTeam && d.scrambleMoves.length < 3) {
+        if (eventMapLegalCities.has(city)) {
+          activeEventDraft = {
+            ...d,
+            scrambleMoves: [...d.scrambleMoves, { team: d.scrambleTeam, to: city }],
+          };
+          soundscape.playFoley("radio-click");
+        } else {
+          soundscape.playFoley("ui-reject");
         }
         return;
       }
@@ -754,13 +791,21 @@
     if (offer.actionKind === "event-composer" && offer.eventId && game) {
       pendingUnrecordedCardId = null;
       actionsOpen = false;
+      const dockSeatId = seatByPassport[dockPassport];
+      const ownerPlayer =
+        view?.table.seats.find((s) => s.seat === dockSeatId)?.player ?? session.activeLocalPlayer;
+      const firstActiveTeam = game.teams.find((t) => t.city !== null)?.id ?? null;
       activeEventDraft = {
         eventId: offer.eventId,
+        player: ownerPlayer,
         airliftTarget: { kind: "pawn", seat: game.active },
         holdoverRelocate: null,
         multiCities: [],
+        diversionStage: "sources",
         diversionDest: null,
         rendezvousAnchor: game.players[game.active].location,
+        scrambleTeam: firstActiveTeam,
+        scrambleMoves: [],
       };
       soundscape.playFoley("paper-slide");
       return;
@@ -1257,12 +1302,24 @@
           }}
         />
       {:else if showFinaleOverlay}
-        <LiveFinaleOverlay
-          {view}
-          palette={assets.palette}
+        <TabletopOverlay
+          origin="center"
+          label="1962 Campaign Annual Review and Retrospective"
+          returnLabel="Return to Annual Review"
           bind:steppedAside={finaleSteppedAside}
-          {onleave}
-        />
+        >
+          <AnnualReviewSpread
+            palette={assets.palette}
+            live={{
+              view,
+              onstepaside: () => {
+                finaleSteppedAside = true;
+                soundscape.playFoley("paper-slide");
+              },
+              onleave,
+            }}
+          />
+        </TabletopOverlay>
       {/if}
 
       {#if logOpen}
@@ -1398,7 +1455,7 @@
           />
         {/if}
       </TabletopOverlay>
-    {:else if !spectator && activeBlueprintSite && game?.infiltrationSites[activeBlueprintSite]}
+    {:else if !spectator && activeBlueprintSite && game?.infiltrationSites[activeBlueprintSite] && (!pendingTop || pendingTop.t === "reveal-pearl-tokens")}
       <TabletopOverlay origin="center" label={`Infiltration Blueprint: ${pack.sites[activeBlueprintSite].name}`}>
         <InfiltrationBlueprint
           palette={assets.palette}
@@ -1427,7 +1484,9 @@
             unlockedAffiliations,
             tempAlias: bookletPlayer?.tempAlias ?? null,
             canScratch:
-              pendingTop?.t === "cover-mitigation" && pendingTop.seat === bookletSeatId,
+              pendingTop?.t === "cover-mitigation" &&
+              pendingTop.seat === bookletSeatId &&
+              (session.mode === "solo" || view.viewerSeat === bookletSeatId),
             onscratch: () => {
               soundscape.playFoley("foil-scratch");
               session.sendAsActive((player) => ({

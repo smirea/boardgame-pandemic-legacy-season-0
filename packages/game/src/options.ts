@@ -571,7 +571,7 @@ function addDecisionOptions(
           for (const id of game.playerDiscard) {
             const ct = cityOfCard(game, id);
             if (ct) {
-              push(`room:archives:${ct}`, `Take ${cityDef(ct).name} from Player discard`, {
+              push(`room:archives:${id}`, `Take ${cityDef(ct).name} from Player discard`, {
                 t: "room-choice",
                 choice: { room: "pearl-archives", card: id },
               });

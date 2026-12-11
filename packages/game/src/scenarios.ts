@@ -2,6 +2,7 @@ import type { GameSession } from "./engine";
 import { createGameSession, stackSummary } from "./engine";
 import { phaseOf, topDecision } from "./helpers";
 import type { PlayerId } from "./ids";
+import { computeFinalScoreBreakdown } from "./legacy";
 import { optionsFor } from "./options";
 import type { Decision, Phase } from "./state";
 
@@ -31,6 +32,7 @@ export type MilestoneId =
   | "november-sabik"
   | "december-cia"
   | "december-sabik"
+  | "december-standoff"
   | "january-upkeep"
   | "january-postgame"
   | "finished-cia"
@@ -63,6 +65,7 @@ export const MILESTONES: readonly MilestoneMeta[] = [
   { id: "november-sabik", label: "November — Sabik Branch", month: 11, summary: "Opened Box 0005, Langley HQ Infiltration" },
   { id: "december-cia", label: "December — CIA Finale", month: 12, summary: "One Chance Only on CIA branch" },
   { id: "december-sabik", label: "December — Sabik Finale", month: 12, summary: "One Chance Only on Sabik branch" },
+  { id: "december-standoff", label: "December — COdA Syringe Standoff", month: 12, summary: "Paused at December confrontation consensus" },
   { id: "january-upkeep", label: "January — Spend Budget (Upkeep)", month: 1, summary: "Post-mission Spend Budget shop" },
   { id: "january-postgame", label: "January — Postgame Evaluation", month: 1, summary: "End-of-game mission evaluation" },
   { id: "finished-cia", label: "Campaign Finale — CIA Branch", month: 12, summary: "Completed 1962 Annual Review & CIA Epilogue" },
@@ -332,6 +335,7 @@ export function createMilestoneScenario(
     "november-sabik": 11,
     "december-cia": 12,
     "december-sabik": 12,
+    "december-standoff": 12,
     "january-upkeep": 1,
     "january-postgame": 1,
     "finished-cia": 12,
@@ -432,12 +436,81 @@ export function createMilestoneScenario(
     throw new Error(`Exceeded guard staging ${milestone}`);
   }
 
+  if (milestone === "december-standoff") {
+    advanceUntil(session, (phase, dec) => phase === "playing.actions" && dec === null, "decline");
+    const w = structuredClone(session.state.world);
+    const objId = w.game?.objectives[0]?.id ?? "dec-12-03";
+    w.stack.push({ t: "decide", decision: { t: "december-choice", variant: "cia-sabik", objectiveId: objId } });
+    return createGameSession({ world: w });
+  }
+
   if (milestone === "finished-cia" || milestone === "finished-sabik") {
     let finishGuard = 0;
     while (phaseOf(session.state.world) !== "finished" && finishGuard++ < 10) {
       advanceThroughMonth(session, { sabikChoice });
     }
-    return session;
+    const w = structuredClone(session.state.world);
+    const c = w.campaign;
+    const isSabik = milestone === "finished-sabik";
+    // Stage a representative mixed-success 1962 record so finished campaign previews reflect realistic CIA/ZODIAC outcomes.
+    c.results = Array.from({ length: 12 }, (_, idx) => {
+      const m = idx + 1;
+      const evaluation = isSabik
+        ? m === 4 || m === 9
+          ? "ADEQUATE"
+          : "SUCCEEDING"
+        : m === 3
+          ? "FAILING"
+          : m === 6 || m === 10
+            ? "ADEQUATE"
+            : "SUCCEEDING";
+      const completedObjectives = evaluation === "SUCCEEDING" ? 3 : evaluation === "ADEQUATE" ? 2 : 1;
+      return {
+        month: m,
+        attempt: 1 as const,
+        evaluation,
+        completedObjectives,
+        failedObjectives: 3 - completedObjectives,
+        fundingBefore: 5,
+        fundingAfter: evaluation === "SUCCEEDING" ? 4 : evaluation === "ADEQUATE" ? 6 : 7,
+        reason: evaluation === "FAILING" ? "Incident limit reached" : "All primary objectives completed",
+        turns: 11 + (m % 4),
+        incidents: evaluation === "FAILING" ? 6 : 2 + (m % 3),
+        outbreaks: m >= 3 ? (m % 2) : 0,
+        escalations: 4 + (m % 2),
+        seats: w.table.seats.map((ts) => ({
+          seat: ts.seat,
+          passport: c.seating.find((s) => s.seat === ts.seat)?.passport ?? null,
+          alias: ts.name,
+        })),
+      };
+    });
+    if (w.game) {
+      for (const obj of w.game.objectives) {
+        if (
+          obj.cardCode === "12-03" ||
+          obj.cardCode === "sealed-12-03" ||
+          obj.cardCode === "12-05" ||
+          obj.cardCode === "sealed-12-04"
+        ) {
+          obj.status = "completed";
+        }
+      }
+    }
+    const breakdown = computeFinalScoreBreakdown(w);
+    c.finalScore = breakdown.total;
+    c.finalEvaluationDebrief =
+      breakdown.total >= 800
+        ? 236
+        : breakdown.total >= 650
+          ? 237
+          : breakdown.total >= 450
+            ? 238
+            : breakdown.total >= 300
+              ? 239
+              : 240;
+    c.endingDebriefs = isSabik ? [246, 251] : [243, 249];
+    return createGameSession({ world: w });
   }
 
   advanceUntil(session, (phase, dec) => phase === "playing.actions" && dec === null, sabikChoice);

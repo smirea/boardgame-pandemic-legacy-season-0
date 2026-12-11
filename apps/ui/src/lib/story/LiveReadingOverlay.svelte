@@ -302,6 +302,10 @@
             class="setpiece-btn"
             data-testid={`story-ritual-${ritualCta.ritual ?? ritualCta.box}`}
             onclick={() => {
+              if (readingIdx > 0) {
+                const prev = readings[readingIdx - 1];
+                if (prev) onack(prev.id);
+              }
               if (ritualCta.kind === "box" && ritualCta.box) {
                 onopenbox?.(ritualCta.box);
               } else if (ritualCta.ritual) {

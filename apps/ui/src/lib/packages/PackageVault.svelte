@@ -80,17 +80,23 @@
 
   const pose = $derived(stage.poses.vault ?? { lid: 1, tear: 0, doorPeel: 1 });
 
+  let lastVaultSyncKey = "";
   $effect(() => {
-    const liveProp = live;
     const currentEra = era;
-    const openedBoxes = liveProp?.openedBoxes;
-    const openedDoors = liveProp?.openedDoors;
-    const destroyed0005 = liveProp?.destroyedBox0005;
-    const initialBox = liveProp?.initialBox;
-    const allowTear = liveProp?.allowFalseBottomTear;
+    const isLive = Boolean(live);
+    const openedBoxes = live?.openedBoxes;
+    const openedDoors = live?.openedDoors;
+    const destroyed0005 = Boolean(live?.destroyedBox0005);
+    const initialBox = live?.initialBox;
+    const allowTear = Boolean(live?.allowFalseBottomTear);
+    const key = isLive
+      ? `live:${(openedBoxes ?? []).join(",")}|${(openedDoors ?? []).join(",")}|${destroyed0005}|${initialBox ?? ""}|${allowTear}`
+      : `debug:${currentEra}`;
+    if (key === lastVaultSyncKey) return;
+    lastVaultSyncKey = key;
     untrack(() => {
       tearing = false;
-      if (liveProp && openedBoxes && openedDoors) {
+      if (isLive && openedBoxes && openedDoors) {
         const torn = openedBoxes.includes("0003") && !allowTear;
         lidOpen = true;
         trayLifted = Boolean(allowTear && initialBox === "0003");
@@ -99,7 +105,7 @@
         const nextStates: Record<BoxId, BoxSlotState> = {
           "0001": openedBoxes.includes("0001") ? "opened" : "sealed",
           "0002": openedBoxes.includes("0002") ? "opened" : "sealed",
-          "0003": openedBoxes.includes("0003") ? "opened" : "sealed",
+          "0003": torn ? "opened" : "sealed",
           "0004": openedBoxes.includes("0004") ? "opened" : "sealed",
           "0005": destroyed0005 ? "destroyed" : openedBoxes.includes("0005") ? "opened" : "sealed",
           "0006": openedBoxes.includes("0006") ? "opened" : "sealed",

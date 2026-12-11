@@ -42,6 +42,9 @@
     contactName?: string;
     contactCity?: string;
     seats?: readonly PassportColor[];
+    allowedSeat?: PassportColor | null;
+    syncedVotes?: Record<PassportColor, boolean>;
+    onToggleVote?: (seat: PassportColor, next: boolean) => void;
     oncommit: (outcome?: "open" | "blow-up" | "ignore") => void;
     onignore?: () => void;
     onstepaside?: () => void;
@@ -90,10 +93,11 @@
   onDestroy(detachRaf);
 
   const pose = $derived(stage.poses.ritual ?? { split: 0, stamp: 0, flash: 0, press: 0 });
+  const effectiveWitnessVotes = $derived(live?.syncedVotes ?? witnessVotes);
   const allWitnessesReady = $derived.by(() => {
     if (!syncedWitness) return true;
     const seatList = live?.seats ?? (["green", "black", "pink", "white"] as const);
-    return seatList.every((s) => witnessVotes[s]);
+    return seatList.every((s) => effectiveWitnessVotes[s]);
   });
 
   onMount(() => {
@@ -1222,8 +1226,16 @@
             {palette}
             mode="unanimous"
             seats={live?.seats}
+            allowedSeat={live?.allowedSeat ?? null}
             enabled={syncedWitness}
-            bind:unanimousVotes={witnessVotes}
+            unanimousVotes={effectiveWitnessVotes}
+            onToggleUnanimous={(seat, next) => {
+              if (live?.onToggleVote) {
+                live.onToggleVote(seat, next);
+              } else {
+                witnessVotes = { ...witnessVotes, [seat]: next };
+              }
+            }}
             {completed}
           />
 
