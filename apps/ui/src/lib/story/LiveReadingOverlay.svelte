@@ -9,18 +9,26 @@
   import DialogueTheater, { type DialogueBeat } from "./DialogueTheater.svelte";
   import { CARD_ART_MANIFEST, getStoryBeat } from "./storyData.ts";
 
+  export type StorySetpieceRitual =
+    | "morris-tear"
+    | "chronic-sticker"
+    | "destroy-box-0005"
+    | "destroy-cia-deck";
+
   let {
     palette,
     readings,
     steppedAside = $bindable(false),
     onack,
     onopenbox,
+    onopenritual,
   }: {
     palette: Palette;
     readings: readonly ReadingEntry[];
     steppedAside?: boolean;
     onack: (upToId: number) => void;
     onopenbox?: (boxId: BoxId) => void;
+    onopenritual?: (ritual: StorySetpieceRitual) => void;
   } = $props();
 
   let readingIdx = $state(0);
@@ -89,6 +97,26 @@
     if (speaker === "narrator") return month >= 9 ? "medusa" : "steel";
     return "amber";
   }
+
+  const ritualCta = $derived.by<{ label: string; kind: "box" | "ritual"; box?: BoxId; ritual?: StorySetpieceRitual } | null>(() => {
+    const ref = currentReading?.ref ?? "";
+    if (ref === "legacy/05-01" && onopenritual) {
+      return { label: "Destroy Coop's Budget", kind: "ritual", ritual: "morris-tear" };
+    }
+    if ((ref === "legacy/09-01" || ref === "box/0003") && onopenbox) {
+      return { label: "Pry Open Box 0003", kind: "box", box: "0003" };
+    }
+    if (ref === "debrief/105" && onopenritual) {
+      return { label: "Press Chronic Infection Sticker", kind: "ritual", ritual: "chronic-sticker" };
+    }
+    if (ref === "legacy/11-07" && onopenritual) {
+      return { label: "Destroy Box 0005 Unopened", kind: "ritual", ritual: "destroy-box-0005" };
+    }
+    if (ref === "legacy/sealed-11-01" && onopenritual) {
+      return { label: "Destroy CIA Legacy Deck", kind: "ritual", ritual: "destroy-cia-deck" };
+    }
+    return null;
+  });
 
   const storyStillUrl = $derived.by<string | null>(() => {
     const ref = currentReading?.ref;
@@ -267,6 +295,25 @@
         </figure>
       {/if}
 
+      {#if ritualCta}
+        <div class="setpiece-action-bar">
+          <button
+            type="button"
+            class="setpiece-btn"
+            data-testid={`story-ritual-${ritualCta.ritual ?? ritualCta.box}`}
+            onclick={() => {
+              if (ritualCta.kind === "box" && ritualCta.box) {
+                onopenbox?.(ritualCta.box);
+              } else if (ritualCta.ritual) {
+                onopenritual?.(ritualCta.ritual);
+              }
+            }}
+          >
+            {ritualCta.label}
+          </button>
+        </div>
+      {/if}
+
       <DialogueTheater
         {palette}
         beats={liveBeats}
@@ -329,6 +376,31 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  .setpiece-action-bar {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.25rem;
+    z-index: var(--z-menu);
+  }
+
+  .setpiece-btn {
+    padding: 0.44rem 1.05rem;
+    border: 1.5px solid var(--signal-attention);
+    background: var(--signal-espionage-deep);
+    color: var(--surface-map-margin);
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-lifted);
+    cursor: pointer;
+  }
+
+  .setpiece-btn:hover {
+    background: var(--signal-espionage);
   }
 
   .return-pill {

@@ -32,7 +32,9 @@ export type MilestoneId =
   | "december-cia"
   | "december-sabik"
   | "january-upkeep"
-  | "january-postgame";
+  | "january-postgame"
+  | "finished-cia"
+  | "finished-sabik";
 
 export type MilestoneMeta = {
   id: MilestoneId;
@@ -63,6 +65,8 @@ export const MILESTONES: readonly MilestoneMeta[] = [
   { id: "december-sabik", label: "December — Sabik Finale", month: 12, summary: "One Chance Only on Sabik branch" },
   { id: "january-upkeep", label: "January — Spend Budget (Upkeep)", month: 1, summary: "Post-mission Spend Budget shop" },
   { id: "january-postgame", label: "January — Postgame Evaluation", month: 1, summary: "End-of-game mission evaluation" },
+  { id: "finished-cia", label: "Campaign Finale — CIA Branch", month: 12, summary: "Completed 1962 Annual Review & CIA Epilogue" },
+  { id: "finished-sabik", label: "Campaign Finale — Sabik / ZODIAC", month: 12, summary: "Completed 1962 Annual Review & ZODIAC Epilogue" },
 ] as const;
 
 /**
@@ -330,13 +334,17 @@ export function createMilestoneScenario(
     "december-sabik": 12,
     "january-upkeep": 1,
     "january-postgame": 1,
+    "finished-cia": 12,
+    "finished-sabik": 12,
   };
   const targetMonth = targetMonthMap[milestone];
   if (targetMonth === undefined) {
     throw new Error(`Unknown milestone scenario: ${String(milestone)}`);
   }
   const sabikChoice: "accept" | "decline" =
-    milestone === "december-sabik" || milestone === "november-sabik" ? "accept" : "decline";
+    milestone === "december-sabik" || milestone === "november-sabik" || milestone === "finished-sabik"
+      ? "accept"
+      : "decline";
 
   if (targetMonth >= 1 && session.state.world.campaign.month === 0) {
     const lead = session.state.world.table.seats[0]!.player;
@@ -422,6 +430,14 @@ export function createMilestoneScenario(
       throw new Error(`Unexpected phase while staging ${milestone}: ${ph}`);
     }
     throw new Error(`Exceeded guard staging ${milestone}`);
+  }
+
+  if (milestone === "finished-cia" || milestone === "finished-sabik") {
+    let finishGuard = 0;
+    while (phaseOf(session.state.world) !== "finished" && finishGuard++ < 10) {
+      advanceThroughMonth(session, { sabikChoice });
+    }
+    return session;
   }
 
   advanceUntil(session, (phase, dec) => phase === "playing.actions" && dec === null, sabikChoice);

@@ -1,17 +1,30 @@
 <script lang="ts">
   import { pack } from "@repo/game";
-  import type { InfiltrationSiteId, PearlDoorNumber, RoomId, SecuritySymbol } from "@repo/game";
+  import type {
+    CardId,
+    CityId,
+    InfiltrationSiteId,
+    PassportColor,
+    PearlDoorNumber,
+    PlayerView,
+    RoomId,
+    SecuritySymbol,
+  } from "@repo/game";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { paintMap } from "#lib/board/mapTexture.ts";
   import { makeCanvas, paperGrain } from "#lib/board/paint.ts";
   import CityCard from "#lib/cards/CityCard.svelte";
+  import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import SecurityToken from "#lib/pieces/SecurityToken.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
   import DeskSurface from "#lib/surfaces/DeskSurface.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -30,6 +43,12 @@
 
   export type InfiltrationStagePreset = "fresh" | "mid-raid" | "revealed";
 
+  export type InfiltrationLiveProps = {
+    view: PlayerView;
+    session: SessionView;
+    onclose: () => void;
+  };
+
   type Props = {
     palette: Palette;
     mapBase: HTMLImageElement;
@@ -43,6 +62,7 @@
     controlledRevealedTokens?: Record<string, boolean>;
     controlledTunnels?: Record<string, boolean>;
     controlledHandIndex?: number;
+    live?: InfiltrationLiveProps;
   };
 
   let {
@@ -58,6 +78,7 @@
     controlledRevealedTokens,
     controlledTunnels,
     controlledHandIndex,
+    live,
   }: Props = $props();
 
   const site = $derived(pack.sites[siteId]);
@@ -147,8 +168,159 @@
     return next;
   }
 
-  // Re-initialize strictly legal hidden-vs-revealed state whenever the site or stage preset changes.
+  const FALLBACK_FACEDOWN_SYM: SecuritySymbol = { kind: "keypad", value: 0 };
+
+  const liveGame = $derived(live?.view.game ?? null);
+  const liveCampaign = $derived(live?.view.campaign ?? null);
+  const liveOptions = $derived(live?.view.options ?? []);
+  const liveActiveSeat = $derived(liveGame?.active ?? null);
+  const liveActivePlayer = $derived(liveActiveSeat && liveGame ? liveGame.players[liveActiveSeat] : null);
+  const liveActivePassport = $derived<PassportColor>(
+    live && liveActiveSeat ? passportForSeat(live.view, liveActiveSeat) : "green",
+  );
+  const liveSiteState = $derived(liveGame?.infiltrationSites[siteId] ?? null);
+
+  const livePortableComputer = $derived.by(() => {
+    if (!live || !liveCampaign || !liveActivePlayer?.passport || !liveActivePlayer.activeAlias) {
+      return portableComputer;
+    }
+    const al = liveCampaign.passports[liveActivePlayer.passport]?.aliases[liveActivePlayer.activeAlias];
+    return Boolean(al?.assets.some((a) => !a.dead && a.id === "portable-computing-device"));
+  });
+
+  // Live city cards held by the active operative (used for Rule R corridor matching, Rule U hatchways, and objective completion).
+  const liveHandCityCards = $derived.by<{ cardId: CardId; cityId: CityId; name: string; keypad: number }[]>(() => {
+    if (!liveActivePlayer) return [];
+    const out: { cardId: CardId; cityId: CityId; name: string; keypad: number }[] = [];
+    for (const entry of liveActivePlayer.hand) {
+      if (entry.card.kind !== "city") continue;
+      const def = pack.cityById[entry.card.city];
+      out.push({ cardId: entry.id, cityId: entry.card.city, name: def.name, keypad: def.keypad });
+    }
+    return out;
+  });
+
+  let liveSelectedCardIds = $state<CardId[]>([]);
   $effect(() => {
+    if (!live) return;
+    const valid = new Set(liveHandCityCards.map((c) => c.cardId));
+    const filtered = liveSelectedCardIds.filter((id) => valid.has(id));
+    if (filtered.length !== liveSelectedCardIds.length) {
+      liveSelectedCardIds = filtered;
+    }
+  });
+
+  // All operatives currently standing inside this infiltration site.
+  const livePawnsInSite = $derived.by<{ seat: PassportColor; room: RoomId; active: boolean; name: string }[]>(() => {
+    if (!live || !liveGame) return [];
+    const list: { seat: PassportColor; room: RoomId; active: boolean; name: string }[] = [];
+    for (const pl of Object.values(liveGame.players)) {
+      if (pl.infiltration?.site !== siteId) continue;
+      const pColor = passportForSeat(live.view, pl.seat);
+      list.push({
+        seat: pColor,
+        room: pl.infiltration.room,
+        active: pl.seat === liveGame.active,
+        name: agentRoster[pColor].surname,
+      });
+    }
+    return list;
+  });
+
+  const liveActiveRoom = $derived<RoomId | null>(
+    liveActivePlayer?.infiltration?.site === siteId ? liveActivePlayer.infiltration.room : null,
+  );
+
+  // Sync Stage pawn glide and newly peeled PEARL doors when live state updates.
+  let prevLiveRoom: RoomId | null = null;
+  let prevLiveDoors: readonly number[] = [];
+  $effect(() => {
+    if (!live) return;
+    const curRoom = liveActiveRoom;
+    const curDoors = liveCampaign?.pearlOpenedDoors ?? [];
+    untrack(() => {
+      let openedNow: PearlDoorNumber | null = null;
+      if (siteId === "pearl" && prevLiveDoors.length > 0) {
+        const newly = curDoors.find((d) => !prevLiveDoors.includes(d));
+        if (newly) openedNow = newly as PearlDoorNumber;
+      }
+      prevLiveDoors = [...curDoors];
+      if (curRoom && curRoom !== prevLiveRoom) {
+        if (prevLiveRoom === null) {
+          snapPawnToRoom(curRoom);
+        } else {
+          animateInfiltrationStep(curRoom, openedNow);
+        }
+        prevLiveRoom = curRoom;
+      } else if (!curRoom) {
+        prevLiveRoom = null;
+      }
+    });
+  });
+
+  const liveEnterOpt = $derived(
+    liveOptions.find(
+      (o) => o.command.type === "ACTION" && o.command.action.a === "enter-infiltration" && o.command.action.site === siteId,
+    ) ?? null,
+  );
+  const liveExitOpt = $derived(
+    liveActiveRoom === site.entrance
+      ? (liveOptions.find((o) => o.command.type === "ACTION" && o.command.action.a === "exit-infiltration") ?? null)
+      : null,
+  );
+  const liveCompleteObjOpts = $derived(
+    liveOptions.filter((o) => o.command.type === "ACTION" && o.command.action.a === "complete-infiltration-objective"),
+  );
+  const liveRevealTokenOpts = $derived(
+    liveOptions.filter((o) => o.command.type === "DECIDE" && o.command.answer.t === "reveal-pearl-tokens"),
+  );
+
+  function liveInfiltrateOption(targetRoom: RoomId) {
+    return (
+      liveOptions.find(
+        (o) => o.command.type === "ACTION" && o.command.action.a === "infiltrate" && o.command.action.to === targetRoom,
+      ) ?? null
+    );
+  }
+
+  function liveHatchwayOption(edgeId: string) {
+    return (
+      liveOptions.find(
+        (o) =>
+          o.command.type === "ACTION" &&
+          o.command.action.a === "unlock-hatchway" &&
+          o.command.action.edgeId === edgeId,
+      ) ?? null
+    );
+  }
+
+  function liveTokensForEdge(edgeId: string, slots: number) {
+    if (!liveSiteState) return [];
+    const matched = liveSiteState.tokens
+      .filter((t) => t.edgeId === edgeId)
+      .toSorted((a, b) => a.slotIndex - b.slotIndex);
+    if (matched.length > 0) return matched;
+    return Array.from({ length: slots }, (_, slotIndex) => ({
+      id: `${edgeId}:${slotIndex}`,
+      edgeId,
+      slotIndex,
+      revealed: false,
+      symbol: null as SecuritySymbol | null,
+    }));
+  }
+
+  function toggleLiveCard(cardId: CardId) {
+    if (liveSelectedCardIds.includes(cardId)) {
+      liveSelectedCardIds = liveSelectedCardIds.filter((id) => id !== cardId);
+    } else {
+      liveSelectedCardIds = [...liveSelectedCardIds, cardId];
+    }
+    soundscape.playFoley("paper-slide");
+  }
+
+  // Re-initialize strictly legal hidden-vs-revealed state whenever the site or stage preset changes (debug bench only).
+  $effect(() => {
+    if (live) return;
     const curSite = site;
     const preset = stagePreset;
     peekCharges = 0;
@@ -237,13 +409,19 @@
   }
 
   function isDoorOpened(door: PearlDoorNumber): boolean {
+    if (live) return Boolean(liveCampaign?.pearlOpenedDoors.includes(door));
     return openedPearlDoors.includes(door);
   }
 
   function isRoomUnlocked(roomId: RoomId): boolean {
     if (siteId !== "pearl") return true;
     const def = roomDefById[roomId];
-    return !def?.pearlDoor || openedPearlDoors.includes(def.pearlDoor);
+    return !def?.pearlDoor || isDoorOpened(def.pearlDoor);
+  }
+
+  function isTunnelOpen(edgeId: string): boolean {
+    if (live) return Boolean(liveCampaign?.pearlTunnels.includes(edgeId));
+    return Boolean(tunnels[`${siteId}:${edgeId}`]);
   }
 
   function tokensForEdge(edgeId: string, slots: number): SecuritySymbol[] {
@@ -251,14 +429,31 @@
     return base.map((sym, i) => tokenOverrides[tokenKey(edgeId, i)] ?? sym);
   }
 
-  /** Queries `@repo/game`'s `reject()` directly — single legality oracle for every infiltration move. */
+  /** Queries `@repo/game`'s single legality oracle (`optionsFor` in live play, `reject()` in debug bench). */
   function infiltrateRefusal(targetRoom: RoomId): string | null {
+    if (live) {
+      if (!liveActiveRoom) {
+        return `Enter ${site.name} from ${pack.cityById[site.city].name} first.`;
+      }
+      if (targetRoom === liveActiveRoom) return "Operative is currently inside this room.";
+      if (liveInfiltrateOption(targetRoom)) return null;
+      const adjacent = site.edges.some(
+        (e) => (e.a === liveActiveRoom && e.b === targetRoom) || (e.b === liveActiveRoom && e.a === targetRoom),
+      );
+      if (!adjacent) return "Move through an adjoining security corridor.";
+      return "Hand does not currently satisfy the security tokens on this corridor.";
+    }
     if (targetRoom === pawnRoom) return "Operative is currently inside this room.";
     return oracle.checkInfiltrate(targetRoom, selectedCardIndices);
   }
 
-  /** Queries `@repo/game`'s `reject()` directly — single legality oracle for every Rule U hatchway unlock. */
+  /** Queries `@repo/game`'s legality oracle for every Rule U hatchway unlock. */
   function hatchwayRefusal(edgeId: string): string | null {
+    if (live) {
+      if (!liveActiveRoom) return "Enter PEARL Compound first.";
+      if (liveHatchwayOption(edgeId)) return null;
+      return "Stand adjacent to this hatchway with City cards summing to at least 10 keypad.";
+    }
     return oracle.checkUnlockHatchway(edgeId, selectedCardIndices);
   }
 
@@ -272,12 +467,13 @@
       site.edges.some((e) => (e.a === box.id && isRoomUnlocked(e.b)) || (e.b === box.id && isRoomUnlocked(e.a))),
     );
     let firstReason = "Sealed PEARL area — infiltrate through an adjoining corridor first.";
+    const curRoom = live ? liveActiveRoom : pawnRoom;
     for (const box of group.rooms) {
       const refusal = infiltrateRefusal(box.id);
       if (refusal === null) {
         return { targetRoom: box.id, refusal: "", frontier };
       }
-      if (site.edges.some((e) => (e.a === pawnRoom && e.b === box.id) || (e.b === pawnRoom && e.a === box.id))) {
+      if (curRoom && site.edges.some((e) => (e.a === curRoom && e.b === box.id) || (e.b === curRoom && e.a === box.id))) {
         firstReason = refusal;
       }
     }
@@ -329,6 +525,33 @@
   }
 
   function attemptInfiltrate(targetRoom: RoomId) {
+    if (live) {
+      const opt = liveInfiltrateOption(targetRoom);
+      if (!opt) {
+        soundscape.playFoley("ui-reject");
+        return;
+      }
+      if (liveSelectedCardIds.length > 0) {
+        const customErr = live.session.sendAsActive((player) => ({
+          type: "ACTION",
+          player,
+          action: { a: "infiltrate", to: targetRoom, revealCards: [...liveSelectedCardIds] },
+        }));
+        if (!customErr) {
+          soundscape.playFoley("door-peel");
+          liveSelectedCardIds = [];
+          return;
+        }
+      }
+      const err = live.session.send(opt.command);
+      if (!err) {
+        soundscape.playFoley("door-peel");
+        liveSelectedCardIds = [];
+      } else {
+        soundscape.playFoley("ui-reject");
+      }
+      return;
+    }
     if (infiltrateRefusal(targetRoom) !== null) return;
     const def = roomDefById[targetRoom]!;
     let newlyOpened: PearlDoorNumber | null = null;
@@ -350,6 +573,38 @@
   }
 
   function handleHatchwayClick(edgeId: string, a: RoomId, b: RoomId) {
+    if (live) {
+      if (isTunnelOpen(edgeId)) {
+        const dest = liveActiveRoom === a ? b : liveActiveRoom === b ? a : null;
+        if (dest) attemptInfiltrate(dest);
+        return;
+      }
+      const opt = liveHatchwayOption(edgeId);
+      if (!opt) {
+        soundscape.playFoley("ui-reject");
+        return;
+      }
+      if (liveSelectedCardIds.length > 0) {
+        const customErr = live.session.sendAsActive((player) => ({
+          type: "ACTION",
+          player,
+          action: { a: "unlock-hatchway", edgeId, cards: [...liveSelectedCardIds] },
+        }));
+        if (!customErr) {
+          soundscape.playFoley("hatchway-unlock");
+          liveSelectedCardIds = [];
+          return;
+        }
+      }
+      const err = live.session.send(opt.command);
+      if (!err) {
+        soundscape.playFoley("hatchway-unlock");
+        liveSelectedCardIds = [];
+      } else {
+        soundscape.playFoley("ui-reject");
+      }
+      return;
+    }
     const key = `${siteId}:${edgeId}`;
     if (tunnels[key]) {
       const dest = pawnRoom === a ? b : pawnRoom === b ? a : null;
@@ -358,6 +613,17 @@
     }
     if (hatchwayRefusal(edgeId) !== null) return;
     tunnels = { ...tunnels, [key]: true };
+  }
+
+  function handleLiveTokenClick(tokenId: string) {
+    if (!live) return;
+    const opt = liveRevealTokenOpts.find(
+      (o) => o.command.type === "DECIDE" && o.command.answer.t === "reveal-pearl-tokens" && o.command.answer.tokenId === tokenId,
+    );
+    if (opt) {
+      soundscape.playFoley("security-token-flip");
+      live.session.send(opt.command);
+    }
   }
 
   function handleTokenClick(edgeId: string, idx: number, sym: SecuritySymbol) {
@@ -549,43 +815,106 @@
 
   const tokenSize = $derived(siteId === "pearl" ? "2.3cqw" : "2.8cqw");
   const tokenBox = $derived<"0003" | "0006">(siteId === "pearl" ? "0003" : "0006");
-  const door41Allowed = $derived(siteId === "pearl" && door41Slammed && openedPearlDoors.includes(8 as PearlDoorNumber));
+  const door41Allowed = $derived(
+    siteId === "pearl" &&
+      (live ? Boolean(liveCampaign?.pearlDoor41Placed) : door41Slammed) &&
+      isDoorOpened(8 as PearlDoorNumber),
+  );
 </script>
 
-<DeskSurface {palette}>
+<DeskSurface {palette} transparent={Boolean(live)}>
   <div
     class="stage"
     {@attach feedback("InfiltrationStage", () => ({
       siteId,
+      live: Boolean(live),
       stagePreset,
-      openedPearlDoors,
+      openedPearlDoors: live ? (liveCampaign?.pearlOpenedDoors ?? []) : openedPearlDoors,
       door41Allowed,
       stepAside,
-      pawnRoom,
+      pawnRoom: live ? liveActiveRoom : pawnRoom,
       peekCharges,
       swapCharges,
-      selectedCards: selectedCardIndices.map((i) => SAMPLE_INFILTRATION_HAND[i]?.cityId),
     }))}
   >
+    {#if live}
+      <div class="live-bp-bar" {@attach feedback("InfiltrationLiveBar", () => ({ siteId, inSite: Boolean(liveActiveRoom) }))}>
+        <div class="live-bp-actions">
+          {#if liveEnterOpt}
+            <button
+              type="button"
+              class="bp-action-btn primary"
+              data-testid="infiltration-enter"
+              onclick={() => {
+                soundscape.playFoley("door-peel");
+                live.session.send(liveEnterOpt.command);
+              }}
+            >
+              Enter {site.name}
+            </button>
+          {/if}
+          {#if liveExitOpt}
+            <button
+              type="button"
+              class="bp-action-btn"
+              data-testid="infiltration-exit"
+              onclick={() => {
+                soundscape.playFoley("door-peel");
+                live.session.send(liveExitOpt.command);
+              }}
+            >
+              Exit to {pack.cityById[site.city].name}
+            </button>
+          {/if}
+          {#each liveCompleteObjOpts as objOpt (objOpt.key)}
+            <button
+              type="button"
+              class="bp-action-btn primary"
+              data-testid="infiltration-complete-obj"
+              onclick={() => {
+                soundscape.playStinger("objective-complete");
+                live.session.send(objOpt.command);
+              }}
+            >
+              {objOpt.label}
+            </button>
+          {/each}
+          {#if liveRevealTokenOpts.length > 0}
+            <span class="bp-status-note">Click any facedown Security token to reveal</span>
+          {/if}
+        </div>
+        <button
+          type="button"
+          class="bp-action-btn"
+          data-testid="infiltration-close"
+          onclick={live.onclose}
+        >
+          Return to World Map
+        </button>
+      </div>
+    {/if}
+
     <div class="viewport-frame">
-      <!-- Real painted cartographic World Map resting underneath the cyanotype blueprint -->
-      <div class="under-map" style:opacity={sheetPose.mapFade} aria-hidden={!stepAside}>
-        <div class="map-plate" style:aspect-ratio={`${SHEET_W} / ${SHEET_H}`}>
-          <img src={paintedWorldMapUrl} alt="Cartographic World Map underneath blueprint" />
-          <div class="host-pin" style:left={`${hostPinPct.x}%`} style:top={`${hostPinPct.y}%`}>
-            <span class="pin-ring"></span>
-          </div>
-          <div class="host-callout">
-            <InlineSymbol id={site.requiredAffiliation} size="1.05rem" />
-            <span>HOST: <strong>{site.city.replace("-", " ").toUpperCase()}</strong> · {site.name}</span>
+      {#if !live}
+        <!-- Real painted cartographic World Map resting underneath the cyanotype blueprint (debug specimen) -->
+        <div class="under-map" style:opacity={sheetPose.mapFade} aria-hidden={!stepAside}>
+          <div class="map-plate" style:aspect-ratio={`${SHEET_W} / ${SHEET_H}`}>
+            <img src={paintedWorldMapUrl} alt="Cartographic World Map underneath blueprint" />
+            <div class="host-pin" style:left={`${hostPinPct.x}%`} style:top={`${hostPinPct.y}%`}>
+              <span class="pin-ring"></span>
+            </div>
+            <div class="host-callout">
+              <InlineSymbol id={site.requiredAffiliation} size="1.05rem" />
+              <span>HOST: <strong>{site.city.replace("-", " ").toUpperCase()}</strong> · {site.name}</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {#if showAsideTab && stepAside}
-        <button type="button" class="aside-tab return-tab" aria-pressed={true} onclick={toggleStepAside}>
-          Return to Blueprint
-        </button>
+        {#if showAsideTab && stepAside}
+          <button type="button" class="aside-tab return-tab" aria-pressed={true} onclick={toggleStepAside}>
+            Return to Blueprint
+          </button>
+        {/if}
       {/if}
 
       <div
@@ -605,7 +934,7 @@
           <span class="sheet-kicker">{layout.sheetCode}</span>
         </div>
 
-        {#if showAsideTab && !stepAside}
+        {#if !live && showAsideTab && !stepAside}
           <button type="button" class="aside-tab sheet-aside-tab" aria-pressed={false} onclick={toggleStepAside}>
             Step Aside to World Map
           </button>
@@ -619,7 +948,7 @@
               {@const g = corridorGeometry(edge.id, a, b)}
               {@const pts = g.points.map(([x, y]) => `${x},${y}`).join(" ")}
               {#if edge.hatchway}
-                {@const tunneled = Boolean(tunnels[`${siteId}:${edge.id}`])}
+                {@const tunneled = isTunnelOpen(edge.id)}
                 <polyline points={pts} class={tunneled ? "edge-tunnel" : "edge-hatch"} fill="none" />
               {:else}
                 <polyline points={pts} class="edge-corridor" fill="none" />
@@ -663,7 +992,7 @@
           {@const def = roomDefById[box.id]!}
           {@const unlocked = isRoomUnlocked(box.id)}
           {#if unlocked}
-            {@const hasPawn = pawnRoom === box.id}
+            {@const hasPawn = live ? livePawnsInSite.some((p) => p.room === box.id) : pawnRoom === box.id}
             {@const refusal = infiltrateRefusal(box.id)}
             {@const canEnter = refusal === null}
             {@const isDoor41 = box.id === "pearl-records-room" && door41Allowed}
@@ -791,17 +1120,35 @@
           {/each}
         {/if}
 
-        <!-- Persistent Stage-Animated Operative Token (glides cleanly through corridors, never teleports) -->
-        <div
-          class="moving-pawn"
-          style:left={`${pawnPose.x}%`}
-          style:top={`${pawnPose.y}%`}
-          style:transform={`translate(-50%, -50%) translateY(${-(pawnPose.lift ?? 0)}px)`}
-          aria-label="Active operative inside room"
-          {@attach feedback("InfiltrationPawn", () => ({ seat: "green", room: pawnRoom }))}
-        >
-          <AgentPortrait {palette} seat="green" width={48} height={58} />
-        </div>
+        <!-- Persistent Stage-Animated Operative Token(s) (glides cleanly through corridors, supports multi-pawn in live play) -->
+        {#if live}
+          {#each livePawnsInSite as pawn, pi (pawn.seat)}
+            {@const anchor = pawn.active ? pawnPose : pawnAnchorPct(pawn.room)}
+            {@const sameRoomBefore = livePawnsInSite.slice(0, pi).filter((p) => p.room === pawn.room).length}
+            <div
+              class="moving-pawn"
+              class:inactive-pawn={!pawn.active}
+              style:left={`${anchor.x - sameRoomBefore * 4.2}%`}
+              style:top={`${anchor.y}%`}
+              style:transform={`translate(-50%, -50%) translateY(${pawn.active ? -(pawnPose.lift ?? 0) : 0}px)`}
+              aria-label={`${pawn.name} inside ${roomDefById[pawn.room]?.name ?? pawn.room}`}
+              {@attach feedback("InfiltrationPawn", () => ({ seat: pawn.seat, room: pawn.room, active: pawn.active }))}
+            >
+              <AgentPortrait {palette} seat={pawn.seat} width={44} height={54} />
+            </div>
+          {/each}
+        {:else}
+          <div
+            class="moving-pawn"
+            style:left={`${pawnPose.x}%`}
+            style:top={`${pawnPose.y}%`}
+            style:transform={`translate(-50%, -50%) translateY(${-(pawnPose.lift ?? 0)}px)`}
+            aria-label="Active operative inside room"
+            {@attach feedback("InfiltrationPawn", () => ({ seat: "green", room: pawnRoom }))}
+          >
+            <AgentPortrait {palette} seat="green" width={48} height={58} />
+          </div>
+        {/if}
 
         <!-- Security Tokens (facedown on all PEARL corridors until adjacent/peeked) & Square-Grate Hatchways (Rule U) -->
         {#each site.edges as edge (edge.id)}
@@ -810,7 +1157,7 @@
           {#if a && b && isEdgeVisible(edge)}
             {@const g = corridorGeometry(edge.id, a, b)}
             {#if edge.hatchway}
-              {@const tunneled = Boolean(tunnels[`${siteId}:${edge.id}`])}
+              {@const tunneled = isTunnelOpen(edge.id)}
               {@const hRefusal = tunneled ? null : hatchwayRefusal(edge.id)}
               {@const canUnlockHatch = !tunneled && hRefusal === null}
               <div
@@ -853,6 +1200,48 @@
                     </button>
                   {/snippet}
                 </InspectSlip>
+              </div>
+            {:else if live}
+              {@const liveTokens = liveTokensForEdge(edge.id, edge.securitySlots)}
+              <div
+                class="token-cluster"
+                style:left={`${(g.mx / layout.viewW) * 100}%`}
+                style:top={`${(g.my / layout.viewH) * 100}%`}
+              >
+                {#each liveTokens as tok (tok.id)}
+                  {@const flipped = tok.revealed && tok.symbol !== null}
+                  {@const sym = tok.symbol ?? FALLBACK_FACEDOWN_SYM}
+                  {@const peekable = !flipped && liveRevealTokenOpts.some((o) => o.command.type === "DECIDE" && o.command.answer.t === "reveal-pearl-tokens" && o.command.answer.tokenId === tok.id)}
+                  <InspectSlip
+                    {palette}
+                    stamp={flipped ? `SECURITY · BOX ${tokenBox}` : "FACEDOWN SECURITY"}
+                    headline={flipped ? describeSecurityToken(sym) : peekable ? "Reveal Security Token" : "Unrevealed Security"}
+                    stock="manila"
+                  >
+                    <p class="room-tip-copy">
+                      {#if !flipped}
+                        {peekable
+                          ? "Click to flip this Security token face up."
+                          : "Facedown until an operative enters an adjacent room."}
+                      {:else}
+                        {`Requires ${describeSecurityToken(sym)}${livePortableComputer && sym.kind === "keypad" ? " (±1 Portable Computer)" : ""}.`}
+                      {/if}
+                    </p>
+                    {#snippet trigger()}
+                      <div class="token-wrap" class:peekable>
+                        <SecurityToken
+                          {palette}
+                          symbol={sym}
+                          box={tokenBox}
+                          {flipped}
+                          matched={false}
+                          size={tokenSize}
+                          onclick={() => handleLiveTokenClick(tok.id)}
+                        />
+                      </div>
+                    {/snippet}
+                  </InspectSlip>
+                {/each}
               </div>
             {:else}
               {@const tokens = tokensForEdge(edge.id, edge.securitySlots)}
@@ -921,32 +1310,104 @@
       role="group"
       aria-label="Hand cards laid on desk for Rule R corridor matching and Rule U hatchways"
       {@attach feedback("InfiltrationHandSpread", () => ({
-        selectedCards: selectedCardIndices.map((i) => SAMPLE_INFILTRATION_HAND[i]?.cityId),
-        portableComputer,
+        live: Boolean(live),
+        selectedCount: live ? liveSelectedCardIds.length : selectedCardIndices.length,
+        portableComputer: livePortableComputer,
       }))}
     >
-      {#each SAMPLE_INFILTRATION_HAND as card, idx (card.cityId)}
-        <button
-          type="button"
-          class="hand-card-slip"
-          style:--tilt={`${(idx - 2) * 1.1}deg`}
-          aria-pressed={selectedCardIndices.includes(idx)}
-          aria-label={`Toggle ${card.name} (Keypad ${card.keypad}) for Rule R or Hatchway`}
-          onclick={() => toggleHandCard(idx)}
-        >
-          <CityCard {palette} {mapBase} city={card.cityId} shownAt={68} />
-        </button>
-      {/each}
+      {#if live}
+        {#each liveHandCityCards as card, idx (card.cardId)}
+          <button
+            type="button"
+            class="hand-card-slip"
+            style:--tilt={`${(idx - Math.floor(liveHandCityCards.length / 2)) * 1.1}deg`}
+            aria-pressed={liveSelectedCardIds.includes(card.cardId)}
+            aria-label={`Toggle ${card.name} (Keypad ${card.keypad})`}
+            onclick={() => toggleLiveCard(card.cardId)}
+            data-testid={`infiltration-card-${card.cityId}`}
+          >
+            <CityCard {palette} {mapBase} city={card.cityId} shownAt={68} />
+          </button>
+        {:else}
+          <span class="bp-status-note">No City cards currently in {agentRoster[liveActivePassport].surname}'s hand.</span>
+        {/each}
+      {:else}
+        {#each SAMPLE_INFILTRATION_HAND as card, idx (card.cityId)}
+          <button
+            type="button"
+            class="hand-card-slip"
+            style:--tilt={`${(idx - 2) * 1.1}deg`}
+            aria-pressed={selectedCardIndices.includes(idx)}
+            aria-label={`Toggle ${card.name} (Keypad ${card.keypad}) for Rule R or Hatchway`}
+            onclick={() => toggleHandCard(idx)}
+          >
+            <CityCard {palette} {mapBase} city={card.cityId} shownAt={68} />
+          </button>
+        {/each}
+      {/if}
     </div>
   </div>
 </DeskSurface>
 
 <style>
   .stage {
+    width: min(70rem, calc(100vw - 2.5rem));
     display: grid;
     gap: 0.48rem;
     max-width: 72rem;
     margin-inline: auto;
+  }
+
+  .live-bp-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0 0.25rem;
+  }
+
+  .live-bp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .bp-action-btn {
+    padding: 0.34rem 0.78rem;
+    border: 1.5px solid var(--border-blueprint);
+    background: var(--surface-blueprint-deep);
+    color: var(--ink-blueprint);
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-slip);
+    cursor: pointer;
+  }
+
+  .bp-action-btn.primary {
+    border-color: var(--signal-attention);
+    background: var(--signal-attention);
+    color: var(--ink-paper);
+  }
+
+  .bp-action-btn:hover {
+    border-color: var(--signal-attention);
+  }
+
+  .bp-status-note {
+    font-family: var(--font-typewriter);
+    font-size: 0.84rem;
+    color: var(--ink-blueprint);
+    background: color-mix(in srgb, var(--surface-desk) 82%, transparent);
+    padding: 0.28rem 0.65rem;
+    border: 1px solid var(--border-blueprint);
+  }
+
+  .inactive-pawn {
+    opacity: 0.82;
   }
 
   .viewport-frame {
@@ -1045,7 +1506,7 @@
   .blueprint-sheet {
     position: relative;
     container-type: inline-size;
-    width: min(100%, calc(49vh * var(--sheet-aspect, 1.97)));
+    width: min(100%, calc(62vh * var(--sheet-aspect, 1.97)));
     margin: 0 auto;
     background-size: cover;
     background-position: center;

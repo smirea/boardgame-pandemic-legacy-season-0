@@ -4,7 +4,7 @@
     type Affiliation,
     type BoxId,
     type CityId,
-    type EventId,
+    type InfiltrationSiteId,
     type PassportColor,
     type PlayerView,
     type SeatId,
@@ -18,9 +18,11 @@
   import LiveCampaignOverlay, {
     type UpkeepCityTargetRequest,
   } from "#lib/campaign/LiveCampaignOverlay.svelte";
+  import LiveFinaleOverlay from "#lib/campaign/LiveFinaleOverlay.svelte";
   import LiveDecisionOverlay from "#lib/crisis/LiveDecisionOverlay.svelte";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import FoldersArchive, { type FolderTab } from "#lib/folders/FoldersArchive.svelte";
+  import InfiltrationBlueprint from "#lib/infiltration/InfiltrationBlueprint.svelte";
   import type {
     CardUseOffer,
     HudEra,
@@ -43,6 +45,7 @@
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
   import PassportForge from "#lib/passports/PassportForge.svelte";
   import type { CoverPip } from "#lib/passports/passportData.ts";
+  import RitualBench from "#lib/rituals/RitualBench.svelte";
   import Desk from "#lib/scene/Desk.svelte";
   import {
     getCachedDeskAssets,
@@ -60,7 +63,9 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import CityTelemetrySlip from "#lib/stats/CityTelemetrySlip.svelte";
   import TopTelemetryBar from "#lib/stats/TopTelemetryBar.svelte";
-  import LiveReadingOverlay from "#lib/story/LiveReadingOverlay.svelte";
+  import LiveReadingOverlay, {
+    type StorySetpieceRitual,
+  } from "#lib/story/LiveReadingOverlay.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import TabletopOverlay from "#lib/surfaces/TabletopOverlay.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -92,9 +97,12 @@
   let foldersInitialTab = $state<FolderTab>("intelligence");
   let openBookletSeat = $state<PassportColor | null>(null);
   let openBookletAff = $state<Affiliation>("allied");
+  let activeBlueprintSite = $state<InfiltrationSiteId | null>(null);
+  let activeSetpieceRitual = $state<StorySetpieceRitual | null>(null);
   let forgeSteppedAside = $state(false);
   let campaignSteppedAside = $state(false);
   let decisionSteppedAside = $state(false);
+  let finaleSteppedAside = $state(false);
   let seenReadingId = $state<number | null>(null);
   let readingSteppedAside = $state(false);
   let actionsBtnEl = $state<HTMLElement | null>(null);
@@ -183,6 +191,8 @@
       !vaultOpen &&
       !foldersOpen &&
       !openBookletSeat &&
+      !activeBlueprintSite &&
+      !activeSetpieceRitual &&
       (queuedReadings.length === 0 || readingSteppedAside) &&
       isCampaignOverlayStep,
   );
@@ -191,19 +201,33 @@
       !vaultOpen &&
       !foldersOpen &&
       !openBookletSeat &&
+      !activeSetpieceRitual &&
+      !(activeBlueprintSite && pendingTop?.t === "reveal-pearl-tokens") &&
       (queuedReadings.length === 0 || readingSteppedAside) &&
       !isCampaignOverlayStep &&
       Boolean(pendingTop && pendingTop.t !== "create-aliases"),
+  );
+  const showFinaleOverlay = $derived(
+    !spectator &&
+      view?.phase === "finished" &&
+      !vaultOpen &&
+      !foldersOpen &&
+      !openBookletSeat &&
+      !activeSetpieceRitual &&
+      (queuedReadings.length === 0 || readingSteppedAside),
   );
   const overlayModalActive = $derived(
     !spectator &&
       (Boolean(openBookletSeat) ||
         vaultOpen ||
         foldersOpen ||
+        Boolean(activeBlueprintSite) ||
+        Boolean(activeSetpieceRitual) ||
         (queuedReadings.length > 0 && !readingSteppedAside) ||
         (pendingTop?.t === "create-aliases" && !forgeSteppedAside) ||
         (showCampaignOverlay && !campaignSteppedAside) ||
-        (showDecisionOverlay && !decisionSteppedAside)),
+        (showDecisionOverlay && !decisionSteppedAside) ||
+        (showFinaleOverlay && !finaleSteppedAside)),
   );
 
   // Reset forge step-aside when create-aliases finishes.
@@ -567,7 +591,25 @@
       if (v.phase !== "upkeep") {
         pendingUpkeepCity = null;
       }
+      // Keep blueprint open only while that site exists in the active mission.
+      if (activeBlueprintSite && !v.game?.infiltrationSites[activeBlueprintSite]) {
+        activeBlueprintSite = null;
+      }
+      // Audio confrontation drop for November Schism & December Standoff.
+      const isConfrontation =
+        v.game?.pendingTop?.t === "sabik-offer" || v.game?.pendingTop?.t === "december-choice";
+      soundscape.updateSnapshot({ confrontationDrop: isConfrontation });
     });
+  });
+
+  // Switch adaptive music to Infiltration stealth groove whenever the cyanotype blueprint is spread over the desk.
+  $effect(() => {
+    const bp = activeBlueprintSite;
+    if (bp) {
+      untrack(() => {
+        soundscape.updateSnapshot({ period: "infiltration" });
+      });
+    }
   });
 
   function handleCityClick(city: CityId) {
@@ -732,7 +774,15 @@
   function handleActionRow(row: Season0ActionRow) {
     if (spectator || !row.legal || !row.command) return;
     actionsOpen = false;
-    session.send(row.command);
+    const enterSite =
+      row.command.type === "ACTION" && row.command.action.a === "enter-infiltration"
+        ? row.command.action.site
+        : null;
+    const err = session.send(row.command);
+    if (!err && enterSite) {
+      activeBlueprintSite = enterSite;
+      soundscape.playFoley("paper-slide");
+    }
   }
 
   function onWindowKeydown(event: KeyboardEvent) {
@@ -750,7 +800,9 @@
       if (pendingUpkeepCity) {
         pendingUpkeepCity = null;
         campaignSteppedAside = false;
-      } else if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
+      } else if (activeSetpieceRitual) activeSetpieceRitual = null;
+      else if (activeBlueprintSite) activeBlueprintSite = null;
+      else if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
       else if (activeEventDraft) activeEventDraft = null;
       else if (openBookletSeat) openBookletSeat = null;
       else if (vaultOpen) vaultOpen = false;
@@ -896,6 +948,26 @@
               foldersInitialTab = "intelligence";
               foldersOpen = !foldersOpen;
               soundscape.playFoley("folder-tuck");
+            }}
+        onopensite={spectator
+          ? undefined
+          : (siteId) => {
+              vaultOpen = false;
+              foldersOpen = false;
+              openBookletSeat = null;
+              activeBlueprintSite = activeBlueprintSite === siteId ? null : siteId;
+              soundscape.playFoley("paper-slide");
+            }}
+        onhelpfromsabik={spectator
+          ? undefined
+          : () => {
+              const opt = options.find(
+                (o) => o.command.type === "ACTION" && o.command.action.a === "use-help-from-sabik",
+              );
+              if (opt) {
+                soundscape.playFoley("stamp-thump");
+                session.send(opt.command);
+              }
             }}
         onclearhud={() => (hudHidden = true)}
         {onleave}
@@ -1179,6 +1251,17 @@
           decision={pendingTop}
           {visibleSeats}
           bind:steppedAside={decisionSteppedAside}
+          onopensite={(siteId) => {
+            activeBlueprintSite = siteId;
+            soundscape.playFoley("paper-slide");
+          }}
+        />
+      {:else if showFinaleOverlay}
+        <LiveFinaleOverlay
+          {view}
+          palette={assets.palette}
+          bind:steppedAside={finaleSteppedAside}
+          {onleave}
         />
       {/if}
 
@@ -1243,7 +1326,95 @@
       </button>
     {/if}
 
-    {#if !spectator && openBookletSeat && campaign}
+    {#if !spectator && activeSetpieceRitual}
+      <TabletopOverlay origin="center" label="Campaign Setpiece Ritual">
+        {#if activeSetpieceRitual === "morris-tear"}
+          <RitualBench
+            palette={assets.palette}
+            ritual="card-tear"
+            syncedWitness={false}
+            live={{
+              code: "MAY 1962 · DR. HELEN MORRIS",
+              title: "Destroy Coop's Discretionary Budget",
+              ruleText: "By order of Dr. Helen Morris, choose an implement and permanently destroy Cooper's Discretionary Budget card.",
+              commitLabel: "Destroy Discretionary Budget",
+              seats: visibleSeats,
+              oncommit: () => {
+                activeSetpieceRitual = null;
+                soundscape.playStinger("morris-takeover");
+              },
+            }}
+          />
+        {:else if activeSetpieceRitual === "chronic-sticker"}
+          <RitualBench
+            palette={assets.palette}
+            ritual="sticker-press"
+            syncedWitness={false}
+            live={{
+              code: "PEARL LOADING DOCK · PERMANENT",
+              title: "Press Chronic Infection Sticker",
+              ruleText: "Press the Chronic Infection biohazard sticker onto your shared passport case. You will carry MEDUSA through December.",
+              commitLabel: "Press Chronic Infection Sticker",
+              seats: visibleSeats,
+              oncommit: () => {
+                activeSetpieceRitual = null;
+                soundscape.playFoley("sticker-press");
+              },
+            }}
+          />
+        {:else if activeSetpieceRitual === "destroy-box-0005"}
+          <RitualBench
+            palette={assets.palette}
+            ritual="heavy-destroy"
+            syncedWitness={false}
+            live={{
+              code: "CIA BRANCH · SAFE DEPOSIT BOX 0005",
+              title: "Destroy Box 0005 Unopened",
+              ruleText: "You declined Agent Sabik's offer. Permanently crush Safe Deposit Box 0005 without ever learning what lay inside.",
+              commitLabel: "Destroy Box 0005 Unopened",
+              seats: visibleSeats,
+              oncommit: () => {
+                activeSetpieceRitual = null;
+                soundscape.playFoley("briefcase-blast");
+              },
+            }}
+          />
+        {:else}
+          <RitualBench
+            palette={assets.palette}
+            ritual="card-tear"
+            syncedWitness={false}
+            live={{
+              code: "SABIK BRANCH · BREAK WITH LANGLEY",
+              title: "Destroy CIA Legacy Deck",
+              ruleText: "You unsealed Box 0005. Choose an implement and permanently destroy the remaining CIA Legacy Deck unread.",
+              commitLabel: "Destroy CIA Legacy Deck",
+              seats: visibleSeats,
+              oncommit: () => {
+                activeSetpieceRitual = null;
+                soundscape.playStinger("sabik-unmask");
+              },
+            }}
+          />
+        {/if}
+      </TabletopOverlay>
+    {:else if !spectator && activeBlueprintSite && game?.infiltrationSites[activeBlueprintSite]}
+      <TabletopOverlay origin="center" label={`Infiltration Blueprint: ${pack.sites[activeBlueprintSite].name}`}>
+        <InfiltrationBlueprint
+          palette={assets.palette}
+          mapBase={assets.mapBase}
+          siteId={activeBlueprintSite}
+          live={{
+            view,
+            session,
+            onclose: () => {
+              activeBlueprintSite = null;
+              soundscape.playFoley("paper-slide");
+            },
+          }}
+        />
+      </TabletopOverlay>
+    {:else if !spectator && openBookletSeat && campaign}
       {@const bookletSeatId = seatByPassport[openBookletSeat]}
       {@const bookletPlayer = bookletSeatId && game ? game.players[bookletSeatId] : null}
       <TabletopOverlay origin="passport" label="Diplomatic Passport Dossier">
@@ -1316,6 +1487,10 @@
           vaultAllowFalseBottom = boxId === "0003";
           vaultOpen = true;
           soundscape.playFoley("box-lid");
+        }}
+        onopenritual={(ritual) => {
+          activeSetpieceRitual = ritual;
+          soundscape.playFoley("paper-slide");
         }}
       />
     {:else if !spectator && pendingTop?.t === "create-aliases" && campaign}

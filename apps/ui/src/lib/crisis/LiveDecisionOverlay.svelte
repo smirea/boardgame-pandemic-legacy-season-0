@@ -36,6 +36,7 @@
     decision,
     visibleSeats,
     steppedAside = $bindable(false),
+    onopensite,
   }: {
     view: PlayerView;
     session: SessionView;
@@ -44,6 +45,7 @@
     decision: Decision;
     visibleSeats: readonly PassportColor[];
     steppedAside?: boolean;
+    onopensite?: (siteId: "pearl" | "sabik-safehouse" | "sabik-hq" | "langley") => void;
   } = $props();
 
   const game = $derived(view.game);
@@ -1088,40 +1090,66 @@
                 : "Cooper drops his briefcase and meets your eyes across the concrete floor. Decide what you do with him."}
             </p>
 
-            <div class="solo-fork-row">
-              <button
-                type="button"
-                class="btn-primary danger"
-                data-testid="december-choice-a"
-                onclick={() => {
+            {#if session.mode !== "solo"}
+              <TableConsensusGate
+                {palette}
+                mode="choice"
+                seats={visibleSeats}
+                enabled
+                bind:choiceVotes={schismVotes}
+                optionA={{
+                  tag: "CHOICE A",
+                  label: isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik",
+                }}
+                optionB={{
+                  tag: "CHOICE B",
+                  label: isCia ? "Talk Sabik Down" : "Let Cooper Walk Away",
+                }}
+                onCommitChoice={(choice) => {
                   soundscape.playFoley("stamp-thump");
                   session.sendAsActive((player) => ({
                     type: "DECIDE",
                     player,
-                    answer: { t: "december-choice", choice: "a" },
+                    answer: { t: "december-choice", choice: choice === "A" ? "a" : "b" },
                   }));
                 }}
-                {@attach feedback("StandoffChoice", () => ({ choice: "a", variant: decision.variant }))}
-              >
-                {isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik"}
-              </button>
-              <button
-                type="button"
-                class="btn-primary"
-                data-testid="december-choice-b"
-                onclick={() => {
-                  soundscape.playFoley("stamp-thump");
-                  session.sendAsActive((player) => ({
-                    type: "DECIDE",
-                    player,
-                    answer: { t: "december-choice", choice: "b" },
-                  }));
-                }}
-                {@attach feedback("StandoffChoice", () => ({ choice: "b", variant: decision.variant }))}
-              >
-                {isCia ? "Talk Sabik Down" : "Let Cooper Walk Away"}
-              </button>
-            </div>
+              />
+            {:else}
+              <div class="solo-fork-row">
+                <button
+                  type="button"
+                  class="btn-primary danger"
+                  data-testid="december-choice-a"
+                  onclick={() => {
+                    soundscape.playFoley("stamp-thump");
+                    session.sendAsActive((player) => ({
+                      type: "DECIDE",
+                      player,
+                      answer: { t: "december-choice", choice: "a" },
+                    }));
+                  }}
+                  {@attach feedback("StandoffChoice", () => ({ choice: "a", variant: decision.variant }))}
+                >
+                  {isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik"}
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary"
+                  data-testid="december-choice-b"
+                  onclick={() => {
+                    soundscape.playFoley("stamp-thump");
+                    session.sendAsActive((player) => ({
+                      type: "DECIDE",
+                      player,
+                      answer: { t: "december-choice", choice: "b" },
+                    }));
+                  }}
+                  {@attach feedback("StandoffChoice", () => ({ choice: "b", variant: decision.variant }))}
+                >
+                  {isCia ? "Talk Sabik Down" : "Let Cooper Walk Away"}
+                </button>
+              </div>
+            {/if}
           </div>
         </PaperSheet>
       </div>
@@ -1198,6 +1226,23 @@
               Inspect Board
             </button>
           </header>
+
+          {#if decision.t === "room-choice"}
+            {#if pack.roomById[decision.room]?.text}
+              <p class="dec-body"><RulesCopy text={pack.roomById[decision.room]!.text} /></p>
+            {/if}
+          {:else if decision.t === "reveal-pearl-tokens" && onopensite}
+            <div class="bar-actions">
+              <button
+                type="button"
+                class="btn-secondary"
+                onclick={() => onopensite("pearl")}
+                data-testid="open-pearl-for-tokens"
+              >
+                Inspect PEARL Blueprint
+              </button>
+            </div>
+          {/if}
 
           {#if decisionOptions.length > 0}
             <div class="chip-grid">
@@ -1355,7 +1400,7 @@
     display: grid;
     gap: 0.42rem;
     padding: 0.5rem 0.65rem;
-    border: 1.5px dashed var(--surface-passport-allied);
+    border: 1.5px solid var(--surface-passport-allied);
     background: var(--surface-sticker);
   }
 

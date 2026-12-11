@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type PlayerView } from "@repo/game";
+  import { pack, type InfiltrationSiteId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AudioMenu from "#lib/audio/AudioMenu.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -7,6 +7,13 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+
+  const SITE_SHORT_NAME: Record<InfiltrationSiteId, string> = {
+    "sabik-safehouse": "SAFEHOUSE",
+    "sabik-hq": "SABIK HQ",
+    pearl: "PEARL",
+    langley: "LANGLEY",
+  };
 
   let {
     view,
@@ -19,6 +26,8 @@
     ontogglechat,
     onopenbox,
     onopenfolders,
+    onopensite,
+    onhelpfromsabik,
     onclearhud,
     onleave,
   }: {
@@ -32,6 +41,8 @@
     ontogglechat?: () => void;
     onopenbox?: () => void;
     onopenfolders?: () => void;
+    onopensite?: (siteId: InfiltrationSiteId) => void;
+    onhelpfromsabik?: () => void;
     onclearhud?: () => void;
     onleave?: () => void;
   } = $props();
@@ -40,6 +51,12 @@
   const game = $derived(view.game);
   const insights = $derived(game?.insights ?? null);
   const stats = $derived(view.campaignStats);
+  const activeSites = $derived<InfiltrationSiteId[]>(
+    game ? (Object.keys(game.infiltrationSites) as InfiltrationSiteId[]) : [],
+  );
+  const canUseSabikHelp = $derived(
+    view.options.some((o) => o.command.type === "ACTION" && o.command.action.a === "use-help-from-sabik"),
+  );
 
   const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -66,6 +83,8 @@
     const cleaned = title
       .replace(/^Retrieve\s+/i, "")
       .replace(/^Search for\s+/i, "")
+      .replace(/^Steal the\s+/i, "")
+      .replace(/^Stop Operation\s+/i, "")
       .replace(/^Disrupt or Prevent All\s+/i, "")
       .replace(/^Disrupt the\s+/i, "")
       .replace(/^Disrupt\s+/i, "")
@@ -334,6 +353,39 @@
           {/if}
 
           <span class="strip-sep" aria-hidden="true">|</span>
+          {#if onopensite && activeSites.length > 0}
+            {#each activeSites as sId (sId)}
+              <button
+                type="button"
+                class="ledger-link site-link"
+                onclick={() => onopensite(sId)}
+                data-testid={`hud-site-${sId}`}
+              >
+                {SITE_SHORT_NAME[sId]}
+              </button>
+            {/each}
+          {/if}
+          {#if campaign.helpFromSabikBoxesLeft !== null && campaign.helpFromSabikBoxesLeft > 0 && onhelpfromsabik}
+            <InspectSlip
+              {palette}
+              stamp="HELP FROM SABIK"
+              headline={`Operations 81 · ${campaign.helpFromSabikBoxesLeft} Left`}
+              compact
+            >
+              <p class="slip-line">Check 1 box (free) to ignore a Restriction for this turn.</p>
+              {#snippet trigger()}
+                <button
+                  type="button"
+                  class="ledger-link sabik-link"
+                  disabled={!canUseSabikHelp}
+                  onclick={onhelpfromsabik}
+                  data-testid="hud-help-sabik"
+                >
+                  SABIK ({campaign.helpFromSabikBoxesLeft})
+                </button>
+              {/snippet}
+            </InspectSlip>
+          {/if}
           {#if onopenbox}
             <button type="button" class="ledger-link" onclick={onopenbox} data-testid="hud-box-btn">BOX</button>
           {/if}
@@ -505,6 +557,28 @@
   .ledger-link[aria-pressed="true"] {
     border-bottom-color: var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
+  }
+
+  .ledger-link.site-link {
+    padding: 0.04rem 0.34rem;
+    background: var(--surface-blueprint-deep);
+    color: var(--ink-blueprint);
+  }
+
+  .ledger-link.site-link:hover {
+    background: var(--surface-blueprint);
+    color: var(--ink-blueprint);
+  }
+
+  .ledger-link.sabik-link {
+    padding: 0.04rem 0.34rem;
+    background: var(--signal-classified);
+    color: var(--surface-map-margin);
+  }
+
+  .ledger-link.sabik-link:disabled {
+    opacity: 0.55;
+    cursor: default;
   }
 
   .slip-grid {
