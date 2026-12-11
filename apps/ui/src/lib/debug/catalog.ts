@@ -470,7 +470,7 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     group: "agents",
     title: "3D Characters & Wardrobe Arena",
     shortTitle: "3D Characters",
-    status: "in-progress",
+    status: "ready",
     summary:
       "Experimental 3D character builder comparison arena: evaluate rigged male & female operative models with swappable 3D hairstyles, hats, jewelry, and scarves across AI model delegates and open-source character kits.",
     metrics: [

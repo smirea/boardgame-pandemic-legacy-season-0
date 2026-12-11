@@ -1,33 +1,18 @@
 import { codexSolBuilder } from "./builders/codex-sol/index.ts";
 import { grokFastBuilder } from "./builders/grok-fast/index.ts";
 import { neonXhighBuilder } from "./builders/neon-xhigh/index.ts";
+import { opusHighBuilder } from "./builders/opus-high/index.ts";
 import { ossMakehumanBuilder } from "./builders/oss-makehuman/index.ts";
 import { ossQuaterniusBuilder } from "./builders/oss-quaternius/index.ts";
-import { createStubBuilderEntry } from "./builders/stub.ts";
 import type { CharacterBuilderEntry } from "./types.ts";
 
 /**
  * Registry of all 3D character builder candidates in the `/debug/characters-3d` experiment arena.
- * Each delegate owns `apps/ui/src/lib/characters3d/builders/<id>/` and replaces its stub entry here.
  */
 export const CHARACTER_3D_BUILDERS: readonly CharacterBuilderEntry[] = [
   codexSolBuilder,
   grokFastBuilder,
-  createStubBuilderEntry({
-    id: "opus-high",
-    shortName: "Opus 5.5 High",
-    title: "Claude Opus 5.5 (high)",
-    meta: {
-      authorLabel: "Claude Opus 5.5",
-      category: "ai-delegate",
-      providerDetail: "claudeAgent · claude-opus-5-5 · effort: high",
-      buildDurationSec: null,
-      approach: "Pending delegate build",
-      riggingSummary: "Pending",
-      assetSummary: "Pending",
-      notes: ["Awaiting delegate completion in isolated worktree."],
-    },
-  }),
+  opusHighBuilder,
   neonXhighBuilder,
   ossMakehumanBuilder,
   ossQuaterniusBuilder,
