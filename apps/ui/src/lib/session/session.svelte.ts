@@ -569,12 +569,29 @@ export class GameSession implements SessionView {
     return this.#engine ? toSave(this.#engine) : null;
   }
 
+  #clearConsensus(key?: string): void {
+    if (key) {
+      if (!(key in this.consensusVotes)) return;
+      const next = { ...this.consensusVotes };
+      delete next[key];
+      this.consensusVotes = next;
+    } else if (Object.keys(this.consensusVotes).length > 0) {
+      this.consensusVotes = {};
+    } else {
+      return;
+    }
+    if (this.#host && this.status === "connected") {
+      this.#host.send(key ? { t: "consensus-clear", key } : { t: "consensus-clear" });
+    }
+  }
+
   importSave(raw: unknown): void {
     if (!this.#engine) return;
     const parsed = parseSave(raw);
     this.#engine.replaceState({ world: parsed.world, undo: [] });
     this.#record = null;
     this.#lastGameKey = "";
+    this.#clearConsensus();
     this.#publishEngineState(this.#engine.state, []);
   }
 
@@ -584,6 +601,7 @@ export class GameSession implements SessionView {
     this.#engine.replaceState(fresh.state);
     this.#record = null;
     this.#lastGameKey = "";
+    this.#clearConsensus();
     this.#publishEngineState(this.#engine.state, []);
     this.#ensureInitialSeats();
   }
@@ -597,6 +615,7 @@ export class GameSession implements SessionView {
     this.#engine.replaceState(staged.state);
     this.#record = null;
     this.#lastGameKey = "";
+    this.#clearConsensus();
     this.#publishEngineState(this.#engine.state, []);
   }
 
@@ -769,6 +788,17 @@ export class GameSession implements SessionView {
       }
     }
 
+    if (cmd.type === "UNDO") {
+      this.#clearConsensus();
+    } else if (
+      cmd.type === "DECIDE" &&
+      (cmd.answer.t === "door14-briefcase" ||
+        cmd.answer.t === "sabik-offer" ||
+        cmd.answer.t === "december-choice")
+    ) {
+      this.#clearConsensus(cmd.answer.t);
+    }
+
     this.#publishEngineState(after, cues);
     if (this.#host && cues.length > 0) {
       this.#host.send({ t: "cues", cues: [...cues] });
@@ -868,11 +898,20 @@ export class GameSession implements SessionView {
       case "consensus":
         if (this.#host) {
           const owner = this.#engine?.state.world.table.seats.find((s) => s.seat === msg.seat)?.player;
-          if (owner && owner !== (from as string)) break;
+          if (!owner || owner !== (from as string)) break;
           this.#applyConsensusVote(msg.key, msg.seat, msg.choice);
           this.#host.send(msg, { except: from });
         } else {
           this.#applyConsensusVote(msg.key, msg.seat, msg.choice);
+        }
+        break;
+      case "consensus-clear":
+        if (msg.key) {
+          const next = { ...this.consensusVotes };
+          delete next[msg.key];
+          this.consensusVotes = next;
+        } else {
+          this.consensusVotes = {};
         }
         break;
       case "appearance":

@@ -13,6 +13,7 @@
   import { getCardArtUrl } from "#lib/story/storyData.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
   export type AnnualReviewLiveProps = {
     view: PlayerView;
@@ -383,9 +384,31 @@
         </button>
       </div>
     </div>
+
+    <!-- Operative Roster Strip anchored cleanly below the Personnel File sleeve so 2P/3P/4P balance both columns at 1280x720 -->
+    <div class="roster-slip-wrap">
+      <PaperSheet {palette} stock="manila" elevated tilt={0.2} seed={1210}>
+        <div class="operative-strip" {@attach feedback("OperativeFinalRoster", () => ({ count: operatives.length }))}>
+          {#each operatives as op (op.seat)}
+            <div class="op-chip" data-seat={op.seat}>
+              <AgentPortrait {palette} seat={op.seat} width={76} height={92} transparent />
+              <div class="op-info">
+                <strong>{op.name}</strong>
+                <span>{op.occName}</span>
+                <small>
+                  {op.assetCount} {op.assetCount === 1 ? "Asset" : "Assets"}
+                  {op.burnedCount > 0 ? ` · ${op.burnedCount} Burned` : " · Intact"}
+                  {op.chronic > 0 ? " · Chronic" : ""}
+                </small>
+              </div>
+            </div>
+          {/each}
+        </div>
+      </PaperSheet>
+    </div>
   </div>
 
-  <!-- Right Artifact: Archival Debrief Epilogue & Operative Dossier Clipping -->
+  <!-- Right Artifact: Archival Debrief Epilogue & 1962 Year Metrics Clipping -->
   <div class="epilogue-column">
     <PaperSheet {palette} stock="security" elevated tilt={0.35} seed={1209}>
       <section class="clipping-pad" aria-label="Campaign Epilogue and 1962 Operative Record">
@@ -422,30 +445,19 @@
           <div class="year-metrics" {@attach feedback("YearDossierMetrics", () => ({ games: stats.monthGames, turns: stats.totalTurns }))}>
             <span><b>{stats.monthGames}</b> Missions</span>
             <span><b>{stats.totalTurns}</b> Turns</span>
-            <span><b>{stats.totalIncidents}</b> Inc</span>
-            <span><b>{stats.totalOutbreaks}</b> Out</span>
+            <span class="sym-metric" aria-label={`${stats.totalIncidents} Incidents`}>
+              <InlineSymbol id="incident" size="1rem" />
+              <b>{stats.totalIncidents}</b>
+            </span>
+            <span class="sym-metric" aria-label={`${stats.totalOutbreaks} Outbreaks`}>
+              <InlineSymbol id="outbreak" size="1rem" />
+              <b>{stats.totalOutbreaks}</b>
+            </span>
             <span><b>{campaign.openedBoxes.length}/8</b> Boxes</span>
             <span><b>{campaign.openedDoors.length}</b> Doors</span>
             <span><b>{campaign.pearlOpenedDoors.length}/14</b> PEARL</span>
           </div>
         {/if}
-
-        <div class="operative-strip" {@attach feedback("OperativeFinalRoster", () => ({ count: operatives.length }))}>
-          {#each operatives as op (op.seat)}
-            <div class="op-chip" data-seat={op.seat}>
-              <AgentPortrait {palette} seat={op.seat} width={88} height={106} transparent />
-              <div class="op-info">
-                <strong>{op.name}</strong>
-                <span>{op.occName}</span>
-                <small>
-                  {op.assetCount} {op.assetCount === 1 ? "Asset" : "Assets"}
-                  {op.burnedCount > 0 ? ` · ${op.burnedCount} Burned` : " · Cover Intact"}
-                  {op.chronic > 0 ? ` · Chronic` : ""}
-                </small>
-              </div>
-            </div>
-          {/each}
-        </div>
 
         {#if live}
           <footer class="clipping-foot">
@@ -502,7 +514,7 @@
   }
 
   .card-pad {
-    padding-bottom: 1.55rem;
+    padding-bottom: 1.25rem;
   }
 
   .card-head,
@@ -595,13 +607,13 @@
   .art-frame {
     border: 1.4px solid var(--border-paper);
     overflow: hidden;
-    max-height: 4rem;
+    max-height: 3.4rem;
   }
 
   .art-frame img {
     display: block;
     width: 100%;
-    height: 4rem;
+    height: 3.4rem;
     object-fit: cover;
     object-position: center 35%;
   }
@@ -638,8 +650,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.55rem;
-    height: 4.1rem;
-    padding-top: 0.16rem;
+    height: 3.55rem;
+    padding-top: 0.12rem;
   }
 
   .stamp-well {
@@ -809,22 +821,33 @@
     color: var(--ink-paper);
   }
 
+  .roster-slip-wrap {
+    margin-top: 0.55rem;
+  }
+
+  .sym-metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+  }
+
   .operative-strip {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.34rem 0.55rem;
+    padding: 0.44rem 0.65rem;
   }
 
   .op-chip {
     display: flex;
     align-items: center;
-    gap: 0.48rem;
-    padding: 0.2rem 0.32rem 0.2rem 0.5rem;
+    gap: 0.42rem;
+    padding: 0.12rem 0.2rem 0.12rem 0.44rem;
     border-left: 3.5px solid var(--ink-paper);
   }
 
   .op-chip :global(.agent-portrait) {
-    width: 2.75rem;
+    width: 2.35rem;
     height: auto;
     flex-shrink: 0;
   }

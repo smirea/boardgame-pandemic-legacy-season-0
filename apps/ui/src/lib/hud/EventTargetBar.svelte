@@ -135,7 +135,7 @@
                 : "Click 1–3 cities with Incidents, then switch to Destination"}
             </span>
           {:else if eventId === "scramble-teams"}
-            <span class="bar-hint">Pick a Team van, then click an adjacent city (up to 3 total moves)</span>
+            <span class="bar-hint">Pick each Team van and click any glowing city within 3 connections</span>
           {/if}
 
           <button type="button" class="cancel-btn" onclick={onclose} data-testid="cancel-event-target">
@@ -275,7 +275,7 @@
               </button>
             {/each}
             <span class="sel-text">
-              Moves ({draft.scrambleMoves.length}/3):
+              Moves ({draft.scrambleMoves.length}):
               {draft.scrambleMoves.map((m) => `${m.team}→${pack.cityById[m.to].name}`).join(", ") || "None"}
             </span>
             {#if draft.scrambleMoves.length > 0}

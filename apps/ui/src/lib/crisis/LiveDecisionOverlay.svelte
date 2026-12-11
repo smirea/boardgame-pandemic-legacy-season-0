@@ -64,6 +64,7 @@
   let foilDragging = $state(false);
   let foilCanvas = $state<HTMLCanvasElement | null>(null);
   let genericPage = $state(0);
+  let armoryPage = $state(0);
   let genericRegion = $state<RegionId | "all">("all");
   let armoryPendingAsset = $state<AssetId | null>(null);
   const GENERIC_PAGE_SIZE = 12;
@@ -138,6 +139,7 @@
       foilScratch = 0;
       foilDragging = false;
       genericPage = 0;
+      armoryPage = 0;
       genericRegion = "all";
       armoryPendingAsset = null;
 
@@ -244,6 +246,15 @@
       if ("city" in ans && ans.city) {
         return pack.cityById[ans.city]?.region === genericRegion;
       }
+      if ("a" in ans && "b" in ans && ans.a && ans.b) {
+        return (
+          pack.cityById[ans.a as CityId]?.region === genericRegion ||
+          pack.cityById[ans.b as CityId]?.region === genericRegion
+        );
+      }
+      if ("neighbor" in ans && ans.neighbor) {
+        return pack.cityById[ans.neighbor as CityId]?.region === genericRegion;
+      }
       if ("edge" in ans && Array.isArray(ans.edge)) {
         const [a, b] = ans.edge as [CityId, CityId];
         return (
@@ -282,6 +293,10 @@
       return true;
     });
   });
+  const armoryPageCount = $derived(
+    Math.max(1, Math.ceil(armoryCities.length / GENERIC_PAGE_SIZE)),
+  );
+  const clampedArmoryPage = $derived(Math.min(armoryPage, armoryPageCount - 1));
 
   const killContactItems = $derived.by(() => {
     if (decision.t !== "kill-contact") return [];
@@ -1202,7 +1217,7 @@
               {#if isCia}
                 “You have to listen to me. I was set up! They betrayed me. They'll betray you too! Look at me! LOOK WHAT THEY DID TO ME!” Sabik brings the syringe toward Cooper's neck.
               {:else}
-                “This is C0dA.” Sabik's voice is calm now, his hand steady as he walks toward the terrified Cooper with the filled syringe. “This is what you did to me.”
+                “This is COdA.” Sabik's voice is calm now, his hand steady as he walks toward the terrified Cooper with the filled syringe. “This is what you did to me.”
               {/if}
             </p>
 
@@ -1397,7 +1412,7 @@
                   aria-pressed={genericRegion === reg}
                   onclick={() => {
                     genericRegion = reg;
-                    genericPage = 0;
+                    armoryPage = 0;
                   }}
                 >
                   {reg === "all" ? "All Regions" : pack.regionNames[reg]}
@@ -1405,7 +1420,7 @@
               {/each}
             </div>
             <div class="chip-grid">
-              {#each armoryCities.slice(clampedGenericPage * GENERIC_PAGE_SIZE, (clampedGenericPage + 1) * GENERIC_PAGE_SIZE) as city (city.id)}
+              {#each armoryCities.slice(clampedArmoryPage * GENERIC_PAGE_SIZE, (clampedArmoryPage + 1) * GENERIC_PAGE_SIZE) as city (city.id)}
                 <button
                   type="button"
                   class="choice-chip"
@@ -1427,23 +1442,22 @@
                 </button>
               {/each}
             </div>
-            {#if armoryCities.length > GENERIC_PAGE_SIZE}
-              {@const armPages = Math.ceil(armoryCities.length / GENERIC_PAGE_SIZE)}
+            {#if armoryPageCount > 1}
               <div class="pager-row">
                 <button
                   type="button"
                   class="btn-secondary"
-                  disabled={clampedGenericPage <= 0}
-                  onclick={() => (genericPage = Math.max(0, clampedGenericPage - 1))}
+                  disabled={clampedArmoryPage <= 0}
+                  onclick={() => (armoryPage = Math.max(0, clampedArmoryPage - 1))}
                 >
                   ◂ Prev
                 </button>
-                <span class="waiting-copy">Leaf {clampedGenericPage + 1} / {armPages}</span>
+                <span class="waiting-copy">Leaf {clampedArmoryPage + 1} / {armoryPageCount}</span>
                 <button
                   type="button"
                   class="btn-secondary"
-                  disabled={clampedGenericPage >= armPages - 1}
-                  onclick={() => (genericPage = Math.min(armPages - 1, clampedGenericPage + 1))}
+                  disabled={clampedArmoryPage >= armoryPageCount - 1}
+                  onclick={() => (armoryPage = Math.min(armoryPageCount - 1, clampedArmoryPage + 1))}
                 >
                   Next ▸
                 </button>
@@ -1491,7 +1505,7 @@
                     ) {
                       armoryPendingAsset = opt.command.answer.choice.asset;
                       genericRegion = "all";
-                      genericPage = 0;
+                      armoryPage = 0;
                       soundscape.playFoley("radio-click");
                       return;
                     }

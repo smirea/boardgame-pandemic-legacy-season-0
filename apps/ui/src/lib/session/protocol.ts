@@ -26,6 +26,7 @@ export type Msg =
   | { t: "save-meta"; saveId: string; title: string }
   | { t: "chat"; entry: ChatEntry }
   | { t: "consensus"; key: string; seat: SeatId; choice: string | null }
+  | { t: "consensus-clear"; key?: string }
   | { t: "appearance"; seat: PassportColor; affiliation: Affiliation; appearance: AgentAppearance }
   | { t: "draw-ask" }
   | { t: "sketch"; message: SketchMsg }
@@ -99,6 +100,11 @@ export function parseMsg(raw: unknown): Msg {
         throw new Error("Invalid consensus vote");
       }
       return { t: "consensus", key: obj.key, seat: obj.seat as SeatId, choice: obj.choice };
+    case "consensus-clear":
+      if (obj.key !== undefined && typeof obj.key !== "string") {
+        throw new Error("Invalid consensus-clear");
+      }
+      return obj.key ? { t: "consensus-clear", key: obj.key } : { t: "consensus-clear" };
     case "appearance":
       if (
         typeof obj.seat !== "string" ||

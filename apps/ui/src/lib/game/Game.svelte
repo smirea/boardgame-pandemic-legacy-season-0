@@ -433,14 +433,24 @@
           for (const c of pack.cities) out.add(c.id);
         }
       }
-    } else if (draft.eventId === "scramble-teams" && draft.scrambleTeam && draft.scrambleMoves.length < 3) {
+    } else if (draft.eventId === "scramble-teams" && draft.scrambleTeam) {
       const tm = game.teams.find((t) => t.id === draft.scrambleTeam);
-      let curCity = tm?.city ?? null;
-      for (const m of draft.scrambleMoves) {
-        if (m.team === draft.scrambleTeam) curCity = m.to;
-      }
-      if (curCity) {
-        for (const nb of pack.cityById[curCity].connections) out.add(nb);
+      if (tm?.city) {
+        const visited = new Set<CityId>([tm.city]);
+        let frontier: CityId[] = [tm.city];
+        for (let step = 0; step < 3; step++) {
+          const next: CityId[] = [];
+          for (const cid of frontier) {
+            for (const nb of pack.cityById[cid].connections) {
+              if (!visited.has(nb)) {
+                visited.add(nb);
+                out.add(nb);
+                next.push(nb);
+              }
+            }
+          }
+          frontier = next;
+        }
       }
     } else if (draft.eventId === "weekend-rendezvous") {
       for (const c of pack.cities) out.add(c.id);
@@ -487,7 +497,10 @@
       const pl = game.players[s.seat];
       if (!pl) continue;
       const isAct = s.seat === game.active && !spectator;
-      const seatOpts = !spectator && session.mode === "solo" && !isAct ? session.optionsForSeat(s.seat) : options;
+      const seatOpts =
+        !spectator && session.mode === "solo" && s.seat !== view.viewerSeat
+          ? session.optionsForSeat(s.seat)
+          : options;
       out[pColor] = pl.hand.map((entry) => {
         const pips =
           entry.card.kind === "city" ? computeCityCopyPips(view, entry.card.city) : undefined;
@@ -717,7 +730,7 @@
         if (d.diversionStage === "dest" && d.multiCities.length >= 1) {
           activeEventDraft = { ...d, diversionDest: city };
           soundscape.playFoley("radio-click");
-        } else if (d.multiCities.length < 3 && inc > used && !d.diversionDest) {
+        } else if (d.multiCities.length < 3 && inc > used) {
           const nextSources = [...d.multiCities, city];
           activeEventDraft = {
             ...d,
@@ -731,11 +744,12 @@
         }
         return;
       }
-      if (d.eventId === "scramble-teams" && d.scrambleTeam && d.scrambleMoves.length < 3) {
+      if (d.eventId === "scramble-teams" && d.scrambleTeam) {
         if (eventMapLegalCities.has(city)) {
+          const withoutTeam = d.scrambleMoves.filter((m) => m.team !== d.scrambleTeam);
           activeEventDraft = {
             ...d,
-            scrambleMoves: [...d.scrambleMoves, { team: d.scrambleTeam, to: city }],
+            scrambleMoves: [...withoutTeam, { team: d.scrambleTeam, to: city }],
           };
           soundscape.playFoley("radio-click");
         } else {
