@@ -7,7 +7,10 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { paintNagraPlate, paperTextureUrl } from "#lib/surfaces/materials.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import { FOLEY_CATALOG, soundscape, type FoleyKind } from "./soundscape.svelte.ts";
+  import type { AudioPeriod, StingerKind } from "./contract.ts";
+  import { audioSettings } from "./settings.svelte.ts";
+  import { FOLEY_CATALOG, soundscape, STINGER_CATALOG, type FoleyFamily, type FoleyKind } from "./soundscape.svelte.ts";
+  import { PERIOD_SCORES } from "./theory.ts";
 
   let { palette }: { palette: Palette } = $props();
 
@@ -90,33 +93,64 @@
   });
 
   const VOLUME_DETENTS = [0.25, 0.5, 0.75, 1] as const;
-  const DIAL_ANGLE_DEG: Record<number, number> = {
-    0.25: -52,
-    0.5: -18,
-    0.75: 18,
-    1: 52,
-  };
-  const dialAngle = $derived(soundscape.muted ? -75 : (DIAL_ANGLE_DEG[soundscape.volume] ?? 18));
+  const dialAngle = $derived(soundscape.muted ? -75 : -70 + soundscape.volume * 122);
 
-  const MEDUSA_STOPS = [
-    { label: "0%", value: 0 },
-    { label: "35%", value: 0.35 },
-    { label: "70%", value: 0.7 },
-    { label: "100%", value: 1 },
-  ] as const;
+  const PERIODS: readonly { id: AudioPeriod; label: string }[] = [
+    { id: "lobby", label: "Lobby" },
+    { id: "prologue", label: "Prologue" },
+    { id: "act1-espionage", label: "Act I" },
+    { id: "medusa-dawn", label: "MEDUSA Dawn" },
+    { id: "act2-paranoia", label: "Act II" },
+    { id: "infiltration", label: "Infiltration" },
+    { id: "act3-schism", label: "Act III" },
+    { id: "december-crisis", label: "December" },
+    { id: "confrontation", label: "Confront" },
+    { id: "upkeep", label: "Upkeep" },
+    { id: "victory", label: "Victory" },
+    { id: "defeat", label: "Defeat" },
+    { id: "epilogue", label: "Epilogue" },
+  ];
+
+  const COUNTS = [0, 1, 2, 3] as const;
+  const COVER_STOPS = [10, 2, 1, 0] as const;
+  const REPLAY_SPEEDS = [1, 2, 4, 8] as const;
+
+  const FAMILIES = $derived.by(() => {
+    const groups = new Map<FoleyFamily, typeof FOLEY_CATALOG[number][]>();
+    for (const cue of FOLEY_CATALOG) {
+      const list = groups.get(cue.family) ?? [];
+      list.push(cue);
+      groups.set(cue.family, list);
+    }
+    return [...groups.entries()];
+  });
+
+  const snap = $derived(soundscape.snapshot);
+  const score = $derived(PERIOD_SCORES[snap.period]);
 
   const activeLayerSummary = $derived.by(() => {
-    const layers = [`Upright Bass · Threat ${soundscape.mix.threatLevel}`];
-    if (soundscape.mix.decemberCrisis) layers.push("December Clockwork");
-    else if (soundscape.mix.infiltration) layers.push("Stealth Pizzicato");
-    else layers.push("Cool Brushes + Vibes");
-    if (soundscape.mix.medusaIntensity > 0) layers.push(`MEDUSA Drone ${Math.round(soundscape.mix.medusaIntensity * 100)}%`);
-    if (soundscape.mix.primedCities > 0) layers.push(`Primed Hum ×${soundscape.mix.primedCities}`);
-    if (soundscape.mix.confrontationDrop) layers.push("Confrontation Near-Silence");
-    if (soundscape.auditioningCast || soundscape.ducked) layers.push("Score Ducked −12 dB");
-    if (soundscape.mix.replayHush) layers.push("Replay Hush");
+    const t = score.texture;
+    const layers = [`Bass ${t.bass} · Threat ${snap.threatLevel}`, `Drums ${t.drums}`, `Comp ${t.comp}`, `Lead ${t.leads.join("/")}`];
+    if (snap.primedMedusaCities > 0) layers.push(`MEDUSA Drone ×${snap.primedMedusaCities}`);
+    if (snap.primedAgentCities > 0) layers.push(`Heartbeat ×${snap.primedAgentCities}`);
+    if (snap.minCoverLeft <= 2) layers.push(`Metal Edge (cover ${snap.minCoverLeft})`);
+    if (snap.satellitesActive > 0) layers.push(`Radar ×${snap.satellitesActive}`);
+    if (snap.escalationActive) layers.push("Escalation Drive");
+    if (snap.confrontationDrop) layers.push("Confrontation Near-Silence");
+    if (soundscape.voicePlaying || soundscape.auditioningCast || soundscape.ducked) layers.push("Score Ducked");
+    if (soundscape.replaySpeed > 1) layers.push(`Replay Hush ${soundscape.replaySpeed}×`);
     return layers.join(" · ");
   });
+
+  const BUS_FADERS = [
+    { id: "music", label: "SCORE" },
+    { id: "sfx", label: "TABLE" },
+    { id: "voice", label: "VOICE" },
+  ] as const;
+
+  function triggerStinger(kind: StingerKind) {
+    soundscape.playStinger(kind);
+  }
 
   function cycleVolumeDetent() {
     const idx = VOLUME_DETENTS.findIndex((level) => Math.abs(soundscape.volume - level) < 0.08);
@@ -199,6 +233,22 @@
             </button>
           </div>
 
+          <div class="bus-faders" role="group" aria-label="Bus levels">
+            {#each BUS_FADERS as bus (bus.id)}
+              <label class="bus">
+                <span class="plate-engraving">{bus.label}</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={audioSettings[bus.id]}
+                  oninput={(e) => audioSettings.update({ [bus.id]: Number(e.currentTarget.value) })}
+                />
+              </label>
+            {/each}
+          </div>
+
           <div class="rotary-gain">
             <button
               type="button"
@@ -231,10 +281,13 @@
 
       <PaperSheet {palette} stock="manila-deep" tilt={-0.65} seed={77}>
         <div class="reel-ledger">
-          <span class="micro-stamp">REEL LOG · 112 BPM · D MINOR</span>
+          <span class="micro-stamp">REEL LOG · {score.bpm} BPM · D {score.mode.toUpperCase()} · {score.form.map((f) => f.bars.length).reduce((a, b) => a + b, 0)} BARS</span>
           <p class="cue-line">{activeLayerSummary}</p>
           <p class="foley-readout">
             LAST EFFECT: <strong>{soundscape.lastFoley ? FOLEY_CATALOG.find((f) => f.id === soundscape.lastFoley)?.label : "Standby"}</strong>
+            {#if soundscape.lastStinger}
+              · STINGER: <strong>{STINGER_CATALOG.find((st) => st.id === soundscape.lastStinger)?.label}</strong>
+            {/if}
             {#if soundscape.auditioningCast}
               · VOICE TAPE: <strong>{soundscape.auditioningCast.toUpperCase()}</strong>
             {/if}
@@ -252,6 +305,19 @@
             <span class="meter-pill">{isReduced ? "VU STATIC" : `VU ${Math.round(displayVu * 100)}%`}</span>
           </header>
 
+          <div class="period-grid" role="group" aria-label="Score period">
+            {#each PERIODS as period (period.id)}
+              <button
+                type="button"
+                class="mix-btn"
+                aria-pressed={snap.period === period.id}
+                onclick={() => soundscape.setPeriod(period.id)}
+              >
+                {period.label}
+              </button>
+            {/each}
+          </div>
+
           <div class="mix-grid">
             <div class="mix-cell">
               <span class="cell-label">THREAT LEVEL</span>
@@ -260,8 +326,8 @@
                   <button
                     type="button"
                     class="mix-btn"
-                    aria-pressed={soundscape.mix.threatLevel === level}
-                    onclick={() => soundscape.updateMix({ threatLevel: level })}
+                    aria-pressed={snap.threatLevel === level}
+                    onclick={() => soundscape.updateSnapshot({ threatLevel: level })}
                   >
                     {level}
                   </button>
@@ -270,14 +336,14 @@
             </div>
 
             <div class="mix-cell">
-              <span class="cell-label">PRIMED CITIES</span>
+              <span class="cell-label">PRIMED AGENT CITIES</span>
               <div class="pill-row">
-                {#each [0, 1, 2, 3] as const as count (count)}
+                {#each COUNTS as count (count)}
                   <button
                     type="button"
                     class="mix-btn"
-                    aria-pressed={soundscape.mix.primedCities === count}
-                    onclick={() => soundscape.updateMix({ primedCities: count })}
+                    aria-pressed={snap.primedAgentCities === count}
+                    onclick={() => soundscape.updateSnapshot({ primedAgentCities: count })}
                   >
                     {count}
                   </button>
@@ -286,45 +352,93 @@
             </div>
 
             <div class="mix-cell">
-              <span class="cell-label">MEDUSA ERA DRONE</span>
+              <span class="cell-label">PRIMED MEDUSA CITIES</span>
               <div class="pill-row">
-                {#each MEDUSA_STOPS as stop (stop.label)}
+                {#each COUNTS as count (count)}
                   <button
                     type="button"
                     class="mix-btn"
-                    aria-pressed={Math.abs(soundscape.mix.medusaIntensity - stop.value) < 0.08}
-                    onclick={() => soundscape.updateMix({ medusaIntensity: stop.value })}
+                    aria-pressed={snap.primedMedusaCities === count}
+                    onclick={() => soundscape.updateSnapshot({ primedMedusaCities: count })}
                   >
-                    {stop.label}
+                    {count}
                   </button>
                 {/each}
               </div>
             </div>
 
             <div class="mix-cell">
+              <span class="cell-label">LOWEST COVER LEFT</span>
+              <div class="pill-row">
+                {#each COVER_STOPS as left (left)}
+                  <button
+                    type="button"
+                    class="mix-btn"
+                    aria-pressed={snap.minCoverLeft === left}
+                    onclick={() => soundscape.updateSnapshot({ minCoverLeft: left })}
+                  >
+                    {left === 10 ? "Safe" : left}
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            <div class="mix-cell">
+              <span class="cell-label">SATELLITES OVERHEAD</span>
+              <div class="pill-row">
+                {#each COUNTS as count (count)}
+                  <button
+                    type="button"
+                    class="mix-btn"
+                    aria-pressed={snap.satellitesActive === count}
+                    onclick={() => soundscape.updateSnapshot({ satellitesActive: count })}
+                  >
+                    {count}
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            <div class="mix-cell">
+              <span class="cell-label">REPLAY SPEED</span>
+              <div class="pill-row">
+                {#each REPLAY_SPEEDS as speed (speed)}
+                  <button
+                    type="button"
+                    class="mix-btn"
+                    aria-pressed={soundscape.replaySpeed === speed}
+                    onclick={() => soundscape.hushForReplay(speed)}
+                  >
+                    {speed}×
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            <div class="mix-cell wide">
               <span class="cell-label">DRAMATIC FOOTING</span>
               <div class="pill-row">
                 <button
                   type="button"
                   class="mix-btn"
-                  aria-pressed={soundscape.mix.infiltration}
-                  onclick={() => soundscape.updateMix({ infiltration: !soundscape.mix.infiltration })}
+                  aria-pressed={snap.inInfiltration}
+                  onclick={() => soundscape.updateSnapshot({ inInfiltration: !snap.inInfiltration })}
                 >
-                  Infiltration
+                  Infiltrating
                 </button>
                 <button
                   type="button"
                   class="mix-btn"
-                  aria-pressed={soundscape.mix.decemberCrisis}
-                  onclick={() => soundscape.updateMix({ decemberCrisis: !soundscape.mix.decemberCrisis })}
+                  aria-pressed={snap.escalationActive}
+                  onclick={() => soundscape.updateSnapshot({ escalationActive: !snap.escalationActive })}
                 >
-                  December
+                  Escalation
                 </button>
                 <button
                   type="button"
                   class="mix-btn"
-                  aria-pressed={soundscape.mix.confrontationDrop}
-                  onclick={() => soundscape.updateMix({ confrontationDrop: !soundscape.mix.confrontationDrop })}
+                  aria-pressed={snap.confrontationDrop}
+                  onclick={() => soundscape.updateSnapshot({ confrontationDrop: !snap.confrontationDrop })}
                 >
                   Silence Drop
                 </button>
@@ -338,21 +452,43 @@
         <section class="foley-patchbay" aria-label="Tabletop Foley Cue Sheet">
           <header class="sheet-head">
             <span class="micro-stamp">TABLETOP FOLEY CUE SHEET</span>
-            <span class="micro-stamp">DESK · PAPER · RADIO</span>
+            <span class="micro-stamp">{FOLEY_CATALOG.length} CUES · {STINGER_CATALOG.length} STINGERS</span>
           </header>
 
-          <div class="foley-grid">
-            {#each FOLEY_CATALOG as cue (cue.id)}
-              <button
-                type="button"
-                class="foley-pad"
-                aria-pressed={soundscape.lastFoley === cue.id}
-                onclick={() => triggerFoley(cue.id)}
-              >
-                <span class="pad-family">{cue.family}</span>
-                <strong>{cue.label}</strong>
-              </button>
-            {/each}
+          {#each FAMILIES as [family, cues] (family)}
+            <div class="foley-family">
+              <span class="pad-family">{family} · {cues.length}</span>
+              <div class="foley-grid">
+                {#each cues as cue (cue.id)}
+                  <button
+                    type="button"
+                    class="foley-pad"
+                    aria-pressed={soundscape.lastFoley === cue.id}
+                    aria-describedby={`cue-${cue.id}`}
+                    onclick={() => triggerFoley(cue.id)}
+                  >
+                    <strong>{cue.label}</strong>
+                    <span id={`cue-${cue.id}`} class="sr-only">{cue.detail}</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/each}
+
+          <div class="foley-family">
+            <span class="pad-family">stingers · {STINGER_CATALOG.length}</span>
+            <div class="foley-grid">
+              {#each STINGER_CATALOG as stinger (stinger.id)}
+                <button
+                  type="button"
+                  class="foley-pad stinger"
+                  aria-pressed={soundscape.lastStinger === stinger.id}
+                  onclick={() => triggerStinger(stinger.id)}
+                >
+                  <strong>{stinger.label}</strong>
+                </button>
+              {/each}
+            </div>
           </div>
 
           <div class="voice-bus">
@@ -648,15 +784,67 @@
     color: var(--surface-map-margin);
   }
 
+  .foley-family {
+    display: grid;
+    gap: 0.18rem;
+  }
+
   .foley-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.34rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.26rem;
+  }
+
+  .period-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.24rem;
+  }
+
+  .period-grid .mix-btn {
+    padding: 0.2rem 0.2rem;
+    font-size: 0.66rem;
+  }
+
+  .mix-cell.wide {
+    grid-column: 1 / -1;
+  }
+
+  .bus-faders {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .bus {
+    display: grid;
+    gap: 0.12rem;
+  }
+
+  .bus input {
+    width: 100%;
+    accent-color: var(--signal-attention);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .foley-pad.stinger {
+    background: var(--surface-manila);
   }
 
   .foley-pad {
+    position: relative;
     width: 100%;
-    padding: 0.32rem 0.4rem;
+    padding: 0.26rem 0.32rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -688,7 +876,7 @@
 
   .foley-pad strong {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: 0.7rem;
     font-weight: 800;
     line-height: 1.1;
   }
