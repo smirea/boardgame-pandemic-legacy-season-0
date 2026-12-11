@@ -22,6 +22,7 @@ export type DebugSlug =
   | "characters"
   | "passports"
   | "character-builder"
+  | "characters-3d"
   | "legacy-deck"
   | "packages"
   | "rituals"
@@ -461,6 +462,37 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
       "DESIGN.md §2, §3 (Forging rituals), §11 (Reject sterile form UI)",
       "docs/CAMPAIGN-BEATS.md §4 (January 01-01, April Box 0007, August Box 0002)",
       "packages/game/src/scenarios.ts (january-forge, april-passport2, august-soviet)",
+    ],
+  },
+  {
+    slug: "characters-3d",
+    href: "/debug/characters-3d",
+    group: "agents",
+    title: "3D Characters & Wardrobe Arena",
+    shortTitle: "3D Characters",
+    status: "in-progress",
+    summary:
+      "Experimental 3D character builder comparison arena: evaluate rigged male & female operative models with swappable 3D hairstyles, hats, jewelry, and scarves across AI model delegates and open-source character kits.",
+    metrics: [
+      { label: "AI Builders", value: "4 models" },
+      { label: "OSS Kits", value: "2 kits" },
+      { label: "Wardrobe Slots", value: "Hair / Hat / Jewelry / Scarf" },
+    ],
+    inventory: [
+      "Unified 3D inspection turntable stage with OrbitControls, camera presets, skeleton/joint overlay, wireframe toggle, and live geometry telemetry",
+      "4 competing AI-authored full-body rigged character builders (Codex GPT-6.2 Sol, Grok 4.7 xhigh fast, Claude Opus 5.5 high, Gemini 4 Neon xhigh)",
+      "Open-source 3D modular character kit examples integrated into the same builder interface",
+      "Per-builder male & female bodies, 2 hairstyles per gender, 2 hats, 2 jewelry pieces, 1 scarf, rigged poses, and build-time / polygon / bone stats",
+    ],
+    tuningPlan: [
+      "Switch across all AI and open-source builders while keeping wardrobe and camera inspection effortless",
+      "Toggle Rig Bones and rigged poses to inspect skinning, joint hierarchy, and wardrobe socket attachment tracking",
+      "Compare build duration, triangle counts, bone counts, visual craft, and extensibility for full Season 0 wardrobe support",
+    ],
+    designRefs: [
+      "apps/ui/src/lib/characters3d/types.ts",
+      "apps/ui/src/lib/characters3d/Character3DStudio.svelte",
+      "apps/ui/src/routes/debug/characters-3d/+page.svelte",
     ],
   },
   {
