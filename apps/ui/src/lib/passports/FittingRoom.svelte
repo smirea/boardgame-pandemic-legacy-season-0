@@ -61,7 +61,7 @@
     facialHair: "Facial hair",
   };
   const look = $derived(appearanceFor(wardrobe, book));
-  const canChoose = $derived(forging || !wardrobe.operatives[book.color].fixed);
+  const canChoose = $derived(!wardrobe.operatives[book.color].fixed);
   const slots = $derived(
     (["baseId", "hair", ...gearSlots] as Slot[]).filter(
       (s) => (s !== "baseId" || canChoose) && (s !== "facialHair" || people[look.baseId].frame === "male"),
@@ -92,12 +92,13 @@
     return { ...book, slot, value };
   }
   function tryOn(value: string): AgentAppearance {
-    if (slot === "baseId") return { ...look, baseId: value as AgentAppearance["baseId"], hair: 0 };
+    if (slot === "baseId")
+      return value === look.baseId ? look : { ...look, baseId: value as AgentAppearance["baseId"], hair: 0 };
     if (slot === "hair") return { ...look, hair: Number(value) };
     return { ...look, [slot]: value };
   }
   const display = $derived(
-    hover && shown.some((c) => c.value === hover) && !fittingRefusal(wardrobe, fitting(hover), forging)
+    hover && shown.some((c) => c.value === hover) && !fittingRefusal(wardrobe, fitting(hover))
       ? tryOn(hover)
       : look,
   );
@@ -106,6 +107,9 @@
     selected = next;
     page = index;
   }
+  $effect(() => {
+    if (page > last) browse(slot, last);
+  });
 
   let rack = $state<HTMLElement>();
   let focused = $state(false);
@@ -171,6 +175,9 @@
           {#if catalog.some((g) => g.slot === s && fresh.includes(g.id))}<b>New</b>{/if}
         </button>
       {/each}
+      {#if slot === "baseId" && !forging}
+        <strong>Choose once for all aliases</strong>
+      {/if}
       {#if last}
         <button type="button" aria-label="Previous pieces" disabled={!page} onclick={() => browse(slot, page - 1)}>
           ‹
@@ -190,7 +197,7 @@
       {#each shown as choice (slot + choice.value)}
         {@const { label, value, gear } = choice}
         {@const held = gear && wornBy(wardrobe, gear)}
-        {@const unavailable = fittingRefusal(wardrobe, fitting(value), forging)}
+        {@const unavailable = fittingRefusal(wardrobe, fitting(value))}
         {@const preview =
           slot === "baseId" ? { ...tryOn(value), hat: "none", facialHair: "none", eyewear: "none" } : tryOn(value)}
         <button

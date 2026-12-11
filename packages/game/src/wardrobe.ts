@@ -263,7 +263,7 @@ export function wornBy(w: Wardrobe, item: Gear) {
 }
 
 export type Fitting = Booklet & { slot: GearSlot | "hair" | "baseId"; value: string };
-export function fittingRefusal(w: Wardrobe, change: Fitting, forging: boolean): string | null {
+export function fittingRefusal(w: Wardrobe, change: Fitting): string | null {
   const { color, affiliation, slot, value } = change;
   if (
     !PASSPORT_COLORS.includes(color) ||
@@ -276,7 +276,7 @@ export function fittingRefusal(w: Wardrobe, change: Fitting, forging: boolean): 
   const profile = people[agent.person];
   if (slot === "baseId") {
     if (!peopleIds.includes(value as Person)) return "Unknown operative";
-    if (agent.fixed && !forging) return "This operative has signed their identity";
+    if (agent.fixed) return "This operative has signed their identity";
     if (PASSPORT_COLORS.some((c) => c !== color && w.operatives[c].person === value))
       return "Already assigned";
     const next = people[value as Person];
@@ -302,16 +302,18 @@ export function fittingRefusal(w: Wardrobe, change: Fitting, forging: boolean): 
   return wearer && !sameBook(wearer, change) ? "In use by another passport" : null;
 }
 
-export function applyFitting(w: Wardrobe, change: Fitting) {
+export function applyFitting(w: Wardrobe, change: Fitting, mode: "forge" | "wardrobe") {
   const { slot, value } = change;
   const agent = w.operatives[change.color];
   const look = booklet(w, change).look;
   if (slot === "baseId") {
-    agent.person = value as Person;
-    for (const b of Object.values(agent.books)) b.look.hair = 0;
+    if (agent.person !== value) {
+      agent.person = value as Person;
+      for (const b of Object.values(agent.books)) b.look.hair = 0;
+    }
+    if (mode === "wardrobe") agent.fixed = true;
   } else if (slot === "hair") look.hair = Number(value);
   else look[slot] = value;
-  agent.fixed = true;
 }
 
 export function markSeen(w: Wardrobe, viewer: PlayerId, items: string[]) {
@@ -353,7 +355,7 @@ export function validateWardrobe(w: Wardrobe) {
         invalid("visa stamp");
       if (!Number.isInteger(look.hair) || !people[op.person].cuts[look.hair]) invalid("hair");
       for (const slot of gearSlots) {
-        const why = fittingRefusal(w, { color, affiliation, slot, value: look[slot] }, false);
+        const why = fittingRefusal(w, { color, affiliation, slot, value: look[slot] });
         if (why) invalid(why);
       }
     }

@@ -4,7 +4,7 @@
 
 ## At the table
 
-Choose a face in the first forge. Click the name on the passport to type an alias, choose an available occupation and sign. The other players can work on their own booklets at the same time. All three aliases under one color keep that operative’s face and build. Each can have its own hair, clothing and accessories. The day suit and hair belong to the person. The rest of the pieces come from one campaign wardrobe.
+Choose a face in your first forge. You can try different faces and gear until you sign, even if you join in a later month. Click the name on the passport to type an alias, choose an available occupation and sign. The other players can work on their own booklets at the same time. All three aliases under one color keep that operative’s face and build. Each can have its own hair, clothing and accessories. The day suit and hair belong to the person. The rest of the pieces come from one campaign wardrobe.
 
 During play, double-click an operative’s portrait or use **Open Passport** on the inspection slip. You can also open the physical booklet on the desk and choose **Open dossier**. Select a cover to inspect another affiliation. Browsing and dressing leave your active alias unchanged. **Change alias** appears when the game allows the action at a safehouse.
 
@@ -22,7 +22,7 @@ The host orders simultaneous requests. If two people click the same available pi
 
 [Movement](../packages/game/src/helpers.ts) records the traveler in `enterCity`. [The engine](../packages/game/src/engine.ts) validates signatures, ownership of the seat, frame restrictions, availability and receipts before applying a command. Changes travel with normal game state through reconnects, saves, JSON export and recordings. Solo uses the first seated player as the campaign viewer even when the active hand changes. The receipt list in a player view includes only that viewer.
 
-Older saves retain gameplay progress and start with empty registers and the basic wardrobe. The first fitting lets a returning player establish the operative. The old browser-only illustrations and sample stamp histories cannot establish campaign travel or exclusive possession. The app leaves those local records unused. Previously recorded cities are only recoverable from actual moves in a recording.
+Older saves retain gameplay progress and start with empty registers and the basic wardrobe. In the wardrobe of an already issued passport, selecting a face fixes it across all three aliases. You can try hair and gear first without committing to a face. The old browser-only illustrations and sample stamp histories cannot establish campaign travel or exclusive possession. The app leaves those local records unused. Previously recorded cities are only recoverable from actual moves in a recording.
 
 ## Adding a fitted piece
 

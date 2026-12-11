@@ -82,7 +82,10 @@
 
   function sign() {
     if (!canEdit) return;
+    // The final signature closes the decision synchronously.
+    const next = seats.find((s) => s !== seat && !signed[s]);
     if (live && player) {
+      const solo = live.session.mode === "solo";
       const reason = live.session.send({
         type: "SIGN_PASSPORT",
         player,
@@ -93,9 +96,11 @@
       });
       if (reason) return;
       soundscape.playFoley("stamp-thump");
-      if (live.session.mode !== "solo") return;
-    } else if (!live) sampleSignatures[affiliation][seat] = { name, occupation };
-    const next = seats.find((s) => s !== seat && !signed[s]);
+      if (!solo) return;
+    } else if (!live) {
+      sampleSignatures[affiliation][seat] = { name, occupation };
+      wardrobe.operatives[seat].fixed = true;
+    }
     if (next) focus = next;
   }
 </script>
@@ -111,11 +116,11 @@
       {wardrobe}
       {viewer}
       book={{ color: seat, affiliation }}
-      forging={affiliation === "allied" || !!workbench}
+      forging
       disabled={!canEdit}
       onfit={(f) => {
         if (live && player) live.session.send({ type: "FIT", player, ...f });
-        else if (!live) applyFitting(wardrobe, f);
+        else if (!live) applyFitting(wardrobe, f, "forge");
       }}
       onseen={(items) => {
         if (live) live.session.send({ type: "SEEN_GEAR", items, player: viewer });

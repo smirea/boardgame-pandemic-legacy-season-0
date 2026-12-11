@@ -41,6 +41,7 @@ import {
   pushReading,
   resolveOneCoverScratch,
   seatOfPlayer,
+  topDecision,
   topFrame,
 } from "./helpers";
 import type { Affiliation, OccupationId, EventId, PassportColor, PlayerId, SeatId } from "./ids";
@@ -375,7 +376,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
         return "Already signed";
       if (!forging && !c.passports[cmd.color]?.aliases[cmd.affiliation]?.created)
         return "Passport not issued";
-      return fittingRefusal(c.wardrobe, cmd, forging && cmd.affiliation === "allied");
+      return fittingRefusal(c.wardrobe, cmd);
     }
     case "SEEN_GEAR": {
       if (!seat) return "A seated viewer is required";
@@ -711,13 +712,15 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       }
       break;
     }
-    case "FIT":
-      applyFitting(world.campaign.wardrobe, cmd);
+    case "FIT": {
+      const mode = topDecision(world)?.t === "create-aliases" ? "forge" : "wardrobe";
+      applyFitting(world.campaign.wardrobe, cmd, mode);
       // Keep unrelated fittings through movement undo. A reward vanishes with its final stamp.
       for (const prev of draft.undo) {
-        if (!fittingRefusal(prev.campaign.wardrobe, cmd, false)) applyFitting(prev.campaign.wardrobe, cmd);
+        if (!fittingRefusal(prev.campaign.wardrobe, cmd)) applyFitting(prev.campaign.wardrobe, cmd, mode);
       }
       break;
+    }
     case "SEEN_GEAR":
       markSeen(world.campaign.wardrobe, cmd.player, cmd.items);
       for (const prev of draft.undo) {

@@ -20,7 +20,7 @@
     return (canvas: HTMLCanvasElement) => {
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Cannot print entry stamp");
-      ctx.scale(2, 2);
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
       paintSingleVisaStamp(ctx, palette, stamp, seed);
     };
   }

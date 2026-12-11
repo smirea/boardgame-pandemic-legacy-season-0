@@ -147,6 +147,30 @@ test("An operative signs only their own passport and the signed face stays fixed
   expect(appearanceFor(c.wardrobe, { ...black, affiliation: "neutral" }).baseId).toBe("otto");
 });
 
+test("A returning player can try gear before choosing their permanent face on an upgraded passport", () => {
+  const save = toSave(createMilestoneScenario("january-play", { playerCount: 2 }));
+  Reflect.deleteProperty(save.world.campaign, "wardrobe");
+  const session = createGameSession({ save });
+  const face = { type: "FIT", player: "p1", ...black, slot: "baseId", value: "otto" } as const;
+  expect(session.dispatch(fit("p1", starterGear.find((g) => g.design === "flight")!)).ok).toBe(true);
+  expect(session.dispatch(face).ok).toBe(true);
+  expect(session.dispatch({ ...face, value: "ken" }).ok).toBe(false);
+});
+
+test("An operative first chosen in a later forge can change faces until signing", () => {
+  const session = createMilestoneScenario("april-passport2", { playerCount: 2 });
+  const book = { player: "p1", color: "black", affiliation: "neutral" } as const;
+  const face = { type: "FIT", ...book, slot: "baseId", value: "otto" } as const;
+  expect(session.dispatch({ ...face, slot: "hair", value: "1" }).ok).toBe(true);
+  expect(session.dispatch(face).ok).toBe(true);
+  expect(session.dispatch({ ...face, value: "ken" }).ok).toBe(true);
+  expect(
+    session.dispatch({ type: "SIGN_PASSPORT", ...book, name: "Nico", occupation: "cargo-pilot" }).ok,
+  ).toBe(true);
+  expect(session.dispatch({ ...face, affiliation: "allied" }).ok).toBe(false);
+  expect(appearanceFor(session.state.world.campaign.wardrobe, black).baseId).toBe("ken");
+});
+
 test("A garment stays with its booklet across alias and player changes until its new wearer returns it", () => {
   const session = createGameSession({ world: january() });
   const jacket = starterGear.find((g) => g.design === "flight")!;
