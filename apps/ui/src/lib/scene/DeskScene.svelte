@@ -8,7 +8,7 @@
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
-  import type { PassportColor, RegionId } from "@repo/game";
+  import type { Affiliation, PassportColor, RegionId } from "@repo/game";
   import { agentRoster, builderImageStore } from "#lib/agents/identity.svelte.ts";
   import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
   import { CITY_NAME_SIZE, paintMap } from "#lib/board/mapTexture.ts";
@@ -39,7 +39,7 @@
   import SharedStandBase from "./parts/SharedStandBase.svelte";
   import TensionRing from "./parts/TensionRing.svelte";
   import ThreatTrack from "./parts/ThreatTrack.svelte";
-  import { TRIAL_CARDS } from "./table.svelte.ts";
+  import { passportActorName, seatPassportAffiliations, TRIAL_CARDS } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
   import { captureOnRead, pressed, printed } from "./three.ts";
   import { paintMonthCross, paintMonthTile, paintThreatDisc } from "./tracks.ts";
@@ -196,9 +196,16 @@
     };
   })();
 
-  // Live passport textures synchronized with `agentRoster` so changing a disguise or alias updates open passports & standees together.
+  // Live stacked passport textures synchronized with `agentRoster` and `table.passportStackCount`
+  // so every seat's unlocked affiliation booklets (1, 2, or 3) sit slightly fanned on their side of the map.
   type PassportTextures = {
+    key: string;
     seat: PassportColor;
+    affiliation: Affiliation;
+    owner: string;
+    stackIndex: number;
+    stackTotal: number;
+    actor: string;
     leather: string;
     cover: CanvasTexture;
     relief: CanvasTexture;
@@ -282,7 +289,9 @@
 
   $effect(() => {
     void builderImageStore.version;
-    const built: PassportTextures[] = SEATS.map((seat) => {
+    const stackTotal = table.passportStackCount;
+    const built: PassportTextures[] = [];
+    for (const seat of SEATS) {
       const id = agentRoster[seat];
       void id.appearance.baseId;
       void id.appearance.wardrobe;
@@ -290,15 +299,35 @@
       void id.appearance.eyewear;
       void id.appearance.facialHair;
       void id.appearance.accessory;
-      return {
-        seat,
-        leather: palette.affiliation[id.affiliation].cover,
-        cover: print(paintPassportCover(palette, seat, id)),
-        relief: pressed(paintPassportRelief(palette, id), anisotropy),
-        bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], id.disguise, id)),
-        identity: print(paintPassportIdentity(palette, seat, id)),
-      };
-    });
+      const affiliations = seatPassportAffiliations(id.affiliation, stackTotal);
+      affiliations.forEach((aff, stackIndex) => {
+        const alias = id.aliases[aff];
+        const aliasIdentity =
+          aff === id.affiliation
+            ? id
+            : {
+                ...id,
+                affiliation: aff,
+                surname: alias.surname,
+                trade: pack.occupationById[alias.occupationId]?.name ?? id.trade,
+                serial: alias.serial,
+              };
+        built.push({
+          key: `${seat}-${aff}-${stackIndex}`,
+          seat,
+          affiliation: aff,
+          owner: aliasIdentity.surname,
+          stackIndex,
+          stackTotal,
+          actor: passportActorName(seat, stackIndex, stackTotal),
+          leather: palette.affiliation[aff].cover,
+          cover: print(paintPassportCover(palette, seat, aliasIdentity)),
+          relief: pressed(paintPassportRelief(palette, aliasIdentity), anisotropy),
+          bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], alias.disguise, aliasIdentity)),
+          identity: print(paintPassportIdentity(palette, seat, aliasIdentity)),
+        });
+      });
+    }
     passports = built;
     invalidate();
     return () => {
@@ -691,9 +720,9 @@
   />
 {/each}
 
-{#each visiblePassports as passport (passport.seat)}
+{#each visiblePassports as passport (passport.key)}
   <Passport
-    pose={poses[`passport-${passport.seat}`]!}
+    pose={poses[passport.actor]!}
     leather={passport.leather}
     paper={palette.securityPaper}
     cover={passport.cover}
@@ -701,9 +730,11 @@
     bearer={passport.bearer}
     identity={passport.identity}
     seat={passport.seat}
-    owner={agentRoster[passport.seat].surname}
-    affiliation={agentRoster[passport.seat].affiliation}
-    onopen={() => table.togglePassport(passport.seat)}
+    owner={passport.owner}
+    affiliation={passport.affiliation}
+    stackIndex={passport.stackIndex}
+    stackTotal={passport.stackTotal}
+    onopen={() => table.togglePassport(passport.seat, passport.stackIndex)}
     {onhot}
   />
 {/each}

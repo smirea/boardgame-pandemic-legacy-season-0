@@ -18,10 +18,27 @@
     seat?: string;
     owner?: string;
     affiliation?: string;
+    stackIndex?: number;
+    stackTotal?: number;
     onopen: () => void;
     onhot: (hot: boolean) => void;
   };
-  let { pose, leather, paper, cover, relief, bearer, identity, seat, owner, affiliation, onopen, onhot }: Props = $props();
+  let {
+    pose,
+    leather,
+    paper,
+    cover,
+    relief,
+    bearer,
+    identity,
+    seat,
+    owner,
+    affiliation,
+    stackIndex = 0,
+    stackTotal = 1,
+    onopen,
+    onhot,
+  }: Props = $props();
 
   const { width, height } = PASSPORT;
   const BOARD = 0.0012;
@@ -38,12 +55,22 @@
 <T.Group
   position={[pose.x!, pose.y!, pose.z!]}
   rotation.y={rad(pose.ry!)}
-  userData={tag3D(owner ? `Passport · ${owner}` : "Passport", "src/lib/scene/parts/Passport.svelte:38", () => ({
-    seat,
-    owner,
-    affiliation,
-    open: (pose.open ?? 0) > 0.1,
-  }))}
+  userData={tag3D(
+    owner
+      ? stackTotal > 1 && affiliation
+        ? `Passport · ${owner} (${affiliation[0]!.toUpperCase()}${affiliation.slice(1)})`
+        : `Passport · ${owner}`
+      : "Passport",
+    "src/lib/scene/parts/Passport.svelte:38",
+    () => ({
+      seat,
+      owner,
+      affiliation,
+      stackIndex,
+      stackTotal,
+      open: (pose.open ?? 0) > 0.1,
+    }),
+  )}
   onclick={(event) => {
     event.stopPropagation();
     onopen();
