@@ -42,6 +42,7 @@
   import OperativeCorner from "#lib/hud/OperativeCorner.svelte";
   import OperativeHandDock from "#lib/hud/OperativeHandDock.svelte";
   import PackageVault from "#lib/packages/PackageVault.svelte";
+  import TravelNotice from "#lib/passports/TravelNotice.svelte";
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
   import PassportForge from "#lib/passports/PassportForge.svelte";
   import type { CoverPip } from "#lib/passports/passportData.ts";
@@ -58,7 +59,7 @@
     BoardRiskSpotlight,
     BoardSatellite,
   } from "#lib/scene/parts/BoardPieces.svelte";
-  import { Table } from "#lib/scene/table.svelte.ts";
+  import { seatPassportAffiliations, Table } from "#lib/scene/table.svelte.ts";
   import { LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import CityTelemetrySlip from "#lib/stats/CityTelemetrySlip.svelte";
@@ -182,13 +183,6 @@
     queuedReadings.some((r) => r.kind === "box" || r.kind === "door") ||
       campaign?.door14State === "pending",
   );
-
-  const unlockedAffiliations = $derived.by<readonly Affiliation[]>(() => {
-    const out: Affiliation[] = ["allied"];
-    if (campaign?.openedBoxes.includes("0007")) out.push("neutral");
-    if (campaign?.openedBoxes.includes("0002")) out.push("soviet");
-    return out;
-  });
 
   const isCampaignOverlayStep = $derived(
     view !== null &&
@@ -657,6 +651,12 @@
     }
   });
 
+  function openDossier(color: PassportColor, affiliation: Affiliation) {
+    openBookletAff = affiliation;
+    openBookletSeat = color;
+    soundscape.playFoley("paper-slide");
+  }
+
   function handleCityClick(city: CityId) {
     if (spectator || !view || view.phase === "lobby") return;
     if (table.open) {
@@ -1046,6 +1046,16 @@
         {onleave}
       />
 
+      {#if table.openSlot && !spectator && !overlayModalActive && campaign}
+        {@const { seat, stackIndex } = table.openSlot}
+        {@const aff = seatPassportAffiliations(agentRoster[seat].affiliation, table.passportStackCount)[stackIndex]!}
+        {#if campaign.passports[seat].aliases[aff].created}
+          <button class="read-book" type="button" onclick={() => openDossier(seat, aff)}>
+            Open dossier · Visas &amp; wardrobe
+          </button>
+        {/if}
+      {/if}
+
       <!-- Non-blocking City Telemetry Hover Slip -->
       <CityTelemetrySlip
         {view}
@@ -1091,13 +1101,7 @@
                   viewedPassport = pColor === activePassport ? null : pColor;
                   soundscape.playFoley("radio-click");
                 }}
-                onopenpassport={() => {
-                  const sId = seatByPassport[pColor];
-                  const activeAff = sId && game ? (game.players[sId]?.activeAlias ?? "allied") : "allied";
-                  openBookletAff = activeAff;
-                  openBookletSeat = pColor;
-                  soundscape.playFoley("paper-slide");
-                }}
+                onopenpassport={() => openDossier(pColor, agentRoster[pColor].affiliation)}
               />
 
               {#if place === "br" && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
@@ -1505,7 +1509,7 @@
           bind:activeAffiliation={openBookletAff}
           live={{
             passport: campaign.passports[openBookletSeat],
-            unlockedAffiliations,
+            session,
             tempAlias: bookletPlayer?.tempAlias ?? null,
             canScratch:
               pendingTop?.t === "cover-mitigation" &&
@@ -1588,29 +1592,19 @@
         <PassportForge
           palette={assets.palette}
           live={{
-            affiliation: pendingTop.affiliation,
+            decision: pendingTop,
+            session,
             seats: visibleSeats,
             onstepaside: () => {
               forgeSteppedAside = true;
               soundscape.playFoley("paper-slide");
-            },
-            oncommit: (entries) => {
-              const aff = pendingTop.affiliation;
-              for (const col of SEATS) {
-                session.syncAppearance(col, aff, agentRoster[col].aliases[aff].appearance);
-              }
-              soundscape.playFoley("stamp-thump");
-              session.sendAsActive((player) => ({
-                type: "DECIDE",
-                player,
-                answer: { t: "create-aliases", entries },
-              }));
             },
           }}
         />
       </TabletopOverlay>
     {/if}
 
+    {#if campaign && !spectator}<TravelNotice wardrobe={campaign.wardrobe}/>{/if}
     {#if session.notice}
       <div class="notice-banner" role="status" aria-live="polite">
         <span>{session.notice.text}</span>
@@ -1917,6 +1911,22 @@
     font-family: var(--font-ui);
     font-size: var(--font-size-body);
   }
+
+  .read-book {
+    position: fixed;
+    bottom: var(--space-7);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-ping);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-sticker);
+    color: var(--ink-paper);
+    font-family: var(--font-typewriter);
+    font-size: var(--font-size-button);
+    box-shadow: var(--shadow-document);
+    cursor: pointer;
+  }
+  .read-book:hover { color: var(--ink-stamp-soviet) }
 
   .notice-banner {
     position: fixed;

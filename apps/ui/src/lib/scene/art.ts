@@ -1,5 +1,5 @@
 import type { Affiliation, PassportColor } from "@repo/game";
-import { agentRoster, paintLayeredAppearance, type DisguiseId } from "#lib/agents/identity.svelte.ts";
+import { agentRoster, paintLayeredAppearance, type DisguiseId, type BookSummary } from "#lib/agents/identity.svelte.ts";
 import { affiliationGlyph, makeCanvas, paintGuilloche, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "./palette.ts";
@@ -57,7 +57,7 @@ export function paintBlinds(): HTMLCanvasElement {
 
 export const PAGE = { width: 210, height: 296 };
 
-export type CoverIdentity = { surname: string; given: string; trade: string; born: string; marks: string; affiliation: Affiliation; serial: string; visas: readonly [string, string][] };
+export type CoverIdentity = { summary?: BookSummary; surname: string; given: string; trade: string; born: string; marks: string; affiliation: Affiliation; serial: string; visas: readonly [string, string][] };
 
 /** Placeholder cover identities for the trial, one per seat, so the open passport has something real to read. */
 export const TRIAL_IDENTITIES: Record<PassportColor, CoverIdentity> = {
@@ -106,10 +106,10 @@ export const TRIAL_IDENTITIES: Record<PassportColor, CoverIdentity> = {
 /** The name as a passport office would stamp it on a cover: initials, then the surname. */
 export function coverName(identity: CoverIdentity): string {
   const initials = identity.given
-    .split(" ")
+    .split(" ").filter(Boolean)
     .map((part) => `${part[0]}.`)
     .join(" ");
-  return `${initials} ${identity.surname}`;
+  return `${initials} ${identity.surname}`.trim();
 }
 
 const NAME_BAND_Y = 44;
@@ -391,7 +391,6 @@ export function paintPassportBearer(
   if (portrait) {
     paintLayeredAppearance(paint, palette, appearance, photo.width, photo.height, {
       background: "studio",
-      fallbackImage: portrait,
     });
   } else {
     silhouette(paint, palette, photo.width, photo.height);
@@ -493,8 +492,8 @@ export function paintPassportIdentity(
     ["SURNAME", identity.surname],
     ["GIVEN NAMES", identity.given],
     ["OCCUPATION", identity.trade],
-    ["BORN", identity.born],
-    ["DISTINGUISHING MARKS", identity.marks],
+    identity.summary ? ["COVER", identity.summary.cover] : ["BORN", identity.born],
+    identity.summary ? ["CITIES VISITED", String(identity.summary.cities)] : ["DISTINGUISHING MARKS", identity.marks],
   ];
   paint.textAlign = "left";
   paint.textBaseline = "alphabetic";
@@ -512,7 +511,7 @@ export function paintPassportIdentity(
       size -= 1;
       paint.font = `700 ${size}px ${palette.font.typewriter}`;
     }
-    paint.fillText(value, 16, y + 20);
+    paint.fillText(value, 16, y + 20, PAGE.width - 34);
     paint.save();
     paint.globalAlpha = 0.45;
     paint.strokeStyle = palette.ink;
@@ -525,8 +524,8 @@ export function paintPassportIdentity(
     paint.restore();
   });
 
-  visa(paint, palette, "round", palette.stampBlue, 46, 262, -0.2, identity.visas[0]!);
-  visa(paint, palette, "box", palette.inkMuted, 122, 266, 0.07, identity.visas[1]!);
+  if (identity.visas[0]) visa(paint, palette, "round", palette.stampBlue, 46, 262, -0.2, identity.visas[0]!);
+  if (identity.visas[1]) visa(paint, palette, "box", palette.inkMuted, 122, 266, 0.07, identity.visas[1]!);
 
   paint.save();
   paint.translate(166, 240);

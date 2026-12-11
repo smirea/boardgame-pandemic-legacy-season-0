@@ -268,7 +268,7 @@
                         data-testid={`assign-passport-${entry.seat}-${color}`}
                         aria-label={`${color} passport`}
                         aria-pressed={passport === color}
-                        disabled={spectator}
+                        disabled={spectator || session.mode === "join"}
                         onclick={() => assignPassport(entry.seat, color)}
                       >
                         <span class="badge-spine" data-color={color} aria-hidden="true"></span>

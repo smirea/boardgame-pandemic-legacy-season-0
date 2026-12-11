@@ -6,6 +6,8 @@ import {
 
 export const THEME = defineTokens({
   font: {
+    print: '"EB Garamond", serif',
+    signature: '"Mrs Saint Delafield", cursive',
     ui: '"Jost", ui-sans-serif, system-ui, sans-serif',
     display: '"Saira Condensed", ui-sans-serif, system-ui, sans-serif',
     typewriter: '"Courier Prime", ui-monospace, monospace',

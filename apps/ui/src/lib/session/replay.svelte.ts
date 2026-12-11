@@ -130,7 +130,6 @@ export class ReplaySessionView implements SessionView {
   }
   dismissNotice(): void {}
   sendChat(): void {}
-  syncAppearance(): void {}
   pointer(): void {}
   addSoloSeat(): void {}
   removeSoloSeat(): void {}

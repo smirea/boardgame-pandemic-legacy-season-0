@@ -6,6 +6,8 @@
 html[data-theme] {
   color-scheme: dark;
 
+  --font-print: "EB Garamond", serif;
+  --font-signature: "Mrs Saint Delafield", cursive;
   --font-ui: "Jost", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Saira Condensed", ui-sans-serif, system-ui, sans-serif;
   --font-typewriter: "Courier Prime", ui-monospace, monospace;

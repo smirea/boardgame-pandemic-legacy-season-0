@@ -12,6 +12,7 @@ import {
   toSave,
   unlockedGear,
   unseenGear,
+  viewFor,
   wornBy,
   type Command,
   type Gear,
@@ -113,6 +114,7 @@ test("A travel grant is shared, seen per viewer, and revoked by undo without rol
   const restored = parseSave(toSave(session)).world.campaign.wardrobe;
   expect(unseenGear(restored, "p1")).toEqual([]);
   expect(unseenGear(restored, "p2")).toEqual([hat.id]);
+  expect(viewFor(session.state.world, "p2").campaign.wardrobe.seen).toEqual([]);
   const coat = starterGear.find((g) => g.design === "flight")!;
   expect(session.dispatch(fit("p1", coat)).ok).toBe(true);
   expect(session.dispatch({ type: "UNDO", player: "p2" }).ok).toBe(true);
@@ -143,4 +145,31 @@ test("An operative signs only their own passport and the signed face stays fixed
   const c = resumed.state.world.campaign;
   expect(c.passports.black.aliases.allied.name).toBe("Taylor");
   expect(appearanceFor(c.wardrobe, { ...black, affiliation: "neutral" }).baseId).toBe("otto");
+});
+
+test("A garment stays with its booklet across alias and player changes until its new wearer returns it", () => {
+  const session = createGameSession({ world: january() });
+  const jacket = starterGear.find((g) => g.design === "flight")!;
+  expect(session.dispatch(fit("p1", jacket)).ok).toBe(true);
+  const save = toSave(session);
+  const world = save.world;
+  world.campaign.passports.black.aliases.neutral.created = true;
+  world.game!.players["seat-1"].activeAlias = "neutral";
+  world.table.seats.find((s) => s.seat === "seat-1")!.player = "new-owner";
+  const resumed = createGameSession({ save });
+  const take = {
+    type: "FIT",
+    player: "new-owner",
+    ...black,
+    slot: jacket.slot,
+    value: jacket.id,
+  } as const;
+  expect(resumed.dispatch({ ...take, affiliation: "neutral" }).ok).toBe(false);
+  expect(resumed.dispatch({ ...take, player: "p1", value: "none" }).ok).toBe(false);
+  expect(resumed.dispatch({ ...take, value: "none" }).ok).toBe(true);
+  expect(resumed.dispatch({ ...take, affiliation: "neutral" }).ok).toBe(true);
+  expect(wornBy(resumed.state.world.campaign.wardrobe, jacket)).toEqual({
+    ...black,
+    affiliation: "neutral",
+  });
 });

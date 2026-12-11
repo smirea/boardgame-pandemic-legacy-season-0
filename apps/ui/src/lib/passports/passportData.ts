@@ -2,6 +2,7 @@ import {
   pack,
   type Affiliation,
   type AssetId,
+  type CityId,
   type LiabilityId,
   type OccupationId,
   type PassportColor,
@@ -53,7 +54,9 @@ export const UNLOCKED_BY_ERA: Record<PassportEra, readonly Affiliation[]> = {
 
 /** Canonical per-seat, per-affiliation scratch-off Cover Track straight from `@repo/game`. */
 export function getCoverTrack(seat: PassportColor, affiliation: Affiliation): readonly CoverPip[] {
-  return pack.passportTracks[`${seat}-${affiliation}`] ?? pack.passportTracks["green-allied"]!;
+  const track = pack.passportTracks[`${seat}-${affiliation}`];
+  if (!track) throw new Error(`Missing cover track for ${seat} ${affiliation}`);
+  return track;
 }
 
 /** Exact 1-based pip index that burns this passport booklet (`green-neutral`/`soviet` burn at pip 8, `allied` at 10). */
@@ -94,6 +97,7 @@ export function coverPipSummary(pip: CoverPip, scratched: boolean): { title: str
 }
 
 export type TravelStamp = {
+  id?: CityId;
   city: string;
   date: string;
   region: RegionId;
@@ -560,13 +564,13 @@ export type RegionalTallyGroup = {
 
 /** Groups all 48 board cities by region with visited flags for the final passport regional tally page. */
 export function citiesByRegion(stamps: readonly TravelStamp[]): Record<RegionId, RegionalTallyGroup> {
-  const stampedSet = new Set(stamps.map((s) => normalizeCityName(s.city)));
+  const stampedSet = new Set(stamps.map((s) => s.id ?? normalizeCityName(s.city)));
   const build = (region: RegionId): RegionalTallyGroup => {
     const cities: TallyCity[] = pack.cities
       .filter((c) => c.region === region)
       .map((c) => ({
         name: c.name,
-        visited: stampedSet.has(normalizeCityName(c.name)),
+        visited: stampedSet.has(c.id) || stampedSet.has(normalizeCityName(c.name)),
       }));
     return {
       region,

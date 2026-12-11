@@ -9,7 +9,6 @@ import {
   reject,
   toSave,
   viewFor,
-  type Affiliation,
   type AnimationCue,
   type Command,
   type EngineState,
@@ -17,7 +16,6 @@ import {
   type GameSession as Engine,
   type MilestoneId,
   type OptionItem,
-  type PassportColor,
   type PlayerId,
   type PlayerView,
   type Save,
@@ -39,8 +37,6 @@ import {
   type PeerInfo,
   type Session,
 } from "@stefan.inc/game-networking";
-import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
-import { agentRoster, updateSeatAlias } from "#lib/agents/identity.svelte.ts";
 import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
 import { LS } from "#lib/storage.ts";
 import {
@@ -118,7 +114,6 @@ export interface SessionView {
   sendAsActive(build: (player: PlayerId) => Command): string | null;
   dismissNotice(): void;
   sendChat(text: string): void;
-  syncAppearance(seat: PassportColor, affiliation: Affiliation, appearance: AgentAppearance): void;
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void;
   addSoloSeat(): void;
   removeSoloSeat(playerId: PlayerId): void;
@@ -244,7 +239,10 @@ export class GameSession implements SessionView {
             options.mode === "solo"
               ? effectiveSoloViewer(envelope.world, viewerId as string, this.selectedLocalPlayer)
               : (viewerId as string);
-          return viewFor(envelope.world, targetViewer, 40, envelope.undoDepth);
+          return viewFor(
+            envelope.world, targetViewer, 40, envelope.undoDepth,
+            options.mode === "solo" ? envelope.world.table.seats[0]?.player : targetViewer,
+          );
         },
       });
       this.#net = host;
@@ -265,7 +263,6 @@ export class GameSession implements SessionView {
 
     if (this.mode !== "join" && this.#persist) {
       this.#sketch.restore(storedDrawings(this.saveId));
-      this.#restoreAppearances();
     }
 
     this.#unsubCursors = this.#cursors.subscribe((tracked) => {
@@ -320,15 +317,6 @@ export class GameSession implements SessionView {
               for (const [seat, choice] of Object.entries(votes)) {
                 if (choice !== undefined) {
                   this.#host.send({ t: "consensus", key, seat: seat as SeatId, choice }, p.id);
-                }
-              }
-            }
-            // Sync customized alias appearances to joining peers.
-            for (const color of ["black", "green", "pink", "white"] as const) {
-              for (const aff of ["allied", "neutral", "soviet"] as const) {
-                const app = agentRoster[color].aliases[aff]?.appearance;
-                if (app) {
-                  this.#host.send({ t: "appearance", seat: color, affiliation: aff, appearance: app }, p.id);
                 }
               }
             }
@@ -476,6 +464,7 @@ export class GameSession implements SessionView {
   }
 
   send(command: Command): string | null {
+    if (this.mode !== "solo" && command.player !== this.player) return "Player identity mismatch";
     if (this.#engine) {
       return this.#applyHostCommand(command, command.player);
     }
@@ -505,18 +494,6 @@ export class GameSession implements SessionView {
     this.chat = [...this.chat.slice(-80), entry];
     if (this.status === "connected") {
       this.#net.send({ t: "chat", entry });
-    }
-  }
-
-  syncAppearance(seat: PassportColor, affiliation: Affiliation, appearance: AgentAppearance): void {
-    updateSeatAlias(seat, affiliation, { appearance });
-    if (this.saveId && this.#persist) {
-      const all = { ...LS.get("appearances", {}) };
-      all[this.saveId] = { ...all[this.saveId], [`${seat}:${affiliation}`]: appearance };
-      LS.set({ appearances: all });
-    }
-    if (this.status === "connected") {
-      this.#net.send({ t: "appearance", seat, affiliation, appearance });
     }
   }
 
@@ -810,7 +787,10 @@ export class GameSession implements SessionView {
       this.mode === "solo"
         ? effectiveSoloViewer(state.world, this.player, this.selectedLocalPlayer)
         : this.player;
-    const nextView = viewFor(state.world, viewer, 40, state.undo.length);
+    const nextView = viewFor(
+      state.world, viewer, 40, state.undo.length,
+      this.mode === "solo" ? state.world.table.seats[0]?.player : viewer,
+    );
     this.view = nextView;
     this.#syncRosterFromView(nextView);
 
@@ -868,7 +848,20 @@ export class GameSession implements SessionView {
             this.#host.send({ t: "rejected", reason: "Player identity mismatch" }, from);
             break;
           }
-          this.#applyHostCommand(msg.command, from);
+          const cmd = msg.command;
+          if (cmd.type === "TAKE_SEAT") {
+            const occupant = this.view?.table.seats.find(s => s.seat === cmd.seat)?.player;
+            const present = occupant === this.player || this.peers.some(p => p.id === occupant && p.connected);
+            if (occupant && occupant !== from && (this.view?.phase !== "lobby" || present)) {
+              this.#host.send({ t: "rejected", reason: "That seat is occupied" }, from);
+              break;
+            }
+          }
+          if (cmd.type === "ASSIGN_PASSPORT" || (cmd.type === "DECIDE" && cmd.answer?.t === "create-aliases")) {
+            this.#host.send({ t: "rejected", reason: "Only the host can reassign passports. Sign your own booklet." }, from);
+            break;
+          }
+          this.#applyHostCommand(cmd, from);
         }
         break;
       case "rejected":
@@ -914,12 +907,6 @@ export class GameSession implements SessionView {
           this.consensusVotes = {};
         }
         break;
-      case "appearance":
-        updateSeatAlias(msg.seat, msg.affiliation, { appearance: msg.appearance });
-        if (this.#host) {
-          this.#host.send(msg, { except: from });
-        }
-        break;
       case "draw-ask":
         if (this.#host) {
           for (const message of this.#sketch.whole()) {
@@ -949,22 +936,6 @@ export class GameSession implements SessionView {
 
   #syncRosterFromView(view: PlayerView): void {
     syncRosterFromView(view);
-  }
-
-  #restoreAppearances(): void {
-    if (!this.saveId) return;
-    const saved = LS.get("appearances", {})[this.saveId];
-    if (!saved) return;
-    for (const [key, appearance] of Object.entries(saved)) {
-      if (!appearance) continue;
-      if (key.includes(":")) {
-        const [color, aff] = key.split(":") as [PassportColor, Affiliation];
-        updateSeatAlias(color, aff, { appearance });
-      } else {
-        const color = key as PassportColor;
-        updateSeatAlias(color, agentRoster[color].affiliation, { appearance });
-      }
-    }
   }
 
   #scheduleDrawingsSave(): void {

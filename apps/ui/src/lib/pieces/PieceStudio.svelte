@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack } from "@repo/game";
+  import { pack, people } from "@repo/game";
   import type { PassportColor, SecuritySymbol } from "@repo/game";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -222,6 +222,7 @@
             <button
               type="button"
               class="chip"
+              disabled={d.id === "mustache" && people[agentRoster[activeSeat].appearance.baseId].frame !== "male"}
               aria-pressed={agentRoster[activeSeat].disguise === d.id}
               onclick={() => setActiveDisguise(d.id)}
             >
