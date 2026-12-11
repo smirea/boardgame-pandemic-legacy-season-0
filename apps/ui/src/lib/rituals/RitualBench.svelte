@@ -41,6 +41,7 @@
     commitLabel?: string;
     contactName?: string;
     contactCity?: string;
+    report?: { number: number; text: string };
     seats?: readonly PassportColor[];
     allowedSeat?: PassportColor | null;
     syncedVotes?: Record<PassportColor, boolean>;
@@ -167,7 +168,7 @@
     "nz-briefcase": {
       code: "ANYTIME · DOOR 14",
       title: "The New Zealand Briefcase",
-      ruleText: "Open the briefcase: Open Door 19 (+6 budget). Blow it up: Open Door 24 (Counter-Surveillance stickers).",
+      ruleText: "A knock at the door. Nobody there. Just a black briefcase marked with the New Zealand flag. Leave it in reserve or decide its fate now.",
       commitLabel: "Confirm Briefcase Order",
     },
     "heavy-destroy": {
@@ -205,7 +206,7 @@
     completed = true;
     progress = 1;
     if (ritual === "card-tear") {
-      soundscape.playFoley(weaponFoley());
+      if (!live?.report || weapon !== "hands") soundscape.playFoley(weaponFoley());
       stage.play({
         name: `${activeWeaponMeta.verb} card across desk`,
         steps: [{ move: "ritual", to: { split: 1, stamp: 1 }, ms: 380, ease: "toss" }],
@@ -219,7 +220,7 @@
       });
       scheduleLiveCommit(undefined, 420);
     } else if (ritual === "contact-strike") {
-      soundscape.playFoley("contact-strike");
+      if (!live) soundscape.playFoley("contact-strike");
       stage.play({
         name: "Strike through murdered Contact in fountain-pen ink",
         steps: [{ move: "ritual", to: { stamp: 1 }, ms: 180, ease: "snap" }],
@@ -396,8 +397,7 @@
       const rot = pose.split * (weapon === "scissors" ? 0.032 : 0.055);
       const tearX = cx0 + 20 + activeProg * (cw - 40);
 
-      // Single shared Discretionary Budget artwork painter used across all 5 destruction implements.
-      const paintBudgetArtwork = (ctx: CanvasRenderingContext2D) => {
+      const paintDocument = (ctx: CanvasRenderingContext2D) => {
         ctx.fillStyle = palette.securityPaper;
         ctx.fillRect(cx0, cy0, cw, ch);
         paperGrain(ctx, w, h, 307, 0.14);
@@ -413,12 +413,19 @@
         spaced(ctx, 1.4);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("DISCRETIONARY BUDGET", cx0 + cw / 2, cy0 + 28);
+        ctx.fillText(live?.report ? `FIELD REPORT  /  ${live.report.number}` : "DISCRETIONARY BUDGET", cx0 + cw / 2, cy0 + 28);
         spaced(ctx, 0);
 
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillStyle = palette.ink;
+        if (live?.report) {
+          ctx.font = `400 16px ${palette.font.typewriter}`;
+          wrapCanvasText(ctx, live.report.text, cw - 40).forEach((line, i) =>
+            ctx.fillText(line, cx0 + 20, cy0 + 62 + i * 21),
+          );
+          return;
+        }
         ctx.font = `600 15px ${palette.font.ui}`;
         const quote =
           '"I\'ve tapped into an idle internal fund for your mission. Just don\'t mention it to anyone—this ain\'t by the book."';
@@ -474,7 +481,7 @@
           ctx.translate(0, shredCy0);
           ctx.scale(1, shredCh / ch);
           ctx.translate(0, -cy0);
-          paintBudgetArtwork(ctx);
+          paintDocument(ctx);
           ctx.restore();
         };
 
@@ -541,7 +548,7 @@
         cp.beginPath();
         cp.rect(cx0, cy0, cw, ch);
         cp.clip();
-        paintBudgetArtwork(cp);
+        paintDocument(cp);
 
         if (activeProg > 0.02 || burnHits.length > 0) {
           const defaultHoles =
@@ -678,7 +685,7 @@
 
           traceHalf();
           paint.clip();
-          paintBudgetArtwork(paint);
+          paintDocument(paint);
           paint.restore();
         };
 
@@ -695,7 +702,7 @@
           paint.beginPath();
           paint.rect(cx0, cy0, cw, ch);
           paint.clip();
-          paintBudgetArtwork(paint);
+          paintDocument(paint);
           paint.restore();
         } else {
           drawCardHalf("top");
@@ -1131,7 +1138,7 @@
               data-testid="briefcase-open"
               onclick={() => resolveBriefcase("opened")}
             >
-              Pop Clasps · Open (Door 19: +6 Budget)
+              Open the case
             </button>
             <button
               type="button"
@@ -1141,7 +1148,7 @@
               data-testid="briefcase-blow-up"
               onclick={() => resolveBriefcase("detonated")}
             >
-              Detonate Case (Door 24: Counter-Surveillance)
+              Blow it up
             </button>
             {#if live?.onignore}
               <button
@@ -1211,7 +1218,7 @@
         <div class="dossier-slip">
           <header class="slip-head">
             <span class="micro-stamp">{info.code}</span>
-            {#if !syncedWitness}
+            {#if !syncedWitness && !live}
               <span class="state-badge" data-done={completed}>
                 {completed ? "COMMITTED" : "READY"}
               </span>

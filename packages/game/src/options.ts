@@ -653,12 +653,13 @@ function addDecisionOptions(
                 choice: { room: "lg-armory", skip: false, asset: assetId },
               });
             } else {
-              const sampleCity: CityId = def.sovietOnly ? "moscow" : "washington";
-              push(
-                `room:armory:${assetId}:${sampleCity}`,
-                `Add free ${def.name} in ${cityDef(sampleCity).name} (or specify any valid city)`,
-                { t: "room-choice", choice: { room: "lg-armory", skip: false, asset: assetId, city: sampleCity } },
-              );
+              for (const city of pack.cities) {
+                push(
+                  `room:armory:${assetId}:${city.id}`,
+                  `Add free ${def.name} in ${city.name}`,
+                  { t: "room-choice", choice: { room: "lg-armory", skip: false, asset: assetId, city: city.id } },
+                );
+              }
             }
           }
           break;

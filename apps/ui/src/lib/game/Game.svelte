@@ -22,6 +22,7 @@
   import LiveCampaignOverlay, {
     type UpkeepCityTargetRequest,
   } from "#lib/campaign/LiveCampaignOverlay.svelte";
+  import Aftermath from "#lib/crisis/Aftermath.svelte";
   import LiveDecisionOverlay from "#lib/crisis/LiveDecisionOverlay.svelte";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import FoldersArchive, { type FolderTab } from "#lib/folders/FoldersArchive.svelte";
@@ -1063,6 +1064,7 @@
       <TableLobby {session} palette={assets.palette} {spectator} {onleave} />
     {:else}
       <div class="hud-layer" class:tucked={overlayModalActive && !delivery.length}>
+      <Aftermath {view} {session} palette={assets.palette} />
       <TopTelemetryBar
         {view}
         palette={assets.palette}
