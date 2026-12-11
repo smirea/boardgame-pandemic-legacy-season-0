@@ -10,6 +10,7 @@ import {
   type PlayerId,
   type RegionId,
 } from "./ids";
+import type { Campaign } from "./state";
 
 export function defaultAliasEntries(
   affiliation: Affiliation,
@@ -65,8 +66,10 @@ type Disguise = Omit<AgentAppearance, "baseId">;
 export type EntryStamp = { city: CityId; month: number; attempt: 1 | 2 };
 type Book = { stamps: EntryStamp[]; look: Disguise };
 type Operative = { person: Person; fixed: boolean; books: Record<Affiliation, Book> };
+type Section = { affiliation: Affiliation; region: RegionId | "world" };
 export type Wardrobe = {
   operatives: Record<PassportColor, Operative>;
+  sharedSections: (Section & { colors: PassportColor[] })[];
   seen: { viewer: PlayerId; items: string[] }[];
 };
 
@@ -147,8 +150,7 @@ const tailoring = [
   gear("wardrobe", "velvet", "Opera", 1),
 ];
 
-// This edition order is part of the save format. A booklet's seven grants are a pure
-// function of first arrivals, so a replay or undo cannot spend RNG or reissue a piece.
+// Edition order is part of the save format. Changing it would move old unlocks to other booklets.
 const editions = [
   "black-allied",
   "green-allied",
@@ -163,6 +165,13 @@ const editions = [
   "pink-soviet",
   "white-soviet",
 ];
+const destinations = [...REGIONS, "world"] as const;
+const sectionCities = new Map(
+  destinations.map((region) => [
+    region,
+    pack.cities.filter((c) => region === "world" || c.region === region).map((c) => c.id),
+  ] as const),
+);
 export const travelAwards = editions.flatMap((edition, index) => {
   const [color, affiliation] = edition.split("-") as [PassportColor, Affiliation];
   const hat = hatDesigns[index]!;
@@ -178,16 +187,17 @@ export const travelAwards = editions.flatMap((edition, index) => {
     "pacific-rim": gear("eyewear", lens, `${finish === 1 ? "Smoke" : "Azure"} ${lens}`, finish + 1),
     world: tailoring[index]!,
   };
-  return ([...REGIONS, "world"] as const).map((region) => ({
+  return destinations.map((region) => ({
     color,
     affiliation,
     region,
     item: pieces[region],
-    cities: pack.cities.filter((c) => region === "world" || c.region === region).map((c) => c.id),
+    cities: sectionCities.get(region)!,
   }));
 });
 export const wardrobeCatalog = [...starterGear, ...travelAwards.map((a) => a.item)];
 const byId = new Map(wardrobeCatalog.map((item) => [item.id, item]));
+const awardById = new Map(travelAwards.map((award) => [award.item.id, award]));
 export const booklets = PASSPORT_COLORS.flatMap((color) =>
   AFFILIATIONS.map((affiliation) => ({ color, affiliation })),
 );
@@ -233,6 +243,7 @@ export function createWardrobe(): Wardrobe {
         },
       ]),
     ) as Wardrobe["operatives"],
+    sharedSections: [],
     seen: [],
   };
 }
@@ -242,20 +253,43 @@ export function booklet(w: Wardrobe, b: Booklet) {
 export function appearanceFor(w: Wardrobe, b: Booklet): AgentAppearance {
   return { ...booklet(w, b).look, baseId: w.operatives[b.color].person };
 }
-export function earned(w: Wardrobe, award: (typeof travelAwards)[number]) {
+export function earned(w: Wardrobe, award: Booklet & Section) {
   const stamps = booklet(w, award).stamps;
+  const cities = sectionCities.get(award.region)!;
   return (
-    stamps.length >= award.cities.length &&
-    award.cities.every((city) => stamps.some((s) => s.city === city))
+    stamps.length >= cities.length &&
+    cities.every((city) => stamps.some((s) => s.city === city))
   );
 }
+function isShared(w: Wardrobe, { affiliation, region }: Section) {
+  return w.sharedSections.some((s) => s.affiliation === affiliation && s.region === region);
+}
+export function awardUnlocked(w: Wardrobe, award: (typeof travelAwards)[number]) {
+  return isShared(w, award) || earned(w, award);
+}
+
+// Keep the qualifying roster. A later change of seats must never revoke an outfit or add stamps.
+export function recordSharedSections({ wardrobe, seating }: Pick<Campaign, "wardrobe" | "seating">) {
+  if (seating.length !== 2 && seating.length !== 3) return;
+  const colors = seating.flatMap((s) => (s.passport ? [s.passport] : []));
+  if (new Set(colors).size !== seating.length) return;
+  for (const affiliation of AFFILIATIONS) {
+    for (const region of destinations) {
+      if (isShared(wardrobe, { affiliation, region })) continue;
+      if (colors.every((color) => earned(wardrobe, { color, affiliation, region }))) {
+        wardrobe.sharedSections.push({ affiliation, region, colors });
+      }
+    }
+  }
+}
+
 export function unlockedGear(w: Wardrobe) {
-  return [...starterGear, ...travelAwards.filter((a) => earned(w, a)).map((a) => a.item)];
+  return [...starterGear, ...travelAwards.filter((a) => awardUnlocked(w, a)).map((a) => a.item)];
 }
 export function unseenGear(w: Wardrobe, viewer: PlayerId) {
   const seen = w.seen.find((s) => s.viewer === viewer)?.items;
   return travelAwards
-    .filter((a) => earned(w, a) && !seen?.includes(a.item.id))
+    .filter((a) => awardUnlocked(w, a) && !seen?.includes(a.item.id))
     .map((a) => a.item.id);
 }
 export function wornBy(w: Wardrobe, item: Gear) {
@@ -297,7 +331,8 @@ export function fittingRefusal(w: Wardrobe, change: Fitting): string | null {
   const item = byId.get(value);
   if (!item || item.slot !== slot) return "That piece does not fit this slot";
   if (item.frame && profile.frame !== item.frame) return "Incompatible frame";
-  if (!unlockedGear(w).includes(item)) return "Not yet earned";
+  const award = awardById.get(value);
+  if (award && !awardUnlocked(w, award)) return "Not yet earned";
   const wearer = wornBy(w, item);
   return wearer && !sameBook(wearer, change) ? "In use by another passport" : null;
 }
@@ -327,6 +362,7 @@ export function validateWardrobe(w: Wardrobe) {
     throw new Error(`Invalid saved wardrobe: ${detail}`);
   };
   const peopleUsed = new Set<Person>();
+  if (!Array.isArray(w.sharedSections)) invalid("shared sections");
   for (const color of PASSPORT_COLORS) {
     const op = w.operatives[color];
     if (
@@ -354,15 +390,35 @@ export function validateWardrobe(w: Wardrobe) {
       )
         invalid("visa stamp");
       if (!Number.isInteger(look.hair) || !people[op.person].cuts[look.hair]) invalid("hair");
-      for (const slot of gearSlots) {
-        const why = fittingRefusal(w, { color, affiliation, slot, value: look[slot] });
-        if (why) invalid(why);
-      }
+    }
+  }
+  const sections = new Set<string>();
+  for (const { affiliation, region, colors } of w.sharedSections) {
+    const key = `${affiliation}/${region}`;
+    if (
+      !AFFILIATIONS.includes(affiliation) ||
+      !sectionCities.has(region) ||
+      sections.has(key) ||
+      !Array.isArray(colors) ||
+      (colors.length !== 2 && colors.length !== 3) ||
+      new Set(colors).size !== colors.length ||
+      colors.some(
+        (color) => !PASSPORT_COLORS.includes(color) || !earned(w, { color, affiliation, region }),
+      )
+    )
+      invalid("shared section");
+    sections.add(key);
+  }
+  for (const book of booklets) {
+    const { look } = booklet(w, book);
+    for (const slot of gearSlots) {
+      const why = fittingRefusal(w, { ...book, slot, value: look[slot] });
+      if (why) invalid(why);
     }
   }
   if (!Array.isArray(w.seen) || new Set(w.seen.map((s) => s.viewer)).size !== w.seen.length)
     invalid("viewers");
-  const grants = new Set(travelAwards.filter((a) => earned(w, a)).map((a) => a.item.id));
+  const grants = new Set(travelAwards.filter((a) => awardUnlocked(w, a)).map((a) => a.item.id));
   for (const { viewer, items } of w.seen) {
     if (
       typeof viewer !== "string" ||

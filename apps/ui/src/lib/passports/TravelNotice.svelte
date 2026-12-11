@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { earned, pack, travelAwards, type Wardrobe } from "@repo/game";
+  import { awardUnlocked, pack, travelAwards, type Wardrobe } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
 
@@ -8,7 +8,7 @@
   let added = $state<typeof travelAwards>([]);
   let expiry: ReturnType<typeof setTimeout>;
   $effect(() => {
-    const current = travelAwards.filter((a) => earned(wardrobe, a));
+    const current = travelAwards.filter((a) => awardUnlocked(wardrobe, a));
     const acquired = current.filter((a) => previous && !previous.has(a.item.id));
     previous = new Set(current.map((a) => a.item.id));
     if (acquired.length) {
@@ -20,7 +20,7 @@
   onDestroy(() => clearTimeout(expiry));
 </script>
 
-{#if added.some((a) => earned(wardrobe, a))}
+{#if added.some((a) => awardUnlocked(wardrobe, a))}
   <aside role="status" {@attach feedback("TravelReward")}>
     <strong>New in the shared wardrobe</strong>
     {#each added as award (award.item.id)}

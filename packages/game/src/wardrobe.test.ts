@@ -5,11 +5,13 @@ import {
   booklets,
   createGameSession,
   createMilestoneScenario,
+  earned,
   enterCity,
   pack,
   parseSave,
   starterGear,
   toSave,
+  travelAwards,
   unlockedGear,
   unseenGear,
   viewFor,
@@ -45,21 +47,67 @@ test("Arrivals stamp only the traveler's current booklet once per city, even whe
   expect(booklet(w, green).stamps).toEqual([]);
 });
 
-test("All twelve booklets can each earn six distinct pieces and a fitted garment without sharing progress", () => {
-  const world = january();
+test("At a four-player table each of the twelve booklets unlocks only its own six pieces and outfit", () => {
+  const world = toSave(createMilestoneScenario("january-play", { playerCount: 4 })).world;
   const w = world.campaign.wardrobe;
-  const traveler = world.game!.players["seat-1"];
   for (const book of booklets) {
     world.campaign.passports[book.color].aliases[book.affiliation].created = true;
-    traveler.passport = book.color;
-    traveler.activeAlias = book.affiliation;
+    const { seat } = world.campaign.seating.find((s) => s.passport === book.color)!;
+    world.game!.players[seat].activeAlias = book.affiliation;
     const before = unlockedGear(w);
-    for (const city of pack.cities) enterCity(world, "seat-1", city.id, { by: "drive" });
+    for (const city of pack.cities) enterCity(world, seat, city.id, { by: "drive" });
     const grants = unlockedGear(w).filter((g) => !before.includes(g));
     expect(grants.filter((g) => g.slot === "wardrobe")).toHaveLength(1);
     expect(grants.filter((g) => g.slot !== "wardrobe")).toHaveLength(6);
   }
   expect(new Set(unseenGear(w, "p1")).size).toBe(84);
+});
+
+test("Two operatives completing Allied Asia release the other editions without stamping other booklets", () => {
+  const world = january();
+  const w = world.campaign.wardrobe;
+  const asia = travelAwards.filter((a) => a.region === "asia" && a.affiliation === "allied");
+  for (const city of asia[0]!.cities) enterCity(world, "seat-1", city, { by: "drive" });
+  expect(unseenGear(w, "p1")).toEqual([asia.find((a) => a.color === "black")!.item.id]);
+  for (const city of asia[0]!.cities) enterCity(world, "seat-2", city, { by: "drive" });
+  const editions = new Set(asia.map((a) => a.item.id));
+  expect(new Set(unseenGear(w, "p1"))).toEqual(editions);
+  expect(earned(w, { color: "white", affiliation: "allied", region: "asia" })).toBe(false);
+  expect(booklet(w, { color: "pink", affiliation: "allied" }).stamps).toEqual([]);
+
+  const legacy = toSave(world);
+  Reflect.deleteProperty(legacy.world.campaign.wardrobe, "sharedSections");
+  const resumed = parseSave(legacy);
+  resumed.world.campaign.seating[0]!.passport = "white";
+  expect(new Set(unseenGear(parseSave(resumed).world.campaign.wardrobe, "p1"))).toEqual(editions);
+  booklet(resumed.world.campaign.wardrobe, black).stamps.pop();
+  expect(() => parseSave(resumed)).toThrow();
+});
+
+test("At three seats the last traveler's 48th stamp releases all Allied outfits and undo withdraws the extra copy", () => {
+  const world = toSave(createMilestoneScenario("january-play", { playerCount: 3 })).world;
+  for (const seat of world.game!.seats) {
+    for (const city of pack.cities) {
+      if (city.id !== "atlanta" || seat !== world.game!.active)
+        enterCity(world, seat, city.id, { by: "airlift" });
+    }
+    enterCity(world, seat, "washington", { by: "airlift" });
+  }
+  const session = createGameSession({ world });
+  const wardrobe = () => session.state.world.campaign.wardrobe;
+  const allied = travelAwards.filter((a) => a.affiliation === "allied");
+  const extra = allied.find((a) => a.color === "white" && a.region === "world")!.item;
+  const player = world.table.seats.find((s) => s.seat === world.game!.active)!.player;
+  expect(session.dispatch(fit("p1", extra)).ok).toBe(false);
+  expect(session.dispatch({ type: "ACTION", player, action: { a: "drive", to: "atlanta" } }).ok).toBe(true);
+  expect(new Set(unseenGear(wardrobe(), "p1"))).toEqual(new Set(allied.map((a) => a.item.id)));
+  expect(session.dispatch(fit("p1", extra)).ok).toBe(true);
+  expect(session.dispatch({ type: "SEEN_GEAR", player: "p1", items: [extra.id] }).ok).toBe(true);
+  expect(unseenGear(parseSave(toSave(session)).world.campaign.wardrobe, "p1")).not.toContain(extra.id);
+  expect(unseenGear(wardrobe(), "p2")).toContain(extra.id);
+  expect(session.dispatch({ type: "UNDO", player }).ok).toBe(true);
+  expect(wornBy(wardrobe(), extra)).toBeUndefined();
+  expect(session.dispatch(fit("p1", extra)).ok).toBe(false);
 });
 
 function fit(player: string, item: Gear): Command {

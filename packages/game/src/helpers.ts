@@ -1,5 +1,6 @@
 import { appendLog } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
+import { recordSharedSections } from "./wardrobe";
 import type { CityDef, InfiltrationEdgeDef } from "./content/pack";
 import type {
   Affiliation,
@@ -476,6 +477,7 @@ export function enterCity(
     const stamps = wardrobe.operatives[passport].books[activeAlias].stamps;
     if (page.created && !page.burned && !stamps.some(s => s.city === to)) {
       stamps.push({ city: to, month, attempt });
+      recordSharedSections(world.campaign);
     }
   }
   log(game, { t: "move", seat, from, to, by: options.by });

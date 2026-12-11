@@ -10,19 +10,29 @@ During play, double-click an operative’s portrait or use **Open Passport** on 
 
 1. **Visit a city.** On arrival, the traveling pawn’s active booklet gets one dated entry for that city. Another player can move you. Setup placement, passing over a city, returning to an already stamped city, switching aliases in place and traveling without a passport earn nothing. A Visa asset retains its printed movement effect. Holding that asset gives no stamp.
 2. **Check your progress.** Open **Visas** to turn through the actual entries. **Regional tally** lists the 48 cities. Each color and affiliation has a separate register. For example, eight North American entries in Black Allied count as zero in Black Neutral.
-3. **Finish a region.** Each of six completed regions releases one small piece into the shared wardrobe. The last of 48 cities also releases a tailored outfit. The table sees both awards immediately and play continues. Twelve booklets can release 72 small pieces and 12 outfits, each exactly once. Every travel award fits both frames. Travel is the only source of additional cosmetics beyond the starting collection.
+3. **Finish a region.** Each of six completed regions releases one small piece into the shared wardrobe. The last of 48 cities also releases a tailored outfit. Twelve booklets can release 72 small pieces and 12 outfits, each exactly once. Every travel award fits both frames. Travel is the main source of additional cosmetics beyond the starting collection.
 4. **Dress an alias.** Open **Wardrobe**, choose a booklet, and hover to try a piece. Click to wear it. Anyone with a compatible operative can take an available piece, including someone else’s travel reward. Both cuts of the aviator jacket share one copy. A ribbon names the current wearer. Swapping pieces or choosing **Remove** or **Day suit** returns the previous piece immediately. Changing seats, changing active aliases and burning a cover leave fittings in place. Open the original booklet to return a piece.
 5. **Find new gear.** Each player sees **New** until they choose the piece or view its tile on the active wardrobe page. Opening another category, another page or an obscured window leaves the badge intact. Returning an item never reissues it. Solo play uses one viewer across all hands.
 
 The host orders simultaneous requests. If two people click the same available piece, the first valid request gets it. Other players can read your dossier but cannot dress your aliases. Undoing an arrival also unwinds any awards that needed that stamp.
 
+## Two or three operatives
+
+You can earn all 84 pieces with any supported player count. Each booklet unlocks its own piece as soon as it qualifies. When every operative playing that month finishes the same region on the same affiliation, the remaining editions join the wardrobe too.
+
+For example, at a two-seat table Black finishes Allied Asia and earns one piece. Green finishes Allied Asia and releases Green’s piece plus Pink’s and White’s. Pink and White still have empty registers. If both complete all 48 Allied cities, all four Allied outfits become available. Neutral and Soviet travel counts separately.
+
+The seated operatives at the start of play determine the group, including in hotseat play. Disconnects and lobby changes cannot release pieces. At the start of a new game the new group also gets credit for regions already completed together. Once released, pieces stay available across changes of roster.
+
 ## Campaign data
 
-[The catalog and fitting rules](../packages/game/src/wardrobe.ts) live in `@repo/game`. Each campaign stores one operative per color, three booklets per operative, and separate seen receipts by player ID. Each booklet stores its fitted IDs and the first arrival month and attempt for each canonical city ID. The catalog derives awards from those entries and availability from current fittings. There is no separate balance or random draw to reconcile.
+[The catalog and fitting rules](../packages/game/src/wardrobe.ts) live in `@repo/game`. Each campaign stores one operative per color, three booklets per operative, and separate seen receipts by player ID. Each booklet stores its fitted IDs and the first arrival month and attempt for each canonical city ID. The engine checks personal progress with `earned` and collection access with `awardUnlocked`. Each shared section records the qualifying colors once, up to 21 entries across the campaign. On load, each entry must match the actual stamps for those colors.
 
 [Movement](../packages/game/src/helpers.ts) records the traveler in `enterCity`. [The engine](../packages/game/src/engine.ts) validates signatures, ownership of the seat, frame restrictions, availability and receipts before applying a command. Changes travel with normal game state through reconnects, saves, JSON export and recordings. Solo uses the first seated player as the campaign viewer even when the active hand changes. The receipt list in a player view includes only that viewer.
 
-Older saves retain gameplay progress and start with empty registers and the basic wardrobe. In the wardrobe of an already issued passport, selecting a face fixes it across all three aliases. You can try hair and gear first without committing to a face. The old browser-only illustrations and sample stamp histories cannot establish campaign travel or exclusive possession. The app leaves those local records unused. Previously recorded cities are only recoverable from actual moves in a recording.
+Saves with travel registers retain their stamps, fittings and receipts. Saves from before group unlocks get credit for the saved roster on resuming a game, or when the next roster begins play between months. Saves from before travel registers retain gameplay progress and start with empty registers and the basic wardrobe. In the wardrobe of an already issued passport, selecting a face fixes it across all three aliases. You can try hair and gear first without committing to a face. The old browser-only illustrations and sample stamp histories cannot establish campaign travel or exclusive possession. The app leaves those local records unused. Previously recorded cities are only recoverable from actual moves in a recording.
+
+See the [travel directive](design/directives/003-travel.md) for the visual direction and group reward examples.
 
 ## Adding a fitted piece
 

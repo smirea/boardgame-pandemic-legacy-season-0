@@ -4,6 +4,7 @@ import {
   createWardrobe,
   fittingRefusal,
   markSeen,
+  recordSharedSections,
   unseenGear,
   validateWardrobe,
   type Fitting,
@@ -825,6 +826,7 @@ function applyCommand(draft: EngineState, cmd: Command): void {
         seat: s.seat,
         passport: s.passport ?? defaultPassportForSeat(world, s.seat),
       }));
+      recordSharedSections(world.campaign);
       createGame(world, seating);
       world.stack.length = 0;
       pushEffect(
@@ -1062,7 +1064,10 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
   for (const campaign of [result.campaign, result.game?.prologueRestore]) {
     if (!campaign) continue;
     if (campaign.wardrobe === undefined) campaign.wardrobe = createWardrobe();
+    const upgrade = campaign.wardrobe.sharedSections === undefined;
+    if (upgrade) campaign.wardrobe.sharedSections = [];
     validateWardrobe(campaign.wardrobe);
+    if (upgrade && result.game && campaign === result.campaign) recordSharedSections(campaign);
   }
   return result;
 }
