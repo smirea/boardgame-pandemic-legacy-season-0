@@ -1,5 +1,7 @@
 # Design Language: Pandemic Legacy — Season 0
 
+Read the [design directives](docs/design/directives/README.md) first. They record current decisions and references for individual experiences. Where older guidance differs, the current directive takes precedence.
+
 - **1962 Mid-Century Modernist Espionage tabletop:** Build physical tabletop objects on the lit walnut desk (Saul Bass poster geometry, Swiss grids, folded world map, embossed diplomatic passports, cyanotype infiltration blueprints, real manila/security paper dossiers) with authentic proportions and spatial spreads — never a web dashboard, CRT console, or generic modal/CRUD form/tab-strip wrapped in beige paper.
 - **One laptop screen, zero page scroll:** Reference viewport `1440×900`, holding at `1280×720`. Fit content cleanly via tabletop spreads and dynamic sizing rather than scrollbars, truncation, or shrinking text below readability.
 - **Readable semantic typography (`>= 14px` floor):** Use only semantic typography role tokens from `apps/ui/src/lib/design/theme.ts` (`--font-size-label`, `--font-size-telemetry`, `--font-size-control`, `--font-size-button`, `--font-size-body`, `--font-size-card-title`, `--font-size-sheet-title`, `--font-size-overlay-title`, `--font-size-display`, `--font-size-hero`, `--font-size-poster`); never use raw scale tokens (`--font-size-sm`, etc.) or sub-`0.875rem` text.

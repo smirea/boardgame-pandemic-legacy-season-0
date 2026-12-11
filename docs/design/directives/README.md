@@ -1,0 +1,13 @@
+# Design directives
+
+A design directive records a player experience the project owner has chosen. Read the applicable entries before changing those parts of the game. These decisions take precedence over older style guidance, prototype layouts and screenshots. The current request can revise them.
+
+| ID | Scope | Reference |
+| --- | --- | --- |
+| [001 · Riviera table](001-riviera.md) | Camera, hands, map, tone, physical storytelling and sound | [Production notes](../riviera.md) |
+| [002 · Operatives and passports](002-operatives.md) | Character builder, illustration, clothing fit, passport and debug workbench | [Passport concept](../reference/diplomatic-passport.png) |
+| [003 · Travel wardrobe](003-travel.md) | Shared pieces, rewards, smaller groups, visa stamps and unlock sequences | [House rules](../../wardrobe.md) |
+
+## Keeping the record
+
+When the owner makes a durable design decision, update the relevant entry or add the next numbered Markdown file and link it above. Include the date, the experience to preserve, a concrete example of success, and any supplied reference in the repository. Identify assumptions separately so they can be revisited. When a decision changes, note what it replaces. Keep current behavior and implementation details in the linked technical notes. A directive is a target and does not certify that it has shipped.
