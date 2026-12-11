@@ -77,37 +77,6 @@ export function paintMonthCross(palette: Palette): HTMLCanvasElement {
   return canvas;
 }
 
-/** Paints the 3D archival plaque anchoring the left end of the Threat Level track. */
-export function paintThreatPlaque(palette: Palette): HTMLCanvasElement {
-  const width = 156;
-  const height = 88;
-  const { canvas, context: paint } = makeCanvas(width, height, 3);
-
-  paint.fillStyle = palette.ink;
-  paint.fillRect(0, 0, width, height);
-  paperGrain(paint, width, height, 19, 0.16);
-
-  paint.globalAlpha = 0.72;
-  paint.strokeStyle = palette.foil;
-  paint.lineWidth = 2.4;
-  roundedRect(paint, 6, 6, width - 12, height - 12, 5);
-  paint.stroke();
-
-  paint.globalAlpha = 1;
-  paint.fillStyle = palette.margin;
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.font = `800 28px ${palette.font.display}`;
-  spaced(paint, 2.2);
-  paint.fillText("THREAT", width / 2 + 1, height / 2 - 14);
-  paint.fillStyle = palette.foil;
-  paint.font = `700 24px ${palette.font.display}`;
-  spaced(paint, 2.6);
-  paint.fillText("LEVEL", width / 2 + 1.2, height / 2 + 16);
-
-  return canvas;
-}
-
 /** Paints one circular 3D Threat Level rate medallion (2, 2, 2, 3, 3, 4), warming toward crimson at the right end. */
 export function paintThreatDisc(palette: Palette, rate: number, index: number, total: number): HTMLCanvasElement {
   const size = 96;

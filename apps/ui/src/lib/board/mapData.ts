@@ -124,12 +124,49 @@ if (undrawn.length > 0) {
   throw new Error(`The measured board draws no route for: ${[...new Set(undrawn)].join(", ")}`);
 }
 
-/** The small signs that say where a route goes once it has run off the edge of the sheet. */
-export const EDGE_SIGNS = board.edgeRoutes.map((stub) => ({
-  text: stub.label.text,
-  at: point([stub.label.x, stub.label.y]),
-  angle: stub.label.angle,
-}));
+export type EdgeSign = {
+  city: CityId;
+  to: CityId;
+  text: string;
+  at: SheetPoint;
+  angle: number;
+  align: CanvasTextAlign;
+};
+
+const EDGE_INSET = 3;
+const leftAnchor = MAP_FRAME.x + EDGE_INSET;
+const rightAnchor = MAP_FRAME.x + MAP_FRAME.width - EDGE_INSET;
+
+/**
+ * The small signs that say where a route goes once it has run off the edge of the sheet.
+ * Because digital city nameplates and edge labels are set larger than the printed micro-type for
+ * laptop readability, edge-hugging stubs anchor cleanly inside the neatline in open water/margin
+ * corridors clear of adjacent tiles, medallions, nameplates, 3D props, and tighter HUD viewports.
+ */
+export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
+  const city = cityId(stub.city);
+  const to = cityId(stub.to);
+  const routeKey = `${city}|${to}`;
+  const layout: Record<string, { at: SheetPoint; angle: number; align: CanvasTextAlign }> = {
+    "san-francisco|tokyo": { at: { x: leftAnchor - 1, y: 268.5 }, angle: 0, align: "left" },
+    "san-francisco|saigon": { at: { x: leftAnchor, y: 312.2 }, angle: 0, align: "left" },
+    "los-angeles|sydney": { at: { x: leftAnchor + 3, y: 441.0 }, angle: 0, align: "left" },
+    "tokyo|san-francisco": { at: { x: rightAnchor - 4, y: 241.5 }, angle: 0, align: "right" },
+    "saigon|san-francisco": { at: point([stub.label.x, stub.label.y]), angle: stub.label.angle, align: "center" },
+    "sydney|los-angeles": { at: { x: rightAnchor - 22, y: 729.0 }, angle: 0, align: "right" },
+  };
+  const placed = layout[routeKey] ?? {
+    at: point([stub.label.x, stub.label.y]),
+    angle: stub.label.angle,
+    align: "center" as const,
+  };
+  return {
+    city,
+    to,
+    text: stub.label.text,
+    ...placed,
+  };
+});
 
 export const REGION_LABELS = board.regionLabels.map((label) => ({
   id: label.text.toLowerCase().replaceAll(" ", "-") as RegionId,

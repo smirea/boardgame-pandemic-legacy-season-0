@@ -9,25 +9,17 @@
   import { rad } from "../three.ts";
 
   type Props = {
-    plaque: Texture;
     discs: readonly Texture[];
     marker: Channels;
     palette: Palette;
     onselect: (index: number) => void;
     onhot: (hot: boolean) => void;
   };
-  let { plaque, discs, marker, palette, onselect, onhot }: Props = $props();
+  let { discs, marker, palette, onselect, onhot }: Props = $props();
 
-  const plaqueW = THREAT_TRACK.plaqueW * SHEET_SCALE;
-  const plaqueH = THREAT_TRACK.plaqueH * SHEET_SCALE;
   const radius = THREAT_TRACK.radius * SHEET_SCALE;
   const thickness = THREAT_TRACK.thickness;
   const flat = -Math.PI / 2;
-
-  const plaqueCenter = { x: THREAT_TRACK.plaqueX, y: THREAT_TRACK.plaqueY };
-  const plaquePose = tileOnSheet(plaqueCenter, THREAT_TRACK.plaqueW, THREAT_TRACK.plaqueH);
-  const plaqueLocalX = (plaqueCenter.x - SHEET_W / 2) * SHEET_SCALE;
-  const plaqueLocalZ = (plaqueCenter.y - SHEET_H / 2) * SHEET_SCALE;
 
   const slots = THREAT_RATES.map((rate, index) => {
     const center = threatSlotCenter(index);
@@ -43,11 +35,8 @@
     };
   });
 
-  // Short bar segments linking the plaque to the first disc and each adjacent disc pair, following local paper folds.
-  const railAnchors = [
-    { x: plaqueLocalX + plaqueW / 2 - 0.002, y: plaquePose.y + thickness * 0.45, z: plaqueLocalZ },
-    ...slots.map((slot) => ({ x: slot.localX, y: slot.y + thickness * 0.45, z: slot.localZ })),
-  ];
+  // Short bar segments linking each adjacent disc pair, following local paper folds.
+  const railAnchors = slots.map((slot) => ({ x: slot.localX, y: slot.y + thickness * 0.45, z: slot.localZ }));
   const rails = railAnchors.slice(0, -1).map((from, index) => {
     const to = railAnchors[index + 1]!;
     const dx = to.x - from.x;
@@ -64,63 +53,47 @@
   });
 </script>
 
-<T.Group userData={tag3D("ThreatTrack", "src/lib/scene/parts/ThreatTrack.svelte:67")}>
+<T.Group userData={tag3D("ThreatTrack", "src/lib/scene/parts/ThreatTrack.svelte:56")}>
   <T.Group rotation.y={rad(MAP_YAW)}>
-    <T.Group
-      position={[plaqueLocalX, plaquePose.y, plaqueLocalZ]}
-      rotation.x={plaquePose.rx}
-      rotation.z={plaquePose.rz}
-      userData={tag3D("ThreatPlaque", "src/lib/scene/parts/ThreatTrack.svelte:69")}
-    >
-    <T.Mesh position.y={thickness / 2} castShadow receiveShadow>
-      <T.BoxGeometry args={[plaqueW, thickness, plaqueH]} />
-      <T.MeshStandardMaterial color={palette.ink} roughness={0.68} />
-    </T.Mesh>
-    <T.Mesh position.y={thickness + 0.00015} rotation.x={flat} receiveShadow>
-      <T.PlaneGeometry args={[plaqueW, plaqueH]} />
-      <T.MeshStandardMaterial map={plaque} roughness={0.74} />
-    </T.Mesh>
+    {#each rails as rail (rail.index)}
+      <T.Mesh position={[rail.x, rail.y, rail.z]} rotation.z={rail.rz} castShadow>
+        <T.BoxGeometry args={[rail.length, 0.0011, 0.0028]} />
+        <T.MeshStandardMaterial color={palette.ink} roughness={0.55} />
+      </T.Mesh>
+    {/each}
+
+    {#each slots as slot (slot.index)}
+      <T.Group
+        position={[slot.localX, slot.y, slot.localZ]}
+        rotation.x={slot.rx}
+        rotation.z={slot.rz}
+        userData={tag3D(`ThreatSlot · ${slot.index + 1}`, "src/lib/scene/parts/ThreatTrack.svelte:65", () => ({
+          slot: slot.index + 1,
+          rate: slot.rate,
+        }))}
+        onclick={(event) => {
+          event.stopPropagation();
+          onselect(slot.index);
+        }}
+        onpointerenter={() => onhot(true)}
+        onpointerleave={() => onhot(false)}
+      >
+        <T.Mesh position.y={thickness / 2} castShadow receiveShadow>
+          <T.CylinderGeometry args={[radius, radius * 1.03, thickness, 32]} />
+          <T.MeshStandardMaterial color={palette.margin} roughness={0.8} />
+        </T.Mesh>
+        <T.Mesh position.y={thickness + 0.00015} rotation.x={flat} receiveShadow>
+          <T.CircleGeometry args={[radius, 32]} />
+          <T.MeshStandardMaterial map={discs[slot.index]} roughness={0.8} />
+        </T.Mesh>
+      </T.Group>
+    {/each}
   </T.Group>
-
-  {#each rails as rail (rail.index)}
-    <T.Mesh position={[rail.x, rail.y, rail.z]} rotation.z={rail.rz} castShadow>
-      <T.BoxGeometry args={[rail.length, 0.0011, 0.0028]} />
-      <T.MeshStandardMaterial color={palette.ink} roughness={0.55} />
-    </T.Mesh>
-  {/each}
-
-  {#each slots as slot (slot.index)}
-    <T.Group
-      position={[slot.localX, slot.y, slot.localZ]}
-      rotation.x={slot.rx}
-      rotation.z={slot.rz}
-      userData={tag3D(`ThreatSlot · ${slot.index + 1}`, "src/lib/scene/parts/ThreatTrack.svelte:92", () => ({
-        slot: slot.index + 1,
-        rate: slot.rate,
-      }))}
-      onclick={(event) => {
-        event.stopPropagation();
-        onselect(slot.index);
-      }}
-      onpointerenter={() => onhot(true)}
-      onpointerleave={() => onhot(false)}
-    >
-      <T.Mesh position.y={thickness / 2} castShadow receiveShadow>
-        <T.CylinderGeometry args={[radius, radius * 1.03, thickness, 32]} />
-        <T.MeshStandardMaterial color={palette.margin} roughness={0.8} />
-      </T.Mesh>
-      <T.Mesh position.y={thickness + 0.00015} rotation.x={flat} receiveShadow>
-        <T.CircleGeometry args={[radius, 32]} />
-        <T.MeshStandardMaterial map={discs[slot.index]} roughness={0.8} />
-      </T.Mesh>
-    </T.Group>
-  {/each}
-</T.Group>
 
   <!-- Physical 3D brass-and-enamel collar framing the active Threat Level rate without obscuring the numeral. -->
   <T.Group
     position={[marker.x!, marker.y! + thickness, marker.z!]}
-    userData={tag3D("ThreatMarker", "src/lib/scene/parts/ThreatTrack.svelte:119")}
+    userData={tag3D("ThreatMarker", "src/lib/scene/parts/ThreatTrack.svelte:94")}
   >
     <T.Group rotation.y={rad(MAP_YAW)}>
       <T.Group rotation.x={marker.rx!} rotation.z={marker.rz!}>
