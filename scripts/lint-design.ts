@@ -21,6 +21,12 @@ const TOKEN_SOURCES = new Set([
 const DEV_TOOLING = /\/routes\/debug\/|Debug\.svelte$/;
 const TABLE_ONLY_RULES = new Set<string>(["native-select", "scrollbox", "truncation"]);
 
+// Design tokens, spacing scales, and color rules govern DOM/CSS interfaces — not 3D scene renders or
+// procedural canvas/asset generators (which freely use literal shading, lighting, and texture pixels).
+const RENDER_OR_ASSET_GEN =
+  /\/lib\/(?:scene\/(?:parts\/|DeskScene\.svelte$|art\.ts$|models\.ts$|three\.ts$|tracks\.ts$)|pieces\/PieceTrayScene\.svelte$|board\/[^/]+\.ts$|cards\/[^/]+\.ts$|surfaces\/materials\.ts$|passports\/passportData\.ts$|agents\/identity\.svelte\.ts$)/;
+const INTERFACE_ONLY_RULES = new Set<string>(["raw-color", "raw-font", "raw-font-size", "raw-spacing", "no-px-size"]);
+
 const RULES = {
   "native-select": "DESIGN.md §7: no <select> or <datalist>. Act on the tabletop object, or lay the choices out as a spread.",
   "native-title":
@@ -640,8 +646,10 @@ export function lintSource(
   const scales = normalizeDefined(defined);
   const violations: Violation[] = [];
   const devTooling = DEV_TOOLING.test(file);
+  const renderOrAsset = RENDER_OR_ASSET_GEN.test(file);
   const report = (index: number, rule: Rule, text: string) => {
     if (devTooling && TABLE_ONLY_RULES.has(rule)) return;
+    if (renderOrAsset && INTERFACE_ONLY_RULES.has(rule)) return;
     const line = source.slice(0, index).split("\n").length;
     violations.push({ file, line, rule, text: text.length > 90 ? `${text.slice(0, 87)}...` : text });
   };

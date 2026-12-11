@@ -86,6 +86,8 @@ All concrete colors, font families, font sizes, spacing/size scales, shadows, mo
 
 Component size and spacing props take typed token enum names rather than raw pixel numbers or CSS strings. The root `html` font size in [apps/ui/src/routes/layout.css](apps/ui/src/routes/layout.css) scales proportionally above `1440×900` (`clamp(16px, min(100vw / 90, 100vh / 56.25), 32px)`) so the entire `rem`-based interface scales cleanly onto high-resolution desktop displays like Studio Display.
 
+**Scope:** This token, spacing, and zero-`px` system is for **DOM/CSS interfaces**. Asset generation (`scripts/gen-*.ts`, `scripts/build-3d-pieces.py`), procedural 2D canvas painters (`lib/board/*.ts`, `lib/cards/*.ts`, `lib/surfaces/materials.ts`, `lib/passports/passportData.ts`, `lib/agents/identity.svelte.ts`), and 3D scene renders (`lib/scene/parts/*`, `DeskScene.svelte`, `PieceTrayScene.svelte`, `lib/scene/art.ts`) are exempt from UI color/spacing/size token rules—pulling region, seat, and affiliation identity colors through `scene/palette.ts` where matching UI semantics while freely using literal shading, lighting, texture resolutions, and world-space units.
+
 Every component, style rule, and design discussion uses these **semantic token names**:
 
 ### Materials & Surfaces

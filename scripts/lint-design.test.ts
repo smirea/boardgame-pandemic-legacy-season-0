@@ -186,4 +186,13 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
       "raw-font-size",
     ]);
   });
+
+  test("3D scene renders and procedural canvas asset painters are exempt from UI token rules while UI components are not", () => {
+    const shaderOrPaint = `const tint = "#3a2417";`;
+    expect(lintSource("apps/ui/src/lib/scene/parts/CoffeeCup.svelte", `<script>${shaderOrPaint}</script>`, BASE_SCALES)).toEqual([]);
+    expect(lintSource("apps/ui/src/lib/cards/deckCards.ts", shaderOrPaint, BASE_SCALES)).toEqual([]);
+    expect(lintSource("apps/ui/src/lib/hud/Banner.svelte", `<script>${shaderOrPaint}</script>`, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "raw-color",
+    ]);
+  });
 });
