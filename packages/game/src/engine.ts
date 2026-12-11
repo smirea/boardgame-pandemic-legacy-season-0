@@ -18,7 +18,8 @@ import {
   chooseStartingAlias,
   createGame,
   drawOneThreatCard,
-  drawTwoPlayerCards, revealFirstPlayerCard,
+  drawTwoPlayerCards,
+  revealFirstPlayerCard,
   evaluateObjectivesResolved,
   finishTurn,
   flipOpeningThreat,
@@ -331,7 +332,6 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
   const seat = seatOfPlayer(world, cmd.player);
   const game = world.game;
   const c = world.campaign;
-  if (game?.firstDraw && cmd.type !== "DRAW_PLAYER_CARDS") return "Finish revealing the pair first";
 
   switch (cmd.type) {
     case "SIGN_PASSPORT": {
@@ -533,6 +533,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
     }
 
     case "PLAY": {
+      if (game?.firstDraw) return "Finish revealing the pair first";
       if (!seat) return "Must be seated";
       return checkPlay(world, seat, cmd.play);
     }
