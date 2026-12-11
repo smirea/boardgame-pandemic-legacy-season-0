@@ -54,7 +54,7 @@
   class="action-popover"
   class:expanded={showUnavailable}
   aria-label={`${surname}'s field actions`}
-  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 96 })}
+  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 54 })}
   {@attach feedback("OperativeActionPanel", () => ({
     surname,
     legal: available.length,
@@ -230,9 +230,9 @@
   .action-row {
     display: flex;
     align-items: flex-start;
-    gap: 0.54rem;
+    gap: 0.48rem;
     width: 100%;
-    padding: 0.42rem 0.34rem;
+    padding: 0.28rem 0.32rem;
     border: 0;
     border-left: 2.5px solid transparent;
     background: transparent;
@@ -252,7 +252,7 @@
   .action-row.blocked {
     opacity: 0.84;
     cursor: default;
-    padding: 0.32rem 0.34rem;
+    padding: 0.24rem 0.3rem;
   }
 
   .row-copy {

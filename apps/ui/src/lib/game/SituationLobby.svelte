@@ -320,7 +320,7 @@
       <main class="stage-center">
         <!-- Single compact 1962 Mission Dispatch Portfolio resting directly on the lit 3D world map desk -->
         <div class="portfolio-stack">
-          <PaperSheet {palette} stock="manila" elevated tilt={-0.35} seed={23}>
+          <PaperSheet {palette} stock="manila" elevated tilt={0} seed={23}>
             <section class="portfolio-sheet" aria-label="Mission dispatch portfolio">
               <header class="portfolio-head">
                 <div class="head-brand">
@@ -712,6 +712,7 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    transform: rotate(-0.35deg);
   }
 
   .portfolio-sheet {

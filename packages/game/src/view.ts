@@ -254,12 +254,22 @@ function computeUnavailableReasons(
     if (r) out["build-safehouse"] = r;
   }
   if (!hasLegal("assemble-team")) {
+    // Filter to City cards of the operative's most populous affiliation so reject() gives the true tactical refusal
+    // rather than rejecting a non-City Event card.
+    const byAff: Record<Affiliation, string[]> = { allied: [], neutral: [], soviet: [] };
+    for (const id of pl.hand) {
+      const card = g.playerCards[id];
+      if (card?.kind === "city") {
+        byAff[pack.cityById[card.city].affiliation].push(id);
+      }
+    }
+    const bestGroup = [byAff.allied, byAff.neutral, byAff.soviet].sort((a, b) => b.length - a.length)[0] ?? [];
     const r = reject(
       world,
       {
         type: "ACTION",
         player: viewer,
-        action: { a: "assemble-team", cards: pl.hand.slice(0, 5) },
+        action: { a: "assemble-team", cards: bestGroup.slice(0, 5) },
       },
       undoDepth,
     );

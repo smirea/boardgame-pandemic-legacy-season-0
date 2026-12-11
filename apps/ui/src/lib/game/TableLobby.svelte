@@ -640,10 +640,27 @@
   }
 
   .passport-badge[aria-pressed="true"] {
-    background: var(--surface-passport-allied);
+    background: var(--ink-paper);
     color: var(--surface-map-margin);
-    border-color: var(--surface-passport-allied);
+    border-color: var(--ink-paper);
     transform: translateY(-1px);
+  }
+
+  .passport-badge[aria-pressed="true"][data-color="green"] {
+    background: var(--surface-passport-allied);
+    border-color: var(--surface-passport-allied);
+  }
+
+  .passport-badge[aria-pressed="true"][data-color="pink"] {
+    background: var(--signal-espionage-deep);
+    border-color: var(--signal-espionage-deep);
+  }
+
+  .passport-badge[aria-pressed="true"][data-color="white"] {
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
+    border-color: var(--ink-paper);
+    box-shadow: inset 0 0 0 1.5px var(--ink-paper);
   }
 
   .badge-spine {

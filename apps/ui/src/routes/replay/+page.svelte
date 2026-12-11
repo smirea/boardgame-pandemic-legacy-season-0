@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type GameRecording } from "@repo/game";
+  import type { GameRecording } from "@repo/game";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, onMount } from "svelte";
@@ -54,14 +54,14 @@
     soundscape.hushForReplay(playing ? speed : 1);
   });
 
-  // Paint live Nagra III hardware deck faceplate on empty archive canvas
+  // Paint live Nagra III hardware deck faceplate at exact native 220:186 aspect ratio (true circular reels & screws)
   $effect(() => {
     const canvas = emptyNagraCanvas;
     const p = palette;
     if (!canvas || !p) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = 340;
-    const h = 224;
+    const w = 308;
+    const h = 260;
     if (canvas.width !== w * dpr) {
       canvas.width = w * dpr;
       canvas.height = h * dpr;
@@ -74,14 +74,14 @@
     ctx.drawImage(plate, 0, 0, w, h);
   });
 
-  // Paint miniature spinning twin reels on the loaded Nagra III transport dock
+  // Paint ONLY the upper twin-reel deck window (184x88 -> 2.09:1) into the 84x40 (2.1:1) dock slot so both reels stay 100% circular
   $effect(() => {
     const canvas = dockReelCanvas;
     const p = palette;
     if (!canvas || !p) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = 78;
-    const h = 38;
+    const w = 84;
+    const h = 40;
     if (canvas.width !== w * dpr) {
       canvas.width = w * dpr;
       canvas.height = h * dpr;
@@ -91,7 +91,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const plate = paintNagraPlate(p, reelAngle, playing ? 0.56 : 0.08);
-    ctx.drawImage(plate, 0, 0, w, h);
+    ctx.drawImage(plate, 18, 22, 184, 88, 0, 0, w, h);
   });
 
   // Focus- & reduced-motion-gated reel rotation when replay plays
@@ -236,7 +236,11 @@
 
     {#if palette}
       <!-- Compact 1962 Nagra III hardware transport fitting strictly between the bottom 3D passports -->
-      <div class="nagra-dock" data-testid="transport">
+      <div
+        class="nagra-dock"
+        data-testid="transport"
+        {@attach feedback("NagraTransport", () => ({ frame, total, playing, speed }))}
+      >
         <footer class="nagra-chassis" aria-label="Nagra III tape transport">
           <canvas
             bind:this={dockReelCanvas}
@@ -287,42 +291,31 @@
   {/if}
 
   {#if palette && !loaded}
-    <!-- Empty /replay: real brushed-gunmetal Nagra III tape recorder instrument sitting directly on the 3D desk -->
+    <!-- Empty /replay: Nagra III hardware plate at exact 220:186 proportions resting directly on the 3D desk -->
     <main
       class="nagra-stage"
       data-testid="replay-empty"
       {@attach feedback("ReplayArchivePanel", () => ({ recordings: summaries.length, currentId }))}
     >
-      <section class="nagra-instrument" aria-label="Nagra III field tape archive">
+      <section class="nagra-deck" aria-label="Nagra III tape deck">
         <canvas bind:this={emptyNagraCanvas} class="nagra-plate-canvas" aria-hidden="true"></canvas>
 
-        <div class="instrument-bezel">
-          <div class="bezel-status">
-            <span class="bezel-code">NAGRA III · FIELD ARCHIVE</span>
-            <p class="bezel-note">
-              {#if error}
-                <span class="err-txt">{error}</span>
-              {:else if loading}
-                Reading magnetic tape…
-              {:else}
-                Insert tape JSON or record a mission to review.
-              {/if}
-            </p>
-          </div>
+        {#if error}
+          <p class="deck-error" role="alert">{error}</p>
+        {/if}
 
-          <div class="bezel-keys">
-            <button type="button" class="hardware-btn primary" onclick={() => fileInput?.click()}>
-              Load Tape JSON
-            </button>
-            <a class="hardware-btn" href="/">Lobby</a>
-            <input
-              bind:this={fileInput}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onchange={onUploadFile}
-            />
-          </div>
+        <div class="deck-apron">
+          <button type="button" class="hardware-btn primary" onclick={() => fileInput?.click()}>
+            Load Tape JSON
+          </button>
+          <a class="hardware-btn" href="/">Lobby</a>
+          <input
+            bind:this={fileInput}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onchange={onUploadFile}
+          />
         </div>
       </section>
     </main>
@@ -336,7 +329,7 @@
         <div class="archive-dossier">
           <header class="archive-head">
             <div class="head-left">
-              <span class="stamp">NAGRA III · ARCHIVE N4245</span>
+              <span class="stamp">NAGRA III · N4245</span>
               <h1>FIELD RECORDINGS</h1>
             </div>
             <div class="head-right">
@@ -378,7 +371,6 @@
                   <span class="tape-meta">
                     {plural(item.steps, "step", "steps")} · {plural(item.turns, "turn", "turns")}
                     {#if item.branch === "sabik"} · ZODIAC{/if}
-                    · {pack.monthNames[item.month] ?? ""}
                   </span>
                 </button>
               </li>
@@ -404,7 +396,7 @@
     place-items: center;
   }
 
-  /* Tactile brushed-gunmetal Nagra III Field Recorder instrument on the 3D desk */
+  /* Direct Nagra III hardware plate on the 3D desk (true 220:186 aspect, zero outer SaaS box) */
   .nagra-stage {
     position: relative;
     z-index: var(--z-cover);
@@ -412,64 +404,44 @@
     place-items: center;
   }
 
-  .nagra-instrument {
+  .nagra-deck {
     display: grid;
     justify-items: center;
-    gap: 0.9rem;
-    padding: 1.15rem 1.35rem 1.1rem;
-    background: var(--surface-panel-solid);
-    border: 2px solid var(--border-strong);
-    box-shadow: var(--shadow-document);
-    width: min(26rem, calc(100vw - 3rem));
+    gap: 0.65rem;
+    transform: rotate(-0.45deg);
   }
 
   .nagra-plate-canvas {
-    width: 21.25rem;
-    height: 14rem;
+    width: 19.25rem;
+    height: 16.25rem;
     display: block;
-    filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--surface-desk) 70%, transparent));
+    filter: drop-shadow(0 16px 28px color-mix(in srgb, var(--surface-desk) 82%, transparent));
   }
 
-  .instrument-bezel {
-    width: 100%;
-    display: grid;
-    gap: 0.72rem;
-    padding-top: 0.65rem;
-    border-top: 1.5px solid var(--border-subtle);
-  }
-
-  .bezel-status {
-    display: grid;
-    gap: 0.22rem;
-  }
-
-  .bezel-code {
-    font-family: var(--font-display);
-    font-size: 0.96rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--signal-attention);
-  }
-
-  .bezel-note {
+  .deck-error {
     margin: 0;
+    padding: 0.24rem 0.62rem;
+    background: var(--surface-manila);
+    border: 1.5px solid var(--signal-espionage-deep);
+    color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
     font-size: 0.84rem;
-    color: var(--ink-muted);
+    font-weight: 700;
   }
 
-  .err-txt {
-    color: var(--signal-warning);
-  }
-
-  .bezel-keys {
-    display: flex;
+  .deck-apron {
+    display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.5rem;
+    padding: 0.36rem 0.52rem;
+    background: var(--surface-panel-solid);
+    border: 1.5px solid var(--border-strong);
+    border-top: 2px solid var(--signal-attention);
+    box-shadow: var(--shadow-lifted);
   }
 
   .hardware-btn {
-    padding: 0.44rem 0.92rem;
+    padding: 0.38rem 0.86rem;
     border: 1.5px solid var(--border-strong);
     background: var(--surface-desk);
     color: var(--ink-primary);
@@ -516,7 +488,7 @@
   }
 
   .dock-reels {
-    width: 4.1rem;
+    width: 4.2rem;
     height: 2rem;
     flex-shrink: 0;
     display: block;
@@ -653,6 +625,7 @@
 
   .stamp {
     width: fit-content;
+    white-space: nowrap;
     padding: 0.1rem 0.36rem;
     border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);

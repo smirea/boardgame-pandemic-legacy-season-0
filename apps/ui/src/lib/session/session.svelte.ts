@@ -501,8 +501,8 @@ export class GameSession implements SessionView {
     let nextIdx = 2;
     while (taken.has(`solo-${nextIdx}` as PlayerId)) nextIdx += 1;
     const id = `solo-${nextIdx}` as PlayerId;
-    const names = ["Agent Voss", "Agent Hargreave", "Agent Delacroix", "Agent Lindqvist"];
-    const unusedName = names.find((n) => !seats.some((s) => s.name === n)) ?? `Agent ${nextIdx}`;
+    const names = ["Agent Hargreave", "Agent Delacroix", "Agent Lindqvist", "Agent Mercer"];
+    const unusedName = names.find((n) => !seats.some((s) => s.name === n)) ?? `Operative ${nextIdx}`;
     this.send({ type: "JOIN", player: id, name: unusedName });
   }
 

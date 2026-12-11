@@ -8,25 +8,20 @@ import {
   type SeatId,
 } from "@repo/game";
 import { agentRoster } from "#lib/agents/identity.svelte.ts";
+import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { SymbolId } from "#lib/symbols/symbols.ts";
 import type { CardUseOffer, PaintedHandCard, Season0ActionRow } from "./hudData.ts";
 
 function cleanOptionLabel(view: PlayerView, raw: string): string {
   // Strip playtest CLI hints like "(or 'play:holdover:<city>' for any city)"
   let text = raw.replace(/\s*\(or\s+['"][^)]*\)?/gi, "").replace(/\s*->\s*/g, " · ").trim();
+  const nameForSeat = (seatId: SeatId): string => {
+    const pColor = passportForSeat(view, seatId);
+    return agentRoster[pColor].surname;
+  };
   // Replace raw internal seat IDs ("seat-1") or generic debug placeholders ("Agent 2") with the operative's actual surname
-  text = text.replace(/\bseat-([1-4])\b/g, (match) => {
-    const seatId = match as SeatId;
-    const pColor = view.game?.players[seatId]?.passport;
-    if (pColor) return agentRoster[pColor].surname;
-    const entry = view.table.seats.find((s) => s.seat === seatId);
-    return entry?.name ?? match;
-  });
-  text = text.replace(/\bAgent\s+([1-4])\b/g, (match, num) => {
-    const seatId = `seat-${num}` as SeatId;
-    const pColor = view.game?.players[seatId]?.passport;
-    return pColor ? agentRoster[pColor].surname : match;
-  });
+  text = text.replace(/\bseat-([1-4])\b/g, (match) => nameForSeat(match as SeatId));
+  text = text.replace(/\bAgent\s+([1-4])\b/g, (_match, num) => nameForSeat(`seat-${num}` as SeatId));
   return text;
 }
 
@@ -102,7 +97,7 @@ export function buildLiveActionRows(
   const candidates = [...fieldActions, ...eventActions, ...travelOptions];
 
   for (const opt of candidates) {
-    if (rows.length >= 7) break;
+    if (rows.length >= 5) break;
     if (seen.has(opt.key)) continue;
     const { family, cap } = familyOf(opt);
     const used = familyCount.get(family) ?? 0;

@@ -51,13 +51,13 @@
 
   onDestroy(() => lidTex.dispose());
 
-  // Resting cleanly inside the far-left walnut/ocean margin above the ashtray, 100% inside both 1440x900 and 1280x720.
-  const BOX_POS: [number, number, number] = [-0.474, 0.022, 0.015];
+  // Resting cleanly in the open left Pacific/walnut pocket below `< SYDNEY` and above the ashtray, 100% inside both 1440x900 and 1280x720.
+  const BOX_POS: [number, number, number] = [-0.476, 0.019, 0.062];
 </script>
 
 <T.Group
   position={[BOX_POS[0], BOX_POS[1] + (hovered ? 0.006 : 0), BOX_POS[2]]}
-  rotation.y={0.14}
+  rotation.y={0.08}
   userData={tag3D("GameBox3D", "src/lib/scene/parts/GameBox3D.svelte:55", () => ({
     openedCount,
     alert,
@@ -80,7 +80,7 @@
 >
   <!-- Box body -->
   <T.Mesh castShadow receiveShadow>
-    <T.BoxGeometry args={[0.104, 0.038, 0.072]} />
+    <T.BoxGeometry args={[0.094, 0.034, 0.062]} />
     <T.MeshStandardMaterial
       color={palette.affiliation.neutral.cover}
       roughness={0.62}
@@ -91,14 +91,14 @@
   </T.Mesh>
 
   <!-- Printed embossed lid face -->
-  <T.Mesh position.y={0.0196} rotation.x={-Math.PI / 2} receiveShadow>
-    <T.PlaneGeometry args={[0.101, 0.069]} />
+  <T.Mesh position.y={0.0176} rotation.x={-Math.PI / 2} receiveShadow>
+    <T.PlaneGeometry args={[0.091, 0.059]} />
     <T.MeshStandardMaterial map={lidTex} roughness={0.55} />
   </T.Mesh>
 
   <!-- Brass vault clasp on front rim -->
-  <T.Mesh position={[0, 0.003, 0.037]} castShadow>
-    <T.BoxGeometry args={[0.019, 0.009, 0.0036]} />
+  <T.Mesh position={[0, 0.0028, 0.032]} castShadow>
+    <T.BoxGeometry args={[0.017, 0.008, 0.0032]} />
     <T.MeshStandardMaterial
       color={alert ? palette.attention : palette.foil}
       metalness={0.78}

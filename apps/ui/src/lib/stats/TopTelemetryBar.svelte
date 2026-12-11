@@ -121,7 +121,13 @@
   <div class="mission-slip-wrap">
     <PaperSheet {palette} stock="manila" tilt={-0.3} seed={29}>
       <div class="mission-strip">
-        <div class="strip-row-primary">
+        <div
+          class="strip-row-primary"
+          {@attach feedback("MissionObjectivesBar", () => ({
+            month: campaign.monthName,
+            objectives: game?.objectives.length ?? 0,
+          }))}
+        >
           <!-- Month & 12-Month Campaign Chronicle Hover -->
           <InspectSlip
             {palette}
@@ -190,7 +196,15 @@
           {/if}
         </div>
 
-        <div class="strip-row-ledger">
+        <div
+          class="strip-row-ledger"
+          {@attach feedback("TelemetryLedger", () => ({
+            deck: game?.playerDeckCount ?? 0,
+            threat: game?.threatLevel ?? 0,
+            incidents: incidentsPlaced,
+            funding: campaign.funding,
+          }))}
+        >
           {#if game && insights}
             <!-- Player Deck Odds Hover -->
             <InspectSlip
