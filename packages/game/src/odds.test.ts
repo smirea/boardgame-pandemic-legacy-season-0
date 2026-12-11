@@ -85,4 +85,19 @@ describe("game telemetry and probability rules", () => {
     expect(view.campaignStats.monthGames).toBe(1);
     expect(computeGameInsights(played.state.world)).not.toBeNull();
   });
+
+  test("unrevealed unknown-city objectives never leak their target city, region, or affiliation through GameInsights", () => {
+    const pro = createMilestoneScenario("prologue-play", { playerCount: 2, seed: 19 });
+    const world = pro.state.world;
+    const obj = world.game!.objectives.find((o) => o.kind === "unknown-city" && o.hiddenCardId && !o.targetRevealed)!;
+    const secretCard = world.game!.playerCards[obj.hiddenCardId!]!;
+    expect(secretCard.kind).toBe("city");
+    const secretCity = secretCard.kind === "city" ? secretCard.city : null;
+    expect(secretCity).not.toBeNull();
+
+    const insights = computeGameInsights(world)!;
+    // Every single one of the 48 cities must have a public location; the unrevealed target blends into "deck".
+    expect(Object.keys(insights.playerDeck.cityCardLocations).length).toBe(48);
+    expect(insights.playerDeck.cityCardLocations[secretCity!]).toBe("deck");
+  });
 });

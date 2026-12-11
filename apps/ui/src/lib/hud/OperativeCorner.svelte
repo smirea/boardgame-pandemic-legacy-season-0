@@ -271,10 +271,10 @@
 
               {#if stats.assets.length > 0 || stats.liabilities.length > 0}
                 <div class="dossier-tags">
-                  {#each stats.assets as asset (asset)}
+                  {#each stats.assets as asset, idx (`${asset}-${idx}`)}
                     <span class="d-tag asset">{asset}</span>
                   {/each}
-                  {#each stats.liabilities as liability (liability)}
+                  {#each stats.liabilities as liability, idx (`${liability}-${idx}`)}
                     <span class="d-tag liability">{liability}</span>
                   {/each}
                 </div>

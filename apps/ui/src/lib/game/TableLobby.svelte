@@ -49,6 +49,7 @@
   }
 
   function commitRename(playerId: string) {
+    if (editingPlayer !== playerId) return;
     const cleaned = nameDraft.trim();
     editingPlayer = null;
     if (!cleaned) return;
@@ -70,10 +71,13 @@
   function takeSeat(seatId: SeatId) {
     if (spectator) return;
     const myCurrent = seats.find((s) => s.player === session.player);
+    const occupied = seats.some((s) => s.seat === seatId);
     if (myCurrent) {
       session.send({ type: "SEAT", player: session.player, seat: seatId });
-    } else {
+    } else if (occupied) {
       session.send({ type: "TAKE_SEAT", player: session.player, name: storedName(), seat: seatId });
+    } else {
+      session.send({ type: "JOIN", player: session.player, name: storedName(), seat: seatId });
     }
     soundscape.playFoley("paper-slide");
   }
@@ -201,8 +205,8 @@
                   passport,
                 }))}
               >
-                <div class="portrait-frame">
-                  <AgentPortrait {palette} seat={passport} width={54} height={66} transparent />
+                <div class="portrait-standee">
+                  <AgentPortrait {palette} seat={passport} width={72} height={88} transparent />
                 </div>
 
                 <div class="operative-body">
@@ -220,6 +224,7 @@
                           class="rename-input"
                           bind:value={nameDraft}
                           autofocus
+                          autocomplete="off"
                           maxlength="24"
                           aria-label="Operative name"
                           onblur={() => commitRename(entry.player)}
@@ -258,15 +263,15 @@
                     {#each PASSPORT_COLORS as color (color)}
                       <button
                         type="button"
-                        class="passport-chip"
+                        class="passport-badge"
                         data-color={color}
                         data-testid={`assign-passport-${entry.seat}-${color}`}
                         aria-pressed={passport === color}
                         disabled={spectator}
                         onclick={() => assignPassport(entry.seat, color)}
                       >
-                        <span class="chip-dot" data-color={color} aria-hidden="true"></span>
-                        <span>{color}</span>
+                        <span class="badge-spine" data-color={color} aria-hidden="true"></span>
+                        <span class="badge-label">{color}</span>
                       </button>
                     {/each}
                   </div>
@@ -506,30 +511,30 @@
   .operative-spread {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
+    gap: 1.05rem 0.9rem;
+    padding-top: 0.55rem;
   }
 
   .operative-slip {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.72rem;
-    padding: 0.58rem 0.72rem;
-    background: color-mix(in srgb, var(--surface-sticker) 82%, transparent);
+    align-items: end;
+    gap: 0.65rem;
+    padding: 0.52rem 0.72rem 0.6rem 0.48rem;
+    background: color-mix(in srgb, var(--surface-sticker) 86%, transparent);
     border-left: 4px solid var(--seat-accent);
     box-shadow: var(--shadow-slip);
+    overflow: visible;
     animation: dossier-enter var(--duration-fast) var(--ease-mechanical) both;
   }
 
-  .portrait-frame {
-    width: 3.4rem;
-    height: 4.1rem;
+  .portrait-standee {
+    margin-top: -1.15rem;
+    margin-bottom: -0.25rem;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    background: color-mix(in srgb, var(--surface-manila-deep) 55%, transparent);
-    border: 1px solid var(--border-paper);
-    overflow: hidden;
+    filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--surface-desk) 42%, transparent));
   }
 
   .operative-body {
@@ -604,53 +609,63 @@
   .passport-swatches {
     display: flex;
     flex-wrap: nowrap;
-    gap: 0.24rem;
-    padding-top: 0.22rem;
+    gap: 0.3rem;
+    padding-top: 0.32rem;
   }
 
-  .passport-chip {
+  .passport-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.26rem;
-    padding: 0.16rem 0.4rem;
-    border: 1.2px solid var(--border-paper);
-    background: transparent;
+    gap: 0.28rem;
+    padding: 0.22rem 0.46rem 0.22rem 0.24rem;
+    border: 1.4px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
+    background: var(--surface-map-margin);
     color: var(--ink-paper);
-    font-family: var(--font-typewriter);
+    font-family: var(--font-display);
     font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: capitalize;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: background var(--duration-fast) var(--ease-mechanical);
+    box-shadow: var(--shadow-slip);
+    transition:
+      transform var(--duration-fast) var(--ease-mechanical),
+      background var(--duration-fast) var(--ease-mechanical),
+      border-color var(--duration-fast) var(--ease-mechanical);
   }
 
-  .passport-chip[aria-pressed="true"] {
-    background: var(--ink-paper);
-    color: var(--surface-manila);
+  .passport-badge:hover:not(:disabled) {
+    transform: translateY(-1px);
     border-color: var(--ink-paper);
   }
 
-  .chip-dot {
-    width: 0.62rem;
-    height: 0.62rem;
-    border-radius: 50%;
-    border: 1px solid var(--ink-paper);
+  .passport-badge[aria-pressed="true"] {
+    background: var(--surface-passport-allied);
+    color: var(--surface-map-margin);
+    border-color: var(--surface-passport-allied);
+    transform: translateY(-1px);
   }
 
-  .chip-dot[data-color="black"] {
+  .badge-spine {
+    width: 0.42rem;
+    height: 1.05rem;
+    border: 1px solid color-mix(in srgb, var(--ink-paper) 45%, transparent);
+  }
+
+  .badge-spine[data-color="black"] {
     background: var(--seat-black);
     border-color: var(--seat-black-rim);
   }
 
-  .chip-dot[data-color="green"] {
+  .badge-spine[data-color="green"] {
     background: var(--seat-green);
   }
 
-  .chip-dot[data-color="pink"] {
+  .badge-spine[data-color="pink"] {
     background: var(--seat-pink);
   }
 
-  .chip-dot[data-color="white"] {
+  .badge-spine[data-color="white"] {
     background: var(--seat-white);
     border-color: var(--seat-white-rim);
   }

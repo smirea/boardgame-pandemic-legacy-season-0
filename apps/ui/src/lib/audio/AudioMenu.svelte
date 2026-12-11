@@ -1,17 +1,27 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { onMount } from "svelte";
+  import { readPalette, type Palette } from "#lib/scene/palette.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import type { AudioPeriod } from "./contract.ts";
   import { audioSettings } from "./settings.svelte.ts";
   import { soundscape } from "./soundscape.svelte.ts";
 
   type Props = {
     surface?: "desk" | "paper";
+    palette?: Palette | null;
   };
-  let { surface = "desk" }: Props = $props();
+  let { surface = "desk", palette: propPalette = null }: Props = $props();
 
   let open = $state(false);
   let wrap = $state<HTMLElement>();
   let panel = $state<HTMLElement>();
+  let localPalette = $state.raw<Palette | null>(null);
+  const palette = $derived(propPalette ?? localPalette);
+
+  onMount(() => {
+    if (!propPalette) localPalette = readPalette();
+  });
 
   const PERIOD_LABEL: Record<AudioPeriod, string> = {
     lobby: "Briefing room",
@@ -89,20 +99,13 @@
       soundscape.playFoley("radio-click");
     }}
   >
-    <svg viewBox="0 0 18 18" aria-hidden="true">
-      <path d="M2.5 6.8h3l4-3.3v11l-4-3.3h-3Z" />
-      {#if audioSettings.muted}
-        <path d="M12.2 6.5 16 11.5M16 6.5l-3.8 5" />
-      {:else}
-        <path d="M12.2 6.3a3.6 3.6 0 0 1 0 5.4M14.3 4.3a6.5 6.5 0 0 1 0 9.4" />
-      {/if}
-    </svg>
+    <span class="lamp" data-lit={!audioSettings.muted && soundscape.playing} data-muted={audioSettings.muted} aria-hidden="true"></span>
     <span>{audioSettings.muted ? "MUTED" : "SOUND"}</span>
   </button>
 
-  {#if open}
+  {#if open && palette}
     <div
-      class="mixer"
+      class="mixer-host"
       popover="manual"
       role="dialog"
       aria-label="Sound mixer"
@@ -110,58 +113,64 @@
       {@attach hang}
       {@attach feedback("AudioMixer", () => audioSettings.snapshot())}
     >
-      <header class="head">
-        <span class="title">SOUND DESK</span>
-        <button
-          type="button"
-          class="pill"
-          aria-pressed={audioSettings.muted}
-          onclick={() => audioSettings.toggleMute()}
-        >
-          {audioSettings.muted ? "Unmute" : "Mute all"}
-        </button>
-      </header>
+      <PaperSheet {palette} stock="manila" elevated tilt={0.3} seed={71}>
+        <div class="mixer">
+          <header class="head">
+            <span class="title">NAGRA SOUND DESK</span>
+            <button
+              type="button"
+              class="pill"
+              aria-pressed={audioSettings.muted}
+              onclick={() => audioSettings.toggleMute()}
+            >
+              {audioSettings.muted ? "Unmute" : "Mute all"}
+            </button>
+          </header>
 
-      <p class="now">
-        <span class="lamp" data-lit={soundscape.playing && !audioSettings.muted}></span>
-        {soundscape.playing ? PERIOD_LABEL[soundscape.period] : "Score idle"}
-        {#if soundscape.replaySpeed > 1}· replay hush{/if}
-      </p>
+          <p class="now">
+            <span class="lamp" data-lit={soundscape.playing && !audioSettings.muted} data-muted={audioSettings.muted}></span>
+            <span>
+              {soundscape.playing ? PERIOD_LABEL[soundscape.period] : "Score idle"}
+              {#if soundscape.replaySpeed > 1} · replay hush{/if}
+            </span>
+          </p>
 
-      {#each FADERS as fader (fader.id)}
-        <label class="fader">
-          <span class="fader-label">{fader.label}</span>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={audioSettings[fader.id]}
-            disabled={audioSettings.muted}
-            oninput={(e) => setFader(fader.id, Number(e.currentTarget.value))}
-          />
-          <span class="fader-value">{Math.round(audioSettings[fader.id] * 100)}</span>
-        </label>
-      {/each}
+          {#each FADERS as fader (fader.id)}
+            <label class="fader">
+              <span class="fader-label">{fader.label}</span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={audioSettings[fader.id]}
+                disabled={audioSettings.muted}
+                oninput={(e) => setFader(fader.id, Number(e.currentTarget.value))}
+              />
+              <span class="fader-value">{Math.round(audioSettings[fader.id] * 100)}</span>
+            </label>
+          {/each}
 
-      <div class="row">
-        <button
-          type="button"
-          class="chip"
-          aria-pressed={audioSettings.voiceEnabled}
-          onclick={() => soundscape.toggleVoice()}
-        >
-          Voices {audioSettings.voiceEnabled ? "on" : "off"}
-        </button>
-        <button
-          type="button"
-          class="chip"
-          aria-pressed={soundscape.playing}
-          onclick={() => soundscape.toggleScore()}
-        >
-          Score {soundscape.playing ? "on" : "off"}
-        </button>
-      </div>
+          <div class="row">
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={audioSettings.voiceEnabled}
+              onclick={() => soundscape.toggleVoice()}
+            >
+              Voices {audioSettings.voiceEnabled ? "on" : "off"}
+            </button>
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={soundscape.playing}
+              onclick={() => soundscape.toggleScore()}
+            >
+              Score {soundscape.playing ? "on" : "off"}
+            </button>
+          </div>
+        </div>
+      </PaperSheet>
     </div>
   {/if}
 </div>
@@ -175,24 +184,26 @@
   .trigger {
     display: inline-flex;
     align-items: center;
-    gap: 0.24rem;
+    gap: 0.28rem;
     padding: 0.1rem 0.34rem;
     border: 1px solid var(--border-subtle);
     background: transparent;
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
-    transition: border-color var(--duration-fast) var(--ease-mechanical), color var(--duration-fast) var(--ease-mechanical);
+    transition:
+      border-color var(--duration-fast) var(--ease-mechanical),
+      color var(--duration-fast) var(--ease-mechanical);
   }
 
   .trigger[data-surface="paper"] {
     border-color: transparent;
     border-bottom: 1.5px solid transparent;
     color: var(--ink-paper);
-    padding: 0.05rem 0.22rem;
+    padding: 0.05rem 0.2rem;
   }
 
   .trigger[data-surface="paper"]:hover,
@@ -206,28 +217,26 @@
     border-color: var(--signal-attention);
   }
 
-  .trigger svg {
-    width: 0.9rem;
-    height: 0.9rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .mixer {
+  .mixer-host {
     position: fixed;
     inset: auto;
     margin: 0;
-    width: 15rem;
-    padding: 0.7rem 0.8rem 0.75rem;
-    border: 1.5px solid var(--border-strong);
-    background: var(--surface-panel-solid);
-    color: var(--ink-primary);
-    box-shadow: var(--shadow-lifted);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    width: 17.5rem;
+  }
+
+  .mixer-host:not(:popover-open) {
+    display: none;
+  }
+
+  .mixer {
+    padding: 0.78rem 0.9rem 0.85rem;
+    color: var(--ink-paper);
     display: grid;
-    gap: 0.5rem;
+    gap: 0.56rem;
     font-family: var(--font-ui);
   }
 
@@ -236,97 +245,115 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding-bottom: 0.3rem;
-    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 0.38rem;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
   }
 
   .title {
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: 0.96rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
+    color: var(--ink-paper);
   }
 
   .pill,
   .chip {
-    padding: 0.16rem 0.5rem;
-    border: 1px solid var(--border-strong);
-    background: transparent;
-    color: var(--ink-primary);
+    padding: 0.22rem 0.56rem;
+    border: 1.4px solid var(--ink-paper);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     cursor: pointer;
+    box-shadow: var(--shadow-slip);
   }
 
   .pill[aria-pressed="true"] {
-    border-color: var(--signal-danger);
-    background: var(--signal-danger-deep);
+    border-color: var(--signal-espionage-deep);
+    background: var(--signal-espionage-deep);
+    color: var(--surface-map-margin);
   }
 
   .chip[aria-pressed="true"] {
-    border-color: var(--signal-attention);
-    color: var(--signal-attention);
+    border-color: var(--surface-passport-allied);
+    background: var(--surface-passport-allied);
+    color: var(--surface-map-margin);
   }
 
   .now {
     margin: 0;
     display: flex;
     align-items: center;
-    gap: 0.36rem;
+    gap: 0.4rem;
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
-    color: var(--ink-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink-paper-muted);
   }
 
   .lamp {
-    width: 0.42rem;
-    height: 0.42rem;
+    width: 0.48rem;
+    height: 0.48rem;
     border-radius: 50%;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-desk);
+    border: 1.2px solid color-mix(in srgb, currentColor 55%, transparent);
+    background: transparent;
+    flex-shrink: 0;
   }
 
   .lamp[data-lit="true"] {
     background: var(--signal-positive);
+    border-color: var(--signal-positive);
+  }
+
+  .lamp[data-muted="true"] {
+    background: var(--signal-espionage-deep);
+    border-color: var(--signal-espionage-deep);
   }
 
   .fader {
     display: grid;
-    grid-template-columns: 3.4rem minmax(0, 1fr) 1.7rem;
+    grid-template-columns: 3.7rem minmax(0, 1fr) 2rem;
     align-items: center;
-    gap: 0.45rem;
-    font-size: 0.74rem;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
   }
 
   .fader-label {
-    color: var(--ink-muted);
+    color: var(--ink-paper);
   }
 
   .fader input {
     width: 100%;
-    accent-color: var(--signal-attention);
+    accent-color: var(--surface-passport-allied);
     cursor: pointer;
   }
 
   .fader input:disabled {
     cursor: not-allowed;
+    opacity: 0.45;
   }
 
   .fader-value {
-    font-family: var(--font-typewriter);
-    font-size: 0.68rem;
-    font-variant-numeric: tabular-nums;
     text-align: right;
-    color: var(--ink-muted);
+    font-family: var(--font-typewriter);
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-paper-muted);
   }
 
   .row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem;
+    display: flex;
+    gap: 0.45rem;
     padding-top: 0.35rem;
-    border-top: 1px solid var(--border-subtle);
+    border-top: 1px solid color-mix(in srgb, var(--ink-paper) 18%, transparent);
+  }
+
+  .chip {
+    flex: 1;
   }
 </style>

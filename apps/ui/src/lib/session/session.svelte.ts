@@ -113,6 +113,7 @@ export interface SessionView {
   selectLocalPlayer(id: PlayerId): void;
   send(command: Command): string | null;
   sendAsActive(build: (player: PlayerId) => Command): string | null;
+  dismissNotice(): void;
   sendChat(text: string): void;
   syncAppearance(seat: PassportColor, affiliation: Affiliation, appearance: AgentAppearance): void;
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void;
@@ -126,15 +127,33 @@ export interface SessionView {
 
 const GONE_MS = 25_000;
 
-function effectiveSoloViewer(world: World, fallback: PlayerId): PlayerId {
+function effectiveSoloViewer(
+  world: World,
+  fallback: PlayerId,
+  selected?: PlayerId,
+): PlayerId {
   const ownerSeat = decisionOwner(world);
   if (ownerSeat) {
     const owner = world.table.seats.find((s) => s.seat === ownerSeat)?.player;
     if (owner) return owner;
   }
-  if (world.game) {
-    const active = world.table.seats.find((s) => s.seat === world.game!.active)?.player;
+  const g = world.game;
+  if (g) {
+    // Auto-advance through unconfirmed solo seats during setup.aliases and upkeep consensus.
+    if (world.stack.some((e) => e.t === "wait-aliases")) {
+      const nextUnchosen = g.seats.find((s) => !g.aliasesChosen.includes(s));
+      const p = nextUnchosen ? world.table.seats.find((ts) => ts.seat === nextUnchosen)?.player : undefined;
+      if (p) return p;
+    }
+    if (g.upkeep) {
+      const nextPending = world.table.seats.find((ts) => !g.upkeep!.done.includes(ts.player));
+      if (nextPending) return nextPending.player;
+    }
+    const active = world.table.seats.find((s) => s.seat === g.active)?.player;
     if (active) return active;
+  }
+  if (selected && world.table.seats.some((s) => s.player === selected)) {
+    return selected;
   }
   return world.table.seats[0]?.player ?? fallback;
 }
@@ -172,6 +191,8 @@ export class GameSession implements SessionView {
   #record: GameRecording | null = null;
   #lastGameKey = "";
   #drawingsTimer: ReturnType<typeof setTimeout> | null = null;
+  #noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  #onPageHide: (() => void) | null = null;
   #transitionListeners = new Set<(cues: readonly AnimationCue[], view: PlayerView) => void>();
 
   constructor(options: GameSessionOptions) {
@@ -217,7 +238,7 @@ export class GameSession implements SessionView {
         view: (envelope, viewerId) => {
           const targetViewer =
             options.mode === "solo"
-              ? effectiveSoloViewer(envelope.world, viewerId as string)
+              ? effectiveSoloViewer(envelope.world, viewerId as string, this.selectedLocalPlayer)
               : (viewerId as string);
           return viewFor(envelope.world, targetViewer, 40, envelope.undoDepth);
         },
@@ -290,15 +311,18 @@ export class GameSession implements SessionView {
               { t: "save-meta", saveId: this.saveId ?? "remote", title: this.roomTitle },
               p.id,
             );
+            // Sync customized alias appearances to joining peers.
+            for (const color of ["black", "green", "pink", "white"] as const) {
+              for (const aff of ["allied", "neutral", "soviet"] as const) {
+                const app = agentRoster[color].aliases[aff]?.appearance;
+                if (app) {
+                  this.#host.send({ t: "appearance", seat: color, affiliation: aff, appearance: app }, p.id);
+                }
+              }
+            }
           }
         }
-        this.#gone.reconcile({
-          active: this.mode === "host",
-          waiting: this.view?.phase === "upkeep",
-          selfId: this.selfId,
-          seatedIds: this.view?.table.seats.map((s) => s.player) ?? [],
-          connectedIds: new Set(peers.filter((p) => p.connected).map((p) => p.id)),
-        });
+        this.#reconcileGone();
         this.#publishRoom();
       }
     });
@@ -345,6 +369,14 @@ export class GameSession implements SessionView {
       });
       this.#publishEngineState(this.#engine.state, []);
       this.#ensureInitialSeats();
+      this.#flushPersistenceNow();
+      if (typeof window !== "undefined") {
+        this.#onPageHide = () => {
+          this.#saveDrawingsNow();
+          this.#flushPersistenceNow();
+        };
+        window.addEventListener("pagehide", this.#onPageHide);
+      }
     }
   }
 
@@ -373,6 +405,9 @@ export class GameSession implements SessionView {
     const view = this.view;
     if (!view) return this.player;
     if (this.mode !== "solo") return this.player;
+    if (this.#engine) {
+      return effectiveSoloViewer(this.#engine.state.world, this.player, this.selectedLocalPlayer);
+    }
     const ownerSeat = view.decisionOwner;
     if (ownerSeat) {
       const owner = view.table.seats.find((s) => s.seat === ownerSeat)?.player;
@@ -437,12 +472,20 @@ export class GameSession implements SessionView {
     updateSeatAlias(seat, affiliation, { appearance });
     if (this.saveId && this.#persist) {
       const all = { ...LS.get("appearances", {}) };
-      all[this.saveId] = { ...all[this.saveId], [seat]: appearance };
+      all[this.saveId] = { ...all[this.saveId], [`${seat}:${affiliation}`]: appearance };
       LS.set({ appearances: all });
     }
     if (this.status === "connected") {
       this.#net.send({ t: "appearance", seat, affiliation, appearance });
     }
+  }
+
+  dismissNotice(): void {
+    if (this.#noticeTimer) {
+      clearTimeout(this.#noticeTimer);
+      this.#noticeTimer = null;
+    }
+    this.notice = null;
   }
 
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void {
@@ -452,12 +495,15 @@ export class GameSession implements SessionView {
 
   addSoloSeat(): void {
     if (this.mode !== "solo" || !this.#engine) return;
-    const count = this.#engine.state.world.table.seats.length;
-    if (count >= 4) return;
-    const nextIdx = count + 1;
+    const seats = this.#engine.state.world.table.seats;
+    if (seats.length >= 4) return;
+    const taken = new Set(seats.map((s) => s.player));
+    let nextIdx = 2;
+    while (taken.has(`solo-${nextIdx}` as PlayerId)) nextIdx += 1;
     const id = `solo-${nextIdx}` as PlayerId;
     const names = ["Agent Voss", "Agent Hargreave", "Agent Delacroix", "Agent Lindqvist"];
-    this.send({ type: "JOIN", player: id, name: names[count] ?? `Agent ${nextIdx}` });
+    const unusedName = names.find((n) => !seats.some((s) => s.name === n)) ?? `Agent ${nextIdx}`;
+    this.send({ type: "JOIN", player: id, name: unusedName });
   }
 
   removeSoloSeat(playerId: PlayerId): void {
@@ -468,8 +514,9 @@ export class GameSession implements SessionView {
 
   renameSeat(playerId: PlayerId, name: string): void {
     const trimmed = name.trim();
-    if (!trimmed || !this.#engine) return;
-    const seat = this.#engine.state.world.table.seats.find((s) => s.player === playerId);
+    if (!trimmed) return;
+    const seats = this.#engine?.state.world.table.seats ?? this.view?.table.seats ?? [];
+    const seat = seats.find((s) => s.player === playerId);
     if (!seat) return;
     this.send({ type: "TAKE_SEAT", player: playerId, name: trimmed, seat: seat.seat });
     if (playerId === this.player) {
@@ -567,15 +614,51 @@ export class GameSession implements SessionView {
   }
 
   close(): void {
+    if (this.#onPageHide && typeof window !== "undefined") {
+      window.removeEventListener("pagehide", this.#onPageHide);
+      this.#onPageHide = null;
+    }
     if (this.#drawingsTimer) {
       clearTimeout(this.#drawingsTimer);
       this.#drawingsTimer = null;
     }
+    if (this.#noticeTimer) {
+      clearTimeout(this.#noticeTimer);
+      this.#noticeTimer = null;
+    }
     this.#saveDrawingsNow();
+    this.#flushPersistenceNow();
     this.#sketch.dispose();
     this.#unsubCursors();
     this.#gone.dispose();
     this.#net.close();
+  }
+
+  #flushPersistenceNow(): void {
+    if (!this.#persist || !this.#engine) return;
+    if (this.saveId) {
+      void saveLibrary
+        .put({
+          id: this.saveId,
+          name: this.roomTitle,
+          save: toSave(this.#engine.state.world),
+        })
+        .catch(() => {});
+    }
+    if (this.#record && this.#engine.state.world.game) {
+      void replayLibrary.keep(this.#record, this.#engine.state.world).catch(() => {});
+    }
+  }
+
+  #reconcileGone(): void {
+    if (!this.#host) return;
+    this.#gone.reconcile({
+      active: this.mode === "host",
+      waiting: this.view?.phase === "upkeep",
+      selfId: this.selfId,
+      seatedIds: this.view?.table.seats.map((s) => s.player) ?? [],
+      connectedIds: new Set(this.peers.filter((p) => p.connected).map((p) => p.id)),
+    });
   }
 
   #ensureInitialSeats(): void {
@@ -654,7 +737,9 @@ export class GameSession implements SessionView {
 
   #publishEngineState(state: EngineState, cues: readonly AnimationCue[]): void {
     const viewer =
-      this.mode === "solo" ? effectiveSoloViewer(state.world, this.player) : this.player;
+      this.mode === "solo"
+        ? effectiveSoloViewer(state.world, this.player, this.selectedLocalPlayer)
+        : this.player;
     const nextView = viewFor(state.world, viewer, 40, state.undo.length);
     this.view = nextView;
     this.#syncRosterFromView(nextView);
@@ -669,6 +754,7 @@ export class GameSession implements SessionView {
 
     if (this.#host) {
       this.#host.setState({ world: state.world, undoDepth: state.undo.length });
+      this.#reconcileGone();
       this.#publishRoom();
     }
 
@@ -708,6 +794,10 @@ export class GameSession implements SessionView {
     switch (msg.t) {
       case "command":
         if (this.#host) {
+          if (msg.command.player !== (from as string)) {
+            this.#host.send({ t: "rejected", reason: "Player identity mismatch" }, from);
+            break;
+          }
           this.#applyHostCommand(msg.command, from);
         }
         break;
@@ -776,9 +866,13 @@ export class GameSession implements SessionView {
     if (!this.saveId) return;
     const saved = LS.get("appearances", {})[this.saveId];
     if (!saved) return;
-    for (const [seat, appearance] of Object.entries(saved)) {
-      if (appearance) {
-        const color = seat as PassportColor;
+    for (const [key, appearance] of Object.entries(saved)) {
+      if (!appearance) continue;
+      if (key.includes(":")) {
+        const [color, aff] = key.split(":") as [PassportColor, Affiliation];
+        updateSeatAlias(color, aff, { appearance });
+      } else {
+        const color = key as PassportColor;
         updateSeatAlias(color, agentRoster[color].affiliation, { appearance });
       }
     }
@@ -799,7 +893,12 @@ export class GameSession implements SessionView {
   }
 
   #notify(text: string): void {
+    if (this.#noticeTimer) clearTimeout(this.#noticeTimer);
     this.notice = { text, at: Date.now() };
+    this.#noticeTimer = setTimeout(() => {
+      this.#noticeTimer = null;
+      this.notice = null;
+    }, 5500);
   }
 }
 

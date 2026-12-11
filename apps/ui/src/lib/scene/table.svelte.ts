@@ -159,9 +159,13 @@ export class Table {
     this.stage.add("dread", dreadChannels(this.dread));
   }
 
+  activeSeats: PassportColor[] = [...SEATS];
+
   #standing(seat: PassportColor, at: Record<PassportColor, CityId>) {
-    const sharing = SEATS.filter((other) => at[other] === at[seat]);
-    return standingPose(at[seat], sharing.indexOf(seat), sharing.length);
+    const pool = this.activeSeats.length > 0 ? this.activeSeats : SEATS;
+    const sharing = pool.filter((other) => at[other] === at[seat]);
+    const idx = sharing.indexOf(seat);
+    return standingPose(at[seat], idx >= 0 ? idx : 0, Math.max(1, sharing.length));
   }
 
   #passportRestPose(seat: PassportColor, stackIndex: number, stackTotal: number): Channels {
@@ -197,24 +201,32 @@ export class Table {
    */
   syncFromView(options: {
     at: Partial<Record<PassportColor, CityId>>;
+    activeSeats?: readonly PassportColor[];
     inHand?: PassportColor;
     crossedMonths?: readonly boolean[];
     threatSlot?: number;
     animate?: boolean;
   }) {
+    const prevPool = this.activeSeats;
+    if (options.activeSeats && options.activeSeats.length > 0) {
+      this.activeSeats = [...options.activeSeats];
+    }
+    const poolChanged =
+      prevPool.length !== this.activeSeats.length ||
+      prevPool.some((s, i) => s !== this.activeSeats[i]);
     const nextAt: Record<PassportColor, CityId> = { ...this.at, ...options.at };
-    const movedSeats = SEATS.filter((seat) => nextAt[seat] !== this.at[seat]);
+    const movedSeats = this.activeSeats.filter((seat) => nextAt[seat] !== this.at[seat]);
 
-    if (movedSeats.length > 0) {
-      if (options.animate && movedSeats.length === 1 && !this.open) {
+    if (movedSeats.length > 0 || poolChanged) {
+      if (options.animate && movedSeats.length === 1 && !poolChanged && !this.open) {
         const seat = movedSeats[0]!;
         const actor = `pawn-${seat}`;
         const here = this.stage.poses[actor];
         const originCity = this.at[seat];
         const destCity = nextAt[seat];
-        const shuffles: Shuffle[] = SEATS.filter(
-          (other) => other !== seat && (this.at[other] === originCity || this.at[other] === destCity),
-        ).map((other) => ({
+        const shuffles: Shuffle[] = this.activeSeats
+          .filter((other) => other !== seat && (this.at[other] === originCity || this.at[other] === destCity))
+          .map((other) => ({
           actor: `pawn-${other}`,
           to: this.#standing(other, nextAt),
           why:

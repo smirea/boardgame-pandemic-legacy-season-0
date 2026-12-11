@@ -1,5 +1,5 @@
 import { pack } from "./content/pack";
-import { stackSummary } from "./engine";
+import { reject, stackSummary } from "./engine";
 import { eligibleCitiesForUnknownObjective } from "./flow";
 import {
   cityOfCard,
@@ -90,6 +90,8 @@ export type PublicTokenView = {
   symbol: SecuritySymbol | null;
 };
 
+export type CoreActionKind = "neutralize-agent" | "treat" | "build-safehouse" | "assemble-team";
+
 export type PlayerView = {
   phase: Phase;
   stack: string[];
@@ -99,6 +101,7 @@ export type PlayerView = {
   undoDepth: number;
   decisionOwner: SeatId | null;
   options: OptionItem[];
+  unavailableReasons: Partial<Record<CoreActionKind, string>>;
   campaignStats: CampaignStats;
   campaign: {
     month: number;
@@ -214,6 +217,57 @@ export type PlayerView = {
   } | null;
 };
 
+function computeUnavailableReasons(
+  world: World,
+  viewer: PlayerId,
+  options: readonly OptionItem[],
+  undoDepth: number,
+): Partial<Record<CoreActionKind, string>> {
+  const g = world.game;
+  const seat = seatOfPlayer(world, viewer);
+  if (!g || !seat) return {};
+  const pl = g.players[seat];
+  if (!pl) return {};
+  const out: Partial<Record<CoreActionKind, string>> = {};
+  const hasLegal = (kind: CoreActionKind) =>
+    options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
+
+  if (!hasLegal("neutralize-agent")) {
+    const r = reject(world, { type: "ACTION", player: viewer, action: { a: "neutralize-agent" } }, undoDepth);
+    if (r) out["neutralize-agent"] = r;
+  }
+  if (world.campaign.openedBoxes.includes("0001") && !hasLegal("treat")) {
+    const r = reject(world, { type: "ACTION", player: viewer, action: { a: "treat" } }, undoDepth);
+    if (r) out.treat = r;
+  }
+  if (!hasLegal("build-safehouse")) {
+    const cityCard = pl.hand.find((id) => {
+      const c = g.playerCards[id];
+      return c?.kind === "city" && c.city === pl.location;
+    });
+    const probeCard = cityCard ?? `city:${pl.location}`;
+    const r = reject(
+      world,
+      { type: "ACTION", player: viewer, action: { a: "build-safehouse", card: probeCard } },
+      undoDepth,
+    );
+    if (r) out["build-safehouse"] = r;
+  }
+  if (!hasLegal("assemble-team")) {
+    const r = reject(
+      world,
+      {
+        type: "ACTION",
+        player: viewer,
+        action: { a: "assemble-team", cards: pl.hand.slice(0, 5) },
+      },
+      undoDepth,
+    );
+    if (r) out["assemble-team"] = r;
+  }
+  return out;
+}
+
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */
 export function viewFor(
   world: World,
@@ -226,6 +280,7 @@ export function viewFor(
   const viewerSeat = seatOfPlayer(world, viewer);
   const pending = pendingDecisions(world);
   const phase = phaseOf(world);
+  const options = optionsFor(world, viewer, undoDepth);
 
   return {
     phase,
@@ -235,7 +290,8 @@ export function viewFor(
     canUndo: phase === "playing.actions" && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
     undoDepth,
     decisionOwner: decisionOwner(world),
-    options: optionsFor(world, viewer, undoDepth),
+    options,
+    unavailableReasons: computeUnavailableReasons(world, viewer, options, undoDepth),
     campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,

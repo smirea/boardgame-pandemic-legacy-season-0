@@ -10,6 +10,7 @@
     palette,
     anchor,
     surname,
+    locationName = "",
     actions,
     actionsLeft = 0,
     onchoose,
@@ -18,6 +19,7 @@
     palette: Palette;
     anchor: () => HTMLElement | null;
     surname: string;
+    locationName?: string;
     actions: readonly Season0ActionRow[];
     actionsLeft?: number;
     onchoose: (action: Season0ActionRow) => void;
@@ -52,7 +54,7 @@
   class="action-popover"
   class:expanded={showUnavailable}
   aria-label={`${surname}'s field actions`}
-  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 10 })}
+  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 96 })}
   {@attach feedback("OperativeActionPanel", () => ({
     surname,
     legal: available.length,
@@ -63,7 +65,7 @@
   <PaperSheet {palette} stock="reference" elevated tilt={0.35} seed={43}>
     <div class="reference-card">
       <header class="card-head">
-        <strong>{surname}</strong>
+        <strong>{surname}{locationName ? ` · ${locationName}` : ""}</strong>
         <button type="button" class="close-btn" aria-label="Close actions" onclick={onclose}>×</button>
       </header>
 
@@ -83,7 +85,9 @@
                     {row.label}
                     {#if row.free}<em class="free-tag">free</em>{/if}
                   </span>
-                  <span class="row-detail">{row.detail}</span>
+                  {#if row.detail}
+                    <span class="row-detail">{row.detail}</span>
+                  {/if}
                 </span>
               </button>
             </li>
@@ -140,14 +144,14 @@
     border: 0;
     background: transparent;
     overflow: visible;
-    width: 21.5rem;
+    width: 21rem;
     max-width: calc(100vw - 2rem);
     z-index: var(--z-tooltip);
     animation: sheet-rise var(--duration-fast) var(--ease-mechanical);
   }
 
   .action-popover.expanded {
-    width: 34.5rem;
+    width: 25.5rem;
   }
 
   /* Tactile printed 1962 Reference Card layout on canvas-grained stock (reference/1) */

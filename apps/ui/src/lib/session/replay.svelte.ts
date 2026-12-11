@@ -121,6 +121,7 @@ export class ReplaySessionView implements SessionView {
   sendAsActive(): string | null {
     return "Spectator replay mode is read-only";
   }
+  dismissNotice(): void {}
   sendChat(): void {}
   syncAppearance(): void {}
   pointer(): void {}

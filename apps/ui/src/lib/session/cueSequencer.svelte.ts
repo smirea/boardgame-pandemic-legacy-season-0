@@ -1,6 +1,8 @@
 import { pack, type AnimationCue, type CityId, type PlayerView } from "@repo/game";
+import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { deriveAudioSnapshot } from "#lib/audio/contract.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
 import { CALM_DREAD, type DreadState } from "#lib/scene/dread.ts";
 import type { ExplosionKind, ExplosionSpec } from "#lib/scene/parts/ExplosionBurst.svelte";
 import type { Table } from "#lib/scene/table.svelte.ts";
@@ -18,12 +20,43 @@ export type LiveLogLine = {
  * Opus High's adaptive 1962 espionage score / 51 foley cues / 13 stingers, and field log lines.
  */
 export class LiveCueSequencer {
-  explosions = $state.raw<ExplosionSpec[]>([]);
-  cameraShake = $state.raw<readonly [number, number, number]>([0, 0, 0]);
   recentLines = $state.raw<LiveLogLine[]>([]);
 
   #nextId = 1;
-  #timers = new Set<ReturnType<typeof setTimeout>>();
+  #stage = new Stage();
+  #detachRaf: (() => void) | null = null;
+  #burstMeta = $state<Record<string, { city: CityId; kind: ExplosionKind }>>({});
+  #shakeAmp = $state(0);
+
+  constructor() {
+    this.#stage.add("shake", { p: 1 });
+    if (typeof window !== "undefined") {
+      this.#detachRaf = attachStageRaf(this.#stage);
+    }
+  }
+
+  get explosions(): ExplosionSpec[] {
+    const out: ExplosionSpec[] = [];
+    for (const [id, meta] of Object.entries(this.#burstMeta)) {
+      const p = this.#stage.poses[id]?.p ?? 1;
+      if (p < 1) {
+        out.push({ id, city: meta.city, kind: meta.kind, progress: Math.max(0.02, p) });
+      }
+    }
+    return out;
+  }
+
+  get cameraShake(): readonly [number, number, number] {
+    const sp = this.#stage.poses.shake?.p ?? 1;
+    if (sp >= 1 || this.#shakeAmp <= 0) return [0, 0, 0];
+    const decay = 1 - sp;
+    const t = sp * 38;
+    return [
+      Math.sin(t * 1.7) * this.#shakeAmp * decay,
+      Math.cos(t * 2.3) * this.#shakeAmp * decay * 0.6,
+      Math.sin(t * 2.9 + 0.7) * this.#shakeAmp * decay,
+    ];
+  }
 
   syncAtmosphere(
     view: PlayerView | null,
@@ -192,50 +225,30 @@ export class LiveCueSequencer {
   }
 
   #triggerExplosion(city: CityId, kind: ExplosionKind): void {
+    if (typeof window !== "undefined" && prefersReducedMotion()) return;
     const id = `burst-${this.#nextId++}`;
-    const start = performance.now();
-    const duration = 1050;
-    const step = () => {
-      const p = (performance.now() - start) / duration;
-      if (p >= 1) {
-        this.explosions = this.explosions.filter((e) => e.id !== id);
-        return;
-      }
-      const nextSpec: ExplosionSpec = { id, city, kind, progress: Math.max(0.02, p) };
-      this.explosions = [...this.explosions.filter((e) => e.id !== id), nextSpec];
-      const t = setTimeout(() => {
-        this.#timers.delete(t);
-        step();
-      }, 33);
-      this.#timers.add(t);
-    };
-    step();
+    this.#burstMeta = { ...this.#burstMeta, [id]: { city, kind } };
+    this.#stage.add(id, { p: 0.02 });
+    this.#stage.play({
+      name: `Explosion burst (${kind}) in ${city}`,
+      steps: [{ move: id, to: { p: 1 }, ms: 1050, ease: "linear" }],
+    });
   }
 
   #triggerShake(amp: number, durationMs: number): void {
-    const start = performance.now();
-    const step = () => {
-      const elapsed = performance.now() - start;
-      if (elapsed >= durationMs) {
-        this.cameraShake = [0, 0, 0];
-        return;
-      }
-      const decay = 1 - elapsed / durationMs;
-      const sx = (Math.random() - 0.5) * 2 * amp * decay;
-      const sy = (Math.random() - 0.5) * 2 * amp * decay * 0.6;
-      const sz = (Math.random() - 0.5) * 2 * amp * decay;
-      this.cameraShake = [sx, sy, sz];
-      const t = setTimeout(() => {
-        this.#timers.delete(t);
-        step();
-      }, 28);
-      this.#timers.add(t);
-    };
-    step();
+    if (typeof window !== "undefined" && prefersReducedMotion()) return;
+    this.#shakeAmp = Math.max(this.#shakeAmp * 0.5, amp);
+    if (this.#stage.poses.shake) this.#stage.poses.shake.p = 0;
+    this.#stage.play({
+      name: `Table impact shake`,
+      steps: [{ move: "shake", to: { p: 1 }, ms: durationMs, ease: "linear" }],
+    });
   }
 
   dispose(): void {
-    for (const t of this.#timers) clearTimeout(t);
-    this.#timers.clear();
+    this.#detachRaf?.();
+    this.#detachRaf = null;
+    this.#burstMeta = {};
+    this.#shakeAmp = 0;
   }
 }

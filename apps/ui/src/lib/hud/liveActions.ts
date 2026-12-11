@@ -14,13 +14,18 @@ import type { CardUseOffer, PaintedHandCard, Season0ActionRow } from "./hudData.
 function cleanOptionLabel(view: PlayerView, raw: string): string {
   // Strip playtest CLI hints like "(or 'play:holdover:<city>' for any city)"
   let text = raw.replace(/\s*\(or\s+['"][^)]*\)?/gi, "").replace(/\s*->\s*/g, " · ").trim();
-  // Replace raw internal seat IDs ("seat-1") with the operative's actual surname
+  // Replace raw internal seat IDs ("seat-1") or generic debug placeholders ("Agent 2") with the operative's actual surname
   text = text.replace(/\bseat-([1-4])\b/g, (match) => {
     const seatId = match as SeatId;
     const pColor = view.game?.players[seatId]?.passport;
     if (pColor) return agentRoster[pColor].surname;
     const entry = view.table.seats.find((s) => s.seat === seatId);
     return entry?.name ?? match;
+  });
+  text = text.replace(/\bAgent\s+([1-4])\b/g, (match, num) => {
+    const seatId = `seat-${num}` as SeatId;
+    const pColor = view.game?.players[seatId]?.passport;
+    return pColor ? agentRoster[pColor].surname : match;
   });
   return text;
 }
@@ -40,8 +45,7 @@ function symbolForOption(opt: OptionItem): SymbolId {
   if (k.startsWith("disable-satellite")) return "satellite";
   if (k.startsWith("spend-action-token")) return "action";
   if (k.startsWith("enter-infiltration") || k.startsWith("exit-infiltration")) return "debrief";
-  if (k.startsWith("event:")) return "debrief";
-  if (k.startsWith("drive:")) return "allied";
+  if (k.startsWith("event:") || k.startsWith("play:")) return "debrief";
   return "action";
 }
 
@@ -59,7 +63,6 @@ export function buildLiveActionRows(
   const pl = g.players[activeSeat];
   if (!pl) return [];
   const here = pack.cityById[pl.location];
-  const cityState = g.cities[pl.location];
 
   const rows: Season0ActionRow[] = [];
   const seen = new Set<string>();
@@ -120,10 +123,7 @@ export function buildLiveActionRows(
     rows.push({
       id: opt.key,
       label: cleanOptionLabel(view, opt.label),
-      detail:
-        opt.category === "event"
-          ? "Event · free play"
-          : `At ${here.name}`,
+      detail: opt.category === "event" ? "Event · free play" : "",
       symbol: symbolForOption(opt),
       legal: true,
       free: isFree,
@@ -131,65 +131,50 @@ export function buildLiveActionRows(
     });
   }
 
-  // Helpful unavailable rows showing exact rule blockers (collapsed under "+N unavailable" by default).
-  const hasLegalKind = (kind: string) =>
-    options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
+  // Unavailable core actions derive refusal reasons exclusively from `@repo/game`'s `reject()` oracle in `view.unavailableReasons`.
+  const reasons = view.unavailableReasons ?? {};
 
-  if (!hasLegalKind("neutralize-agent")) {
+  if (reasons["neutralize-agent"]) {
     rows.push({
       id: "blocked-neutralize",
       label: "Neutralize Agent",
       detail: `Remove 1 enemy agent in ${here.name}`,
       symbol: "agent",
       legal: false,
-      reason:
-        cityState.agents <= 0
-          ? `No enemy agents in ${here.name}.`
-          : g.actionsLeft <= 0
-            ? "0 actions remaining."
-            : "Blocked by active restriction or infiltration state.",
+      reason: reasons["neutralize-agent"],
     });
   }
 
-  if (view.campaign.openedBoxes.includes("0001") && !hasLegalKind("treat")) {
+  if (reasons.treat) {
     rows.push({
       id: "blocked-treat",
       label: "Treat MEDUSA",
       detail: `Remove disease cubes in ${here.name}`,
       symbol: "medusa",
       legal: false,
-      reason:
-        cityState.diseaseCubes <= 0
-          ? `No MEDUSA disease cubes in ${here.name}.`
-          : "Requires Treat specialization or valid action.",
+      reason: reasons.treat,
     });
   }
 
-  if (!hasLegalKind("build-safehouse")) {
+  if (reasons["build-safehouse"]) {
     rows.push({
       id: "blocked-safehouse",
       label: "Establish Safehouse",
       detail: `Build safehouse in ${here.name}`,
       symbol: "safehouse",
       legal: false,
-      reason:
-        cityState.safehouse || cityState.permanentSafehouse
-          ? `${here.name} already has a safehouse.`
-          : `Requires discarding the ${here.name} City card.`,
+      reason: reasons["build-safehouse"],
     });
   }
 
-  if (!hasLegalKind("assemble-team")) {
+  if (reasons["assemble-team"]) {
     rows.push({
       id: "blocked-assemble",
       label: "Assemble Team Van",
       detail: "Build Allied, Neutral, or Soviet team van",
       symbol: "van-allied",
       legal: false,
-      reason:
-        !cityState.safehouse && !cityState.permanentSafehouse
-          ? `Must stand in a city with a Safehouse (${here.name} has none).`
-          : "Requires 5 City cards of matching affiliation (4 with Research Assistant).",
+      reason: reasons["assemble-team"],
     });
   }
 
@@ -366,14 +351,28 @@ export function buildDirectMapCommands(
     }
   }
 
-  // 3. Direct Commercial Flight to cities held in hand
+  // 3. Direct Commercial Flight, Visa Move, and Cargo Pilot Flight targets
   for (const opt of options) {
-    if (opt.command.type === "ACTION" && opt.command.action.a === "commercial-flight") {
+    if (opt.command.type !== "ACTION") continue;
+    if (opt.command.action.a === "commercial-flight") {
       const cardId = opt.command.action.card;
       const cardEntry = pl.hand.find((h) => h.id === cardId);
       const destCity = cardEntry?.card.kind === "city" ? cardEntry.card.city : null;
       if (destCity && !map.has(destCity)) {
-        map.set(destCity, { command: opt.command, label: opt.label });
+        map.set(destCity, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
+      }
+    } else if (opt.command.action.a === "cargo-pilot-flight") {
+      const destCity = opt.command.action.to;
+      if (!map.has(destCity)) {
+        map.set(destCity, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
+      }
+    } else if (opt.command.action.a === "visa-move" && pl.passport && pl.activeAlias) {
+      const assetId = opt.command.action.asset;
+      const passport = view.campaign.passports[pl.passport];
+      const alias = passport?.aliases[pl.activeAlias];
+      const visaCity = alias?.assets.find((a) => a.id === assetId)?.city;
+      if (visaCity && !map.has(visaCity)) {
+        map.set(visaCity, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
       }
     }
   }

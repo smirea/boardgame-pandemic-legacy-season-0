@@ -125,12 +125,21 @@ class SoundscapeEngine {
     if (this.#guardsBound || typeof window === "undefined") return;
     this.#guardsBound = true;
     // Narration is a timeline, not a bed: a hidden tab would let it run on unheard, so it stops instead.
+    // Also halt the reactive meter loop while blurred/hidden so unfocused tabs burn zero CPU.
     const halt = () => {
       if (this.voicePlaying || this.auditioningCast) this.stopVoice();
+      this.#stopMeter();
+    };
+    const resume = () => {
+      if (!document.hidden && document.hasFocus() && (this.playing || this.voicePlaying)) {
+        this.#runMeter();
+      }
     };
     window.addEventListener("blur", halt);
+    window.addEventListener("focus", resume);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) halt();
+      else resume();
     });
   }
 
@@ -442,10 +451,23 @@ class SoundscapeEngine {
     this.#runMeter();
   }
 
-  /** Samples the real output level for the Nagra needle; stops itself once everything is quiet. */
+  #stopMeter() {
+    if (this.#meterTimer) {
+      clearInterval(this.#meterTimer);
+      this.#meterTimer = null;
+    }
+    this.meterLevel = 0;
+  }
+
+  /** Samples the real output level for the Nagra needle; stops itself once quiet or unfocused. */
   #runMeter() {
     if (this.#meterTimer || typeof window === "undefined") return;
+    if (document.hidden || !document.hasFocus() || audioSettings.muted) return;
     this.#meterTimer = setInterval(() => {
+      if (document.hidden || !document.hasFocus() || audioSettings.muted) {
+        this.#stopMeter();
+        return;
+      }
       this.#meterBump = Math.max(0, this.#meterBump * 0.78 - 0.02);
       const live = readMeter();
       this.meterLevel = Math.max(live, this.#meterBump * (live > 0 ? 0.4 : 1));
@@ -455,9 +477,7 @@ class SoundscapeEngine {
       }
       const active = this.playing || this.voicePlaying || this.auditioningCast !== null;
       if (!active && this.meterLevel < 0.01 && this.#meterBump <= 0) {
-        this.meterLevel = 0;
-        if (this.#meterTimer) clearInterval(this.#meterTimer);
-        this.#meterTimer = null;
+        this.#stopMeter();
       }
     }, 66);
   }

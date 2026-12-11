@@ -1,91 +1,193 @@
 <script lang="ts">
-  import { REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
-  import { isTyping } from "@stefan.inc/boardgame-engine/browser";
+  import { pack, type GameRecording } from "@repo/game";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, onMount } from "svelte";
+  import { page } from "$app/state";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import Game from "#lib/game/Game.svelte";
   import SituationBackdrop from "#lib/game/SituationBackdrop.svelte";
   import { readPalette, type Palette } from "#lib/scene/palette.ts";
-  import { loadReplay, ReplaySessionView, type LoadedReplay } from "#lib/session/replay.svelte.ts";
+  import {
+    loadReplay,
+    ReplaySessionView,
+    type LoadedReplay,
+  } from "#lib/session/replay.svelte.ts";
   import { replayLibrary, type ReplaySummary } from "#lib/session/replays.ts";
-  import { LS } from "#lib/storage.ts";
   import { paintNagraPlate } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
 
-  const session = new ReplaySessionView();
-  type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
-  const saved =
-    typeof window !== "undefined"
-      ? LS.get("replay", { speed: 1, panel: false, bubbles: true })
-      : { speed: 1, panel: false, bubbles: true };
+  const SPEEDS = [1, 2, 4, 8] as const;
 
   let palette = $state.raw<Palette | null>(null);
+  let summaries = $state<ReplaySummary[]>([]);
+  let loading = $state(true);
+  let error = $state<string | null>(null);
+
   let loaded = $state.raw<LoadedReplay | null>(null);
-  let summaries = $state.raw<ReplaySummary[]>([]);
   let currentId = $state<string | null>(null);
   let frame = $state(0);
   let playing = $state(false);
-  let speed = $state<ReplaySpeed>(
-    (REPLAY_SPEEDS as readonly number[]).includes(saved.speed)
-      ? (saved.speed as ReplaySpeed)
-      : 1,
-  );
+  let speedIndex = $state(0);
   let panelOpen = $state(false);
-  let error = $state<string | null>(null);
-  let loading = $state(false);
-  let fileInput = $state<HTMLInputElement>();
+  let fileInput = $state<HTMLInputElement | null>(null);
+  let emptyNagraCanvas = $state<HTMLCanvasElement | null>(null);
+  let dockReelCanvas = $state<HTMLCanvasElement | null>(null);
+  let reelAngle = $state(0.42);
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let rafId = 0;
+
+  const session = new ReplaySessionView();
+  const speed = $derived(SPEEDS[speedIndex] ?? 1);
+  const total = $derived(loaded ? Math.max(0, loaded.frames.length - 1) : 0);
+  const currentWorld = $derived(loaded ? (loaded.frames[frame] ?? loaded.frames[0] ?? null) : null);
+
+  function plural(n: number, one: string, many: string): string {
+    return `${n} ${n === 1 ? one : many}`;
+  }
 
   $effect(() => {
-    LS.set({ replay: { speed, panel: panelOpen, bubbles: true } });
-    soundscape.hushForReplay(speed);
+    session.setWorld(currentWorld);
   });
 
-  onDestroy(() => {
-    soundscape.hushForReplay(1);
-    session.dispose();
+  $effect(() => {
+    soundscape.hushForReplay(playing ? speed : 1);
   });
 
-  const nagraUrl = $derived(palette ? paintNagraPlate(palette, frame * 0.45, playing ? 0.62 : 0.14).toDataURL("image/png") : null);
-  const total = $derived(loaded?.record.steps.length ?? 0);
-  const currentWorld = $derived(loaded?.frames[frame] ?? null);
-  const turnFrames = $derived([
-    0,
-    ...(loaded?.markers ?? [])
-      .filter((m) => m.kind === "turn")
-      .map((m) => m.frame),
-  ]);
+  // Paint live Nagra III hardware deck faceplate on empty archive canvas
+  $effect(() => {
+    const canvas = emptyNagraCanvas;
+    const p = palette;
+    if (!canvas || !p) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = 340;
+    const h = 224;
+    if (canvas.width !== w * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const plate = paintNagraPlate(p, reelAngle, 0.14);
+    ctx.drawImage(plate, 0, 0, w, h);
+  });
 
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  // Paint miniature spinning twin reels on the loaded Nagra III transport dock
+  $effect(() => {
+    const canvas = dockReelCanvas;
+    const p = palette;
+    if (!canvas || !p) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = 78;
+    const h = 38;
+    if (canvas.width !== w * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const plate = paintNagraPlate(p, reelAngle, playing ? 0.56 : 0.08);
+    ctx.drawImage(plate, 0, 0, w, h);
+  });
 
-  function openRaw(raw: unknown, id?: string) {
+  // Focus- & reduced-motion-gated reel rotation when replay plays
+  $effect(() => {
+    if (!playing || prefersReducedMotion()) return;
+    let last = performance.now();
+    const tick = (now: number) => {
+      if (!document.hidden && document.hasFocus()) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        reelAngle += dt * (1.8 + speed * 0.65);
+      }
+      last = now;
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  });
+
+  function stopPlayback() {
+    playing = false;
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function startPlayback() {
+    if (!loaded || total === 0) return;
+    if (frame >= total) frame = 0;
+    playing = true;
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => {
+      if (frame >= total) {
+        stopPlayback();
+        return;
+      }
+      frame += 1;
+    }, Math.max(60, Math.round(700 / speed)));
+  }
+
+  function togglePlay() {
+    soundscape.playFoley("radio-click");
+    if (playing) stopPlayback();
+    else startPlayback();
+  }
+
+  function seek(next: number) {
+    stopPlayback();
+    frame = Math.max(0, Math.min(total, next));
+    reelAngle += 0.28;
+  }
+
+  function cycleSpeed() {
+    speedIndex = (speedIndex + 1) % SPEEDS.length;
+    soundscape.playFoley("radio-click");
+    if (playing) startPlayback();
+  }
+
+  function loadRecord(rec: GameRecording, id: string | null) {
+    stopPlayback();
     error = null;
     try {
-      const next = loadReplay(raw);
-      loaded = next;
-      currentId = id ?? next.record.id;
-      const startFrame = next.frames.length > 1 && next.frames[0]?.game === null ? 1 : 0;
-      frame = startFrame;
-      playing = false;
+      const parsed = loadReplay(rec);
+      loaded = parsed;
+      currentId = id;
+      const firstLive = parsed.frames.findIndex((f) => f.game !== null);
+      frame = firstLive >= 0 ? firstLive : 0;
       panelOpen = false;
-      session.setWorld(next.frames[startFrame] ?? null);
+      soundscape.playFoley("radio-click");
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : String(cause);
+      error = cause instanceof Error ? cause.message : "Failed to parse recording";
     }
   }
 
   async function openSummary(summary: ReplaySummary) {
+    const rec = await replayLibrary.get(summary.id);
+    if (!rec) {
+      error = "Recording no longer available.";
+      return;
+    }
+    loadRecord(rec, summary.id);
+  }
+
+  async function refreshList() {
     loading = true;
-    error = null;
     try {
-      const rec = await replayLibrary.get(summary.id);
-      if (!rec) {
-        error = "Tape missing from browser storage.";
-        return;
+      summaries = await replayLibrary.list();
+      const requestedId = page.url.searchParams.get("id");
+      if (requestedId) {
+        const hit = summaries.find((s) => s.id === requestedId);
+        if (hit) await openSummary(hit);
+      } else if (!loaded && summaries.length > 0 && page.url.searchParams.get("src") === "library") {
+        await openSummary(summaries[0]!);
       }
-      openRaw(rec, summary.id);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : String(cause);
+      error = cause instanceof Error ? cause.message : "Could not read local recordings";
     } finally {
       loading = false;
     }
@@ -97,161 +199,140 @@
     input.value = "";
     if (!file) return;
     try {
-      openRaw(JSON.parse(await file.text()) as unknown);
+      const parsed = JSON.parse(await file.text()) as GameRecording;
+      loadRecord(parsed, null);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : "Invalid replay JSON.";
+      error = cause instanceof Error ? cause.message : "Invalid recording JSON";
     }
   }
 
-  function seek(nextFrame: number) {
-    if (!loaded) return;
-    const clamped = Math.max(0, Math.min(total, nextFrame));
-    frame = clamped;
-    session.setWorld(loaded.frames[clamped] ?? null);
+  function onScrubPointer(event: MouseEvent) {
+    if (!loaded || total === 0) return;
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
+    seek(Math.round(ratio * total));
   }
 
-  function jumpTurn(direction: -1 | 1) {
-    const target =
-      direction < 0
-        ? (turnFrames.findLast((f) => f < frame) ?? 0)
-        : (turnFrames.find((f) => f > frame) ?? total);
-    seek(target);
-  }
-
-  function cycleSpeed() {
-    const idx = REPLAY_SPEEDS.indexOf(speed);
-    speed = REPLAY_SPEEDS[(idx + 1) % REPLAY_SPEEDS.length] ?? 1;
-  }
-
-  $effect(() => {
-    if (!playing || !loaded) return;
-    if (frame >= total) {
-      playing = false;
-      return;
-    }
-    const timer = setTimeout(() => seek(frame + 1), Math.max(120, Math.round(680 / speed)));
-    return () => clearTimeout(timer);
+  onMount(() => {
+    palette = readPalette();
+    void refreshList();
   });
 
-  function onKeydown(event: KeyboardEvent) {
-    if (!loaded || event.metaKey || event.ctrlKey || event.altKey || isTyping(event)) return;
-    if (event.key === "ArrowRight") seek(frame + 1);
-    else if (event.key === "ArrowLeft") seek(frame - 1);
-    else if (event.key === "ArrowUp") jumpTurn(-1);
-    else if (event.key === "ArrowDown") jumpTurn(1);
-    else if (event.key === "Home") seek(0);
-    else if (event.key === "End") seek(total);
-    else if (event.key === " ") playing = !playing;
-    else if (event.key === "s" || event.key === "S") cycleSpeed();
-    else if (event.key === "t" || event.key === "T") panelOpen = !panelOpen;
-    else return;
-    event.preventDefault();
-  }
-
-  onMount(async () => {
-    palette = readPalette();
-    loading = true;
-    try {
-      const list = await replayLibrary.list();
-      summaries = [...list].sort((a, b) => b.endedAt - a.endedAt);
-      const params = new URLSearchParams(location.search);
-      const gameParam = params.get("game");
-      const target =
-        (gameParam ? summaries.find((s) => s.id === gameParam) : summaries[0]) ?? null;
-      if (target) {
-        await openSummary(target);
-      }
-    } catch (cause) {
-      error = cause instanceof Error ? cause.message : String(cause);
-    } finally {
-      loading = false;
-    }
+  onDestroy(() => {
+    stopPlayback();
+    soundscape.hushForReplay(1);
+    session.dispose();
   });
 </script>
-
-<svelte:head>
-  <title>Field Archive — Pandemic Legacy: Season 0</title>
-</svelte:head>
-
-<svelte:window onkeydown={onKeydown} />
 
 <div
   class="replay-root"
   class:empty={!loaded}
-  {@attach feedback("ReplayViewer", () => ({
-    loaded: Boolean(loaded),
-    frame,
-    total,
-    playing,
-    speed,
-    recordings: summaries.length,
-  }))}
+  {@attach feedback("ReplayViewer", () => ({ loaded: Boolean(loaded), frame, total, playing, speed }))}
 >
-  {#if loaded && session.view}
+  {#if loaded && currentWorld}
     <Game {session} spectator onleave={() => (location.href = "/")} />
 
-    <!-- Compact Nagra III Transport Dock centered cleanly between the bottom 3D leather passports -->
     {#if palette}
+      <!-- Compact 1962 Nagra III hardware transport fitting strictly between the bottom 3D passports -->
       <div class="nagra-dock" data-testid="transport">
-        <PaperSheet {palette} stock="reference" elevated tilt={0} seed={31}>
-          <footer class="nagra-bar" aria-label="Replay tape transport">
-            <div class="nagra-btns">
-              <button type="button" class="t-btn" aria-label="Start" onclick={() => seek(0)}>⏮</button>
-              <button type="button" class="t-btn" aria-label="Step back" onclick={() => seek(frame - 1)}>◀</button>
-              <button
-                type="button"
-                class="t-btn play"
-                aria-label={playing ? "Pause" : "Play"}
-                onclick={() => (playing = !playing)}
-                data-testid="play"
-              >
-                {playing ? "❚❚" : "▶"}
-              </button>
-              <button type="button" class="t-btn" aria-label="Step forward" onclick={() => seek(frame + 1)}>▶</button>
-              <button type="button" class="t-btn" aria-label="End" onclick={() => seek(total)}>⏭</button>
-              <button type="button" class="t-btn speed" onclick={cycleSpeed}>{speed}×</button>
-            </div>
+        <footer class="nagra-chassis" aria-label="Nagra III tape transport">
+          <canvas
+            bind:this={dockReelCanvas}
+            class="dock-reels"
+            aria-hidden="true"
+          ></canvas>
 
-            <input
-              class="tape-scrub"
-              type="range"
-              min="0"
-              max={Math.max(1, total)}
-              value={frame}
-              aria-label="Tape position"
-              oninput={(e) => seek(Number(e.currentTarget.value))}
-            />
-
-            <span class="tape-counter">
-              <strong>{frame}/{total}</strong>
-              <span>Turn {currentWorld?.game?.turn ?? 0}</span>
-            </span>
-
-            <button
-              type="button"
-              class="t-btn chip"
-              aria-pressed={panelOpen}
-              onclick={() => (panelOpen = !panelOpen)}
-              data-testid="toggle-panel"
-            >
-              Tapes
+          <div class="nagra-keys">
+            <button type="button" class="mech-key" aria-label="Start" onclick={() => seek(0)}>⏮</button>
+            <button type="button" class="mech-key" aria-label="Step back" onclick={() => seek(frame - 1)}>◀</button>
+            <button type="button" class="mech-key play" aria-label={playing ? "Pause" : "Play"} onclick={togglePlay}>
+              {playing ? "❚❚" : "▶"}
             </button>
-          </footer>
-        </PaperSheet>
+            <button type="button" class="mech-key" aria-label="Step forward" onclick={() => seek(frame + 1)}>▶</button>
+            <button type="button" class="mech-key" aria-label="End" onclick={() => seek(total)}>⏭</button>
+            <button type="button" class="mech-key speed" onclick={cycleSpeed}>{speed}×</button>
+          </div>
+
+          <button
+            type="button"
+            class="tape-rail"
+            aria-label={`Tape position ${frame} of ${total}`}
+            onclick={onScrubPointer}
+          >
+            <span class="tape-fill" style:width={`${total > 0 ? (frame / total) * 100 : 0}%`}></span>
+            <span class="tape-head" style:left={`${total > 0 ? (frame / total) * 100 : 0}%`}></span>
+          </button>
+
+          <span class="tape-counter">
+            <strong>{frame}/{total}</strong>
+            <span>T{currentWorld?.game?.turn ?? 0}</span>
+          </span>
+
+          <button
+            type="button"
+            class="mech-key chip"
+            aria-pressed={panelOpen}
+            onclick={() => (panelOpen = !panelOpen)}
+            data-testid="toggle-panel"
+          >
+            Tapes
+          </button>
+        </footer>
       </div>
     {/if}
   {:else}
-    <SituationBackdrop />
+    <SituationBackdrop dim={0.24} />
   {/if}
 
-  {#if palette && (!loaded || panelOpen)}
+  {#if palette && !loaded}
+    <!-- Empty /replay: real brushed-gunmetal Nagra III tape recorder instrument sitting directly on the 3D desk -->
+    <main
+      class="nagra-stage"
+      data-testid="replay-empty"
+      {@attach feedback("ReplayArchivePanel", () => ({ recordings: summaries.length, currentId }))}
+    >
+      <section class="nagra-instrument" aria-label="Nagra III field tape archive">
+        <canvas bind:this={emptyNagraCanvas} class="nagra-plate-canvas" aria-hidden="true"></canvas>
+
+        <div class="instrument-bezel">
+          <div class="bezel-status">
+            <span class="bezel-code">NAGRA III · FIELD ARCHIVE</span>
+            <p class="bezel-note">
+              {#if error}
+                <span class="err-txt">{error}</span>
+              {:else if loading}
+                Reading magnetic tape…
+              {:else}
+                Insert tape JSON or record a mission to review.
+              {/if}
+            </p>
+          </div>
+
+          <div class="bezel-keys">
+            <button type="button" class="hardware-btn primary" onclick={() => fileInput?.click()}>
+              Load Tape JSON
+            </button>
+            <a class="hardware-btn" href="/">Lobby</a>
+            <input
+              bind:this={fileInput}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onchange={onUploadFile}
+            />
+          </div>
+        </div>
+      </section>
+    </main>
+  {:else if palette && panelOpen}
     <aside
-      class="archive-wrap"
-      class:centered={!loaded}
+      class="archive-drawer"
       aria-label="Field tape archive"
       {@attach feedback("ReplayArchivePanel", () => ({ recordings: summaries.length, currentId }))}
     >
-      <PaperSheet {palette} stock="manila" elevated tilt={loaded ? 0.35 : -0.45} seed={59}>
+      <PaperSheet {palette} stock="manila" elevated tilt={0.35} seed={59}>
         <div class="archive-dossier">
           <header class="archive-head">
             <div class="head-left">
@@ -259,20 +340,10 @@
               <h1>FIELD RECORDINGS</h1>
             </div>
             <div class="head-right">
-              {#if loaded}
-                <button type="button" class="manila-btn" onclick={() => (panelOpen = false)}>
-                  Close
-                </button>
-              {/if}
+              <button type="button" class="manila-btn" onclick={() => (panelOpen = false)}>Close</button>
               <a class="manila-btn" href="/">Lobby</a>
             </div>
           </header>
-
-          {#if !loaded && nagraUrl}
-            <div class="nagra-preview">
-              <img class="nagra-img" src={nagraUrl} alt="Nagra III field tape recorder" />
-            </div>
-          {/if}
 
           <div class="archive-actions">
             <button type="button" class="manila-btn strong" onclick={() => fileInput?.click()}>
@@ -291,32 +362,28 @@
             <p class="error-line" role="alert">{error}</p>
           {/if}
 
-          {#if loading}
-            <p class="quiet-copy">Reading magnetic archive…</p>
-          {:else if summaries.length === 0}
-            <p class="quiet-copy">No recorded missions on file yet.</p>
-          {:else}
-            <ul class="tape-list">
-              {#each summaries.slice(0, 6) as item (item.id)}
-                <li>
-                  <button
-                    type="button"
-                    class="tape-row"
-                    aria-current={currentId === item.id ? "true" : undefined}
-                    onclick={() => openSummary(item)}
-                  >
-                    <span class="tape-top">
-                      <strong>{item.monthName}{item.attempt === 2 ? " (2nd)" : ""}</strong>
-                      <span class="tape-eval">{item.evaluation ?? "In Progress"}</span>
-                    </span>
-                    <span class="tape-meta">
-                      {plural(item.steps, "step")} · {plural(item.turns, "turn")} · {item.players.join(", ") || "Solo"}
-                    </span>
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          {/if}
+          <ul class="tape-list">
+            {#each summaries.slice(0, 6) as item (item.id)}
+              <li>
+                <button
+                  type="button"
+                  class="tape-row"
+                  aria-current={currentId === item.id ? "true" : undefined}
+                  onclick={() => openSummary(item)}
+                >
+                  <span class="tape-top">
+                    <strong>{item.monthName}{item.attempt === 2 ? " (2nd)" : ""}</strong>
+                    <span class="tape-eval">{item.evaluation ?? "In Progress"}</span>
+                  </span>
+                  <span class="tape-meta">
+                    {plural(item.steps, "step", "steps")} · {plural(item.turns, "turn", "turns")}
+                    {#if item.branch === "sabik"} · ZODIAC{/if}
+                    · {pack.monthNames[item.month] ?? ""}
+                  </span>
+                </button>
+              </li>
+            {/each}
+          </ul>
         </div>
       </PaperSheet>
     </aside>
@@ -337,72 +404,208 @@
     place-items: center;
   }
 
-  /* Compact Nagra Transport resting cleanly in the center walnut gap between BL and BR 3D passports */
+  /* Tactile brushed-gunmetal Nagra III Field Recorder instrument on the 3D desk */
+  .nagra-stage {
+    position: relative;
+    z-index: var(--z-cover);
+    display: grid;
+    place-items: center;
+  }
+
+  .nagra-instrument {
+    display: grid;
+    justify-items: center;
+    gap: 0.9rem;
+    padding: 1.15rem 1.35rem 1.1rem;
+    background: var(--surface-panel-solid);
+    border: 2px solid var(--border-strong);
+    box-shadow: var(--shadow-document);
+    width: min(26rem, calc(100vw - 3rem));
+  }
+
+  .nagra-plate-canvas {
+    width: 21.25rem;
+    height: 14rem;
+    display: block;
+    filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--surface-desk) 70%, transparent));
+  }
+
+  .instrument-bezel {
+    width: 100%;
+    display: grid;
+    gap: 0.72rem;
+    padding-top: 0.65rem;
+    border-top: 1.5px solid var(--border-subtle);
+  }
+
+  .bezel-status {
+    display: grid;
+    gap: 0.22rem;
+  }
+
+  .bezel-code {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--signal-attention);
+  }
+
+  .bezel-note {
+    margin: 0;
+    font-family: var(--font-typewriter);
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+
+  .err-txt {
+    color: var(--signal-warning);
+  }
+
+  .bezel-keys {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .hardware-btn {
+    padding: 0.44rem 0.92rem;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-desk);
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--shadow-slip);
+  }
+
+  .hardware-btn.primary {
+    background: var(--surface-passport-allied);
+    color: var(--surface-map-margin);
+    border-color: var(--signal-attention);
+  }
+
+  .hardware-btn:hover {
+    border-color: var(--signal-attention);
+  }
+
+  /* Compact 1962 Nagra III hardware transport fitting strictly between bottom BL & BR passports */
   .nagra-dock {
     position: fixed;
     left: 50%;
     bottom: 0.42rem;
     transform: translateX(-50%);
     z-index: var(--z-host);
-    width: min(27.5rem, 37.5vw);
+    width: min(29rem, 38.5vw);
   }
 
-  .nagra-bar {
+  .nagra-chassis {
     display: flex;
     align-items: center;
     gap: 0.42rem;
-    padding: 0.3rem 0.52rem;
+    padding: 0.26rem 0.48rem;
+    background: var(--surface-panel-solid);
+    border: 1.5px solid var(--border-strong);
+    border-top: 2.5px solid var(--signal-attention);
     color: var(--ink-primary);
+    box-shadow: var(--shadow-lifted);
   }
 
-  .nagra-btns {
+  .dock-reels {
+    width: 4.1rem;
+    height: 2rem;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .nagra-keys {
     display: inline-flex;
     align-items: center;
-    gap: 0.22rem;
+    gap: 0.18rem;
   }
 
-  .t-btn {
-    min-width: 1.9rem;
-    height: 1.9rem;
-    padding: 0 0.38rem;
+  .mech-key {
+    min-width: 1.65rem;
+    height: 1.75rem;
+    padding: 0 0.28rem;
     border: 1px solid var(--border-strong);
+    border-bottom: 2px solid var(--surface-desk);
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 800;
     cursor: pointer;
   }
 
-  .t-btn:hover {
+  .mech-key:hover {
     border-color: var(--signal-attention);
+    color: var(--signal-attention);
   }
 
-  .t-btn.play {
+  .mech-key.play {
     background: var(--surface-manila);
     color: var(--ink-paper);
     border-color: var(--surface-manila);
-    min-width: 2.3rem;
+    min-width: 2rem;
   }
 
-  .t-btn.speed,
-  .t-btn.chip {
-    padding: 0 0.55rem;
+  .mech-key.speed,
+  .mech-key.chip {
+    padding: 0 0.44rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
-  .t-btn.chip[aria-pressed="true"] {
+  .mech-key.chip[aria-pressed="true"] {
     background: var(--signal-attention);
     color: var(--ink-paper);
     border-color: var(--signal-attention);
   }
 
-  .tape-scrub {
+  .tape-rail {
+    position: relative;
     flex: 1 1 3rem;
     min-width: 3rem;
-    accent-color: var(--surface-manila);
+    height: 1.1rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
     cursor: pointer;
+  }
+
+  .tape-rail::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 3px;
+    transform: translateY(-50%);
+    background: var(--border-strong);
+  }
+
+  .tape-fill {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 3px;
+    transform: translateY(-50%);
+    background: var(--signal-attention);
+  }
+
+  .tape-head {
+    position: absolute;
+    top: 50%;
+    width: 0.56rem;
+    height: 0.9rem;
+    transform: translate(-50%, -50%);
+    background: var(--surface-manila);
+    border: 1.2px solid var(--ink-paper);
   }
 
   .tape-counter {
@@ -410,7 +613,7 @@
     text-align: right;
     font-family: var(--font-typewriter);
     font-size: 0.78rem;
-    line-height: 1.15;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -419,27 +622,18 @@
     color: var(--ink-muted);
   }
 
-  /* Left-docked manila archive drawer when loaded (never covers the top-right Threat track!) */
-  .archive-wrap {
+  .archive-drawer {
     position: fixed;
     top: 3.4rem;
-    left: 0.9rem;
-    z-index: var(--z-host);
-    width: min(23rem, calc(100vw - 2rem));
-    animation: slide-in var(--duration-fast) var(--ease-mechanical) both;
-  }
-
-  .archive-wrap.centered {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: min(31rem, 92vw);
+    left: 1rem;
+    z-index: var(--z-cover);
+    width: min(24rem, calc(100vw - 2rem));
   }
 
   .archive-dossier {
     display: grid;
-    gap: 0.85rem;
-    padding: 1.2rem 1.35rem 1.25rem;
+    gap: 0.78rem;
+    padding: 1.05rem 1.2rem;
     color: var(--ink-paper);
   }
 
@@ -447,76 +641,59 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 2px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
+    gap: 0.65rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
   }
 
   .head-left {
     display: grid;
-    gap: 0.22rem;
-  }
-
-  .head-right {
-    display: inline-flex;
-    gap: 0.4rem;
+    gap: 0.16rem;
   }
 
   .stamp {
     width: fit-content;
-    padding: 0.08rem 0.42rem;
-    border: 1.5px solid var(--signal-espionage-deep);
+    padding: 0.1rem 0.36rem;
+    border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
-    font-family: var(--font-display);
+    font-family: var(--font-typewriter);
     font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
+    font-weight: 700;
+    letter-spacing: 0.06em;
   }
 
   .archive-head h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.65rem;
+    font-size: 1.38rem;
     font-weight: 800;
     letter-spacing: 0.04em;
-    line-height: 1;
   }
 
-  .nagra-preview {
-    display: flex;
-    justify-content: center;
-    padding: 0.2rem 0;
-  }
-
-  .nagra-img {
-    width: 11rem;
-    height: auto;
-    border-radius: 3px;
-    box-shadow: var(--shadow-slip);
+  .head-right {
+    display: inline-flex;
+    gap: 0.38rem;
   }
 
   .archive-actions {
     display: flex;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 0.55rem;
   }
 
   .manila-btn {
-    padding: 0.36rem 0.76rem;
-    border: 1.5px solid var(--border-paper);
+    padding: 0.32rem 0.68rem;
+    border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
     font-size: 0.84rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
-  }
-
-  .manila-btn:hover {
-    border-color: var(--ink-paper);
-    background: var(--surface-sticker);
+    box-shadow: var(--shadow-slip);
   }
 
   .manila-btn.strong {
@@ -525,78 +702,64 @@
     border-color: var(--surface-passport-allied);
   }
 
+  .manila-btn:hover {
+    background: var(--surface-sticker);
+    color: var(--ink-paper);
+  }
+
+  .error-line {
+    margin: 0;
+    font-family: var(--font-typewriter);
+    font-size: 0.84rem;
+    color: var(--signal-espionage-deep);
+  }
+
   .tape-list {
-    list-style: none;
     margin: 0;
     padding: 0;
+    list-style: none;
     display: grid;
-    gap: 0.42rem;
+    gap: 0.38rem;
   }
 
   .tape-row {
     width: 100%;
     display: grid;
     gap: 0.14rem;
-    text-align: left;
-    padding: 0.52rem 0.68rem;
-    border: 1.5px solid var(--border-paper);
-    background: color-mix(in srgb, var(--surface-map-margin) 76%, transparent);
+    padding: 0.48rem 0.62rem;
+    border: 1px solid var(--border-paper);
+    border-left: 3px solid var(--surface-passport-allied);
+    background: color-mix(in srgb, var(--surface-sticker) 78%, transparent);
     color: var(--ink-paper);
+    text-align: left;
     cursor: pointer;
   }
 
-  .tape-row:hover,
-  .tape-row[aria-current="true"] {
-    border-color: var(--ink-paper);
+  .tape-row[aria-current="true"],
+  .tape-row:hover {
     background: var(--surface-sticker);
+    border-color: var(--ink-paper);
   }
 
   .tape-top {
     display: flex;
-    align-items: baseline;
     justify-content: space-between;
+    align-items: baseline;
     gap: 0.5rem;
-  }
-
-  .tape-top strong {
-    font-family: var(--font-display);
-    font-size: 1rem;
-    letter-spacing: 0.03em;
+    font-size: 0.92rem;
   }
 
   .tape-eval {
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: var(--surface-passport-allied);
+    text-transform: uppercase;
   }
 
   .tape-meta {
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     color: var(--ink-paper-muted);
-  }
-
-  .quiet-copy {
-    margin: 0;
-    font-family: var(--font-typewriter);
-    font-size: 0.88rem;
-    color: var(--ink-paper-muted);
-  }
-
-  .error-line {
-    margin: 0;
-    padding: 0.4rem 0.6rem;
-    border-left: 3px solid var(--signal-espionage-deep);
-    font-family: var(--font-typewriter);
-    font-size: 0.84rem;
-    color: var(--signal-espionage-deep);
-  }
-
-  @keyframes slide-in {
-    from {
-      opacity: 0;
-      transform: translateX(-10px);
-    }
   }
 </style>

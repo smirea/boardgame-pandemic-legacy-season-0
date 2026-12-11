@@ -302,8 +302,9 @@ function city(
   }
 
   if (sticker?.controlCenter) {
+    // Anchor CC/BUG badge on upper-right corner above the city tile so the lower nameplate stays 100% legible.
     const kx = x + width - 6;
-    const ky = y + height - 8;
+    const ky = y - 2;
     paint.save();
     paint.beginPath();
     paint.arc(kx, ky, 9.5, 0, Math.PI * 2);

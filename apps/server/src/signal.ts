@@ -16,7 +16,7 @@ const SignalClose = {
 type Role = "host" | "peer" | "watch";
 
 export type SignalSocketData =
-  | { role: "watch" }
+  | { role: "watch"; lastSeen: number }
   | {
       role: "host" | "peer";
       room: string;
@@ -24,11 +24,26 @@ export type SignalSocketData =
       pass: string | null;
       takeover: boolean;
       info: unknown;
+      lastSeen: number;
     };
+
+const SOCKET_STALE_MS = 60_000;
 
 type RoomListing = { room: string; host: string; locked: boolean; info: unknown };
 
 const sockets = new Set<ServerWebSocket<SignalSocketData>>();
+
+function pruneStaleSockets(): void {
+  const cutoff = Date.now() - SOCKET_STALE_MS;
+  for (const ws of sockets) {
+    if (ws.readyState !== 1 || ws.data.lastSeen < cutoff) {
+      sockets.delete(ws);
+      try {
+        ws.close(SignalClose.gone, "Heartbeat timeout");
+      } catch {}
+    }
+  }
+}
 
 function send(ws: ServerWebSocket<SignalSocketData>, msg: unknown): void {
   if (ws.readyState === 1) ws.send(JSON.stringify(msg));
@@ -63,6 +78,7 @@ function findHost(
   room: string,
   except?: ServerWebSocket<SignalSocketData>,
 ): ServerWebSocket<SignalSocketData> | undefined {
+  pruneStaleSockets();
   for (const ws of sockets) {
     if (ws === except || ws.readyState !== 1) continue;
     if (ws.data.role === "host" && ws.data.room === room) return ws;
@@ -80,7 +96,7 @@ export function upgradeSignalRequest(
     return new Response("Expected role=host|peer|watch", { status: 400 });
   }
   if (role === "watch") {
-    return server.upgrade(request, { data: { role: "watch" } })
+    return server.upgrade(request, { data: { role: "watch", lastSeen: Date.now() } })
       ? undefined
       : new Response("Upgrade failed", { status: 426 });
   }
@@ -101,6 +117,7 @@ export function upgradeSignalRequest(
       pass: pass || null,
       takeover: searchParams.has("takeover"),
       info: null,
+      lastSeen: Date.now(),
     },
   });
   return upgraded ? undefined : new Response("Upgrade failed", { status: 426 });
@@ -108,6 +125,7 @@ export function upgradeSignalRequest(
 
 export const signalWebSocket: WebSocketHandler<SignalSocketData> = {
   open(ws) {
+    pruneStaleSockets();
     const data = ws.data;
     if (data.role === "watch") {
       sockets.add(ws);
@@ -172,6 +190,7 @@ export const signalWebSocket: WebSocketHandler<SignalSocketData> = {
   },
 
   message(ws, raw) {
+    ws.data.lastSeen = Date.now();
     if (typeof raw !== "string") return;
     if (raw === "ping") {
       ws.send("pong");

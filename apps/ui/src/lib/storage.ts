@@ -12,7 +12,7 @@ export const {
   name: string;
   checkpoints: { name: string; save: unknown }[];
   drawings: Record<string, Record<string, unknown[]>>;
-  appearances: Record<string, Partial<Record<PassportColor, AgentAppearance>>>;
+  appearances: Record<string, Record<string, AgentAppearance>>;
   travelStamps: Record<string, Partial<Record<PassportColor, string[]>>>;
   replay: { speed: number; panel: boolean; bubbles: boolean };
   audio: AudioMixSettings | null;

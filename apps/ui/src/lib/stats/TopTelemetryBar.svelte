@@ -66,33 +66,35 @@
     const cleaned = title
       .replace(/^Retrieve\s+/i, "")
       .replace(/^Search for\s+/i, "")
-      .replace(/^Disrupt or Prevent All\s+/i, "Disrupt ")
+      .replace(/^Disrupt or Prevent All\s+/i, "")
       .replace(/^Access Agent\s+/i, "")
       .replace(/^Infiltrate\s+/i, "")
       .replace(/^Establish\s+/i, "")
       .replace(/^Prevent\s+/i, "")
+      .replace(/\s+Sample$/i, "")
+      .replace(/\s+Control Center$/i, " CC")
       .trim();
-    if (cleaned.length <= 20) return cleaned;
+    if (cleaned.length <= 14) return cleaned;
     const words = cleaned.split(/\s+/);
     let out = "";
     for (const w of words) {
-      if (out && `${out} ${w}`.length > 20) break;
+      if (out && `${out} ${w}`.length > 14) break;
       out = out ? `${out} ${w}` : w;
     }
     return out || words[0]!;
   }
 
   function shortObjectiveProgress(obj: NonNullable<PlayerView["game"]>["objectives"][number]): string {
-    if (obj.status === "completed") return "DONE";
-    if (obj.status === "failed") return "FAIL";
-    if (obj.kind === "disrupt-trial") return `${obj.trialCities.length} left`;
+    if (obj.status === "completed") return "✓";
+    if (obj.status === "failed") return "✗";
+    if (obj.kind === "disrupt-trial") return `${obj.trialCities.length}`;
     if (obj.kind === "unknown-city") {
       return obj.targetRevealed && obj.revealedTargetCity
         ? pack.cityById[obj.revealedTargetCity].name
-        : `${obj.remainingCandidates?.length ?? "?"} cand.`;
+        : `${obj.remainingCandidates?.length ?? "?"}`;
     }
-    if (obj.kind === "infiltration") return obj.infiltrationRoom ? "Infiltrate" : "Active";
-    return "Active";
+    if (obj.kind === "infiltration") return obj.infiltrationRoom ? "Raid" : "";
+    return "";
   }
 
   function highlightObjectiveTargets(obj: NonNullable<PlayerView["game"]>["objectives"][number]) {
@@ -177,9 +179,9 @@
                   </div>
                   {#snippet trigger()}
                     <span class="mission-chip" data-status={obj.status}>
-                      <InlineSymbol id="target" size="0.82rem" />
+                      <InlineSymbol id="target" size="0.8rem" />
                       <span>{compactObjectiveTitle(obj.title)}</span>
-                      <b>{shortObjectiveProgress(obj)}</b>
+                      {#if shortObjectiveProgress(obj)}<b>{shortObjectiveProgress(obj)}</b>{/if}
                     </span>
                   {/snippet}
                 </InspectSlip>
@@ -201,7 +203,7 @@
                 <p class="slip-line">
                   Next draw Escalation: <strong>{pct(insights.playerDeck.escalationNextDraw)}</strong>
                   {#if insights.playerDeck.escalationWithin !== null}
-                    (certain in ≤<strong>{insights.playerDeck.escalationWithin}</strong>t)
+                    (certain in ≤<strong>{Math.ceil(insights.playerDeck.escalationWithin / 2)}</strong>t / {insights.playerDeck.escalationWithin} cards)
                   {/if}
                 </p>
                 {#if insights.playerDeck.satellitesLeft > 0}
@@ -215,8 +217,9 @@
                 </p>
               </div>
               {#snippet trigger()}
-                <span class="ledger-item interactive">
-                  DECK <b>{game.playerDeckCount}</b> ({insights.playerDeck.turnsLeft}t)
+                <span class="ledger-item interactive" aria-label={`Player deck: ${game.playerDeckCount} cards (${insights.playerDeck.turnsLeft} turns)`}>
+                  <InlineSymbol id="debrief" size="0.82rem" />
+                  <b>{game.playerDeckCount}</b>
                 </span>
               {/snippet}
             </InspectSlip>
@@ -244,8 +247,9 @@
                 </p>
               </div>
               {#snippet trigger()}
-                <span class="ledger-item interactive">
-                  THREAT <b>{game.threatLevel}</b> ({game.threatDeckCount})
+                <span class="ledger-item interactive" aria-label={`Threat level ${game.threatLevel}, ${game.threatDeckCount} cards left`}>
+                  <InlineSymbol id="agent" size="0.82rem" />
+                  <b>{game.threatLevel}</b>
                 </span>
               {/snippet}
             </InspectSlip>
@@ -269,26 +273,28 @@
                       <p class="slip-line">
                         <InlineSymbol id={risk.kind} size="0.85rem" />
                         <strong>{pack.cityById[risk.city].name}</strong>: {pct(risk.odds)} {risk.kind === "outbreak" ? "Outbreak" : "Incident"}
-                        {#if risk.kind === "outbreak" && risk.chainCities.length > 0}
-                          (chain: +{risk.chainCities.length} cities)
+                        {#if risk.kind === "outbreak" && risk.chainCities.length > 1}
+                          (chain: +{risk.chainCities.length - 1} {risk.chainCities.length - 1 === 1 ? "city" : "cities"})
                         {/if}
                       </p>
                     {/each}
                   </div>
                   {#snippet trigger()}
-                    <span class="risk-tag">RISK {atRiskCount}</span>
+                    <span class="risk-tag">!{atRiskCount}</span>
                   {/snippet}
                 </InspectSlip>
               </span>
             {/if}
 
-            <span class="ledger-item" data-warn={incidentsPlaced >= 5}>
-              INC <b>{incidentsPlaced}/8</b>
+            <span class="ledger-item" data-warn={incidentsPlaced >= 5} aria-label={`Incidents: ${incidentsPlaced} of 8`}>
+              <InlineSymbol id="incident" size="0.82rem" />
+              <b>{incidentsPlaced}/8</b>
             </span>
           {/if}
 
-          <span class="ledger-item">
-            FUND <b>{campaign.funding}</b>
+          <span class="ledger-item" aria-label={`Funding level ${campaign.funding}`}>
+            <InlineSymbol id="action" size="0.82rem" />
+            <b>{campaign.funding}</b>
           </span>
 
           {#if game && game.activeRestrictions.length > 0}
@@ -306,7 +312,7 @@
                 {/each}
               </div>
               {#snippet trigger()}
-                <span class="restriction-tag">OVERSIGHT ({game.activeRestrictions.length})</span>
+                <span class="restriction-tag">OVR {game.activeRestrictions.length}</span>
               {/snippet}
             </InspectSlip>
           {/if}
@@ -326,7 +332,7 @@
               CHAT{chatCount > 0 ? `(${chatCount})` : ""}
             </button>
           {/if}
-          <AudioMenu surface="paper" />
+          <AudioMenu surface="paper" {palette} />
           {#if onclearhud}
             <button type="button" class="ledger-link" onclick={onclearhud}>CLEAR</button>
           {/if}
@@ -426,8 +432,11 @@
   }
 
   .ledger-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.16rem;
     font-family: var(--font-typewriter);
-    font-size: 0.73rem;
+    font-size: 0.76rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper-muted);

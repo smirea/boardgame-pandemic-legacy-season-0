@@ -360,9 +360,20 @@ export function computeGameInsights(world: World): GameInsights | null {
     if (card?.kind === "city") cityCardLocations[card.city] = "discard";
   }
   for (const obj of game.objectives) {
-    if (obj.hiddenCardId && obj.targetRevealed) {
+    if (obj.hiddenCardId) {
       const city = cityOfCard(game, obj.hiddenCardId);
-      if (city && !cityCardLocations[city]) cityCardLocations[city] = "objective";
+      if (city) {
+        if (obj.targetRevealed) {
+          if (!cityCardLocations[city]) cityCardLocations[city] = "objective";
+        } else if (!cityCardLocations[city]) {
+          // Never leak unrevealed unknown-city targets: keep them folded into the unseen deck pool.
+          byKind.city += 1;
+          const def = cityDef(city);
+          byRegion[def.region] += 1;
+          byAffiliation[def.affiliation] += 1;
+          cityCardLocations[city] = "deck";
+        }
+      }
     }
     for (const tid of obj.trialCardIds) {
       const city = cityOfCard(game, tid);

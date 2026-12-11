@@ -128,7 +128,8 @@
   );
 
   const homePassport = $derived.by<PassportColor>(() => {
-    const mySeat = view?.table.seats.find((s) => s.player === session.activeLocalPlayer);
+    // Anchor corners permanently to the local player (or first seat in solo) so corners & 3D passports never spin on turn change.
+    const mySeat = view?.table.seats.find((s) => s.player === session.player);
     return mySeat ? passportForSeat(view, mySeat.seat) : (visibleSeats[0] ?? "green");
   });
 
@@ -378,6 +379,7 @@
       const activeColor = v.game ? passportForSeat(v, v.game.active) : homePassport;
       table.syncFromView({
         at,
+        activeSeats: visibleSeats,
         inHand: activeColor,
         crossedMonths: months,
         threatSlot,
@@ -570,6 +572,7 @@
       <!-- Non-blocking City Telemetry Hover Slip -->
       <CityTelemetrySlip
         {view}
+        palette={assets.palette}
         city={table.open ? null : hoveredCity}
         pos={hoveredCityPos}
         actionHint={hoveredHint}
@@ -617,7 +620,7 @@
                 }}
               />
 
-              {#if place === "br" && !spectator}
+              {#if place === "br" && !spectator && (session.mode === "solo" || view.viewerSeat === game.active)}
                 <div
                   class="turn-controls"
                   role="group"
@@ -728,6 +731,7 @@
             palette={assets.palette}
             anchor={() => actionsBtnEl}
             surname={activeIdentity.surname}
+            locationName={pack.cityById[table.at[activePassport]]?.name ?? ""}
             actions={liveActionRows}
             actionsLeft={game.actionsLeft}
             onchoose={handleActionRow}
@@ -778,7 +782,7 @@
                 <span class="slip-kicker">{pendingTop.t.toUpperCase()}</span>
                 <h2 class="slip-title">Resolve Pending Decision</h2>
                 <div class="slip-actions-wrap">
-                  {#each options.filter((o) => o.category === "decision").slice(0, 6) as opt (opt.key)}
+                  {#each options.filter((o) => o.category === "decision") as opt (opt.key)}
                     <button
                       type="button"
                       class="slip-primary"
@@ -808,20 +812,53 @@
                   </button>
                 </div>
               {:else if view.phase === "setup.events"}
-                <span class="slip-kicker">BRIEFING PREPARATION</span>
-                <h2 class="slip-title">Confirm Operations Events</h2>
-                <div class="slip-actions">
-                  <button
-                    type="button"
-                    class="slip-primary"
-                    data-testid="confirm-events"
-                    onclick={() => {
-                      soundscape.playFoley("deck-shuffle");
-                      session.sendAsActive((player) => ({ type: "CONFIRM_EVENTS", player }));
-                    }}
-                  >
-                    Shuffle Player Deck
-                  </button>
+                {@const pickOpts = options.filter((o) => o.command.type === "PICK_EVENTS")}
+                {@const confirmOpt = options.find((o) => o.command.type === "CONFIRM_EVENTS")}
+                <span class="slip-kicker">BRIEFING PREPARATION · FUNDING {campaign?.funding ?? 0}</span>
+                <h2 class="slip-title">Select & Confirm Operations Events</h2>
+                <div class="slip-actions-wrap">
+                  {#each pickOpts as opt (opt.key)}
+                    <button
+                      type="button"
+                      class="slip-primary"
+                      onclick={() => {
+                        soundscape.playFoley("card-deal");
+                        session.send(opt.command);
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  {/each}
+                  {#if confirmOpt}
+                    <button
+                      type="button"
+                      class="slip-primary"
+                      data-testid="confirm-events"
+                      onclick={() => {
+                        soundscape.playFoley("deck-shuffle");
+                        session.send(confirmOpt.command);
+                      }}
+                    >
+                      Shuffle Player Deck
+                    </button>
+                  {/if}
+                </div>
+              {:else if view.phase === "setup.aliases"}
+                <span class="slip-kicker">COVER IDENTITY SELECTION</span>
+                <h2 class="slip-title">Choose Starting Alias</h2>
+                <div class="slip-actions-wrap">
+                  {#each options.filter((o) => o.command.type === "CHOOSE_ALIAS") as opt (opt.key)}
+                    <button
+                      type="button"
+                      class="slip-primary"
+                      onclick={() => {
+                        soundscape.playFoley("stamp-thump");
+                        session.send(opt.command);
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  {/each}
                 </div>
               {:else if view.phase === "over"}
                 <span class="slip-kicker">OPERATION COMPLETE</span>
@@ -909,6 +946,7 @@
                   class="chat-input"
                   bind:value={chatDraft}
                   maxlength="160"
+                  autocomplete="off"
                   placeholder="Transmit to table…"
                   aria-label="Send message to table"
                 />
@@ -926,7 +964,15 @@
 
     {#if session.notice}
       <div class="notice-banner" role="status" aria-live="polite">
-        {session.notice.text}
+        <span>{session.notice.text}</span>
+        <button
+          type="button"
+          class="notice-close"
+          aria-label="Dismiss notice"
+          onclick={() => session.dismissNotice()}
+        >
+          ×
+        </button>
       </div>
     {/if}
   {/if}
@@ -1246,12 +1292,29 @@
     bottom: 5.8rem;
     transform: translateX(-50%);
     z-index: var(--z-ping);
-    padding: 0.42rem 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.42rem 0.7rem 0.42rem 0.9rem;
     border: 1.5px solid var(--signal-attention);
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
     font-size: 0.86rem;
     box-shadow: var(--shadow-lifted);
+  }
+
+  .notice-close {
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.2rem;
+  }
+
+  .notice-close:hover {
+    color: var(--ink-primary);
   }
 </style>

@@ -496,6 +496,10 @@
     void renderedSafehouses;
     void renderedVans;
     void renderedSatellites;
+    void renderedCheckpoints;
+    void renderedExtras;
+    void renderedLegalRings;
+    void renderedSpotlights;
     invalidate();
   });
 </script>
