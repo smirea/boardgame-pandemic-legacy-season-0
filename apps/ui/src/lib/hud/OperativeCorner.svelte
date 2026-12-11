@@ -32,6 +32,7 @@
     active = false,
     selected = false,
     showHand = true,
+    suppressPeek = false,
     actionsLeft = 4,
     turnSteps = [],
     onselect,
@@ -48,6 +49,7 @@
     active?: boolean;
     selected?: boolean;
     showHand?: boolean;
+    suppressPeek?: boolean;
     actionsLeft?: number;
     turnSteps?: readonly TurnStepEntry[];
     onselect: () => void;
@@ -93,7 +95,24 @@
   let openTimer: ReturnType<typeof setTimeout> | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
+  function dismissPeek() {
+    if (openTimer) {
+      clearTimeout(openTimer);
+      openTimer = null;
+    }
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    hovered = false;
+  }
+
+  $effect(() => {
+    if (suppressPeek) dismissPeek();
+  });
+
   function onEnter() {
+    if (suppressPeek) return;
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
@@ -102,7 +121,7 @@
     if (openTimer) clearTimeout(openTimer);
     openTimer = setTimeout(() => {
       openTimer = null;
-      hovered = true;
+      if (!suppressPeek) hovered = true;
     }, 110);
   }
 
@@ -155,7 +174,7 @@
     {@render seatCard()}
   {/if}
 
-  {#if hovered}
+  {#if hovered && !suppressPeek}
     <div
       class="dossier-peek"
       class:right={isRight}
@@ -165,7 +184,7 @@
       {@attach anchoredTopLayer(() => anchorEl, {
         align: isRight ? "right" : "left",
         placement: isTop ? "bottom" : "top",
-        gap: 4,
+        gap: 6,
       })}
       {@attach feedback("OperativeDossierPeek", () => ({
         seat,
@@ -173,7 +192,8 @@
         cards: cards.length,
       }))}
     >
-      <PaperSheet {palette} stock="security" elevated tilt={isRight ? 0.35 : -0.35} seed={seat.length * 17}>
+      <div class="dossier-peek-motion">
+        <PaperSheet {palette} stock="security" elevated tilt={isRight ? 0.35 : -0.35} seed={seat.length * 17}>
         <div class="dossier-spread" style:--seat-col={seatAccent}>
           <div class="dossier-body">
             <div class="dossier-portrait">
@@ -269,6 +289,7 @@
           {/if}
         </div>
       </PaperSheet>
+      </div>
     </div>
   {/if}
 </div>
@@ -282,7 +303,10 @@
         aria-pressed={selected}
         aria-label={`Inspect ${identity.surname}'s hand (${cards.length} cards)`}
         onclick={onselect}
-        ondblclick={onopenpassport}
+        ondblclick={() => {
+          dismissPeek();
+          onopenpassport();
+        }}
       ></button>
 
       <div class="bust" aria-hidden="true">
@@ -352,6 +376,7 @@
       class:right={isRight}
       class:vertical={layout === "vertical" || layout === "vertical-br"}
       class:vertical-br={layout === "vertical-br"}
+      class:two-col={layout === "vertical-br" && groups.length >= 4}
       style:--n={groups.length}
       role="group"
       aria-label={`${identity.surname}'s cards`}
@@ -761,6 +786,15 @@
     padding-bottom: 0.12rem;
   }
 
+  /* With 4+ groups in BR, pair into a compact 2-column outer-margin grid so every stack's count badge stays 100% readable */
+  .mini-hand.vertical-br.two-col {
+    display: grid;
+    grid-template-columns: repeat(2, 1.38rem);
+    gap: 0.16rem 0.14rem;
+    justify-items: end;
+    align-items: end;
+  }
+
   .mini-stack {
     position: relative;
     flex: none;
@@ -780,6 +814,11 @@
     height: 2.06rem;
   }
 
+  .mini-hand.vertical-br.two-col .mini-stack {
+    width: 1.38rem;
+    height: 1.88rem;
+  }
+
   .mini-stack + .mini-stack {
     margin-left: min(0.26rem, calc((100% - var(--n) * var(--card-w)) / max(1, var(--n) - 1)));
   }
@@ -791,7 +830,12 @@
 
   .mini-hand.vertical-br .mini-stack + .mini-stack {
     margin-left: 0;
-    margin-top: min(-0.92rem, calc((4.65rem - var(--n) * 2.06rem) / max(1, var(--n) - 1)));
+    margin-top: min(-0.62rem, calc((4.65rem - var(--n) * 2.06rem) / max(1, var(--n) - 1)));
+  }
+
+  .mini-hand.vertical-br.two-col .mini-stack + .mini-stack {
+    margin-left: 0;
+    margin-top: 0;
   }
 
   .mini-hand.vertical .mini-stack:hover {
@@ -854,6 +898,11 @@
     cursor: pointer;
   }
 
+  .mini-hand.vertical:not(.two-col) .mini-card {
+    justify-content: flex-start;
+    padding-top: 0.22rem;
+  }
+
   .mini-stack.symptom .mini-card {
     border-color: var(--signal-medusa);
   }
@@ -884,7 +933,7 @@
     color: var(--surface-map-margin);
   }
 
-  /* Interactive Top Layer Hover Spread: unified PaperSheet holding operative stats + fanned real cards */
+  /* Interactive Top Layer Hover Spread: keep outer anchor node untransformed so anchoredTopLayer measures true final height */
   .dossier-peek {
     position: fixed;
     margin: 0;
@@ -894,6 +943,9 @@
     overflow: visible;
     pointer-events: auto;
     z-index: var(--z-tooltip);
+  }
+
+  .dossier-peek-motion {
     animation: peek-in var(--duration-fast) var(--ease-mechanical);
   }
 

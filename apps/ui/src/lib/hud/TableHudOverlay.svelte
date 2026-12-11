@@ -501,6 +501,7 @@
             active={table.inHand === seat}
             selected={viewedSeat === seat}
             showHand={seat !== dockSeat}
+            suppressPeek={table.open !== null || table.held !== null}
             {actionsLeft}
             turnSteps={table.inHand === seat ? turnSteps : []}
             onselect={() => selectCorner(seat)}

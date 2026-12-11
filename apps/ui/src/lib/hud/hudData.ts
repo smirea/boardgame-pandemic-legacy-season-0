@@ -478,14 +478,14 @@ export function buildSeason0Actions(params: {
     {
       id: "assemble-team",
       label: "Assemble Team",
-      detail: `Discard 5 ${city.affiliation} cards at a safehouse`,
+      detail: `Discard 5 ${city.affiliation[0]!.toUpperCase()}${city.affiliation.slice(1)} cards at a safehouse`,
       symbol: `van-${city.affiliation}`,
       legal: canSpend && Boolean(here?.safehouse) && affCount >= 5,
       reason: !canSpend
         ? "No actions remaining this turn"
         : !here?.safehouse
           ? "Must be at a safehouse"
-          : `Holding ${affCount} of 5 ${city.affiliation} cards`,
+          : `Holding ${affCount} of 5 ${city.affiliation[0]!.toUpperCase()}${city.affiliation.slice(1)} cards`,
     },
   ];
 
