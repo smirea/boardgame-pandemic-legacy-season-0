@@ -1657,7 +1657,7 @@
   .loading-card h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 2rem;
+    font-size: var(--font-size-3xl);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1665,7 +1665,7 @@
 
   .kicker {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.12em;
     color: var(--signal-classified);
@@ -1717,7 +1717,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1757,7 +1757,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     box-shadow: var(--shadow-lifted);
   }
 
@@ -1779,7 +1779,7 @@
 
   .slip-kicker {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.1em;
     color: var(--signal-espionage-deep);
@@ -1788,7 +1788,7 @@
   .slip-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.24rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     line-height: 1.1;
     color: var(--ink-paper);
@@ -1812,7 +1812,7 @@
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1851,7 +1851,7 @@
   .panel-head strong {
     flex: 1;
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     letter-spacing: 0.08em;
   }
 
@@ -1860,7 +1860,7 @@
     background: transparent;
     color: var(--ink-paper-muted);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     text-transform: uppercase;
     cursor: pointer;
@@ -1869,7 +1869,7 @@
   .log-line,
   .chat-line {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
   }
 
@@ -1887,7 +1887,7 @@
   .chat-empty {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -1903,7 +1903,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-ui);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
   }
 
   .restore-hud {
@@ -1916,7 +1916,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1937,7 +1937,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     box-shadow: var(--shadow-lifted);
   }
 
@@ -1945,7 +1945,7 @@
     border: 0;
     background: transparent;
     color: var(--ink-muted);
-    font-size: 1.15rem;
+    font-size: var(--font-size-lg);
     line-height: 1;
     cursor: pointer;
     padding: 0 0.2rem;
@@ -1983,7 +1983,7 @@
 
   .upkeep-bar-name {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1994,7 +1994,7 @@
   .upkeep-bar-hint {
     flex: 1;
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -2004,7 +2004,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     text-transform: uppercase;
     cursor: pointer;

@@ -302,7 +302,7 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.1em;
   }
@@ -310,7 +310,7 @@
   .status-slip h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 2rem;
+    font-size: var(--font-size-3xl);
     font-weight: 800;
     line-height: 1;
     text-transform: uppercase;
@@ -320,7 +320,7 @@
     margin: 0;
     color: var(--ink-paper-muted);
     font-family: var(--font-typewriter);
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     line-height: 1.45;
   }
 
@@ -331,7 +331,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;

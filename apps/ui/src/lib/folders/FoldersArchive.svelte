@@ -704,7 +704,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -731,7 +731,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     cursor: pointer;
   }
@@ -795,7 +795,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     box-shadow: var(--shadow-slip);
@@ -809,7 +809,7 @@
   }
 
   .cal-delta-line {
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     letter-spacing: 0.04em;
     white-space: nowrap;
   }
@@ -857,7 +857,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
   }
@@ -889,7 +889,7 @@
   .cover-heading h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.5rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: 0.15em;
   }
@@ -913,7 +913,7 @@
   .file-serial,
   .file-count {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     white-space: nowrap;
     color: var(--ink-paper-muted);
@@ -924,7 +924,7 @@
     padding: 0.18rem 0.64rem;
     border: 2.5px solid var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 1.18rem;
+    font-size: var(--font-size-lg);
     font-weight: 800;
     letter-spacing: 0.12em;
     transform: rotate(-3deg);
@@ -971,13 +971,13 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
   .protruding-slip strong {
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     line-height: 1.15;
   }
@@ -1019,7 +1019,7 @@
   .micro-stamp {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -1028,7 +1028,7 @@
   h3 {
     margin: 0.06rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.18rem;
+    font-size: var(--font-size-lg);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -1038,7 +1038,7 @@
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     white-space: nowrap;
   }
@@ -1051,7 +1051,7 @@
 
   .doc-body {
     margin: 0;
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     line-height: 1.48;
     white-space: pre-line;
   }
@@ -1063,7 +1063,7 @@
 
   .rule-para {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.4;
   }
 
@@ -1072,7 +1072,7 @@
     padding-top: 0.38rem;
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-sm);
     line-height: 1.34;
     color: var(--ink-paper-muted);
   }
@@ -1089,7 +1089,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     white-space: nowrap;
     cursor: pointer;
@@ -1131,13 +1131,13 @@
 
   .slot-letter {
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
   }
 
   .slot-state {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1147,7 +1147,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     white-space: nowrap;
@@ -1189,13 +1189,13 @@
     align-items: baseline;
     gap: 0.25rem;
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
   }
 
   .cal-top span {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1214,7 +1214,7 @@
 
   .att-slot {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1223,7 +1223,7 @@
     padding: 0.08rem 0.24rem;
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     text-align: center;
     white-space: nowrap;

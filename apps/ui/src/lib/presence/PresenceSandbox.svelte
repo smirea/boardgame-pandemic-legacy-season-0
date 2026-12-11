@@ -477,7 +477,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     display: inline-flex;
@@ -522,7 +522,7 @@
 
   .micro-label {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -540,7 +540,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     cursor: pointer;
   }
@@ -568,13 +568,13 @@
     justify-content: space-between;
     align-items: baseline;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 
   .ledger-line strong {
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     color: var(--ink-paper);
     font-variant-numeric: tabular-nums;
@@ -597,7 +597,7 @@
     border: 1.2px solid var(--border-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper);
     white-space: nowrap;

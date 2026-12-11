@@ -1044,7 +1044,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1132,7 +1132,7 @@
 
   .case-stamp {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.12em;
     color: var(--ink-passport-foil);
@@ -1179,14 +1179,14 @@
     align-items: center;
     gap: 0.24rem;
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
   }
 
   .temp-sub {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     line-height: 1.24;
     color: var(--ink-paper-muted);
@@ -1271,7 +1271,7 @@
     background: color-mix(in srgb, var(--ink-paper) 24%, transparent);
     color: var(--ink-passport-foil);
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.09em;
     cursor: pointer;
@@ -1386,7 +1386,7 @@
 
   .asset-title strong {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -1396,7 +1396,7 @@
   .city-postmark {
     font-style: normal;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     padding: 0.04rem 0.36rem;
     border: 1.2px solid var(--signal-espionage-deep);
@@ -1408,7 +1408,7 @@
   .slot-rules {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     line-height: 1.28;
     color: var(--ink-paper);
   }
@@ -1471,7 +1471,7 @@
 
   .liability-head strong {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1485,7 +1485,7 @@
     padding: 0.08rem 0.42rem 0.08rem 0.16rem;
     border: 1px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -1499,7 +1499,7 @@
   .liability-rules {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     line-height: 1.28;
     color: var(--surface-manila);
   }
@@ -1583,7 +1583,7 @@
     transform: rotate(180deg);
     padding: 0.14rem 0.06rem;
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     line-height: 1;
@@ -1603,7 +1603,7 @@
 
   .tally-city {
     font-family: var(--font-ui);
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     line-height: 1.04;
     color: var(--ink-paper);
@@ -1665,7 +1665,7 @@
     right: 0.38rem;
     bottom: 0.2rem;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper);
@@ -1697,7 +1697,7 @@
 
   .slip-copy {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
   }
 
@@ -1719,7 +1719,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1751,7 +1751,7 @@
     }
 
     .temp-head {
-      font-size: 0.78rem;
+      font-size: var(--font-size-xs);
       letter-spacing: 0.03em;
     }
 
@@ -1795,7 +1795,7 @@
 
     .asset-title strong,
     .liability-head strong {
-      font-size: 0.86rem;
+      font-size: var(--font-size-sm);
     }
 
     .liability-strip {
@@ -1805,7 +1805,7 @@
 
     .slot-rules,
     .liability-rules {
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
       line-height: 1.16;
     }
 
@@ -1828,7 +1828,7 @@
     }
 
     .dog-ear-label {
-      font-size: 0.72rem;
+      font-size: var(--font-size-xs);
       bottom: 0.14rem;
       right: 0.34rem;
     }
@@ -1855,13 +1855,13 @@
     }
 
     .region-spine-name {
-      font-size: 0.72rem;
+      font-size: var(--font-size-xs);
       letter-spacing: 0.03em;
       padding: 0.08rem 0.06rem;
     }
 
     .tally-city {
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
       line-height: 1;
     }
   }

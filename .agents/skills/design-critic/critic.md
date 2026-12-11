@@ -60,7 +60,6 @@ Watch specifically for these failure modes from earlier iterations (calibrated d
 - **Cheap CSS-gradient material fakes:** CSS `linear-gradient(...)` pretending to be walnut wood, brushed metallic foil, aged manila, or cyanotype blueprint instead of real canvas grain/ink painters (`paintWood`, `paperGrain`, guilloché), 3D relief/lighting, or generated textures.
 - **Toy CSS animations pretending to be physical rituals:** Binary class toggles pretending to be foil scratch-off, hardcoded `clip-path` divs sliding apart pretending to be paper tearing, straight SVG lines pretending to be pen slashes, or `rotateY` flip-cards pretending to be perforated cardboard doors.
 - **SaaS chrome wrapped around the game:** Dark bordered toolbar cards, button rows in boxes, key-value tables, helper prose / static legends ("Show AND tell"), or every surface outlined with the same thin border.
-- **Tiny, cramped, or illegible typography (`DESIGN.md` §6):** Fail immediately if body/rules text drops below comfortably readable size (`< 12.5px` rendered) or labels/tags shrink to cramped ants (`< 10.5px` rendered), or if text sits packed tight against borders with poor breathing room.
 - **Stretched physical objects (`DESIGN.md` §2):** Fail if a card, passport, dossier folder, Legacy brief, or Debrief page stretches across the full X-axis width instead of preserving a natural physical aspect ratio and sensible `max-width`.
 - **Crude hand-authored SVG icons (`DESIGN.md` §2):** Fail if bespoke icons look like amateur geometric primitives coded by hand instead of Grok-generated PNGs cleanly traced to vector paths (`potrace`) or high-craft raster assets.
 - **Physical-world Legacy Deck ordering numbers (`DESIGN.md` §3):** Fail if digital Legacy cards display tabletop sort codes (`00-01f`, `1 / 81`, etc.) that only exist to keep cardboard stacks in order.
@@ -86,7 +85,7 @@ Check these:
 
 For each rule the change touches, it either holds on screen or it is a finding:
 
-- **§1 One laptop screen.** On the live table (`/` and full-table modes), is the whole active table visible at 1440×900 and 1280×720 with no page scroll and nothing cut off? Are labels comfortably readable?
+- **§1 One laptop screen.** On the live table (`/` and full-table modes), is the whole active table visible at 1440×900 and 1280×720 with no page scroll and nothing cut off?
 - **§2 Tabletop & desk integration.** Is each artifact a real tactile 1962 object matching `docs/design/reference/`? Could any overlay/panel live on the desk itself?
 - **§3 Ritual.** Is each unlock, destruction, and reveal a chunky physical act the player performs?
 - **§4 Story and character.** Does each character match `docs/CHARACTERS.md` and printed scans, and stay visually/vocally distinct?

@@ -737,13 +737,13 @@
 
   .missing-slot strong {
     font-family: var(--font-display);
-    font-size: 1.28rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
   }
 
   .missing-slot span {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -767,7 +767,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -818,7 +818,7 @@
     border: 1.6px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.08em;
     box-shadow: var(--shadow-slip);
@@ -843,7 +843,7 @@
   .micro-label {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -852,7 +852,7 @@
   h3 {
     margin: 0.1rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.38rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -861,7 +861,7 @@
     padding: 0.16rem 0.54rem;
     border: 1.5px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
@@ -880,7 +880,7 @@
 
   .box-summary {
     margin: 0;
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     line-height: 1.46;
   }
 
@@ -903,13 +903,13 @@
 
   .emerge-row strong {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
   }
 
   .emerge-row span {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 
@@ -920,7 +920,7 @@
 
   .archive-note p {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     line-height: 1.44;
   }
 
@@ -948,7 +948,7 @@
     background: var(--surface-manila-deep);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -1008,7 +1008,7 @@
 
   .hollow-num {
     font-family: var(--font-display);
-    font-size: 1.44rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -1016,7 +1016,7 @@
 
   .pocket-cue {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     line-height: 1.18;
     text-align: left;
@@ -1044,7 +1044,7 @@
 
   .door-card p {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     line-height: 1.44;
   }
 </style>

@@ -349,7 +349,7 @@
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     border-top: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     letter-spacing: 0.04em;
     color: var(--ink-primary);
   }
@@ -373,7 +373,7 @@
 
   .ctrl-label {
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -395,7 +395,7 @@
     background: var(--surface-chrome);
     color: var(--ink-primary);
     font-family: var(--font-ui);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     cursor: pointer;
     transition:
@@ -443,7 +443,7 @@
   .kicker {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.1em;
     color: var(--ink-paper-muted);
@@ -452,7 +452,7 @@
   h2 {
     margin: 0.15rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.28rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -493,20 +493,20 @@
 
   .item-copy strong {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     letter-spacing: 0.03em;
     text-transform: uppercase;
   }
 
   .item-copy span {
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
     line-height: 1.35;
   }
 
   .qty {
     font-family: var(--font-typewriter);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     padding: 0.12rem 0.44rem;
     border: 1.5px solid var(--ink-paper);
@@ -528,7 +528,7 @@
 
   .disc-box {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -551,7 +551,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;

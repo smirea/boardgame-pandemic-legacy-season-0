@@ -373,7 +373,7 @@
     background: transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -429,14 +429,14 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.1em;
   }
 
   .month-pill {
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -448,21 +448,21 @@
     background: var(--signal-classified-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
   }
 
   .campaign-tally {
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
   .operation-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.95rem;
+    font-size: var(--font-size-3xl);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.03em;
@@ -482,7 +482,7 @@
     background: var(--ink-paper);
     color: var(--surface-manila);
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.08em;
   }
@@ -494,7 +494,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -550,14 +550,14 @@
 
   .operative-name {
     font-family: var(--font-ui);
-    font-size: 0.98rem;
+    font-size: var(--font-size-base);
     font-weight: 700;
     color: var(--ink-paper);
   }
 
   .codename-line {
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -570,7 +570,7 @@
     background: transparent;
     color: var(--ink-paper-muted);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -602,7 +602,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-ui);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
   }
 
@@ -622,7 +622,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -695,7 +695,7 @@
     background: color-mix(in srgb, var(--surface-manila-deep) 40%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -723,7 +723,7 @@
     align-items: center;
     gap: 0.55rem;
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     letter-spacing: 0.06em;
     color: var(--signal-espionage-deep);
   }
@@ -744,7 +744,7 @@
 
   .warn-text {
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     color: var(--signal-espionage-deep);
     font-weight: 700;
   }
@@ -762,7 +762,7 @@
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;

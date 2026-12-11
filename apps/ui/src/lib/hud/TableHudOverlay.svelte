@@ -682,7 +682,7 @@
 
   .strip-month {
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     color: var(--surface-blueprint-deep);
@@ -703,7 +703,7 @@
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     color: var(--ink-paper);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 1.18;
     white-space: nowrap;
@@ -712,7 +712,7 @@
 
   .mission-chip b {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     color: var(--surface-blueprint-deep);
   }
 
@@ -722,7 +722,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -731,7 +731,7 @@
 
   .ledger-item {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper-muted);
@@ -740,7 +740,7 @@
 
   .ledger-item b {
     color: var(--ink-paper);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
   }
 
   .ledger-item[data-warn="true"] b {
@@ -754,7 +754,7 @@
     border-bottom: 1.5px solid transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -803,7 +803,7 @@
 
   .obj-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -812,7 +812,7 @@
   .log-slip p {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     line-height: 1.36;
   }
 
@@ -913,7 +913,7 @@
     color: var(--ink-paper);
     box-shadow: var(--shadow-slip);
     font-family: var(--font-ui);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     white-space: nowrap;
   }
@@ -925,7 +925,7 @@
     border: 1.5px solid var(--border-strong);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -969,7 +969,7 @@
 
   .slip-text {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.38;
   }
 </style>

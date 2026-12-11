@@ -726,7 +726,7 @@
     padding-bottom: 0.24rem;
     border-bottom: 1.5px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -752,7 +752,7 @@
 
   .col-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -783,19 +783,19 @@
 
   .neighbor-item strong {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
   }
 
   .neighbor-snippet {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     line-height: 1.22;
   }
 
   .censor-bar {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper);
     background: var(--ink-paper);
     padding: 0.04rem 0.18rem;
@@ -813,7 +813,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     cursor: pointer;
   }
@@ -833,14 +833,14 @@
 
   .entry-num {
     font-family: var(--font-display);
-    font-size: 1.42rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     line-height: 1;
   }
 
   .act-chip {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
@@ -865,13 +865,13 @@
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.24;
   }
 
   .debrief-rules {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     line-height: 1.3;
   }
@@ -898,7 +898,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     cursor: pointer;
   }
@@ -936,7 +936,7 @@
     background: color-mix(in srgb, var(--surface-manila-deep) 88%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -993,7 +993,7 @@
     display: grid;
     place-items: center;
     font-family: var(--font-display);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
   }
@@ -1005,14 +1005,14 @@
 
   .fr-titles strong {
     font-family: var(--font-display);
-    font-size: 1.2rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     letter-spacing: 0.05em;
   }
 
   .fr-titles span {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1022,7 +1022,7 @@
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -1034,7 +1034,7 @@
   .ops-copy {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     line-height: 1.44;
   }
 
@@ -1047,7 +1047,7 @@
 
   .fr-option-note {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -1058,7 +1058,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -1069,7 +1069,7 @@
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-align: center;
@@ -1091,7 +1091,7 @@
 
   .ripped-caption {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--signal-espionage);
@@ -1124,7 +1124,7 @@
   h3 {
     margin: 0.12rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.22rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -1138,7 +1138,7 @@
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     line-height: 1.44;
   }
 
@@ -1154,13 +1154,13 @@
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     line-height: 1.38;
   }
 
   .outcome-rules {
     margin: 0;
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     line-height: 1.36;
   }

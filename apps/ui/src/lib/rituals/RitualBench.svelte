@@ -1305,7 +1305,7 @@
     justify-items: center;
     gap: 0.22rem;
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     filter: drop-shadow(0 4px 6px var(--surface-desk));
@@ -1370,7 +1370,7 @@
 
   .hold-note {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 
@@ -1380,7 +1380,7 @@
     background: color-mix(in srgb, var(--surface-manila) 90%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     box-shadow: var(--shadow-slip);
@@ -1425,7 +1425,7 @@
 
   .micro-stamp {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1435,7 +1435,7 @@
     padding: 0.14rem 0.5rem;
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -1448,7 +1448,7 @@
   h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.38rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -1463,7 +1463,7 @@
 
   .rule-block p {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     line-height: 1.44;
   }
 
@@ -1474,7 +1474,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     cursor: pointer;
   }

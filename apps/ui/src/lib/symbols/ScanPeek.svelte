@@ -90,7 +90,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     cursor: pointer;
     transition:
@@ -164,7 +164,7 @@
 
   .proof-stamp {
     font-family: var(--font-typewriter);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -179,7 +179,7 @@
     background: color-mix(in srgb, var(--surface-map-margin) 70%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     cursor: pointer;
   }
@@ -193,7 +193,7 @@
     padding: 0 0.28rem;
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
   }
 
   .photo-mount {
@@ -216,7 +216,7 @@
   figcaption {
     max-width: 44rem;
     font-family: var(--font-typewriter);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     line-height: 1.42;
     color: var(--ink-paper-muted);
   }

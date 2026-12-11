@@ -190,7 +190,7 @@
     background: transparent;
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -251,7 +251,7 @@
 
   .title {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.06em;
     color: var(--ink-paper);
@@ -264,7 +264,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.03em;
     cursor: pointer;
@@ -289,7 +289,7 @@
     align-items: center;
     gap: 0.4rem;
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -318,7 +318,7 @@
     grid-template-columns: 3.7rem minmax(0, 1fr) 2rem;
     align-items: center;
     gap: 0.5rem;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
   }
 
@@ -340,7 +340,7 @@
   .fader-value {
     text-align: right;
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper-muted);

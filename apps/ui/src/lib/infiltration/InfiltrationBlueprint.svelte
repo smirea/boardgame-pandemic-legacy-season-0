@@ -1401,7 +1401,7 @@
     background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--signal-attention);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -1421,7 +1421,7 @@
     background: color-mix(in srgb, var(--surface-blueprint-deep) 95%, var(--surface-desk));
     color: var(--ink-blueprint);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1457,7 +1457,7 @@
     background: color-mix(in srgb, var(--surface-blueprint-deep) 94%, var(--surface-desk));
     color: var(--ink-blueprint);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1533,7 +1533,7 @@
     color: var(--ink-paper);
     border: 1.5px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     box-shadow: var(--shadow-slip);
   }
 
@@ -1566,7 +1566,7 @@
 
   .sheet-kicker {
     font-family: var(--font-typewriter);
-    font-size: clamp(0.72rem, 1cqw, 0.82rem);
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.05em;
     color: var(--ink-blueprint);
@@ -1580,7 +1580,7 @@
     align-items: center;
     gap: 0.42cqw;
     font-family: var(--font-display);
-    font-size: clamp(0.92rem, 1.5cqw, 1.24rem);
+    font-size: var(--font-size-lg);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1716,7 +1716,7 @@
 
   .door-num {
     font-family: var(--font-typewriter);
-    font-size: clamp(0.72rem, 0.86cqw, 0.78rem);
+    font-size: var(--font-size-xs);
     font-weight: 700;
     line-height: 1;
     opacity: 0.86;
@@ -1724,7 +1724,7 @@
 
   .room-name {
     font-family: var(--font-display);
-    font-size: clamp(0.74rem, 1.02cqw, 0.92rem);
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -1747,7 +1747,7 @@
     gap: 0.18rem;
     padding: 0.08cqw 0.4cqw;
     font-family: var(--font-typewriter);
-    font-size: clamp(0.7rem, 0.85cqw, 0.76rem);
+    font-size: var(--font-size-xs);
     font-weight: 700;
     border: 1px solid var(--border-paper);
     background: var(--surface-manila);
@@ -1839,14 +1839,14 @@
 
   .flap-tag {
     font-family: var(--font-typewriter);
-    font-size: clamp(0.72rem, 0.9cqw, 0.78rem);
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.05em;
   }
 
   .flap-num {
     font-family: var(--font-display);
-    font-size: clamp(1.18rem, 1.95cqw, 1.65rem);
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     line-height: 1;
   }
@@ -1925,7 +1925,7 @@
     padding-top: 0.25rem;
     border-top: 1px dashed var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }

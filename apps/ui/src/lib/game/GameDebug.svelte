@@ -222,7 +222,7 @@
     background: var(--surface-panel-solid);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     cursor: pointer;
     box-shadow: var(--shadow-lifted);
   }
@@ -263,7 +263,7 @@
 
   .label {
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -283,7 +283,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     cursor: pointer;
   }
 
@@ -305,7 +305,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
   }
 
   .milestones-block {
@@ -337,13 +337,13 @@
 
   .ms-btn strong {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     letter-spacing: 0.03em;
   }
 
   .ms-btn span {
     font-family: var(--font-ui);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 
@@ -352,7 +352,7 @@
     padding-top: 0.35rem;
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     color: var(--signal-positive);
   }
 </style>

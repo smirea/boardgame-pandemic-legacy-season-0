@@ -560,7 +560,7 @@
   .micro-label {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.62rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -569,7 +569,7 @@
   h3 {
     margin: 0.06rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.18rem;
+    font-size: var(--font-size-lg);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -586,7 +586,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     cursor: pointer;
   }
@@ -601,7 +601,7 @@
     background: var(--surface-blueprint-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -633,19 +633,19 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.6rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
   .ms-chip strong {
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
   }
 
   .ms-summary {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.35;
   }
 
@@ -666,14 +666,14 @@
 
   .kv span {
     font-family: var(--font-typewriter);
-    font-size: 0.6rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
 
   .kv strong {
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
@@ -733,7 +733,7 @@
     background: color-mix(in srgb, var(--surface-chrome) 90%, transparent);
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-primary);
@@ -744,7 +744,7 @@
     background: var(--surface-manila);
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     color: var(--ink-paper);

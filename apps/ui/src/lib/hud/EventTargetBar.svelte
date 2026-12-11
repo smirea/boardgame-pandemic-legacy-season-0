@@ -542,7 +542,7 @@
 
   .bar-name {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -554,7 +554,7 @@
   .sel-text {
     flex: 1;
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -583,7 +583,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     cursor: pointer;
   }
@@ -600,7 +600,7 @@
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     text-transform: uppercase;
     cursor: pointer;
@@ -617,7 +617,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     text-transform: uppercase;
     cursor: pointer;

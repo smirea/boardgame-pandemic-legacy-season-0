@@ -8,7 +8,7 @@
 > 2. **Follow `DESIGN.md` and push back when a request conflicts with it.** If an ask goes against these guidelines, call out the conflict directly so we decide whether to **adhere to the guidelines** or **update `DESIGN.md` and refactor affected surfaces to stay consistent**. Never silently drift.
 > 3. **Keep `DESIGN.md` current.** Update this file in the same change whenever the design language evolves.
 > 4. **Pass the design critic on new work and major design changes.** Always pass `bun run lint:design`. When creating a new player-facing surface, component, artifact, or ritual—or significantly updating a design or layout—get a PASS from a fresh Gemini 4 Neon agent under the `design-critic` skill ([.agents/skills/design-critic/SKILL.md](.agents/skills/design-critic/SKILL.md)). Skip the critic for small tweaks, QoL fixes, and `/debug` workbench routes.
-> 5. **Always use semantic names.** Raw colors, concrete font families, elevation shadows, motion curves, and z-index layers live in one place—the code tokens in [apps/ui/src/routes/theme.css](apps/ui/src/routes/theme.css) and [apps/ui/src/lib/design/tokens.ts](apps/ui/src/lib/design/tokens.ts). Never duplicate raw values or font names in `DESIGN.md` or inside UI components.
+> 5. **Always use semantic names.** Raw colors, concrete font families, font sizes, elevation shadows, motion curves, and z-index layers live in one place—the code tokens in [apps/ui/src/routes/theme.css](apps/ui/src/routes/theme.css) and [apps/ui/src/lib/design/tokens.ts](apps/ui/src/lib/design/tokens.ts). Never duplicate raw values or font names in `DESIGN.md` or inside UI components.
 
 ---
 
@@ -79,7 +79,7 @@ Season 0 takes place in **1962** during the Cold War—Department of Sabotage Fi
 
 Its graphic identity is **1962 Mid-Century Modernist Espionage**: Saul Bass poster geometry, Swiss International Typographic grids, mid-century airline ephemera, government field manuals, manila dossiers, and cold-war industrial print. It is cooler, sharper, inkier, and more geometric than Season 2's warm antiquarian chart, and explicitly avoids neon cyberpunk or faux-CRT spy-terminal clichés.
 
-All concrete colors, font families, shadows, motion curves, and z-index layers live strictly in:
+All concrete colors, font families, font sizes, shadows, motion curves, and z-index layers live strictly in:
 - [apps/ui/src/routes/theme.css](apps/ui/src/routes/theme.css) — CSS custom properties and Tailwind theme bindings
 - [apps/ui/src/lib/design/tokens.ts](apps/ui/src/lib/design/tokens.ts) — Typed semantic token registry (linking `@repo/game` IDs to semantic tokens, patterns, and icon kinds) plus live CSS resolution for Canvas/WebGL layers
 
@@ -97,6 +97,7 @@ Three semantic typographic voices (self-hosted and wired in [apps/ui/src/routes/
 - **Default UI & Rules (`--font-ui`):** Clean mid-century geometric sans for controls, passport labels, action prompts, and readable rules copy.
 - **Display & Headlines (`--font-display`):** Bold squared-condensed industrial display for city titles, operation headlines, calendar headers, and high-stakes alerts (`ESCALATION`, `STOP`, `ALIAS BURNED`).
 - **Typewriter & Telemetry (`--font-typewriter`):** Authentic mechanical monospace (with `tabular-nums`) for narrative briefings, Debrief Book flavor quotes, stamped classifications, card index codes, and live numeric odds.
+- **Type Scale (`--font-size-xs`..`--font-size-9xl`):** Rem-based whole-fraction scale (16px base, `0.75rem` floor) and derived semantic aliases in `theme.css`, enforced by `bun run lint:design` (only bespoke splash-screen display sizes `>= 3rem` may opt out).
 
 ### Orthogonal Semantic Identities (Never Color Alone)
 Season 0 tracks several overlapping identity axes at once, so **color is always reinforced by pattern, silhouette, or icon** via `REGION_TOKENS`, `AFFILIATION_TOKENS`, and `SEAT_TOKENS`:
@@ -120,7 +121,6 @@ Optimize for **immediate spatial scannability at rest, deep precision on demand*
 - **Resting state carries only live play essentials:** At rest, the tabletop shows the board state, pieces, active objectives, compact corner seats, hand, and top-level counters—clean enough to read the entire geopolitical situation in one sweep without visual noise.
 - **Progressive depth without leaving the table:** Secondary detail—exact deck probabilities, known intensified Threat cards, full alias assets/liabilities, card uses, locked action refusal reasons, and original scan peeks—lives one hover or click away in rich, non-disruptive overlays rather than permanently cluttering the board.
 - **Universal inline symbology:** Whenever rules or status text references a recurring game concept (affiliation, agent, team van, safehouse, surveillance eye, target bullseye, cover pip, disease cube, Debrief reference), render its consistent color-matched inline symbol rather than plain text.
-- **Legible typography floor — never cramped micro-type:** Every player-facing body/rules line must be effortlessly legible (`>= 13px`–`14px` at `1440×900`, holding clearly at `1280×720`) and every label/badge must stay readable (`>= 11px`–`12px`) with comfortable breathing room. Never shrink text to unreadable `9px–10px` ants to cram excess chrome into a corner.
 - **Fit cleanly, never truncate or scrollbox:** Dynamic sizing and responsive tabletop spreads replace `...` truncation and inner scrollbars.
 
 ---
@@ -160,7 +160,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
   2. **Table & persisted social state:** Reload-persistent seat assignments, passport claims, **player map drawings** (stored in the save file using a compact, efficient stroke representation such as quantized/delta-encoded polylines keyed by seat so erasing removes only your own marks), and **pure-flavor passport travel stamps & regional achievements**—all surviving across sessions without bloating saves or polluting undoable game rules history.
   3. **Ephemeral presence state:** Live peer cursors and temporary board pings—never saved and never triggering game recomputation.
 - **Built-in `/debug` workbench:** Treat visual observability as first-class—maintain a production component gallery (exact-scale components with live state toggles and reference scan comparisons), deterministic state checkpoints for visual polish, and an in-app feedback capture flow attaching screenshots and reproducible saves.
-- **Independent design review:** Tests, type checks, and a clean console cannot tell a tabletop from a dashboard. `bun run lint:design` enforces the rules a regex can check (native dropdowns and `title` tooltips, scrollboxes, truncation, raw colors, fonts, z-index layers, and easing curves). When building a new player-facing surface/artifact or making a significant design or layout change (never for small tweaks or `/debug` workbench routes), the calibrated `design-critic` skill has a fresh Gemini 4 Neon agent judge the running screens against this document and the approved map renderer reference captures in `docs/design/reference/` (`01-renderer-desk-1440x900.png` and `02-renderer-passport-open-1440x900.png`), which outrank the critic's own taste.
+- **Independent design review:** Tests, type checks, and a clean console cannot tell a tabletop from a dashboard. `bun run lint:design` enforces the rules a regex can check (native dropdowns and `title` tooltips, scrollboxes, truncation, raw colors, font families, font sizes, z-index layers, and easing curves). When building a new player-facing surface/artifact or making a significant design or layout change (never for small tweaks or `/debug` workbench routes), the calibrated `design-critic` skill has a fresh Gemini 4 Neon agent judge the running screens against this document and the approved map renderer reference captures in `docs/design/reference/` (`01-renderer-desk-1440x900.png` and `02-renderer-passport-open-1440x900.png`), which outrank the critic's own taste.
 - **Verify on the real app:** Keep millisecond pure-logic tests in `@repo/game` and `@repo/shared`; verify visual craft, motion continuity, and real interactions directly against the running client.
 
 ---
@@ -187,7 +187,7 @@ Prefer broad, consistent interaction rules that apply uniformly across every sur
 ## 11. Anti-Patterns to Reject on Sight
 
 1. **Silent guideline drift:** Implementing a request that violates `DESIGN.md` without pushing back to either follow the rule or intentionally update the guideline and refactor.
-2. **Raw styling literals:** Hardcoding hex colors, font-family names, or arbitrary z-index values in components or design docs instead of semantic tokens.
+2. **Raw styling literals:** Hardcoding hex colors, font families, font sizes, or arbitrary z-index values in components or design docs instead of semantic tokens.
 3. **Auto-resolved rituals & unstoryboarded unlock dumps:** Skipping tactile unlocks behind instant toasts, dumping every piece of physical cardboard onto the screen at once, failing to animate unlocked items into their real resting place (with deck shuffles), or silently popping in new UI chrome without an emphasis beat.
 4. **One-note characters, overlapping casts, or slow droning voices:** Generating character art, lines, or voices without a profile in `docs/CHARACTERS.md`, casting visually or vocally similar characters, introducing anachronistic/inconsistent tone, or giving talkative characters slow-paced voices.
 5. **Vanishing elements, sterile forms, unnecessary containers & boring "file cabinet" layouts:** Blinking cards/clippings out of existence instead of animating them into their folder/briefcase/pile, boxing tabletop controls into bordered SaaS cards, web pagination tabs (`P. 1 / P. 2`), or dropdowns, wrapping populated items/icons/lists in redundant dashed borders or mini-containers (dashed borders belong only on empty/blank slots), or leaving half-empty paper pages with cramped micro-lists instead of vivid, full-page tabletop craft.

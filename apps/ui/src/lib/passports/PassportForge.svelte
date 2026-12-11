@@ -989,7 +989,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1004,7 +1004,7 @@
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1098,7 +1098,7 @@
 
   .print-caption {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -1232,7 +1232,7 @@
     background: color-mix(in srgb, var(--surface-liability) 76%, var(--surface-desk) 24%);
     color: var(--surface-manila);
     font-family: var(--font-display);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -1341,7 +1341,7 @@
   .frame-num {
     justify-self: start;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-passport-foil);
     letter-spacing: 0.06em;
@@ -1469,7 +1469,7 @@
 
   .well-label {
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1545,7 +1545,7 @@
   .die-cut-sticker strong {
     min-width: 0;
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -1625,7 +1625,7 @@
     border: 1px solid color-mix(in srgb, var(--ink-paper) 38%, transparent);
     box-shadow: var(--shadow-lifted);
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     text-transform: uppercase;
     color: var(--ink-paper);
@@ -1633,7 +1633,7 @@
 
   .slip-copy {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
   }
 
@@ -1655,7 +1655,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1670,7 +1670,7 @@
     background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1707,7 +1707,7 @@
 
     .valise-tab {
       padding: 0.24rem 0.06rem 0.2rem;
-      font-size: 0.72rem;
+      font-size: var(--font-size-xs);
     }
 
     .valise-interior {
@@ -1743,7 +1743,7 @@
     }
 
     .die-cut-sticker strong {
-      font-size: 0.74rem;
+      font-size: var(--font-size-xs);
     }
 
     .ink-pad-prop {

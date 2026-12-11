@@ -323,7 +323,7 @@
 
   .gate-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper-muted);
@@ -334,7 +334,7 @@
     border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -458,7 +458,7 @@
     display: grid;
     place-items: center;
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     line-height: 1;
   }
@@ -472,7 +472,7 @@
     border: 1.5px dashed var(--seat-rim);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     line-height: 1.1;
   }
@@ -487,7 +487,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -506,7 +506,7 @@
 
   .voter-name {
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -554,21 +554,21 @@
 
   .tally-tag {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.05em;
   }
 
   .tally-label {
     font-family: var(--font-ui);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     line-height: 1.26;
   }
 
   .tally-count {
     font-family: var(--font-display);
-    font-size: 1.05rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
@@ -613,7 +613,7 @@
 
   .btn-label {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -621,7 +621,7 @@
 
   .btn-caption {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     opacity: 0.9;
   }

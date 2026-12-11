@@ -680,7 +680,7 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.08em;
   }
@@ -688,7 +688,7 @@
   .clearance-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.9rem;
+    font-size: var(--font-size-3xl);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1.05;
@@ -698,7 +698,7 @@
   .invite-line {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -740,14 +740,14 @@
   .head-brand h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.48rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: 0.06em;
   }
 
   .signal-pip {
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -764,7 +764,7 @@
 
   .callsign-name {
     font-family: var(--font-ui);
-    font-size: 0.95rem;
+    font-size: var(--font-size-base);
     font-weight: 700;
   }
 
@@ -777,7 +777,7 @@
     background: color-mix(in srgb, var(--surface-sticker) 75%, transparent);
     border-left: 3.5px solid var(--surface-passport-allied);
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
   }
 
   .portfolio-block {
@@ -800,7 +800,7 @@
   .block-head h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.02rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.07em;
     color: var(--ink-paper);
@@ -808,7 +808,7 @@
 
   .peer-tally {
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -878,12 +878,12 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem;
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
   }
 
   .row-code {
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     color: var(--signal-espionage-deep);
   }
@@ -891,7 +891,7 @@
   .row-sub {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -905,7 +905,7 @@
     color: inherit;
     text-align: left;
     cursor: pointer;
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
   }
 
   .save-actions {
@@ -927,7 +927,7 @@
     background: color-mix(in srgb, var(--surface-sticker) 88%, transparent);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
   }
 
@@ -939,7 +939,7 @@
 
   .type-input.compact {
     padding: 0.24rem 0.45rem;
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     width: 10.5rem;
   }
 
@@ -949,7 +949,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -987,7 +987,7 @@
     background: transparent;
     color: var(--ink-paper-muted);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1021,7 +1021,7 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
   }
 
@@ -1041,7 +1041,7 @@
     border-radius: 0 0 4px 4px;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1080,14 +1080,14 @@
   .cipher-slip h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.1rem;
+    font-size: var(--font-size-lg);
     letter-spacing: 0.06em;
   }
 
   .cipher-err {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     color: var(--signal-espionage-deep);
   }
 

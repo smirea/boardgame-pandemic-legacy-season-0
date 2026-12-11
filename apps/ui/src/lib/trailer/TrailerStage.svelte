@@ -526,7 +526,7 @@
     margin-top: 0.45rem;
     text-align: center;
     font-family: var(--font-typewriter);
-    font-size: 1.05cqw;
+    font-size: var(--font-size-base);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -539,7 +539,7 @@
 
   .handler-kicker {
     font-family: var(--font-typewriter);
-    font-size: 1.25cqw;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     letter-spacing: 0.14em;
     color: var(--signal-espionage-deep);
@@ -548,7 +548,7 @@
   .handler-text h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 4.4cqw;
+    font-size: var(--font-size-6xl);
     font-weight: 800;
     line-height: 0.96;
     letter-spacing: 0.03em;
@@ -558,7 +558,7 @@
   .handler-role {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 1.35cqw;
+    font-size: var(--font-size-xl);
     color: var(--ink-paper-muted);
   }
 
@@ -567,7 +567,7 @@
     padding-left: 1.4cqw;
     border-left: 4px solid var(--signal-espionage);
     font-family: var(--font-typewriter);
-    font-size: 1.85cqw;
+    font-size: var(--font-size-3xl);
     font-weight: 700;
     line-height: 1.35;
     color: var(--ink-paper);
@@ -608,7 +608,7 @@
 
   .unmasked-tag {
     font-family: var(--font-typewriter);
-    font-size: 1.2cqw;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     letter-spacing: 0.16em;
     color: var(--signal-medusa);
@@ -617,7 +617,7 @@
   .unmasked-copy h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 4.8cqw;
+    font-size: var(--font-size-7xl);
     font-weight: 800;
     line-height: 0.94;
     letter-spacing: 0.04em;
@@ -627,7 +627,7 @@
   .unmasked-copy blockquote {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 2.15cqw;
+    font-size: var(--font-size-3xl);
     font-weight: 700;
     line-height: 1.32;
     color: var(--surface-manila);
@@ -638,7 +638,7 @@
     align-items: center;
     gap: 0.9cqw;
     font-family: var(--font-typewriter);
-    font-size: 1.1cqw;
+    font-size: var(--font-size-base);
     letter-spacing: 0.12em;
     color: var(--signal-medusa);
   }
@@ -737,7 +737,8 @@
   .iris-year {
     position: relative;
     font-family: var(--font-display);
-    font-size: 13cqw;
+    /* lint-design:allow-display-size */
+    font-size: 11rem;
     font-weight: 800;
     line-height: 0.86;
     letter-spacing: 0.08em;
@@ -750,7 +751,7 @@
     background: var(--surface-desk);
     color: var(--surface-manila);
     font-family: var(--font-typewriter);
-    font-size: 1.55cqw;
+    font-size: var(--font-size-2xl);
     font-weight: 700;
     letter-spacing: 0.16em;
   }
@@ -804,7 +805,7 @@
 
   .super-kicker {
     font-family: var(--font-typewriter);
-    font-size: 1.15cqw;
+    font-size: var(--font-size-base);
     font-weight: 700;
     letter-spacing: 0.16em;
     color: var(--surface-manila-deep);
@@ -812,7 +813,7 @@
 
   .super-headline {
     font-family: var(--font-display);
-    font-size: 3.4cqw;
+    font-size: var(--font-size-5xl);
     font-weight: 800;
     line-height: 0.96;
     letter-spacing: 0.04em;
@@ -859,7 +860,7 @@
 
   .finale-eyebrow {
     font-family: var(--font-typewriter);
-    font-size: 1.25cqw;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     letter-spacing: 0.24em;
     color: var(--signal-classified);
@@ -876,14 +877,14 @@
   }
 
   .title-top {
-    font-size: 7.4cqw;
+    font-size: var(--font-size-8xl);
     font-weight: 800;
     line-height: 0.9;
     letter-spacing: 0.06em;
   }
 
   .title-sub {
-    font-size: 4.2cqw;
+    font-size: var(--font-size-6xl);
     font-weight: 800;
     line-height: 1.04;
     letter-spacing: 0.22em;
@@ -907,7 +908,7 @@
     margin: 0;
     min-height: 1.8em;
     font-family: var(--font-typewriter);
-    font-size: 1.32cqw;
+    font-size: var(--font-size-xl);
     font-weight: 700;
     letter-spacing: 0.14em;
     color: var(--signal-attention);
@@ -957,7 +958,7 @@
     display: grid;
     place-items: center;
     font-family: var(--font-typewriter);
-    font-size: 1.4cqw;
+    font-size: var(--font-size-xl);
     letter-spacing: 0.16em;
     color: var(--ink-muted);
   }

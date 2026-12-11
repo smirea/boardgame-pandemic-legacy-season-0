@@ -39,7 +39,7 @@
     align-items: center;
     gap: 0.42rem;
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     white-space: nowrap;
@@ -51,7 +51,7 @@
     border: 1px solid var(--border-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 </style>

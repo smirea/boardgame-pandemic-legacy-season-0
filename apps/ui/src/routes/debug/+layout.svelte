@@ -138,7 +138,7 @@
 
   .home-link {
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
     text-decoration: none;
     transition: color var(--duration-fast) var(--ease-mechanical);
@@ -150,7 +150,7 @@
 
   .file-code {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     letter-spacing: 0.08em;
     padding: 0.12rem 0.4rem;
     color: var(--signal-classified);
@@ -190,7 +190,7 @@
 
   .index-title {
     font-family: var(--font-display);
-    font-size: 1.2rem;
+    font-size: var(--font-size-xl);
     font-weight: 700;
     letter-spacing: 0.04em;
     line-height: 1.1;
@@ -198,7 +198,7 @@
 
   .index-total {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--signal-attention);
     font-variant-numeric: tabular-nums;
@@ -206,7 +206,7 @@
 
   .index-meta {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
   }
@@ -230,7 +230,7 @@
     gap: 0.4rem;
     padding: 0 0.45rem;
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -239,7 +239,7 @@
 
   .group-code {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     color: var(--signal-classified);
   }
 
@@ -296,14 +296,14 @@
   }
 
   .nav-title {
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 500;
     line-height: 1.2;
   }
 
   .nav-slug {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 
@@ -313,7 +313,7 @@
     padding: 0.65rem 1rem;
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 
@@ -325,7 +325,7 @@
     padding: 0 0.28rem;
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
   }
 
   .stage {

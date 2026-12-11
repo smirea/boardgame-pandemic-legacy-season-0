@@ -651,7 +651,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     box-shadow: var(--shadow-slip);
@@ -670,7 +670,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -758,13 +758,13 @@
 
   .lobby-polaroid strong {
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
   }
 
   .seat-ready {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -794,7 +794,7 @@
   .micro-stamp {
     display: block;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -803,7 +803,7 @@
   h3 {
     margin: 0.06rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.18rem;
+    font-size: var(--font-size-lg);
     font-weight: 800;
     text-transform: uppercase;
   }
@@ -822,7 +822,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     cursor: pointer;
   }
@@ -837,7 +837,7 @@
     background: var(--signal-attention);
     border: 1.4px solid var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -851,7 +851,7 @@
     align-items: center;
     gap: 0.5rem;
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
   }
 
   .stamp-cta {
@@ -860,7 +860,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     cursor: pointer;
@@ -918,7 +918,7 @@
 
   .legacy-reading-slip p {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.42;
   }
 
@@ -947,7 +947,7 @@
     border: 1.2px solid var(--border-paper);
     background: var(--surface-manila);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
   }
 
   .tier-row[data-done="true"] {
@@ -985,7 +985,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -1035,7 +1035,7 @@
     align-items: center;
     gap: 0.26rem;
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     color: var(--surface-passport-allied);
@@ -1061,7 +1061,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -1116,13 +1116,13 @@
 
   .slip-top strong {
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
   }
 
   .slip-top span {
     font-family: var(--font-typewriter);
-    font-size: 0.58rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
     white-space: nowrap;
@@ -1130,13 +1130,13 @@
 
   .asset-slip p {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     line-height: 1.34;
   }
 
   .req-stamp {
     font-family: var(--font-typewriter);
-    font-size: 0.58rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--surface-passport-allied);
   }
@@ -1161,7 +1161,7 @@
     padding: 0.38rem 0.55rem;
     border-bottom: 1.2px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
   }
 
   .eval-stamp {
@@ -1186,7 +1186,7 @@
 
   .eval-stamp strong {
     font-family: var(--font-display);
-    font-size: 2.2rem;
+    font-size: var(--font-size-4xl);
     font-weight: 800;
     letter-spacing: 0.14em;
     line-height: 1;
@@ -1194,13 +1194,13 @@
 
   .eval-stamp span {
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
   .slip-text {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: var(--font-size-sm);
     line-height: 1.34;
   }
 </style>

@@ -474,7 +474,7 @@
     background: color-mix(in srgb, var(--surface-desk) 86%, transparent);
     border: 1px solid color-mix(in srgb, var(--speaker-accent) 45%, transparent);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -646,7 +646,7 @@
 
   .slip-copy {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
   }
 
@@ -686,7 +686,7 @@
 
   .speaker-name {
     font-family: var(--font-display);
-    font-size: 1.28rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -695,7 +695,7 @@
 
   .speaker-role {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -707,7 +707,7 @@
     padding: 0.08rem 0.42rem;
     border: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--surface-map-margin);
@@ -718,7 +718,7 @@
     background: color-mix(in srgb, var(--speaker-accent) 24%, transparent);
     border: 1px solid var(--speaker-accent);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.1em;
     color: var(--speaker-accent);
@@ -727,14 +727,14 @@
   .speech-line {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 1.04rem;
+    font-size: var(--font-size-base);
     line-height: 1.48;
     color: var(--surface-map-margin);
   }
 
   .speech-line.tape-line {
     font-family: var(--font-typewriter);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     line-height: 1.52;
   }
 
@@ -762,7 +762,7 @@
     background: var(--speaker-accent);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -803,7 +803,7 @@
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -849,7 +849,7 @@
     background: transparent;
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;

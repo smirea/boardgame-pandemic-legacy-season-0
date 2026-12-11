@@ -160,7 +160,7 @@
     align-items: center;
     gap: 0.3rem;
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -169,7 +169,7 @@
 
   .chip-occ {
     font-family: var(--font-ui);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 
@@ -186,12 +186,12 @@
 
     .chip-name {
       gap: 0.22rem;
-      font-size: 0.84rem;
+      font-size: var(--font-size-sm);
       letter-spacing: 0.03em;
     }
 
     .chip-occ {
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
     }
   }
 </style>

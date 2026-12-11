@@ -395,7 +395,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -418,7 +418,7 @@
     background: var(--surface-desk);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;

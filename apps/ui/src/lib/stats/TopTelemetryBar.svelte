@@ -454,7 +454,7 @@
 
   .strip-month {
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     color: var(--surface-blueprint-deep);
@@ -476,7 +476,7 @@
     background: var(--surface-map-margin);
     border: 1.2px solid var(--border-paper);
     color: var(--ink-paper);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 1.16;
     white-space: nowrap;
@@ -495,7 +495,7 @@
 
   .mission-chip b {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     color: var(--surface-blueprint-deep);
   }
 
@@ -504,7 +504,7 @@
     align-items: center;
     gap: 0.16rem;
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ink-paper-muted);
@@ -518,7 +518,7 @@
 
   .ledger-item b {
     color: var(--ink-paper);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
   }
 
   .ledger-item[data-warn="true"] b {
@@ -532,7 +532,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -546,7 +546,7 @@
     border-bottom: 1.5px solid transparent;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     cursor: pointer;
@@ -588,7 +588,7 @@
 
   .slip-line {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
     color: var(--ink-paper);
   }
@@ -603,7 +603,7 @@
     padding: 0.05rem 0.28rem;
     border: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 

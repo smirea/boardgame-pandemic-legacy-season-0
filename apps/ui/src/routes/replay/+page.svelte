@@ -427,7 +427,7 @@
     border: 1.5px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
   }
 
@@ -448,7 +448,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -511,7 +511,7 @@
     background: var(--surface-desk);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     cursor: pointer;
   }
@@ -586,7 +586,7 @@
     display: grid;
     text-align: right;
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -632,7 +632,7 @@
     border: 1.4px solid var(--signal-espionage-deep);
     color: var(--signal-espionage-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
   }
@@ -640,7 +640,7 @@
   .archive-head h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.38rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: 0.04em;
   }
@@ -662,7 +662,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -685,7 +685,7 @@
   .error-line {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     color: var(--signal-espionage-deep);
   }
 
@@ -721,12 +721,12 @@
     justify-content: space-between;
     align-items: baseline;
     gap: 0.5rem;
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
   }
 
   .tape-eval {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--surface-passport-allied);
     text-transform: uppercase;
@@ -734,7 +734,7 @@
 
   .tape-meta {
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 </style>

@@ -1022,7 +1022,7 @@
 
   .kicker {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.1em;
     color: var(--signal-espionage-deep);
@@ -1032,7 +1032,7 @@
   .slip-head h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.38rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     line-height: 1.1;
     color: var(--ink-paper);
@@ -1056,7 +1056,7 @@
 
   .disc-label {
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1070,7 +1070,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     cursor: pointer;
   }
@@ -1166,7 +1166,7 @@
     align-items: center;
     gap: 0.3rem;
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1174,14 +1174,14 @@
 
   .occ-text {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
     color: var(--ink-paper-muted);
   }
 
   .cover-line {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 
@@ -1209,7 +1209,7 @@
   .after-action-summary {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     line-height: 1.38;
     color: var(--ink-paper);
   }
@@ -1233,7 +1233,7 @@
     gap: 0.5rem;
     padding: 0.44rem 0.1rem;
     border-bottom: 1px solid var(--border-paper);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
   }
 
   .eval-obj-row[data-status="completed"] .obj-mark {
@@ -1247,7 +1247,7 @@
 
   .obj-mark {
     font-weight: 800;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
   }
 
   .stamp-plate {
@@ -1264,7 +1264,7 @@
 
   .eval-delta {
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     color: var(--ink-paper-muted);
@@ -1337,7 +1337,7 @@
     align-items: center;
     gap: 0.24rem;
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
   }
@@ -1373,7 +1373,7 @@
     background: var(--surface-desk);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1438,7 +1438,7 @@
 
   .sticker-tile.wide p {
     margin: 0;
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     line-height: 1.38;
     color: var(--ink-paper-muted);
   }
@@ -1489,7 +1489,7 @@
     background: var(--ink-paper);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
   }
 
@@ -1501,14 +1501,14 @@
 
   .sticker-name {
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     line-height: 1.15;
   }
 
   .sticker-meta {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 
@@ -1531,13 +1531,13 @@
     padding: 0.38rem 0.58rem;
     border: 1.5px solid var(--border-paper);
     background: var(--surface-sticker);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
   }
 
   .empty-copy {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -1547,7 +1547,7 @@
 
   .slip-copy {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.38;
   }
 
@@ -1557,7 +1557,7 @@
     background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1579,7 +1579,7 @@
     background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;

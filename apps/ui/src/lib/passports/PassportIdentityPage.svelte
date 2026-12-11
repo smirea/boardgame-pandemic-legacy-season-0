@@ -636,7 +636,7 @@
   .surname-input,
   .surname-sizer::after {
     font-family: var(--font-typewriter);
-    font-size: 1.18rem;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -647,7 +647,7 @@
   .identity-page[data-mode="forge"] .typed-initials,
   .identity-page[data-mode="forge"] .surname-input,
   .identity-page[data-mode="forge"] .surname-sizer::after {
-    font-size: 0.98rem;
+    font-size: var(--font-size-base);
     letter-spacing: 0.03em;
   }
 
@@ -741,7 +741,7 @@
 
   .sticker-head strong {
     font-family: var(--font-display);
-    font-size: 0.98rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -757,7 +757,7 @@
   .sticker-rules {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     line-height: 1.3;
     color: var(--ink-paper);
   }
@@ -825,7 +825,7 @@
 
   .slip-copy {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
   }
 
@@ -888,13 +888,13 @@
     .typed-value,
     .surname-input,
     .surname-sizer::after {
-      font-size: 1.04rem;
+      font-size: var(--font-size-base);
     }
 
     .identity-page[data-mode="forge"] .typed-initials,
     .identity-page[data-mode="forge"] .surname-input,
     .identity-page[data-mode="forge"] .surname-sizer::after {
-      font-size: 0.88rem;
+      font-size: var(--font-size-sm);
       letter-spacing: 0.02em;
     }
 
@@ -908,11 +908,11 @@
     }
 
     .sticker-head strong {
-      font-size: 0.9rem;
+      font-size: var(--font-size-sm);
     }
 
     .sticker-rules {
-      font-size: 0.8125rem;
+      font-size: var(--font-size-sm);
       line-height: 1.2;
     }
 

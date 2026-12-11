@@ -605,7 +605,7 @@
   }
 
   .desk-slip-cluster.passport-open .solo-copy {
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     line-height: 1.24;
   }
 
@@ -655,7 +655,7 @@
   .badge {
     padding: 0.14rem 0.5rem;
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--surface-map-margin);
@@ -676,7 +676,7 @@
 
   .meta-text {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
   }
@@ -694,7 +694,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     cursor: pointer;
   }
@@ -708,7 +708,7 @@
 
   .solo-copy {
     margin: 0;
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     line-height: 1.4;
   }
 
@@ -717,7 +717,7 @@
     border: 1.6px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
@@ -790,7 +790,7 @@
     border: 1.2px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.64rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 

@@ -168,7 +168,7 @@
     align-items: center;
     gap: 0.5rem;
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 
   .crumb {
@@ -193,7 +193,7 @@
     margin-left: auto;
     padding: 0.18rem 0.55rem;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     border: 1px solid var(--border-strong);
@@ -230,7 +230,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 2.35rem;
+    font-size: var(--font-size-4xl);
     font-weight: 700;
     letter-spacing: 0.02em;
     line-height: 1.05;
@@ -240,7 +240,7 @@
   .route-code {
     padding: 0.25rem 0.6rem;
     font-family: var(--font-typewriter);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     color: var(--signal-attention);
     background: var(--surface-chrome);
     border: 1px solid var(--border-subtle);
@@ -249,7 +249,7 @@
   .summary {
     margin: 0;
     max-width: 60rem;
-    font-size: 0.98rem;
+    font-size: var(--font-size-base);
     line-height: 1.55;
     color: var(--ink-primary);
   }
@@ -272,7 +272,7 @@
 
   .metric-label {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--ink-muted);
@@ -280,7 +280,7 @@
 
   .metric-value {
     font-family: var(--font-typewriter);
-    font-size: 0.95rem;
+    font-size: var(--font-size-base);
     font-variant-numeric: tabular-nums;
     color: var(--ink-primary);
   }
@@ -298,7 +298,7 @@
   .placeholder-stamp {
     padding: 0.25rem 0.75rem;
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 700;
     letter-spacing: 0.12em;
     color: var(--surface-manila);
@@ -308,7 +308,7 @@
   .placeholder-copy {
     margin: 0;
     max-width: 40rem;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     line-height: 1.5;
     color: var(--ink-muted);
   }
@@ -344,7 +344,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.1rem;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -353,7 +353,7 @@
 
   .count-pill {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
   }
@@ -363,7 +363,7 @@
     padding-left: 1.15rem;
     display: grid;
     gap: 0.55rem;
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     line-height: 1.48;
     color: var(--ink-primary);
   }
@@ -389,7 +389,7 @@
   .ref-chip {
     padding: 0.3rem 0.6rem;
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-primary);
     background: var(--wash-subtle);
     border: 1px solid var(--border-subtle);
@@ -427,20 +427,20 @@
 
   .pager-dir {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 
   .pager-link strong {
     font-family: var(--font-display);
-    font-size: 1.15rem;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     color: var(--surface-manila);
   }
 
   .pager-link code {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 </style>

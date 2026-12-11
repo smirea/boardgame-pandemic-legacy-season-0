@@ -606,7 +606,7 @@
     transform-origin: 0 0;
     transform: rotate(-7.5deg);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.08em;
     line-height: 1;
@@ -627,7 +627,7 @@
 
   @container hud (width < 1040px) {
     .turn-stamp {
-      font-size: 0.72rem;
+      font-size: var(--font-size-xs);
       letter-spacing: 0.06em;
     }
   }
@@ -673,7 +673,7 @@
 
   .surname {
     font-family: var(--font-display);
-    font-size: 0.98rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -704,7 +704,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     line-height: 1.15;
     color: var(--ink-primary);
@@ -720,7 +720,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
@@ -742,7 +742,7 @@
     background: color-mix(in srgb, var(--surface-chrome) 88%, transparent);
     color: var(--ink-primary);
     font-family: var(--font-ui);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     line-height: 1.15;
     white-space: nowrap;
@@ -964,7 +964,7 @@
     background: color-mix(in srgb, var(--ink-paper) 82%, transparent);
     border: 1px solid var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     line-height: 1;
     color: var(--surface-map-margin);
@@ -1032,7 +1032,7 @@
 
   .dossier-name {
     font-family: var(--font-display);
-    font-size: 1.2rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -1064,7 +1064,7 @@
     align-items: center;
     gap: 0.24rem;
     font-family: var(--font-ui);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     line-height: 1.28;
     color: var(--ink-paper-muted);
@@ -1078,14 +1078,14 @@
 
   .token-badge {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--surface-blueprint-deep);
   }
 
   .chronic-badge {
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     color: var(--signal-espionage-deep);
   }
@@ -1096,7 +1096,7 @@
 
   .dossier-spec {
     font-family: var(--font-display);
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1125,7 +1125,7 @@
     padding: 0.1rem 0.4rem;
     border-radius: 2px;
     font-family: var(--font-ui);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     line-height: 1.22;
   }
@@ -1152,7 +1152,7 @@
     border: 1.2px solid var(--ink-paper);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;

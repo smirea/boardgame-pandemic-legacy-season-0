@@ -251,7 +251,7 @@
 
   .card-head strong {
     font-family: var(--font-display);
-    font-size: 1.05rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--signal-attention);
@@ -263,7 +263,7 @@
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-ui);
-    font-size: 1.2rem;
+    font-size: var(--font-size-xl);
     line-height: 1;
     cursor: pointer;
   }
@@ -344,7 +344,7 @@
     align-items: baseline;
     gap: 0.36rem;
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.03em;
     line-height: 1.15;
@@ -352,14 +352,14 @@
 
   .free-tag {
     font-style: normal;
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-family: var(--font-typewriter);
     color: var(--signal-positive);
   }
 
   .row-detail {
     font-family: var(--font-ui);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     line-height: 1.3;
     color: var(--ink-primary);
     opacity: 0.86;
@@ -367,7 +367,7 @@
 
   .row-why {
     font-family: var(--font-ui);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.28;
     color: var(--signal-warning);
   }
@@ -375,7 +375,7 @@
   .empty-note {
     margin: 0.25rem 0;
     font-family: var(--font-typewriter);
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-primary);
   }
 
@@ -386,7 +386,7 @@
     gap: 0.4rem;
     padding-top: 0.2rem;
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 
@@ -396,7 +396,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     cursor: pointer;
   }
@@ -416,7 +416,7 @@
     background: transparent;
     color: var(--ink-muted);
     font-family: var(--font-ui);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     text-align: left;
     cursor: pointer;

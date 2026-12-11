@@ -258,7 +258,7 @@
 
   .callout-name {
     font-family: var(--font-display);
-    font-size: 0.94rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.08em;
     line-height: 1;

@@ -530,7 +530,7 @@
   .kicker {
     display: block;
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--signal-espionage-deep);
@@ -540,7 +540,7 @@
   .clipping-head h3 {
     margin: 0.06rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.2rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -564,13 +564,13 @@
   }
 
   .score-badge strong {
-    font-size: 1.32rem;
+    font-size: var(--font-size-xl);
     font-weight: 800;
     line-height: 1;
   }
 
   .score-badge span {
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
   }
@@ -593,7 +593,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -622,7 +622,7 @@
     display: grid;
     gap: 0.14rem;
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
   }
 
   .ledger-row {
@@ -640,7 +640,7 @@
     border-top: 2px solid var(--ink-paper);
     border-bottom: none;
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
   }
@@ -674,7 +674,7 @@
 
   .record-note {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
   }
 
@@ -684,7 +684,7 @@
     background: var(--signal-espionage-deep);
     color: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -725,7 +725,7 @@
     border-bottom: none;
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     line-height: 1.1;
@@ -745,7 +745,7 @@
 
   .pocket-caption {
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.06em;
     color: var(--ink-paper);
@@ -757,7 +757,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -778,7 +778,7 @@
   .epilogue-text {
     margin: 0;
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.34;
   }
 
@@ -794,7 +794,7 @@
     border-left: 3px solid var(--surface-blueprint-deep);
     background: color-mix(in srgb, var(--surface-manila) 55%, transparent);
     font-family: var(--font-typewriter);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
   }
 
@@ -812,7 +812,7 @@
     border-top: 1px solid var(--border-paper);
     border-bottom: 1px solid var(--border-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper-muted);
     white-space: nowrap;
   }
@@ -876,7 +876,7 @@
 
   .op-info strong {
     font-family: var(--font-display);
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -885,7 +885,7 @@
   .op-info span,
   .op-info small {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 
@@ -904,7 +904,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;

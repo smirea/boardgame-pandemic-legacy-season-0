@@ -165,7 +165,7 @@
 
   .slip-head strong {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -174,7 +174,7 @@
 
   .region-tag {
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
     text-transform: uppercase;
@@ -185,7 +185,7 @@
     flex-wrap: wrap;
     gap: 0.46rem;
     font-family: var(--font-typewriter);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     color: var(--ink-paper-muted);
     font-variant-numeric: tabular-nums;
@@ -205,7 +205,7 @@
     padding-top: 0.22rem;
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     color: var(--surface-passport-allied);

@@ -635,7 +635,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.05em;
     box-shadow: var(--shadow-lifted);
@@ -714,7 +714,7 @@
     background: var(--surface-map-margin);
     font-family: var(--font-ui);
     font-style: normal;
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     color: var(--ink-paper);
   }
@@ -748,7 +748,7 @@
 
   .plate-kicker {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.1em;
     opacity: 0.88;
@@ -756,7 +756,7 @@
 
   .plate-title {
     font-family: var(--font-display);
-    font-size: 1.38rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: 0.06em;
     line-height: 1.05;
@@ -764,7 +764,7 @@
 
   .plate-face {
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     opacity: 0.82;
@@ -787,14 +787,14 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     cursor: pointer;
   }
 
   .deck-era {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ink-paper);
@@ -807,7 +807,7 @@
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 800;
     letter-spacing: 0.04em;
     box-shadow: var(--shadow-slip);
@@ -838,7 +838,7 @@
     margin: 0;
     font-family: var(--font-typewriter);
     font-style: italic;
-    font-size: 1.18rem;
+    font-size: var(--font-size-lg);
     line-height: 1.55;
     color: var(--ink-paper);
   }
@@ -857,7 +857,7 @@
 
   .speaker-line {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -872,7 +872,7 @@
 
   .code-row strong {
     font-family: var(--font-display);
-    font-size: 1.44rem;
+    font-size: var(--font-size-2xl);
     font-weight: 800;
     letter-spacing: 0.04em;
   }
@@ -882,7 +882,7 @@
     border: 1.5px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-display);
-    font-size: 0.78rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
   }
@@ -904,7 +904,7 @@
     border: 2px solid var(--surface-blueprint-deep);
     color: var(--surface-blueprint-deep);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.1em;
     transform: rotate(-4deg);
@@ -933,7 +933,7 @@
 
   .prose-body p {
     margin: 0;
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     line-height: 1.48;
   }
 
@@ -968,7 +968,7 @@
   .likert-head {
     padding: 0.28rem 0.52rem;
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.05em;
     background: color-mix(in srgb, var(--surface-manila-deep) 55%, transparent);
@@ -986,7 +986,7 @@
   }
 
   .psych-q {
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
   }
 
@@ -1024,7 +1024,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     cursor: pointer;
   }
@@ -1040,7 +1040,7 @@
     background: var(--surface-map-margin);
     color: var(--ink-paper);
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     cursor: pointer;
   }
@@ -1057,14 +1057,14 @@
     align-items: center;
     gap: 0.45rem;
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
   }
 
   .tally-rules {
     margin: 0;
     padding: 0.3rem 0.52rem 0.42rem;
     border-top: 1px dashed var(--border-paper);
-    font-size: 0.76rem;
+    font-size: var(--font-size-sm);
     line-height: 1.32;
     color: var(--ink-paper);
   }
@@ -1075,7 +1075,7 @@
     background: var(--signal-attention);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     cursor: pointer;
@@ -1097,7 +1097,7 @@
   .report-kicker {
     padding: 0 0.52rem;
     font-family: var(--font-typewriter);
-    font-size: 0.66rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--ink-paper-muted);
@@ -1119,7 +1119,7 @@
     align-items: center;
     gap: 0.44rem;
     font-family: var(--font-ui);
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     cursor: pointer;
   }
@@ -1136,7 +1136,7 @@
     display: grid;
     place-items: center;
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
   }
 
@@ -1163,13 +1163,13 @@
     border: 1.2px solid var(--ink-paper);
     background: var(--surface-map-margin);
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
   .edge-quiet {
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-paper-muted);
   }
 </style>

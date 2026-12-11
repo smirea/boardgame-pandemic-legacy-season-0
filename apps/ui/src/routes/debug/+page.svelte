@@ -216,7 +216,7 @@
     justify-content: space-between;
     gap: 0.75rem;
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 
   .kicker {
@@ -232,7 +232,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 2.6rem;
+    font-size: var(--font-size-4xl);
     font-weight: 700;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -242,7 +242,7 @@
   .lead {
     margin: 0;
     max-width: 60rem;
-    font-size: 0.96rem;
+    font-size: var(--font-size-base);
     line-height: 1.55;
     color: var(--ink-primary);
   }
@@ -265,7 +265,7 @@
     gap: 0.35rem;
     padding: 0.38rem 0.7rem;
     cursor: pointer;
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 500;
     color: var(--ink-primary);
     background: var(--surface-chrome);
@@ -289,7 +289,7 @@
 
   .pill-code {
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     color: var(--signal-classified);
   }
 
@@ -305,7 +305,7 @@
 
   .search-label {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--ink-muted);
@@ -313,7 +313,7 @@
 
   input[type="search"] {
     padding: 0.5rem 0.75rem;
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-primary);
     background: var(--surface-chrome);
     border: 1px solid var(--border-strong);
@@ -346,7 +346,7 @@
 
   .group-num {
     font-family: var(--font-typewriter);
-    font-size: 0.82rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     color: var(--signal-classified);
   }
@@ -354,7 +354,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.4rem;
+    font-size: var(--font-size-2xl);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -363,14 +363,14 @@
 
   .group-count {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
   }
 
   .group-desc {
     margin: 0;
-    font-size: 0.88rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-muted);
   }
 
@@ -412,14 +412,14 @@
 
   .card-route {
     font-family: var(--font-typewriter);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     color: var(--signal-attention);
   }
 
   .card-status {
     padding: 0.1rem 0.42rem;
     font-family: var(--font-typewriter);
-    font-size: 0.68rem;
+    font-size: var(--font-size-xs);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     border: 1px solid var(--border-subtle);
@@ -447,7 +447,7 @@
   h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.3rem;
+    font-size: var(--font-size-xl);
     font-weight: 700;
     line-height: 1.1;
     color: var(--surface-manila);
@@ -455,7 +455,7 @@
 
   .card-summary {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--font-size-sm);
     line-height: 1.48;
     color: var(--ink-muted);
   }
@@ -467,7 +467,7 @@
     padding-top: 0.55rem;
     border-top: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: 0.72rem;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
   }
 
@@ -503,7 +503,7 @@
     padding: 0.45rem 0.85rem;
     cursor: pointer;
     font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-paper);
     background: var(--surface-manila);
     border: 1px solid var(--surface-manila);

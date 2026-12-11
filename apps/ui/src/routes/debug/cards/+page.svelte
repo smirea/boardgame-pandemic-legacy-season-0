@@ -300,7 +300,7 @@
     align-items: center;
     gap: 0.5rem;
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 
   .crumb {
@@ -343,7 +343,7 @@
   h1 {
     margin: 0.6rem 0 0;
     font-family: var(--font-display);
-    font-size: 2.75rem;
+    font-size: var(--font-size-5xl);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -354,7 +354,7 @@
   .lede {
     max-width: 52rem;
     margin: 0.75rem 0 0;
-    font-size: 1.125rem;
+    font-size: var(--font-size-lg);
     line-height: 1.4;
   }
 
@@ -365,18 +365,18 @@
   }
 
   h2 {
-    font-size: 1.25rem;
+    font-size: var(--font-size-xl);
   }
 
   h2 span {
     margin-left: 0.6rem;
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-muted);
   }
 
   h3 {
     margin-top: 0.75rem;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
   }
 
   ul {
@@ -402,7 +402,7 @@
   .controls p,
   .examples p {
     margin: 0.35rem 0 0;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     line-height: 1.4;
     color: var(--ink-muted);
   }
@@ -412,7 +412,7 @@
     border: 1px solid var(--border-strong);
     background: transparent;
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 600;
     color: var(--ink-primary);
     cursor: pointer;
@@ -436,7 +436,7 @@
 
   .quiet {
     margin: 1.25rem 0 0;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     color: var(--ink-muted);
   }
 

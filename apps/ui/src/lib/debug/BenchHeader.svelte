@@ -56,7 +56,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.85rem;
+    font-size: var(--font-size-3xl);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -69,7 +69,7 @@
     align-items: center;
     gap: 0.5rem;
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 
   .crumb {
@@ -108,7 +108,7 @@
   .lede {
     margin: 0;
     max-width: 58rem;
-    font-size: 0.98rem;
+    font-size: var(--font-size-base);
     line-height: 1.42;
     color: var(--ink-muted);
   }

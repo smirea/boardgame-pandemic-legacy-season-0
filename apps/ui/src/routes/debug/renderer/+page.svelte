@@ -158,7 +158,7 @@
     align-items: center;
     gap: 0.5rem;
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 
   .crumb {
@@ -191,7 +191,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -201,7 +201,7 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.85rem;
+    font-size: var(--font-size-3xl);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -237,7 +237,7 @@
   .try li {
     padding: 0.4rem 0;
     border-bottom: 1px solid var(--border-subtle);
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     line-height: 1.4;
   }
 
@@ -246,7 +246,7 @@
     padding: 0.45rem 0.9rem;
     border: 1px solid var(--border-strong);
     background: var(--wash-subtle);
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 600;
     color: var(--ink-primary);
     cursor: pointer;
@@ -267,14 +267,14 @@
     padding: 0 0.35rem;
     border: 1px solid var(--border-strong);
     font-family: var(--font-typewriter);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
   }
 
   .log ol {
     padding: 0.5rem 0;
     border-bottom: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     line-height: 1.5;
     color: var(--ink-muted);
   }
@@ -292,7 +292,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.4rem 1rem;
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     line-height: 1.35;
   }
 
@@ -321,7 +321,7 @@
 
   .quiet {
     margin: 0.6rem 0 0;
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     line-height: 1.4;
     color: var(--ink-muted);
   }

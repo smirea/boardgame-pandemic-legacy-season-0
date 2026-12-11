@@ -41,9 +41,15 @@
     ["Soviet passport", "--surface-passport-soviet"],
   ] as const;
 
-  const SIZES = [12, 14, 16, 18, 22, 28];
-  const FLOOR = 16;
-  const LABEL_FLOOR = 14;
+  const TYPE_STEPS = [
+    { key: "xs", label: "xs · 0.75rem" },
+    { key: "sm", label: "sm · 0.875rem" },
+    { key: "base", label: "base · 1rem" },
+    { key: "lg", label: "lg · 1.125rem" },
+    { key: "xl", label: "xl · 1.25rem" },
+    { key: "2xl", label: "2xl · 1.5rem" },
+    { key: "3xl", label: "3xl · 1.875rem" },
+  ] as const;
 
   const REGISTER = [
     {
@@ -180,18 +186,17 @@
   </section>
 
   <section>
-    <h2>How small type may get</h2>
+    <h2>Type scale</h2>
     <p class="note">
-      Comfortable everywhere, bigger and bolder when in doubt. Proposed floor: {FLOOR} px for anything read as a sentence, {LABEL_FLOOR} px bold capitals for labels,
-      nothing smaller anywhere, the map included.
+      Base 16px, whole rem fractions via <code>--font-size-*</code> tokens in <code>theme.css</code>, floor <code>0.75rem</code> (<code>xs</code>).
     </p>
     <div class="type">
       {#each [["Display", "display", "MOSCOW · EYES ONLY"], ["Reading", "ui", "Somebody in Prague now knows your face."], ["Typewriter", "typewriter", "SUBJECT: Hargreave, Simone"]] as const as [name, face, sample] (face)}
         <div class="face">
           <h3>{name}</h3>
-          {#each SIZES as size (size)}
-            <p class="specimen {face}" class:under={size < (face === "display" ? LABEL_FLOOR : FLOOR)} style:font-size="{size}px">
-              <span class="px">{size}</span><span class="sample">{sample}</span>
+          {#each TYPE_STEPS as step (step.key)}
+            <p class="specimen {face}" data-size={step.key}>
+              <span class="px">{step.label}</span><span class="sample">{sample}</span>
             </p>
           {/each}
         </div>
@@ -273,7 +278,7 @@
     align-items: center;
     gap: 0.5rem;
     font-family: var(--font-typewriter);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 
   .crumb {
@@ -315,13 +320,13 @@
   }
 
   h3 {
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
   }
 
   h1 {
     margin: 0.6rem 0 0;
     font-family: var(--font-display);
-    font-size: 2.75rem;
+    font-size: var(--font-size-5xl);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
@@ -331,7 +336,7 @@
 
   .lede {
     margin: 0.75rem 0 0;
-    font-size: 1.125rem;
+    font-size: var(--font-size-lg);
     line-height: 1.4;
   }
 
@@ -342,7 +347,7 @@
   }
 
   h2 {
-    font-size: 1.25rem;
+    font-size: var(--font-size-xl);
     font-weight: 700;
     color: var(--ink-primary);
   }
@@ -350,7 +355,7 @@
   .note {
     max-width: 52rem;
     margin: 0.5rem 0 1.25rem;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     line-height: 1.45;
     color: var(--ink-muted);
   }
@@ -465,13 +470,13 @@
   }
 
   .number {
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     font-weight: 700;
     letter-spacing: 0.2em;
   }
 
   .month {
-    font-size: 2.5rem;
+    font-size: var(--font-size-4xl);
     font-weight: 800;
     line-height: 0.95;
     letter-spacing: 0.01em;
@@ -480,7 +485,7 @@
   .year {
     margin-top: 0.3rem;
     font-family: var(--font-typewriter);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.08em;
   }
@@ -538,7 +543,7 @@
   }
 
   figcaption {
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     line-height: 1.2;
   }
@@ -573,17 +578,19 @@
     font-weight: 700;
   }
 
-  .specimen.under .sample {
-    color: var(--ink-muted);
-    text-decoration: line-through;
-    text-decoration-color: var(--signal-espionage);
-  }
+  .specimen[data-size="xs"] { font-size: var(--font-size-xs); }
+  .specimen[data-size="sm"] { font-size: var(--font-size-sm); }
+  .specimen[data-size="base"] { font-size: var(--font-size-base); }
+  .specimen[data-size="lg"] { font-size: var(--font-size-lg); }
+  .specimen[data-size="xl"] { font-size: var(--font-size-xl); }
+  .specimen[data-size="2xl"] { font-size: var(--font-size-2xl); }
+  .specimen[data-size="3xl"] { font-size: var(--font-size-3xl); }
 
   .px {
     flex: none;
-    width: 1.75rem;
+    width: 7.5rem;
     font-family: var(--font-typewriter);
-    font-size: 0.875rem;
+    font-size: var(--font-size-xs);
     font-weight: 400;
     letter-spacing: 0;
     color: var(--ink-muted);
@@ -592,7 +599,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     line-height: 1.4;
   }
 
@@ -606,7 +613,7 @@
 
   thead th {
     font-family: var(--font-display);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -650,7 +657,7 @@
   li {
     padding: 0.5rem 0;
     border-bottom: 1px solid var(--border-subtle);
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     line-height: 1.4;
   }
 
@@ -663,7 +670,7 @@
     grid-template-columns: 19rem minmax(0, 1fr);
     gap: 0;
     margin: 1rem 0 0;
-    font-size: 1rem;
+    font-size: var(--font-size-base);
     line-height: 1.4;
   }
 

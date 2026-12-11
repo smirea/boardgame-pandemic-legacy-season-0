@@ -326,7 +326,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 0.92rem;
+    font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -357,7 +357,7 @@
 
   .tier {
     font-family: var(--font-display);
-    font-size: 0.74rem;
+    font-size: var(--font-size-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -377,13 +377,13 @@
   }
 
   .cue-label {
-    font-size: 0.86rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
   }
 
   .cue-code {
     font-family: var(--font-typewriter);
-    font-size: 0.7rem;
+    font-size: var(--font-size-xs);
     color: var(--ink-muted);
   }
 
@@ -408,7 +408,7 @@
     background: var(--wash-subtle);
     color: var(--ink-primary);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     cursor: pointer;
   }
@@ -442,7 +442,7 @@
   }
 
   .dread-label {
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     color: var(--ink-muted);
   }
 
@@ -454,7 +454,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.3rem 0.75rem;
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
   }
 
@@ -473,7 +473,7 @@
     list-style: none;
     border-bottom: 1px solid var(--border-subtle);
     font-family: var(--font-typewriter);
-    font-size: 0.76rem;
+    font-size: var(--font-size-xs);
     line-height: 1.42;
     color: var(--ink-muted);
   }
@@ -485,7 +485,7 @@
 
   .quiet {
     margin: 0;
-    font-size: 0.84rem;
+    font-size: var(--font-size-sm);
     line-height: 1.45;
     color: var(--ink-muted);
   }

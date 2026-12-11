@@ -24,6 +24,22 @@ export const FONT_TOKENS = {
   typewriter: "--font-typewriter",
 } as const;
 
+export const FONT_SIZE_TOKENS = {
+  xs: "--font-size-xs",
+  sm: "--font-size-sm",
+  base: "--font-size-base",
+  lg: "--font-size-lg",
+  xl: "--font-size-xl",
+  "2xl": "--font-size-2xl",
+  "3xl": "--font-size-3xl",
+  "4xl": "--font-size-4xl",
+  "5xl": "--font-size-5xl",
+  "6xl": "--font-size-6xl",
+  "7xl": "--font-size-7xl",
+  "8xl": "--font-size-8xl",
+  "9xl": "--font-size-9xl",
+} as const;
+
 export const SURFACE_TOKENS = {
   desk: "--surface-desk",
   chrome: "--surface-chrome",
@@ -123,6 +139,7 @@ export const Z_TOKENS = {
 
 export const THEME_TOKENS = createCssTokenBridge({
   font: FONT_TOKENS,
+  fontSize: FONT_SIZE_TOKENS,
   surface: SURFACE_TOKENS,
   ink: INK_TOKENS,
   signal: SIGNAL_TOKENS,
