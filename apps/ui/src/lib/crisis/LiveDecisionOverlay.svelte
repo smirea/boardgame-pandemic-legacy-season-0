@@ -832,7 +832,7 @@
                 {palette}
                 {mapBase}
                 kind="symptom"
-                artUrl={getCardArtUrl("symptom", entry.card.id)}
+                artUrl={getCardArtUrl("symptom", entry.card.name)}
                 title={entry.card.name}
                 body="Cannot be discarded."
                 size="md"

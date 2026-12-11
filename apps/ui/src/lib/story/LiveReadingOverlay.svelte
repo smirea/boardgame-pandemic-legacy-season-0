@@ -7,7 +7,7 @@
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import DialogueTheater, { type DialogueBeat } from "./DialogueTheater.svelte";
-  import { CARD_ART_MANIFEST, getStoryBeat } from "./storyData.ts";
+  import { getCardArtUrl, getStoryBeat } from "./storyData.ts";
 
   export type StorySetpieceRitual =
     | "morris-tear"
@@ -48,7 +48,7 @@
 
   function splitPassage(raw: string): string[] {
     const cleaned = raw.replace(/\r/g, "").trim();
-    if (!cleaned) return [""];
+    if (!cleaned) throw new Error("Empty dialogue line in LiveReadingOverlay");
     const blocks = cleaned
       .split(/\n{2,}/)
       .map((b) => b.replace(/\n+/g, " ").replace(/\s+/g, " ").trim())
@@ -121,76 +121,68 @@
   const storyStillUrl = $derived.by<string | null>(() => {
     const ref = currentReading?.ref;
     if (!ref) return null;
-    if (ref === "legacy/05-01") return CARD_ART_MANIFEST.story["05-01-langley-raid"] ?? null;
-    if (ref === "legacy/09-01" || ref === "box/0003") return CARD_ART_MANIFEST.story["09-01-pearl-false-bottom"] ?? null;
-    if (ref === "legacy/11-01" || ref === "operations/76") return CARD_ART_MANIFEST.story["11-01-sabik-note"] ?? null;
-    if (ref === "legacy/12-08" || ref === "legacy/sealed-12-08") return CARD_ART_MANIFEST.story["12-08-annual-review"] ?? null;
+    if (ref === "legacy/05-01") return getCardArtUrl("story", "05-01-langley-raid");
+    if (ref === "legacy/09-01" || ref === "box/0003") return getCardArtUrl("story", "09-01-pearl-false-bottom");
+    if (ref === "legacy/11-01" || ref === "operations/76") return getCardArtUrl("story", "11-01-sabik-note");
+    if (ref === "legacy/12-08" || ref === "legacy/sealed-12-08") return getCardArtUrl("story", "12-08-annual-review");
     return null;
   });
 
   const liveBeats = $derived.by<DialogueBeat[]>(() => {
     if (!currentReading) return [];
-    const meta = getStoryBeat(currentReading.ref, currentReading.month);
-    const monthName = pack.monthNames[currentReading.month] ?? `Month ${currentReading.month}`;
-    const monthBadge = currentReading.month === 0 ? "PROLOGUE · 1962" : `${monthName.toUpperCase()} · 1962`;
+    const meta = getStoryBeat(currentReading.ref);
+    if (!meta.dialogue || meta.dialogue.length === 0) {
+      throw new Error(`Story beat "${currentReading.ref}" has no dialogue lines`);
+    }
+    const monthName = pack.monthNames[currentReading.month];
+    if (!monthName) {
+      throw new Error(`Invalid campaign month ${currentReading.month} for reading "${currentReading.ref}"`);
+    }
+    const monthBadge = monthName;
 
     const boxMatch = /^box\/(000[1-8])$/.exec(currentReading.ref);
     const boxId = boxMatch ? (boxMatch[1] as BoxId) : null;
 
-    if (meta.dialogue && meta.dialogue.length > 0) {
-      const list: DialogueBeat[] = [];
-      for (let i = 0; i < meta.dialogue.length; i++) {
-        const line = meta.dialogue[i]!;
-        const actor = CAST_ROSTER.find((c) => c.id === line.speaker) ?? CAST_ROSTER[3]!;
-        const partnerLine = meta.dialogue.find((d) => d.speaker !== line.speaker && d.speaker !== "narrator");
-        const partner = partnerLine ? CAST_ROSTER.find((c) => c.id === partnerLine.speaker) : null;
-        const segments = splitPassage(line.text);
-        for (let s = 0; s < segments.length; s++) {
-          list.push({
-            id: `${currentReading.id}-${i}-${s}`,
-            voiceBeatId: `${currentReading.ref}:${i}`,
-            voiceUrl: s === 0 ? (line.voiceUrl ?? meta.voiceUrl) : undefined,
-            speaker: actor.id,
-            speakerName: actor.name,
-            speakerRole: actor.callsign,
-            side: actor.side,
-            bustUrl: actor.id === "narrator" ? null : characterBustFor(actor, line.pose ?? meta.pose),
-            partnerBustUrl: partner && actor.id !== "narrator" ? characterBustFor(partner, partnerLine?.pose) : null,
-            partnerSide: partner ? (actor.side === "left" ? "right" : "left") : undefined,
-            partnerName: partner?.name,
-            month: monthBadge,
-            title: currentReading.title,
-            line: segments[s]!,
-            tone: toneFor(actor.id, currentReading.ref, currentReading.month),
-            actionLabel: boxId && onopenbox ? `Inspect Box ${boxId}` : undefined,
-            onaction: boxId && onopenbox ? () => onopenbox(boxId) : undefined,
-          });
+    const list: DialogueBeat[] = [];
+    for (let i = 0; i < meta.dialogue.length; i++) {
+      const line = meta.dialogue[i]!;
+      const actor = CAST_ROSTER.find((c) => c.id === line.speaker);
+      if (!actor) {
+        throw new Error(`Unknown speaker "${line.speaker}" in story beat "${currentReading.ref}"`);
+      }
+      const partnerLine = meta.dialogue.find((d) => d.speaker !== line.speaker && d.speaker !== "narrator");
+      let partner = null;
+      if (partnerLine) {
+        partner = CAST_ROSTER.find((c) => c.id === partnerLine.speaker) ?? null;
+        if (!partner) {
+          throw new Error(`Unknown partner speaker "${partnerLine.speaker}" in story beat "${currentReading.ref}"`);
         }
       }
-      return list;
+      const segments = splitPassage(line.text);
+      for (let s = 0; s < segments.length; s++) {
+        list.push({
+          id: `${currentReading.id}-${i}-${s}`,
+          voiceBeatId: `${currentReading.ref}:${i}`,
+          voiceUrl: s === 0 ? (line.voiceUrl ?? meta.voiceUrl) : undefined,
+          speaker: actor.id,
+          speakerName: actor.name,
+          speakerRole: actor.callsign,
+          side: actor.side,
+          bustUrl: actor.id === "narrator" ? null : characterBustFor(actor, line.pose ?? meta.pose),
+          partnerBustUrl: partner && actor.id !== "narrator" ? characterBustFor(partner, partnerLine?.pose) : null,
+          partnerSide: partner ? (actor.side === "left" ? "right" : "left") : undefined,
+          partnerName: partner?.name,
+          month: monthBadge,
+          title: currentReading.title,
+          line: segments[s]!,
+          tone: toneFor(actor.id, currentReading.ref, currentReading.month),
+          actionLabel: boxId && onopenbox ? `Inspect Box ${boxId}` : undefined,
+          onaction: boxId && onopenbox ? () => onopenbox(boxId) : undefined,
+        });
+      }
     }
-
-    const actor = CAST_ROSTER.find((c) => c.id === meta.speaker) ?? CAST_ROSTER[3]!;
-    const segments = splitPassage(currentReading.text || currentReading.title);
-    return segments.map((seg, s) => ({
-      id: `${currentReading.id}-0-${s}`,
-      voiceBeatId: `${currentReading.ref}:0`,
-      voiceUrl: s === 0 ? meta.voiceUrl : undefined,
-      speaker: actor.id,
-      speakerName: actor.name,
-      speakerRole: actor.callsign,
-      side: actor.side,
-      bustUrl: actor.id === "narrator" ? null : characterBustFor(actor, meta.pose),
-      month: monthBadge,
-      title: currentReading.title,
-      line: seg,
-      tone: toneFor(actor.id, currentReading.ref, currentReading.month),
-      actionLabel: boxId && onopenbox ? `Inspect Box ${boxId}` : undefined,
-      onaction: boxId && onopenbox ? () => onopenbox(boxId) : undefined,
-    }));
+    return list;
   });
-
-  const activeMeta = $derived(currentReading ? getStoryBeat(currentReading.ref, currentReading.month) : null);
 
   let lastReadingId = -1;
   $effect(() => {

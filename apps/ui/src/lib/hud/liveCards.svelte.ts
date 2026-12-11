@@ -76,20 +76,20 @@ class LiveCardPainter {
     }
 
     if (c.kind === "event") {
-      const def = pack.events.find((e) => e.id === c.event);
+      const def = pack.eventById[c.event];
       const artUrl = getCardArtUrl("event", c.event);
       const art = this.#requestArt(artUrl);
-      const timing = def?.actionsOnly ? "ACTIONS ONLY" : "PLAY ANY TIME";
+      const timing = def.actionsOnly ? "ACTIONS ONLY" : "PLAY ANY TIME";
       const src = this.#memo(`event:${c.event}:${art ? 1 : 0}`, () =>
-        paintEventCard(palette, art, def?.name ?? c.event, def?.text ?? "", timing),
+        paintEventCard(palette, art, def.name, def.text, timing),
       );
       return {
         id: entry.id,
         cardId: entry.id,
         kind: "event",
         eventId: c.event,
-        label: def?.name ?? c.event,
-        rule: def?.text ?? "",
+        label: def.name,
+        rule: def.text,
         src,
       };
     }
@@ -116,7 +116,11 @@ class LiveCardPainter {
       };
     }
 
-    const symName = c.kind === "symptom" ? c.name : "Symptom";
+    if (c.kind !== "symptom") {
+      throw new Error(`Unsupported player hand card kind: "${c.kind}" (${entry.id})`);
+    }
+
+    const symName = c.name;
     const slug = slugifySymptom(symName);
     const artUrl = getCardArtUrl("symptom", slug);
     const art = this.#requestArt(artUrl);

@@ -63,6 +63,7 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import CityTelemetrySlip from "#lib/stats/CityTelemetrySlip.svelte";
   import TopTelemetryBar from "#lib/stats/TopTelemetryBar.svelte";
+  import { isStoryReading } from "#lib/story/dispositions.ts";
   import LiveReadingOverlay, {
     type StorySetpieceRitual,
   } from "#lib/story/LiveReadingOverlay.svelte";
@@ -158,9 +159,19 @@
     }
   });
 
-  const queuedReadings = $derived.by(() => {
+  const unseenReadings = $derived.by(() => {
     if (spectator || !campaign || seenReadingId === null) return [];
     return campaign.readings.filter((r) => r.id > seenReadingId!);
+  });
+
+  const queuedReadings = $derived.by(() =>
+    unseenReadings.filter((r) => isStoryReading(r.ref)),
+  );
+
+  $effect(() => {
+    if (seenReadingId !== null && unseenReadings.length > 0 && queuedReadings.length === 0) {
+      seenReadingId = unseenReadings[unseenReadings.length - 1]!.id;
+    }
   });
 
   const hasBoxAlert = $derived(
@@ -1552,7 +1563,9 @@
         readings={queuedReadings}
         bind:steppedAside={readingSteppedAside}
         onack={(upToId) => {
-          seenReadingId = Math.max(seenReadingId ?? 0, upToId);
+          const isFinal = upToId === queuedReadings[queuedReadings.length - 1]?.id;
+          const latestId = isFinal ? (unseenReadings[unseenReadings.length - 1]?.id ?? upToId) : upToId;
+          seenReadingId = Math.max(seenReadingId ?? 0, latestId);
           readingSteppedAside = false;
         }}
         onopenbox={(boxId) => {

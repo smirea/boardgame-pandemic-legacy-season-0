@@ -42,6 +42,7 @@ import type {
   VoiceEntry,
 } from "../apps/ui/src/lib/characters/voices.generated.ts";
 import type { BeatPacing, StoryBeatMeta } from "../apps/ui/src/lib/story/contract.ts";
+import { READING_DISPOSITIONS } from "../apps/ui/src/lib/story/dispositions.ts";
 import { pack } from "../packages/game/src/content/pack.ts";
 
 const ROOT = resolve(dirname(import.meta.path), "..");
@@ -88,16 +89,23 @@ const CAST_BY_ID: Record<CharacterId, CastMember> = Object.fromEntries(
 ) as Record<CharacterId, CastMember>;
 
 function cleanSpokenText(raw: string): string {
-  return raw
+  let out = raw
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/\bC0dA\b/g, "Coda")
     .replace(/\bCOdA\b/g, "Coda")
     .replace(/\bPROJEKT\b/g, "Project")
     .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^"+|"+$/g, "")
     .trim();
+  if (out.startsWith('"') && out.endsWith('"')) {
+    const inner = out.slice(1, -1).replace(/"\s+"/g, " ");
+    if (!inner.includes('"')) out = inner.trim();
+  }
+  return out;
+}
+
+function voiceUrlIfExists(slug: string): string | undefined {
+  return existsSync(resolve(OUT_DIR, `${slug}.mp3`)) ? `/voices/${slug}.mp3` : undefined;
 }
 
 function monthFromLegacyId(id: string): number {
@@ -106,10 +114,12 @@ function monthFromLegacyId(id: string): number {
 }
 
 function actLabelForMonth(month: number): string {
-  if (month === 0) return "PROLOGUE · 1962";
-  if (month <= 4) return `ACT I · ${pack.monthNames[month]?.toUpperCase() ?? "1962"}`;
-  if (month <= 9) return `ACT II · ${pack.monthNames[month]?.toUpperCase() ?? "1962"}`;
-  return `ACT III · ${pack.monthNames[month]?.toUpperCase() ?? "1962"}`;
+  if (month === 0) return "PROLOGUE";
+  const monthName = pack.monthNames[month];
+  if (!monthName) throw new Error(`Unknown campaign month ${month}`);
+  if (month <= 4) return `ACT I · ${monthName.toUpperCase()}`;
+  if (month <= 9) return `ACT II · ${monthName.toUpperCase()}`;
+  return `ACT III · ${monthName.toUpperCase()}`;
 }
 
 function moodForMonth(month: number): AudioPeriod {
@@ -387,6 +397,14 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     locationLabel: "LANGLEY · OPERATION LION'S TOOTH",
     line: "Operation Lion's Tooth — that's the Soviet deployment plan for MEDUSA. A Soviet spy posing as a businessman in Sydney has the details. Find him. Second, infiltrate PEARL Compound and sabotage their manufacturing equipment. Finally, Sabik's allies are abandoning him — find one. One more thing.",
   },
+  "legacy/11-07": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "setpiece",
+    moodHint: "act3-schism",
+    locationLabel: "LANGLEY · BOX 0005 DISPOSAL",
+    line: "You held your line and declined Sabik's offer. Safe Deposit Box 0005 is to be destroyed unopened — whatever counter-operation he sealed inside stays buried.",
+  },
   "legacy/12-01": {
     speaker: "morris",
     pose: "clinical",
@@ -406,7 +424,7 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     speaker: "narrator",
     pacing: "showstopper",
     moodHint: "epilogue",
-    locationLabel: "DECEMBER 1962 · STAND DOWN",
+    locationLabel: "DECEMBER · STAND DOWN",
     line: "December 1962. The operation has concluded. Stand down all field teams — the campaign is over.",
   },
   "legacy/12-07": {
@@ -484,7 +502,7 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     speaker: "narrator",
     pacing: "showstopper",
     moodHint: "epilogue",
-    locationLabel: "DECEMBER 1962 · STAND DOWN",
+    locationLabel: "DECEMBER · STAND DOWN",
     line: "December 1962. The operation has concluded. It's over.",
   },
   "legacy/sealed-12-07": {
@@ -662,15 +680,13 @@ const DEBRIEF_OVERRIDES: Record<number, BeatOverride> = {
   252: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "EPILOGUE · 1963 COLLAPSE" },
 };
 
-const OPS_STORY_NUMBERS = [60, 61, 62, 63, 64, 65, 76, 77, 78, 79, 80, 81, 82] as const;
-
 const OPS_OVERRIDES: Record<number, BeatOverride> = {
-  60: { speaker: "narrator", pacing: "beat", moodHint: "act1-espionage", locationLabel: "FIELD REPORT · JAN 1962 (EDITED)" },
-  61: { speaker: "narrator", pacing: "beat", moodHint: "act1-espionage", locationLabel: "FIELD REPORT · JAN 1962 (FULL)" },
-  62: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · MAY 1962 (EDITED)" },
-  63: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · MAY 1962 (FULL)" },
-  64: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · AUG 1962 (EDITED)" },
-  65: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · AUG 1962 (FULL)" },
+  60: { speaker: "narrator", pacing: "beat", moodHint: "act1-espionage", locationLabel: "FIELD REPORT · JANUARY (EDITED)" },
+  61: { speaker: "narrator", pacing: "beat", moodHint: "act1-espionage", locationLabel: "FIELD REPORT · JANUARY (FULL)" },
+  62: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · MAY (EDITED)" },
+  63: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · MAY (FULL)" },
+  64: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · AUGUST (EDITED)" },
+  65: { speaker: "narrator", pacing: "beat", moodHint: "act2-paranoia", locationLabel: "FIELD REPORT · AUGUST (FULL)" },
   76: {
     speaker: "sabik",
     pose: "bitter",
@@ -680,33 +696,12 @@ const OPS_OVERRIDES: Record<number, BeatOverride> = {
     actLabel: "ACT III · NOVEMBER",
     line: "This? Just a memento of my time in Soviet hands. Look — I'm not your enemy. We all want to stop MEDUSA, so let's work together. You can stop chasing me, I can get you clear of the bureaucrats, and we can focus on what matters: saving the world. We won't always follow the rules, but we'll get the job done.",
   },
-  77: {
-    speaker: "narrator",
-    pacing: "routine",
-    moodHint: "act1-espionage",
-    locationLabel: "INTELLIGENCE FILE · FEB 1962",
-    line: "Intelligence File slip, February 1962. Cross-reference Debrief 191.",
-  },
-  78: {
-    speaker: "narrator",
-    pacing: "routine",
-    moodHint: "medusa-dawn",
-    locationLabel: "INTELLIGENCE FILE · APR 1962",
-    line: "Intelligence File slip, April 1962. Cross-reference Debrief 224.",
-  },
   79: {
     speaker: "narrator",
     pacing: "beat",
     moodHint: "act2-paranoia",
     locationLabel: "FREIGHT BILL · LENINGRAD",
-    line: "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores. Cross-reference Debrief 104.",
-  },
-  80: {
-    speaker: "narrator",
-    pacing: "routine",
-    moodHint: "act2-paranoia",
-    locationLabel: "INTELLIGENCE FILE · JUL 1962",
-    line: "Intelligence File slip, July 1962. Cross-reference Debrief 113.",
+    line: "Original Freight Bill. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores.",
   },
   81: {
     speaker: "sabik",
@@ -716,12 +711,95 @@ const OPS_OVERRIDES: Record<number, BeatOverride> = {
     locationLabel: "OPERATIONS 81 · HELP FROM SABIK",
     line: "My eyes and ears at Langley told me you edited your report. Very smart — I'm glad you're looking after yourselves. I like you, and I like what you're doing. If you need a hand sidestepping the bureaucrats, just let me know. No strings attached.",
   },
-  82: {
-    speaker: "narrator",
-    pacing: "routine",
+};
+
+const BOX_OVERRIDES: Record<string, BeatOverride> = {
+  "box/0001": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "beat",
+    moodHint: "medusa-dawn",
+    actLabel: "ACT I · MARCH",
+    locationLabel: "SAFE DEPOSIT BOX 0001 · THE TRIALS",
+    line: "There have been plague flareups in the cities where the MEDUSA trials were held. Hey, y'all were trained as doctors, remember? Time to put that bedside manner to good use and help some victims.",
+  },
+  "box/0002": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "beat",
     moodHint: "act2-paranoia",
-    locationLabel: "INTELLIGENCE FILE · AUG 1962",
-    line: "Intelligence File slip, August 1962. Cross-reference Debrief 151.",
+    actLabel: "ACT II · AUGUST",
+    locationLabel: "SAFE DEPOSIT BOX 0002 · SOVIET ALIASES",
+    line: "The Soviet aliases will be necessary to infiltrate locations in Soviet cities. I recommend you practice your Russian.",
+  },
+  "box/0003": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "showstopper",
+    moodHint: "infiltration",
+    actLabel: "ACT II · SEPTEMBER",
+    locationLabel: "SAFE DEPOSIT BOX 0003 · PEARL COMPOUND",
+    line: "Located at the edge of Lake Baikal, PEARL Compound is the heart and soul of the Soviet efforts to destroy the West. Use your Soviet identity to infiltrate it, but leave no trace of your presence. If they realize we're this close, this reservoir of intelligence will disappear overnight. It will take many months to infiltrate all of PEARL. Take your time, be careful, and leave quickly. Anything you learn will be helpful as we close in on Project MEDUSA.",
+  },
+  "box/0004": {
+    speaker: "morris",
+    pose: "stern",
+    pacing: "beat",
+    moodHint: "act2-paranoia",
+    actLabel: "ACT II · MAY",
+    locationLabel: "SAFE DEPOSIT BOX 0004 · ON THE RUN",
+    line: "Until now, our approach has been one of subtlety. However, new objectives will require active pursuit of individuals who know you are looking for them. Careful planning and coordination will be required to ensure that they do not evade your teams.",
+  },
+  "box/0006": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "beat",
+    moodHint: "act2-paranoia",
+    actLabel: "ACT II · JUNE",
+    locationLabel: "SAFE DEPOSIT BOX 0006 · INFILTRATION",
+    line: "Delicate infiltration work holds the highest level of operational security; you will need to resolve these objectives personally, without the support of a team.",
+  },
+  "box/0007": {
+    speaker: "coop",
+    pose: "warm",
+    pacing: "setpiece",
+    moodHint: "medusa-dawn",
+    actLabel: "ACT I · APRIL",
+    locationLabel: "SAFE DEPOSIT BOX 0007 · SECOND ALIAS",
+    line: "We got you some new aliases. Congratulations, you've just been hired by an international construction and renovation firm. Shame though; I hear they pay next to nothin'.",
+  },
+  "box/0008": {
+    speaker: "morris",
+    pose: "clinical",
+    pacing: "beat",
+    moodHint: "act2-paranoia",
+    actLabel: "ACT II · JULY",
+    locationLabel: "SAFE DEPOSIT BOX 0008 · A WATCHFUL SKY",
+    line: "The satellites above will observe your movements; your aliases could be compromised if you are not cautious.",
+  },
+};
+
+const DOOR_OVERRIDES: Record<string, BeatOverride> = {
+  "door/14": {
+    speaker: "narrator",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "SAFEHOUSE DOORSTEP · BRIEFCASE",
+    line: "You hear a knock at the door. You rush to open it, but there's no one there. Staring at you is a single black briefcase marked with the New Zealand flag. What do you do?",
+  },
+  "door/19": {
+    speaker: "narrator",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "SAFEHOUSE · BRIEFCASE OPENED",
+    line: "You open the briefcase. Inside you find stacks of New Zealand pounds and a bag of valuable opals — enough off-the-books funding for six extra budgetary units after this mission.",
+  },
+  "door/24": {
+    speaker: "narrator",
+    pacing: "setpiece",
+    moodHint: "act2-paranoia",
+    locationLabel: "SAFEHOUSE · BRIEFCASE DETONATED",
+    line: "You blow up the briefcase. In the wreckage of the case, you find smoldering currency and electronic surveillance equipment. It seems the case was bugged.",
   },
 };
 
@@ -744,152 +822,226 @@ function buildCampaignPlan(): {
     }
   }
 
-  // 2. All narrative Legacy Deck cards (Part 1, Part 2, Sealed Box 0005)
-  for (const id of [...pack.legacyDrawOrder, ...pack.sealedLegacyOrder]) {
-    const card = pack.legacyArchive[id];
-    if (!card) continue;
-    const override = LEGACY_OVERRIDES[id];
-    const rawFlavor = (card.backFlavor || card.frontFlavor || "").trim();
-    if (!override && !rawFlavor) continue;
+  // 2. Every "story" entry in READING_DISPOSITIONS (and zero "auto-handled" or "decoy" entries)
+  const storyRefs = Object.entries(READING_DISPOSITIONS)
+    .filter(([, disposition]) => disposition === "story")
+    .map(([ref]) => ref)
+    .toSorted((a, b) => a.localeCompare(b));
 
-    const month = monthFromLegacyId(id);
-    const speakerPose = speakerPoseOf(override, { speaker: month <= 4 ? "coop" : "morris" });
-    const pacing: BeatPacing = override?.pacing ?? "beat";
-    const moodHint: AudioPeriod = override?.moodHint ?? moodForMonth(month);
-    const actLabel = override?.actLabel ?? actLabelForMonth(month);
-    const locationLabel = override?.locationLabel ?? `LEGACY · ${card.code}`;
-    const slug = id.replace("/", "-");
-    const line = cleanSpokenText(override?.line ?? rawFlavor);
+  for (const ref of storyRefs) {
+    if (ref.startsWith("legacy/")) {
+      const card = pack.legacyArchive[ref];
+      if (!card) throw new Error(`Story disposition "${ref}" missing from pack.legacyArchive`);
+      const override = LEGACY_OVERRIDES[ref];
+      const rawFlavor = (card.backFlavor || card.frontFlavor || "").trim();
+      const line = cleanSpokenText(override?.line ?? rawFlavor);
+      if (!line) throw new Error(`Story legacy ref "${ref}" has empty dialogue`);
 
-    jobs.push({
-      id: slug,
-      speaker: speakerPose.speaker,
-      line,
-      direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-    });
+      const month = monthFromLegacyId(ref);
+      const speakerPose = speakerPoseOf(override, { speaker: month <= 4 ? "coop" : "morris" });
+      const pacing: BeatPacing = override?.pacing ?? "beat";
+      const moodHint: AudioPeriod = override?.moodHint ?? moodForMonth(month);
+      const actLabel = override?.actLabel ?? actLabelForMonth(month);
+      const locationLabel = override?.locationLabel ?? `LEGACY · ${card.code}`;
+      const slug = ref.replace("/", "-");
+      const voiceUrl = voiceUrlIfExists(slug);
 
-    if (id === "legacy/sealed-12-02") {
-      const morrisId = "legacy-sealed-12-02-morris";
-      const morrisLine = cleanSpokenText(card.frontFlavor);
       jobs.push({
-        id: morrisId,
-        speaker: "morris",
-        line: morrisLine,
-        direction: defaultDirection("morris", "stern"),
+        id: slug,
+        speaker: speakerPose.speaker,
+        line,
+        direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
       });
-      storyManifest[id] = {
-        ref: id,
-        ...speakerPose,
-        pacing,
-        voiceUrl: `/voices/${slug}.mp3`,
-        moodHint,
-        locationLabel,
-        actLabel,
-        dialogue: [
-          { speaker: "morris", pose: "stern", text: morrisLine, voiceUrl: `/voices/${morrisId}.mp3` },
-          { speaker: "sabik", pose: "intense", text: line, voiceUrl: `/voices/${slug}.mp3` },
-        ],
-      };
-    } else {
-      storyManifest[id] = {
-        ref: id,
-        ...speakerPose,
-        pacing,
-        voiceUrl: `/voices/${slug}.mp3`,
-        moodHint,
-        locationLabel,
-        actLabel,
-        dialogue: [{ ...speakerPose, text: line, voiceUrl: `/voices/${slug}.mp3` }],
-      };
+
+      if (ref === "legacy/sealed-12-02") {
+        const morrisId = "legacy-sealed-12-02-morris";
+        const morrisLine = cleanSpokenText(card.frontFlavor);
+        const morrisVoiceUrl = voiceUrlIfExists(morrisId);
+        jobs.push({
+          id: morrisId,
+          speaker: "morris",
+          line: morrisLine,
+          direction: defaultDirection("morris", "stern"),
+        });
+        storyManifest[ref] = {
+          ref,
+          ...speakerPose,
+          pacing,
+          ...(voiceUrl ? { voiceUrl } : {}),
+          moodHint,
+          locationLabel,
+          actLabel,
+          dialogue: [
+            { speaker: "morris", pose: "stern", text: morrisLine, ...(morrisVoiceUrl ? { voiceUrl: morrisVoiceUrl } : {}) },
+            { speaker: "sabik", pose: "intense", text: line, ...(voiceUrl ? { voiceUrl } : {}) },
+          ],
+        };
+      } else {
+        storyManifest[ref] = {
+          ref,
+          ...speakerPose,
+          pacing,
+          ...(voiceUrl ? { voiceUrl } : {}),
+          moodHint,
+          locationLabel,
+          actLabel,
+          dialogue: [{ ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) }],
+        };
+      }
+      continue;
     }
-  }
 
-  // 3. All 152 active Debrief Book entries (excluding unreferenced decoy D157)
-  const debriefNums = Object.keys(pack.debriefArchive)
-    .map(Number)
-    .filter((n) => n !== 157)
-    .toSorted((a, b) => a - b);
+    if (ref.startsWith("debrief/")) {
+      const num = Number(ref.slice("debrief/".length));
+      const entry = pack.debriefArchive[num];
+      if (!entry) throw new Error(`Story disposition "${ref}" missing from pack.debriefArchive`);
+      const slug = `debrief-${num}`;
+      const voiceUrl = voiceUrlIfExists(slug);
+      const override = DEBRIEF_OVERRIDES[num];
+      const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
+      const pacing: BeatPacing =
+        override?.pacing ?? (entry.flavor.length > 260 ? "setpiece" : entry.flavor.length > 130 ? "beat" : "routine");
+      const moodHint: AudioPeriod =
+        override?.moodHint ??
+        (num >= 236 && num <= 252 ? "epilogue" : num >= 180 && num <= 184 ? "confrontation" : "act2-paranoia");
+      const locationLabel = override?.locationLabel ?? `DEBRIEF BOOK · D${num}`;
+      const line = cleanSpokenText(override?.line ?? entry.flavor);
+      if (!line) throw new Error(`Story debrief ref "${ref}" has empty dialogue`);
 
-  for (const num of debriefNums) {
-    const entry = pack.debriefArchive[num]!;
-    const ref = `debrief/${num}`;
-    const slug = `debrief-${num}`;
-    const override = DEBRIEF_OVERRIDES[num];
-    const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
-    const pacing: BeatPacing =
-      override?.pacing ?? (entry.flavor.length > 260 ? "setpiece" : entry.flavor.length > 130 ? "beat" : "routine");
-    const moodHint: AudioPeriod =
-      override?.moodHint ??
-      (num >= 236 && num <= 252 ? "epilogue" : num >= 180 && num <= 184 ? "confrontation" : "act2-paranoia");
-    const locationLabel = override?.locationLabel ?? `DEBRIEF BOOK · D${num}`;
-    const line = cleanSpokenText(override?.line ?? entry.flavor);
+      jobs.push({
+        id: slug,
+        speaker: speakerPose.speaker,
+        line,
+        direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
+      });
 
-    jobs.push({
-      id: slug,
-      speaker: speakerPose.speaker,
-      line,
-      direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-    });
+      if (num === 123) {
+        const coopLine = CAST_BY_ID.coop.beats.find((b) => b.id === "coop-d123")!.line;
+        const coopVoiceUrl = voiceUrlIfExists("coop-d123");
+        storyManifest[ref] = {
+          ref,
+          speaker: "sabik",
+          pose: "intense",
+          pacing: "showstopper",
+          ...(voiceUrl ? { voiceUrl } : {}),
+          moodHint: "confrontation",
+          locationLabel,
+          actLabel: "ACT II · AUGUST",
+          dialogue: [
+            { speaker: "coop", pose: "grim", text: coopLine, ...(coopVoiceUrl ? { voiceUrl: coopVoiceUrl } : {}) },
+            { speaker: "sabik", pose: "intense", text: line, ...(voiceUrl ? { voiceUrl } : {}) },
+          ],
+        };
+      } else {
+        storyManifest[ref] = {
+          ref,
+          ...speakerPose,
+          pacing,
+          ...(voiceUrl ? { voiceUrl } : {}),
+          moodHint,
+          locationLabel,
+          dialogue: [{ ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) }],
+        };
+      }
+      continue;
+    }
 
-    if (num === 123) {
-      const coopLine = CAST_BY_ID.coop.beats.find((b) => b.id === "coop-d123")!.line;
+    if (ref.startsWith("operations/")) {
+      const num = Number(ref.slice("operations/".length));
+      const entry = pack.operationsArchive[num];
+      if (!entry) throw new Error(`Story disposition "${ref}" missing from pack.operationsArchive`);
+      const override = OPS_OVERRIDES[num];
+      if (!override) throw new Error(`Story operations ref "${ref}" missing OPS_OVERRIDES entry`);
+      const slug = `operations-${num}`;
+      const voiceUrl = voiceUrlIfExists(slug);
+      const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
+      const pacing = override.pacing ?? "beat";
+      const moodHint = override.moodHint ?? "act2-paranoia";
+      const locationLabel = override.locationLabel ?? `OPERATIONS · ${num}`;
+      const line = cleanSpokenText(override.line ?? entry.flavor ?? entry.text);
+      if (!line) throw new Error(`Story operations ref "${ref}" has empty dialogue`);
+
+      jobs.push({
+        id: slug,
+        speaker: speakerPose.speaker,
+        line,
+        direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
+      });
+
       storyManifest[ref] = {
         ref,
-        speaker: "sabik",
-        pose: "intense",
-        pacing: "showstopper",
-        voiceUrl: `/voices/${slug}.mp3`,
-        moodHint: "confrontation",
+        ...speakerPose,
+        pacing,
+        ...(voiceUrl ? { voiceUrl } : {}),
+        moodHint,
         locationLabel,
-        actLabel: "ACT II · AUGUST",
-        dialogue: [
-          { speaker: "coop", pose: "grim", text: coopLine, voiceUrl: "/voices/coop-d123.mp3" },
-          { speaker: "sabik", pose: "intense", text: line, voiceUrl: `/voices/${slug}.mp3` },
-        ],
+        ...(override.actLabel ? { actLabel: override.actLabel } : {}),
+        dialogue: [{ ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) }],
       };
-    } else {
+      continue;
+    }
+
+    if (ref.startsWith("box/")) {
+      const boxId = ref.slice("box/".length);
+      if (!(boxId in pack.boxArchive)) throw new Error(`Story disposition "${ref}" missing from pack.boxArchive`);
+      const override = BOX_OVERRIDES[ref];
+      if (!override?.line) throw new Error(`Story box ref "${ref}" missing BOX_OVERRIDES entry`);
+      const slug = ref.replace("/", "-");
+      const voiceUrl = voiceUrlIfExists(slug);
+      const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
+      const line = cleanSpokenText(override.line);
+
+      jobs.push({
+        id: slug,
+        speaker: speakerPose.speaker,
+        line,
+        direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
+      });
+
       storyManifest[ref] = {
         ref,
         ...speakerPose,
-        pacing,
-        voiceUrl: `/voices/${slug}.mp3`,
-        moodHint,
-        locationLabel,
-        dialogue: [{ ...speakerPose, text: line, voiceUrl: `/voices/${slug}.mp3` }],
+        pacing: override.pacing ?? "beat",
+        ...(voiceUrl ? { voiceUrl } : {}),
+        moodHint: override.moodHint ?? "act2-paranoia",
+        locationLabel: override.locationLabel ?? `SAFE DEPOSIT BOX ${boxId}`,
+        ...(override.actLabel ? { actLabel: override.actLabel } : {}),
+        dialogue: [{ ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) }],
       };
+      continue;
     }
-  }
 
-  // 4. All Operations story/report cards (Ops 60-65, 76, 77-82)
-  for (const num of OPS_STORY_NUMBERS) {
-    const entry = pack.operationsArchive[num];
-    if (!entry) continue;
-    const ref = `operations/${num}`;
-    const slug = `operations-${num}`;
-    const override = OPS_OVERRIDES[num]!;
-    const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
-    const pacing = override.pacing ?? "beat";
-    const moodHint = override.moodHint ?? "act2-paranoia";
-    const locationLabel = override.locationLabel ?? `OPERATIONS · ${num}`;
-    const line = cleanSpokenText(override.line ?? entry.flavor ?? entry.text);
+    if (ref.startsWith("door/")) {
+      const doorId = ref.slice("door/".length);
+      if (!(doorId in pack.doorArchive)) throw new Error(`Story disposition "${ref}" missing from pack.doorArchive`);
+      const override = DOOR_OVERRIDES[ref];
+      if (!override?.line) throw new Error(`Story door ref "${ref}" missing DOOR_OVERRIDES entry`);
+      const slug = ref.replace("/", "-");
+      const voiceUrl = voiceUrlIfExists(slug);
+      const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
+      const line = cleanSpokenText(override.line);
 
-    jobs.push({
-      id: slug,
-      speaker: speakerPose.speaker,
-      line,
-      direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-    });
+      jobs.push({
+        id: slug,
+        speaker: speakerPose.speaker,
+        line,
+        direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
+      });
 
-    storyManifest[ref] = {
-      ref,
-      ...speakerPose,
-      pacing,
-      voiceUrl: `/voices/${slug}.mp3`,
-      moodHint,
-      locationLabel,
-      ...(override.actLabel ? { actLabel: override.actLabel } : {}),
-      dialogue: [{ ...speakerPose, text: line, voiceUrl: `/voices/${slug}.mp3` }],
-    };
+      storyManifest[ref] = {
+        ref,
+        ...speakerPose,
+        pacing: override.pacing ?? "setpiece",
+        ...(voiceUrl ? { voiceUrl } : {}),
+        moodHint: override.moodHint ?? "act2-paranoia",
+        locationLabel: override.locationLabel ?? `DOSSIER DOOR ${doorId}`,
+        ...(override.actLabel ? { actLabel: override.actLabel } : {}),
+        dialogue: [{ ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) }],
+      };
+      continue;
+    }
+
+    throw new Error(`Unsupported story reading ref "${ref}" in READING_DISPOSITIONS`);
   }
 
   return { jobs, storyManifest };
@@ -953,33 +1105,20 @@ export const voiceManifest: Record<string, VoiceEntry> = ${JSON.stringify(sorted
 
 function writeStoryManifest(manifest: Record<string, StoryBeatMeta>) {
   const sorted = Object.fromEntries(Object.entries(manifest).toSorted(([a], [b]) => a.localeCompare(b)));
-  const body = `// Generated by scripts/gen-voices.ts from packages/game/src/content/pack.ts + apps/ui/src/lib/characters/cast.ts.
+  const body = `// Generated by scripts/gen-voices.ts from packages/game/src/content/pack.ts + apps/ui/src/lib/story/dispositions.ts.
 // Do not edit by hand — re-run ./scripts/gen-voices.ts --manifest-only to regenerate.
-import { inferDefaultSpeakerForRef, type StoryBeatMeta } from "./contract.ts";
+import type { StoryBeatMeta } from "./contract.ts";
+import { normalizeReadingRef } from "./dispositions.ts";
 
 export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = ${JSON.stringify(sorted, null, 2)};
 
-function normalizeBeatRef(ref: string): string {
-  const trimmed = ref.trim();
-  if (STORY_BEAT_MANIFEST[trimmed]) return trimmed;
-  const dMatch = /^[Dd](\\d{3})$/.exec(trimmed);
-  if (dMatch) return \`debrief/\${dMatch[1]}\`;
-  const opsMatch = /^[Oo]ps[\\s/-]?(\\d+)$/.exec(trimmed);
-  if (opsMatch) return \`operations/\${opsMatch[1]}\`;
-  if (/^(?:sealed-)?\\d{2}-\\d{2}$/.test(trimmed)) return \`legacy/\${trimmed}\`;
-  return trimmed;
-}
-
-export function getStoryBeat(ref: string, month = 0): StoryBeatMeta {
-  const normalized = normalizeBeatRef(ref);
+export function getStoryBeat(ref: string): StoryBeatMeta {
+  const normalized = normalizeReadingRef(ref);
   const direct = STORY_BEAT_MANIFEST[normalized];
-  if (direct) return direct;
-  const inferred = inferDefaultSpeakerForRef(normalized, month);
-  return {
-    ref: normalized,
-    ...inferred,
-    pacing: "routine",
-  };
+  if (!direct) {
+    throw new Error(\`Missing story beat for ref "\${ref}" (normalized: "\${normalized}")\`);
+  }
+  return direct;
 }
 `;
   mkdirSync(dirname(STORY_MANIFEST_PATH), { recursive: true });
@@ -1238,6 +1377,7 @@ if (import.meta.main) {
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, Math.max(1, pending.length)) }, () => worker()));
   writeVoiceManifest(state.voices, state.beats);
+  writeStoryManifest(buildCampaignPlan().storyManifest);
 
   if (firstError) throw firstError;
 

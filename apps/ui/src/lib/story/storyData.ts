@@ -2,6 +2,13 @@ import { pack } from "@repo/game";
 import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
 
 export { CARD_ART_MANIFEST, getCardArtUrl } from "./artManifest.generated.ts";
+export {
+  getReadingDisposition,
+  isStoryReading,
+  normalizeReadingRef,
+  READING_DISPOSITIONS,
+  type ReadingDisposition,
+} from "./dispositions.ts";
 export { STORY_BEAT_MANIFEST, getStoryBeat } from "./storyManifest.generated.ts";
 
 export type StoryMode = "theater" | "debrief" | "reports" | "forks";
@@ -37,7 +44,10 @@ export type TheaterScene = {
 
 function beatLine(speakerId: CharacterId, beatId: string): string {
   const member = CAST_ROSTER.find((c) => c.id === speakerId);
-  return member?.beats.find((b) => b.id === beatId)?.line ?? "";
+  if (!member) throw new Error(`Unknown cast speaker "${speakerId}"`);
+  const beat = member.beats.find((b) => b.id === beatId);
+  if (!beat) throw new Error(`Unknown beat "${beatId}" for speaker "${speakerId}"`);
+  return beat.line;
 }
 
 export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
@@ -56,7 +66,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         speakerRole: "CMO · LANGLEY DESK 4",
         side: "left",
         cutoutUrl: "/art/characters/coop-cutout.webp",
-        month: "PROLOGUE · 1962",
+        month: "PROLOGUE",
         title: "Welcome to Desk Four",
         line: beatLine("coop", "coop-prologue"),
         tone: "amber",
@@ -69,7 +79,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         speakerRole: "CMO · LANGLEY DESK 4",
         side: "left",
         cutoutUrl: "/art/characters/coop-warm.webp",
-        month: "MARCH · 1962",
+        month: "MARCH",
         title: "Discretionary Budget",
         line: beatLine("coop", "coop-budget"),
         tone: "amber",
@@ -91,7 +101,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         speakerRole: "DIRECTORATE · COMMAND",
         side: "right",
         cutoutUrl: "/art/characters/morris-stern.webp",
-        month: "MAY · 1962",
+        month: "MAY",
         title: "Change of Command",
         line: beatLine("morris", "morris-may"),
         tone: "crimson",
@@ -116,7 +126,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         partnerCutoutUrl: "/art/characters/coop-cutout.webp",
         partnerSide: "left",
         partnerName: "John Cooper",
-        month: "JULY · 1962",
+        month: "JULY",
         title: "Folded Note Under the Door",
         line: beatLine("sabik", "sabik-hidden"),
         tone: "steel",
@@ -132,7 +142,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         partnerCutoutUrl: "/art/characters/sabik-hidden-cutout.webp",
         partnerSide: "right",
         partnerName: "Agent Charles Sabik",
-        month: "AUGUST · 1962",
+        month: "AUGUST",
         title: "Extraction Denied",
         line: beatLine("coop", "coop-d123"),
         tone: "amber",
@@ -153,7 +163,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         speakerName: "Station Archive Tape",
         speakerRole: "DEBRIEF BOOK N4245.4 · ENTRY 182",
         side: "center",
-        month: "SEPTEMBER · 1962",
+        month: "SEPTEMBER",
         title: "PEARL Clinical Log · Subject Alpha",
         line: beatLine("narrator", "narrator-d182"),
         tone: "medusa",
@@ -166,7 +176,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         speakerRole: "DIRECTORATE · COMMAND",
         side: "right",
         cutoutUrl: "/art/characters/morris-impressed.webp",
-        month: "OCTOBER · 1962",
+        month: "OCTOBER",
         title: "Infrared Goggles",
         line: beatLine("morris", "morris-oct"),
         tone: "crimson",
@@ -191,7 +201,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         partnerCutoutUrl: "/art/characters/morris-stern.webp",
         partnerSide: "left",
         partnerName: "Dr. Helen Morris",
-        month: "NOVEMBER · 1962",
+        month: "NOVEMBER",
         title: "An Offer",
         line: beatLine("sabik", "sabik-unmasked"),
         tone: "medusa",
@@ -208,7 +218,7 @@ export const STORY_THEATER_SCENES: readonly TheaterScene[] = [
         partnerCutoutUrl: "/art/characters/coop-grim.webp",
         partnerSide: "left",
         partnerName: 'John Cooper ("Coop")',
-        month: "DECEMBER · 1962",
+        month: "DECEMBER",
         act: "ACT III · DECEMBER",
         location: "SAN FRANCISCO · DEBRIEF 181",
         title: "Reckoning",
@@ -268,15 +278,31 @@ export type MoralForkSpec = {
   optionB: { label: string; outcomeDebrief: number; tag: string };
 };
 
+export function debriefEntry(num: number) {
+  const entry = pack.debriefArchive[num];
+  if (!entry) throw new Error(`Unknown debrief entry ${num}`);
+  return entry;
+}
+
+export function operationsEntry(num: number) {
+  const entry = pack.operationsArchive[num];
+  if (!entry) throw new Error(`Unknown operations entry ${num}`);
+  return entry;
+}
+
+function requiredFlavor(label: string, flavor: string | undefined): string {
+  const trimmed = flavor?.trim();
+  if (!trimmed) throw new Error(`Missing flavor text for ${label}`);
+  return trimmed;
+}
+
 export const MORAL_FORKS: readonly MoralForkSpec[] = [
   {
     id: "schism",
     badge: "NOVEMBER · OPERATIONS 76",
     title: "The Great Schism — Sabik's Unmasking & Box 0005",
     portraitUrl: "/art/characters/sabik-bitter.webp",
-    prompt:
-      pack.operationsArchive[76]?.flavor ??
-      'Sabik uncovers his translucent, veined face. "Look... I\'m not your enemy. We all want to stop MEDUSA, so let\'s work together."',
+    prompt: requiredFlavor("operations/76", operationsEntry(76).flavor),
     optionA: { label: "Accept Sabik's Offer (Open Box 0005, Rip CIA Deck)", outcomeDebrief: 242, tag: "SABIK BRANCH" },
     optionB: { label: "Decline Offer (Stay CIA, Crush Box 0005 Unopened)", outcomeDebrief: 139, tag: "CIA BRANCH" },
   },
@@ -285,18 +311,8 @@ export const MORAL_FORKS: readonly MoralForkSpec[] = [
     badge: "DECEMBER · SAN FRANCISCO · D181",
     title: "Cooper Alive — The COdA Syringe Standoff",
     portraitUrl: "/art/characters/coop-grim.webp",
-    prompt:
-      pack.debriefArchive[181]?.flavor ??
-      "Cornered and wounded, Sabik holds a COdA syringe to a drugged John Cooper's neck, screaming that Langley betrayed them all.",
+    prompt: requiredFlavor("debrief/181", debriefEntry(181).flavor),
     optionA: { label: "Forcefully Stop Sabik (Read D144)", outcomeDebrief: 144, tag: "INTERVENE" },
     optionB: { label: "Talk Sabik Down (Read D164)", outcomeDebrief: 164, tag: "DE-ESCALATE" },
   },
 ];
-
-export function debriefEntry(num: number) {
-  return pack.debriefArchive[num] ?? pack.debriefArchive[123]!;
-}
-
-export function operationsEntry(num: number) {
-  return pack.operationsArchive[num] ?? pack.operationsArchive[60]!;
-}
