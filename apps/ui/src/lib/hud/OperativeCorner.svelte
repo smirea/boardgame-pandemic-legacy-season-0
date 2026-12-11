@@ -450,7 +450,7 @@
     display: inline-flex;
     align-items: flex-end;
     justify-content: flex-end;
-    gap: 0.24rem;
+    gap: 0.12rem;
     pointer-events: none;
   }
 
@@ -878,6 +878,7 @@
     width: auto;
     padding-top: 0;
     padding-bottom: 0.34rem;
+    margin-right: -0.35rem;
   }
 
   .mini-stack {
@@ -895,8 +896,8 @@
   }
 
   .mini-hand.compact-inline .mini-stack {
-    width: 1.48rem;
-    height: 2.15rem;
+    width: 1.32rem;
+    height: 1.92rem;
   }
 
   .mini-stack + .mini-stack {
@@ -909,7 +910,7 @@
   }
 
   .mini-hand.compact-inline .mini-stack + .mini-stack {
-    margin-left: -0.34rem;
+    margin-left: -0.44rem;
   }
 
   .mini-hand.vertical .mini-stack:hover {

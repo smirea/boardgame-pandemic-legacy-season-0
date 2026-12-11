@@ -366,6 +366,9 @@
                   {/snippet}
                 </InspectSlip>
               {/each}
+            </div>
+
+            <div class="strip-row-ledger">
               {#if config.restriction}
                 <InspectSlip {palette} stamp="RESTRICTION" headline={config.restriction} tone="refusal" compact>
                   <p class="slip-text">Active evaluation restriction · bypass with Help from Sabik.</p>
@@ -379,9 +382,6 @@
                   {/snippet}
                 </InspectSlip>
               {/if}
-            </div>
-
-            <div class="strip-row-ledger">
               <span class="ledger-item" {@attach feedback("FundingCounter", () => ({ funding: config.funding }))}>
                 FUND <b>{config.funding}</b>
               </span>
@@ -622,6 +622,24 @@
     justify-content: center;
     gap: 0.24rem;
     white-space: nowrap;
+  }
+
+  @container hud (width < 1040px) {
+    .mission-strip {
+      padding: 0.14rem 0.34rem 0.16rem;
+    }
+    .strip-row-primary {
+      gap: 0.14rem;
+    }
+    .mission-chip {
+      padding: 0.05rem 0.2rem;
+      gap: 0.14rem;
+      font-size: 0.72rem;
+    }
+    .restriction-tag {
+      padding: 0.05rem 0.24rem;
+      font-size: 0.68rem;
+    }
   }
 
   .strip-row-ledger {
