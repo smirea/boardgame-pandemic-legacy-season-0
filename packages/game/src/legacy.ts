@@ -2888,6 +2888,17 @@ export function computeFinalScore(world: World): number {
 // After the Game (Steps 1–6) & Upkeep Purchases
 // ============================================================================
 
+export function evaluateMonth(failedCount: number) {
+  const evaluation: Evaluation =
+    failedCount === 0 ? "SUCCEEDING" : failedCount === 1 ? "ADEQUATE" : "FAILING";
+  const fundingDelta = evaluation === "SUCCEEDING" ? -1 : evaluation === "ADEQUATE" ? 1 : 2;
+  return { evaluation, fundingDelta };
+}
+
+export function getsLateAttempt(c: Pick<Campaign, "month" | "attempt">, evaluation: Evaluation) {
+  return evaluation === "FAILING" && c.attempt === 1 && c.month > 0 && c.month < 12;
+}
+
 export function resolveGameEndSteps(world: World): void {
   const c = world.campaign;
   const game = world.game!;
@@ -2915,8 +2926,7 @@ export function resolveGameEndSteps(world: World): void {
 
   const completedCount = game.objectives.filter((o) => o.status === "completed").length;
   const failedCount = game.objectives.filter((o) => o.status === "failed").length;
-  const evaluation: Evaluation =
-    failedCount === 0 ? "SUCCEEDING" : failedCount === 1 ? "ADEQUATE" : "FAILING";
+  const { evaluation, fundingDelta } = evaluateMonth(failedCount);
   game.outcome = {
     ended: true,
     reason: game.outcome?.reason ?? "All objectives resolved",
@@ -2970,7 +2980,6 @@ export function resolveGameEndSteps(world: World): void {
   }
 
   const fundingBefore = c.funding;
-  const fundingDelta = evaluation === "SUCCEEDING" ? -1 : evaluation === "ADEQUATE" ? 1 : 2;
   log(game, {
     t: "end",
     reason: `Step 1 (Check Objectives): ${completedCount} completed, ${failedCount} failed -> ${evaluation}`,
@@ -2979,7 +2988,7 @@ export function resolveGameEndSteps(world: World): void {
   adjustFunding(world, fundingDelta, `${evaluation} in ${pack.monthNames[c.month]}`);
 
   // If FAILING attempt 1 (months 1..11), prepare replay objectives carrying over any completed objectives!
-  if (evaluation === "FAILING" && c.attempt === 1 && c.month < 12) {
+  if (getsLateAttempt(c, evaluation)) {
     c.replayObjectives = game.objectives.map((o) => ({
       id: o.id,
       cardCode: o.cardCode,
@@ -3127,10 +3136,10 @@ export function resolveGameEndSteps(world: World): void {
   };
 }
 
-export function purchaseCost(purchase: Purchase): number {
+export function purchaseCost(purchase: Purchase | { t: Exclude<Purchase["t"], "asset"> }): number {
+  if (purchase.t === "asset") return pack.assetById[purchase.asset].cost;
   if (purchase.t === "permanent-safehouse") return 3;
-  if (purchase.t === "counter-surveillance") return 1;
-  return pack.assetById[purchase.asset].cost;
+  return 1;
 }
 
 export function checkPurchase(world: World, purchase: Purchase): string | null {
@@ -3310,7 +3319,7 @@ export function closeGame(world: World): void {
 
   const evaluation = game.outcome?.evaluation ?? "FAILING";
   if (c.month < 12) {
-    if (evaluation === "FAILING" && c.attempt === 1) {
+    if (getsLateAttempt(c, evaluation)) {
       c.attempt = 2;
     } else {
       c.month += 1;

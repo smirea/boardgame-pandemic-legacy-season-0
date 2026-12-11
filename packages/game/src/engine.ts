@@ -320,8 +320,10 @@ function buildGameSeating(world: World): { seat: SeatId; passport: PassportColor
   });
 }
 
-function maxPickableEvents(world: World, discretionaryBoxes: number): number {
-  const c = world.campaign;
+export function maxPickableEvents(
+  c: Pick<World["campaign"], "unlockedEvents" | "funding">,
+  discretionaryBoxes: number,
+): number {
   return Math.min(c.unlockedEvents.length, c.funding + discretionaryBoxes);
 }
 
@@ -479,7 +481,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
           return `Only ${c.discretionaryBudgetBoxesLeft ?? 0} Discretionary Budget box(es) remaining`;
         }
       }
-      const allowedMax = maxPickableEvents(world, disc);
+      const allowedMax = maxPickableEvents(c, disc);
       if (cmd.events.length > allowedMax) {
         return `Can select at most ${allowedMax} Event cards (Funding ${c.funding}${disc > 0 ? ` + ${disc} Discretionary` : ""})`;
       }
@@ -495,7 +497,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (!seat || !game) return "Must be seated";
       if (top?.t !== "wait-events") return "Resolve the pending setup choice first";
       const disc = game.discretionaryCheckedThisGame;
-      const expected = maxPickableEvents(world, disc);
+      const expected = maxPickableEvents(c, disc);
       if (game.pickedEvents.length !== expected) {
         return `Must select exactly ${expected} Event card(s) (currently ${game.pickedEvents.length})`;
       }
