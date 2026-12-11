@@ -2,6 +2,8 @@
 
 Digital tabletop implementation of **Pandemic Legacy: Season 0** (2–4 players, Prologue through December, CIA & Sabik branches, 3D 1962 Situation Room desk, live diplomatic passports, PEARL infiltration blueprints, and deterministic Effect Stack engine).
 
+[Passports and the shared wardrobe](docs/wardrobe.md) explains the digital travel house rule, dressing an alias and adding fitted artwork.
+
 ## Commands
 
 ```sh
