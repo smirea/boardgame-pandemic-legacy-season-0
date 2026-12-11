@@ -1,19 +1,22 @@
 <script lang="ts">
-  import { pack, type PassportColor, type PlayerView } from "@repo/game";
+  import { pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
+  import { onMount } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
-  import { paintRubberStamp } from "#lib/passports/passportData.ts";
+  import { fitLine } from "#lib/passports/prints.ts";
   import { SEATS } from "#lib/scene/layout.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { getCardArtUrl } from "#lib/story/storyData.ts";
-  import { paperTextureUrl } from "#lib/surfaces/materials.ts";
-  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
+  import { paperTextureUrl, stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import EvaluationStamp from "./EvaluationStamp.svelte";
+  import corniche from "./corniche.webp";
+  import "./campaign.css";
 
   export type AnnualReviewLiveProps = {
     view: PlayerView;
@@ -21,893 +24,410 @@
     onleave?: () => void;
   };
 
-  let {
-    palette,
-    live,
-  }: {
-    palette: Palette;
-    live?: AnnualReviewLiveProps;
-  } = $props();
+  let { palette, live }: { palette: Palette; live?: AnnualReviewLiveProps } = $props();
 
-  const CANONICAL_BRACKETS = {
-    236: { range: "800+", stamp: "EXEMPLARY", sample: 865 },
-    237: { range: "650–799", stamp: "EXPECTATIONS EXCEEDED", sample: 730 },
-    238: { range: "450–649", stamp: "ADEQUATE", sample: 540 },
-    239: { range: "300–449", stamp: "POOR", sample: 385 },
-    240: { range: "≤ 299", stamp: "NO EVALUATION · MIA", sample: 210 },
+  const brackets = {
+    236: { range: "800+", stamp: "Exemplary", sample: 865 },
+    237: { range: "650–799", stamp: "Expectations exceeded", sample: 730 },
+    238: { range: "450–649", stamp: "Adequate", sample: 540 },
+    239: { range: "300–449", stamp: "Poor", sample: 385 },
+    240: { range: "≤ 299", stamp: "No evaluation · MIA", sample: 210 },
   } as const;
 
-  type EvalBracket = 236 | 237 | 238 | 239 | 240;
-
-  let debugBranch = $state<"cia" | "sabik">("cia");
-  let debugBracket = $state<EvalBracket>(236);
+  let sampleBranch = $state<"cia" | "sabik">("cia");
+  let sampleBracket = $state<keyof typeof brackets>(236);
   let filed = $state(false);
   let stamped = $state(false);
-  let tuckSoundTimer: ReturnType<typeof setTimeout> | null = null;
-
+  let leaf = $state(0);
   const stage = new Stage();
-  stage.add("review", { stamp: 0, tuck: 0 });
-  const detachRaf = attachStageRaf(stage);
-  onDestroy(() => {
-    detachRaf();
-    if (tuckSoundTimer) clearTimeout(tuckSoundTimer);
+  stage.add("review", { tuck: 0 });
+  const tuck = $derived(stage.poses.review!.tuck!);
+  const view = $derived(live?.view);
+  const campaign = $derived(view?.campaign);
+  const stats = $derived(view?.campaignStats);
+  const score = $derived(stats?.projectedScore);
+  const branch = $derived(campaign ? campaign.branch : sampleBranch);
+  const bracket = $derived.by(() => {
+    if (!campaign) return sampleBracket;
+    const id = campaign.finalEvaluationDebrief;
+    if (id === 236 || id === 237 || id === 238 || id === 239 || id === 240) return id;
+    throw new Error("Missing annual evaluation in finished campaign");
   });
-  const pose = $derived(stage.poses.review ?? { stamp: 0, tuck: 0 });
-
-  const view = $derived(live?.view ?? null);
-  const campaign = $derived(view?.campaign ?? null);
-  const stats = $derived(view?.campaignStats ?? null);
-  const breakdown = $derived(view?.campaignStats.projectedScore ?? null);
-  const branch = $derived<"cia" | "sabik">(
-    campaign ? (campaign.branch === "sabik" ? "sabik" : "cia") : debugBranch,
-  );
-  const isSabik = $derived(branch === "sabik");
-
-  const finalScore = $derived(
-    campaign
-      ? (campaign.finalScore ?? breakdown?.total ?? 0)
-      : CANONICAL_BRACKETS[debugBracket].sample,
-  );
-
-  const bracketNumber = $derived.by<EvalBracket>(() => {
-    if (!campaign) return debugBracket;
-    const engineBracket = campaign.finalEvaluationDebrief;
-    if (
-      engineBracket === 236 ||
-      engineBracket === 237 ||
-      engineBracket === 238 ||
-      engineBracket === 239 ||
-      engineBracket === 240
-    ) {
-      return engineBracket;
-    }
-    if (finalScore >= 800) return 236;
-    if (finalScore >= 650) return 237;
-    if (finalScore >= 450) return 238;
-    if (finalScore >= 300) return 239;
-    return 240;
+  const grade = $derived(brackets[bracket]);
+  const finalScore = $derived.by(() => {
+    if (!campaign) return grade.sample;
+    if (campaign.finalScore === null) throw new Error("Missing score in finished campaign");
+    return campaign.finalScore;
   });
-
-  const bracketMeta = $derived(CANONICAL_BRACKETS[bracketNumber]);
-
-  const evaluationEntry = $derived(pack.debriefArchive[bracketNumber]);
-  const evaluationText = $derived(
-    (evaluationEntry?.fullText || evaluationEntry?.flavor || "").replace(/\s+/g, " ").trim(),
-  );
-
-  const epilogueNums = $derived<readonly number[]>(
-    campaign && campaign.endingDebriefs.length > 0
-      ? campaign.endingDebriefs
-      : isSabik
-        ? [246, 251]
-        : [243, 249],
-  );
-
-  const epilogueEntries = $derived(
-    epilogueNums.map((num) => {
-      const entry = pack.debriefArchive[num];
-      return {
-        num,
-        text: (entry?.flavor || entry?.fullText || `Debrief ${num}`).replace(/\s+/g, " ").trim(),
-      };
-    }),
-  );
-
+  const entries = $derived(campaign ? campaign.endingDebriefs : branch === "sabik" ? [246, 251] : [243, 249]);
+  const entry = $derived.by(() => {
+    const id = entries[leaf];
+    const passage = id && pack.debriefArchive[id]?.flavor;
+    if (!passage) throw new Error(`Missing campaign epilogue at leaf ${leaf + 1}`);
+    return passage;
+  });
+  const review = $derived(pack.debriefArchive[bracket]!.flavor);
   const operatives = $derived.by(() => {
-    if (view && campaign) {
-      return view.table.seats.map((ts) => {
-        const pColor = passportForSeat(view, ts.seat);
-        const pass = campaign.passports[pColor];
-        const aliases = Object.values(pass.aliases).filter((a) => a.created);
-        const burnedCount = aliases.filter((a) => a.burned).length;
-        const assetCount = aliases.reduce((n, a) => n + a.assets.length, 0);
-        const primaryAlias = aliases[aliases.length - 1];
-        const occName = primaryAlias?.occupation
-          ? (pack.occupationById[primaryAlias.occupation]?.name ?? primaryAlias.occupation)
-          : "Field Operative";
-        const rosterName = agentRoster[pColor].surname;
-        const displayName =
-          ts.name && !/^Agent\s+\d+$/i.test(ts.name.trim()) ? ts.name : rosterName;
-        return {
-          seat: pColor,
-          name: displayName,
-          occName,
-          assetCount,
-          burnedCount,
-          chronic: pass.chronicInfections,
-        };
-      });
-    }
-    return SEATS.slice(0, 3).map((seat) => ({
-      seat: seat as PassportColor,
-      name: agentRoster[seat].surname,
-      occName: "Field Operative",
-      assetCount: 2,
-      burnedCount: 0,
-      chronic: 0,
+    if (!view) return SEATS.slice(0, 3).map((seat) => ({
+      seat, name: agentRoster[seat].surname, job: agentRoster[seat].trade, assets: 2, burned: 0, chronic: 0,
     }));
-  });
-
-  const reviewArtUrl = $derived(getCardArtUrl("story", "12-08-annual-review"));
-  const pocketBgUrl = $derived(paperTextureUrl(palette, "manila-deep", { seed: 1299 }));
-
-  let stampCanvas = $state<HTMLCanvasElement | null>(null);
-  $effect(() => {
-    const el = stampCanvas;
-    if (!el || !stamped) return;
-    const p = palette;
-    const w = 264;
-    const h = 84;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    el.width = w * dpr;
-    el.height = h * dpr;
-    const ctx = el.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintRubberStamp(ctx, p, {
-      width: w,
-      height: h,
-      color: isSabik ? p.stampDeep : p.stampBlue,
-      shape: "box",
-      title: bracketMeta.stamp,
-      subtitle: `${finalScore} PTS · D${bracketNumber}`,
-      seed: bracketNumber * 7,
+    const current = view;
+    return current.table.seats.map((s) => {
+      const seat = passportForSeat(current, s.seat);
+      const passport = current.campaign.passports[seat];
+      const aliases = Object.values(passport.aliases).filter((a) => a.created);
+      const player = current.game?.players[s.seat];
+      const identity = player?.activeAlias && passport.aliases[player.activeAlias];
+      const occupation = player?.tempAlias ?? identity?.occupation;
+      return {
+        seat,
+        name: /^Agent\s+\d+$/i.test(s.name.trim()) ? agentRoster[seat].surname : s.name,
+        job: occupation ? pack.occupationById[occupation].name : agentRoster[seat].trade,
+        assets: aliases.reduce((n, a) => n + a.assets.length, 0),
+        burned: aliases.filter((a) => a.burned).length,
+        chronic: passport.chronicInfections,
+      };
     });
   });
+
+  const archiveArt = getCardArtUrl("story", "12-08-annual-review");
+  let tuckSound: ReturnType<typeof setTimeout> | undefined;
 
   onMount(() => {
+    const detach = attachStageRaf(stage);
     if (live) {
-      untrack(() => {
-        soundscape.updateSnapshot({ period: "epilogue", confrontationDrop: false });
-        soundscape.playStinger("epilogue");
-      });
+      soundscape.updateSnapshot({ period: "epilogue", confrontationDrop: false });
+      soundscape.playStinger("epilogue");
     }
+    return () => {
+      clearTimeout(tuckSound);
+      detach();
+    };
   });
 
-  function toggleFileReview() {
-    if (tuckSoundTimer) {
-      clearTimeout(tuckSoundTimer);
-      tuckSoundTimer = null;
-    }
-    if (!filed) {
-      filed = true;
+  function file() {
+    filed = !filed;
+    clearTimeout(tuckSound);
+    if (filed) {
       stamped = true;
-      soundscape.playFoley("stamp-thump");
-      tuckSoundTimer = setTimeout(() => {
-        soundscape.playFoley("folder-tuck");
-        tuckSoundTimer = null;
-      }, 210);
-      if (stage.poses.review) stage.poses.review.stamp = 0;
-      stage.play({
-        name: "Stamp and file 1962 Annual Review into Personnel Folder",
-        steps: [
-          { move: "review", to: { stamp: 1 }, ms: 200, ease: "drop" },
-          { move: "review", to: { tuck: 1 }, ms: 300, ease: "glide" },
-        ],
-      });
+      tuckSound = setTimeout(() => soundscape.playFoley("folder-tuck"), prefersReducedMotion() ? 0 : 210);
     } else {
-      filed = false;
       soundscape.playFoley("paper-slide");
-      stage.play({
-        name: "Pull 1962 Annual Review back onto desk",
-        steps: [{ move: "review", to: { tuck: 0 }, ms: 240, ease: "settle" }],
-      });
     }
+    stage.play({
+      name: filed ? "File the annual review" : "Pull the review from the file",
+      steps: filed
+        ? [
+            { move: "review", to: { tuck: 0 }, ms: 210, ease: "settle" },
+            { move: "review", to: { tuck: 1 }, ms: 370, ease: "glide" },
+          ]
+        : [{ move: "review", to: { tuck: 0 }, ms: 280, ease: "settle" }],
+    });
   }
 
-  function setDebugBracket(num: EvalBracket) {
-    debugBracket = num;
-    stamped = true;
-    soundscape.playFoley("stamp-thump");
-    if (stage.poses.review) stage.poses.review.stamp = 0;
-    stage.play({
-      name: `Stamp bracket D${num}`,
-      steps: [{ move: "review", to: { stamp: 1 }, ms: 200, ease: "drop" }],
-    });
+  function turn(by: number) {
+    leaf += by;
+    soundscape.playFoley("paper-slide");
   }
 </script>
 
 <div
-  class="annual-spread"
-  class:is-live={Boolean(live)}
-  data-branch={branch}
-  {@attach feedback("AnnualReviewSpread", () => ({
-    live: Boolean(live),
-    branch,
-    finalScore,
-    bracket: bracketNumber,
-    filed,
-  }))}
+  class="campaign-table"
+  style:--paper={`url("${stickerPaperTextureUrl(palette, 37)}")`}
+  style:--stock={`url("${paperTextureUrl(palette, "manila", { seed: 1208 })}")`}
+  style:--folder={`url("${paperTextureUrl(palette, "manila-deep", { seed: 1299 })}")`}
+  {@attach feedback("AnnualReviewSpread", () => ({ live: !!live, branch, finalScore, bracket, filed }))}
 >
-  <!-- Left Artifact: 1962 Annual Review Score Card tucking cleanly behind the fixed canvas-grained Personnel File sleeve -->
-  <div class="review-column">
-    <div class="finale-pocket-mask">
-      <div
-        class="review-sheet-motion"
-        style:transform={pose.tuck > 0.01 ? `translateY(${pose.tuck * 24}px) scale(${1 - pose.tuck * 0.018})` : undefined}
-      >
-        <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.35} seed={1208}>
-          <section class="card-pad" aria-label="1962 Annual Review Score Card">
-            <header class="card-head">
+  <div class="spread">
+    <div class="left">
+      <section class="file" aria-label="1962 annual review">
+        <div class="pocket">
+          <img class="archive" src={archiveArt} alt="" />
+          <article style:transform={`translateY(calc(${tuck} * (100% - 5.8rem))) rotate(${-tuck}deg)`}>
+            <header>
               <div>
-                <span class="kicker">DECEMBER 1962 · {isSabik ? "PROJECT ZODIAC" : "CIA LANGLEY"}</span>
-                <h2>1962 Annual Review</h2>
+                <span class="type">December 1962</span>
+                <h2 class="headline">Annual review</h2>
               </div>
-              <div class="score-badge" data-branch={branch}>
-                <strong>{finalScore}</strong>
-                <span>PTS</span>
-              </div>
+              <b class="headline total">{finalScore} <small>pts</small></b>
             </header>
-
-            {#if !live}
-              <div class="specimen-controls">
-                <div class="mini-group">
-                  <button type="button" class="mini-btn" aria-pressed={!isSabik} onclick={() => (debugBranch = "cia")}>
-                    CIA
-                  </button>
-                  <button type="button" class="mini-btn" aria-pressed={isSabik} onclick={() => (debugBranch = "sabik")}>
-                    ZODIAC
-                  </button>
-                </div>
-                <div class="mini-group">
-                  {#each ([236, 237, 238, 239, 240] as const) as num (num)}
-                    <button
-                      type="button"
-                      class="mini-btn"
-                      aria-pressed={bracketNumber === num}
-                      onclick={() => setDebugBracket(num)}
-                    >
-                      D{num}
+            <div class="ledger" {@attach feedback("FinalScoreLedger", () => ({ finalScore, bracket }))}>
+              {#if score}
+                {@const bonus = Number(score.genomeDone) + Number(score.lionDone)}
+                {@const losses = score.exposedCount + score.contaminatedCount}
+                <div><span>Succeeding · {score.succeedingCount} × 85</span><b>+{score.succeedingCount * 85}</b></div>
+                <div><span>Adequate · {score.adequateCount} × 55</span><b>+{score.adequateCount * 55}</b></div>
+                <div><span>Early failures · {score.failingAttempt1Count} × −40</span><b>{score.failingAttempt1Count * -40}</b></div>
+                <div><span>MEDUSA genome &amp; Lion’s Tooth · {bonus} × 25</span><b>+{bonus * 25}</b></div>
+                <div><span>Exposed ({score.exposedCount}) &amp; contaminated ({score.contaminatedCount}) × −10</span><b>{losses * -10}</b></div>
+              {:else}
+                <div>
+                  {#each ["cia", "sabik"] as choice}
+                    <button type="button" class="action" onclick={() => (sampleBranch = choice === "cia" ? "cia" : "sabik")}>
+                      {choice === "cia" ? "CIA" : "Zodiac"}
                     </button>
                   {/each}
                 </div>
-              </div>
-            {/if}
-
-            {#if reviewArtUrl}
-              <div class="art-frame">
-                <img src={reviewArtUrl} alt="1962 Annual Review archival record" />
-              </div>
-            {/if}
-
-            <div class="score-ledger" {@attach feedback("FinalScoreLedger", () => ({ finalScore, bracket: bracketNumber }))}>
-              {#if breakdown}
-                <div class="ledger-row">
-                  <span>SUCCEEDING months ({breakdown.succeedingCount} × +85)</span>
-                  <strong>+{breakdown.succeedingCount * 85}</strong>
-                </div>
-                <div class="ledger-row">
-                  <span>ADEQUATE months ({breakdown.adequateCount} × +55)</span>
-                  <strong>+{breakdown.adequateCount * 55}</strong>
-                </div>
-                <div class="ledger-row">
-                  <span>Early FAILING attempts ({breakdown.failingAttempt1Count} × −40)</span>
-                  <strong>{breakdown.failingAttempt1Count > 0 ? `−${breakdown.failingAttempt1Count * 40}` : "0"}</strong>
-                </div>
-                <div class="ledger-row">
-                  <span>MEDUSA Genome &amp; LION'S TOOTH (+25 each)</span>
-                  <strong>+{(breakdown.genomeDone ? 25 : 0) + (breakdown.lionDone ? 25 : 0)}</strong>
-                </div>
-                <div class="ledger-row">
-                  <span>Exposed ({breakdown.exposedCount}) &amp; Contaminated ({breakdown.contaminatedCount}) × −10</span>
-                  <strong>{(breakdown.exposedCount + breakdown.contaminatedCount) > 0 ? `−${(breakdown.exposedCount + breakdown.contaminatedCount) * 10}` : "0"}</strong>
-                </div>
-              {:else}
-                <div class="ledger-row">
-                  <span>85 pts / SUCCEEDING · 55 pts / ADEQUATE · −40 / Early FAILING</span>
-                  <strong>ANNUAL</strong>
-                </div>
-                <div class="ledger-row">
-                  <span>+25 LION'S TOOTH · +25 MEDUSA Genome · −10 / Scarred City</span>
-                  <strong>{bracketMeta.range}</strong>
+                <div>
+                  {#each ([236, 237, 238, 239, 240] as const) as number}
+                    <button type="button" class="action" onclick={() => {
+                      sampleBracket = number;
+                      stamped = true;
+                    }}>D{number}</button>
+                  {/each}
                 </div>
               {/if}
-              <div class="ledger-row total">
-                <span>FINAL EVALUATION · D{bracketNumber} ({bracketMeta.range})</span>
-                <strong>{finalScore} PTS</strong>
-              </div>
             </div>
-
-            <!-- Fixed-height footer well so stamping & filing never collapses layout or teleports the folder pocket -->
-            <div class="card-cta-row">
-              <div class="stamp-well">
-                {#if stamped}
-                  <div
-                    class="stamp-imprint"
-                    style:opacity={Math.min(1, pose.stamp * 1.4)}
-                    style:transform={`rotate(-3deg) scale(${1.28 - pose.stamp * 0.28})`}
-                    aria-hidden="true"
-                  >
-                    <canvas bind:this={stampCanvas}></canvas>
-                  </div>
-                {:else}
-                  <span class="record-note">Keep in Personnel File as permanent record.</span>
-                {/if}
-              </div>
-              <button
-                type="button"
-                class="stamp-btn"
-                class:tucked={filed}
-                disabled={filed}
-                data-testid="finale-file-btn"
-                onclick={toggleFileReview}
-              >
-                Stamp &amp; File Annual Review
-              </button>
+            <div class="verdict">
+              <span class="type">D{bracket} · {grade.range}</span>
+              <p>{review}</p>
             </div>
-          </section>
-        </PaperSheet>
-      </div>
-    </div>
-
-    <!-- Fixed Canvas-Grained Manila Personnel Folder Sleeve (never moves; card glides behind its upper lip) -->
-    <div
-      class="personnel-pocket-sleeve"
-      class:archived={filed}
-      style:background-image={`url(${pocketBgUrl})`}
-      {@attach feedback("PersonnelFolderPocket", () => ({ filed }))}
-    >
-      <span class="folder-tab-ear" style:background-image={`url(${pocketBgUrl})`}>PERSONNEL FILE</span>
-      <div class="pocket-bar-inner">
-        <span class="pocket-caption">
-          {filed ? `D${bracketNumber} ${bracketMeta.stamp} · FILED` : "1962 PERMANENT RECORD SLEEVE"}
-        </span>
-        <button
-          type="button"
-          class="pocket-pull-btn"
-          class:hidden-pull={!filed}
-          disabled={!filed}
-          data-testid="finale-pull-btn"
-          onclick={toggleFileReview}
-        >
-          Pull Card Back
-        </button>
-      </div>
-    </div>
-
-    <!-- Operative Roster Strip anchored cleanly below the Personnel File sleeve so 2P/3P/4P balance both columns at 1280x720 -->
-    <div class="roster-slip-wrap">
-      <PaperSheet {palette} stock="manila" elevated tilt={0.2} seed={1210}>
-        <div class="operative-strip" {@attach feedback("OperativeFinalRoster", () => ({ count: operatives.length }))}>
-          {#each operatives as op (op.seat)}
-            <div class="op-chip" data-seat={op.seat}>
-              <AgentPortrait {palette} seat={op.seat} size="xs" transparent />
-              <div class="op-info">
-                <strong>{op.name}</strong>
-                <span>{op.occName}</span>
-                <small>
-                  {op.assetCount} {op.assetCount === 1 ? "Asset" : "Assets"}
-                  {op.burnedCount > 0 ? ` · ${op.burnedCount} Burned` : " · Intact"}
-                  {op.chronic > 0 ? " · Chronic" : ""}
-                </small>
-              </div>
-            </div>
-          {/each}
+          </article>
         </div>
-      </PaperSheet>
-    </div>
-  </div>
-
-  <!-- Right Artifact: Archival Debrief Epilogue & 1962 Year Metrics Clipping -->
-  <div class="epilogue-column">
-    <PaperSheet {palette} stock="security" elevated tilt={0.35} seed={1209}>
-      <section class="clipping-pad" aria-label="Campaign Epilogue and 1962 Operative Record">
-        <header class="clipping-head">
-          <div>
-            <span class="kicker">
-              {isSabik ? "ZODIAC EPILOGUE" : "LANGLEY EPILOGUE"} · DEBRIEF {epilogueNums.join(" → ")}
-            </span>
-            <h3>{isSabik ? "Aftermath of the Schism" : "Closing Dispatch · Dec. 1962"}</h3>
-          </div>
-          {#if live}
-            <button
-              type="button"
-              class="btn-secondary"
-              data-testid="finale-inspect-map"
-              onclick={live.onstepaside}
-            >
-              Inspect Final Map
-            </button>
+        <div class="lip" {@attach feedback("PersonnelFolderPocket", () => ({ filed }))}>
+          {#if stamped}
+            {#key bracket}
+              <div class="seal">
+                <EvaluationStamp {palette} title={grade.stamp.toUpperCase()} subtitle={`${finalScore} PTS · D${bracket}`}
+                  color={branch === "sabik" ? palette.stampDeep : palette.stampBlue} seed={bracket * 7} />
+              </div>
+            {/key}
+          {:else}
+            <span class="type">Personnel file</span>
           {/if}
-        </header>
+          {#if filed}
+            <button class="action" type="button" data-testid="finale-pull-btn" onclick={file}>Pull card back ↑</button>
+          {:else}
+            <button class="action primary" type="button" data-testid="finale-file-btn" onclick={file}>Stamp &amp; file annual review</button>
+          {/if}
+        </div>
+      </section>
+      <div class="roster" class:pair={operatives.length === 2} {@attach feedback("OperativeFinalRoster", () => ({ count: operatives.length }))}>
+        {#each operatives as op, i (op.seat)}
+          <figure class="deal-in" style:--delay={`${i * 65}ms`}>
+            <div class="portrait"><AgentPortrait {palette} seat={op.seat} fill /></div>
+            <figcaption>
+              <strong {@attach fitLine}>{op.name}</strong>
+              <span {@attach fitLine}>{op.job}</span>
+              <span {@attach fitLine}>
+                {op.assets} {op.assets === 1 ? "asset" : "assets"} · {op.burned ? op.burned + " burned" : "intact"}{op.chronic ? " · chronic" : ""}
+              </span>
+            </figcaption>
+          </figure>
+        {/each}
+      </div>
+    </div>
 
-        <div class="epilogue-passages" {@attach feedback("FinaleEpilogueCopy", () => ({ debriefs: [...epilogueNums] }))}>
-          {#each epilogueEntries as item, i (item.num)}
-            <p class="epilogue-text" class:tail={i > 0}>{item.text}</p>
+    <section class="letter" aria-label="Campaign epilogue and operative record">
+      <img src={corniche} alt="A car follows the coast at sunset" />
+      <div class="heading">
+        <h2 class="headline">{branch === "sabik" ? "Zodiac" : "Langley"} epilogue</h2>
+        <nav aria-label="Epilogue pages">
+          <button type="button" aria-label="Previous dispatch" disabled={leaf === 0} onclick={() => turn(-1)}>←</button>
+          <span class="type">{leaf + 1} / {entries.length}</span>
+          <button type="button" aria-label="Next dispatch" disabled={leaf === entries.length - 1} onclick={() => turn(1)}>→</button>
+        </nav>
+      </div>
+      {#key entry}
+        <div class="passage deal-in" aria-live="polite" {@attach feedback("FinaleEpilogueCopy", () => ({ number: entries[leaf] }))}>
+          {#each entry.trim().split(/\n+/) as paragraph}
+            <p>{paragraph}</p>
           {/each}
         </div>
-
-        <p class="eval-quote">
-          <strong>D{bracketNumber} ({bracketMeta.stamp}):</strong> {evaluationText}
-        </p>
-
-        {#if stats && campaign}
-          <div class="year-metrics" {@attach feedback("YearDossierMetrics", () => ({ games: stats.monthGames, turns: stats.totalTurns }))}>
-            <span><b>{stats.monthGames}</b> Missions</span>
-            <span><b>{stats.totalTurns}</b> Turns</span>
-            <span class="sym-metric" aria-label={`${stats.totalIncidents} Incidents`}>
-              <InlineSymbol id="incident" size="base" />
-              <b>{stats.totalIncidents}</b>
-            </span>
-            <span class="sym-metric" aria-label={`${stats.totalOutbreaks} Outbreaks`}>
-              <InlineSymbol id="outbreak" size="base" />
-              <b>{stats.totalOutbreaks}</b>
-            </span>
-            <span><b>{campaign.openedBoxes.length}/8</b> Boxes</span>
-            <span><b>{campaign.openedDoors.length}</b> Doors</span>
-            <span><b>{campaign.pearlOpenedDoors.length}/14</b> PEARL</span>
-          </div>
-        {/if}
-
-        {#if live}
-          <footer class="clipping-foot">
-            <a class="btn-secondary" href="/replay?src=library" data-testid="finale-replay-link">
-              Time-Lapse Replay
-            </a>
-            {#if live.onleave}
-              <button type="button" class="btn-secondary" onclick={live.onleave} data-testid="finale-leave">
-                Situation Room
-              </button>
-            {/if}
-          </footer>
-        {/if}
-      </section>
-    </PaperSheet>
+      {/key}
+      {#if stats && campaign}
+        <div class="year" {@attach feedback("YearDossierMetrics", () => ({ games: stats.monthGames, turns: stats.totalTurns }))}>
+          <span>{stats.monthGames} missions</span>
+          <span>{stats.totalTurns} turns</span>
+          <span aria-label={`${stats.totalIncidents} incidents`}><InlineSymbol id="incident" /> {stats.totalIncidents}</span>
+          <span aria-label={`${stats.totalOutbreaks} outbreaks`}><InlineSymbol id="outbreak" /> {stats.totalOutbreaks}</span>
+          <span>{campaign.openedBoxes.length}/8 boxes</span>
+          <span>{campaign.openedDoors.length} doors</span>
+          <span>{campaign.pearlOpenedDoors.length}/14 PEARL</span>
+        </div>
+      {/if}
+      {#if live}
+        <footer>
+          <button type="button" class="action quiet" data-testid="finale-inspect-map" onclick={live.onstepaside}>Inspect final map</button>
+          <a class="action" href="/replay?src=library" data-testid="finale-replay-link">Time-lapse replay</a>
+          {#if live.onleave}
+            <button type="button" class="action primary" onclick={live.onleave} data-testid="finale-leave">Situation room →</button>
+          {/if}
+        </footer>
+      {/if}
+    </section>
   </div>
 </div>
 
 <style>
-  .annual-spread {
-    width: min(72rem, 100%);
+  .spread {
     display: grid;
-    grid-template-columns: 0.94fr 1.06fr;
-    gap: var(--space-3-5);
-    align-items: start;
-    color: var(--ink-paper);
+    grid-template-columns: 34.5rem minmax(0, 1fr);
+    gap: var(--space-6);
+    width: min(74rem, 100%);
+    height: min(47rem, 90dvh);
   }
-
-  .annual-spread.is-live {
-    width: min(72rem, calc(100vw - 2.5rem));
-  }
-
-  .review-column {
-    position: relative;
+  .left, .file {
+    min-height: 0;
     display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
-
-  .finale-pocket-mask {
-    overflow: hidden;
-    padding: var(--space-1) var(--space-1) 0;
-  }
-
-  .review-sheet-motion {
-    will-change: transform;
-  }
-
-  .card-pad,
-  .clipping-pad {
-    position: relative;
-    padding: var(--space-2-5) var(--space-3-5) var(--space-3);
-    display: grid;
-    gap: var(--space-1-5);
-    color: var(--ink-paper);
-  }
-
-  .card-pad {
-    padding-bottom: var(--space-5);
-  }
-
-  .card-head,
-  .clipping-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-2-5);
-    padding-bottom: var(--space-1-5);
-    border-bottom: 1.5px solid var(--border-paper);
-  }
-
-  .kicker {
-    display: block;
-    font-family: var(--font-display);
-    font-size: var(--font-size-label);
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--signal-espionage-deep);
-  }
-
-  .card-head h2,
-  .clipping-head h3 {
-    margin: var(--space-0-5) 0 0;
-    font-family: var(--font-display);
-    font-size: var(--font-size-sheet-title);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    line-height: 1.05;
-  }
-
-  .score-badge {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-1);
-    padding: var(--space-0-5) var(--space-2);
-    border: 2px solid var(--surface-blueprint-deep);
-    color: var(--surface-blueprint-deep);
-    font-family: var(--font-display);
-    flex-shrink: 0;
-  }
-
-  .score-badge[data-branch="sabik"] {
-    border-color: var(--signal-espionage-deep);
-    color: var(--signal-espionage-deep);
-  }
-
-  .score-badge strong {
-    font-size: var(--font-size-sheet-title);
-    font-weight: 800;
-    line-height: 1;
-  }
-
-  .score-badge span {
-    font-size: var(--font-size-telemetry);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-  }
-
-  .specimen-controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-1-5);
-  }
-
-  .mini-group {
-    display: flex;
-    gap: var(--space-1);
-  }
-
-  .mini-btn {
-    padding: var(--space-0-5) var(--space-1-5);
-    border: 1.2px solid var(--ink-paper);
-    background: var(--surface-manila);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: var(--font-size-control);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-  }
-
-  .mini-btn[aria-pressed="true"] {
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
-  }
-
-  .art-frame {
-    border: 1.4px solid var(--border-paper);
-    overflow: hidden;
-    max-height: 3.4rem;
-  }
-
-  .art-frame img {
-    display: block;
-    width: 100%;
-    height: 3.4rem;
-    object-fit: cover;
-    object-position: center 35%;
-  }
-
-  .score-ledger {
-    display: grid;
-    gap: var(--space-0-5);
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-body);
-  }
-
-  .ledger-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-2);
-    padding: var(--space-0-5) 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--border-paper) 55%, transparent);
-  }
-
-  .ledger-row.total {
-    margin-top: var(--space-0-5);
-    padding-top: var(--space-1);
-    border-top: 2px solid var(--ink-paper);
-    border-bottom: none;
-    font-family: var(--font-display);
-    font-size: var(--font-size-body);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-  }
-
-  .card-cta-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    height: 3.55rem;
-    padding-top: var(--space-0-5);
-  }
-
-  .stamp-well {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-  }
-
-  .stamp-imprint {
-    pointer-events: none;
-    transform-origin: left center;
-  }
-
-  .stamp-imprint canvas {
-    display: block;
-    width: 11.4rem;
-    height: auto;
-  }
-
-  .record-note {
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-body);
-    color: var(--ink-paper-muted);
-  }
-
-  .stamp-btn {
-    padding: var(--space-1-5) var(--space-3);
-    border: 2px solid var(--ink-paper);
-    background: var(--signal-espionage-deep);
-    color: var(--surface-map-margin);
-    font-family: var(--font-display);
-    font-size: var(--font-size-button);
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: opacity var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .stamp-btn.tucked {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .personnel-pocket-sleeve {
-    position: relative;
-    z-index: var(--z-bar);
-    margin-top: calc(-1 * var(--space-2));
-    padding: var(--space-2) var(--space-3-5) var(--space-2);
-    background-color: var(--surface-manila-deep);
-    background-size: 280px 280px;
-    border: 2px solid var(--ink-paper);
-    border-top: 3px double var(--ink-paper);
+  .left { gap: var(--space-4); }
+  .file {
+    rotate: -1.4deg;
+    padding: var(--space-2) var(--space-2) 0;
+    background: var(--folder) center/cover;
     box-shadow: var(--shadow-document);
   }
-
-  .personnel-pocket-sleeve.archived {
-    border-color: var(--signal-espionage-deep);
+  .pocket {
+    position: relative;
+    overflow: hidden;
+    padding: var(--space-1) var(--space-2) 0;
   }
-
-  .folder-tab-ear {
+  .archive {
     position: absolute;
-    right: 0.85rem;
-    top: -1.32rem;
-    padding: var(--space-0-5) var(--space-2-5) var(--space-0-5);
-    background-color: var(--surface-manila-deep);
-    background-size: 280px 280px;
-    border: 2px solid var(--ink-paper);
-    border-bottom: none;
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: var(--font-size-control);
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    line-height: 1.1;
+    width: 96%;
+    height: 83%;
+    inset: 0 2%;
+    object-fit: cover;
+    border: 0.4rem solid var(--surface-sticker);
+    rotate: 1deg;
+    box-shadow: var(--shadow-slip);
   }
-
-  .personnel-pocket-sleeve.archived .folder-tab-ear {
-    border-color: var(--signal-espionage-deep);
-    color: var(--signal-espionage-deep);
-  }
-
-  .pocket-bar-inner {
+  article {
+    position: relative;
+    height: 100%;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: center;
-    gap: var(--space-2-5);
-  }
-
-  .pocket-caption {
-    font-family: var(--font-display);
-    font-size: var(--font-size-body);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    color: var(--ink-paper);
-  }
-
-  .pocket-pull-btn {
-    padding: var(--space-1) var(--space-2-5);
-    border: 1.5px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: var(--font-size-control);
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: opacity var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .pocket-pull-btn.hidden-pull {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .epilogue-passages {
-    display: grid;
-    gap: var(--space-1-5);
-  }
-
-  .epilogue-text {
-    margin: 0;
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-body);
-    line-height: 1.34;
-  }
-
-  .epilogue-text.tail {
-    padding-top: var(--space-1);
-    border-top: 1px solid color-mix(in srgb, var(--border-paper) 65%, transparent);
-    font-style: italic;
-  }
-
-  .eval-quote {
-    margin: 0;
-    padding: var(--space-1-5) var(--space-2);
-    border-left: 3px solid var(--surface-blueprint-deep);
-    background: color-mix(in srgb, var(--surface-manila) 55%, transparent);
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-body);
-    line-height: 1.32;
-  }
-
-  .annual-spread[data-branch="sabik"] .eval-quote {
-    border-left-color: var(--signal-espionage-deep);
-  }
-
-  .year-metrics {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-1);
-    border-top: 1px solid var(--border-paper);
-    border-bottom: 1px solid var(--border-paper);
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-body);
-    color: var(--ink-paper-muted);
-    white-space: nowrap;
+    background: var(--stock) center/cover;
+    padding: var(--space-4) var(--space-5);
+    box-shadow: var(--shadow-slip);
   }
-
-  .year-metrics b {
-    color: var(--ink-paper);
-  }
-
-  .roster-slip-wrap {
-    margin-top: var(--space-2);
-  }
-
-  .sym-metric {
-    display: inline-flex;
+  header, .ledger > div, .lip, .heading, .year, footer, nav {
+    display: flex;
     align-items: center;
-    gap: var(--space-1);
+    justify-content: space-between;
   }
-
-  .operative-strip {
+  header {
+    padding-bottom: var(--space-2);
+    border-bottom: 0.2rem solid;
+  }
+  .type { color: var(--signal-espionage-deep); }
+  .total.headline {
+    font-size: var(--font-size-poster);
+    color: var(--surface-lagoon);
+  }
+  .total small { font-size: var(--font-size-overlay-title); }
+  .ledger {
+    flex: 1;
+    display: grid;
+    grid-auto-rows: 1fr;
+    align-content: stretch;
+  }
+  .ledger > div {
+    padding: var(--space-1) 0;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border-paper);
+  }
+  .ledger b { font-family: var(--font-typewriter); }
+  .verdict p {
+    font-family: var(--font-print);
+    font-weight: 600;
+    font-style: italic;
+    font-size: var(--font-size-card-title);
+    line-height: 1.1;
+    margin-top: var(--space-1);
+  }
+  .lip {
+    z-index: 1;
+    margin: 0 calc(-1 * var(--space-2));
+    padding: 0 var(--space-4);
+    height: 4.6rem;
+    background: var(--light-lamp) var(--folder);
+    background-blend-mode: multiply;
+    box-shadow: 0 -0.2rem 0.85rem var(--border-paper);
+    border-top: 1px solid var(--border-paper);
+  }
+  .lip .type { color: var(--ink-paper); }
+  .seal { width: 14.5rem; }
+  .roster {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-1-5) var(--space-2);
-    padding: var(--space-2) var(--space-2-5);
-  }
-
-  .op-chip {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1-5);
-    padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-2);
-    border-left: 3.5px solid var(--ink-paper);
-  }
-
-  .op-chip :global(.agent-portrait) {
-    flex-shrink: 0;
-  }
-
-  .op-chip[data-seat="green"] {
-    border-left-color: var(--seat-green);
-  }
-
-  .op-chip[data-seat="black"] {
-    border-left-color: var(--seat-black);
-  }
-
-  .op-chip[data-seat="pink"] {
-    border-left-color: var(--seat-pink);
-  }
-
-  .op-chip[data-seat="white"] {
-    border-left-color: var(--seat-white);
-  }
-
-  .op-info {
-    display: grid;
-    gap: var(--space-0-5);
-    min-width: 0;
-  }
-
-  .op-info strong {
-    font-family: var(--font-display);
-    font-size: var(--font-size-body);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .op-info span,
-  .op-info small {
-    font-family: var(--font-typewriter);
-    font-size: var(--font-size-label);
-    color: var(--ink-paper-muted);
-  }
-
-  .clipping-foot {
-    display: flex;
-    justify-content: flex-end;
     gap: var(--space-2);
-    padding-top: var(--space-0-5);
   }
-
-  .btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-1-5) var(--space-3);
-    border: 1.5px solid var(--ink-paper);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
+  figure {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--space-1-5);
+    gap: var(--space-2);
+    background: var(--stock);
+    box-shadow: var(--shadow-slip);
+    rotate: 1deg;
+  }
+  figure:nth-child(even) { rotate: -1deg; }
+  .portrait { width: min(4.7rem, 8.5dvh); }
+  .pair .portrait { width: min(7rem, 12dvh); }
+  figcaption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
     font-family: var(--font-display);
     font-size: var(--font-size-button);
-    font-weight: 800;
-    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  figcaption > * { width: max-content; transform-origin: left; }
+  figcaption strong { font-size: var(--font-size-sheet-title); text-transform: uppercase; font-weight: 800; }
+  .letter {
+    min-height: 0;
+    padding: var(--space-4) var(--space-5);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+    gap: var(--space-4);
+    rotate: 1.05deg;
+    background: var(--stock) center/cover;
+    box-shadow: var(--shadow-document);
+  }
+  .letter > img { width: 100%; height: 100%; object-fit: cover; }
+  nav { gap: var(--space-2); }
+  nav button {
+    width: 2.4rem;
+    height: 2.1rem;
+    background: var(--ink-paper);
+    color: var(--ink-primary);
+    font-size: var(--font-size-sheet-title);
+  }
+  nav button:disabled { opacity: 0.35; }
+  nav button:enabled:hover { background: var(--surface-vermilion); }
+  .passage {
+    min-height: 20rem;
+    font-family: var(--font-print);
+    font-size: var(--font-size-sheet-title);
+    font-weight: 600;
+    line-height: 1.18;
+  }
+  .passage p + p { margin-top: var(--space-3); }
+  .passage p:first-child::first-letter {
+    color: var(--ink-stamp-soviet);
+    float: left;
+    font-size: var(--font-size-poster);
+    line-height: 0.95;
+    margin-right: var(--space-1-5);
+  }
+  .year {
+    padding: var(--space-2) 0;
+    border-block: 1px solid var(--border-paper);
+    font-family: var(--font-display);
+    font-size: var(--font-size-button);
+    font-weight: 700;
     text-transform: uppercase;
-    text-decoration: none;
-    cursor: pointer;
-    flex-shrink: 0;
+  }
+  @media (max-height: 50rem) {
+    .passage {
+      font-size: var(--font-size-card-title);
+      min-height: 17rem;
+      line-height: 1.15;
+    }
   }
 </style>

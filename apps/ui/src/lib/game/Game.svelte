@@ -305,7 +305,7 @@
         Boolean(activeSetpieceRitual) ||
         (queuedReadings.length > 0 && !readingSteppedAside) ||
         (pendingTop?.t === "create-aliases" && !forgeSteppedAside) ||
-        (showCampaignOverlay && !campaignSteppedAside) ||
+        (showCampaignOverlay && (!campaignSteppedAside || pendingUpkeepCity !== null)) ||
         (showDecisionOverlay && !decisionSteppedAside) ||
         (showFinaleOverlay && !finaleSteppedAside)),
   );
@@ -546,19 +546,21 @@
     const out = new Set<CityId>();
     const req = pendingUpkeepCity;
     if (!req || !game || view?.phase !== "upkeep" || spectator) return out;
-    if (req.kind === "permanent-safehouse") {
-      for (const id of game.upkeep?.safehouseCities ?? []) out.add(id);
-      return out;
-    }
-    if (req.kind === "counter-surveillance") {
-      for (const c of pack.cities) {
-        if ((game.cities[c.id]?.surveillance ?? 0) > 0) out.add(c.id);
+    for (const { command } of view.options) {
+      if (command.type !== "PURCHASE") continue;
+      const p = command.purchase;
+      if (p.t !== "asset") {
+        if (p.t === req.kind) out.add(p.city);
+      } else if (
+        req.kind === "asset" && p.asset === req.asset &&
+        p.passport === req.passport && p.affiliation === req.affiliation
+      ) {
+        // For an asset the engine offers one example city, unlike individual board sticker orders.
+        for (const c of pack.cities) {
+          if (!req.sovietOnly || c.affiliation === "soviet") out.add(c.id);
+        }
+        break;
       }
-      return out;
-    }
-    for (const c of pack.cities) {
-      if (req.sovietOnly && c.affiliation !== "soviet") continue;
-      out.add(c.id);
     }
     return out;
   });
@@ -1380,9 +1382,13 @@
             <div class="upkeep-map-bar-inner">
               <strong class="upkeep-bar-name">{reqLabel}</strong>
               <span class="upkeep-bar-hint">
-                {pendingUpkeepCity.kind === "asset" && pendingUpkeepCity.sovietOnly
-                  ? "Click any glowing Soviet city on the map"
-                  : "Click any glowing city on the map"}
+                {#if !upkeepMapLegalCities.size}
+                  This purchase is no longer available.
+                {:else if pendingUpkeepCity.kind === "asset" && pendingUpkeepCity.sovietOnly}
+                  Choose a highlighted Soviet city
+                {:else}
+                  Choose a highlighted city
+                {/if}
               </span>
               <button
                 type="button"
@@ -2119,7 +2125,7 @@
 
   .upkeep-map-bar {
     position: fixed;
-    top: 3.95rem;
+    top: var(--space-2);
     left: 50%;
     transform: translateX(-50%);
     z-index: var(--z-pick);
