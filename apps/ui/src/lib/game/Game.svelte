@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     pack,
+    type BoxId,
     type CityId,
     type PassportColor,
     type PlayerView,
@@ -13,6 +14,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+  import FoldersArchive, { type FolderTab } from "#lib/folders/FoldersArchive.svelte";
   import type {
     CardUseOffer,
     HudEra,
@@ -29,6 +31,7 @@
   import OperativeActionPanel from "#lib/hud/OperativeActionPanel.svelte";
   import OperativeCorner from "#lib/hud/OperativeCorner.svelte";
   import OperativeHandDock from "#lib/hud/OperativeHandDock.svelte";
+  import PackageVault from "#lib/packages/PackageVault.svelte";
   import type { CoverPip } from "#lib/passports/passportData.ts";
   import Desk from "#lib/scene/Desk.svelte";
   import {
@@ -48,6 +51,7 @@
   import { describePhase } from "#lib/session/saves.ts";
   import CityTelemetrySlip from "#lib/stats/CityTelemetrySlip.svelte";
   import TopTelemetryBar from "#lib/stats/TopTelemetryBar.svelte";
+  import LiveReadingOverlay from "#lib/story/LiveReadingOverlay.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -69,6 +73,13 @@
   let chatOpen = $state(false);
   let logOpen = $state(false);
   let actionsOpen = $state(false);
+  let vaultOpen = $state(false);
+  let vaultInitialBox = $state<BoxId | undefined>(undefined);
+  let vaultAllowFalseBottom = $state(false);
+  let foldersOpen = $state(false);
+  let foldersInitialTab = $state<FolderTab>("intelligence");
+  let seenReadingId = $state<number | null>(null);
+  let readingSteppedAside = $state(false);
   let actionsBtnEl = $state<HTMLElement | null>(null);
   let viewedPassport = $state<PassportColor | null>(null);
   let pendingUnrecordedCardId = $state<string | null>(null);
@@ -108,6 +119,29 @@
   const game = $derived(view?.game ?? null);
   const pendingTop = $derived(game?.pendingTop ?? null);
   const options = $derived(view?.options ?? []);
+
+  // Track unseen campaign readings cleanly: initial mount into a saved/debug game baselines existing readings
+  // so reloading a mid-campaign save doesn't replay old briefings, while every new reading queues in LiveReadingOverlay.
+  $effect(() => {
+    const readings = campaign?.readings ?? [];
+    const maxId = readings.length > 0 ? readings[readings.length - 1]!.id : 0;
+    if (seenReadingId === null) {
+      seenReadingId = maxId;
+    } else if (maxId < seenReadingId) {
+      // Campaign switched/reset (e.g. loading another milestone or save).
+      seenReadingId = maxId;
+    }
+  });
+
+  const queuedReadings = $derived.by(() => {
+    if (spectator || !campaign || seenReadingId === null) return [];
+    return campaign.readings.filter((r) => r.id > seenReadingId!);
+  });
+
+  const hasBoxAlert = $derived(
+    queuedReadings.some((r) => r.kind === "box" || r.kind === "door") ||
+      campaign?.door14State === "pending",
+  );
 
   const era = $derived<HudEra>(
     !campaign || campaign.month === 0
@@ -453,6 +487,8 @@
       actionsOpen = !actionsOpen;
     } else if (event.key === "Escape") {
       if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
+      else if (vaultOpen) vaultOpen = false;
+      else if (foldersOpen) foldersOpen = false;
       else if (table.open) table.closePassport();
       else if (actionsOpen) actionsOpen = false;
       else if (logOpen) logOpen = false;
@@ -532,7 +568,16 @@
       cameraShake={sequencer.cameraShake}
       {visibleSeats}
       showGameBox={view.phase !== "lobby"}
+      boxAlert={hasBoxAlert}
       openedBoxesCount={campaign?.openedBoxes.length ?? 0}
+      ongameboxclick={() => {
+        if (spectator) return;
+        vaultInitialBox = undefined;
+        vaultAllowFalseBottom = false;
+        foldersOpen = false;
+        vaultOpen = true;
+        soundscape.playFoley("box-lid");
+      }}
       oncityclick={handleCityClick}
       oncityhover={(city, pos) => {
         hoveredCity = city;
@@ -565,6 +610,23 @@
         onspotlight={(next) => (riskSpotlights = next)}
         ontogglelog={() => (logOpen = !logOpen)}
         ontogglechat={spectator ? undefined : () => (chatOpen = !chatOpen)}
+        onopenbox={spectator
+          ? undefined
+          : () => {
+              vaultInitialBox = undefined;
+              vaultAllowFalseBottom = false;
+              foldersOpen = false;
+              vaultOpen = !vaultOpen;
+              soundscape.playFoley("box-lid");
+            }}
+        onopenfolders={spectator
+          ? undefined
+          : () => {
+              vaultOpen = false;
+              foldersInitialTab = "intelligence";
+              foldersOpen = !foldersOpen;
+              soundscape.playFoley("folder-tuck");
+            }}
         onclearhud={() => (hudHidden = true)}
         {onleave}
       />
@@ -750,7 +812,7 @@
       {/if}
 
       <!-- Setup / Decision / Postgame / Upkeep live prompt slip (upgraded to full physical rituals in M3–M5) -->
-      {#if !spectator && (pendingTop || view.phase.startsWith("setup") || view.phase === "over" || view.phase === "upkeep")}
+      {#if !spectator && !vaultOpen && !foldersOpen && (queuedReadings.length === 0 || readingSteppedAside) && (pendingTop || view.phase.startsWith("setup") || view.phase === "over" || view.phase === "upkeep")}
         <section
           class="phase-slip"
           aria-label="Current operation step"
@@ -960,6 +1022,55 @@
       <button type="button" class="restore-hud" onclick={() => (hudHidden = false)}>
         Restore HUD
       </button>
+    {/if}
+
+    {#if !spectator && vaultOpen && campaign}
+      <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Campaign Game Box and Dossier Doors">
+        <PackageVault
+          palette={assets.palette}
+          live={{
+            openedBoxes: campaign.openedBoxes,
+            openedDoors: campaign.openedDoors,
+            destroyedBox0005: campaign.destroyedBox0005,
+            month: campaign.month,
+            initialBox: vaultInitialBox,
+            allowFalseBottomTear: vaultAllowFalseBottom,
+            onclose: () => {
+              vaultOpen = false;
+              vaultAllowFalseBottom = false;
+            },
+          }}
+        />
+      </div>
+    {:else if !spectator && foldersOpen && campaign}
+      <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Intelligence, Personnel, Field Manual, and Calendar Archive">
+        <FoldersArchive
+          palette={assets.palette}
+          live={{
+            campaign,
+            initialTab: foldersInitialTab,
+            onclose: () => {
+              foldersOpen = false;
+            },
+          }}
+        />
+      </div>
+    {:else if !spectator && queuedReadings.length > 0}
+      <LiveReadingOverlay
+        palette={assets.palette}
+        readings={queuedReadings}
+        bind:steppedAside={readingSteppedAside}
+        onack={(upToId) => {
+          seenReadingId = Math.max(seenReadingId ?? 0, upToId);
+          readingSteppedAside = false;
+        }}
+        onopenbox={(boxId) => {
+          vaultInitialBox = boxId;
+          vaultAllowFalseBottom = boxId === "0003";
+          vaultOpen = true;
+          soundscape.playFoley("box-lid");
+        }}
+      />
     {/if}
 
     {#if session.notice}
@@ -1316,5 +1427,23 @@
 
   .notice-close:hover {
     color: var(--ink-primary);
+  }
+
+  .tabletop-overlay-shell {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem 1rem;
+    background: color-mix(in srgb, var(--surface-desk) 64%, transparent);
+    overflow: hidden;
+  }
+
+  .tabletop-overlay-shell > :global(*) {
+    width: 100%;
+    max-width: 74rem;
+    max-height: 100%;
   }
 </style>

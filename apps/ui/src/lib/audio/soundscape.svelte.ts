@@ -400,6 +400,25 @@ class SoundscapeEngine {
     this.playBeatVoice(memberId, target.id);
   }
 
+  /** Plays a campaign story beat MP3 clip through the voice bus, ducking the score until finished. */
+  playStoryVoice(memberId: CharacterId, beatId: string, voiceUrl: string, onEnd?: () => void) {
+    this.stopVoice();
+    this.auditioningCast = memberId;
+    this.auditioningBeatId = beatId;
+    this.playFoley("radio-click");
+    const finish = () => {
+      if (this.auditioningBeatId !== beatId) return;
+      this.stopVoice();
+      onEnd?.();
+    };
+    this.playVoiceUrl(voiceUrl, { onEnd: finish });
+    if (this.voicePlaying) {
+      this.#voiceTimer = setTimeout(finish, 60000);
+    } else {
+      finish();
+    }
+  }
+
   /** Plays a cast member's designed clip, falling back to speech synthesis when the clip is missing. */
   playBeatVoice(memberId: CharacterId, beatId: string, onEnd?: () => void) {
     this.stopVoice();

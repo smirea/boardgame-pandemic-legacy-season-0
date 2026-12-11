@@ -89,10 +89,23 @@ class CdpClient {
     });
   }
 
-  send(method: string, params: object = {}, sessionId?: string): Promise<any> {
+  send(method: string, params: object = {}, sessionId?: string, timeoutMs = 15000): Promise<any> {
     const id = ++this.#nextId;
     return new Promise((resolve, reject) => {
-      this.#pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        this.#pending.delete(id);
+        reject(new Error(`CDP timeout (${timeoutMs}ms) on ${method}`));
+      }, timeoutMs);
+      this.#pending.set(id, {
+        resolve: (v) => {
+          clearTimeout(timer);
+          resolve(v);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      });
       this.#ws.send(JSON.stringify({ id, method, params, sessionId }));
     });
   }
@@ -142,7 +155,7 @@ async function runDaemon(origin: string, port: number) {
       "--remote-debugging-port=0",
       `--user-data-dir=${profileDir}`,
       "--use-gl=angle",
-      "--use-angle=swiftshader",
+      process.platform === "darwin" ? "--use-angle=metal" : "--use-angle=swiftshader",
       "--enable-webgl",
       "--ignore-gpu-blocklist",
       "--no-first-run",
@@ -157,14 +170,27 @@ async function runDaemon(origin: string, port: number) {
   const decoder = new TextDecoder();
   let stderrLog = "";
   let wsUrl = "";
-  for await (const chunk of chrome.stderr) {
-    stderrLog += decoder.decode(chunk);
+  const stderrReader = chrome.stderr.getReader();
+  while (true) {
+    const { value, done } = await stderrReader.read();
+    if (done) break;
+    stderrLog += decoder.decode(value, { stream: true });
     const m = /DevTools listening on (ws:\/\/\S+)/.exec(stderrLog);
     if (m) {
       wsUrl = m[1]!;
       break;
     }
   }
+  // Keep draining Chrome stderr so macOS pipe buffer never fills and stalls headless WebGL/SwiftShader.
+  void (async () => {
+    try {
+      while (!(await stderrReader.read()).done) {
+        // discard
+      }
+    } catch {
+      // closed on shutdown
+    }
+  })();
   if (!wsUrl) throw new Error(`Chrome failed to expose DevTools:\n${stderrLog}`);
 
   const cdp = await CdpClient.connect(wsUrl);
@@ -196,6 +222,8 @@ async function runDaemon(origin: string, port: number) {
       const msg = `CONSOLE: ${(params.args ?? []).map((a: any) => a.value ?? a.description ?? "").join(" ")}`;
       tab.errors.push(msg);
       cov.consoleErrors.push({ session: tab.name, message: msg });
+    } else if (method === "Page.javascriptDialogOpening" && sessionId) {
+      void cdp.send("Page.handleJavaScriptDialog", { accept: true }, sessionId).catch(() => {});
     }
   };
 
@@ -393,7 +421,9 @@ async function runDaemon(origin: string, port: number) {
           case "/resize": {
             const tab = tabs.get(String(body.session || "host"));
             if (!tab) return Response.json({ ok: false, error: "Session not open" }, { status: 404 });
-            const size = parseSize(body.size);
+            const size = body.width && body.height
+              ? { width: Number(body.width), height: Number(body.height) }
+              : parseSize(body.size);
             await cdp.send(
               "Emulation.setDeviceMetricsOverride",
               { width: size.width, height: size.height, deviceScaleFactor: 1, mobile: false },
@@ -640,9 +670,20 @@ async function main() {
   }).catch(() => null);
 
   if (!res) {
-    throw new Error(`Daemon not running on port ${port}. Start it with: bun scripts/ui-playtest-cli.ts start`);
+    if (cmd === "stop") {
+      console.log(JSON.stringify({ ok: true, stopped: true }));
+      return;
+    }
+    throw new Error(`Daemon not running on port ${port}. Start it with: ./scripts/ui-playtest-cli.ts start`);
   }
   const json = await res.json();
+  if (cmd === "stop") {
+    for (let i = 0; i < 20; i++) {
+      await Bun.sleep(100);
+      const stillAlive = await fetch(`${base}/health`).then((r) => r.ok).catch(() => false);
+      if (!stillAlive) break;
+    }
+  }
   console.log(JSON.stringify(json, null, 2));
   if (!json.ok) process.exitCode = 1;
 }

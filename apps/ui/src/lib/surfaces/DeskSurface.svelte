@@ -7,18 +7,25 @@
     palette,
     mood = "normal",
     padded = true,
+    transparent = false,
     children,
   }: {
     palette: Palette;
     mood?: "normal" | "tense" | "december";
     padded?: boolean;
+    transparent?: boolean;
     children: Snippet;
   } = $props();
 
-  const backdrop = $derived(deskBackdropUrl(palette, mood));
+  const backdrop = $derived(transparent ? null : deskBackdropUrl(palette, mood));
 </script>
 
-<div class="desk-surface" class:padded style:background-image={`url(${backdrop})`}>
+<div
+  class="desk-surface"
+  class:padded
+  class:transparent
+  style:background-image={backdrop ? `url(${backdrop})` : undefined}
+>
   {@render children()}
 </div>
 
@@ -34,5 +41,10 @@
 
   .desk-surface.padded {
     padding: 1.5rem 1.75rem;
+  }
+
+  .desk-surface.transparent {
+    background-color: transparent;
+    box-shadow: none;
   }
 </style>

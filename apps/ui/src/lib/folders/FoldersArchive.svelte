@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack } from "@repo/game";
+  import { pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -14,17 +14,31 @@
   export type FolderTab = "intelligence" | "personnel" | "manual" | "calendar";
   export type ArchiveEra = "prologue" | "june" | "december";
 
+  export type LiveFoldersProps = {
+    campaign: PlayerView["campaign"];
+    initialTab?: FolderTab;
+    onclose?: () => void;
+  };
+
   let {
     palette,
     mapBase,
     tab = "intelligence",
     era = "june",
+    live,
   }: {
     palette: Palette;
     mapBase?: HTMLImageElement;
     tab?: FolderTab;
     era?: ArchiveEra;
+    live?: LiveFoldersProps;
   } = $props();
+
+  let liveTab = $state<FolderTab>("intelligence");
+  $effect(() => {
+    if (live?.initialTab) liveTab = live.initialTab;
+  });
+  const activeTab = $derived(live ? liveTab : tab);
 
   type Clipping = {
     id: string;
@@ -189,20 +203,138 @@
   const pose = $derived(stage.poses.folder ?? { slide: 1, glance: 0 });
 
   const eraOrder: Record<ArchiveEra, number> = { prologue: 0, june: 1, december: 2 };
+  const liveIntelClippings = $derived.by<readonly Clipping[]>(() => {
+    if (!live) return [];
+    const c = live.campaign;
+    const out: Clipping[] = c.intelFile.map((item) => ({
+      id: item.id,
+      code: item.id.toUpperCase(),
+      title: item.title,
+      era: "prologue",
+      body: item.text,
+    }));
+    if (c.transmissionMethod && !c.intelFile.some((f) => f.id === "legacy/04-01")) {
+      out.push({
+        id: "live-transmission",
+        code: "04-01",
+        title: "MEDUSA Transmission Filing",
+        era: "june",
+        body: `Reported transmission vector: ${c.transmissionMethod.replace(/-/g, " ")}.`,
+      });
+    }
+    if (c.deploymentReport && !c.intelFile.some((f) => f.id === "legacy/08-10")) {
+      out.push({
+        id: "live-deployment",
+        code: "08-10",
+        title: "MEDUSA Deployment Filing",
+        era: "december",
+        body: `Reported deployment vector: ${c.deploymentReport.replace(/-/g, " ")}.`,
+      });
+    }
+    if (out.length === 0) {
+      out.push({
+        id: "intel-empty",
+        code: "DESK 4",
+        title: "Intelligence Pocket Open",
+        era: "prologue",
+        body: "No permanent intelligence memos filed yet. Complete the Prologue and monthly field reports to file documents here.",
+      });
+    }
+    return out;
+  });
+
+  const livePersonnelClippings = $derived.by<readonly Clipping[]>(() => {
+    if (!live) return [];
+    const c = live.campaign;
+    const out: Clipping[] = c.personnelFile.map((item) => ({
+      id: item.id,
+      code: item.id.toUpperCase(),
+      title: item.title,
+      era: "prologue",
+      body: item.text,
+    }));
+    for (const rid of c.restrictions) {
+      const def = pack.restrictions.find((r) => r.id === rid);
+      out.push({
+        id: `restriction-${rid}`,
+        code: "OVERSIGHT",
+        title: def?.name ?? rid,
+        era: "june",
+        body: def?.text ?? "Active campaign oversight restriction.",
+      });
+    }
+    const qKeys = Object.keys(c.psychAnswers).map(Number).sort((a, b) => a - b);
+    if (qKeys.length > 0) {
+      out.push({
+        id: "psych-log",
+        code: "PSYCH",
+        title: `Logged Psych Responses (${qKeys.length})`,
+        era: "prologue",
+        body: qKeys.map((n) => `Q${n}: ${c.psychAnswers[n]}`).join(" · "),
+      });
+    }
+    if (out.length === 0) {
+      out.push({
+        id: "personnel-empty",
+        code: "LANGLEY",
+        title: "Personnel Jacket Open",
+        era: "prologue",
+        body: "No psychological evaluations or oversight directives filed yet.",
+      });
+    }
+    return out;
+  });
+
   const activeClippings = $derived(
-    (tab === "personnel" ? PERSONNEL_CLIPPINGS : INTEL_CLIPPINGS).filter((c) => eraOrder[c.era] <= eraOrder[era]),
+    live
+      ? activeTab === "personnel"
+        ? livePersonnelClippings
+        : liveIntelClippings
+      : (activeTab === "personnel" ? PERSONNEL_CLIPPINGS : INTEL_CLIPPINGS).filter(
+          (c) => eraOrder[c.era] <= eraOrder[era],
+        ),
   );
   const selectedClipping = $derived(
     activeClippings.find((c) => c.id === selectedClippingId) ?? activeClippings[0]!,
   );
 
   const unlockedLetterSet = $derived(
-    new Set(RULE_LETTERS.filter((letter) => (RULE_UNLOCK_MONTH[letter] ?? 12) <= ERA_MONTH_LIMIT[era])),
+    live
+      ? new Set(live.campaign.rules as readonly string[])
+      : new Set(RULE_LETTERS.filter((letter) => (RULE_UNLOCK_MONTH[letter] ?? 12) <= ERA_MONTH_LIMIT[era])),
   );
   const visibleRuleLetters = $derived(RULE_LETTERS.slice(manualPage * 14, manualPage * 14 + 14));
   const selectedRule = $derived(pack.ruleByLetter[selectedRuleLetter] ?? pack.ruleByLetter.A!);
-  const visibleCalendarRows = $derived(era === "prologue" ? 1 : era === "june" ? 7 : 13);
-  const mapUrl = $derived(mapBase ? paintMap(palette, mapBase, 1).toDataURL("image/jpeg", 0.88) : null);
+
+  const effectiveCalendarRows = $derived.by<readonly CalendarRow[]>(() => {
+    if (!live) return CALENDAR_DATA;
+    const c = live.campaign;
+    return pack.monthNames.map((name, monthIdx) => {
+      const earlyRes = c.results.find((r) => r.month === monthIdx && r.attempt === 1);
+      const lateRes = c.results.find((r) => r.month === monthIdx && r.attempt === 2);
+      const isCurrent = c.month === monthIdx;
+      return {
+        month: name.toUpperCase(),
+        fundingEarly: earlyRes?.fundingBefore ?? (isCurrent ? c.funding : 0),
+        early: earlyRes?.evaluation ?? (isCurrent && c.attempt === 1 ? "ACTIVE" : "—"),
+        fundingLate: lateRes?.fundingBefore ?? (isCurrent && c.attempt === 2 ? c.funding : undefined),
+        late:
+          monthIdx === 12
+            ? "ONE CHANCE ONLY"
+            : lateRes?.evaluation ?? (isCurrent && c.attempt === 2 ? "ACTIVE" : "—"),
+        isPrologue: monthIdx === 0,
+        isDec: monthIdx === 12,
+      };
+    });
+  });
+
+  const visibleCalendarRows = $derived(
+    live ? live.campaign.month + 1 : era === "prologue" ? 1 : era === "june" ? 7 : 13,
+  );
+  const mapUrl = $derived(!live && mapBase ? paintMap(palette, mapBase, 1).toDataURL("image/jpeg", 0.88) : null);
+  const effectiveEraLabel = $derived(
+    live ? `${live.campaign.monthName.toUpperCase()} 1962` : `${era.toUpperCase()} 1962`,
+  );
 
   function pickClipping(id: string) {
     selectedClippingId = id;
@@ -236,12 +368,44 @@
   }
 </script>
 
-<DeskSurface {palette}>
+<DeskSurface {palette} transparent={Boolean(live)}>
+  {#if live}
+    <div class="live-folders-bar">
+      <div class="live-folders-tabs" role="tablist" aria-label="Campaign dossiers">
+        {#each [
+          { id: "intelligence", label: `Intelligence (${live.campaign.intelFile.length})` },
+          { id: "personnel", label: `Personnel (${live.campaign.personnelFile.length + live.campaign.restrictions.length})` },
+          { id: "manual", label: `Field Manual (${live.campaign.rules.length})` },
+          { id: "calendar", label: "1962 Calendar" },
+        ] as item (item.id)}
+          <button
+            type="button"
+            role="tab"
+            class="live-tab-btn"
+            aria-selected={activeTab === item.id}
+            onclick={() => {
+              liveTab = item.id as FolderTab;
+              soundscape.playFoley("paper-slide");
+            }}
+            data-testid={`folders-tab-${item.id}`}
+          >
+            {item.label}
+          </button>
+        {/each}
+      </div>
+      {#if live.onclose}
+        <button type="button" class="live-tab-btn close" onclick={live.onclose} data-testid="folders-close">
+          Return to Board
+        </button>
+      {/if}
+    </div>
+  {/if}
+
   <div
     class="folders-stage"
     data-stage-pose={JSON.stringify(pose)}
     {@attach feedback("FoldersArchive", () => ({
-      tab,
+      tab: activeTab,
       era,
       glancingAtMap,
       selectedClippingId: selectedClipping?.id,
@@ -261,23 +425,23 @@
       style:transform={pose.glance > 0.01 ? `translateX(${pose.glance * 116}%)` : undefined}
       style:opacity={Math.max(0, 1 - pose.glance * 1.15)}
     >
-      {#if tab === "intelligence" || tab === "personnel"}
+      {#if activeTab === "intelligence" || activeTab === "personnel"}
         <!-- Open Manila Folder Left (clean stamped cover + protruding loose paper tabs) + Pulled Document Right -->
         <div class="folder-spread">
           <div class="folder-assembly">
-            <PaperSheet {palette} stock={tab === "personnel" ? "manila-deep" : "manila"} tilt={-0.6} seed={tab === "personnel" ? 88 : 44}>
-              <div class="folder-cover" data-kind={tab}>
-                <div class="folder-tab-ear">{tab === "intelligence" ? "INTELLIGENCE FILE" : "PERSONNEL FILE"}</div>
+            <PaperSheet {palette} stock={activeTab === "personnel" ? "manila-deep" : "manila"} tilt={-0.6} seed={activeTab === "personnel" ? 88 : 44}>
+              <div class="folder-cover" data-kind={activeTab}>
+                <div class="folder-tab-ear">{activeTab === "intelligence" ? "INTELLIGENCE FILE" : "PERSONNEL FILE"}</div>
                 <div class="cover-frame">
                   <div class="cover-heading">
-                    <h2>{tab === "intelligence" ? "INTELLIGENCE" : "PERSONNEL"}</h2>
+                    <h2>{activeTab === "intelligence" ? "INTELLIGENCE" : "PERSONNEL"}</h2>
                     <div class="cover-rule"></div>
-                    {#if tab === "personnel"}
+                    {#if activeTab === "personnel"}
                       <div class="cover-rule secondary"></div>
                     {/if}
                   </div>
                   <div class="cover-spacer">
-                    <span class="file-serial">CLASSIFICATION: EYES ONLY · {era.toUpperCase()} 1962</span>
+                    <span class="file-serial">CLASSIFICATION: EYES ONLY · {effectiveEraLabel}</span>
                     <span class="file-count">{activeClippings.length} FILED RECORD{activeClippings.length === 1 ? "" : "S"} INSIDE POCKET</span>
                   </div>
                   <div class="top-secret-stamp">TOP SECRET</div>
@@ -286,7 +450,7 @@
             </PaperSheet>
 
             <!-- Protruding loose manila paper tabs peeking out the right pocket lip -->
-            <div class="protruding-tabs" role="list" aria-label={`${tab} folder loose clippings`}>
+            <div class="protruding-tabs" role="list" aria-label={`${activeTab} folder loose clippings`}>
               {#each activeClippings as clip, idx (clip.id)}
                 <button
                   type="button"
@@ -309,19 +473,19 @@
             <PaperSheet {palette} stock="security" tilt={0.5} seed={selectedClipping ? selectedClipping.code.length * 17 : 9}>
               <article class="doc-sheet">
                 <header class="doc-head">
-                  <span class="micro-stamp">{tab === "intelligence" ? "INTELLIGENCE FILE" : "PERSONNEL FILE"} · {era.toUpperCase()}</span>
+                  <span class="micro-stamp">{activeTab === "intelligence" ? "INTELLIGENCE FILE" : "PERSONNEL FILE"} · {effectiveEraLabel}</span>
                   <span class="code-pill">{selectedClipping?.code}</span>
                 </header>
                 <h3>{selectedClipping?.title}</h3>
                 <p class="doc-body"><RulesCopy text={selectedClipping?.body ?? ""} /></p>
                 <footer class="doc-foot">
-                  <span>Filing Pocket: {activeClippings.length} of {(tab === "personnel" ? PERSONNEL_CLIPPINGS : INTEL_CLIPPINGS).length} campaign records unsealed</span>
+                  <span>Filing Pocket: {activeClippings.length} record{activeClippings.length === 1 ? "" : "s"} in file</span>
                 </footer>
               </article>
             </PaperSheet>
           </div>
         </div>
-      {:else if tab === "manual"}
+      {:else if activeTab === "manual"}
         <!-- Two-Page Spoiler-Safe Field Manual N4245.3 Spread (Real Campaign Month Gating · Zero Truncation) -->
         <div class="manual-spread">
           <PaperSheet {palette} stock="manila" tilt={-0.25} seed={245}>
@@ -389,7 +553,7 @@
             <header class="cal-head">
               <div>
                 <span class="micro-stamp cal-delta-line">FUNDING DELTA · SUCCEEDING −1 · ADEQUATE +1 · FAILING +2</span>
-                <h3>GAME CALENDAR – 1962 ({era.toUpperCase()})</h3>
+                <h3>GAME CALENDAR – 1962 ({effectiveEraLabel})</h3>
               </div>
               <div class="cal-head-right">
                 <span class="dec-warning">DEC · ONE CHANCE ONLY</span>
@@ -405,7 +569,7 @@
             </header>
 
             <div class="cal-grid">
-              {#each CALENDAR_DATA as row, idx (row.month)}
+              {#each effectiveCalendarRows as row, idx (row.month)}
                 {@const reached = idx < visibleCalendarRows}
                 <div class="cal-cell" class:reached class:december={row.isDec} class:prologue={row.isPrologue}>
                   <div class="cal-top">
@@ -458,6 +622,40 @@
 </DeskSurface>
 
 <style>
+  .live-folders-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .live-folders-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .live-tab-btn {
+    padding: 0.34rem 0.72rem;
+    border: 1.4px solid var(--ink-paper);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-slip);
+    cursor: pointer;
+  }
+
+  .live-tab-btn[aria-selected="true"],
+  .live-tab-btn.close {
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
+  }
+
   .folders-stage {
     position: relative;
     min-height: 29.5rem;

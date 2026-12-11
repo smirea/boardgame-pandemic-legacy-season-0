@@ -12,6 +12,7 @@
   export type DialogueBeat = {
     id: string;
     voiceBeatId: string;
+    voiceUrl?: string;
     speaker: CharacterId;
     speakerName: string;
     speakerRole: string;
@@ -37,9 +38,16 @@
     locationLabel?: string;
     poses?: readonly CharacterPose[];
     activePoseId?: PoseId;
+    autoPlay?: boolean;
+    stepAsideLabel?: string;
+    continueLabel?: string;
+    skipAllLabel?: string;
     onselectpose?: (id: PoseId) => void;
     onselectbeat?: (idx: number) => void;
     onstep?: (delta: -1 | 1) => void;
+    onstepaside?: () => void;
+    oncontinue?: () => void;
+    onskipall?: () => void;
   };
 
   let {
@@ -50,9 +58,16 @@
     locationLabel,
     poses,
     activePoseId,
+    autoPlay = false,
+    stepAsideLabel,
+    continueLabel,
+    skipAllLabel,
     onselectpose,
     onselectbeat,
     onstep,
+    onstepaside,
+    oncontinue,
+    onskipall,
   }: Props = $props();
 
   const beat = $derived(beats[beatIndex] ?? beats[0]!);
@@ -77,12 +92,18 @@
   }
 
   let prevBeatKey = "";
+  let lastAutoPlayedId = "";
   $effect(() => {
     const key = `${beat.id}:${beat.bustUrl ?? ""}`;
     if (prevBeatKey && prevBeatKey !== key) {
       triggerEnter();
     }
     prevBeatKey = key;
+    if (autoPlay && windowActive && beat.voiceUrl && lastAutoPlayedId !== beat.id) {
+      lastAutoPlayedId = beat.id;
+      elapsedSec = 0;
+      soundscape.playStoryVoice(beat.speaker, beat.voiceBeatId, beat.voiceUrl);
+    }
   });
 
   onMount(() => {
@@ -145,7 +166,11 @@
       return;
     }
     elapsedSec = 0;
-    soundscape.playBeatVoice(beat.speaker, beat.voiceBeatId);
+    if (beat.voiceUrl) {
+      soundscape.playStoryVoice(beat.speaker, beat.voiceBeatId, beat.voiceUrl);
+    } else {
+      soundscape.playBeatVoice(beat.speaker, beat.voiceBeatId);
+    }
   }
 
   function pickBeat(idx: number) {
@@ -347,15 +372,50 @@
             </div>
           {/if}
 
+          {#if onstepaside}
+            <button type="button" class="nav-btn" onclick={onstepaside} data-testid="story-step-aside">
+              {stepAsideLabel ?? "Inspect Board"}
+            </button>
+          {/if}
+
+          {#if onskipall && skipAllLabel}
+            <button
+              type="button"
+              class="nav-btn"
+              onclick={() => {
+                if (soundscape.auditioningCast) soundscape.stopVoice();
+                onskipall();
+              }}
+              data-testid="story-skip-all"
+            >
+              {skipAllLabel}
+            </button>
+          {/if}
+
           {#if beat.actionLabel && beat.onaction}
             <button type="button" class="nav-btn accent" onclick={beat.onaction}>
               {beat.actionLabel}
             </button>
           {/if}
 
-          {#if beats.length > 1 || onstep}
+          {#if oncontinue && beatIndex >= beats.length - 1}
+            {#if beats.length > 1}
+              <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
+            {/if}
+            <button
+              type="button"
+              class="nav-btn primary"
+              data-testid="story-continue"
+              onclick={() => {
+                if (soundscape.auditioningCast) soundscape.stopVoice();
+                oncontinue();
+              }}
+            >
+              {continueLabel ?? "Continue"}
+            </button>
+          {:else if beats.length > 1 || onstep}
             <button type="button" class="nav-btn" onclick={() => step(-1)} aria-label="Previous line">←</button>
-            <button type="button" class="nav-btn primary" onclick={() => step(1)}>Next →</button>
+            <button type="button" class="nav-btn primary" data-testid="story-next" onclick={() => step(1)}>Next →</button>
           {/if}
         </div>
       </footer>

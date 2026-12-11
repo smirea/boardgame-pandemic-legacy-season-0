@@ -2,7 +2,7 @@
   import { pack } from "@repo/game";
   import type { BoxId, DoorId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -24,15 +24,31 @@
   export type PackageSurface = "box" | "doors";
   export type BoxEraPreset = "prologue" | "september-0003" | "november-0005";
 
+  export type LiveVaultProps = {
+    openedBoxes: readonly BoxId[];
+    openedDoors: readonly DoorId[];
+    destroyedBox0005: boolean;
+    month: number;
+    initialBox?: BoxId;
+    allowFalseBottomTear?: boolean;
+    onfalsebottomopen?: () => void;
+    onclose?: () => void;
+  };
+
   let {
     palette,
     surface = "box",
     era = "september-0003",
+    live,
   }: {
     palette: Palette;
     surface?: PackageSurface;
     era?: BoxEraPreset;
+    live?: LiveVaultProps;
   } = $props();
+
+  let liveSurface = $state<PackageSurface>("box");
+  const activeSurface = $derived(live ? liveSurface : surface);
 
   let lidOpen = $state(true);
   let trayLifted = $state(false);
@@ -65,59 +81,104 @@
   const pose = $derived(stage.poses.vault ?? { lid: 1, tear: 0, doorPeel: 1 });
 
   $effect(() => {
-    tearing = false;
-    if (era === "prologue") {
-      lidOpen = false;
-      trayLifted = false;
-      falseBottomTorn = false;
-      tearDrag = 0;
-      selectedBox = "0001";
-      boxStates = {
-        "0001": "sealed",
-        "0002": "sealed",
-        "0003": "sealed",
-        "0004": "sealed",
-        "0005": "sealed",
-        "0006": "sealed",
-        "0007": "sealed",
-        "0008": "sealed",
-      };
-      stage.play({ name: "Close Game Box lid", steps: [{ move: "vault", to: { lid: 0, tear: 0 }, ms: 260, ease: "settle" }] });
-    } else if (era === "september-0003") {
-      lidOpen = true;
-      trayLifted = false;
-      falseBottomTorn = false;
-      tearDrag = 0;
-      selectedBox = "0003";
-      boxStates = {
-        "0001": "opened",
-        "0002": "opened",
-        "0003": "sealed",
-        "0004": "opened",
-        "0005": "sealed",
-        "0006": "opened",
-        "0007": "opened",
-        "0008": "opened",
-      };
-      stage.play({ name: "Open Game Box tray for September", steps: [{ move: "vault", to: { lid: 1, tear: 0 }, ms: 260, ease: "glide" }] });
-    } else {
-      lidOpen = true;
-      trayLifted = false;
-      falseBottomTorn = true;
-      tearDrag = 1;
-      selectedBox = "0005";
-      boxStates = {
-        "0001": "opened",
-        "0002": "opened",
-        "0003": "opened",
-        "0004": "opened",
-        "0005": "destroyed",
-        "0006": "opened",
-        "0007": "opened",
-        "0008": "opened",
-      };
-      stage.play({ name: "Stage November crushed Box 0005", steps: [{ move: "vault", to: { lid: 1, tear: 1 }, ms: 260, ease: "glide" }] });
-    }
+    const liveProp = live;
+    const currentEra = era;
+    const openedBoxes = liveProp?.openedBoxes;
+    const openedDoors = liveProp?.openedDoors;
+    const destroyed0005 = liveProp?.destroyedBox0005;
+    const initialBox = liveProp?.initialBox;
+    const allowTear = liveProp?.allowFalseBottomTear;
+    untrack(() => {
+      tearing = false;
+      if (liveProp && openedBoxes && openedDoors) {
+        const torn = openedBoxes.includes("0003") && !allowTear;
+        lidOpen = true;
+        trayLifted = Boolean(allowTear && initialBox === "0003");
+        falseBottomTorn = torn;
+        tearDrag = torn ? 1 : 0;
+        const nextStates: Record<BoxId, BoxSlotState> = {
+          "0001": openedBoxes.includes("0001") ? "opened" : "sealed",
+          "0002": openedBoxes.includes("0002") ? "opened" : "sealed",
+          "0003": openedBoxes.includes("0003") ? "opened" : "sealed",
+          "0004": openedBoxes.includes("0004") ? "opened" : "sealed",
+          "0005": destroyed0005 ? "destroyed" : openedBoxes.includes("0005") ? "opened" : "sealed",
+          "0006": openedBoxes.includes("0006") ? "opened" : "sealed",
+          "0007": openedBoxes.includes("0007") ? "opened" : "sealed",
+          "0008": openedBoxes.includes("0008") ? "opened" : "sealed",
+        };
+        boxStates = nextStates;
+        const doorsMap: Record<string, boolean> = {};
+        for (const d of openedDoors) doorsMap[d] = true;
+        peeledDoors = doorsMap;
+        if (initialBox) {
+          selectedBox = initialBox;
+        } else if (openedBoxes.length > 0) {
+          selectedBox = openedBoxes[openedBoxes.length - 1]!;
+        } else {
+          selectedBox = "0001";
+        }
+        if (openedDoors.length > 0) {
+          selectedDoor = openedDoors[openedDoors.length - 1]!;
+        }
+        stage.play({
+          name: "Open live campaign Game Box",
+          steps: [{ move: "vault", to: { lid: 1, tear: torn ? 1 : 0 }, ms: 260, ease: "glide" }],
+        });
+        return;
+      }
+      if (currentEra === "prologue") {
+        lidOpen = false;
+        trayLifted = false;
+        falseBottomTorn = false;
+        tearDrag = 0;
+        selectedBox = "0001";
+        boxStates = {
+          "0001": "sealed",
+          "0002": "sealed",
+          "0003": "sealed",
+          "0004": "sealed",
+          "0005": "sealed",
+          "0006": "sealed",
+          "0007": "sealed",
+          "0008": "sealed",
+        };
+        stage.play({ name: "Close Game Box lid", steps: [{ move: "vault", to: { lid: 0, tear: 0 }, ms: 260, ease: "settle" }] });
+      } else if (currentEra === "september-0003") {
+        lidOpen = true;
+        trayLifted = false;
+        falseBottomTorn = false;
+        tearDrag = 0;
+        selectedBox = "0003";
+        boxStates = {
+          "0001": "opened",
+          "0002": "opened",
+          "0003": "sealed",
+          "0004": "opened",
+          "0005": "sealed",
+          "0006": "opened",
+          "0007": "opened",
+          "0008": "opened",
+        };
+        stage.play({ name: "Open Game Box tray for September", steps: [{ move: "vault", to: { lid: 1, tear: 0 }, ms: 260, ease: "glide" }] });
+      } else {
+        lidOpen = true;
+        trayLifted = false;
+        falseBottomTorn = true;
+        tearDrag = 1;
+        selectedBox = "0005";
+        boxStates = {
+          "0001": "opened",
+          "0002": "opened",
+          "0003": "opened",
+          "0004": "opened",
+          "0005": "destroyed",
+          "0006": "opened",
+          "0007": "opened",
+          "0008": "opened",
+        };
+        stage.play({ name: "Stage November crushed Box 0005", steps: [{ move: "vault", to: { lid: 1, tear: 1 }, ms: 260, ease: "glide" }] });
+      }
+    });
   });
 
   // Paint the pointer-coupled corrugated cardboard false bottom smoothly
@@ -154,11 +215,16 @@
 
   function finishFalseBottomTear() {
     if (falseBottomTorn) return;
+    if (live && !live.allowFalseBottomTear && !live.openedBoxes.includes("0003")) {
+      soundscape.playFoley("ui-reject");
+      return;
+    }
     falseBottomTorn = true;
     tearDrag = 1;
     boxStates = { ...boxStates, "0003": "opened" };
     selectedBox = "0003";
     soundscape.playFoley("paper-rip");
+    live?.onfalsebottomopen?.();
     stage.play({
       name: "Pry open Game Box false bottom to reveal PEARL Compound (0003)",
       steps: [{ move: "vault", to: { tear: 1 }, ms: 420, ease: "toss" }],
@@ -195,7 +261,7 @@
 
   function inspectBox(id: BoxId) {
     selectedBox = id;
-    if (boxStates[id] === "sealed") {
+    if (!live && boxStates[id] === "sealed") {
       boxStates = { ...boxStates, [id]: "opened" };
       soundscape.playFoley("box-lid");
     } else {
@@ -205,6 +271,10 @@
 
   function peelDoor(id: DoorId) {
     selectedDoor = id;
+    if (live) {
+      soundscape.playFoley("paper-slide");
+      return;
+    }
     peeledDoors = { ...peeledDoors, [id]: true };
     soundscape.playFoley("door-peel");
     if (stage.poses.vault) stage.poses.vault.doorPeel = 0;
@@ -249,11 +319,49 @@
   );
 </script>
 
-<DeskSurface {palette}>
+<DeskSurface {palette} transparent={Boolean(live)}>
+  {#if live}
+    <div class="live-vault-bar">
+      <div class="live-vault-tabs" role="tablist" aria-label="Campaign package vault">
+        <button
+          type="button"
+          role="tab"
+          class="paper-tab"
+          aria-selected={activeSurface === "box"}
+          onclick={() => {
+            liveSurface = "box";
+            soundscape.playFoley("box-lid");
+          }}
+          data-testid="vault-tab-boxes"
+        >
+          Safe Deposit Boxes ({live.openedBoxes.length}/8)
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="paper-tab"
+          aria-selected={activeSurface === "doors"}
+          onclick={() => {
+            liveSurface = "doors";
+            soundscape.playFoley("paper-slide");
+          }}
+          data-testid="vault-tab-doors"
+        >
+          Dossier Doors ({live.openedDoors.length})
+        </button>
+      </div>
+      {#if live.onclose}
+        <button type="button" class="paper-tab accent" onclick={live.onclose} data-testid="vault-close">
+          Return to Board
+        </button>
+      {/if}
+    </div>
+  {/if}
+
   <div
     class="packages-desk"
     {@attach feedback("PackageVault", () => ({
-      surface,
+      surface: activeSurface,
       era,
       lidOpen,
       trayLifted,
@@ -262,7 +370,7 @@
       selectedDoor,
     }))}
   >
-    {#if surface === "box"}
+    {#if activeSurface === "box"}
       <!-- LEFT: Persistent 1962 Game Box resting directly on the dark walnut desk -->
       <div class="box-stage">
         <div class="game-box-well">
@@ -377,27 +485,29 @@
                   ? trayLifted
                     ? "The molded tray is lifted, exposing a corrugated cardboard false bottom sealed along the center seam. Drag outward across the seam — or pry it open below — to inspect what lies underneath."
                     : "Box 0003 is missing from the upper molded tray. Lift the tray insert to inspect the box well underneath."
-                  : `Safe Deposit Box ${selectedBox} is still sealed to prevent campaign spoilers. Open the box lid and click Box ${selectedBox} to unseal its contents onto the desk.`}
+                  : `Safe Deposit Box ${selectedBox} is still sealed to prevent campaign spoilers.${live ? " Continue the campaign to unlock it." : ` Open the box lid and click Box ${selectedBox} to unseal its contents onto the desk.`}`}
               </p>
-              <button
-                type="button"
-                class="paper-tab accent"
-                onclick={() => {
-                  if (selectedBox === "0003") {
-                    if (trayLifted) finishFalseBottomTear();
-                    else toggleTray();
-                  } else {
-                    if (!lidOpen) toggleLid();
-                    inspectBox(selectedBox);
-                  }
-                }}
-              >
-                {selectedBox === "0003"
-                  ? trayLifted
-                    ? "Pry Cardboard Seam Open"
-                    : "Lift Tray Insert"
-                  : `Unseal Box ${selectedBox}`}
-              </button>
+              {#if !live || (selectedBox === "0003" && (live.allowFalseBottomTear || live.openedBoxes.includes("0003")))}
+                <button
+                  type="button"
+                  class="paper-tab accent"
+                  onclick={() => {
+                    if (selectedBox === "0003") {
+                      if (trayLifted) finishFalseBottomTear();
+                      else toggleTray();
+                    } else {
+                      if (!lidOpen) toggleLid();
+                      inspectBox(selectedBox);
+                    }
+                  }}
+                >
+                  {selectedBox === "0003"
+                    ? trayLifted
+                      ? "Pry Cardboard Seam Open"
+                      : "Lift Tray Insert"
+                    : `Unseal Box ${selectedBox}`}
+                </button>
+              {/if}
             {/if}
           </article>
         </PaperSheet>
@@ -487,12 +597,14 @@
             {:else}
               <div class="door-card">
                 <p>
-                  Perforated pocket sealed to prevent campaign spoilers. Click Door {selectedDoor} on the manila folio to tear along its perforations and inspect its contents.
+                  Perforated pocket sealed to prevent campaign spoilers.{live ? " Unlocks when directed by the Legacy Deck or Debrief Book." : ` Click Door ${selectedDoor} on the manila folio to tear along its perforations and inspect its contents.`}
                 </p>
               </div>
-              <button type="button" class="paper-tab accent" onclick={() => peelDoor(selectedDoor)}>
-                Peel Perforated Door {selectedDoor}
-              </button>
+              {#if !live}
+                <button type="button" class="paper-tab accent" onclick={() => peelDoor(selectedDoor)}>
+                  Peel Perforated Door {selectedDoor}
+                </button>
+              {/if}
             {/if}
           </article>
         </PaperSheet>
@@ -502,6 +614,20 @@
 </DeskSurface>
 
 <style>
+  .live-vault-bar {
+    max-width: 68rem;
+    margin: 0 auto 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+
+  .live-vault-tabs {
+    display: inline-flex;
+    gap: 0.45rem;
+  }
+
   .packages-desk {
     max-width: 68rem;
     margin-inline: auto;
