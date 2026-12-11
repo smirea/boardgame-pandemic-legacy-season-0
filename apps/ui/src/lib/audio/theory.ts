@@ -26,19 +26,9 @@ export type SectionName = "A" | "A2" | "B" | "T";
 export type Section = { name: SectionName; bars: Bar[] };
 
 export type Mode = "dorian" | "aeolian" | "phrygian" | "harmonic" | "lydian" | "ionian";
-export type Lead = "vibes" | "guitar" | "reed" | "trumpet" | "rhodes";
-
 export type Texture = {
-  bass: "walk" | "two" | "pedal" | "ostinato";
-  drums: "brushes" | "ride" | "pulse" | "tick" | "none";
-  comp: "rhodes" | "vibes" | "guitar" | "none";
-  leads: readonly Lead[];
-  pad: "reeds" | "cello" | "brass" | "none";
-  /** 0..1: how often a phrase carries melody rather than breathing. */
+  drums: boolean;
   density: number;
-  /** 0..1: vinyl air and room tone under the band. */
-  air: number;
-  /** 0..1: overall push (ride accents, comping rate, bass anticipations). */
   energy: number;
 };
 
@@ -99,17 +89,6 @@ function section(name: SectionName, chart: string): Section {
   return { name, bars: chart.split("|").map((bar) => bar.trim().split(/\s+/).map(parseChord)) };
 }
 
-const QUIET: Texture = {
-  bass: "two",
-  drums: "brushes",
-  comp: "vibes",
-  leads: ["vibes"],
-  pad: "reeds",
-  density: 0.5,
-  air: 0.5,
-  energy: 0.3,
-};
-
 /**
  * Every period is a 16–32 bar form with its own bridge and turnaround, so a cue never reads as a loop.
  * All charts centre on D (the trailer's key) and lean on the modal colours the threat track bends.
@@ -128,7 +107,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Gm9 | C13 | Fmaj9 | Bbmaj7#11 | Em7b5 | A7b9 | Dm11 | Em7b5 A7alt"),
       section("T", "Dm9 | Dm9 | G13 | Bbmaj7#11 | Dm9 G13 | Dm9 | Ebmaj7#11 | A7alt"),
     ],
-    texture: { ...QUIET, leads: ["vibes", "guitar", "vibes"], density: 0.45, air: 0.7, energy: 0.22 },
+    texture: { drums: true, density: 0.45, energy: 0.22 },
   },
   prologue: {
     bpm: 92,
@@ -143,19 +122,10 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Bbmaj7#11 | Bbmaj7#11 | Gm9 | Gm9 | Em7b5 | A7b9 | Dm6 | Dm6"),
       section("T", "Dm11 | G13 | Dm11 | G13 | Bbmaj7#11 | A7alt | Dm9 | A7alt"),
     ],
-    texture: {
-      bass: "walk",
-      drums: "brushes",
-      comp: "rhodes",
-      leads: ["guitar", "reed", "vibes"],
-      pad: "cello",
-      density: 0.55,
-      air: 0.55,
-      energy: 0.35,
-    },
+    texture: { drums: true, density: 0.55, energy: 0.35 },
   },
   "act1-espionage": {
-    bpm: 112,
+    bpm: 96,
     swing: 0.64,
     tonic: 2,
     mode: "dorian",
@@ -167,16 +137,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Fm9 | Bb13 | Ebmaj9 | Ebmaj9 | Em7b5 | A7b9 | Dm6 | Bbmaj7#11 A7alt"),
       section("T", "Dm9 | G13 | Dm9 | G13 | Gm9 A7b9 | Dm9 Bbmaj7#11 | Em7b5 | A7alt"),
     ],
-    texture: {
-      bass: "walk",
-      drums: "ride",
-      comp: "rhodes",
-      leads: ["guitar", "vibes", "trumpet", "guitar"],
-      pad: "brass",
-      density: 0.62,
-      air: 0.4,
-      energy: 0.55,
-    },
+    texture: { drums: true, density: 0.62, energy: 0.55 },
   },
   "medusa-dawn": {
     bpm: 104,
@@ -190,19 +151,10 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Cm9 | F13 | Bbmaj9 | Ebmaj7#11 | Abmaj7#11 | Gm9 | Em7b5 | A7b9"),
       section("A2", "DmM7 | DmM7 | Bbmaj7#11 | Bbmaj7#11 | Gm6 | Ebmaj7#11 | Dm9 | Dm9"),
     ],
-    texture: {
-      bass: "walk",
-      drums: "brushes",
-      comp: "vibes",
-      leads: ["reed", "vibes", "guitar"],
-      pad: "cello",
-      density: 0.5,
-      air: 0.45,
-      energy: 0.42,
-    },
+    texture: { drums: true, density: 0.5, energy: 0.42 },
   },
   "act2-paranoia": {
-    bpm: 118,
+    bpm: 100,
     swing: 0.62,
     tonic: 2,
     mode: "aeolian",
@@ -214,16 +166,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Gm11 | C13 | Fmaj9 | Bbmaj7#11 | Em7b5 | A7b9 | Dm6 | Dm6"),
       section("T", "Dm9 Ebmaj7#11 | Dm9 Ebmaj7#11 | Gm9 | Ebmaj7#11 | Em7b5 | A7alt | Dm9 | A7alt"),
     ],
-    texture: {
-      bass: "ostinato",
-      drums: "ride",
-      comp: "rhodes",
-      leads: ["guitar", "trumpet", "vibes"],
-      pad: "brass",
-      density: 0.58,
-      air: 0.35,
-      energy: 0.62,
-    },
+    texture: { drums: true, density: 0.58, energy: 0.62 },
   },
   infiltration: {
     bpm: 96,
@@ -236,19 +179,10 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("A", "Dm7 | Dm7 | Ebmaj7#11 | Dm7 | Dm7 | Bbmaj7#11 | Ebmaj7#11 | A7alt"),
       section("B", "Gm9 | Gm9 | Ebmaj7#11 | Ebmaj7#11 | Em7b5 | Em7b5 | A7b9 | A7alt"),
     ],
-    texture: {
-      bass: "pedal",
-      drums: "pulse",
-      comp: "none",
-      leads: ["guitar", "vibes"],
-      pad: "cello",
-      density: 0.38,
-      air: 0.3,
-      energy: 0.4,
-    },
+    texture: { drums: true, density: 0.38, energy: 0.4 },
   },
   "act3-schism": {
-    bpm: 124,
+    bpm: 105,
     swing: 0.6,
     tonic: 2,
     mode: "aeolian",
@@ -260,19 +194,10 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Gm9 | Gm9 | Cm9 | F13 | Bbmaj7#11 | Ebmaj7#11 | Em7b5 | A7b9"),
       section("T", "Dm9 | Ebmaj7#11 | Dm9 | Ebmaj7#11 | Gm9 | A7alt | Dm9 | A7alt"),
     ],
-    texture: {
-      bass: "walk",
-      drums: "ride",
-      comp: "rhodes",
-      leads: ["trumpet", "guitar", "vibes", "trumpet"],
-      pad: "brass",
-      density: 0.66,
-      air: 0.3,
-      energy: 0.74,
-    },
+    texture: { drums: true, density: 0.66, energy: 0.74 },
   },
   "december-crisis": {
-    bpm: 132,
+    bpm: 112,
     swing: 0.5,
     tonic: 2,
     mode: "phrygian",
@@ -283,16 +208,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("A2", "Dm7 | Dm7 | Ebmaj7#11 | Ebmaj7#11 | Gm9 | Gm9 | Ebmaj7#11 | A7alt"),
       section("B", "Bbmaj7#11 | Bbmaj7#11 | Gm9 | Gm9 | Em7b5 | Em7b5 | A7b9 | A7alt"),
     ],
-    texture: {
-      bass: "ostinato",
-      drums: "tick",
-      comp: "guitar",
-      leads: ["trumpet", "reed"],
-      pad: "cello",
-      density: 0.44,
-      air: 0.2,
-      energy: 0.85,
-    },
+    texture: { drums: true, density: 0.44, energy: 0.85 },
   },
   confrontation: {
     bpm: 60,
@@ -305,16 +221,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("A", "Dm7 | Dm7 | Ebmaj7#11 | Ebmaj7#11 | Dm7 | Dm7 | Bbmaj7#11 | A7alt"),
       section("B", "Gm9 | Gm9 | Ebmaj7#11 | Ebmaj7#11 | Em7b5 | Em7b5 | A7alt | A7alt"),
     ],
-    texture: {
-      bass: "pedal",
-      drums: "none",
-      comp: "none",
-      leads: ["vibes"],
-      pad: "cello",
-      density: 0.2,
-      air: 0.25,
-      energy: 0.15,
-    },
+    texture: { drums: false, density: 0.2, energy: 0.15 },
   },
   upkeep: {
     bpm: 88,
@@ -329,7 +236,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Bbmaj9 | Bbmaj9 | Ebmaj7#11 | Ebmaj7#11 | Gm9 | C13 | Fmaj9 | A7alt"),
       section("T", "Dm9 | G13 | Fmaj9 | Bbmaj7#11 | Gm9 | A7b9 | Dm9 | Em7b5 A7b9"),
     ],
-    texture: { ...QUIET, bass: "two", comp: "rhodes", leads: ["vibes", "reed"], density: 0.5, air: 0.6, energy: 0.28 },
+    texture: { drums: true, density: 0.5, energy: 0.28 },
   },
   victory: {
     bpm: 100,
@@ -342,16 +249,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("A", "Dmaj9 | Dmaj9 | Gmaj9 | Gmaj9 | Bm9 | E13 | Gmaj7#11 | A13"),
       section("B", "Fmaj7#11 | Fmaj7#11 | Bbmaj9 | A13 | Dmaj9 | Bm9 | Em9 | A13"),
     ],
-    texture: {
-      bass: "walk",
-      drums: "ride",
-      comp: "vibes",
-      leads: ["trumpet", "vibes"],
-      pad: "brass",
-      density: 0.6,
-      air: 0.35,
-      energy: 0.6,
-    },
+    texture: { drums: true, density: 0.6, energy: 0.6 },
   },
   defeat: {
     bpm: 66,
@@ -364,16 +262,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("A", "Dm6 | Dm6 | Bbmaj7#11 | Bbmaj7#11 | Gm9 | Gm9 | Em7b5 | A7b9"),
       section("B", "DmM7 | Dm7 | Bbmaj7#11 | Ebmaj7#11 | Gm6 | Em7b5 | A7b9 | Dm6"),
     ],
-    texture: {
-      bass: "two",
-      drums: "none",
-      comp: "rhodes",
-      leads: ["reed", "vibes"],
-      pad: "cello",
-      density: 0.32,
-      air: 0.6,
-      energy: 0.12,
-    },
+    texture: { drums: false, density: 0.32, energy: 0.12 },
   },
   epilogue: {
     bpm: 76,
@@ -387,7 +276,7 @@ export const PERIOD_SCORES: Record<AudioPeriod, PeriodScore> = {
       section("B", "Fmaj9 | Ebmaj7#11 | Dmaj9 | Dmaj9 | Gm9 | C13 | Fmaj9 | A7alt"),
       section("A2", "Dm9 | Dm9 | G13 | G13 | Bbmaj7#11 | A7b9 | Dmaj9 | Dmaj9"),
     ],
-    texture: { ...QUIET, comp: "rhodes", leads: ["vibes", "reed", "vibes"], density: 0.42, air: 0.75, energy: 0.2 },
+    texture: { drums: true, density: 0.42, energy: 0.2 },
   },
 };
 
@@ -448,14 +337,6 @@ export function nearestIn(pcs: readonly number[], near: number, direction: -1 | 
     if (direction <= 0 && pcs.includes(((down % 12) + 12) % 12)) return down;
   }
   return near;
-}
-
-/** Step `steps` scale degrees through `pcs` from `from` (which need not be in the set). */
-export function stepIn(pcs: readonly number[], from: number, steps: number): number {
-  let note = from;
-  const dir = steps >= 0 ? 1 : -1;
-  for (let i = 0; i < Math.abs(steps); i++) note = nearestIn(pcs, note + dir, dir as 1 | -1);
-  return note;
 }
 
 /** Rootless jazz voicing (3-7-9 or 7-3-13 shapes) in the comping register around `center`. */

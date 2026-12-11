@@ -1,3 +1,4 @@
+import {loadRecordings} from "./recordings.ts";
 import { bakeImpulse, bakeNoise, bakeSample, SAMPLE_IDS, type Baked, type NoiseColor, type SampleId } from "./bake.ts";
 import { audioSettings } from "./settings.svelte.ts";
 
@@ -8,6 +9,7 @@ export type Bus = { dry: GainNode; send: GainNode };
 
 export type Rig = {
   ctx: BaseAudioContext;
+  recordings: Promise<AudioBuffer>;
   music: Bus;
   stinger: Bus;
   sfx: Bus;
@@ -76,6 +78,7 @@ function toBuffer(ctx: BaseAudioContext, baked: Baked, sr: number): AudioBuffer 
  * voice → fader ──────────────────────┘
  */
 export function buildRig(ctx: BaseAudioContext, destination: AudioNode, assets: BakedAssets, sr = BAKE_RATE): Rig {
+  if (ctx.sampleRate !== sr) throw new Error("Bake the room impulses at the context sample rate");
   const gain = (value: number) => {
     const node = ctx.createGain();
     node.gain.value = value;
@@ -137,6 +140,7 @@ export function buildRig(ctx: BaseAudioContext, destination: AudioNode, assets: 
 
   return {
     ctx,
+    recordings: loadRecordings(ctx),
     music,
     stinger,
     sfx,
@@ -174,7 +178,7 @@ export function applyMix() {
   f.master.gain.setTargetAtTime(audioSettings.muted ? 0 : audioSettings.master, now, 0.04);
   f.music.gain.setTargetAtTime(audioSettings.music * 0.9 * hushLevel, now, 0.12);
   f.musicDuck.gain.setTargetAtTime(duckLevel, now, duckLevel < 1 ? 0.12 : 0.45);
-  f.stinger.gain.setTargetAtTime(audioSettings.sfx * 0.85, now, 0.05);
+  f.stinger.gain.setTargetAtTime(audioSettings.sfx * 0.66, now, 0.05);
   f.sfx.gain.setTargetAtTime(audioSettings.sfx * (hushLevel < 1 ? 0.6 + hushLevel * 0.4 : 1), now, 0.03);
   f.voice.gain.setTargetAtTime(audioSettings.voiceEnabled ? audioSettings.voice : 0, now, 0.04);
 
@@ -193,7 +197,7 @@ function ensureLive(): { ctx: AudioContext; rig: Rig } | null {
   if (!Ctor) return null;
   warm ??= { into: {}, steps: bakeSteps(BAKE_RATE) };
   for (const step of warm.steps.splice(0)) step(warm.into);
-  const ctx = new Ctor({ latencyHint: "interactive" });
+  const ctx = new Ctor({ latencyHint: "interactive", sampleRate: BAKE_RATE });
   const rig = buildRig(ctx, ctx.destination, warm.into as BakedAssets);
   live = { ctx, rig };
   warm = null;

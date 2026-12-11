@@ -10,6 +10,7 @@
   import type { AudioPeriod, StingerKind } from "./contract.ts";
   import { audioSettings } from "./settings.svelte.ts";
   import { FOLEY_CATALOG, soundscape, STINGER_CATALOG, type FoleyFamily, type FoleyKind } from "./soundscape.svelte.ts";
+  import { tension } from "./composer.ts";
   import { PERIOD_SCORES } from "./theory.ts";
 
   let { palette }: { palette: Palette } = $props();
@@ -129,13 +130,7 @@
   const score = $derived(PERIOD_SCORES[snap.period]);
 
   const activeLayerSummary = $derived.by(() => {
-    const t = score.texture;
-    const layers = [`Bass ${t.bass} · Threat ${snap.threatLevel}`, `Drums ${t.drums}`, `Comp ${t.comp}`, `Lead ${t.leads.join("/")}`];
-    if (snap.primedMedusaCities > 0) layers.push(`MEDUSA Drone ×${snap.primedMedusaCities}`);
-    if (snap.primedAgentCities > 0) layers.push(`Heartbeat ×${snap.primedAgentCities}`);
-    if (snap.minCoverLeft <= 2) layers.push(`Metal Edge (cover ${snap.minCoverLeft})`);
-    if (snap.satellitesActive > 0) layers.push(`Radar ×${snap.satellitesActive}`);
-    if (snap.escalationActive) layers.push("Escalation Drive");
+    const layers = ["Pizzicato bass", "Upright piano", "Muted trumpet", "Vibes", "Tension "+ Math.round(100*tension(snap))+"%"];
     if (snap.confrontationDrop) layers.push("Confrontation Near-Silence");
     if (soundscape.voicePlaying || soundscape.auditioningCast || soundscape.ducked) layers.push("Score Ducked");
     if (soundscape.replaySpeed > 1) layers.push(`Replay Hush ${soundscape.replaySpeed}×`);

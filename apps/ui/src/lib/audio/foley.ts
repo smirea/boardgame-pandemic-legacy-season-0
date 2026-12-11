@@ -1,58 +1,94 @@
+import { note, take, type Take } from "./recordings.ts";
 import type { FoleyCue, StingerKind } from "./contract.ts";
 import type { Rig } from "./engine.ts";
-import {
-  gainNode,
-  mutedTrumpet,
-  noiseBurst,
-  padChord,
-  playBuffer,
-  reed,
-  rhodes,
-  route,
-  saturator,
-  timpani,
-  toneBurst,
-  uprightBass,
-  vibraphone,
-  type Out,
-} from "./instruments.ts";
+import { gainNode, noiseBurst, route, toneBurst, vibraphone, type Out } from "./instruments.ts";
 import { availablePitchClasses, CHORD_TONES, midiToHz, nearestIn, type Chord, type Mode } from "./theory.ts";
 
 export type FoleyFamily =
-  | "paper"
-  | "hardware"
-  | "ritual"
-  | "radio"
-  | "pieces"
-  | "vehicles"
-  | "cards"
-  | "weapons"
-  | "security"
-  | "crisis"
-  | "ui";
+  "paper" | "hardware" | "ritual" | "radio" | "pieces" | "vehicles" | "cards" | "weapons" | "security" | "crisis" | "ui";
 
 export type FoleySpec = { id: FoleyCue; label: string; family: FoleyFamily; detail: string };
 
 /** Keyed by cue so the type checker rejects a cue without a catalog entry. */
 const FOLEY_INFO: Record<FoleyCue, Omit<FoleySpec, "id">> = {
-  "paper-slide": { label: "Paper Slide", family: "paper", detail: "Briefing slip or City card gliding across dark walnut desk" },
-  "paper-rip": { label: "Paper Rip", family: "paper", detail: "Jagged fiber tear destroying a Field Report, Budget, or Legacy card" },
-  "folder-tuck": { label: "Folder Tuck", family: "paper", detail: "Filing Coop's notes or completed Psych Eval into manila pockets" },
-  "door-peel": { label: "Door Peel", family: "paper", detail: "Perforated Dossier Door separating along its dotted tear track" },
+  "paper-slide": {
+    label: "Paper Slide",
+    family: "paper",
+    detail: "Briefing slip or City card gliding across dark walnut desk",
+  },
+  "paper-rip": {
+    label: "Paper Rip",
+    family: "paper",
+    detail: "Jagged fiber tear destroying a Field Report, Budget, or Legacy card",
+  },
+  "folder-tuck": {
+    label: "Folder Tuck",
+    family: "paper",
+    detail: "Filing Coop's notes or completed Psych Eval into manila pockets",
+  },
+  "door-peel": {
+    label: "Door Peel",
+    family: "paper",
+    detail: "Perforated Dossier Door separating along its dotted tear track",
+  },
   "contact-strike": { label: "Contact Strike", family: "paper", detail: "Pencil scoring a burned Contact off the roster" },
-  "sticker-press": { label: "Sticker Press", family: "paper", detail: "Legacy sticker peeled from its backing and rubbed onto the board" },
-  "box-lid": { label: "Box Lid Lift", family: "hardware", detail: "Cardboard suction & slide opening the persistent 1962 Game Box" },
-  "false-bottom-pry": { label: "False Bottom", family: "hardware", detail: "Fibreboard creak and snap as a hidden box floor is pried up" },
+  "sticker-press": {
+    label: "Sticker Press",
+    family: "paper",
+    detail: "Legacy sticker peeled from its backing and rubbed onto the board",
+  },
+  "box-lid": {
+    label: "Box Lid Lift",
+    family: "hardware",
+    detail: "Cardboard suction & slide opening the persistent 1962 Game Box",
+  },
+  "false-bottom-pry": {
+    label: "False Bottom",
+    family: "hardware",
+    detail: "Fibreboard creak and snap as a hidden box floor is pried up",
+  },
   "briefcase-knock": { label: "Case Knock", family: "hardware", detail: "Knuckles on the hollow New Zealand briefcase" },
-  "briefcase-clasp": { label: "Case Clasps", family: "hardware", detail: "Dual brass latches snapping open on Door 14's New Zealand briefcase" },
-  "briefcase-blast": { label: "Detonation", family: "hardware", detail: "Contained charge blasting the bugged New Zealand briefcase (Door 24)" },
-  "hatchway-unlock": { label: "Hatchway Bolt", family: "hardware", detail: "Heavy steel bolt drawn back on a compound hatch" },
-  "typewriter": { label: "Typewriter", family: "ritual", detail: "1962 mechanical carriage key strike on passport security paper" },
-  "foil-scratch": { label: "Foil Scratch", family: "ritual", detail: "Metallic scrape flaking silver dust off a Passport Cover Track pip" },
-  "stamp-thump": { label: "Stamp Slam", family: "ritual", detail: "Turned-wood rubber stamp impacting AUTHORIZED or ALIAS BURNED" },
+  "briefcase-clasp": {
+    label: "Case Clasps",
+    family: "hardware",
+    detail: "Dual brass latches snapping open on Door 14's New Zealand briefcase",
+  },
+  "briefcase-blast": {
+    label: "Detonation",
+    family: "hardware",
+    detail: "Contained charge blasting the bugged New Zealand briefcase (Door 24)",
+  },
+  "hatchway-unlock": {
+    label: "Hatchway Bolt",
+    family: "hardware",
+    detail: "Heavy steel bolt drawn back on a compound hatch",
+  },
+  typewriter: {
+    label: "Typewriter",
+    family: "ritual",
+    detail: "1962 mechanical carriage key strike on passport security paper",
+  },
+  "foil-scratch": {
+    label: "Foil Scratch",
+    family: "ritual",
+    detail: "Metallic scrape flaking silver dust off a Passport Cover Track pip",
+  },
+  "stamp-thump": {
+    label: "Stamp Slam",
+    family: "ritual",
+    detail: "Turned-wood rubber stamp impacting AUTHORIZED or ALIAS BURNED",
+  },
   "symptom-lock": { label: "Symptom Lock", family: "ritual", detail: "Spring latch clicking a MEDUSA symptom into place" },
-  "radar-ping": { label: "Radar Ping", family: "radio", detail: "Soviet reconnaissance Satellite sweep across an active region" },
-  "radio-click": { label: "Radio Click", family: "radio", detail: "Shortwave cipher handset click marking Nagra III debrief playback" },
+  "radar-ping": {
+    label: "Radar Ping",
+    family: "radio",
+    detail: "Soviet reconnaissance Satellite sweep across an active region",
+  },
+  "radio-click": {
+    label: "Radio Click",
+    family: "radio",
+    detail: "Shortwave cipher handset click marking Nagra III debrief playback",
+  },
   "pawn-pickup": { label: "Pawn Lift", family: "pieces", detail: "Weighted standee lifted off the map" },
   "pawn-place": { label: "Pawn Set", family: "pieces", detail: "Standee base knocking down onto a city" },
   "agent-add": { label: "Agent Placed", family: "pieces", detail: "Enemy agent token clacking onto a city stack" },
@@ -77,15 +113,19 @@ const FOLEY_INFO: Record<FoleyCue, Omit<FoleySpec, "id">> = {
   "weapon-match": { label: "Match", family: "weapons", detail: "Match strike, flare, and crackling flame" },
   "weapon-acid": { label: "Acid Flask", family: "weapons", detail: "Flask glug and paper fizzing away" },
   "security-token-flip": { label: "Token Flip", family: "security", detail: "Bakelite security token flipped over" },
-  "security-token-match": { label: "Token Match", family: "security", detail: "Two security tokens matching: a clean chime" },
+  "security-token-match": {
+    label: "Token Match",
+    family: "security",
+    detail: "Two security tokens matching: a clean chime",
+  },
   "security-alarm": { label: "Alarm Bell", family: "security", detail: "Compound alarm bell rattling" },
   "incident-hit": { label: "Incident", family: "crisis", detail: "An Incident lands on a city" },
   "outbreak-surge": { label: "Outbreak", family: "crisis", detail: "MEDUSA outbreak surging into neighbours" },
   "consensus-vote": { label: "Vote Cast", family: "crisis", detail: "Ballot slip dropped onto the table vote" },
-  "ui-hover": { label: "Hover", family: "ui", detail: "Faint pencil tick over an actionable control" },
-  "ui-confirm": { label: "Confirm", family: "ui", detail: "In-key two-note acknowledgement" },
+  "ui-hover": { label: "Hover", family: "ui", detail: "A light brush of paper" },
+  "ui-confirm": { label: "Confirm", family: "ui", detail: "A light tap of wood" },
   "ui-undo": { label: "Undo", family: "ui", detail: "Paper drawn back across the desk" },
-  "ui-reject": { label: "Reject", family: "ui", detail: "Muted double buzz: not allowed" },
+  "ui-reject": { label: "Reject", family: "ui", detail: "Double knock on a refused move" },
 };
 
 export const FOLEY_CATALOG: readonly FoleySpec[] = Object.entries(FOLEY_INFO).map(([id, info]) => ({
@@ -202,35 +242,70 @@ function kit(rig: Rig, out: Out, o: CueOptions): Kit {
   };
 }
 
-/** Fast-swelling detuned-saw stab for stingers: the section hits, then the filter shuts. */
-function brassStab(x: Kit, at: number, notes: readonly number[], dur: number, vel: number) {
-  const { ctx } = x.out;
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.Q.value = 1.2;
-  lp.frequency.setValueAtTime(400, at);
-  lp.frequency.linearRampToValueAtTime(2600 + vel * 1600, at + 0.06);
-  lp.frequency.setTargetAtTime(700, at + 0.08, dur * 0.35);
-  const amp = ctx.createGain();
-  amp.gain.value = 0;
-  amp.gain.setValueAtTime(0.0001, at);
-  amp.gain.linearRampToValueAtTime((0.06 * vel) / Math.sqrt(notes.length), at + 0.03);
-  amp.gain.setTargetAtTime((0.03 * vel) / Math.sqrt(notes.length), at + 0.05, 0.12);
-  amp.gain.setTargetAtTime(0.0001, at + dur, 0.12);
-  const drive = saturator(ctx, 2.2);
-  lp.connect(drive).connect(amp);
-  route(x.out, amp, 0, 0.55);
-  for (const midi of notes) {
-    for (const det of [-8, 0, 9]) {
-      const o = ctx.createOscillator();
-      o.type = "sawtooth";
-      o.frequency.value = midiToHz(midi);
-      o.detune.value = det;
-      o.connect(lp);
-      o.start(at);
-      o.stop(at + dur + 1);
-    }
-  }
+const place = ["card-place-1", "card-place-2", "card-place-3", "card-place-4"] as const;
+const slide = ["card-slide-2", "card-slide-3", "card-slide-4", "card-slide-5"] as const;
+const fan = ["card-slide-6", "card-slide-7", "card-slide-8"] as const;
+const paper = ["card-shove-1", "card-shove-2", "card-shove-3", "card-shove-4"] as const;
+const lift = ["cards-pack-take-out-1", "cards-pack-take-out-2"] as const;
+const tear = ["cards-pack-open-1", "cards-pack-open-2"] as const;
+const wood = ["chip-lay-1", "chip-lay-2", "chip-lay-3"] as const;
+const glass = ["chips-collide-1", "chips-collide-2", "chips-collide-3", "chips-collide-4"] as const;
+const stack = ["chips-stack-1", "chips-stack-2", "chips-stack-4", "chips-stack-5", "chips-stack-6"] as const;
+const scatter = ["chips-handle-1", "chips-handle-2", "chips-handle-5"] as const;
+const handle = ["chips-handle-3", "chips-handle-4", "chips-handle-6"] as const;
+const recorded = {
+  "paper-slide": [paper, 0.22, 1.12],
+  "folder-tuck": [lift, 0.25, 0.95],
+  "paper-rip": [tear, 0.42, 0.88],
+  "door-peel": [tear, 0.33, 1.08],
+  "sticker-press": [["card-fan-1", "card-fan-2"], 0.21, 1.1],
+  "box-lid": [lift, 0.36, 0.62],
+  "false-bottom-pry": [tear, 0.43, 0.66],
+  typewriter: [stack, 0.12, 1.04],
+  "radio-click": [wood, 0.13, 1.12],
+  "pawn-pickup": [handle, 0.18, 0.8],
+  "pawn-place": [wood, 0.32, 0.7],
+  "agent-add": [stack, 0.28, 0.8],
+  "agent-neutralize": [scatter, 0.2, 0.95],
+  "cube-add": [glass, 0.26, 0.93],
+  "cube-treat": [handle, 0.23, 1],
+  "safehouse-build": [wood, 0.37, 0.57],
+  "checkpoint-place": [stack, 0.32, 0.63],
+  "action-token-clink": [glass, 0.18, 0.79],
+  "security-token-flip": [["chips-stack-3", "chips-handle-4"], 0.3, 0.89],
+  "card-deal": [slide, 0.32, 1.14],
+  "card-flip": [fan, 0.33, 1.26],
+  "card-play": [place, 0.39, 0.91],
+  "card-discard": [slide, 0.28, 0.88],
+  "deck-shuffle": [["card-shuffle"], 0.24, 1.04],
+  "consensus-vote": [place, 0.23, 1.1],
+  "ui-hover": [["card-slide-1"], 0.038, 1.4],
+  "ui-confirm": [wood, 0.15, 0.93],
+  "ui-undo": [fan, 0.13, 1.16],
+  "ui-reject": [stack, 0.2, 0.5],
+} as const satisfies Partial<Record<FoleyCue, [readonly Take[], number, number]>>;
+
+const previous = new WeakMap<readonly Take[], number>();
+function isRecording(cue: FoleyCue): cue is keyof typeof recorded {
+  return Object.hasOwn(recorded, cue);
+}
+
+function playRecording(x: Kit, rig: Rig, cue: keyof typeof recorded) {
+  const [choices, volume, pitch] = recorded[cue];
+  const last = previous.get(choices);
+  const index =
+    last === undefined
+      ? Math.floor(x.rand() * choices.length)
+      : (last + 1 + Math.floor(x.rand() * (choices.length - 1))) % choices.length;
+  previous.set(choices, index);
+  void rig.recordings.then((audio) => {
+    const now = rig.ctx.currentTime;
+    if (now - x.t > 0.25) return;
+    const t = Math.max(x.t, now);
+    take(x.out, audio, choices[index]!, t, volume * x.k, pitch * x.p * (0.96 + x.rand() * 0.08), x.pan, 0.16);
+    if (cue === "ui-reject" || cue === "box-lid")
+      take(x.out, audio, "chip-lay-2", t + (cue === "box-lid" ? 0.51 : 0.11), volume * x.k * 0.52, 0.54, x.pan, 0.27);
+  });
 }
 
 function crackles(x: Kit, at: number, span: number, count: number, freq: number, gain: number) {
@@ -247,9 +322,10 @@ function crackles(x: Kit, at: number, span: number, count: number, freq: number,
   }
 }
 
-/** Synthesizes one foley cue on the sfx bus. Every cue in `FoleyCue` has a voice here. */
 export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
   const x = kit(rig, { ctx: rig.ctx, dry: rig.sfx.dry, send: rig.sfx.send }, o);
+  if (isRecording(cue)) return playRecording(x, rig, cue);
+  x.k *= 0.52;
   const { out, noise, t, k, p, pan, rand } = x;
   const n = (dt: number, opts: Parameters<typeof noiseBurst>[3], color: keyof Rig["noise"] = "white") =>
     noiseBurst(out, noise[color], t + dt, {
@@ -269,68 +345,10 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
     });
 
   switch (cue) {
-    case "paper-slide":
-      n(0, { dur: 0.24, gain: 0.32, attack: 0.05, type: "bandpass", freq: 1700, freqEnd: 2600, q: 1.1 }, "pink");
-      n(0.21, { dur: 0.03, gain: 0.13, type: "lowpass", freq: 1300 }, "pink");
-      break;
-    case "paper-rip": {
-      const fibres = 10 + Math.floor(rand() * 5);
-      for (let i = 0; i < fibres; i++) {
-        const dt = (i / fibres) * 0.36 + rand() * 0.015;
-        n(dt, { dur: 0.018 + rand() * 0.03, gain: 0.16 + (i / fibres) * 0.14, type: "highpass", freq: 2300 + rand() * 1500, q: 0.9 });
-      }
-      n(0, { dur: 0.38, gain: 0.12, attack: 0.08, type: "bandpass", freq: 900, freqEnd: 1600, q: 0.8 }, "pink");
-      break;
-    }
-    case "folder-tuck":
-      n(0, { dur: 0.18, gain: 0.18, attack: 0.03, type: "bandpass", freq: 1150, q: 0.9 }, "pink");
-      tn(0.15, { hz: 150, hzEnd: 80, dur: 0.1, gain: 0.2, type: "triangle" });
-      n(0.15, { dur: 0.05, gain: 0.08, type: "lowpass", freq: 700 }, "brown");
-      break;
-    case "door-peel":
-      for (let i = 0; i < 11; i++) {
-        const dt = i * (0.045 - i * 0.0018);
-        n(dt, { dur: 0.03, gain: 0.12 + rand() * 0.08, type: "bandpass", freq: 2300 + i * 120 + rand() * 300, q: 2 });
-      }
-      tn(0.42, { hz: 1900, hzEnd: 1200, dur: 0.02, gain: 0.05, type: "triangle" });
-      break;
     case "contact-strike":
       n(0, { dur: 0.28, gain: 0.14, attack: 0.02, type: "bandpass", freq: 2100, freqEnd: 3200, q: 2.4 });
       n(0.26, { dur: 0.02, gain: 0.1, type: "highpass", freq: 3000 });
       break;
-    case "sticker-press":
-      n(0, { dur: 0.16, gain: 0.08, attack: 0.1, type: "highpass", freq: 2600, freqEnd: 5200 });
-      tn(0.19, { hz: 210, hzEnd: 120, dur: 0.07, gain: 0.12 });
-      n(0.22, { dur: 0.22, gain: 0.08, attack: 0.04, type: "lowpass", freq: 1100 }, "pink");
-      break;
-    case "box-lid":
-      n(0, { dur: 0.3, gain: 0.16, attack: 0.18, type: "lowpass", freq: 220, freqEnd: 680, q: 2 }, "brown");
-      n(0.06, { dur: 0.26, gain: 0.16, attack: 0.04, type: "bandpass", freq: 640, q: 1.4 }, "pink");
-      tn(0.3, { hz: 92, hzEnd: 54, dur: 0.16, gain: 0.26, type: "triangle", wet: 0.2 });
-      break;
-    case "false-bottom-pry": {
-      const { ctx } = out;
-      const creak = ctx.createOscillator();
-      creak.type = "sawtooth";
-      creak.frequency.setValueAtTime(70 * p, t);
-      for (let i = 1; i <= 8; i++) creak.frequency.linearRampToValueAtTime((70 + rand() * 60) * p, t + i * 0.06);
-      const band = ctx.createBiquadFilter();
-      band.type = "bandpass";
-      band.frequency.value = 620 * p;
-      band.Q.value = 6;
-      const amp = ctx.createGain();
-      amp.gain.value = 0;
-      amp.gain.setValueAtTime(0.0001, t);
-      amp.gain.linearRampToValueAtTime(0.22 * k, t + 0.12);
-      amp.gain.setTargetAtTime(0.0001, t + 0.48, 0.03);
-      creak.connect(band).connect(amp);
-      route(out, amp, pan, 0.2);
-      creak.start(t);
-      creak.stop(t + 0.7);
-      n(0.5, { dur: 0.06, gain: 0.3, type: "highpass", freq: 1800 });
-      tn(0.5, { hz: 600, hzEnd: 180, dur: 0.12, gain: 0.2, type: "triangle" });
-      break;
-    }
     case "briefcase-knock":
       for (const dt of [0, 0.17]) {
         tn(dt, { hz: 185, hzEnd: 150, dur: 0.14, gain: 0.3, type: "triangle", wet: 0.25 });
@@ -357,12 +375,6 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
       tn(0.48, { hz: 412, dur: 0.9, gain: 0.05, wet: 0.5 });
       tn(0.48, { hz: 1133, dur: 0.6, gain: 0.03, wet: 0.5 });
       break;
-    case "typewriter":
-      tn(0, { hz: 1480, hzEnd: 420, dur: 0.03, gain: 0.18, type: "square", lowpass: 3800 });
-      n(0.003, { dur: 0.035, gain: 0.24, type: "highpass", freq: 3000 });
-      n(0.014, { dur: 0.025, gain: 0.14, type: "lowpass", freq: 900 }, "pink");
-      tn(0.02, { hz: 2930, dur: 0.07, gain: 0.02 });
-      break;
     case "foil-scratch": {
       const strokes = 5 + Math.floor(rand() * 3);
       for (let i = 0; i < strokes; i++) {
@@ -387,66 +399,6 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
       toneBurst(out, t, { hz, hzEnd: hz * 0.997, dur: 0.7, gain: 0.16 * k, wet: 0.7, pan });
       toneBurst(out, t + 0.01, { hz: hz * 2, dur: 0.35, gain: 0.05 * k, wet: 0.7, pan });
       toneBurst(out, t + 0.38, { hz, hzEnd: hz * 0.997, dur: 0.5, gain: 0.05 * k, wet: 0.9, pan: -pan });
-      break;
-    }
-    case "radio-click":
-      n(0, { dur: 0.03, gain: 0.26, type: "bandpass", freq: 2800, q: 3 });
-      tn(0.015, { hz: 960, hzEnd: 440, dur: 0.028, gain: 0.16, type: "square", lowpass: 3000 });
-      n(0.03, { dur: 0.09, gain: 0.03, type: "bandpass", freq: 3600, q: 0.8 });
-      break;
-    case "pawn-pickup":
-      tn(0, { hz: 880, hzEnd: 1240, dur: 0.05, gain: 0.08, type: "triangle" });
-      n(0, { dur: 0.04, gain: 0.06, type: "bandpass", freq: 2400, q: 1.6 });
-      break;
-    case "pawn-place":
-      tn(0, { hz: 430, hzEnd: 380, dur: 0.08, gain: 0.24, type: "triangle", wet: 0.15 });
-      tn(0, { hz: 1260, dur: 0.035, gain: 0.07 });
-      n(0, { dur: 0.03, gain: 0.12, type: "lowpass", freq: 3000 }, "pink");
-      break;
-    case "agent-add":
-      tn(0, { hz: 2120, dur: 0.04, gain: 0.12, type: "triangle" });
-      tn(0.004, { hz: 3390, dur: 0.03, gain: 0.07 });
-      tn(0, { hz: 520, hzEnd: 470, dur: 0.06, gain: 0.16, type: "triangle" });
-      n(0, { dur: 0.025, gain: 0.12, type: "highpass", freq: 2500 });
-      break;
-    case "agent-neutralize":
-      n(0, { dur: 0.18, gain: 0.14, attack: 0.03, type: "bandpass", freq: 1600, freqEnd: 800, q: 1.2 }, "pink");
-      tn(0.14, { hz: 300, hzEnd: 170, dur: 0.12, gain: 0.18, type: "triangle" });
-      break;
-    case "cube-add": {
-      const hz = midiToHz(keyNote(x.key, 96, "color"));
-      tn(0, { hz: 2620, dur: 0.035, gain: 0.12, type: "triangle" });
-      tn(0.003, { hz: 4130, dur: 0.03, gain: 0.06 });
-      toneBurst(out, t + 0.01, { hz, dur: 0.5, gain: 0.025 * k, wet: 0.7, pan });
-      n(0, { dur: 0.02, gain: 0.1, type: "highpass", freq: 3200 });
-      break;
-    }
-    case "cube-treat":
-      for (let i = 0; i < 3; i++) tn(i * 0.07, { hz: 2600 - i * 260, dur: 0.03, gain: 0.08, type: "triangle" });
-      n(0.05, { dur: 0.22, gain: 0.06, attack: 0.06, type: "bandpass", freq: 1800, freqEnd: 3600, q: 0.8 }, "pink");
-      break;
-    case "safehouse-build":
-      tn(0, { hz: 225, hzEnd: 180, dur: 0.14, gain: 0.3, type: "triangle", wet: 0.25 });
-      tn(0, { hz: 660, dur: 0.06, gain: 0.08 });
-      n(0, { dur: 0.05, gain: 0.12, type: "lowpass", freq: 1600 }, "pink");
-      tn(0.09, { hz: 300, hzEnd: 260, dur: 0.06, gain: 0.08, type: "triangle" });
-      break;
-    case "checkpoint-place":
-      tn(0, { hz: 1810, dur: 0.18, gain: 0.07, wet: 0.3 });
-      tn(0, { hz: 2730, dur: 0.12, gain: 0.05, wet: 0.3 });
-      tn(0, { hz: 360, hzEnd: 300, dur: 0.07, gain: 0.18, type: "triangle" });
-      n(0, { dur: 0.03, gain: 0.1, type: "highpass", freq: 2200 });
-      break;
-    case "action-token-clink": {
-      const base = midiToHz(keyNote(x.key, 98, "root"));
-      for (const [ratio, g, d] of [
-        [1, 0.07, 0.45],
-        [1.553, 0.045, 0.3],
-        [2.137, 0.03, 0.22],
-      ] as const) {
-        toneBurst(out, t, { hz: base * ratio, dur: d, gain: g * k, wet: 0.4, pan });
-      }
-      n(0, { dur: 0.015, gain: 0.08, type: "highpass", freq: 4000 });
       break;
     }
     case "pursuit-step":
@@ -494,7 +446,8 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
     case "vehicle-boat":
       n(0, { dur: 1.9, gain: 0.2, attack: 0.6, type: "lowpass", freq: 500, freqEnd: 800, q: 0.7 }, "brown");
       n(0.2, { dur: 1.4, gain: 0.07, attack: 0.5, type: "bandpass", freq: 1400, freqEnd: 900, q: 0.6 }, "pink");
-      for (const dt of [0.3, 0.75, 1.2]) n(dt, { dur: 0.09, gain: 0.12, type: "bandpass", freq: 420 + rand() * 200, q: 2 }, "pink");
+      for (const dt of [0.3, 0.75, 1.2])
+        n(dt, { dur: 0.09, gain: 0.12, type: "bandpass", freq: 420 + rand() * 200, q: 2 }, "pink");
       for (let i = 0; i < 8; i++) tn(i * 0.2, { hz: 46, hzEnd: 40, dur: 0.12, gain: 0.08, lowpass: 200 });
       break;
     case "vehicle-plane": {
@@ -538,34 +491,6 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
       crackles(x, t + 0.1, 0.6, 6, 1800, 0.04 * k);
       tn(0, { hz: 55, hzEnd: 48, dur: 0.7, gain: 0.08, lowpass: 160 });
       break;
-    case "card-deal":
-      n(0, { dur: 0.05, gain: 0.14, type: "highpass", freq: 3000 });
-      n(0.02, { dur: 0.09, gain: 0.12, attack: 0.02, type: "bandpass", freq: 2000, freqEnd: 2800, q: 1.2 }, "pink");
-      break;
-    case "card-flip":
-      n(0, { dur: 0.03, gain: 0.18, type: "bandpass", freq: 2500, q: 1.5 });
-      n(0.01, { dur: 0.09, gain: 0.08, attack: 0.02, type: "lowpass", freq: 1500, freqEnd: 2600 }, "pink");
-      break;
-    case "card-play":
-      n(0, { dur: 0.07, gain: 0.2, type: "lowpass", freq: 1900 }, "pink");
-      tn(0, { hz: 180, hzEnd: 120, dur: 0.07, gain: 0.12 });
-      break;
-    case "card-discard":
-      n(0, { dur: 0.14, gain: 0.22, attack: 0.03, type: "bandpass", freq: 1900, freqEnd: 1200, q: 1 }, "pink");
-      n(0.13, { dur: 0.05, gain: 0.18, type: "lowpass", freq: 1400 }, "pink");
-      break;
-    case "deck-shuffle": {
-      const flicks = 26;
-      for (let i = 0; i < flicks; i++) {
-        const u = i / flicks;
-        const dt = 0.55 * (u - 0.25 * Math.sin(Math.PI * u) * 0.5);
-        n(dt, { dur: 0.012, gain: 0.08 + 0.06 * Math.sin(Math.PI * u), type: "bandpass", freq: 2800 + rand() * 900, q: 1.4, pan: pan + (i % 2 ? 0.15 : -0.15) });
-      }
-      n(0.6, { dur: 0.16, gain: 0.1, attack: 0.08, type: "bandpass", freq: 1800, freqEnd: 900, q: 0.8 }, "pink");
-      n(0.82, { dur: 0.04, gain: 0.12, type: "lowpass", freq: 1500 }, "pink");
-      n(0.9, { dur: 0.04, gain: 0.1, type: "lowpass", freq: 1500 }, "pink");
-      break;
-    }
     case "weapon-shears":
       for (const dt of [0, 0.17]) {
         n(dt, { dur: 0.07, gain: 0.12, attack: 0.03, type: "bandpass", freq: 4200, freqEnd: 6400, q: 4 });
@@ -612,16 +537,11 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
       crackles(x, t + 0.25, 1.1, 18, 3000, 0.07 * k);
       break;
     case "weapon-acid":
-      for (let i = 0; i < 3; i++) tn(i * 0.12, { hz: 480 + rand() * 120, hzEnd: 900 + rand() * 300, dur: 0.07, gain: 0.12 });
+      for (let i = 0; i < 3; i++)
+        tn(i * 0.12, { hz: 480 + rand() * 120, hzEnd: 900 + rand() * 300, dur: 0.07, gain: 0.12 });
       n(0.35, { dur: 1.5, gain: 0.1, attack: 0.15, type: "highpass", freq: 3800, freqEnd: 5200 });
       n(0.35, { dur: 1.2, gain: 0.05, attack: 0.3, type: "bandpass", freq: 1500, q: 0.8 }, "pink");
       crackles(x, t + 0.4, 1.3, 24, 5200, 0.06 * k);
-      break;
-    case "security-token-flip":
-      tn(0, { hz: 1600, hzEnd: 1200, dur: 0.02, gain: 0.12, type: "triangle" });
-      for (let i = 1; i <= 3; i++) tn(i * 0.045, { hz: 2000 + i * 200, dur: 0.015, gain: 0.04, type: "triangle" });
-      tn(0.19, { hz: 520, hzEnd: 420, dur: 0.07, gain: 0.2, type: "triangle" });
-      n(0.19, { dur: 0.03, gain: 0.08, type: "highpass", freq: 2400 });
       break;
     case "security-token-match": {
       const a = keyNote(x.key, 79, "third");
@@ -677,141 +597,47 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
       toneBurst(out, t + 0.3, { hz: g * Math.pow(2, 6 / 12), dur: 1.2, gain: 0.025 * k, attack: 0.3, wet: 0.8, pan: 0.3 });
       break;
     }
-    case "consensus-vote":
-      n(0, { dur: 0.08, gain: 0.1, attack: 0.02, type: "bandpass", freq: 1700, q: 1 }, "pink");
-      tn(0.06, { hz: 720, hzEnd: 600, dur: 0.05, gain: 0.14, type: "triangle" });
-      break;
-    case "ui-hover":
-      tn(0, { hz: 2400, dur: 0.018, gain: 0.025, type: "triangle" });
-      break;
-    case "ui-confirm": {
-      const a = keyNote(x.key, 72, "root");
-      const b = keyNote(x.key, a + 7, "fifth");
-      rhodes(out, t, a, 0.2, 0.55 * k, pan);
-      rhodes(out, t + 0.07, b, 0.3, 0.6 * k, pan);
-      break;
-    }
-    case "ui-undo":
-      n(0, { dur: 0.16, gain: 0.1, attack: 0.12, type: "bandpass", freq: 2600, freqEnd: 1400, q: 1 }, "pink");
-      tn(0.02, { hz: 1200, hzEnd: 700, dur: 0.12, gain: 0.04, type: "triangle" });
-      break;
-    case "ui-reject":
-      for (const dt of [0, 0.09]) {
-        tn(dt, { hz: 220, dur: 0.06, gain: 0.06, type: "square", lowpass: 900 });
-        tn(dt, { hz: 233, dur: 0.06, gain: 0.05, type: "square", lowpass: 900 });
-      }
-      break;    default:
+    default:
       throw new Error(`No foley voice for ${cue satisfies never}`);
   }
 }
 
-/** Musical punctuation on the unducked stinger bus, voiced against the chord the band is on. */
-export function playStingerCue(rig: Rig, kind: StingerKind, o: CueOptions = {}): void {
-  const x = kit(rig, { ctx: rig.ctx, dry: rig.stinger.dry, send: rig.stinger.send }, o);
-  const { out, noise, t, k, key } = x;
-  const tonic = 38 + (((key.tonic - 2) % 12) + 12) % 12;
-  const s = rig.samples;
-  const swell = (at: number, dur: number, gain: number, from: number, to: number) =>
-    noiseBurst(out, noise.pink, at, { dur, gain: gain * k, attack: dur * 0.85, type: "bandpass", freq: from, freqEnd: to, q: 1.2, wet: 0.5 });
+const phrases = {
+  escalation: [0, 1, 7, 13],
+  incident: [7, 6, 0],
+  outbreak: [12, 13, 7, 6, 0],
+  "alias-burned": [14, 13, 7],
+  "box-reveal": [0, 7, 10, 14, 15],
+  "false-bottom": [0, 12, 13, 19],
+  "objective-complete": [7, 12, 14, 16, 21],
+  "objective-fail": [14, 13, 12],
+  "morris-takeover": [10, 7, 0, 1],
+  "sabik-unmask": [0, 7, 6, 10],
+  victory: [4, 7, 11, 14, 16, 19, 21],
+  defeat: [15, 14, 12, 7, 3, 0],
+  epilogue: [0, 7, 10, 14, 15, 12],
+} as const satisfies Record<StingerKind, readonly number[]>;
 
-  switch (kind) {
-    case "escalation":
-      for (let i = 0; i < 14; i++) timpani(out, noise.brown, t + i * 0.07, tonic, 0.2 + (i / 14) * 0.6 * k);
-      brassStab(x, t + 1, [tonic + 12, tonic + 13, tonic + 19], 0.9, 0.9 * k);
-      playBuffer(out, s.ride, t + 1, { gain: 0.2 * k, rate: 0.78, wet: 0.5, tone: 6000 });
-      break;
-    case "incident":
-      brassStab(x, t, [tonic + 12, tonic + 15, tonic + 19, tonic + 25], 0.7, 1 * k);
-      timpani(out, noise.brown, t, tonic, 0.9 * k);
-      playBuffer(out, s.ride, t, { gain: 0.16 * k, rate: 0.7, wet: 0.5, tone: 5000 });
-      uprightBass(out, noise.brown, t, tonic, 1.2, 1);
-      break;
-    case "outbreak": {
-      swell(t, 1.1, 0.12, 300, 3000);
-      toneBurst(out, t + 0.9, { hz: 44, hzEnd: 30, dur: 1.4, gain: 0.4 * k, lowpass: 180, wet: 0.3 });
-      for (const [iv, pan] of [
-        [24, -0.4],
-        [30, 0.4],
-        [37, 0],
-      ] as const) {
-        toneBurst(out, t + 0.2, { hz: midiToHz(tonic + iv + 12), dur: 2.2, gain: 0.03 * k, attack: 0.7, wet: 0.9, pan });
-      }
-      break;
-    }
-    case "alias-burned":
-      // A held breath, then the stamp, then the alias falling away.
-      toneBurst(out, t + 0.3, { hz: 170, hzEnd: 44, dur: 0.22, gain: 0.5 * k });
-      noiseBurst(out, noise.pink, t + 0.3, { dur: 0.08, gain: 0.3 * k, type: "lowpass", freq: 600 });
-      brassStab(x, t + 0.32, [tonic + 13, tonic + 19, tonic + 24], 0.5, 0.9 * k);
-      mutedTrumpet(out, t + 0.9, tonic + 26, 0.45, 0.8 * k);
-      mutedTrumpet(out, t + 1.35, tonic + 25, 0.9, 0.7 * k);
-      break;
-    case "box-reveal": {
-      const notes = [0, 4, 7, 11, 14, 16, 19].map((iv) => tonic + 15 + iv);
-      notes.forEach((midi, i) => vibraphone(out, t + i * 0.09, midi, 2.2 - i * 0.15, 0.7 * k, -0.4 + i * 0.13));
-      padChord(out, t, [tonic + 15, tonic + 22, tonic + 26], 2.6, 0.8 * k, "brass");
-      swell(t, 0.8, 0.05, 2000, 6000);
-      break;
-    }
-    case "false-bottom":
-      swell(t, 0.9, 0.1, 200, 1200);
-      timpani(out, noise.brown, t + 0.9, tonic, 0.7 * k);
-      for (const iv of [12, 13, 20]) vibraphone(out, t + 0.92, tonic + iv + 12, 1.6, 0.6 * k, 0);
-      break;
-    case "objective-complete": {
-      const six9 = [0, 4, 9, 14, 19].map((iv) => tonic + 15 + iv);
-      six9.forEach((midi, i) => vibraphone(out, t + i * 0.07, midi, 1.8, 0.75 * k, -0.3 + i * 0.15));
-      six9.slice(0, 3).forEach((midi) => rhodes(out, t + 0.35, midi - 12, 1.6, 0.7 * k, 0));
-      playBuffer(out, s["ride-bell"], t + 0.35, { gain: 0.1 * k, wet: 0.5 });
-      break;
-    }
-    case "objective-fail":
-      mutedTrumpet(out, t, tonic + 26, 0.38, 0.8 * k);
-      mutedTrumpet(out, t + 0.42, tonic + 25, 0.38, 0.75 * k);
-      mutedTrumpet(out, t + 0.84, tonic + 24, 1.1, 0.7 * k);
-      uprightBass(out, noise.brown, t + 0.84, tonic, 1.4, 0.9);
-      break;
-    case "morris-takeover":
-      padChord(out, t, [tonic, tonic + 1, tonic + 8, tonic + 13], 3, 0.9 * k, "cello");
-      for (let i = 0; i < 10; i++) {
-        playBuffer(out, s[i % 2 ? "tock" : "tick"], t + 0.4 + i * (0.32 - i * 0.018), { gain: 0.12 * k, wet: 0.3 });
-      }
-      timpani(out, noise.brown, t + 2.6, tonic, 0.8 * k);
-      break;
-    case "sabik-unmask":
-      brassStab(x, t, [tonic + 12, tonic + 18, tonic + 24], 1, 1 * k);
-      noiseBurst(out, noise.white, t + 0.1, { dur: 1.8, gain: 0.05 * k, attack: 1.4, type: "bandpass", freq: 6400, q: 6, wet: 0.7 });
-      timpani(out, noise.brown, t + 1.9, tonic + 6, 0.8 * k);
-      brassStab(x, t + 1.9, [tonic + 13, tonic + 19], 0.8, 0.8 * k);
-      break;
-    case "victory": {
-      const maj9 = [0, 4, 7, 11, 14].map((iv) => tonic + 12 + iv);
-      padChord(out, t, maj9, 4.2, 1 * k, "brass");
-      maj9.concat(maj9.map((m) => m + 12)).forEach((midi, i) => vibraphone(out, t + 0.5 + i * 0.1, midi + 12, 2.4, 0.6 * k, -0.4 + i * 0.09));
-      timpani(out, noise.brown, t, tonic, 0.8 * k);
-      timpani(out, noise.brown, t + 0.5, tonic + 7, 0.6 * k);
-      playBuffer(out, s.ride, t + 0.5, { gain: 0.18 * k, rate: 0.85, wet: 0.6, tone: 7000 });
-      break;
-    }
-    case "defeat":
-      padChord(out, t, [tonic, tonic + 7, tonic + 13, tonic + 15], 4.5, 0.9 * k, "cello");
-      reed(out, noise.pink, t + 0.6, tonic + 22, 0.9, 0.7 * k);
-      reed(out, noise.pink, t + 1.5, tonic + 20, 0.9, 0.65 * k);
-      reed(out, noise.pink, t + 2.4, tonic + 15, 1.8, 0.6 * k);
-      uprightBass(out, noise.brown, t, tonic, 3, 0.9);
-      break;
-    case "epilogue": {
-      const theme = [0, 2, 3, 2, 0, -2, 0];
-      const scale = [0, 2, 3, 5, 7, 9, 10];
-      theme.forEach((deg, i) => {
-        const step = ((deg % 7) + 7) % 7;
-        const oct = Math.floor(deg / 7);
-        const midi = tonic + 31 + scale[step]! + oct * 12;
-        vibraphone(out, t + i * 0.42, midi, i === theme.length - 1 ? 2.4 : 0.6, 0.65 * k, 0.1);
-      });
-      [tonic + 15, tonic + 22, tonic + 26].forEach((m) => rhodes(out, t, m, 3.2, 0.55 * k, -0.1));
-      break;
-    }    default:
-      throw new Error(`No stinger voice for ${kind satisfies never}`);
-  }
+export function playStingerCue(rig: Rig, kind: StingerKind, o: CueOptions = {}): void {
+  const out = { ctx: rig.ctx, ...rig.stinger };
+  const { t, key, k } = kit(rig, out, o);
+  const root = nearestIn([key.tonic], 39);
+  const reveal = kind === "false-bottom" || kind === "box-reveal";
+  const steps = phrases[kind];
+  const span = STINGER_SECONDS[kind];
+  void rig.recordings.then((audio) => {
+    const start = Math.max(t, rig.ctx.currentTime) + (kind === "alias-burned" ? 0.42 : 0);
+    note(out, audio, "bass", start, root, 1.4, 0.42 * k, -0.05);
+    if (kind === "false-bottom") note(out, audio, "piano", start, root + 19, 1.3, 0.19 * k, 0.03);
+    const beat = (span - 0.85) / steps.length;
+    steps.forEach((interval, i) => {
+      const at = start + i * beat + (kind === "false-bottom" ? 0.45 : 0);
+      const last = i === steps.length - 1;
+      const pitch = root + 12 + interval;
+      note(out, audio, "piano", at, pitch, last ? 1.6 : 0.78, 0.26 * k, -0.21);
+      if (reveal || kind === "victory" || kind === "epilogue") vibraphone(out, at + 0.04, pitch + 12, 1.15, 0.46 * k, 0.14);
+      else if (last || i === 0)
+        note(out, audio, "horn", at + 0.04, pitch < 57 ? pitch + 12 : pitch, last ? 1.05 : beat, 0.17 * k, 0.23);
+    });
+  });
 }
