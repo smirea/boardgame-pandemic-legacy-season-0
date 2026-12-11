@@ -1,4 +1,5 @@
 import { codexSolBuilder } from "./builders/codex-sol/index.ts";
+import { grokFastBuilder } from "./builders/grok-fast/index.ts";
 import { neonXhighBuilder } from "./builders/neon-xhigh/index.ts";
 import { ossMakehumanBuilder } from "./builders/oss-makehuman/index.ts";
 import { ossQuaterniusBuilder } from "./builders/oss-quaternius/index.ts";
@@ -11,21 +12,7 @@ import type { CharacterBuilderEntry } from "./types.ts";
  */
 export const CHARACTER_3D_BUILDERS: readonly CharacterBuilderEntry[] = [
   codexSolBuilder,
-  createStubBuilderEntry({
-    id: "grok-fast",
-    shortName: "Grok 4.7 Fast",
-    title: "Grok 4.7 (xhigh · fast)",
-    meta: {
-      authorLabel: "Grok 4.7",
-      category: "ai-delegate",
-      providerDetail: "cursor · grok-4.7 · reasoning_effort: xhigh · fastMode: true",
-      buildDurationSec: null,
-      approach: "Pending delegate build",
-      riggingSummary: "Pending",
-      assetSummary: "Pending",
-      notes: ["Awaiting delegate completion in isolated worktree."],
-    },
-  }),
+  grokFastBuilder,
   createStubBuilderEntry({
     id: "opus-high",
     shortName: "Opus 5.5 High",
