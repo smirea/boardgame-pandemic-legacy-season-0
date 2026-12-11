@@ -176,6 +176,41 @@ export function buildLiveActionRows(
   return rows;
 }
 
+/**
+ * Returns ALL remaining legal field/team/travel action rows not already shown in the top-5 compact list,
+ * for inline two-column expansion inside the printed Reference Card (no modal dialog).
+ */
+export function buildAllLiveActionRows(
+  view: PlayerView | null,
+  options: readonly OptionItem[],
+  excludeIds: ReadonlySet<string>,
+): Season0ActionRow[] {
+  if (!view?.game) return [];
+  const rows: Season0ActionRow[] = [];
+  for (const opt of options) {
+    if (opt.category !== "action") continue;
+    if (excludeIds.has(opt.key)) continue;
+    const isFree =
+      opt.command.type === "ACTION" &&
+      (opt.command.action.a === "spend-action-token" ||
+        opt.command.action.a === "use-help-from-sabik" ||
+        opt.command.action.a === "tracking-device-peek" ||
+        opt.command.action.a === "aluminum-take" ||
+        opt.command.action.a === "crime-boss-remove" ||
+        opt.command.action.a === "politician-give");
+    rows.push({
+      id: opt.key,
+      label: cleanOptionLabel(view, opt.label),
+      detail: "",
+      symbol: symbolForOption(opt),
+      legal: true,
+      free: isFree,
+      command: opt.command,
+    });
+  }
+  return rows;
+}
+
 const TARGETED_EVENTS = new Set([
   "airlift",
   "a-holdover-from-the-war",

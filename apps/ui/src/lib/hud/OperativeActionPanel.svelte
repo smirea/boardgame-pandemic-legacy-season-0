@@ -12,10 +12,9 @@
     surname,
     locationName = "",
     actions,
+    extraActions = [],
     actionsLeft = 0,
-    allOptionsCount = 0,
     onchoose,
-    onopenall,
     onclose,
   }: {
     palette: Palette;
@@ -23,18 +22,19 @@
     surname: string;
     locationName?: string;
     actions: readonly Season0ActionRow[];
+    extraActions?: readonly Season0ActionRow[];
     actionsLeft?: number;
-    allOptionsCount?: number;
     onchoose: (action: Season0ActionRow) => void;
-    onopenall?: () => void;
     onclose: () => void;
   } = $props();
 
   let showUnavailable = $state(false);
+  let showMore = $state(false);
   let panelEl = $state<HTMLElement | null>(null);
 
   const available = $derived(actions.filter((a) => a.legal));
   const unavailable = $derived(actions.filter((a) => !a.legal));
+  const isWide = $derived(showUnavailable || showMore);
 
   function onWindowKeydown(event: KeyboardEvent) {
     if (event.key === "Escape") {
@@ -56,14 +56,15 @@
 <section
   bind:this={panelEl}
   class="action-popover"
-  class:expanded={showUnavailable}
+  class:expanded={isWide}
   aria-label={`${surname}'s field actions`}
   {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: 102 })}
   {@attach feedback("OperativeActionPanel", () => ({
     surname,
-    legal: available.length,
+    legal: available.length + extraActions.length,
     unavailable: unavailable.length,
     showUnavailable,
+    showMore,
   }))}
 >
   <PaperSheet {palette} stock="reference" elevated tilt={0.35} seed={43}>
@@ -82,6 +83,7 @@
                 class="action-row"
                 data-testid={`action-row-${row.id}`}
                 onclick={() => onchoose(row)}
+                {@attach feedback("ActionRow", () => ({ id: row.id, label: row.label }))}
               >
                 <InlineSymbol id={row.symbol} size="1.3rem" />
                 <span class="row-copy">
@@ -99,19 +101,48 @@
         </ul>
       {:else}
         <p class="empty-note">
-          {actionsLeft <= 0 ? "0 actions left — End Turn or Undo Z." : "Click a highlighted city on the map or play a card."}
+          {actionsLeft <= 0 ? "0 actions left — End Actions or Undo Z." : "Click a highlighted city on the map or play a card."}
         </p>
       {/if}
 
-      {#if onopenall && allOptionsCount > available.length}
+      {#if extraActions.length > 0}
         <button
           type="button"
           class="unavail-toggle"
+          aria-expanded={showMore}
           data-testid="open-all-orders"
-          onclick={onopenall}
+          onclick={() => {
+            showMore = !showMore;
+            if (showMore) showUnavailable = false;
+          }}
         >
-          All Legal Orders ({allOptionsCount}) →
+          <span aria-hidden="true">{showMore ? "▾" : "▸"}</span>
+          {showMore ? "Fewer orders" : "More field & travel orders"}
         </button>
+
+        {#if showMore}
+          <ul class="action-list blocked-list">
+            {#each extraActions.slice(0, 12) as row (row.id)}
+              <li>
+                <button
+                  type="button"
+                  class="action-row"
+                  data-testid={`action-row-${row.id}`}
+                  onclick={() => onchoose(row)}
+                  {@attach feedback("ActionRow", () => ({ id: row.id, label: row.label }))}
+                >
+                  <InlineSymbol id={row.symbol} size="1.15rem" />
+                  <span class="row-copy">
+                    <span class="row-title">
+                      {row.label}
+                      {#if row.free}<em class="free-tag">free</em>{/if}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       {/if}
 
       {#if unavailable.length > 0}
@@ -119,13 +150,16 @@
           type="button"
           class="unavail-toggle"
           aria-expanded={showUnavailable}
-          onclick={() => (showUnavailable = !showUnavailable)}
+          onclick={() => {
+            showUnavailable = !showUnavailable;
+            if (showUnavailable) showMore = false;
+          }}
         >
           <span aria-hidden="true">{showUnavailable ? "▾" : "▸"}</span>
           {#if showUnavailable}
-            Hide {unavailable.length} unavailable
+            Hide unavailable
           {:else}
-            +{unavailable.length} unavailable
+            Unavailable orders
           {/if}
         </button>
 

@@ -103,6 +103,9 @@
   };
 
   const SEATS: readonly PassportColor[] = ["green", "black", "pink", "white"];
+  const visibleForgeSeats = $derived<readonly PassportColor[]>(
+    live && live.seats.length > 0 ? live.seats : SEATS,
+  );
 
   const effectiveMilestone = $derived<ForgeMilestone>(
     live
@@ -190,7 +193,8 @@
     hoveredOccId && hoveredOccId !== activeOccupation.id ? pack.occupationById[hoveredOccId] ?? null : null,
   );
   const isSealed = $derived(sealedSeats[activeSeat]);
-  const sealedCount = $derived(SEATS.filter((s) => sealedSeats[s]).length);
+  const sealedCount = $derived(visibleForgeSeats.filter((s) => sealedSeats[s]).length);
+  const allActiveSealed = $derived(visibleForgeSeats.every((s) => sealedSeats[s]));
 
   const activeInitials = $derived(
     activeIdentity.given
@@ -482,6 +486,20 @@
           { move: "forge", to: { stampX: 0, stampY: 0, stampRot: 0, pagePress: 0, stampImpact: 1 }, ms: 190, ease: "glide" },
         ],
       });
+      if (live) {
+        const nextUnsealed = visibleForgeSeats.find((s) => s !== activeSeat && !sealedSeats[s]);
+        if (nextUnsealed) {
+          pendingTimer = setTimeout(() => {
+            pendingTimer = null;
+            activeSeat = nextUnsealed;
+          }, 620);
+        } else {
+          pendingTimer = setTimeout(() => {
+            pendingTimer = null;
+            commitLiveAliases();
+          }, 680);
+        }
+      }
     } else {
       stage.play({
         name: "Lift authorization seal",
@@ -560,22 +578,11 @@
 </script>
 
 <DeskSurface {palette} padded={false} transparent={Boolean(live)}>
-  {#if live}
+  {#if live?.onstepaside}
     <div class="live-forge-bar">
-      <div class="live-forge-title">
-        <span>{meta.stampDate}</span>
-        <strong>Forge {AFFILIATION_TOKENS[affiliation].label} Passports</strong>
-      </div>
-      <div class="live-forge-actions">
-        {#if live.onstepaside}
-          <button type="button" class="forge-bar-btn" onclick={live.onstepaside} data-testid="forge-step-aside">
-            Inspect Board
-          </button>
-        {/if}
-        <button type="button" class="forge-bar-btn primary" onclick={commitLiveAliases} data-testid="forge-commit-btn">
-          Issue {AFFILIATION_TOKENS[affiliation].label} Passports
-        </button>
-      </div>
+      <button type="button" class="forge-bar-btn" onclick={live.onstepaside} data-testid="forge-step-aside">
+        Inspect Board
+      </button>
     </div>
   {/if}
 
@@ -591,13 +598,13 @@
       sealed: isSealed,
     }))}
   >
-    <!-- LEFT RAIL: Loose 1962 darkroom contact prints for the 4 seats -->
+    <!-- LEFT RAIL: Loose 1962 darkroom contact prints for active operative seats -->
     <aside
       class="seat-rail"
       aria-label="Operative seat prints"
       {@attach feedback("ForgeSeatRail", () => ({ activeSeat, coordination, sealedCount }))}
     >
-      {#each SEATS as seat, idx (seat)}
+      {#each visibleForgeSeats as seat, idx (seat)}
         {@const alias = agentRoster[seat].aliases[affiliation]}
         {@const seatSealed = sealedSeats[seat]}
         <button
@@ -909,10 +916,21 @@
               aria-label={isSealed ? "Lift authorization seal" : "Authorize passport with wooden stamp"}
               style:transform={`translate(${pose.stampX}px, ${pose.stampY}px) rotate(${pose.stampRot}deg)`}
               onclick={toggleSeal}
+              data-testid="forge-stamp-btn"
             >
               <img src={stampHandleUrl} alt="Turned-mahogany brass rubber stamp" />
             </button>
           </div>
+          {#if live}
+            <button
+              type="button"
+              class="stamp-commit-link"
+              data-testid="forge-commit-btn"
+              onclick={commitLiveAliases}
+            >
+              {allActiveSealed ? "Issue Passports" : "Authorize All"}
+            </button>
+          {/if}
         </div>
       </div>
     </div>
@@ -950,50 +968,20 @@
 <style>
   .live-forge-bar {
     max-width: 82rem;
-    margin: 0 auto 0.25rem;
+    margin: 0 auto 0.15rem;
     padding: 0 1.05rem;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .live-forge-title {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.55rem;
-    color: var(--surface-map-margin);
-  }
-
-  .live-forge-title span {
-    font-family: var(--font-typewriter);
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: var(--ink-passport-foil);
-  }
-
-  .live-forge-title strong {
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .live-forge-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+    justify-content: flex-end;
   }
 
   .forge-bar-btn {
-    padding: 0.38rem 0.86rem;
+    padding: 0.34rem 0.78rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1001,10 +989,22 @@
     cursor: pointer;
   }
 
-  .forge-bar-btn.primary {
-    background: var(--surface-blueprint-deep);
+  .stamp-commit-link {
+    margin-top: 0.25rem;
+    padding: 0.24rem 0.62rem;
+    border: 1.2px solid color-mix(in srgb, var(--ink-passport-foil) 65%, transparent);
+    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     color: var(--surface-map-margin);
-    border-color: var(--ink-passport-foil);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .stamp-commit-link:hover {
+    background: var(--surface-blueprint-deep);
   }
 
   .forge-desk {
@@ -1634,50 +1634,20 @@
   @media (max-height: 780px), (max-width: 1340px) {
     .live-forge-bar {
     max-width: 82rem;
-    margin: 0 auto 0.25rem;
+    margin: 0 auto 0.15rem;
     padding: 0 1.05rem;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .live-forge-title {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.55rem;
-    color: var(--surface-map-margin);
-  }
-
-  .live-forge-title span {
-    font-family: var(--font-typewriter);
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: var(--ink-passport-foil);
-  }
-
-  .live-forge-title strong {
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .live-forge-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+    justify-content: flex-end;
   }
 
   .forge-bar-btn {
-    padding: 0.38rem 0.86rem;
+    padding: 0.34rem 0.78rem;
     border: 1.4px solid var(--ink-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
     font-family: var(--font-display);
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1685,10 +1655,22 @@
     cursor: pointer;
   }
 
-  .forge-bar-btn.primary {
-    background: var(--surface-blueprint-deep);
+  .stamp-commit-link {
+    margin-top: 0.25rem;
+    padding: 0.24rem 0.62rem;
+    border: 1.2px solid color-mix(in srgb, var(--ink-passport-foil) 65%, transparent);
+    background: color-mix(in srgb, var(--surface-desk) 88%, transparent);
     color: var(--surface-map-margin);
-    border-color: var(--ink-passport-foil);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .stamp-commit-link:hover {
+    background: var(--surface-blueprint-deep);
   }
 
   .forge-desk {

@@ -67,6 +67,8 @@
       .replace(/^Retrieve\s+/i, "")
       .replace(/^Search for\s+/i, "")
       .replace(/^Disrupt or Prevent All\s+/i, "")
+      .replace(/^Disrupt the\s+/i, "")
+      .replace(/^Disrupt\s+/i, "")
       .replace(/^Access Agent\s+/i, "")
       .replace(/^Infiltrate\s+/i, "")
       .replace(/^Establish\s+/i, "")

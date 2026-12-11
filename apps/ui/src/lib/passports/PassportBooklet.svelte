@@ -140,6 +140,14 @@
   );
   const isBurned = $derived(engineAlias ? engineAlias.burned : effectiveScratched >= burnAt);
   const effectiveSurname = $derived(engineAlias?.name?.trim() || liveAlias.surname);
+  const effectiveInitials = $derived.by(() => {
+    if (!live) return initials;
+    const raw = engineAlias?.name?.trim() ?? "";
+    if (!raw) return initials;
+    // Omit preset initials when the live alias already carries a title ("Dr. Bennett") or given name ("Elena Morozova").
+    if (/\s/.test(raw) || /^(dr|mr|mrs|ms|prof|agent)\b/i.test(raw)) return "";
+    return initials;
+  });
 
   // Track which affiliations have been burned for this seat so closed covers carry their crimson BURNED stamp.
   let burnedAffiliations = $state<Partial<Record<Affiliation, boolean>>>({});
@@ -531,16 +539,11 @@
 </svg>
 
 <DeskSurface {palette} padded={false} transparent={Boolean(live)}>
-  {#if live}
+  {#if live?.onclose}
     <div class="live-booklet-bar">
-      <strong class="live-booklet-title">
-        {effectiveSurname} · {activeAffiliation.toUpperCase()} PASSPORT
-      </strong>
-      {#if live.onclose}
-        <button type="button" class="live-booklet-close" onclick={live.onclose} data-testid="booklet-close">
-          Return to Board
-        </button>
-      {/if}
+      <button type="button" class="live-booklet-close" onclick={live.onclose} data-testid="booklet-close">
+        Return to Board
+      </button>
     </div>
   {/if}
 
@@ -687,7 +690,7 @@
               mode="booklet"
               {seat}
               affiliation={activeAffiliation}
-              {initials}
+              initials={effectiveInitials}
               surname={effectiveSurname}
               {occupation}
               {specialization}
@@ -1026,27 +1029,18 @@
 
   .live-booklet-bar {
     max-width: 72rem;
-    margin: 0 auto 0.45rem;
+    margin: 0 auto 0.35rem;
     padding: 0 1.05rem;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .live-booklet-title {
-    font-family: var(--font-display);
-    font-size: 0.96rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--surface-map-margin);
+    justify-content: flex-end;
   }
 
   .live-booklet-close {
     padding: 0.36rem 0.85rem;
     border: 1.4px solid var(--ink-paper);
-    background: var(--surface-manila);
-    color: var(--ink-paper);
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
     font-family: var(--font-display);
     font-size: 0.82rem;
     font-weight: 800;
@@ -1710,27 +1704,18 @@
   @media (max-height: 780px), (max-width: 1340px) {
     .live-booklet-bar {
     max-width: 72rem;
-    margin: 0 auto 0.45rem;
+    margin: 0 auto 0.35rem;
     padding: 0 1.05rem;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .live-booklet-title {
-    font-family: var(--font-display);
-    font-size: 0.96rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--surface-map-margin);
+    justify-content: flex-end;
   }
 
   .live-booklet-close {
     padding: 0.36rem 0.85rem;
     border: 1.4px solid var(--ink-paper);
-    background: var(--surface-manila);
-    color: var(--ink-paper);
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
     font-family: var(--font-display);
     font-size: 0.82rem;
     font-weight: 800;

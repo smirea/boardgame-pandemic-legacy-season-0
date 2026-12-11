@@ -35,10 +35,47 @@
   } = $props();
 
   let liveTab = $state<FolderTab>("intelligence");
+  let clippingPage = $state(0);
+  const CLIPS_PER_PAGE = 6;
   $effect(() => {
     if (live?.initialTab) liveTab = live.initialTab;
   });
   const activeTab = $derived(live ? liveTab : tab);
+
+  function cleanArchiveCode(rawId: string): string {
+    const clean = rawId.replace(/^legacy\/?/i, "").replace(/^operations\/?/i, "OPS ");
+    const lower = clean.toLowerCase();
+    if (lower.startsWith("00-05")) return "DESK 4";
+    if (lower.startsWith("01-05")) return "JAN EVAL";
+    if (lower.startsWith("03-06")) return "MAR EVAL";
+    if (lower.startsWith("04-01")) return "APR MEMO";
+    if (lower.startsWith("05-07")) return "MAY EVAL";
+    if (lower.startsWith("06-")) return "JUN EVAL";
+    if (lower.startsWith("07-05")) return "JUL EVAL";
+    if (lower.startsWith("08-10")) return "AUG MEMO";
+    if (lower.startsWith("09-09")) return "SEP EVAL";
+    if (/^\d{2}-\d{2}/.test(clean)) return "FIELD MEMO";
+    return clean.toUpperCase();
+  }
+
+  function cleanArchiveTitle(rawTitle: string): string {
+    return rawTitle
+      .replace(/\s*\(legacy\/[^)]+\)/gi, "")
+      .replace(/\s*\(operations\/[^)]+\)/gi, "")
+      .replace(/\blegacy\/\d{2}-\d{2}\b/gi, "")
+      .trim();
+  }
+
+  function cleanArchiveBody(rawBody: string): string {
+    return rawBody
+      .replace(/Place this card in your (Intelligence|Personnel) file\.?/gi, "")
+      .replace(/Keep this card in your (Intelligence|Personnel) file\.?/gi, "")
+      .replace(/\s*->\s*/g, " — ")
+      .replace(/\n+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/\s+(?=Q\d+:)/g, "\n")
+      .trim();
+  }
 
   type Clipping = {
     id: string;
@@ -208,15 +245,15 @@
     const c = live.campaign;
     const out: Clipping[] = c.intelFile.map((item) => ({
       id: item.id,
-      code: item.id.toUpperCase(),
-      title: item.title,
+      code: cleanArchiveCode(item.id),
+      title: cleanArchiveTitle(item.title),
       era: "prologue",
-      body: item.text,
+      body: cleanArchiveBody(item.text),
     }));
     if (c.transmissionMethod && !c.intelFile.some((f) => f.id === "legacy/04-01")) {
       out.push({
         id: "live-transmission",
-        code: "04-01",
+        code: "APR MEMO",
         title: "MEDUSA Transmission Filing",
         era: "june",
         body: `Reported transmission vector: ${c.transmissionMethod.replace(/-/g, " ")}.`,
@@ -225,7 +262,7 @@
     if (c.deploymentReport && !c.intelFile.some((f) => f.id === "legacy/08-10")) {
       out.push({
         id: "live-deployment",
-        code: "08-10",
+        code: "AUG MEMO",
         title: "MEDUSA Deployment Filing",
         era: "december",
         body: `Reported deployment vector: ${c.deploymentReport.replace(/-/g, " ")}.`,
@@ -237,7 +274,7 @@
         code: "DESK 4",
         title: "Intelligence Pocket Open",
         era: "prologue",
-        body: "No permanent intelligence memos filed yet. Complete the Prologue and monthly field reports to file documents here.",
+        body: "No permanent intelligence memos filed yet. Complete field briefings and reports to file documents here.",
       });
     }
     return out;
@@ -248,10 +285,10 @@
     const c = live.campaign;
     const out: Clipping[] = c.personnelFile.map((item) => ({
       id: item.id,
-      code: item.id.toUpperCase(),
-      title: item.title,
+      code: cleanArchiveCode(item.id),
+      title: cleanArchiveTitle(item.title),
       era: "prologue",
-      body: item.text,
+      body: cleanArchiveBody(item.text),
     }));
     for (const rid of c.restrictions) {
       const def = pack.restrictions.find((r) => r.id === rid);
@@ -261,16 +298,6 @@
         title: def?.name ?? rid,
         era: "june",
         body: def?.text ?? "Active campaign oversight restriction.",
-      });
-    }
-    const qKeys = Object.keys(c.psychAnswers).map(Number).sort((a, b) => a - b);
-    if (qKeys.length > 0) {
-      out.push({
-        id: "psych-log",
-        code: "PSYCH",
-        title: `Logged Psych Responses (${qKeys.length})`,
-        era: "prologue",
-        body: qKeys.map((n) => `Q${n}: ${c.psychAnswers[n]}`).join(" · "),
       });
     }
     if (out.length === 0) {
@@ -294,8 +321,13 @@
           (c) => eraOrder[c.era] <= eraOrder[era],
         ),
   );
+  const totalClipPages = $derived(Math.max(1, Math.ceil(activeClippings.length / CLIPS_PER_PAGE)));
+  const clampedClipPage = $derived(Math.min(clippingPage, totalClipPages - 1));
+  const pagedClippings = $derived(
+    activeClippings.slice(clampedClipPage * CLIPS_PER_PAGE, (clampedClipPage + 1) * CLIPS_PER_PAGE),
+  );
   const selectedClipping = $derived(
-    activeClippings.find((c) => c.id === selectedClippingId) ?? activeClippings[0]!,
+    pagedClippings.find((c) => c.id === selectedClippingId) ?? pagedClippings[0] ?? activeClippings[0]!,
   );
 
   const unlockedLetterSet = $derived(
@@ -373,9 +405,9 @@
     <div class="live-folders-bar">
       <div class="live-folders-tabs" role="tablist" aria-label="Campaign dossiers">
         {#each [
-          { id: "intelligence", label: `Intelligence (${live.campaign.intelFile.length})` },
-          { id: "personnel", label: `Personnel (${live.campaign.personnelFile.length + live.campaign.restrictions.length})` },
-          { id: "manual", label: `Field Manual (${live.campaign.rules.length})` },
+          { id: "intelligence", label: "Intelligence" },
+          { id: "personnel", label: "Personnel" },
+          { id: "manual", label: "Field Manual" },
           { id: "calendar", label: "1962 Calendar" },
         ] as item (item.id)}
           <button
@@ -385,6 +417,7 @@
             aria-selected={activeTab === item.id}
             onclick={() => {
               liveTab = item.id as FolderTab;
+              clippingPage = 0;
               soundscape.playFoley("paper-slide");
             }}
             data-testid={`folders-tab-${item.id}`}
@@ -441,17 +474,16 @@
                     {/if}
                   </div>
                   <div class="cover-spacer">
-                    <span class="file-serial">CLASSIFICATION: EYES ONLY · {effectiveEraLabel}</span>
-                    <span class="file-count">{activeClippings.length} FILED RECORD{activeClippings.length === 1 ? "" : "S"} INSIDE POCKET</span>
+                    <span class="file-serial">EYES ONLY · {effectiveEraLabel}</span>
                   </div>
                   <div class="top-secret-stamp">TOP SECRET</div>
                 </div>
               </div>
             </PaperSheet>
 
-            <!-- Protruding loose manila paper tabs peeking out the right pocket lip -->
+            <!-- Protruding loose manila paper tabs peeking out the right pocket lip (paged cleanly for 720px height) -->
             <div class="protruding-tabs" role="list" aria-label={`${activeTab} folder loose clippings`}>
-              {#each activeClippings as clip, idx (clip.id)}
+              {#each pagedClippings as clip, idx (clip.id)}
                 <button
                   type="button"
                   class="protruding-slip"
@@ -463,6 +495,26 @@
                   <strong>{clip.title}</strong>
                 </button>
               {/each}
+              {#if totalClipPages > 1}
+                <div class="folder-leaf-nav">
+                  <button
+                    type="button"
+                    class="leaf-btn"
+                    disabled={clampedClipPage === 0}
+                    onclick={() => (clippingPage = Math.max(0, clampedClipPage - 1))}
+                  >
+                    ‹ Prev Leaf
+                  </button>
+                  <button
+                    type="button"
+                    class="leaf-btn"
+                    disabled={clampedClipPage >= totalClipPages - 1}
+                    onclick={() => (clippingPage = Math.min(totalClipPages - 1, clampedClipPage + 1))}
+                  >
+                    Next Leaf ›
+                  </button>
+                </div>
+              {/if}
             </div>
           </div>
 
@@ -478,9 +530,6 @@
                 </header>
                 <h3>{selectedClipping?.title}</h3>
                 <p class="doc-body"><RulesCopy text={selectedClipping?.body ?? ""} /></p>
-                <footer class="doc-foot">
-                  <span>Filing Pocket: {activeClippings.length} record{activeClippings.length === 1 ? "" : "s"} in file</span>
-                </footer>
               </article>
             </PaperSheet>
           </div>
@@ -654,6 +703,29 @@
   .live-tab-btn.close {
     background: var(--ink-paper);
     color: var(--surface-map-margin);
+  }
+
+  .folder-leaf-nav {
+    display: flex;
+    gap: 0.35rem;
+    margin-top: 0.2rem;
+  }
+
+  .leaf-btn {
+    flex: 1;
+    padding: 0.24rem 0.45rem;
+    border: 1.2px solid var(--ink-paper);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    font-family: var(--font-typewriter);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .leaf-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .folders-stage {
@@ -956,7 +1028,8 @@
   .doc-body {
     margin: 0;
     font-size: 0.86rem;
-    line-height: 1.44;
+    line-height: 1.48;
+    white-space: pre-line;
   }
 
   .rule-paragraphs {

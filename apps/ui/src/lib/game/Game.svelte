@@ -27,12 +27,13 @@
     Season0ActionRow,
   } from "#lib/hud/hudData.ts";
   import {
+    buildAllLiveActionRows,
     buildDirectMapCommands,
     buildLiveActionRows,
     buildLiveCardUses,
   } from "#lib/hud/liveActions.ts";
   import { computeCityCopyPips, liveCardPainter } from "#lib/hud/liveCards.svelte.ts";
-  import LiveActionComposer from "#lib/hud/LiveActionComposer.svelte";
+  import EventTargetBar, { type MapEventDraft } from "#lib/hud/EventTargetBar.svelte";
   import OperativeActionPanel from "#lib/hud/OperativeActionPanel.svelte";
   import OperativeCorner from "#lib/hud/OperativeCorner.svelte";
   import OperativeHandDock from "#lib/hud/OperativeHandDock.svelte";
@@ -59,6 +60,7 @@
   import TopTelemetryBar from "#lib/stats/TopTelemetryBar.svelte";
   import LiveReadingOverlay from "#lib/story/LiveReadingOverlay.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import TabletopOverlay from "#lib/surfaces/TabletopOverlay.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
   import TableLobby from "./TableLobby.svelte";
@@ -79,8 +81,7 @@
   let chatOpen = $state(false);
   let logOpen = $state(false);
   let actionsOpen = $state(false);
-  let composerOpen = $state(false);
-  let composerEvent = $state<EventId | null>(null);
+  let activeEventDraft = $state<MapEventDraft | null>(null);
   let vaultOpen = $state(false);
   let vaultInitialBox = $state<BoxId | undefined>(undefined);
   let vaultAllowFalseBottom = $state(false);
@@ -89,6 +90,8 @@
   let openBookletSeat = $state<PassportColor | null>(null);
   let openBookletAff = $state<Affiliation>("allied");
   let forgeSteppedAside = $state(false);
+  let campaignSteppedAside = $state(false);
+  let decisionSteppedAside = $state(false);
   let seenReadingId = $state<number | null>(null);
   let readingSteppedAside = $state(false);
   let actionsBtnEl = $state<HTMLElement | null>(null);
@@ -163,12 +166,41 @@
 
   const isCampaignOverlayStep = $derived(
     view !== null &&
-      (view.phase === "setup.threat" ||
-        view.phase === "setup.events" ||
+      (view.phase === "setup.events" ||
         view.phase === "setup.aliases" ||
         pendingTop?.t === "pick-temp-alias" ||
         view.phase === "over" ||
         view.phase === "upkeep"),
+  );
+
+  // Tuck corner HUD, top telemetry bar, and fanned hand dock whenever a full tabletop artifact covers the desk
+  // so zero HUD pixels ever collide with Coop's bust, passports, folders, vault, or campaign spreads.
+  const showCampaignOverlay = $derived(
+    !spectator &&
+      !vaultOpen &&
+      !foldersOpen &&
+      !openBookletSeat &&
+      (queuedReadings.length === 0 || readingSteppedAside) &&
+      isCampaignOverlayStep,
+  );
+  const showDecisionOverlay = $derived(
+    !spectator &&
+      !vaultOpen &&
+      !foldersOpen &&
+      !openBookletSeat &&
+      (queuedReadings.length === 0 || readingSteppedAside) &&
+      !isCampaignOverlayStep &&
+      Boolean(pendingTop && pendingTop.t !== "create-aliases"),
+  );
+  const overlayModalActive = $derived(
+    !spectator &&
+      (Boolean(openBookletSeat) ||
+        vaultOpen ||
+        foldersOpen ||
+        (queuedReadings.length > 0 && !readingSteppedAside) ||
+        (pendingTop?.t === "create-aliases" && !forgeSteppedAside) ||
+        (showCampaignOverlay && !campaignSteppedAside) ||
+        (showDecisionOverlay && !decisionSteppedAside)),
   );
 
   // Reset forge step-aside when create-aliases finishes.
@@ -337,7 +369,47 @@
       : buildDirectMapCommands(view, options, session.activeLocalPlayer, pendingUnrecordedCardId),
   );
 
-  const legalCities = $derived(new Set(directMapCommands.keys()));
+  const eventMapLegalCities = $derived.by<Set<CityId>>(() => {
+    const out = new Set<CityId>();
+    const draft = activeEventDraft;
+    if (!draft || !game || spectator) return out;
+    if (draft.eventId === "airlift" && draft.airliftTarget) {
+      for (const c of pack.cities) out.add(c.id);
+    } else if (draft.eventId === "a-holdover-from-the-war") {
+      if (game.supplies.safehouses > 0 || draft.holdoverRelocate) {
+        for (const c of pack.cities) {
+          if (!game.cities[c.id]?.safehouse) out.add(c.id);
+        }
+      }
+    } else if (draft.eventId === "bureaucratic-entanglements") {
+      for (const c of pack.cities) {
+        const used = draft.multiCities.filter((x) => x === c.id).length;
+        if (draft.multiCities.length < 2 && (game.cities[c.id]?.agents ?? 0) > used) out.add(c.id);
+      }
+    } else if (draft.eventId === "trial-vaccine") {
+      for (const c of pack.cities) {
+        const used = draft.multiCities.filter((x) => x === c.id).length;
+        if (draft.multiCities.length < 2 && (game.cities[c.id]?.diseaseCubes ?? 0) > used) out.add(c.id);
+      }
+    } else if (draft.eventId === "diversion") {
+      if (draft.multiCities.length < 3) {
+        for (const c of pack.cities) {
+          const used = draft.multiCities.filter((x) => x === c.id).length;
+          if ((game.cities[c.id]?.incidents ?? 0) > used) out.add(c.id);
+        }
+      }
+      if (draft.multiCities.length >= 1) {
+        for (const c of pack.cities) out.add(c.id);
+      }
+    } else if (draft.eventId === "weekend-rendezvous") {
+      for (const c of pack.cities) out.add(c.id);
+    }
+    return out;
+  });
+
+  const legalCities = $derived(
+    activeEventDraft ? eventMapLegalCities : new Set(directMapCommands.keys()),
+  );
 
   // Paint live hands for every visible operative seat with real copy pips & live engine card uses.
   const paintedHandsByPassport = $derived.by(() => {
@@ -361,9 +433,10 @@
   });
 
   const liveActionRows = $derived(buildLiveActionRows(view, options));
-  const totalLegalActionsAndEvents = $derived(
-    options.filter((o) => o.category === "action" || o.category === "event").length,
-  );
+  const extraActionRows = $derived.by(() => {
+    const shown = new Set(liveActionRows.map((r) => r.id));
+    return buildAllLiveActionRows(view, options, shown);
+  });
 
   function liveDossierFor(passport: PassportColor): {
     stats: SeatDossierStats;
@@ -460,8 +533,7 @@
       sequencer.syncAtmosphere(v, table, { spectator });
       if (v.phase !== "playing.actions") {
         actionsOpen = false;
-        composerOpen = false;
-        composerEvent = null;
+        activeEventDraft = null;
         pendingUnrecordedCardId = null;
       }
     });
@@ -473,12 +545,88 @@
       table.closePassport();
       return;
     }
+    if (activeEventDraft && game) {
+      const d = activeEventDraft;
+      if (d.eventId === "airlift" && d.airliftTarget) {
+        const err = session.send({
+          type: "PLAY",
+          player: session.activeLocalPlayer,
+          play: { e: "airlift", target: d.airliftTarget, to: city },
+        });
+        if (!err) {
+          activeEventDraft = null;
+          soundscape.playFoley("card-play");
+        }
+        return;
+      }
+      if (d.eventId === "a-holdover-from-the-war" && !game.cities[city]?.safehouse) {
+        if (game.supplies.safehouses <= 0 && !d.holdoverRelocate) {
+          soundscape.playFoley("ui-reject");
+          return;
+        }
+        const err = session.send({
+          type: "PLAY",
+          player: session.activeLocalPlayer,
+          play: {
+            e: "a-holdover-from-the-war",
+            city,
+            ...(d.holdoverRelocate ? { relocateFrom: d.holdoverRelocate } : {}),
+          },
+        });
+        if (!err) {
+          activeEventDraft = null;
+          soundscape.playFoley("card-play");
+        }
+        return;
+      }
+      if (d.eventId === "bureaucratic-entanglements" || d.eventId === "trial-vaccine") {
+        const used = d.multiCities.filter((x) => x === city).length;
+        const avail =
+          d.eventId === "trial-vaccine"
+            ? (game.cities[city]?.diseaseCubes ?? 0)
+            : (game.cities[city]?.agents ?? 0);
+        if (d.multiCities.length < 2 && avail > used) {
+          activeEventDraft = { ...d, multiCities: [...d.multiCities, city] };
+          soundscape.playFoley("radio-click");
+        } else {
+          soundscape.playFoley("ui-reject");
+        }
+        return;
+      }
+      if (d.eventId === "diversion") {
+        const used = d.multiCities.filter((x) => x === city).length;
+        const inc = game.cities[city]?.incidents ?? 0;
+        if (d.multiCities.length < 3 && inc > used && !d.diversionDest) {
+          activeEventDraft = { ...d, multiCities: [...d.multiCities, city] };
+          soundscape.playFoley("radio-click");
+        } else if (d.multiCities.length >= 1) {
+          activeEventDraft = { ...d, diversionDest: city };
+          soundscape.playFoley("radio-click");
+        }
+        return;
+      }
+      if (d.eventId === "weekend-rendezvous") {
+        activeEventDraft = { ...d, rendezvousAnchor: city };
+        soundscape.playFoley("radio-click");
+        return;
+      }
+    }
     const direct = directMapCommands.get(city);
     if (direct) {
       pendingUnrecordedCardId = null;
       session.send(direct.command);
     } else {
       soundscape.playFoley("ui-reject");
+    }
+  }
+
+  function flipAllOpeningThreats() {
+    if (!game) return;
+    const left = game.openingThreatsLeft;
+    soundscape.playFoley("card-flip");
+    for (let i = 0; i < left; i++) {
+      const err = session.sendAsActive((player) => ({ type: "FLIP_OPENING_THREAT", player }));
+      if (err) break;
     }
   }
 
@@ -502,11 +650,17 @@
       soundscape.playFoley("radio-click");
       return;
     }
-    if (offer.actionKind === "event-composer" && offer.eventId) {
+    if (offer.actionKind === "event-composer" && offer.eventId && game) {
       pendingUnrecordedCardId = null;
       actionsOpen = false;
-      composerEvent = offer.eventId;
-      composerOpen = true;
+      activeEventDraft = {
+        eventId: offer.eventId,
+        airliftTarget: { kind: "pawn", seat: game.active },
+        holdoverRelocate: null,
+        multiCities: [],
+        diversionDest: null,
+        rendezvousAnchor: game.players[game.active].location,
+      };
       soundscape.playFoley("paper-slide");
       return;
     }
@@ -535,10 +689,8 @@
       actionsOpen = !actionsOpen;
     } else if (event.key === "Escape") {
       if (pendingUnrecordedCardId) pendingUnrecordedCardId = null;
-      else if (composerOpen) {
-        composerOpen = false;
-        composerEvent = null;
-      } else if (openBookletSeat) openBookletSeat = null;
+      else if (activeEventDraft) activeEventDraft = null;
+      else if (openBookletSeat) openBookletSeat = null;
       else if (vaultOpen) vaultOpen = false;
       else if (foldersOpen) foldersOpen = false;
       else if (table.open) table.closePassport();
@@ -639,8 +791,16 @@
         soundscape.playFoley("paper-slide");
       }}
       ondeckclick={() => {
-        if (!spectator && view.phase === "playing.draw") {
+        if (spectator) return;
+        if (view.phase === "setup.threat") {
+          soundscape.playFoley("card-flip");
+          session.sendAsActive((player) => ({ type: "FLIP_OPENING_THREAT", player }));
+        } else if (view.phase === "playing.draw") {
+          soundscape.playFoley("card-deal");
           session.sendAsActive((player) => ({ type: "DRAW_PLAYER_CARDS", player }));
+        } else if (view.phase === "playing.threat") {
+          soundscape.playFoley("card-flip");
+          session.sendAsActive((player) => ({ type: "DRAW_THREAT", player }));
         }
       }}
     />
@@ -648,6 +808,7 @@
     {#if view.phase === "lobby"}
       <TableLobby {session} palette={assets.palette} {spectator} {onleave} />
     {:else if !hudHidden}
+      <div class="hud-layer" class:tucked={overlayModalActive}>
       <TopTelemetryBar
         {view}
         palette={assets.palette}
@@ -732,7 +893,7 @@
                 }}
               />
 
-              {#if place === "br" && !spectator && (session.mode === "solo" || view.viewerSeat === game.active)}
+              {#if place === "br" && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
                 <div
                   class="turn-controls"
                   role="group"
@@ -744,7 +905,29 @@
                     actionsOpen,
                   }))}
                 >
-                  {#if view.phase === "playing.actions" && !pendingTop}
+                  {#if view.phase === "setup.threat" && !pendingTop}
+                    <button
+                      type="button"
+                      class="turn-btn primary"
+                      data-testid="flip-opening-threat"
+                      onclick={() => {
+                        soundscape.playFoley("card-flip");
+                        session.sendAsActive((player) => ({ type: "FLIP_OPENING_THREAT", player }));
+                      }}
+                    >
+                      Flip Threat ({game.openingThreatsLeft})
+                    </button>
+                    {#if game.openingThreatsLeft > 1}
+                      <button
+                        type="button"
+                        class="turn-btn"
+                        data-testid="flip-all-threats"
+                        onclick={flipAllOpeningThreats}
+                      >
+                        Flip All
+                      </button>
+                    {/if}
+                  {:else if view.phase === "playing.actions" && !pendingTop}
                     <button
                       bind:this={actionsBtnEl}
                       type="button"
@@ -845,29 +1028,21 @@
             surname={activeIdentity.surname}
             locationName={pack.cityById[table.at[activePassport]]?.name ?? ""}
             actions={liveActionRows}
+            extraActions={extraActionRows}
             actionsLeft={game.actionsLeft}
-            allOptionsCount={totalLegalActionsAndEvents}
             onchoose={handleActionRow}
-            onopenall={() => {
-              actionsOpen = false;
-              composerEvent = null;
-              composerOpen = true;
-              soundscape.playFoley("paper-slide");
-            }}
             onclose={() => (actionsOpen = false)}
           />
         {/if}
 
-        {#if composerOpen && !spectator}
-          <LiveActionComposer
+        {#if activeEventDraft && !spectator}
+          <EventTargetBar
             {view}
             {session}
             palette={assets.palette}
-            initialEvent={composerEvent}
-            onclose={() => {
-              composerOpen = false;
-              composerEvent = null;
-            }}
+            eventId={activeEventDraft.eventId}
+            bind:draft={activeEventDraft}
+            onclose={() => (activeEventDraft = null)}
           />
         {/if}
       {/if}
@@ -880,17 +1055,26 @@
           </button>
         </div>
       {/if}
+      </div>
 
       <!-- Live Setup / Postgame / Upkeep & Crisis / Ritual Decision physical overlays -->
-      {#if !spectator && !vaultOpen && !foldersOpen && !openBookletSeat && (queuedReadings.length === 0 || readingSteppedAside) && isCampaignOverlayStep}
-        <LiveCampaignOverlay {view} {session} palette={assets.palette} />
-      {:else if !spectator && !vaultOpen && !foldersOpen && !openBookletSeat && (queuedReadings.length === 0 || readingSteppedAside) && pendingTop && pendingTop.t !== "create-aliases"}
+      {#if showCampaignOverlay}
+        <LiveCampaignOverlay
+          {view}
+          {session}
+          palette={assets.palette}
+          mapBase={assets.mapBase}
+          bind:steppedAside={campaignSteppedAside}
+        />
+      {:else if showDecisionOverlay && pendingTop}
         <LiveDecisionOverlay
           {view}
           {session}
           palette={assets.palette}
+          mapBase={assets.mapBase}
           decision={pendingTop}
           {visibleSeats}
+          bind:steppedAside={decisionSteppedAside}
         />
       {/if}
 
@@ -958,7 +1142,7 @@
     {#if !spectator && openBookletSeat && campaign}
       {@const bookletSeatId = seatByPassport[openBookletSeat]}
       {@const bookletPlayer = bookletSeatId && game ? game.players[bookletSeatId] : null}
-      <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Diplomatic Passport Dossier">
+      <TabletopOverlay origin="passport" label="Diplomatic Passport Dossier">
         <PassportBooklet
           palette={assets.palette}
           seat={openBookletSeat}
@@ -982,9 +1166,9 @@
             },
           }}
         />
-      </div>
+      </TabletopOverlay>
     {:else if !spectator && vaultOpen && campaign}
-      <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Campaign Game Box and Dossier Doors">
+      <TabletopOverlay origin="box" label="Campaign Game Box and Dossier Doors">
         <PackageVault
           palette={assets.palette}
           live={{
@@ -1000,9 +1184,9 @@
             },
           }}
         />
-      </div>
+      </TabletopOverlay>
     {:else if !spectator && foldersOpen && campaign}
-      <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Intelligence, Personnel, Field Manual, and Calendar Archive">
+      <TabletopOverlay origin="folders" label="Intelligence, Personnel, Field Manual, and Calendar Archive">
         <FoldersArchive
           palette={assets.palette}
           live={{
@@ -1013,7 +1197,7 @@
             },
           }}
         />
-      </div>
+      </TabletopOverlay>
     {:else if !spectator && queuedReadings.length > 0}
       <LiveReadingOverlay
         palette={assets.palette}
@@ -1031,45 +1215,36 @@
         }}
       />
     {:else if !spectator && pendingTop?.t === "create-aliases" && campaign}
-      {#if forgeSteppedAside}
-        <button
-          type="button"
-          class="forge-return-btn"
-          data-testid="forge-return"
-          onclick={() => {
-            forgeSteppedAside = false;
-            soundscape.playFoley("paper-slide");
+      <TabletopOverlay
+        origin="passport"
+        label="Passport Forge"
+        returnLabel={`Return to Passport Forge (${pendingTop.affiliation.toUpperCase()})`}
+        bind:steppedAside={forgeSteppedAside}
+      >
+        <PassportForge
+          palette={assets.palette}
+          live={{
+            affiliation: pendingTop.affiliation,
+            seats: visibleSeats,
+            onstepaside: () => {
+              forgeSteppedAside = true;
+              soundscape.playFoley("paper-slide");
+            },
+            oncommit: (entries) => {
+              const aff = pendingTop.affiliation;
+              for (const col of SEATS) {
+                session.syncAppearance(col, aff, agentRoster[col].aliases[aff].appearance);
+              }
+              soundscape.playFoley("stamp-thump");
+              session.sendAsActive((player) => ({
+                type: "DECIDE",
+                player,
+                answer: { t: "create-aliases", entries },
+              }));
+            },
           }}
-        >
-          Return to Passport Forge ({pendingTop.affiliation.toUpperCase()})
-        </button>
-      {:else}
-        <div class="tabletop-overlay-shell" role="dialog" aria-modal="true" aria-label="Passport Forge">
-          <PassportForge
-            palette={assets.palette}
-            live={{
-              affiliation: pendingTop.affiliation,
-              seats: visibleSeats,
-              onstepaside: () => {
-                forgeSteppedAside = true;
-                soundscape.playFoley("paper-slide");
-              },
-              oncommit: (entries) => {
-                const aff = pendingTop.affiliation;
-                for (const col of SEATS) {
-                  session.syncAppearance(col, aff, agentRoster[col].aliases[aff].appearance);
-                }
-                soundscape.playFoley("stamp-thump");
-                session.sendAsActive((player) => ({
-                  type: "DECIDE",
-                  player,
-                  answer: { t: "create-aliases", entries },
-                }));
-              },
-            }}
-          />
-        </div>
-      {/if}
+        />
+      </TabletopOverlay>
     {/if}
 
     {#if session.notice}
@@ -1428,40 +1603,12 @@
     color: var(--ink-primary);
   }
 
-  .tabletop-overlay-shell {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75rem 1rem;
-    background: color-mix(in srgb, var(--surface-desk) 64%, transparent);
-    overflow: hidden;
+  .hud-layer {
+    transition: opacity var(--duration-fast) var(--ease-mechanical);
   }
 
-  .tabletop-overlay-shell > :global(*) {
-    width: 100%;
-    max-width: 74rem;
-    max-height: 100%;
-  }
-
-  .forge-return-btn {
-    position: fixed;
-    bottom: 1.1rem;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: var(--z-modal);
-    padding: 0.5rem 1.05rem;
-    border: 1.5px solid var(--ink-passport-foil);
-    background: var(--surface-desk);
-    color: var(--surface-map-margin);
-    font-family: var(--font-display);
-    font-size: 0.85rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    box-shadow: var(--shadow-document);
-    cursor: pointer;
+  .hud-layer.tucked {
+    opacity: 0;
+    pointer-events: none;
   }
 </style>

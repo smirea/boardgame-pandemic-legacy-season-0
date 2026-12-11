@@ -117,8 +117,18 @@
         } else {
           selectedBox = "0001";
         }
-        if (openedDoors.length > 0) {
-          selectedDoor = openedDoors[openedDoors.length - 1]!;
+        // Pick the latest opened door that actually lives in one of the 3 Dossier Folios (never PEARL doors like 47).
+        const folioDoorSet = new Set(
+          DOSSIER_FOLIOS.flatMap((f) => f.doors.filter((d): d is DoorId => d !== null)),
+        );
+        const lastFolioDoor = [...openedDoors].reverse().find((d) => folioDoorSet.has(d));
+        if (lastFolioDoor) {
+          selectedDoor = lastFolioDoor;
+          const matchingFolio = DOSSIER_FOLIOS.find((f) => f.doors.includes(lastFolioDoor));
+          if (matchingFolio) activeFolio = matchingFolio.id;
+        } else {
+          selectedDoor = "11";
+          activeFolio = "folio-1";
         }
         stage.play({
           name: "Open live campaign Game Box",
@@ -334,7 +344,7 @@
           }}
           data-testid="vault-tab-boxes"
         >
-          Safe Deposit Boxes ({live.openedBoxes.length}/8)
+          Safe Deposit Boxes
         </button>
         <button
           type="button"
@@ -347,11 +357,11 @@
           }}
           data-testid="vault-tab-doors"
         >
-          Dossier Doors ({live.openedDoors.length})
+          Dossier Doors
         </button>
       </div>
       {#if live.onclose}
-        <button type="button" class="paper-tab accent" onclick={live.onclose} data-testid="vault-close">
+        <button type="button" class="paper-tab close-board" onclick={live.onclose} data-testid="vault-close">
           Return to Board
         </button>
       {/if}
@@ -626,6 +636,12 @@
   .live-vault-tabs {
     display: inline-flex;
     gap: 0.45rem;
+  }
+
+  .paper-tab.close-board {
+    background: var(--ink-paper);
+    color: var(--surface-map-margin);
+    border-color: var(--ink-paper);
   }
 
   .packages-desk {

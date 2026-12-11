@@ -10,58 +10,55 @@
     type TransmissionMethod,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onDestroy, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import CityCard from "#lib/cards/CityCard.svelte";
+  import DeckCard from "#lib/cards/DeckCard.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
-  import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
+  import { paintSafeDepositBox } from "#lib/packages/packageData.ts";
   import { paintCoverPipCanvas } from "#lib/passports/passportData.ts";
   import RitualBench from "#lib/rituals/RitualBench.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { getCardArtUrl } from "#lib/story/storyData.ts";
+  import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import TableConsensusGate from "#lib/surfaces/TableConsensusGate.svelte";
+  import TabletopOverlay from "#lib/surfaces/TabletopOverlay.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
   let {
     view,
     session,
     palette,
+    mapBase,
     decision,
     visibleSeats,
+    steppedAside = $bindable(false),
   }: {
     view: PlayerView;
     session: SessionView;
     palette: Palette;
+    mapBase: HTMLImageElement;
     decision: Decision;
     visibleSeats: readonly PassportColor[];
+    steppedAside?: boolean;
   } = $props();
 
   const game = $derived(view.game);
   const options = $derived(view.options);
   const decisionOptions = $derived(options.filter((o) => o.category === "decision"));
 
-  let steppedAside = $state(false);
-
-  // Psych questionnaire answers
   let psychDraft = $state<Record<number, "AGREE" | "DISAGREE" | 1 | 2 | 3 | 4 | 5>>({});
-
-  // Field report 2-step flow: pick report to file -> RitualBench destroys the rejected report
   let fileReportChoice = $state<number | null>(null);
-
-  // Kill-contact 2-step flow: pick contact (or auto if 1) -> RitualBench strikes it out
   let selectedKillIdx = $state<number | null>(null);
-
-  // Forecast order state
   let forecastOrder = $state<string[]>([]);
 
-  // Cover foil pointer-coupled scratch state
   let foilScratch = $state(0);
   let foilDragging = $state(false);
   let foilCanvas = $state<HTMLCanvasElement | null>(null);
 
-  // Consensus votes for Sabik Offer / December Choice
   let schismVotes = $state<Record<PassportColor, "A" | "B">>({
     green: "A",
     black: "A",
@@ -69,11 +66,12 @@
     white: "A",
   });
 
-  const stage = new Stage();
-  stage.add("dec", { aside: 0 });
-  const detachRaf = attachStageRaf(stage);
-  onDestroy(detachRaf);
-  const pose = $derived(stage.poses.dec ?? { aside: 0 });
+  const stickerBg = $derived(stickerPaperTextureUrl(palette, 61));
+  const box0005Url = $derived(
+    decision.t === "sabik-offer"
+      ? paintSafeDepositBox(palette, "0005", "sealed").toDataURL("image/png")
+      : "",
+  );
 
   let lastDecisionKey = "";
   $effect(() => {
@@ -98,7 +96,6 @@
       selectedKillIdx = null;
       foilScratch = 0;
       foilDragging = false;
-      if (stage.poses.dec) stage.poses.dec.aside = 0;
 
       if (d.t === "psych-questions") {
         const init: Record<number, "AGREE" | "DISAGREE" | 1 | 2 | 3 | 4 | 5> = {};
@@ -114,7 +111,6 @@
     });
   });
 
-  // Paint interactive cover scratch-off foil pip using shared canvas painter.
   $effect(() => {
     const el = foilCanvas;
     if (!el || decision.t !== "cover-mitigation") return;
@@ -130,13 +126,9 @@
     ctx.restore();
   });
 
-  function toggleAside() {
-    steppedAside = !steppedAside;
+  function stepAside() {
+    steppedAside = true;
     soundscape.playFoley("paper-slide");
-    stage.play({
-      name: steppedAside ? "Slide decision aside to inspect board" : "Return decision to desk",
-      steps: [{ move: "dec", to: { aside: steppedAside ? 1 : 0 }, ms: 260, ease: "glide" }],
-    });
   }
 
   function triggerScratchCover() {
@@ -189,9 +181,7 @@
   );
 
   const handLimitEventOptions = $derived(
-    decision.t === "hand-limit"
-      ? options.filter((o) => o.command.type === "PLAY")
-      : [],
+    decision.t === "hand-limit" ? options.filter((o) => o.command.type === "PLAY") : [],
   );
 
   const ownerSeat = $derived(view.decisionOwner);
@@ -246,7 +236,7 @@
   const ESCALATION_STEPS = [
     { id: "increase", num: 1, title: "Increase Threat", detail: "Advance Threat Level marker 1 slot." },
     { id: "add-agents", num: 2, title: "Add Agents", detail: "Draw bottom Threat card and place 3 Soviet agents." },
-    { id: "intensify", num: 3, title: "Intensify", detail: "Shuffle Threat discard on top of deck. Counter-Intelligence window open." },
+    { id: "intensify", num: 3, title: "Intensify", detail: "Shuffle Threat discard on top of deck." },
     { id: "pursuit", num: 4, title: "Advance Pursuit", detail: "Advance Pursuit trail toward Soviet territory." },
   ] as const;
 
@@ -263,272 +253,293 @@
   }
 </script>
 
-<div
-  class="decision-backdrop"
-  class:aside={steppedAside}
-  role="dialog"
-  aria-modal={!steppedAside}
-  aria-label={`Pending decision: ${decision.t}`}
-  {@attach feedback("LiveDecisionOverlay", () => ({
-    decision: decision.t,
-    owner: ownerSeat,
-    steppedAside,
-  }))}
+<TabletopOverlay
+  origin={decision.t === "forecast" || decision.t === "escalation" ? "deck" : "center"}
+  label={`Field decision: ${decision.t}`}
+  returnLabel="Return to Decision"
+  bind:steppedAside
 >
-  {#if steppedAside}
-    <button
-      type="button"
-      class="return-pill"
-      data-testid="decision-return"
-      onclick={toggleAside}
+  {#if decision.t === "door14-briefcase"}
+    <RitualBench
+      {palette}
+      ritual="nz-briefcase"
+      syncedWitness={session.mode !== "solo"}
+      live={{
+        seats: visibleSeats,
+        onstepaside: stepAside,
+        oncommit: (outcome) => {
+          const choice = outcome === "blow-up" ? "blow-up" : "open";
+          session.sendAsActive((player) => ({
+            type: "DECIDE",
+            player,
+            answer: { t: "door14-briefcase", choice },
+          }));
+        },
+        onignore: () => {
+          session.sendAsActive((player) => ({
+            type: "DECIDE",
+            player,
+            answer: { t: "door14-briefcase", choice: "ignore" },
+          }));
+        },
+      }}
+    />
+
+  {:else if decision.t === "file-report" && fileReportChoice !== null}
+    {@const rejected = decision.options.find((n) => n !== fileReportChoice) ?? decision.options[1]}
+    <RitualBench
+      {palette}
+      ritual="card-tear"
+      syncedWitness={false}
+      live={{
+        code: `DESTROY REPORT ${rejected}`,
+        title: `Destroy Field Report ${rejected}`,
+        ruleText: `Report ${fileReportChoice} is filed into your Intelligence Folder. Select an implement and permanently destroy Report ${rejected}.`,
+        commitLabel: `Destroy Report ${rejected} & File ${fileReportChoice}`,
+        seats: visibleSeats,
+        onstepaside: stepAside,
+        oncommit: () => {
+          const chosen = fileReportChoice!;
+          soundscape.playFoley("folder-tuck");
+          session.sendAsActive((player) => ({
+            type: "DECIDE",
+            player,
+            answer: { t: "file-report", chosen },
+          }));
+        },
+      }}
+    />
+
+  {:else if decision.t === "kill-contact" && activeKillItem}
+    <RitualBench
+      {palette}
+      ritual="contact-strike"
+      syncedWitness={false}
+      live={{
+        code: "CONTACT COMPROMISED",
+        title: `Cross Out ${activeKillItem.name}`,
+        ruleText: `Strike through ${activeKillItem.name} on ${agentRoster[activeKillItem.passport].surname}'s ${activeKillItem.affiliation} passport.`,
+        commitLabel: `Strike Out ${activeKillItem.name}`,
+        contactName: activeKillItem.name,
+        contactCity: activeKillItem.city,
+        seats: visibleSeats,
+        onstepaside: stepAside,
+        oncommit: () => {
+          session.send(activeKillItem.opt.command);
+        },
+      }}
+    />
+
+  {:else if decision.t === "escalation"}
+    <div
+      class="escalation-spread"
+      {@attach feedback("EscalationCrisis", () => ({
+        step: decision.step,
+        left: decision.escalationsLeft,
+        city: decision.drawnBottomCity ?? null,
+      }))}
     >
-      Return to Decision
-    </button>
-  {/if}
+      <div class="esc-card-col" {@attach feedback("EscalationCardVisual", () => ({ city: decision.drawnBottomCity ?? null }))}>
+        {#if decision.drawnBottomCity}
+          <DeckCard
+            {palette}
+            {mapBase}
+            kind="threat"
+            city={decision.drawnBottomCity}
+            title={pack.cityById[decision.drawnBottomCity].name}
+            body="Place 3 Soviet agents in this city."
+            shownAt={168}
+          />
+        {:else}
+          <DeckCard
+            {palette}
+            {mapBase}
+            kind="escalation"
+            artUrl="/art/cards/escalation-alert.webp"
+            shownAt={168}
+          />
+        {/if}
+      </div>
 
-  <div
-    class="decision-shell"
-    style:transform={`translateY(${pose.aside * 112}%)`}
-    style:opacity={Math.max(0, 1 - pose.aside * 1.1)}
-    style:pointer-events={steppedAside ? "none" : "auto"}
-  >
-    {#if decision.t === "door14-briefcase"}
-      <RitualBench
-        {palette}
-        ritual="nz-briefcase"
-        syncedWitness={session.mode !== "solo"}
-        live={{
-          seats: visibleSeats,
-          onstepaside: toggleAside,
-          oncommit: (outcome) => {
-            const choice = outcome === "blow-up" ? "blow-up" : "open";
-            session.sendAsActive((player) => ({
-              type: "DECIDE",
-              player,
-              answer: { t: "door14-briefcase", choice },
-            }));
-          },
-          onignore: () => {
-            session.sendAsActive((player) => ({
-              type: "DECIDE",
-              player,
-              answer: { t: "door14-briefcase", choice: "ignore" },
-            }));
-          },
-        }}
-      />
-
-    {:else if decision.t === "file-report" && fileReportChoice !== null}
-      {@const rejected = decision.options.find((n) => n !== fileReportChoice) ?? decision.options[1]}
-      <RitualBench
-        {palette}
-        ritual="card-tear"
-        syncedWitness={false}
-        live={{
-          code: `OPS ${rejected} · DESTROY UNCHOSEN REPORT`,
-          title: `Destroy Operations Card ${rejected}`,
-          ruleText: `Operations Card ${fileReportChoice} is filed into your Intelligence Folder. Choose an implement and permanently destroy Operations Card ${rejected}.`,
-          commitLabel: `Destroy Ops ${rejected} & File Ops ${fileReportChoice}`,
-          seats: visibleSeats,
-          onstepaside: toggleAside,
-          oncommit: () => {
-            const chosen = fileReportChoice!;
-            soundscape.playFoley("folder-tuck");
-            session.sendAsActive((player) => ({
-              type: "DECIDE",
-              player,
-              answer: { t: "file-report", chosen },
-            }));
-          },
-        }}
-      />
-
-    {:else if decision.t === "kill-contact" && activeKillItem}
-      <RitualBench
-        {palette}
-        ritual="contact-strike"
-        syncedWitness={false}
-        live={{
-          code: "DEBRIEF 139 · CONTACT COMPROMISED",
-          title: `Cross Out ${activeKillItem.name}`,
-          ruleText: `Strike through ${activeKillItem.name} on ${activeKillItem.passport} (${activeKillItem.affiliation}). That contact is permanently dead.`,
-          commitLabel: `Strike Out ${activeKillItem.name}`,
-          contactName: activeKillItem.name,
-          contactCity: activeKillItem.city,
-          seats: visibleSeats,
-          onstepaside: toggleAside,
-          oncommit: () => {
-            session.send(activeKillItem.opt.command);
-          },
-        }}
-      />
-
-    {:else if decision.t === "escalation"}
-      <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.3} seed={701}>
-        <section class="dec-pad compact" aria-label="Escalation Sequence">
-          <header class="dec-head">
-            <div>
-              <span class="kicker">ESCALATION ALERT · {decision.escalationsLeft} REMAINING</span>
-              <h2>Resolve Escalation Sequence</h2>
-            </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
-              Inspect Board
-            </button>
-          </header>
-
-          <div class="esc-steps">
-            {#each ESCALATION_STEPS as st (st.id)}
-              {@const active = decision.step === st.id}
-              <div class="esc-step" data-active={active}>
-                <span class="esc-num">{st.num}</span>
-                <div>
-                  <strong>{st.title}</strong>
-                  <p>{st.detail}</p>
-                </div>
+      <div class="compact-card-wrap">
+        <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.3} seed={701}>
+          <section class="dec-pad" aria-label="Escalation Sequence">
+            <header class="dec-head">
+              <div>
+                <span class="kicker">ESCALATION · {decision.escalationsLeft} REMAINING</span>
+                <h2>Resolve Escalation</h2>
               </div>
-            {/each}
-          </div>
+              <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
+                Inspect Board
+              </button>
+            </header>
 
-          {#if decision.drawnBottomCity}
-            <p class="esc-callout">
-              Bottom Threat drawn: <strong>{pack.cityById[decision.drawnBottomCity].name}</strong> (+3 Soviet agents)
-            </p>
-          {/if}
-
-          {#if decision.step === "intensify" && counterIntelOptions.length > 0}
-            <div class="ci-window" role="region" aria-label="Counter-Intelligence window">
-              <span class="kicker">COUNTER-INTELLIGENCE WINDOW OPEN · EXILE 1 THREAT DISCARD</span>
-              <div class="chip-grid">
-                {#each counterIntelOptions as ciOpt (ciOpt.key)}
-                  <button
-                    type="button"
-                    class="choice-chip accent"
-                    onclick={() => {
-                      soundscape.playFoley("card-play");
-                      session.send(ciOpt.command);
-                    }}
-                    data-testid={`ci-${ciOpt.key}`}
-                  >
-                    {ciOpt.label}
-                  </button>
-                {/each}
-              </div>
-            </div>
-          {/if}
-
-          <footer class="dec-foot">
-            <span>Step: <strong>{decision.step.toUpperCase()}</strong></span>
-            <button
-              type="button"
-              class="btn-primary danger"
-              data-testid="escalation-continue"
-              onclick={() => {
-                soundscape.playFoley("stamp-thump");
-                session.sendAsActive((player) => ({
-                  type: "DECIDE",
-                  player,
-                  answer: { t: "escalation" },
-                }));
-              }}
-            >
-              {decision.step === "intensify" ? "Intensify Threat Deck" : "Continue Escalation"}
-            </button>
-          </footer>
-        </section>
-      </PaperSheet>
-
-    {:else if decision.t === "forecast"}
-      <PaperSheet {palette} stock="security" elevated tilt={0.2} seed={709}>
-        <section class="dec-pad" aria-label="Forecast Threat Deck Order">
-          <header class="dec-head">
-            <div>
-              <span class="kicker">FORECAST · REORDER TOP {forecastOrder.length} THREAT CARDS</span>
-              <h2>Arrange Upcoming Soviet Operations</h2>
-            </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
-              Inspect Board
-            </button>
-          </header>
-
-          <div class="forecast-strip">
-            {#each forecastOrder as cardId, idx (cardId)}
-              {@const card = decision.cards.find((c) => c.id === cardId)}
-              {#if card}
-                {@const city = pack.cityById[card.city]}
-                <div class="forecast-card" data-aff={city.affiliation}>
-                  <span class="fc-rank">#{idx + 1}{idx === 0 ? " NEXT" : ""}</span>
-                  <strong>{city.name}</strong>
-                  <span class="fc-sub">
-                    {card.kind === "infection" ? `MEDUSA · Int ${card.startingIntensity}` : pack.regionNames[city.region]}
-                  </span>
-                  <div class="fc-controls">
-                    <button
-                      type="button"
-                      class="mini-move"
-                      disabled={idx === 0}
-                      aria-label={`Move ${city.name} earlier`}
-                      onclick={() => moveForecastCard(idx, -1)}
-                    >
-                      ←
-                    </button>
-                    <button
-                      type="button"
-                      class="mini-move"
-                      disabled={idx === forecastOrder.length - 1}
-                      aria-label={`Move ${city.name} later`}
-                      onclick={() => moveForecastCard(idx, 1)}
-                    >
-                      →
-                    </button>
+            <div class="esc-steps">
+              {#each ESCALATION_STEPS as st (st.id)}
+                {@const active = decision.step === st.id}
+                <div
+                  class="esc-step"
+                  data-active={active}
+                  {@attach feedback("EscalationStep", () => ({ step: st.id, active }))}
+                >
+                  <span class="esc-num">{st.num}</span>
+                  <div>
+                    <strong>{st.title}</strong>
+                    <p>{st.detail}</p>
                   </div>
                 </div>
-              {/if}
-            {/each}
+              {/each}
+            </div>
+
+            {#if decision.step === "intensify" && counterIntelOptions.length > 0}
+              <div class="ci-window" role="region" aria-label="Counter-Intelligence window">
+                <span class="kicker">COUNTER-INTELLIGENCE · EXILE 1 THREAT DISCARD</span>
+                <div class="chip-grid">
+                  {#each counterIntelOptions as ciOpt (ciOpt.key)}
+                    <button
+                      type="button"
+                      class="choice-chip accent"
+                      onclick={() => {
+                        soundscape.playFoley("card-play");
+                        session.send(ciOpt.command);
+                      }}
+                      data-testid={`ci-${ciOpt.key}`}
+                      {@attach feedback("CounterIntelOption", () => ({ key: ciOpt.key }))}
+                    >
+                      {ciOpt.label}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+
+            <footer class="dec-foot">
+              <span></span>
+              <button
+                type="button"
+                class="btn-primary danger"
+                data-testid="escalation-continue"
+                onclick={() => {
+                  soundscape.playFoley("stamp-thump");
+                  session.sendAsActive((player) => ({
+                    type: "DECIDE",
+                    player,
+                    answer: { t: "escalation" },
+                  }));
+                }}
+              >
+                {decision.step === "intensify" ? "Intensify Threat Deck" : "Continue Escalation"}
+              </button>
+            </footer>
+          </section>
+        </PaperSheet>
+      </div>
+    </div>
+
+  {:else if decision.t === "forecast"}
+    <section
+      class="card-spread-stage"
+      aria-label="Forecast Threat Deck Order"
+      {@attach feedback("ForecastSpread", () => ({ count: forecastOrder.length }))}
+    >
+      <div class="spread-bar">
+        <PaperSheet {palette} stock="security" elevated tilt={0.18} seed={709}>
+          <div class="bar-inner">
+            <div>
+              <span class="kicker">FORECAST · TOP {forecastOrder.length} THREAT CARDS</span>
+              <h2>Order Next Draws (#1 Drawn First)</h2>
+            </div>
+            <div class="bar-actions">
+              <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
+                Inspect Board
+              </button>
+              <button
+                type="button"
+                class="btn-primary"
+                data-testid="forecast-confirm"
+                onclick={() => {
+                  soundscape.playFoley("card-deal");
+                  session.sendAsActive((player) => ({
+                    type: "DECIDE",
+                    player,
+                    answer: { t: "forecast", order: forecastOrder },
+                  }));
+                }}
+              >
+                Confirm Order
+              </button>
+            </div>
           </div>
+        </PaperSheet>
+      </div>
 
-          <footer class="dec-foot">
-            <span>#1 is drawn first on the next Threat step.</span>
-            <button
-              type="button"
-              class="btn-primary"
-              data-testid="forecast-confirm"
-              onclick={() => {
-                soundscape.playFoley("card-deal");
-                session.sendAsActive((player) => ({
-                  type: "DECIDE",
-                  player,
-                  answer: { t: "forecast", order: forecastOrder },
-                }));
-              }}
+      <div class="forecast-cards-row">
+        {#each forecastOrder as cardId, idx (cardId)}
+          {@const card = decision.cards.find((c) => c.id === cardId)}
+          {#if card}
+            {@const city = pack.cityById[card.city]}
+            <div
+              class="forecast-slot"
+              {@attach feedback("ForecastCard", () => ({ rank: idx + 1, city: card.city, kind: card.kind }))}
             >
-              Confirm Top {forecastOrder.length} Order
-            </button>
-          </footer>
-        </section>
-      </PaperSheet>
+              <span class="rank-pill">{idx === 0 ? "#1 NEXT" : `#${idx + 1}`}</span>
+              <DeckCard
+                {palette}
+                {mapBase}
+                kind={card.kind === "infection" ? "infection" : "threat"}
+                city={card.city}
+                title={city.name}
+                body={card.kind === "infection" ? `MEDUSA Intensity ${card.startingIntensity}` : pack.regionNames[city.region]}
+                shownAt={136}
+              />
+              <div class="fc-controls">
+                <button
+                  type="button"
+                  class="mini-move"
+                  disabled={idx === 0}
+                  aria-label={`Move ${city.name} earlier`}
+                  onclick={() => moveForecastCard(idx, -1)}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  class="mini-move"
+                  disabled={idx === forecastOrder.length - 1}
+                  aria-label={`Move ${city.name} later`}
+                  onclick={() => moveForecastCard(idx, 1)}
+                >
+                  →
+                </button>
+              </div>
+            </div>
+          {/if}
+        {/each}
+      </div>
+    </section>
 
-    {:else if decision.t === "cover-mitigation"}
-      {@const suitcaseOpt = decisionOptions.find((o) => o.command.type === "DECIDE" && o.command.answer.t === "cover-mitigation" && o.command.answer.choice === "suitcase")}
-      {@const managerOpts = decisionOptions.filter((o) => o.command.type === "DECIDE" && o.command.answer.t === "cover-mitigation" && o.command.answer.choice === "collective-manager")}
+  {:else if decision.t === "cover-mitigation"}
+    {@const suitcaseOpt = decisionOptions.find((o) => o.command.type === "DECIDE" && o.command.answer.t === "cover-mitigation" && o.command.answer.choice === "suitcase")}
+    {@const managerOpts = decisionOptions.filter((o) => o.command.type === "DECIDE" && o.command.answer.t === "cover-mitigation" && o.command.answer.choice === "collective-manager")}
+    <div class="compact-card-wrap">
       <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.25} seed={719}>
-        <section class="dec-pad compact" aria-label="Cover Compromised">
+        <section class="dec-pad" aria-label="Cover Compromised">
           <header class="dec-head">
             <div>
               <span class="kicker">COVER EXPOSURE · {ownerName?.toUpperCase() ?? decision.seat.toUpperCase()}</span>
-              <h2>Mitigate or Scratch 1 Cover Pip</h2>
+              <h2>Scratch 1 Cover Pip</h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
           </header>
 
           <p class="dec-body">
-            Source: <strong>{decision.source}</strong>
-            {#if decision.more > 0}· {decision.more} additional cover loss queued after this.{/if}
+            Exposure from <strong>{decision.source}</strong>{#if decision.more > 0} ({decision.more} more queued){/if}.
           </p>
 
           <div class="cover-mitigation-row">
-            <div class="foil-well">
+            <div class="foil-well" {@attach feedback("CoverFoilPip", () => ({ seat: decision.seat, progress: foilScratch }))}>
               <canvas
                 bind:this={foilCanvas}
                 class="foil-canvas"
@@ -544,7 +555,7 @@
                 data-testid="cover-scratch-btn"
                 onclick={triggerScratchCover}
               >
-                Scratch Cover Pip
+                Scratch Foil
               </button>
             </div>
 
@@ -558,8 +569,9 @@
                     soundscape.playFoley("stamp-thump");
                     session.send(suitcaseOpt.command);
                   }}
+                  {@attach feedback("CoverMitigationOption", () => ({ kind: "suitcase" }))}
                 >
-                  Check Suitcase Full of Money (Prevent Loss)
+                  Use Suitcase Full of Money
                 </button>
               {/if}
               {#each managerOpts as mOpt (mOpt.key)}
@@ -570,157 +582,198 @@
                     soundscape.playFoley("card-discard");
                     session.send(mOpt.command);
                   }}
+                  {@attach feedback("CoverMitigationOption", () => ({ kind: "collective-manager", key: mOpt.key }))}
                 >
                   {mOpt.label}
                 </button>
               {/each}
               {#if !suitcaseOpt && managerOpts.length === 0}
-                <p class="waiting-copy">No mitigation assets or cards available. Rub the silver foil or click Scratch Cover Pip.</p>
+                <p class="waiting-copy">Rub the silver foil across the pip or press Scratch Foil.</p>
               {/if}
             </div>
           </div>
         </section>
       </PaperSheet>
+    </div>
 
-    {:else if decision.t === "choose-liability"}
-      <PaperSheet {palette} stock="manila-deep" elevated tilt={0.25} seed={727}>
-        <section class="dec-pad" aria-label="Assign Permanent Liability">
-          <header class="dec-head">
+  {:else if decision.t === "choose-liability"}
+    <section
+      class="card-spread-stage"
+      aria-label="Assign Permanent Liability"
+      {@attach feedback("LiabilitySpread", () => ({ region: decision.region, owner: ownerSeat }))}
+    >
+      <div class="spread-bar">
+        <PaperSheet {palette} stock="manila-deep" elevated tilt={0.22} seed={727}>
+          <div class="bar-inner">
             <div>
               <span class="kicker">COVER BLOWN · {pack.regionNames[decision.region].toUpperCase()}</span>
-              <h2>Paste Liability Sticker onto {ownerName ?? decision.seat}</h2>
+              <h2>Affix Liability to {ownerName ?? decision.seat}</h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
-          </header>
-
-          <div class="liability-grid">
-            {#each decisionOptions as opt (opt.key)}
-              {#if opt.command.type === "DECIDE" && opt.command.answer.t === "choose-liability"}
-                {@const liab = pack.liabilityById[opt.command.answer.liability as LiabilityId]}
-                <button
-                  type="button"
-                  class="liability-card"
-                  onclick={() => {
-                    soundscape.playFoley("sticker-press");
-                    session.send(opt.command);
-                  }}
-                  data-testid={`liability-${opt.command.answer.liability}`}
-                >
-                  <strong>{liab?.name ?? opt.label}</strong>
-                  <p><RulesCopy text={liab?.text ?? ""} /></p>
-                </button>
-              {/if}
-            {/each}
           </div>
-        </section>
-      </PaperSheet>
+        </PaperSheet>
+      </div>
 
-    {:else if decision.t === "hand-limit" || decision.t === "discard-card"}
-      {@const ownerPlayer = game?.players[decision.seat]}
-      <PaperSheet {palette} stock="manila" elevated tilt={-0.2} seed={733}>
-        <section class="dec-pad" aria-label="Discard Hand Card">
-          <header class="dec-head">
+      <div class="liability-spread">
+        {#each decisionOptions as opt, idx (opt.key)}
+          {#if opt.command.type === "DECIDE" && opt.command.answer.t === "choose-liability"}
+            {@const liabId = opt.command.answer.liability as LiabilityId}
+            {@const liab = pack.liabilityById[liabId]}
+            <button
+              type="button"
+              class="liability-sticker"
+              style:background-image={`url(${stickerBg})`}
+              style:--tile-tilt={`${((idx % 3) - 1) * 0.9}deg`}
+              onclick={() => {
+                soundscape.playFoley("sticker-press");
+                session.send(opt.command);
+              }}
+              data-testid={`liability-${liabId}`}
+              {@attach feedback("LiabilitySticker", () => ({ id: liabId }))}
+            >
+              <strong>{liab?.name ?? opt.label}</strong>
+              <p><RulesCopy text={liab?.text ?? ""} /></p>
+            </button>
+          {/if}
+        {/each}
+      </div>
+    </section>
+
+  {:else if decision.t === "hand-limit" || decision.t === "discard-card"}
+    {@const ownerPlayer = game?.players[decision.seat]}
+    <section
+      class="card-spread-stage"
+      aria-label="Discard Hand Card"
+      {@attach feedback("DiscardSpread", () => ({ kind: decision.t, seat: decision.seat }))}
+    >
+      <div class="spread-bar">
+        <PaperSheet {palette} stock="manila" elevated tilt={-0.18} seed={733}>
+          <div class="bar-inner">
             <div>
               <span class="kicker">
                 {decision.t === "hand-limit"
-                  ? `HAND LIMIT EXCEEDED · ${ownerName?.toUpperCase() ?? decision.seat.toUpperCase()}`
-                  : `FORCED DISCARD · ${decision.remaining} LEFT · ${decision.source.toUpperCase()}`}
+                  ? `HAND LIMIT · ${ownerName?.toUpperCase() ?? decision.seat.toUpperCase()}`
+                  : `FORCED DISCARD · ${decision.remaining} LEFT`}
               </span>
               <h2>Choose Card to Discard{decision.t === "hand-limit" ? " or Play Event" : ""}</h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
-          </header>
-
-          <div class="discard-hand-grid">
-            {#each ownerPlayer?.hand ?? [] as entry (entry.id)}
-              {@const discardOpt = decisionOptions.find(
-                (o) =>
-                  o.command.type === "DECIDE" &&
-                  (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card") &&
-                  o.command.answer.card === entry.id,
-              )}
-              {@const isSymptom = entry.card.kind === "symptom"}
-              {@const title =
-                entry.card.kind === "city"
-                  ? pack.cityById[entry.card.city].name
-                  : entry.card.kind === "event"
-                    ? pack.eventById[entry.card.event].name
-                    : entry.card.kind === "symptom"
-                      ? entry.card.name
-                      : entry.card.kind}
-              <button
-                type="button"
-                class="discard-card-tile"
-                class:locked={isSymptom || !discardOpt}
-                disabled={!discardOpt}
-                onclick={() => {
-                  if (!discardOpt) return;
-                  soundscape.playFoley("card-discard");
-                  session.send(discardOpt.command);
-                }}
-                data-testid={`discard-card-${entry.id}`}
-              >
-                <span class="dc-kind">
-                  {entry.card.kind === "city"
-                    ? pack.cityById[entry.card.city].affiliation.toUpperCase()
-                    : entry.card.kind.toUpperCase()}
-                </span>
-                <strong>{title}</strong>
-                <span class="dc-status">{isSymptom ? "Symptom · Locked" : discardOpt ? "Click to Discard" : "Unavailable"}</span>
-              </button>
-            {/each}
           </div>
+        </PaperSheet>
+      </div>
 
-          {#if handLimitEventOptions.length > 0}
-            <div class="ci-window">
-              <span class="kicker">OR PLAY AN EVENT TO REDUCE HAND SIZE</span>
-              <div class="chip-grid">
-                {#each handLimitEventOptions as evOpt (evOpt.key)}
-                  <button
-                    type="button"
-                    class="choice-chip accent"
-                    onclick={() => {
-                      soundscape.playFoley("card-play");
-                      session.send(evOpt.command);
-                    }}
-                  >
-                    {cleanLabel(evOpt.label)}
-                  </button>
-                {/each}
+      <div class="discard-cards-row">
+        {#each ownerPlayer?.hand ?? [] as entry (entry.id)}
+          {@const discardOpt = decisionOptions.find(
+            (o) =>
+              o.command.type === "DECIDE" &&
+              (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card") &&
+              o.command.answer.card === entry.id,
+          )}
+          {@const isSymptom = entry.card.kind === "symptom"}
+          <button
+            type="button"
+            class="discard-real-card"
+            class:locked={isSymptom || !discardOpt}
+            disabled={!discardOpt}
+            onclick={() => {
+              if (!discardOpt) return;
+              soundscape.playFoley("card-discard");
+              session.send(discardOpt.command);
+            }}
+            data-testid={`discard-card-${entry.id}`}
+            {@attach feedback("DiscardCard", () => ({ cardId: entry.id, kind: entry.card.kind, locked: !discardOpt }))}
+          >
+            {#if entry.card.kind === "city"}
+              <div class="city-card-box">
+                <CityCard {palette} {mapBase} city={entry.card.city} shownAt={134} />
               </div>
-            </div>
-          {/if}
-        </section>
-      </PaperSheet>
+            {:else if entry.card.kind === "event"}
+              {@const ev = pack.eventById[entry.card.event]}
+              <DeckCard
+                {palette}
+                {mapBase}
+                kind="event"
+                artUrl={getCardArtUrl("event", entry.card.event)}
+                title={ev.name}
+                body={ev.text}
+                shownAt={134}
+              />
+            {:else if entry.card.kind === "symptom"}
+              <DeckCard
+                {palette}
+                {mapBase}
+                kind="symptom"
+                artUrl={getCardArtUrl("symptom", entry.card.id)}
+                title={entry.card.name}
+                body="Cannot be discarded."
+                shownAt={134}
+              />
+            {/if}
+          </button>
+        {/each}
+      </div>
 
-    {:else if decision.t === "psych-questions"}
-      <PaperSheet {palette} stock="security" elevated tilt={-0.25} seed={743}>
-        <section class="dec-pad compact" aria-label="Langley Psychological Evaluation">
+      {#if handLimitEventOptions.length > 0}
+        <div class="spread-bar">
+          <PaperSheet {palette} stock="security" tilt={0.12} seed={739}>
+            <div class="ci-strip">
+              <span class="kicker">PLAY EVENT</span>
+              {#each handLimitEventOptions as evOpt (evOpt.key)}
+                <button
+                  type="button"
+                  class="choice-chip accent"
+                  onclick={() => {
+                    soundscape.playFoley("card-play");
+                    session.send(evOpt.command);
+                  }}
+                  {@attach feedback("HandLimitEvent", () => ({ key: evOpt.key }))}
+                >
+                  {cleanLabel(evOpt.label)}
+                </button>
+              {/each}
+            </div>
+          </PaperSheet>
+        </div>
+      {/if}
+    </section>
+
+  {:else if decision.t === "psych-questions"}
+    <!-- Compact optical-bubble evaluation slip matching printed 01-05b (zero raw Legacy deck numbers) -->
+    <div
+      class="bubble-card-wrap"
+      {@attach feedback("PsychEvaluationCard", () => ({ questions: decision.questions.length }))}
+    >
+      <PaperSheet {palette} stock="security" elevated tilt={-0.28} seed={743}>
+        <section class="dec-pad bubble-card" aria-label="Langley Psychological Evaluation">
           <header class="dec-head">
             <div>
-              <span class="kicker">PERSONNEL FILE · PSYCHOLOGICAL EVALUATION ({decision.cardId.toUpperCase()})</span>
-              <h2>Answer as a Team</h2>
+              <span class="kicker">PERSONNEL EVALUATION · {view.campaign.monthName.toUpperCase()} 1962</span>
+              <h2>Psychological Assessment</h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
           </header>
 
           <div class="psych-list">
             {#each decision.questions as q (q.number)}
-              <div class="psych-row">
-                <p class="psych-prompt"><strong>Q{q.number}.</strong> {q.prompt}</p>
+              <div
+                class="psych-row"
+                {@attach feedback("PsychQuestion", () => ({ number: q.number, answer: psychDraft[q.number] }))}
+              >
+                <p class="psych-prompt"><strong>{q.number}.</strong> {q.prompt}</p>
                 {#if q.kind === "agree-disagree"}
-                  <div class="psych-choices" role="radiogroup" aria-label={`Question ${q.number}`}>
+                  <div class="bubble-group" role="radiogroup" aria-label={`Question ${q.number}`}>
                     {#each (["AGREE", "DISAGREE"] as const) as val (val)}
                       <button
                         type="button"
                         role="radio"
-                        class="psych-btn"
+                        class="bubble-opt"
                         aria-checked={psychDraft[q.number] === val}
                         onclick={() => {
                           psychDraft = { ...psychDraft, [q.number]: val };
@@ -728,17 +781,18 @@
                         }}
                         data-testid={`psych-q${q.number}-${val.toLowerCase()}`}
                       >
-                        {val}
+                        <span class="bubble-dot" aria-hidden="true"></span>
+                        <span>{val}</span>
                       </button>
                     {/each}
                   </div>
                 {:else}
-                  <div class="psych-choices" role="radiogroup" aria-label={`Question ${q.number} scale 1 to 5`}>
+                  <div class="bubble-group" role="radiogroup" aria-label={`Question ${q.number} scale 1 to 5`}>
                     {#each ([1, 2, 3, 4, 5] as const) as n (n)}
                       <button
                         type="button"
                         role="radio"
-                        class="psych-btn num"
+                        class="bubble-opt num"
                         aria-checked={psychDraft[q.number] === n}
                         onclick={() => {
                           psychDraft = { ...psychDraft, [q.number]: n };
@@ -756,7 +810,7 @@
           </div>
 
           <footer class="dec-foot">
-            <span>Logged permanently into your Personnel File.</span>
+            <span></span>
             <button
               type="button"
               class="btn-primary"
@@ -771,21 +825,23 @@
                 }));
               }}
             >
-              File Evaluation in Personnel Folder
+              File Evaluation
             </button>
           </footer>
         </section>
       </PaperSheet>
+    </div>
 
-    {:else if decision.t === "file-report"}
+  {:else if decision.t === "file-report"}
+    <div class="report-stage-wrap">
       <PaperSheet {palette} stock="manila" elevated tilt={0.2} seed={751}>
         <section class="dec-pad" aria-label="File Field Report Dilemma">
           <header class="dec-head">
             <div>
-              <span class="kicker">INTELLIGENCE DILEMMA · CHOOSE 1 TO FILE, DESTROY THE OTHER</span>
+              <span class="kicker">INTELLIGENCE FILING · DESTROY UNCHOSEN REPORT</span>
               <h2>{decision.prompt}</h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
           </header>
@@ -794,8 +850,11 @@
             {#each decision.options as opsNum (opsNum)}
               {@const opsCard = pack.operationsArchive[opsNum]}
               {@const opsText = (opsCard?.flavor || opsCard?.text || "").replace(/\s+/g, " ").trim()}
-              <article class="report-option">
-                <span class="kicker">OPERATIONS CARD {opsNum}</span>
+              <article
+                class="report-option"
+                {@attach feedback("FieldReportOption", () => ({ opsNum }))}
+              >
+                <span class="kicker">REPORT {opsNum}</span>
                 <p class="report-copy">{opsText || `Field Report ${opsNum}`}</p>
                 <button
                   type="button"
@@ -806,23 +865,25 @@
                     fileReportChoice = opsNum;
                   }}
                 >
-                  File Ops {opsNum} & Destroy Other
+                  File Report {opsNum}
                 </button>
               </article>
             {/each}
           </div>
         </section>
       </PaperSheet>
+    </div>
 
-    {:else if decision.t === "transmission-report" || decision.t === "deployment-report"}
+  {:else if decision.t === "transmission-report" || decision.t === "deployment-report"}
+    <div class="bubble-card-wrap">
       <PaperSheet {palette} stock="manila" elevated tilt={-0.2} seed={757}>
-        <section class="dec-pad compact" aria-label="Intelligence Filing">
+        <section class="dec-pad bubble-card" aria-label="Intelligence Filing">
           <header class="dec-head">
             <div>
               <span class="kicker">
                 {decision.t === "transmission-report"
-                  ? "APRIL · MEDUSA TRANSMISSION REPORT (04-01)"
-                  : "AUGUST · MEDUSA DEPLOYMENT REPORT (08-10)"}
+                  ? "APRIL 1962 · MEDUSA TRANSMISSION REPORT"
+                  : "AUGUST 1962 · MEDUSA DEPLOYMENT REPORT"}
               </span>
               <h2>
                 {decision.t === "transmission-report"
@@ -830,7 +891,7 @@
                   : "How Will the Soviets Deploy MEDUSA?"}
               </h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
           </header>
@@ -850,6 +911,7 @@
                       answer: { t: "transmission-report", method: item.id },
                     }));
                   }}
+                  {@attach feedback("IntelMemoOption", () => ({ kind: "transmission", id: item.id }))}
                 >
                   {item.label}
                 </button>
@@ -868,6 +930,7 @@
                       answer: { t: "deployment-report", answer: item.id },
                     }));
                   }}
+                  {@attach feedback("IntelMemoOption", () => ({ kind: "deployment", id: item.id }))}
                 >
                   {item.label}
                 </button>
@@ -876,152 +939,206 @@
           </div>
         </section>
       </PaperSheet>
+    </div>
 
-    {:else if decision.t === "sabik-offer"}
-      <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.3} seed={1101}>
-        <section class="dec-pad" aria-label="November Schism — Sabik's Offer">
-          <header class="dec-head">
-            <div>
-              <span class="kicker">NOVEMBER 1962 · OPERATIONS 76 · IRREVERSIBLE CAMPAIGN FORK</span>
-              <h2>An Offer from Agent Charles Sabik</h2>
-            </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
-              Inspect Board
-            </button>
-          </header>
+  {:else if decision.t === "sabik-offer"}
+    <!-- Dramatic November Great Schism confrontation over the darkened 3D desk (strictly spoiler-free!) -->
+    <section
+      class="confrontation-stage"
+      aria-label="November Schism — Agent Sabik's Offer"
+      {@attach feedback("NovemberSchismStage", () => ({ mode: session.mode }))}
+    >
+      <div
+        class="bust-stage"
+        {@attach feedback("SabikBust", () => ({ pose: "bitter" }))}
+      >
+        <img
+          class="confrontation-bust"
+          src="/art/characters/sabik-bitter.webp"
+          alt="Agent Charles Sabik, unmasked"
+          draggable="false"
+        />
+      </div>
 
-          <div class="schism-pair">
-            <div class="schism-side cia">
-              <img class="schism-still" src={getCardArtUrl("story", "05-01-langley-raid")} alt="CIA Langley Directorate" />
-              <strong>Decline Sabik · Remain with CIA</strong>
-              <p>Cross out one Contact (Debrief 139), keep the CIA Legacy Deck, and destroy Safe Deposit Box 0005 unopened.</p>
-            </div>
-            <div class="schism-side sabik">
-              <img class="schism-still" src={getCardArtUrl("story", "11-01-sabik-note")} alt="Agent Sabik folded note" />
-              <strong>Accept Sabik · Open Box 0005</strong>
-              <p>Destroy the remaining CIA Legacy Deck unread, join Project ZODIAC (Debrief 242), and infiltrate Langley HQ.</p>
-            </div>
-          </div>
-
-          {#if session.mode !== "solo"}
-            <TableConsensusGate
-              {palette}
-              mode="choice"
-              seats={visibleSeats}
-              enabled
-              bind:choiceVotes={schismVotes}
-              optionA={{ tag: "CIA DIRECTORATE", label: "Decline Sabik (D139)" }}
-              optionB={{ tag: "AGENT SABIK · 0005", label: "Accept Offer (D242)" }}
-              onCommitChoice={(choice) => {
-                soundscape.playStinger("sabik-unmask");
-                session.sendAsActive((player) => ({
-                  type: "DECIDE",
-                  player,
-                  answer: { t: "sabik-offer", choice: choice === "A" ? "decline" : "accept" },
-                }));
-              }}
+      <div class="schism-desk-right">
+        <div class="schism-artifacts">
+          <figure
+            class="folded-note-card"
+            {@attach feedback("SabikNote", () => ({ artifact: "11-01-sabik-note" }))}
+          >
+            <img
+              src={getCardArtUrl("story", "11-01-sabik-note")}
+              alt="Handwritten note from Charles Sabik"
+              draggable="false"
             />
-          {:else}
+          </figure>
+          <figure
+            class="box0005-card"
+            {@attach feedback("Box0005Sealed", () => ({ box: "0005", state: "sealed" }))}
+          >
+            <img src={box0005Url} alt="Sealed Safe Deposit Box 0005" draggable="false" />
+          </figure>
+        </div>
+
+        <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.35} seed={1101}>
+          <div class="schism-slip">
+            <header class="dec-head">
+              <div>
+                <span class="kicker">NOVEMBER 1962 · OPERATIONS 76 · IRREVERSIBLE CHOICE</span>
+                <h2>An Offer from Agent Sabik</h2>
+              </div>
+              <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
+                Inspect Board
+              </button>
+            </header>
+
+            <p class="schism-quote">
+              “Look at what Langley has kept buried while you bled for them. Walk away from Morris's dossier and open Box 0005—or close the lid and finish their war.”
+            </p>
+
+            {#if session.mode !== "solo"}
+              <TableConsensusGate
+                {palette}
+                mode="choice"
+                seats={visibleSeats}
+                enabled
+                bind:choiceVotes={schismVotes}
+                optionA={{ tag: "LANGLEY", label: "Decline & Remain with CIA" }}
+                optionB={{ tag: "BOX 0005", label: "Accept Sabik's Offer" }}
+                onCommitChoice={(choice) => {
+                  soundscape.playStinger("sabik-unmask");
+                  session.sendAsActive((player) => ({
+                    type: "DECIDE",
+                    player,
+                    answer: { t: "sabik-offer", choice: choice === "A" ? "decline" : "accept" },
+                  }));
+                }}
+              />
+            {:else}
+              <div class="solo-fork-row">
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  data-testid="sabik-decline"
+                  onclick={() => {
+                    soundscape.playStinger("sabik-unmask");
+                    session.sendAsActive((player) => ({
+                      type: "DECIDE",
+                      player,
+                      answer: { t: "sabik-offer", choice: "decline" },
+                    }));
+                  }}
+                  {@attach feedback("SchismChoice", () => ({ choice: "decline" }))}
+                >
+                  Decline & Remain with Langley
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary danger"
+                  data-testid="sabik-accept"
+                  onclick={() => {
+                    soundscape.playStinger("sabik-unmask");
+                    session.sendAsActive((player) => ({
+                      type: "DECIDE",
+                      player,
+                      answer: { t: "sabik-offer", choice: "accept" },
+                    }));
+                  }}
+                  {@attach feedback("SchismChoice", () => ({ choice: "accept" }))}
+                >
+                  Accept & Unseal Box 0005
+                </button>
+              </div>
+            {/if}
+          </div>
+        </PaperSheet>
+      </div>
+    </section>
+
+  {:else if decision.t === "december-choice"}
+    {@const isCia = decision.variant === "cia-sabik"}
+    <section
+      class="confrontation-stage"
+      aria-label="December Final Confrontation"
+      {@attach feedback("DecemberStandoffStage", () => ({ variant: decision.variant }))}
+    >
+      <div class="bust-stage" {@attach feedback("StandoffBust", () => ({ speaker: isCia ? "sabik" : "coop" }))}>
+        <img
+          class="confrontation-bust"
+          src={isCia ? "/art/characters/sabik-bitter.webp" : "/art/characters/coop-grim.webp"}
+          alt={isCia ? "Agent Sabik" : "John Cooper"}
+          draggable="false"
+        />
+      </div>
+
+      <div class="schism-desk-right">
+        <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.3} seed={1281}>
+          <div class="schism-slip">
+            <header class="dec-head">
+              <div>
+                <span class="kicker">DECEMBER 1962 · FINAL CONFRONTATION</span>
+                <h2>{isCia ? "Agent Sabik Holds the Syringe" : "John Cooper Stands Cornered"}</h2>
+              </div>
+              <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
+                Inspect Board
+              </button>
+            </header>
+
+            <p class="schism-quote">
+              {isCia
+                ? "Sabik's hand hovers over the injector in the dim bunker corridor. Decide together how the standoff ends."
+                : "Cooper drops his briefcase and meets your eyes across the concrete floor. Decide what you do with him."}
+            </p>
+
             <div class="solo-fork-row">
               <button
                 type="button"
-                class="btn-secondary"
-                data-testid="sabik-decline"
+                class="btn-primary danger"
+                data-testid="december-choice-a"
                 onclick={() => {
-                  soundscape.playStinger("sabik-unmask");
+                  soundscape.playFoley("stamp-thump");
                   session.sendAsActive((player) => ({
                     type: "DECIDE",
                     player,
-                    answer: { t: "sabik-offer", choice: "decline" },
+                    answer: { t: "december-choice", choice: "a" },
                   }));
                 }}
+                {@attach feedback("StandoffChoice", () => ({ choice: "a", variant: decision.variant }))}
               >
-                Decline Sabik (Stay CIA · D139)
+                {isCia ? "Forcefully Stop Sabik" : "Turn Cooper In to Sabik"}
               </button>
               <button
                 type="button"
-                class="btn-primary danger"
-                data-testid="sabik-accept"
+                class="btn-primary"
+                data-testid="december-choice-b"
                 onclick={() => {
-                  soundscape.playStinger("sabik-unmask");
+                  soundscape.playFoley("stamp-thump");
                   session.sendAsActive((player) => ({
                     type: "DECIDE",
                     player,
-                    answer: { t: "sabik-offer", choice: "accept" },
+                    answer: { t: "december-choice", choice: "b" },
                   }));
                 }}
+                {@attach feedback("StandoffChoice", () => ({ choice: "b", variant: decision.variant }))}
               >
-                Accept Sabik's Offer (Open Box 0005 · D242)
+                {isCia ? "Talk Sabik Down" : "Let Cooper Walk Away"}
               </button>
             </div>
-          {/if}
-        </section>
-      </PaperSheet>
-
-    {:else if decision.t === "december-choice"}
-      {@const isCia = decision.variant === "cia-sabik"}
-      <PaperSheet {palette} stock="manila-deep" elevated tilt={-0.3} seed={1281}>
-        <section class="dec-pad compact" aria-label="December Final Confrontation">
-          <header class="dec-head">
-            <div>
-              <span class="kicker">DECEMBER 1962 · FINAL CONFRONTATION · {isCia ? "DEBRIEF 181" : "DEBRIEF 184"}</span>
-              <h2>{isCia ? "Agent Sabik Holds the COdA Syringe" : "John Cooper Stands at Gunpoint"}</h2>
-            </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
-              Inspect Board
-            </button>
-          </header>
-
-          <p class="dec-body">
-            {isCia
-              ? "Sabik's hand trembles over the injector. Decide as a table how to end the standoff."
-              : "You have cornered John Cooper in the final hour. Decide his fate."}
-          </p>
-
-          <div class="solo-fork-row">
-            <button
-              type="button"
-              class="btn-primary danger"
-              data-testid="december-choice-a"
-              onclick={() => {
-                soundscape.playFoley("stamp-thump");
-                session.sendAsActive((player) => ({
-                  type: "DECIDE",
-                  player,
-                  answer: { t: "december-choice", choice: "a" },
-                }));
-              }}
-            >
-              {isCia ? "Forcefully Stop Sabik (D144)" : "Turn Cooper in to Sabik (D138)"}
-            </button>
-            <button
-              type="button"
-              class="btn-primary"
-              data-testid="december-choice-b"
-              onclick={() => {
-                soundscape.playFoley("stamp-thump");
-                session.sendAsActive((player) => ({
-                  type: "DECIDE",
-                  player,
-                  answer: { t: "december-choice", choice: "b" },
-                }));
-              }}
-            >
-              {isCia ? "Try to Talk Sabik Down (D164)" : "Let Cooper Go (D158)"}
-            </button>
           </div>
-        </section>
-      </PaperSheet>
+        </PaperSheet>
+      </div>
+    </section>
 
-    {:else if decision.t === "kill-contact"}
+  {:else if decision.t === "kill-contact"}
+    <div class="compact-card-wrap">
       <PaperSheet {palette} stock="manila-deep" elevated tilt={0.2} seed={139}>
-        <section class="dec-pad compact" aria-label="Select Compromised Contact">
+        <section class="dec-pad" aria-label="Select Compromised Contact">
           <header class="dec-head">
             <div>
-              <span class="kicker">DEBRIEF 139 · SELECT CONTACT TO CROSS OUT</span>
+              <span class="kicker">CONTACT COMPROMISED</span>
               <h2>Choose Compromised Contact</h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
           </header>
@@ -1032,18 +1149,20 @@
                 class="choice-chip accent"
                 onclick={() => (selectedKillIdx = idx)}
                 data-testid={`kill-contact-pick-${idx}`}
+                {@attach feedback("KillContactOption", () => ({ name: item.name, passport: item.passport }))}
               >
-                {item.name} ({item.city} · {item.passport} {item.affiliation})
+                {item.name} ({item.city} · {agentRoster[item.passport].surname})
               </button>
             {/each}
           </div>
         </section>
       </PaperSheet>
+    </div>
 
-    {:else}
-      <!-- Tactical map / supply / room choice decisions backed 100% by engine optionsFor() -->
+  {:else}
+    <div class="compact-card-wrap">
       <PaperSheet {palette} stock="security" elevated tilt={0.2} seed={769}>
-        <section class="dec-pad compact" aria-label={`Decision: ${decision.t}`}>
+        <section class="dec-pad" aria-label={`Decision: ${decision.t}`}>
           <header class="dec-head">
             <div>
               <span class="kicker">
@@ -1053,31 +1172,31 @@
               </span>
               <h2>
                 {#if decision.t === "distribute-action-tokens"}
-                  Assign Action Token to an Operative
+                  Assign Action Token
                 {:else if decision.t === "choose-return-symptom"}
-                  Return a Symptom Card to Supply
+                  Return Symptom Card
                 {:else if decision.t === "remove-safehouse"}
-                  Remove 1 Safehouse in {pack.regionNames[decision.region]}
+                  Remove Safehouse in {pack.regionNames[decision.region]}
                 {:else if decision.t === "place-counter-surveillance"}
                   Place Counter-Surveillance Sticker
                 {:else if decision.t === "remove-agents-board"}
-                  Remove Soviet Agent from Board
+                  Remove Soviet Agent
                 {:else if decision.t === "border-security"}
-                  Place Border Security Checkpoint
+                  Place Border Checkpoint
                 {:else if decision.t === "place-free-checkpoint"}
-                  Place Sabik Setup Checkpoint
+                  Place Checkpoint
                 {:else if decision.t === "free-infrared-goggles"}
-                  Attach Free Infrared Goggles
+                  Attach Infrared Goggles
                 {:else if decision.t === "reveal-pearl-tokens"}
                   Reveal PEARL Security Token
                 {:else if decision.t === "room-choice"}
                   {pack.roomById[decision.room]?.name ?? decision.room}
                 {:else}
-                  Resolve Field Decision
+                  Field Decision
                 {/if}
               </h2>
             </div>
-            <button type="button" class="btn-secondary" onclick={toggleAside} data-testid="decision-step-aside">
+            <button type="button" class="btn-secondary" onclick={stepAside} data-testid="decision-step-aside">
               Inspect Board
             </button>
           </header>
@@ -1093,41 +1212,32 @@
                     soundscape.playFoley("stamp-thump");
                     session.send(opt.command);
                   }}
+                  {@attach feedback("DecisionOption", () => ({ decision: decision.t, key: opt.key }))}
                 >
-                  {opt.label}
+                  {cleanLabel(opt.label)}
                 </button>
               {/each}
             </div>
           {:else}
-            <p class="waiting-copy">Waiting for {ownerName ?? "active operative"} to resolve this decision.</p>
+            <p class="waiting-copy">Waiting for {ownerName ?? "active operative"}.</p>
           {/if}
         </section>
       </PaperSheet>
-    {/if}
-  </div>
-</div>
+    </div>
+  {/if}
+</TabletopOverlay>
 
 <style>
-  .decision-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4.5rem 1.25rem 1.25rem;
-    background: color-mix(in srgb, var(--surface-desk) 60%, transparent);
-    transition: background var(--dur-quick) var(--ease-mechanical);
+  .bubble-card-wrap {
+    width: min(35rem, 100%);
   }
 
-  .decision-backdrop.aside {
-    background: transparent;
-    pointer-events: none;
+  .compact-card-wrap {
+    width: min(40rem, 100%);
   }
 
-  .decision-shell {
-    width: min(58rem, 100%);
-    max-height: calc(100vh - 5.75rem);
+  .report-stage-wrap {
+    width: min(52rem, 100%);
   }
 
   .dec-pad {
@@ -1137,161 +1247,188 @@
     gap: 0.72rem;
   }
 
-  .dec-pad.compact {
-    max-width: 52rem;
-    margin-inline: auto;
-  }
-
   .dec-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1.5px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
+    padding-bottom: 0.48rem;
+    border-bottom: 1.5px solid var(--border-paper);
   }
 
   .kicker {
     display: block;
-    font-family: var(--font-typewriter);
+    font-family: var(--font-display);
     font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-weight: 800;
+    letter-spacing: 0.1em;
     color: var(--signal-espionage-deep);
-    text-transform: uppercase;
   }
 
-  .dec-head h2 {
-    margin: 0.14rem 0 0;
+  .dec-head h2,
+  .bar-inner h2 {
+    margin: 0.08rem 0 0;
     font-family: var(--font-display);
-    font-size: 1.24rem;
+    font-size: 1.38rem;
     font-weight: 800;
+    line-height: 1.12;
+    color: var(--ink-paper);
   }
 
   .dec-body,
   .waiting-copy {
     margin: 0;
     font-size: 0.9rem;
-    line-height: 1.42;
+    line-height: 1.4;
+    color: var(--ink-paper);
+  }
+
+  .dec-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1.5px solid var(--border-paper);
+  }
+
+  /* Escalation with real painted card beside dispatch slip */
+  .escalation-spread {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.15rem;
+    max-width: 58rem;
+  }
+
+  .esc-card-col {
+    flex-shrink: 0;
+    transform: rotate(-2.5deg);
+    filter: drop-shadow(0 12px 18px var(--shadow-soft));
   }
 
   .esc-steps {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.48rem;
   }
 
   .esc-step {
-    display: grid;
-    grid-template-columns: 1.8rem minmax(0, 1fr);
-    gap: 0.45rem;
-    padding: 0.48rem 0.58rem;
-    border: 1.2px solid color-mix(in srgb, var(--ink-paper) 24%, transparent);
-    background: color-mix(in srgb, var(--surface-map-margin) 65%, transparent);
-    opacity: 0.65;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.48rem;
+    padding: 0.44rem 0.58rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-sticker);
+    opacity: 0.58;
   }
 
   .esc-step[data-active="true"] {
     opacity: 1;
     border-color: var(--signal-espionage-deep);
-    background: var(--surface-map-margin);
-    box-shadow: var(--shadow-slip);
+    background: var(--surface-manila);
   }
 
   .esc-num {
-    width: 1.65rem;
-    height: 1.65rem;
+    width: 1.45rem;
+    height: 1.45rem;
     display: grid;
     place-items: center;
     background: var(--ink-paper);
     color: var(--surface-map-margin);
-    font-family: var(--font-typewriter);
+    font-family: var(--font-display);
     font-size: 0.84rem;
     font-weight: 800;
+    flex-shrink: 0;
   }
 
   .esc-step[data-active="true"] .esc-num {
     background: var(--signal-espionage-deep);
   }
 
-  .esc-step strong {
-    display: block;
-    font-family: var(--font-display);
-    font-size: 0.92rem;
-  }
-
   .esc-step p {
     margin: 0.12rem 0 0;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     line-height: 1.3;
-  }
-
-  .esc-callout {
-    margin: 0;
-    padding: 0.42rem 0.65rem;
-    border-left: 3px solid var(--signal-espionage-deep);
-    background: color-mix(in srgb, var(--surface-map-margin) 75%, transparent);
-    font-size: 0.9rem;
+    color: var(--ink-paper-muted);
   }
 
   .ci-window {
     display: grid;
-    gap: 0.45rem;
-    padding: 0.6rem 0.72rem;
-    border: 1.4px solid var(--surface-blueprint-deep);
-    background: color-mix(in srgb, var(--surface-map-margin) 80%, transparent);
+    gap: 0.42rem;
+    padding: 0.5rem 0.65rem;
+    border: 1.5px dashed var(--surface-passport-allied);
+    background: var(--surface-sticker);
   }
 
-  .forecast-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-    gap: 0.55rem;
+  /* Tabletop card spreads (Forecast, Hand Limit, Liabilities) */
+  .card-spread-stage {
+    width: 100%;
+    max-width: 70rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
   }
 
-  .forecast-card {
-    display: grid;
-    gap: 0.25rem;
-    padding: 0.55rem;
-    border: 1.4px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
-    background: var(--surface-map-margin);
-    box-shadow: var(--shadow-slip);
+  .spread-bar {
+    width: min(56rem, 100%);
   }
 
-  .forecast-card[data-aff="soviet"] {
-    border-top: 3px solid var(--signal-espionage-deep);
+  .bar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.58rem 0.92rem;
+    color: var(--ink-paper);
   }
 
-  .fc-rank {
-    font-family: var(--font-typewriter);
+  .bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .forecast-cards-row,
+  .discard-cards-row,
+  .liability-spread {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .forecast-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.36rem;
+  }
+
+  .rank-pill {
+    padding: 0.14rem 0.5rem;
+    background: var(--surface-desk);
+    border: 1.5px solid var(--ink-passport-foil);
+    color: var(--surface-map-margin);
+    font-family: var(--font-display);
     font-size: 0.78rem;
     font-weight: 800;
-    color: var(--signal-espionage-deep);
-  }
-
-  .forecast-card strong {
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-  }
-
-  .fc-sub {
-    font-size: 0.8rem;
-    color: var(--ink-paper-muted);
+    letter-spacing: 0.08em;
   }
 
   .fc-controls {
     display: flex;
     gap: 0.35rem;
-    margin-top: 0.25rem;
   }
 
   .mini-move {
-    flex: 1;
-    padding: 0.22rem;
-    border: 1.2px solid var(--ink-paper);
-    background: var(--surface-manila);
-    color: var(--ink-paper);
-    font-family: var(--font-typewriter);
-    font-size: 0.86rem;
+    width: 2.1rem;
+    height: 1.6rem;
+    border: 1.5px solid var(--ink-passport-foil);
+    background: var(--surface-desk);
+    color: var(--surface-map-margin);
     font-weight: 800;
     cursor: pointer;
   }
@@ -1301,9 +1438,69 @@
     cursor: not-allowed;
   }
 
+  .discard-real-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    filter: drop-shadow(0 8px 14px var(--shadow-soft));
+    transition: transform var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .discard-real-card:hover:not(:disabled) {
+    transform: translateY(-8px);
+    outline: 2.5px solid var(--signal-espionage-deep);
+    outline-offset: 2px;
+    border-radius: 7px;
+  }
+
+  .discard-real-card.locked {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+
+  .city-card-box {
+    width: 134px;
+  }
+
+  .ci-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.85rem;
+  }
+
+  .liability-sticker {
+    width: 15.5rem;
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.72rem 0.85rem;
+    border: 1.5px solid var(--signal-espionage-deep);
+    background-size: 160px 160px;
+    color: var(--ink-paper);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: var(--shadow-document);
+    transform: rotate(var(--tile-tilt, 0deg));
+    transition: transform var(--duration-fast) var(--ease-mechanical);
+  }
+
+  .liability-sticker:hover {
+    transform: translateY(-5px) rotate(0deg);
+  }
+
+  .liability-sticker p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.35;
+    color: var(--ink-paper-muted);
+  }
+
+  /* Cover mitigation foil */
   .cover-mitigation-row {
     display: grid;
-    grid-template-columns: 12rem minmax(0, 1fr);
+    grid-template-columns: auto 1fr;
     gap: 1.1rem;
     align-items: center;
   }
@@ -1315,197 +1512,218 @@
   }
 
   .foil-canvas {
-    width: 6rem;
-    height: 6rem;
+    width: 96px;
+    height: 96px;
     cursor: grab;
     touch-action: none;
   }
 
   .mitigation-alts {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
-  .liability-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: 0.55rem;
-  }
-
-  .liability-card {
-    display: grid;
-    gap: 0.22rem;
-    padding: 0.62rem 0.72rem;
-    border: 1.5px solid var(--signal-espionage-deep);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    text-align: left;
-    cursor: pointer;
-    box-shadow: var(--shadow-slip);
-  }
-
-  .liability-card strong {
-    font-family: var(--font-display);
-    font-size: 0.94rem;
-    color: var(--signal-espionage-deep);
-  }
-
-  .liability-card p {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.35;
-  }
-
-  .discard-hand-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-    gap: 0.5rem;
-  }
-
-  .discard-card-tile {
-    display: grid;
-    gap: 0.18rem;
-    padding: 0.55rem 0.65rem;
-    border: 1.4px solid color-mix(in srgb, var(--ink-paper) 38%, transparent);
-    background: var(--surface-map-margin);
-    color: var(--ink-paper);
-    text-align: left;
-    cursor: pointer;
-    box-shadow: var(--shadow-slip);
-  }
-
-  .discard-card-tile:hover:not(:disabled) {
-    border-color: var(--signal-espionage-deep);
-  }
-
-  .discard-card-tile.locked {
-    opacity: 0.48;
-    cursor: not-allowed;
-    border-style: dashed;
-  }
-
-  .dc-kind {
-    font-family: var(--font-typewriter);
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--surface-blueprint-deep);
-  }
-
-  .discard-card-tile strong {
-    font-family: var(--font-display);
-    font-size: 0.94rem;
-  }
-
-  .dc-status {
-    font-size: 0.8rem;
-    color: var(--ink-paper-muted);
-  }
-
+  /* Optical-bubble Psych Evaluation card (01-05b) */
   .psych-list {
     display: grid;
-    gap: 0.55rem;
+    gap: 0.52rem;
   }
 
   .psych-row {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.85rem;
+    flex-direction: column;
+    gap: 0.36rem;
     padding: 0.5rem 0.65rem;
-    border: 1.2px solid color-mix(in srgb, var(--ink-paper) 24%, transparent);
-    background: var(--surface-map-margin);
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-sticker);
   }
 
   .psych-prompt {
     margin: 0;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     line-height: 1.35;
+    color: var(--ink-paper);
   }
 
-  .psych-choices {
+  .bubble-group {
     display: inline-flex;
-    gap: 0.35rem;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 0.45rem;
   }
 
-  .psych-btn {
-    padding: 0.3rem 0.68rem;
-    border: 1.3px solid var(--ink-paper);
+  .bubble-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.28rem 0.65rem;
+    border: 1.5px solid var(--border-paper);
     background: var(--surface-manila);
     color: var(--ink-paper);
-    font-family: var(--font-typewriter);
-    font-size: 0.8rem;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
     font-weight: 800;
+    letter-spacing: 0.05em;
     cursor: pointer;
   }
 
-  .psych-btn.num {
-    min-width: 2.1rem;
+  .bubble-dot {
+    width: 0.72rem;
+    height: 0.72rem;
+    border-radius: 50%;
+    border: 1.6px solid var(--ink-paper);
+    background: transparent;
   }
 
-  .psych-btn[aria-checked="true"] {
+  .bubble-opt[aria-checked="true"] {
+    border-color: var(--ink-paper);
+    background: var(--surface-manila-deep);
+  }
+
+  .bubble-opt[aria-checked="true"] .bubble-dot {
+    background: var(--ink-paper);
+  }
+
+  .bubble-opt.num {
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 50%;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .bubble-opt.num[aria-checked="true"] {
     background: var(--ink-paper);
     color: var(--surface-map-margin);
   }
 
-  .report-pair,
-  .schism-pair {
+  /* Field reports & intelligence memos */
+  .report-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.85rem;
   }
 
-  .report-option,
-  .schism-side {
-    display: grid;
-    gap: 0.5rem;
-    align-content: space-between;
-    padding: 0.75rem 0.85rem;
-    border: 1.4px solid color-mix(in srgb, var(--ink-paper) 34%, transparent);
-    background: var(--surface-map-margin);
-    box-shadow: var(--shadow-slip);
+  .report-option {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.78rem 0.9rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-sticker);
   }
 
-  .schism-still {
-    width: 100%;
-    height: clamp(8.5rem, 20vh, 13.5rem);
-    object-fit: cover;
-    display: block;
-  }
-
-  .report-copy,
-  .schism-side p {
+  .report-copy {
     margin: 0;
-    font-size: 0.88rem;
-    line-height: 1.42;
-  }
-
-  .schism-side strong {
-    font-family: var(--font-display);
-    font-size: 1rem;
+    font-family: var(--font-typewriter);
+    font-size: 0.86rem;
+    line-height: 1.44;
+    color: var(--ink-paper);
   }
 
   .memo-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.55rem;
+    gap: 0.5rem;
   }
 
   .memo-btn {
-    padding: 0.65rem 0.8rem;
-    border: 1.4px solid var(--ink-paper);
-    background: var(--surface-map-margin);
+    padding: 0.68rem 0.82rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
     font-size: 0.94rem;
     font-weight: 800;
+    text-align: left;
     cursor: pointer;
-    box-shadow: var(--shadow-slip);
   }
 
   .memo-btn:hover {
-    background: var(--surface-blueprint-deep);
-    color: var(--surface-map-margin);
+    border-color: var(--ink-paper);
+    background: var(--surface-manila-deep);
+  }
+
+  /* November Schism & December Final Confrontation (dramatic character bust over darkened desk) */
+  .confrontation-stage {
+    width: min(68rem, 100%);
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    align-items: end;
+    gap: 1.25rem;
+  }
+
+  .bust-stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
+  .confrontation-bust {
+    width: 100%;
+    max-height: 33rem;
+    object-fit: contain;
+    filter: drop-shadow(0 18px 28px var(--shadow-heavy));
+  }
+
+  .schism-desk-right {
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  .schism-artifacts {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0.85rem;
+    align-items: center;
+  }
+
+  .folded-note-card,
+  .box0005-card {
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    filter: drop-shadow(0 14px 20px var(--shadow-heavy));
+  }
+
+  .folded-note-card img {
+    width: 100%;
+    max-height: 11.5rem;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink-passport-foil);
+    transform: rotate(-1.4deg);
+  }
+
+  .box0005-card img {
+    width: 100%;
+    max-width: 14rem;
+    height: auto;
+    transform: rotate(1.8deg);
+  }
+
+  .schism-slip {
+    display: grid;
+    gap: 0.7rem;
+    padding: 0.9rem 1.1rem 1rem;
+    color: var(--ink-paper);
+  }
+
+  .schism-quote {
+    margin: 0;
+    font-family: var(--font-typewriter);
+    font-size: 0.92rem;
+    line-height: 1.44;
+    color: var(--ink-paper);
+  }
+
+  .solo-fork-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.65rem;
   }
 
   .chip-grid {
@@ -1515,95 +1733,67 @@
   }
 
   .choice-chip {
-    padding: 0.36rem 0.72rem;
-    border: 1.3px solid var(--ink-paper);
-    background: var(--surface-map-margin);
+    padding: 0.42rem 0.72rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-sticker);
     color: var(--ink-paper);
     font-family: var(--font-display);
     font-size: 0.86rem;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: var(--shadow-slip);
-  }
-
-  .choice-chip.accent {
-    background: var(--surface-blueprint-deep);
-    color: var(--surface-map-margin);
-    border-color: var(--ink-passport-foil);
   }
 
   .choice-chip:hover {
-    background: var(--ink-paper);
-    color: var(--surface-map-margin);
+    border-color: var(--ink-paper);
+    background: var(--surface-manila-deep);
   }
 
-  .solo-fork-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.6rem;
-  }
-
-  .dec-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding-top: 0.55rem;
-    border-top: 1.5px solid color-mix(in srgb, var(--ink-paper) 22%, transparent);
-    font-size: 0.86rem;
-  }
-
-  .btn-primary,
-  .btn-secondary {
-    padding: 0.42rem 0.92rem;
-    border: 1.4px solid var(--ink-paper);
-    font-family: var(--font-display);
-    font-size: 0.84rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: var(--shadow-slip);
+  .choice-chip.accent {
+    border-color: var(--surface-passport-allied);
+    color: var(--surface-passport-allied);
   }
 
   .btn-primary {
-    background: var(--surface-blueprint-deep);
+    padding: 0.46rem 0.92rem;
+    border: 1.5px solid var(--ink-paper);
+    background: var(--surface-passport-allied);
     color: var(--surface-map-margin);
-    border-color: var(--ink-passport-foil);
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--ink-stamp-allied);
   }
 
   .btn-primary.danger {
     background: var(--signal-espionage-deep);
-    color: var(--surface-map-margin);
   }
 
   .btn-primary:disabled {
-    opacity: 0.42;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
   .btn-secondary {
-    background: var(--surface-map-margin);
+    padding: 0.4rem 0.78rem;
+    border: 1.5px solid var(--border-paper);
+    background: var(--surface-sticker);
     color: var(--ink-paper);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
   }
 
-  .return-pill {
-    position: fixed;
-    bottom: 1.1rem;
-    left: 50%;
-    transform: translateX(-50%);
-    pointer-events: auto;
-    padding: 0.5rem 1.05rem;
-    border: 1.5px solid var(--ink-passport-foil);
-    background: var(--surface-desk);
-    color: var(--surface-map-margin);
-    font-family: var(--font-display);
-    font-size: 0.85rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    box-shadow: var(--shadow-document);
-    cursor: pointer;
+  .btn-secondary:hover {
+    border-color: var(--ink-paper);
+    background: var(--surface-manila-deep);
   }
 </style>

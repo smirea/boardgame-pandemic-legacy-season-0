@@ -271,15 +271,12 @@
         {palette}
         beats={liveBeats}
         bind:beatIndex={beatIdx}
-        locationLabel={readings.length > 1
-          ? `${activeMeta?.locationLabel ?? currentReading.title} · ${readingIdx + 1}/${readings.length}`
-          : undefined}
         autoPlay
         stepAsideLabel="Inspect Board"
         onstepaside={toggleAside}
-        continueLabel={readingIdx + 1 < readings.length ? `Next Dispatch (${readingIdx + 2}/${readings.length})` : "Proceed"}
+        continueLabel={readingIdx + 1 < readings.length ? "Next Dispatch" : "Proceed"}
         oncontinue={advanceReading}
-        skipAllLabel={readings.length > 1 ? `Acknowledge All (${readings.length})` : undefined}
+        skipAllLabel={readings.length > 1 ? "Skip Briefing" : undefined}
         onskipall={readings.length > 1 ? skipAllReadings : undefined}
       />
     </div>
@@ -290,12 +287,12 @@
   .reading-backdrop {
     position: fixed;
     inset: 0;
-    z-index: var(--z-modal);
+    z-index: var(--z-cover);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     background: color-mix(in srgb, var(--surface-desk) 56%, transparent);
-    transition: background var(--dur-quick) var(--ease-mechanical);
+    transition: background var(--duration-fast) var(--ease-mechanical);
   }
 
   .reading-backdrop.aside {

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import type { CityId, PassportColor, RegionId } from "@repo/game";
+  import type { Affiliation, CityId, PassportColor, RegionId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { CARD } from "./cityCard.ts";
   import {
@@ -21,7 +22,9 @@
     palette: Palette;
     mapBase: HTMLImageElement;
     art?: DeckArtSet;
+    artUrl?: string;
     kind: DeckCardKind;
+    affiliation?: Affiliation;
     city?: CityId;
     region?: RegionId;
     seat?: PassportColor;
@@ -36,7 +39,9 @@
     palette,
     mapBase,
     art = {},
+    artUrl,
     kind,
+    affiliation = "allied",
     city = "moscow",
     region = "europe",
     seat = "green",
@@ -48,6 +53,26 @@
   }: Props = $props();
 
   let element = $state<HTMLCanvasElement>();
+  let loadedArt = $state.raw<HTMLImageElement | undefined>(undefined);
+
+  $effect(() => {
+    const url = artUrl;
+    if (!url) {
+      loadedArt = undefined;
+      return;
+    }
+    let cancelled = false;
+    void loadImageAsset(url)
+      .then((img) => {
+        if (!cancelled) loadedArt = img;
+      })
+      .catch(() => {
+        if (!cancelled) loadedArt = undefined;
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
 
   $effect(() => {
     if (!element) return;
@@ -67,20 +92,20 @@
     } else if (kind === "event") {
       painted = paintEventCard(
         palette,
-        art.eventAirlift,
+        loadedArt ?? art.eventAirlift,
         title || "Airlift",
         body || "Move a pawn to any city or move a team to any city.",
         timing,
         resolution,
       );
     } else if (kind === "escalation") {
-      painted = paintEscalationCard(palette, art.escalationAlert, resolution);
+      painted = paintEscalationCard(palette, loadedArt ?? art.escalationAlert, resolution);
     } else if (kind === "satellite") {
-      painted = paintSatelliteCard(palette, art.satelliteOrbit, region, resolution);
+      painted = paintSatelliteCard(palette, loadedArt ?? art.satelliteOrbit, region, resolution);
     } else if (kind === "symptom") {
       painted = paintSymptomCard(
         palette,
-        art.symptomMemory,
+        loadedArt ?? art.symptomMemory,
         title || "Memory Loss",
         body || "Cannot be discarded. Counts toward hand limit while in hand.",
         resolution,
@@ -96,7 +121,7 @@
     } else if (kind === "temp-alias") {
       painted = paintTemporaryAliasCard(
         palette,
-        "allied",
+        affiliation,
         title || "Field Courier",
         body || "Prologue temporary clearance. When you Drive/Ferry to an Allied city, you may move 1 extra city.",
         resolution,
