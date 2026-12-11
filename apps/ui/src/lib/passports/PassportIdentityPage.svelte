@@ -811,7 +811,7 @@
   .burned-stamp-canvas {
     position: absolute;
     left: 4.8rem;
-    top: 29%;
+    top: 26%;
     width: 21.5rem;
     height: auto;
     pointer-events: none;
@@ -919,7 +919,7 @@
     .burned-stamp-canvas {
       width: 17.5rem;
       left: 3.4rem;
-      top: 27%;
+      top: 24%;
     }
   }
 </style>

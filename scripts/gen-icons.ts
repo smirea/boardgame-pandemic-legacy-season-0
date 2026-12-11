@@ -55,8 +55,8 @@ export const ICON_SPECS: readonly IconSpec[] = [
   { id: "shuffle", subject: "two crisp crossing curved mid-century arrows pointing right representing shuffle or randomize" },
 
   // Passport cover-track revealed icons
-  { id: "cover-liability", subject: "a pair of classic 1962 steel police handcuffs opened slightly and joined by short chain links in the center, unmistakable circular cuffs with hinged lock bars" },
-  { id: "cover-discard", subject: "an upright rectangular playing card with a bold thick diagonal X cross slashing cleanly across the entire card representing discard" },
+  { id: "cover-liability", subject: "a pair of heavy 1962 steel police handcuffs arranged diagonally at a 35-degree angle with thick chunky circular shackle rings, prominent notched locking bars with keyhole dots, and two stout chain links connecting them so it fills the square composition" },
+  { id: "cover-discard", subject: "a solid upright rounded-corner playing card silhouette with a single bold thick white X cross cleanly cut out across the entire card face (hollow X negative space inside a solid black card, rounded corners, never filled triangles or hourglass shapes)" },
   { id: "cover-burned", subject: "a bold stylized mid-century fire flame icon with sharp licking inner and outer flame tongues representing a burned alias" },
 
   // Wacky ritual destruction weapons
