@@ -45,7 +45,7 @@
       stepAside();
     }
     if (steppedAside || event.key !== "Tab") return;
-    const targets = stage.querySelectorAll<HTMLButtonElement>("button:enabled, input:enabled");
+    const targets = stage.querySelectorAll<HTMLButtonElement>(":is(button,input):enabled:not([inert] *)");
     const first = targets[0];
     const last = targets[targets.length - 1];
     if (!stage.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {

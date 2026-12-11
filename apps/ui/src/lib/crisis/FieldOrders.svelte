@@ -5,11 +5,13 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import { cleanOptionLabel } from "#lib/hud/liveActions.ts";
+  import { liveCardPainter } from "#lib/hud/liveCards.svelte.ts";
+  import SecurityToken from "#lib/pieces/SecurityToken.svelte";
   import { getCardArtUrl } from "#lib/story/storyData.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import { choices, surname, type CrisisProps } from "./decision.ts";
+  import { choices, pearlToken, surname, type CrisisProps } from "./decision.ts";
   import Inspect from "./Inspect.svelte";
   import Pages from "./Pages.svelte";
   import Threat from "./Threat.svelte";
@@ -90,13 +92,14 @@
   {#if incident}
     <div class="threat"><Threat {palette} {mapBase} card={incident} /></div>
   {/if}
-  <div class="docket" class:compact={incident || orders.length < 5}>
+  <div class="docket" class:compact={incident || orders.length < 5} class:pearl={decision.t === "reveal-pearl-tokens"}>
     <PaperSheet {palette} stock={room ? "security" : "margin"} tilt={0.45} seed={769} crease elevated>
       <div class="wire">
         <div class="row">
           <span class="slug" class:hot={decision.t === "remove-safehouse"}>
             {#if decision.t === "remove-safehouse"}Incident · {pack.regionNames[decision.region]}
             {:else if room}{pack.sites[room.site].name}
+            {:else if decision.t === "free-infrared-goggles"}Equipment · Free asset
             {:else if decision.t === "border-security"}{pack.cityById[game.players[decision.seatsLeft[0]!].location].name}
             {:else if "source" in decision}{decision.source.replace(/^(Debrief \d+|Legacy sealed-\S+) \((.+)\)$/, "$2")}
             {/if}
@@ -148,9 +151,29 @@
           </div>
         {/if}
 
-        {#if options.length}
+        {#if decision.t === "reveal-pearl-tokens"}
+          <div class="passages" aria-live="polite">
+            {#each game.infiltrationSites.pearl!.tokens as token (token.id)}
+              {@const opt = options.find(({ answer }) => answer.t === "reveal-pearl-tokens" && answer.tokenId === token.id)}
+              {@const passage = pearlToken(view, token.id)}
+              {#if token.symbol}
+                <div class="revealed">
+                  <div inert><SecurityToken {palette} symbol={token.symbol} box="0003" flipped size="lg" /></div>
+                  <span>{passage.rooms}<small>{passage.face}</small></span>
+                </div>
+              {:else}
+                <button type="button" class="pick" disabled={!opt} onclick={() => opt && choose(opt)}
+                  data-testid={opt && `decide-${opt.key}`}
+                  {@attach feedback("PearlTokenOption", () => ({ token: token.id }))}>
+                  <b aria-hidden="true">?</b> {passage.rooms}
+                </button>
+              {/if}
+            {/each}
+          </div>
+          {#if !options.length}<p>Waiting for {owner}</p>{/if}
+        {:else if options.length}
           {#key asset + ":" + region}
-            <Pages items={filtered} size={9}>
+            <Pages items={filtered} size={room?.id === "pearl-access-panel" ? 6 : 9}>
               {#snippet children(items)}
                 <div class="choices develop" class:few={items.length <= 4}>
                   {#each items as opt (opt.key)}
@@ -165,11 +188,10 @@
                         <AgentPortrait {palette} seat={a.passport} affiliation={a.affiliation} size="xs" transparent />
                         <span>{view.campaign.passports[a.passport].aliases[a.affiliation].name}<small>{a.affiliation}</small></span>
                       {:else if a.t === "choose-return-symptom" && a.seat}
-                        {@const symptom = game.players[a.seat].hand.find((e) => e.id === a.card)!.card}
-                        {#if symptom.kind === "symptom"}
-                          <img src={getCardArtUrl("symptom", symptom.name)} alt="" />
-                          <span>{symptom.name}<small>{surname(view, a.seat)}</small></span>
-                        {/if}
+                        {@const entry = game.players[a.seat].hand.find((e) => e.id === a.card)!}
+                        {@const symptom = liveCardPainter.paintPlayerCard(palette, mapBase, entry)}
+                        <img src={symptom.src} alt="" />
+                        <span>{symptom.label}<small>{surname(view, a.seat)}</small></span>
                       {:else if a.t === "remove-agents-board" || a.t === "remove-safehouse" || a.t === "place-counter-surveillance"}
                         <InlineSymbol id={a.t === "remove-agents-board" ? "agent" : a.t === "remove-safehouse" ? "safehouse" : "surveillance"} size="xl" />
                         {pack.cityById[a.city].name}
@@ -180,6 +202,10 @@
                         <span>{a.t === "place-free-checkpoint" ? pack.cityById[a.a].name + " ↔ " + pack.cityById[a.b].name : "To " + pack.cityById[a.neighbor!].name}
                           {#if a.relocateFrom}<small>Move from {a.relocateFrom.map((id) => pack.cityById[id].name).join(" ↔ ")}</small>{/if}
                         </span>
+                      {:else if a.t === "room-choice" && a.choice.room === "pearl-access-panel" && !a.choice.skip}
+                        {@const first = pearlToken(view, a.choice.tokenA)}
+                        {@const second = pearlToken(view, a.choice.tokenB)}
+                        <span>{first.face} ⇄ {second.face}<small>{first.rooms}</small><small>{second.rooms}</small></span>
                       {:else if a.t === "room-choice" && a.choice.room === "lg-armory" && !a.choice.skip}
                         {#if asset && a.choice.city}
                           <InlineSymbol id={pack.cityById[a.choice.city].affiliation} /> {pack.cityById[a.choice.city].name}
@@ -209,6 +235,31 @@
   .threat { width: 14rem; rotate: -6deg; z-index: 1; }
   .docket { width: 52rem; }
   .compact { width: 39rem; }
+  .pearl { width: 62rem; }
+  .passages { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .passages .pick, .revealed { font-size: var(--font-size-button); min-height: 3.8rem; }
+  .revealed {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-display);
+    font-weight: 800;
+    animation: turn var(--duration-standard) var(--ease-mechanical);
+  }
+  @keyframes turn { from { transform: rotateX(-85deg); } }
+  .passages b {
+    width: 2rem;
+    line-height: 2rem;
+    flex-shrink: 0;
+    text-align: center;
+    border-radius: 50%;
+    background: var(--surface-lagoon) url("../game/art/grain.svg");
+    color: var(--surface-map-margin);
+    outline: 1px dashed currentColor;
+    outline-offset: -0.2rem;
+    box-shadow: var(--shadow-slip);
+  }
   .slug { margin-left: calc(-1 * var(--space-8)); }
   .stamp { flex-shrink: 0; }
   .lead { flex: 1; }

@@ -6,7 +6,7 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { incidentReport, surname } from "./decision.ts";
+  import { incidentReport, pearlToken, surname } from "./decision.ts";
 
   let { view, session, palette }: { view: PlayerView; session: SessionView; palette: Palette } = $props();
   let batch = $state.raw<readonly AnimationCue[]>([]);
@@ -15,6 +15,7 @@
   const outbreaks = $derived(batch.filter((c) => c.cue === "outbreak"));
   const cover = $derived(batch.filter((c) => c.cue === "cover-scratch"));
   const burned = $derived(batch.filter((c) => c.cue === "alias-burned"));
+  const tokens = $derived(batch.flatMap((c) => c.cue === "security-token-revealed" && c.site === "pearl" ? [c.tokenId] : []));
 
   onMount(() => {
     let expiry: ReturnType<typeof setTimeout>;
@@ -43,11 +44,15 @@
   }
 </script>
 
-{#if origin === view && view.phase.startsWith("playing.") && !view.game?.pendingTop && (incidents.length || outbreaks.length || cover.length || burned.length)}
+{#if origin === view && view.phase.startsWith("playing.") && !view.game?.pendingTop && (incidents.length || outbreaks.length || cover.length || burned.length || tokens.length)}
   {#key batch}
     <aside role="status" {@attach feedback("CrisisAftermath", () => ({ incidents: incidents.length, outbreaks: outbreaks.length }))}>
       <PaperSheet {palette} stock="margin" tilt={-1} seed={791}>
         <div class="dispatch">
+          {#each tokens as id (id)}
+            {@const passage = pearlToken(view, id)}
+            <p><b>PEARL · {passage.rooms}</b> — {passage.face}</p>
+          {/each}
           {#if incidents.length}
             <strong><InlineSymbol id="incident" /> Incident · {incidents.map((c) => pack.cityById[c.city].name).join(" → ")}</strong>
             {#each incidents as incident (incident.bottomCard)}
@@ -98,4 +103,7 @@
     color: var(--signal-espionage-deep);
   }
   @keyframes land { from { translate: -45% -1rem; opacity: 0; rotate: 3deg; } }
+  @media (prefers-reduced-motion: reduce) {
+    aside { animation: none; }
+  }
 </style>

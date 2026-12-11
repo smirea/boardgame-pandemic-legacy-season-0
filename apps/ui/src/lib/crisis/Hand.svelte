@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type EventId } from "@repo/game";
+  import { pack, type CityId, type EventId, type Play } from "@repo/game";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
@@ -20,7 +20,9 @@
   const player = $derived(view.game!.players[decision.seat]);
   const owner = $derived(surname(view, player.seat));
   const options = $derived(choices(view, decision.t));
-  const plays = $derived(eventPlays(view.options));
+  const plays = $derived(eventPlays(view.options).map((item) => ({
+    ...item, target: targetLabel(item.play, item.label),
+  })));
   const hand = $derived(player.hand.map((entry) => ({
     ...liveCardPainter.paintPlayerCard(palette, mapBase, entry),
     discard: options.find(({ answer }) => answer.t !== "forecast" && answer.card === entry.id),
@@ -28,6 +30,46 @@
   let event = $state<EventId>();
   const targets = $derived(plays.filter((o) => o.play.e === event));
   let forecast = $state.raw(untrack(() => decision.t === "forecast" ? decision.cards : []));
+
+  function targetLabel(play: Play, label: string): string | null {
+    const cities = (ids: CityId[]) => ids.map((id) => pack.cityById[id].name).join(", ");
+    switch (play.e) {
+      case "scramble-teams":
+        return play.moves.map((move) => `${move.team} → ${pack.cityById[move.to].name}`).join(", ");
+      case "a-holdover-from-the-war":
+        return (play.relocateFrom ? `Move safehouse from ${pack.cityById[play.relocateFrom].name} to ` : "Build in ") + pack.cityById[play.city].name;
+      case "counter-intelligence": {
+        const card = view.game!.threatDiscard.find((c) => c.id === play.threatCardId)!;
+        return pack.cityById[card.city].name + (card.kind === "infection" ? " · Infection" : "");
+      }
+      case "airlift":
+      case "weekend-rendezvous": {
+        const who = play.e === "weekend-rendezvous" ? play.seats.map((seat) => surname(view, seat)).join(", ")
+          : play.target.kind === "pawn" ? surname(view, play.target.seat) : play.target.team;
+        const cargo = play.carryTeams?.length ? " + " + play.carryTeams.join(", ") : "";
+        return `${who}${cargo} → ${pack.cityById[play.to].name}`;
+      }
+      case "bureaucratic-entanglements":
+        return "Remove agents · " + cities(play.targets);
+      case "encoded-messages":
+        return cleanOptionLabel(view, label);
+      case "diversion":
+        return `${cities(play.sources)} → ${pack.cityById[play.to].name}`;
+      case "undocumented-actions":
+        return "Remove " + pack.restrictionById[play.restriction].name;
+      case "trial-vaccine":
+        return "Remove cubes · " + cities(play.targets);
+      case "spectrum-interference":
+        return play.regions.map((region) => pack.regionNames[region]).join(", ");
+      case "cover-of-darkness":
+      case "forecast":
+      case "one-quiet-night":
+      case "extended-time":
+      case "border-security":
+      case "decryption-book":
+        return null;
+    }
+  }
 
   function move(index: number, by: -1 | 1) {
     const reordered = forecast.slice();
@@ -77,7 +119,7 @@
       {/each}
     </div>
   </section>
-{:else if event}
+{:else if event && targets.length}
   <section class="orders develop" {@attach feedback("HandLimitTargets", () => ({ event }))}>
     <PaperSheet {palette} stock="margin" seed={739}>
       <div class="wire">
@@ -90,8 +132,10 @@
           {#snippet children(items)}
             <div class="choices develop">
               {#each items as item (item.key)}
-                <button type="button" class="pick" onclick={() => session.send(item.command)}>
-                  {cleanOptionLabel(view, item.label)}
+                <button type="button" class="pick" onclick={() => {
+                  if (!session.send(item.command)) event = undefined;
+                }}>
+                  {item.target}
                 </button>
               {/each}
             </div>
@@ -129,7 +173,7 @@
       {#each hand as card, i (card.id)}
         {@const offset = i - (hand.length - 1) / 2}
         {@const events = plays.filter((o) => o.play.e === card.eventId)}
-        {@const direct = events.length === 1 && Object.keys(events[0]!.play).length === 1}
+        {@const direct = events.length === 1 && !events[0]!.target}
         <div class="slot" animate:flip={{ duration: prefersReducedMotion() ? 0 : 200 }}>
           <div class="lay" style:--turn={`${offset * 1.15}deg`} style:--drop={`${offset * offset * 0.075}rem`}
             style:animation-delay={`${i * 23}ms`}>

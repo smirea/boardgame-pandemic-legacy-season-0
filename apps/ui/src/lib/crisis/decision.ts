@@ -1,7 +1,8 @@
-import type { Answer, Decision, OptionItem, PlayerView, SeatId } from "@repo/game";
+import { pack, type Answer, type Decision, type OptionItem, type PlayerView, type SeatId } from "@repo/game";
 import { agentRoster } from "#lib/agents/identity.svelte.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import { cleanOptionLabel } from "#lib/hud/liveActions.ts";
+import { describeSecurityToken } from "#lib/infiltration/blueprintLayout.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 import type { SessionView } from "#lib/session/session.svelte.ts";
 
@@ -40,4 +41,12 @@ export function eventPlays(options: readonly OptionItem[]) {
   return options.flatMap(({ command, key, label }) =>
     command.type === "PLAY" ? [{ key, command, label, play: command.play }] : [],
   );
+}
+
+export function pearlToken(view: PlayerView, id: string) {
+  const token = view.game!.infiltrationSites.pearl!.tokens.find((t) => t.id === id)!;
+  const edge = pack.sites.pearl.edges.find((e) => e.id === token.edgeId)!;
+  const rooms = `${pack.roomById[edge.a].name} ↔ ${pack.roomById[edge.b].name}`;
+  const slot = edge.securitySlots > 1 ? ` · ${token.slotIndex + 1}` : "";
+  return { rooms: rooms + slot, face: token.symbol && describeSecurityToken(token.symbol) };
 }
