@@ -18,20 +18,31 @@
   };
   let { palette, selectedId = $bindable("coop"), sabikUnmasked = false }: Props = $props();
 
-  const character = $derived(CAST_ROSTER.find((c) => c.id === selectedId) ?? CAST_ROSTER[0]!);
-  let beatIndex = $state(0);
-  let poseOverride = $state<PoseId | null>(null);
+  const character = $derived.by(() => {
+    const found = CAST_ROSTER.find((c) => c.id === selectedId);
+    if (!found) throw new Error(`Unknown cast character "${selectedId}"`);
+    return found;
+  });
+  const selectionKey = $derived(`${character.id}:${sabikUnmasked}`);
+  let beatSelection = $state<{ key: string; index: number } | null>(null);
+  let poseSelection = $state<{ key: string; pose: PoseId } | null>(null);
+
+  const defaultBeatIndex = $derived(character.id === "sabik" && sabikUnmasked ? 1 : 0);
+  const beatIndex = $derived(beatSelection?.key === selectionKey ? beatSelection.index : defaultBeatIndex);
+  const poseOverride = $derived<PoseId | null>(poseSelection?.key === selectionKey ? poseSelection.pose : null);
 
   $effect(() => {
     void selectedId;
     untrack(() => {
       if (soundscape.auditioningCast) soundscape.stopVoice();
     });
-    beatIndex = selectedId === "sabik" && sabikUnmasked ? 1 : 0;
-    poseOverride = null;
   });
 
-  const activeBeat = $derived(character.beats[beatIndex] ?? character.beats[0]!);
+  const activeBeat = $derived.by(() => {
+    const beat = character.beats[beatIndex];
+    if (!beat) throw new Error(`CastBoard beatIndex ${beatIndex} out of bounds for ${character.id}`);
+    return beat;
+  });
   const activePoseId = $derived<PoseId | undefined>(
     poseOverride ??
       (character.id === "sabik" && sabikUnmasked ? "bitter" : activeBeat.pose ?? character.poses?.[0]?.id),
@@ -72,24 +83,29 @@
     class="cast-stage"
     {@attach feedback("CastBoard", () => ({ selectedId, beat: activeBeat.id, pose: activePoseId ?? null }))}
   >
-    <DialogueTheater
-      {palette}
-      beats={dialogueBeats}
-      bind:beatIndex
-      poses={character.poses}
-      {activePoseId}
-      onselectpose={(id) => (poseOverride = id)}
-      onselectbeat={(idx) => {
-        poseOverride = null;
-        beatIndex = idx;
-      }}
-      onstep={character.beats.length > 1
-        ? (delta) => {
-            poseOverride = null;
-            beatIndex = (beatIndex + delta + character.beats.length) % character.beats.length;
-          }
-        : undefined}
-    />
+    {#key selectionKey}
+      <DialogueTheater
+        {palette}
+        beats={dialogueBeats}
+        {beatIndex}
+        poses={character.poses}
+        {activePoseId}
+        onselectpose={(id) => (poseSelection = { key: selectionKey, pose: id })}
+        onselectbeat={(idx) => {
+          poseSelection = null;
+          beatSelection = { key: selectionKey, index: idx };
+        }}
+        onstep={character.beats.length > 1
+          ? (delta) => {
+              poseSelection = null;
+              beatSelection = {
+                key: selectionKey,
+                index: (beatIndex + delta + character.beats.length) % character.beats.length,
+              };
+            }
+          : undefined}
+      />
+    {/key}
 
     <!-- Compact Operative Roster Strip along the dark walnut lower edge (transparent cutouts, zero beige boxes) -->
     <div class="agent-rail" aria-label="Active table operatives" {@attach feedback("OperativeRosterRail", () => ({ seats: SEATS.length }))}>

@@ -568,10 +568,8 @@ export class Table {
         ? { to: threatSlotPose(slot), slot, rate }
         : undefined;
     const targetChannels = dreadChannels(next);
-    const currentDread = this.stage.poses.dread;
-    const dreadChanged =
-      !currentDread ||
-      Object.entries(targetChannels).some(([k, v]) => Math.abs((currentDread[k] ?? 0) - v) > 1e-6);
+    const prevChannels = dreadChannels(this.dread);
+    const dreadChanged = Object.entries(targetChannels).some(([k, v]) => Math.abs((prevChannels[k] ?? 0) - v) > 1e-6);
     if (!threat && !dreadChanged) {
       this.dread = next;
       return;
