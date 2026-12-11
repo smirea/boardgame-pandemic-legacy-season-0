@@ -2,7 +2,7 @@ import { pack } from "@repo/game";
 import type { Affiliation, CityId, PassportColor } from "@repo/game";
 import { CITY_POS, MAP_FRAME } from "#lib/board/mapData.ts";
 import { paintRoutes, paintTerrain } from "#lib/board/mapTexture.ts";
-import { affiliationGlyph, makeCanvas, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
+import { affiliationGlyph, makeCanvas, medallion, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
@@ -149,20 +149,6 @@ function territoryRule(paint: Paint, palette: Palette, affiliation: Affiliation)
   paint.restore();
 }
 
-function watermark(paint: Paint, palette: Palette, affiliation: Affiliation) {
-  const cx = CARD.width - 60;
-  const cy = CARD.height - 66;
-  paint.save();
-  paint.globalAlpha = 0.34;
-  paint.strokeStyle = palette.margin;
-  paint.lineWidth = 3.5;
-  paint.beginPath();
-  paint.arc(cx, cy, 84, 0, Math.PI * 2);
-  paint.stroke();
-  affiliationGlyph(paint, palette.affiliation[affiliation].icon, cx, cy, 62, palette.margin);
-  paint.restore();
-}
-
 function furniture(paint: Paint, palette: Palette, id: CityId) {
   const city = pack.cities.find((entry) => entry.id === id)!;
   const region = palette.region[city.region];
@@ -212,18 +198,53 @@ function furniture(paint: Paint, palette: Palette, id: CityId) {
   paint.fillStyle = palette.inkMuted;
   paint.fillText(city.country, SPINE + 12, 54);
 
-  paint.font = `800 19px ${palette.font.display}`;
-  spaced(paint, 3);
+  const tabHeight = 30;
+  const tabY = CARD.height - 46;
+  const badgeRadius = 18;
+  const badgeOuter = badgeRadius * 1.08 + 1.8;
+  const badgeX = SPINE + badgeOuter;
+  const badgeY = tabY + tabHeight / 2;
+  const textX = badgeX + badgeOuter + 7;
+  const padRight = 10;
+  const maxTextWidth = CARD.width - 10 - textX - padRight;
+
   const label = region.label.toUpperCase();
-  const tab = { x: SPINE + 1, y: CARD.height - 46, width: paint.measureText(label).width + 22, height: 30 };
+  let labelSize = 19;
+  let tracking = 3;
+  paint.textAlign = "left";
+  paint.font = `800 ${labelSize}px ${palette.font.display}`;
+  spaced(paint, tracking);
+  while (paint.measureText(label).width > maxTextWidth && tracking > 1.2) {
+    tracking = Math.max(1.2, tracking - 0.4);
+    spaced(paint, tracking);
+  }
+  while (paint.measureText(label).width > maxTextWidth && labelSize > 15) {
+    labelSize -= 1;
+    paint.font = `800 ${labelSize}px ${palette.font.display}`;
+  }
+  const textWidth = paint.measureText(label).width;
+  const tab = { x: badgeX, y: tabY, width: textX - badgeX + textWidth + padRight, height: tabHeight };
   paint.fillStyle = palette.margin;
   paint.fillRect(tab.x, tab.y, tab.width, tab.height);
   paint.lineWidth = 2;
   paint.strokeStyle = palette.ink;
-  paint.strokeRect(tab.x - 1, tab.y, tab.width + 1, tab.height);
+  paint.strokeRect(tab.x, tab.y, tab.width, tab.height);
   paint.fillStyle = palette.ink;
   paint.textBaseline = "middle";
-  paint.fillText(label, tab.x + 11, tab.y + tab.height / 2 + 1.5);
+  paint.fillText(label, textX, badgeY + 1.5);
+
+  // Outer ink bezel + subtle lift shadow keep the cream medallion rim crisp over both the cream region bar and light map terrain.
+  shadowed(paint, palette, () => {
+    paint.beginPath();
+    paint.arc(badgeX, badgeY, badgeOuter, 0, Math.PI * 2);
+    paint.fillStyle = palette.ink;
+    paint.fill();
+  });
+  medallion(paint, affiliation.icon, badgeX, badgeY, badgeRadius, {
+    disc: palette.medallion,
+    glyph: affiliation.color,
+    rim: palette.margin,
+  });
 }
 
 function shadowed(paint: Paint, palette: Palette, draw: () => void) {
@@ -439,13 +460,12 @@ function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot:
   if (marks.counted) countedTag(paint, palette, marks.counted);
 }
 
-/** A city card: the map itself, cut round the city, with the name on a label and the allegiance as a watermark. */
+/** A city card: the map itself, cut round the city, with the name on a label and the allegiance medallion beside the region. */
 export function paintCityCard(palette: Palette, mapBase: HTMLImageElement, id: CityId, marks: CardMarks = NO_MARKS, resolution = 4): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
   const city = pack.cities.find((entry) => entry.id === id)!;
   mapCrop(paint, palette, mapBase, id);
   territoryRule(paint, palette, city.affiliation);
-  watermark(paint, palette, city.affiliation);
   furniture(paint, palette, id);
   paperGrain(paint, CARD.width, CARD.height, 21, 0.12);
   marksOver(paint, palette, marks, cardFrame(id).spot);

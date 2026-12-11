@@ -297,14 +297,14 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     shortTitle: "Cards & Decks",
     status: "in-progress",
     summary:
-      "Production gallery for Season 0 cards: all 48 Player City cards cut full-bleed from the printed map with affiliation themes, watermarks, and interactive desk play marks—expanding to Threat, Event, Symptom, Operations, and deck piles.",
+      "Production gallery for Season 0 cards: all 48 Player City cards cut full-bleed from the printed map with affiliation themes, medallions, and interactive desk play marks—expanding to Threat, Event, Symptom, Operations, and deck piles.",
     metrics: [
       { label: "City / Threat", value: `${pack.cities.length} / ${pack.cities.length}` },
       { label: "Events / Symptoms", value: `${pack.events.length} / ${pack.symptomNames.length}` },
       { label: "Operations", value: String(totalOperationsCards) },
     ],
     inventory: [
-      "Built: 48 Player City cards cut full-bleed from the desk map centered on each city, with region spine, keypad key, faded bottom-right affiliation watermark, and subtle territory tint",
+      "Built: 48 Player City cards cut full-bleed from the desk map centered on each city, with region spine, keypad key, colored affiliation medallion beside the region bar, and subtle territory tint",
       "Built: Interactive desk play-marks bench (your seat pin, shown at gate stamp, clipped set counter, ruled out cross, circled target, stapled quiet/hot city report, dimmed locked state) — noting Season 0 puts no stickers or searches on Player cards",
       "Event cards (17 total: 5 starting + 12 legacy-unlocked, distinguishing Play Any Time vs Actions Only)",
       "Escalation cards (bold condensed ESCALATION alert styling), 5 Regional Satellite cards, and Relapse (09-11)",
