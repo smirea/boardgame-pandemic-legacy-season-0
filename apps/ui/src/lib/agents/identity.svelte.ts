@@ -4,6 +4,11 @@ import { makeCanvas, medallion, roundedRect, spaced } from "#lib/board/paint.ts"
 import type { Palette } from "#lib/scene/palette.ts";
 import {
   appearanceLayerSpecs,
+  BASE_OPERATIVES,
+  BASE_PORTRAIT_PROFILES,
+  CANONICAL_PORTRAIT_ASPECT,
+  getOptionById,
+  resolveAppearanceLayers,
   summarizeAppearance,
   type AgentAppearance,
 } from "./builderCatalog.ts";
@@ -546,12 +551,10 @@ export function paintLayeredAppearance(
     paint.restore();
   }
 
-  // Fit canonical 3:4 portrait frame (480x640) cleanly anchored to bottom-center.
-  const canonicalAspect = 3 / 4;
+  const canonicalAspect = CANONICAL_PORTRAIT_ASPECT;
   let frameW = width;
   let frameH = width / canonicalAspect;
   if (options.background === "transparent") {
-    // Fit cleanly inside transparent cutout buffer without clipping head/hats or bottom shoulders.
     if (frameH > height) {
       frameH = height;
       frameW = frameH * canonicalAspect;
@@ -561,29 +564,29 @@ export function paintLayeredAppearance(
     frameW = frameH * canonicalAspect;
   }
   const ox = (width - frameW) / 2;
-  const oy = height - frameH;
+  // Studio containers wider than 3:4 (e.g. 220x272 passports, 68x82 thumbnails) anchor top at 0 so tall hats never clip;
+  // transparent standees use contain-fit and rest flush on their bottom edge.
+  const oy = options.background === "transparent" ? height - frameH : Math.max(0, height - frameH);
 
-  const layers = appearanceLayerSpecs(appearance);
-  const baseLayer = layers[0];
-  const baseImg = (baseLayer ? getCachedImage(baseLayer.src) : null) ?? options.fallbackImage ?? null;
+  const baseProfile = BASE_PORTRAIT_PROFILES[appearance.baseId] ?? BASE_PORTRAIT_PROFILES["base-1"];
+  const baseSpec = getOptionById(BASE_OPERATIVES, appearance.baseId);
+  const baseImg = (baseSpec?.src ? getCachedImage(baseSpec.src) : null) ?? options.fallbackImage ?? null;
 
   if (baseImg) {
     if (appearance.wardrobe !== "none") {
-      // Mask out the base studio t-shirt shoulders below the neckline so outerwear collars wrap cleanly with zero double shoulders.
       const cut = makeCanvas(width, height, 2);
       const cCtx = cut.context;
       cCtx.drawImage(baseImg, ox, oy, frameW, frameH);
       cCtx.globalCompositeOperation = "destination-out";
       cCtx.fillStyle = palette.ink;
       cCtx.beginPath();
-      cCtx.moveTo(0, oy + frameH * 0.61);
-      cCtx.lineTo(ox + frameW * 0.34, oy + frameH * 0.61);
-      cCtx.lineTo(ox + frameW * 0.4, oy + frameH * 0.745);
-      cCtx.lineTo(ox + frameW * 0.6, oy + frameH * 0.745);
-      cCtx.lineTo(ox + frameW * 0.66, oy + frameH * 0.61);
-      cCtx.lineTo(width, oy + frameH * 0.61);
-      cCtx.lineTo(width, height);
-      cCtx.lineTo(0, height);
+      for (let i = 0; i < baseProfile.shirtMask.length; i++) {
+        const [mx, my] = baseProfile.shirtMask[i]!;
+        const px = ox + frameW * mx;
+        const py = oy + frameH * my;
+        if (i === 0) cCtx.moveTo(px, py);
+        else cCtx.lineTo(px, py);
+      }
       cCtx.closePath();
       cCtx.fill();
       paint.drawImage(cut.canvas, 0, 0, width, height);
@@ -592,34 +595,51 @@ export function paintLayeredAppearance(
     }
   }
 
-  // Draw each transparent modular Nano Banana layer anchored precisely to the canonical 3:4 portrait coordinate space.
-  for (let i = 1; i < layers.length; i++) {
-    const layer = layers[i]!;
-    const anchor = layer.anchor;
-    if (!anchor) continue;
+  const overlays = resolveAppearanceLayers(appearance, (src) => {
+    const img = getCachedImage(src);
+    return img && img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : undefined;
+  });
+
+  for (const layer of overlays) {
     const img = getCachedImage(layer.src);
     if (!img || !img.naturalWidth || !img.naturalHeight) continue;
 
-    const drawW = frameW * anchor.widthFrac;
-    const drawH = drawW * (img.naturalHeight / img.naturalWidth);
-    const cx = ox + frameW * anchor.cx;
-    const cy = oy + frameH * anchor.cy;
-    let dy = cy - drawH / 2;
-    if (anchor.alignY === "bottom") dy = cy - drawH;
-    else if (anchor.alignY === "top") dy = cy;
+    const drawW = frameW * layer.widthFrac;
+    const drawH = frameH * layer.heightFrac;
+    const tx = ox + frameW * layer.targetX;
+    const ty = oy + frameH * layer.targetY;
 
     paint.save();
-    // Clip clothing layers cleanly to the bottom edge so torso silhouettes never spill past the standee foot.
     paint.beginPath();
     paint.rect(0, 0, width, height);
     paint.clip();
 
-    if (anchor.flipX) {
-      paint.translate(cx, dy + drawH / 2);
-      paint.scale(-1, 1);
-      paint.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    if (layer.clipTopY !== undefined) {
+      const feather = makeCanvas(width, height, 2);
+      const fCtx = feather.context;
+      fCtx.save();
+      fCtx.translate(tx, ty);
+      if (layer.rotationRad) fCtx.rotate(layer.rotationRad);
+      if (layer.flipX) fCtx.scale(-1, 1);
+      fCtx.drawImage(img, -drawW * layer.pivotX, -drawH * layer.pivotY, drawW, drawH);
+      fCtx.restore();
+
+      const cutY = Math.max(0, oy + frameH * layer.clipTopY);
+      const fadeH = frameH * 0.045;
+      fCtx.globalCompositeOperation = "destination-out";
+      fCtx.fillStyle = palette.ink;
+      fCtx.fillRect(0, 0, width, cutY);
+      const grad = fCtx.createLinearGradient(0, cutY, 0, cutY + fadeH);
+      grad.addColorStop(0, palette.ink);
+      grad.addColorStop(1, "transparent");
+      fCtx.fillStyle = grad;
+      fCtx.fillRect(0, cutY, width, fadeH);
+      paint.drawImage(feather.canvas, 0, 0, width, height);
     } else {
-      paint.drawImage(img, cx - drawW / 2, dy, drawW, drawH);
+      paint.translate(tx, ty);
+      if (layer.rotationRad) paint.rotate(layer.rotationRad);
+      if (layer.flipX) paint.scale(-1, 1);
+      paint.drawImage(img, -drawW * layer.pivotX, -drawH * layer.pivotY, drawW, drawH);
     }
     paint.restore();
   }
@@ -793,7 +813,7 @@ export function paintPilotMedallion(
   paint.beginPath();
   paint.arc(cx, cy, innerR, 0, Math.PI * 2);
   paint.clip();
-  paint.translate(cx - innerR * 1.15, cy - innerR * 0.92);
+  paint.translate(cx - innerR * 1.15, cy - innerR * 1.1);
   paintLayeredAppearance(paint, palette, appearance ?? agentRoster[seat].appearance, innerR * 2.3, innerR * 2.85, {
     background: "studio",
     fallbackImage: image ?? null,
