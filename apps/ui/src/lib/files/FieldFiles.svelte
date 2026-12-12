@@ -7,7 +7,7 @@
 
   let { view, section, palette, onanswer, onclose }: FieldFilesProps = $props();
   const decision = $derived(section === "decision" ? pendingFile(view) : null);
-  const identity = $derived(JSON.stringify([section, decision, view.viewer, view.campaign.readingsCount, !!onanswer]));
+  const identity = $derived(JSON.stringify([section, decision, view.viewer, !!onanswer]));
   let inspecting = $state("");
   const files = $derived(section === "decision" && inspecting === identity ? "intelligence" : section);
   const titles = { intelligence: "Intelligence", personnel: "Personnel", reserve: "Reserve", manual: "Field manual" };

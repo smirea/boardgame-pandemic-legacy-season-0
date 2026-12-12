@@ -4,6 +4,8 @@ import type { Campaign, Leaf } from "./documents.ts";
 
 function print(text: string) {
   return text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*`]/g, "")
+    .replace(/ \((alias|tile)\/[^)]+\)/g, "").replace(/ \/ operations\/i\d+/g, "")
+    .replace(/debrief\/(\d+)/g, "Debrief $1").replace(/legacy\/(\d+-\d+)/g, "Legacy $1")
     .replace(/^#+ /gm, "").replace(/^\|[-| ]+\|\n/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
@@ -54,15 +56,17 @@ function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null 
     case "file-answers-permanent": return text.replace(/ \(such as [^)]+\)/, "");
     case "contacts-definition": return text.replace("Late-campaign instructions", "Instructions");
     case "cover-foil-tracks": return text.split(" All copies")[0]!;
-    case "medical-conference-coordinator": return c.rules.includes("K") ? text : text.split(" Because")[0]!;
+    case "medical-conference-coordinator":
+      if (!c.rules.includes("H")) return text.split(" Because")[0]!;
+      return c.rules.includes("K") ? text : text.split(" and does not clear")[0] + ".";
     case "rule-e-action-token-sources": return text.split(";")[0] + ".";
     case "rule-f-exposed-trials-only":
       return c.rules.includes("Y") ? text.split(" Destroy")[0]! : text.split("—")[0] + ".";
-    case "rule-f-failed-debrief-stickers":
-      return read.has("debrief/156") && read.has("debrief/100") && c.rules.includes("G") ? text : null;
+    case "rule-f-failed-debrief-stickers": return null; // Each affected debrief has its own correction.
     case "rule-h-red-army-doctor": return c.openedBoxes.includes("0002") ? text : null;
     case "rule-h-symptom-triggers":
-      return !c.rules.includes("J") ? null : c.rules.includes("P") ? text : text.split(" (except")[0] + ".";
+      return !c.rules.includes("J") ? null : c.rules.includes("P") ? text :
+        text.replace("explicit exemptions: Rule P exiting an Infiltration site and ", "");
     case "identify-target-evasive-errata": return read.has("operations/54") ? text : null;
     case "identify-target-shortwave-radio": return c.openedDoors.includes("25") ? text : null;
     case "rule-l-disrupt-trial-single-action": {
@@ -71,10 +75,17 @@ function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null 
     }
     case "rule-l-september-all-or-nothing":
       return read.has("legacy/09-03") ? text.replace(/ \(or prevent them [^)]+\)/, "") : null;
-    case "rule-q-infiltration-actions-and-reset":
-      return c.rules.includes("U") ? text : text.replace(", and (once unlocked) `Unlock Hatchway`", "");
-    case "rule-r-september-pearl-records-room":
-      return read.has("legacy/09-04") && c.pearlDoor41Placed && c.rules.includes("U") ? text : null;
+    case "rule-q-infiltration-actions-and-reset": {
+      const example = c.openedBoxes.includes("0002") ? text : text.replace(" (such as retrieving a Soviet card from discard)", "");
+      return c.rules.includes("U") ? example : example.replace(
+        ", objective-specific room actions, and (once unlocked) `Unlock Hatchway`", " and objective-specific room actions");
+    }
+    case "rule-r-september-pearl-records-room": {
+      if (!read.has("legacy/09-04")) return null;
+      const room = c.pearlOpenedDoors.includes(8) ? text : text.replace(" (located under the same dossier tile as the Archive)", "");
+      return c.rules.includes("U") ? room : room.split(" without vent")[0] + ".";
+    }
+    case "rule-v-get-out-from-any-room": return text.split(";")[0] + ".";
     case "incidents-unlimited-chaining": return text.replace("Unlike disease Outbreaks (Rule Z), ", "");
     case "events-encoded-messages-no-symptoms": return read.has("legacy/01-08") && c.rules.includes("H") ? text : null;
     case "step-1-attempt-2-objective-setup": return text.split(";")[0] + ".";
@@ -99,26 +110,26 @@ function annotation(title: string, source: string, note: Citation, sources: read
 
 export function manual(c: Campaign): Leaf[] {
   const read = new Set(c.readings.map(r => r.ref));
-  const leaves: Leaf[] = pages.filter(item => !item.rule || c.rules.includes(item.rule));
+  const leaves: Leaf[] = [];
+  for (const item of pages) {
+    if (item.rule && !c.rules.includes(item.rule)) continue;
+    const last = leaves.at(-1);
+    if (last && last.title === item.title && last.source === item.source) {
+      last.text += "\n\n" + item.text;
+    } else leaves.push({ ...item });
+  }
   for (const note of pack.rulebookClarifications) {
     const text = visibleNote(note, c, read);
     if (!text) continue;
     leaves.push(annotation(note.section, `Page ${note.page}`, { ...note, text }, note.sources));
   }
   for (const [ref, records] of Object.entries(pack.recordClarifications)) {
-    const known = ref === "operations/i36" ? read.has("operations/54") :
-      ref === "alias/temporary-2" || ref === "tile/d9d393" ? c.rules.includes("K") :
-      ref === "tile/a1a9f2" ? c.openedBoxes.includes("0002") :
-      ref === "tile/db6091" ? c.openedDoors.includes("25") : read.has(ref);
-    if (!known) continue;
+    // Occupation, asset, restriction and these two Legacy notes are printed with the applicable rule above.
+    if (!read.has(ref) || ref === "legacy/01-08" || ref === "legacy/09-03") continue;
     for (const note of records) {
-      if (ref === "legacy/01-08" && !c.rules.includes("H")) continue;
       if (ref === "legacy/09-11" && !c.openedDoors.includes("43")) continue;
-      const title = ref === "tile/d9d393" || ref === "alias/temporary-2" ? "Medical Conference Coordinator" :
-        ref === "tile/a1a9f2" ? "Red Army Doctor" : ref === "tile/db6091" ? "Shortwave Radio" :
-        ref === "operations/i36" ? "Operations 54" : ref.replace("/", " ");
-      const text = ref === "legacy/09-03" ? note.text.replace(/ \(or prevent them [^)]+\)/, "") :
-        ref === "debrief/100" ? note.text.replace(/; completed Debrief 203[^)]*/, "") :
+      const title = print(ref);
+      const text = ref === "debrief/100" ? note.text.replace(/; completed Debrief 203[^)]*/, "") :
         ref === "debrief/206" ? note.text.replace("Same copy-paste typo as Debrief 190: printed", "Printed") : note.text;
       leaves.push(annotation(title, "Correction", { ...note, text }));
     }

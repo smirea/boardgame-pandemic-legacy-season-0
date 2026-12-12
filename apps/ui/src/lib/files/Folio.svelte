@@ -13,15 +13,26 @@
   let { title, leaves, palette }: { title: string; leaves: Leaf[]; palette: Palette } = $props();
   const pageSize = 6;
   let query = $state("");
-  let cursor = $state(0);
+  let cursor = $state<string>();
+  function bookmark(item: Leaf) {
+    return item.id ?? item.card ?? JSON.stringify([item.title, item.source, item.text]);
+  }
   const matches = $derived(leaves.filter(item =>
     [item.title, item.text, item.source, item.mark ?? "", ...(item.stock?.map(s => s.name) ?? [])]
       .some(text => text.toLowerCase().includes(query.trim().toLowerCase()))));
-  const index = $derived(Math.min(cursor, matches.length - 1));
+  const index = $derived(Math.max(0, matches.findIndex(item => bookmark(item) === cursor)));
   const start = $derived(Math.floor(Math.max(0, index) / pageSize) * pageSize);
   const leaf = $derived(matches[index]);
-  const stock = $derived(leaf?.card ? loadCardStock() : null);
-  let transcript = $state.raw<Leaf>();
+  const key = $derived(leaf && bookmark(leaf));
+  const card = $derived(leaf?.card ? getCard(leaf.card) : null);
+  const stock = $derived(card ? loadCardStock() : null);
+  let transcript = $state<string>();
+
+  $effect(() => { cursor = key; });
+
+  function select(position: number) {
+    cursor = bookmark(matches[position]!);
+  }
   let column = $state(0);
   let columns = $state(1);
 
@@ -44,10 +55,10 @@
     <h2>{title}</h2>
     {#if leaves.length}
       <input type="search" autocomplete="off" placeholder="Find in file" aria-label={"Find in " + title}
-        bind:value={query} oninput={() => cursor = 0} />
+        bind:value={query} oninput={() => cursor = undefined} />
       <nav aria-label={title}>
         {#each matches.slice(start, start + pageSize) as item, i (item)}
-          <button type="button" aria-current={index === start + i} onclick={() => cursor = start + i}>
+          <button type="button" aria-current={index === start + i} onclick={() => select(start + i)}>
             <span>{item.source}</span>
             {item.title}
           </button>
@@ -55,32 +66,32 @@
       </nav>
       {#if matches.length > pageSize}
         <div class="turn">
-          <button type="button" aria-label="Previous index page" disabled={start === 0} onclick={() => cursor = start - pageSize}>←</button>
+          <button type="button" aria-label="Previous index page" disabled={start === 0} onclick={() => select(start - pageSize)}>←</button>
           <span>{start + 1} – {Math.min(start + pageSize, matches.length)} / {matches.length}</span>
-          <button type="button" aria-label="Next index page" disabled={start + pageSize >= matches.length} onclick={() => cursor = start + pageSize}>→</button>
+          <button type="button" aria-label="Next index page" disabled={start + pageSize >= matches.length} onclick={() => select(start + pageSize)}>→</button>
         </div>
       {/if}
     {/if}
   </section>
   <div class="fold" style:background-image={`url(${bookGutterTextureUrl(palette)})`}></div>
   <div class="leaf">
-    {#key leaf}
+    {#key key}
       {#if leaf}
         <PaperSheet {palette} stock={leaf.links ? "security" : "margin"} seed={index % 4 + 2} crease={!!leaf.card}>
           <article>
             <header aria-live="polite">
               {#if leaf.card}
-                <button type="button" class="flip" onclick={() => transcript = transcript === leaf ? undefined : leaf}>
-                  {transcript === leaf ? "View card" : "Read text"}
+                <button type="button" class="flip" onclick={() => transcript = transcript === key ? undefined : key}>
+                  {transcript === key ? "View card" : "Read text"}
                 </button>
               {/if}
               <span>{leaf.source}</span>
               <h3>{leaf.title}</h3>
             </header>
-            {#if leaf.card && stock && transcript !== leaf}
-              <div class="print" class:landscape={leaf.landscape}>
+            {#if card && stock && transcript !== key}
+              <div class="print" class:landscape={card.face.kind === "operations"}>
                 {#await stock then ready}
-                  <PlayingCard stock={ready} card={getCard(leaf.card)} />
+                  <PlayingCard stock={ready} {card} />
                 {/await}
               </div>
             {:else if leaf.stock}
@@ -109,10 +120,10 @@
             {/if}
             <div class="turn">
               <button type="button" disabled={index === 0 && !column} aria-label="Previous leaf"
-                onclick={() => { if (column) column--; else cursor = index - 1; }}>←</button>
+                onclick={() => { if (column) column--; else select(index - 1); }}>←</button>
               <span>{index + 1} / {matches.length}{columns > 1 ? ` · Part ${column + 1} of ${columns}` : ""}</span>
               <button type="button" disabled={index === matches.length - 1 && column === columns - 1} aria-label="Next leaf"
-                onclick={() => { if (column + 1 < columns) column++; else cursor = index + 1; }}>→</button>
+                onclick={() => { if (column + 1 < columns) column++; else select(index + 1); }}>→</button>
             </div>
           </article>
         </PaperSheet>

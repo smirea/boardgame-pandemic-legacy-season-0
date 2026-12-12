@@ -72,12 +72,26 @@
     if (value.t === "file-report") rejected = world.campaign.destroyedOpsCards.at(-1);
   }
 
-  function replacement(number: number) {
+  function replacement(number: number, postgame = false) {
     const r = full.campaign.readings.find(entry => entry.ref === "operations/" + number);
     if (!r) throw new Error("Missing replacement reading " + number);
-    const next = milestone("lobby");
-    Object.assign(next.campaign, { readings: [r], readingsCount: 1, month: r.month, attempt: 2 });
+    const next = milestone(postgame ? "august-soviet" : "lobby");
+    if (postgame) {
+      next.phase = "postgame";
+      step = "08-10";
+      next.game!.pendingTop = { t: "deployment-report", cardId: "legacy/08-10" };
+    }
+    Object.assign(next.campaign, { readings: [r], readingsCount: 1, month: r.month, attempt: postgame ? 1 : 2 });
     present(next, "reserve", r.title);
+  }
+
+  function incoming() {
+    const next = structuredClone(view);
+    const c = next.campaign;
+    const intro = full.campaign.readings[0]!;
+    c.readings.push({ ...intro, id: ++c.readingsCount, month: c.month });
+    view = next;
+    status = "Reading " + c.readingsCount;
   }
 
   function at(id: MilestoneId, mode: Section = section === "decision" ? "manual" : section) {
@@ -121,6 +135,8 @@
     <h2>Staged history · seed 42</h2>
     <p>Choose a form, then open a later entry. Unplayed forms use Agree, 3, the first copy, Airborne and We don’t know.</p>
     <div class="controls">
+      <button type="button" onclick={incoming}>Receive a reading</button>
+      <button type="button" onclick={() => replacement(68, true)}>Postgame replacement</button>
       <button type="button" onclick={() => at("lobby", "intelligence")}>Empty files</button>
       <button type="button" onclick={() => empty()}>Spent reserve</button>
       <button type="button" onclick={() => present(full, "reserve", "All reserve items")}>Full reserve</button>

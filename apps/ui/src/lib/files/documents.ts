@@ -6,11 +6,11 @@ import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
 export type Campaign = PlayerView["campaign"];
 export type Leaf = {
+  id?: string;
   title: string;
   source: string;
   text: string;
   card?: string;
-  landscape?: boolean;
   art?: string;
   mark?: string;
   links?: readonly string[];
@@ -53,13 +53,11 @@ export function legacy(id: string) {
 function debrief(c: Campaign, ref: string) {
   const entry = c.readings.find((r) => r.kind === "debrief" && r.ref === ref);
   if (!entry) return "";
-  const effects = c.restrictions.filter((id) => {
-    const item = operation(pack.restrictionById[id].opsNumber);
-    return pack.debriefArchive[Number(ref.split("/")[1])]!.edges.some(edge => edge.targetId === item.id);
-  }).map((id) => {
-    const item = pack.restrictionById[id];
-    return `${item.name}\n${item.text}`;
-  });
+  const edges = pack.debriefArchive[Number(ref.split("/")[1])]!.edges;
+  const effects = pack.restrictions.filter(({ opsNumber }) =>
+    c.readings.some(r => r.ref === "operations/" + opsNumber) &&
+    edges.some(edge => edge.targetId === operation(opsNumber).id)
+  ).map(item => `${item.name}\n${item.text}`);
   return [entry.title, entry.text, ...effects].join("\n\n");
 }
 
@@ -75,7 +73,7 @@ export function intelligence(c: Campaign): Leaf[] {
       if (text.startsWith("FIELD REPORT")) return {
         order, title: text.split("\n")[1]!, source, text: text.split("\n").slice(2).join("\n").trim(),
       };
-      return { order, title, source: from?.title ?? "Intelligence", card: item.id, landscape: true,
+      return { order, title, source: from?.title ?? "Intelligence", card: item.id,
         text: from ? text + "\n\n" + from.text : text };
     }
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
@@ -110,7 +108,7 @@ export function personnel(c: Campaign): Leaf[] {
         text = text.replace(result[0], "").replace(/, Ops61 bonus=0| \+ Ops65 bonus 0/g, "")
           .replace(/Q12=(\d) = \1/, "Question 12 · $1")
           .replace(/Q(\d+)=/g, "Question $1 · ").replace(/, (?=Question|Ops)/g, "\n")
-          .replace(/Ops(\d+) bonus[= ](\d)/g, "Operations $1 · +$2")
+          .replace(" + Ops65", "\nOps65").replace(/Ops(\d+) bonus[= ](\d)/g, "Operations $1 · +$2")
           .replaceAll(" -> ", "\n").replaceAll("undefined", "—");
         if (note) text += `\n\n${note}`;
       }
@@ -141,9 +139,14 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
     if (c.rules.includes("N")) tokens.push({ name: "Checkpoints", count: s.checkpointTokens, symbol: "checkpoint" });
     if (c.rules.includes("W")) tokens.push({ name: "Satellites", count: s.satellites, symbol: "satellite" });
     leaves.push({ title: "Pieces", source: "Supply", text: "", stock: tokens });
+    leaves.push({ title: "Teams", source: "Supply", text: "", stock: pack.affiliations.map(affiliation => ({
+      name: affiliation[0]!.toUpperCase() + affiliation.slice(1),
+      count: game.teams.filter(t => t.affiliation === affiliation && t.city === null).length,
+      symbol: `van-${affiliation}` as const,
+    })) });
   }
 
-  if ((phase === "lobby" && c.attempt === 2) || (phase === "upkeep" && c.attempt === 1)) {
+  if ((phase === "lobby" && c.attempt === 2) || ((phase === "postgame" || phase === "upkeep") && c.attempt === 1)) {
     for (const r of c.readings) {
       if (r.kind !== "operations" || r.month !== c.month || !/OBJECTIVE \dA/.test(r.text)) continue;
       const item = operation(Number(r.ref.split("/")[1]));
@@ -166,11 +169,11 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
   }
   for (const id of c.availableAssets) {
     const item = pack.assetById[id];
-    leaves.push({ title: item.name, source: `Asset · ${item.cost} budget`, text: item.text, art: getCardArtUrl("asset", id) });
+    leaves.push({ id, title: item.name, source: `Asset · ${item.cost} budget`, text: item.text, art: getCardArtUrl("asset", id) });
   }
   for (const id of c.availableLiabilities) {
     const item = pack.liabilityById[id];
-    leaves.push({ title: item.name, source: "Liability", text: item.text });
+    leaves.push({ id, title: item.name, source: "Liability", text: item.text });
   }
   if (c.rules.includes("H")) for (const name of game ? game.supplies.symptoms : pack.symptomNames) {
     const item = Object.values(pack.legacyArchive).find(x => x.front.startsWith(`SYMPTOM\n${name}\n`));
