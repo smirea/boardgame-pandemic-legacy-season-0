@@ -2,6 +2,7 @@
   import { PASSPORT_COLORS, SEAT_IDS, type PlayerId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import Briefcase from "#lib/resolution/Briefcase.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -17,7 +18,6 @@
   const month = $derived(view.campaign.monthName);
   const start = $derived(view.options.find((o) => o.command.type === "START_GAME"));
   const january = $derived(view.options.find((o) => o.command.type === "BEGIN_JANUARY"));
-  const briefcase = $derived(view.options.filter((o) => o.command.type === "RESOLVE_DOOR_14"));
   const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
@@ -115,11 +115,7 @@
         <button type="button" onclick={() => skipping = false}>Stay here</button>
         <button type="button" class="primary" onclick={() => session.send(january!.command)}>Begin January →</button>
       {:else}
-        {#each briefcase as option (option.key)}
-          <button type="button" onclick={() => session.send(option.command)}>
-            {option.command.type === "RESOLVE_DOOR_14" && option.command.choice === "open" ? "Open briefcase" : "Destroy briefcase"}
-          </button>
-        {/each}
+        <Briefcase {view} oncommand={(cmd) => session.send(cmd)} />
         {#if january}
           <button type="button" onclick={() => skipping = true}>{played ? "Continue to January" : "Skip training"}</button>
         {/if}

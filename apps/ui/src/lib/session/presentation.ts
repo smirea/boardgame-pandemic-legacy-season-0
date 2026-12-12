@@ -2,6 +2,8 @@ import {
   AFFILIATIONS,
   PASSPORT_COLORS,
   buildAnimationCues,
+  computeFinalScoreBreakdown,
+  pack,
   parseGameRecording,
   parseSave,
   phaseOf,
@@ -10,7 +12,10 @@ import {
   type Affiliation,
   type AnimationCue,
   type BoxId,
+  type CityId,
   type DoorId,
+  type FinalScoreBreakdown,
+  type GameResult,
   type GameRecording,
   type PassportColor,
   type ReadingEntry,
@@ -21,11 +26,21 @@ import type { PackageTask } from "#lib/game/surfaces.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
 import { getStoryBeat } from "#lib/story/storyManifest.generated.ts";
 
+export type Tally = {
+  result: GameResult;
+  surveillance: CityId[];
+  contamination: CityId[];
+  returned: number;
+  retained: number;
+};
+
 export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
   | { kind: "reading"; reading: ReadingEntry; line: number }
   | { kind: "handling"; task: PackageTask }
   | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number }
+  | { kind: "tally"; report: Tally }
+  | { kind: "annual"; score: FinalScoreBreakdown }
   | { kind: "ready"; destination: "setup" | "upkeep" };
 
 export type Presentation = {
@@ -78,9 +93,33 @@ export function presentTransition(
     }
   }
   const lastRead = before.campaign.readings.at(-1)?.id ?? 0;
-  for (const entry of after.campaign.readings) {
-    if (entry.id > lastRead) moments.push(...readingMoments(entry));
+  const entries = after.campaign.readings.filter((item) => item.id > lastRead);
+  const result = after.campaign.results[before.campaign.results.length];
+  const endArea = before.game?.gameEndArea ?? [];
+  const returned = endArea.filter((card) => card.kind === "city").length;
+  let report: Tally | undefined;
+  if (result) {
+    const cities = pack.cities.map((city) => city.id);
+    const from = before.campaign.cities;
+    const to = after.campaign.cities;
+    report = {
+      result, returned, retained: endArea.length - returned,
+      surveillance: after.game?.upkeep?.surveillanceAdded ?? cities.filter((id) => to[id].surveillance > from[id].surveillance),
+      contamination: after.game?.upkeep?.contaminationAdded ?? cities.filter((id) => to[id].contaminated && !from[id].contaminated),
+    };
   }
+  for (const entry of entries) {
+    if (report && (entry.kind === "legacy" || entry.ref === "prologue-end")) {
+      moments.push({ kind: "tally", report });
+      report = undefined;
+      if (entry.ref === "prologue-end") continue;
+    }
+    moments.push(...readingMoments(entry));
+    if (/^legacy\/(sealed-)?12-08$/.test(entry.ref)) {
+      moments.push({ kind: "annual", score: computeFinalScoreBreakdown(after) });
+    }
+  }
+  if (report) moments.push({ kind: "tally", report });
   for (const cue of cues) {
     if (cue.cue === "box-destroyed") {
       moments.push({ kind: "handling", task: { kind: "destroy", item: "box-0005", label: "Unopened box 0005" } });

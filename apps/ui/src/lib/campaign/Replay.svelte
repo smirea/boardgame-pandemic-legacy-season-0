@@ -68,6 +68,7 @@
     if (!playing) return;
     const moment = current.moment;
     const ms = moment?.kind === "reading" ? Math.max(3200, Math.min(12000, moment.reading.text.length * 45))
+      : moment?.kind === "tally" || moment?.kind === "annual" ? 5200
       : moment?.kind === "handling" || moment?.kind === "scratch" ? 4200 : 1500;
     const timer = setTimeout(() => seek(frame + 1, true), ms / rate);
     return () => clearTimeout(timer);
@@ -83,7 +84,7 @@
     {/key}
   </div>
   <div class="controls">
-    <ReplayTransport {frame} {total} {playing} {speed} markers={replay.markers} turn={current.world.game?.turn ?? 0}
+    <ReplayTransport {frame} {total} {playing} {speed} markers={replay.markers} turn={current.world.game?.turn ?? (frame === total ? current.world.campaign.results.at(-1)?.turns : 0) ?? 0}
       clock={formatReplayClock(elapsed)} onseek={seek} onplay={toggle} onturn={turn}
       onspeed={() => speed = REPLAY_SPEEDS[(REPLAY_SPEEDS.findIndex((v) => v === speed) + 1) % REPLAY_SPEEDS.length]!} />
     <button type="button" onclick={onexit}>Close replay</button>

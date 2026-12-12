@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MILESTONES, type MilestoneId } from "@repo/game";
   import { onMount } from "svelte";
-  import { coverFixture, tableFixture } from "#lib/debug/table.ts";
+  import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
@@ -15,6 +15,18 @@
   let open = $state(true);
   let error = $state("");
   let checkpoint = $state.raw<ReturnType<GameSession["exportSave"]>>(null);
+
+  function stageEnd(completed: "none" | "some" | "all") {
+    try {
+      const state = instance?.exportSave();
+      if (!state || state.presentation) throw new Error("Finish the current sequence before staging the debrief.");
+      instance?.importSave(endFixture(state, completed));
+      open = false;
+      error = "";
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
 
   function scratch(burn: boolean) {
     try {
@@ -75,6 +87,10 @@
         <button type="button" onclick={() => open = false}>Return to table</button>
       </header>
       <div class="events">
+        <span>Stage finish</span>
+        <button type="button" onclick={() => stageEnd("none")}>No objectives</button>
+        <button type="button" onclick={() => stageEnd("some")}>One objective</button>
+        <button type="button" onclick={() => stageEnd("all")}>All objectives</button>
         <span>Active passport</span>
         <button type="button" onclick={() => scratch(false)}>Scratch cover</button>
         <button type="button" onclick={() => scratch(true)}>Burn identity</button>

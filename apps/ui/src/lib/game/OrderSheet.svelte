@@ -3,6 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import CitySpread from "./CitySpread.svelte";
   import { destination, readable, verb } from "./orders.ts";
 
   let { view, palette, title, choices, onchoose, oncommit, oncancel }: {
@@ -43,17 +44,14 @@
       {:else if cities && (!list && cities.length > 8)}
         <p>Choose one of the {cities.length} marked cities.</p>
         <button class="choice" type="button" onclick={() => list = true}>List destinations</button>
+      {:else if cities}
+        {@const groups = new Map(cities)}
+        <CitySpread cities={[...groups.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, groups.get(id)!)} />
       {:else}
         <div class="choices">
-          {#if cities}
-            {#each cities as [city, group] (city)}
-              <button class="choice" type="button" onclick={() => onchoose(pack.cityById[city].name, group)}>{pack.cityById[city].name}</button>
-            {/each}
-          {:else}
-            {#each choices as item (item.key)}
-              <button class="choice" type="button" onclick={() => onchoose(title, [item])}>{readable(view, item.label)}</button>
-            {/each}
-          {/if}
+          {#each choices as item (item.key)}
+            <button class="choice" type="button" onclick={() => onchoose(title, [item])}>{readable(view, item.label)}</button>
+          {/each}
         </div>
       {/if}
       <button class="cancel" type="button" onclick={oncancel}>Cancel</button>

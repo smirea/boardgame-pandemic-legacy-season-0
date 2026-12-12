@@ -2711,13 +2711,9 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       const evalDebrief =
         score >= 800 ? 236 : score >= 650 ? 237 : score >= 450 ? 238 : score >= 300 ? 239 : 240;
       const summaryLines = [
-        `SUCCEEDING months: ${breakdown.succeedingCount} × +85 = +${breakdown.succeedingCount * 85}`,
-        `ADEQUATE months: ${breakdown.adequateCount} × +55 = +${breakdown.adequateCount * 55}`,
-        `FAILING 1st attempts: ${breakdown.failingAttempt1Count} × -40 = -${breakdown.failingAttempt1Count * 40}`,
-        `Steal MEDUSA Genome: ${breakdown.genomeDone ? "+25" : "+0"}`,
-        `Stop LION'S TOOTH: ${breakdown.lionDone ? "+25" : "+0"}`,
-        `Exposed cities: ${breakdown.exposedCount} × -10 = -${breakdown.exposedCount * 10}`,
-        `Contaminated cities: ${breakdown.contaminatedCount} × -10 = -${breakdown.contaminatedCount * 10}`,
+        ...scoreEntries(breakdown).map(({ label, quantity, value, points }) =>
+          `${label}: ${quantity} × ${value > 0 ? "+" : ""}${value} = ${points > 0 ? "+" : ""}${points}`
+        ),
         `TOTAL: ${score} -> Debrief ${evalDebrief}`,
       ];
       if (world.game) {
@@ -2834,6 +2830,18 @@ export type FinalScoreBreakdown = {
   total: number;
 };
 
+export function scoreEntries(stats: Omit<FinalScoreBreakdown, "total">) {
+  return [
+    { label: "Succeeding months", quantity: stats.succeedingCount, value: 85 },
+    { label: "Adequate months", quantity: stats.adequateCount, value: 55 },
+    { label: "Failed first attempts", quantity: stats.failingAttempt1Count, value: -40 },
+    { label: "Stole the MEDUSA genome", quantity: Number(stats.genomeDone), value: 25 },
+    { label: "Stopped LION'S TOOTH", quantity: Number(stats.lionDone), value: 25 },
+    { label: "Exposed cities", quantity: stats.exposedCount, value: -10 },
+    { label: "Contaminated cities", quantity: stats.contaminatedCount, value: -10 },
+  ].map((row) => ({ ...row, points: row.value * row.quantity }));
+}
+
 export function computeFinalScoreBreakdown(world: World): FinalScoreBreakdown {
   const c = world.campaign;
   const game = world.game;
@@ -2860,15 +2868,7 @@ export function computeFinalScoreBreakdown(world: World): FinalScoreBreakdown {
     if (city.exposedIntensity !== null) exposedCount += 1;
     if (city.contaminated) contaminatedCount += 1;
   }
-  const total =
-    succeedingCount * 85 +
-    adequateCount * 55 -
-    failingAttempt1Count * 40 +
-    (genomeDone ? 25 : 0) +
-    (lionDone ? 25 : 0) -
-    exposedCount * 10 -
-    contaminatedCount * 10;
-  return {
+  const stats = {
     succeedingCount,
     adequateCount,
     failingAttempt1Count,
@@ -2876,8 +2876,8 @@ export function computeFinalScoreBreakdown(world: World): FinalScoreBreakdown {
     lionDone,
     exposedCount,
     contaminatedCount,
-    total,
   };
+  return { ...stats, total: scoreEntries(stats).reduce((sum, { points }) => sum + points, 0) };
 }
 
 export function computeFinalScore(world: World): number {
@@ -3142,6 +3142,12 @@ export function purchaseCost(purchase: Purchase | { t: Exclude<Purchase["t"], "a
   return 1;
 }
 
+export function placementCities(asset: AssetId): CityId[] {
+  const def = pack.assetById[asset];
+  if (!def.needsCity) return [];
+  return pack.cities.filter((city) => !def.sovietOnly || city.affiliation === "soviet").map((city) => city.id);
+}
+
 export function checkPurchase(world: World, purchase: Purchase): string | null {
   const c = world.campaign;
   const upkeep = world.game?.upkeep;
@@ -3186,7 +3192,7 @@ export function checkPurchase(world: World, purchase: Purchase): string | null {
         if (!purchase.city) return `${def.name} requires a city`;
         const cityErr = badCity(purchase.city);
         if (cityErr) return cityErr;
-        if (def.sovietOnly && cityDef(purchase.city).affiliation !== "soviet") {
+        if (!placementCities(purchase.asset).includes(purchase.city)) {
           return `${def.name} must be placed in a Soviet city`;
         }
       }

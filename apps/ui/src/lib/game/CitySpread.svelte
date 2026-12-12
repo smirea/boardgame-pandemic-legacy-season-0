@@ -1,0 +1,36 @@
+<script lang="ts">
+  import { pack, type CityId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+
+  let { cities, selected, onpick }: {
+    cities: readonly CityId[];
+    selected?: CityId;
+    onpick: (city: CityId) => void;
+  } = $props();
+  const prefix = $props.id();
+  const entries = $derived(cities.map((id) => pack.cityById[id]).sort((a, b) => a.name.localeCompare(b.name)));
+</script>
+
+<svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
+<div {@attach feedback("CitySpread", () => ({ selected, cities }))}>
+  {#each entries as city (city.id)}
+    <button type="button" aria-pressed={selected === city.id} onclick={() => onpick(city.id)}>
+      <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
+        <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
+      </svg>
+      <InlineSymbol id={city.affiliation} />
+      {city.name}
+    </button>
+  {/each}
+</div>
+
+<style>
+  svg[aria-hidden] { position: absolute; }
+  div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-1); }
+  button { display: flex; align-items: center; text-align: left; gap: var(--space-1); font-size: var(--font-size-body); cursor: pointer; background: var(--surface-manila); color: var(--ink-paper); padding-right: var(--space-1); line-height: 1.1; }
+  button:hover, button:focus-visible, button[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }
+  button svg { flex: none; }
+</style>

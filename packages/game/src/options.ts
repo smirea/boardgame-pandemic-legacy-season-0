@@ -1,4 +1,5 @@
-import {defaultAliasEntries} from "./wardrobe";
+import { defaultAliasEntries } from "./wardrobe";
+import { placementCities } from "./legacy";
 import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
@@ -1682,9 +1683,7 @@ function addUpkeepOptions(
             { t: "asset", passport: color, affiliation: aff, asset: assetId },
           );
         } else {
-          const sampleCity: CityId = def.sovietOnly
-            ? (pack.cities.find((ct) => ct.affiliation === "soviet" && c.cities[ct.id].permanentSafehouse)?.id ?? "moscow")
-            : "washington";
+          const sampleCity = placementCities(assetId)[0]!;
           pushBuy(
             `buy:asset:${assetId}:${color}:${aff}:${sampleCity}`,
             `Buy ${def.name} (${def.cost}b) for ${color} ${aff} in ${cityDef(sampleCity).name} (or 'buy:asset:${assetId}:${color}:${aff}:<city>' for any valid${def.sovietOnly ? " Soviet" : ""} city)`,

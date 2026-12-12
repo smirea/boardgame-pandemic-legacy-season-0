@@ -11,6 +11,7 @@
   import CharacterBuilder from "#lib/passports/CharacterBuilder.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
   import { trackTravel } from "#lib/passports/travel/arrivals.svelte.ts";
+  import Resolution from "#lib/resolution/Resolution.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Proposal } from "#lib/session/agreement.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -31,16 +32,18 @@
   let inventory = $state(false);
   let booklets = $state<PassportColor>();
   const stage = $derived.by(() => {
+    if (moment?.kind === "tally" || moment?.kind === "annual") return moment.kind;
     if (moment) return "briefing";
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
+    if (view.phase === "over" || view.phase === "upkeep" || view.phase === "finished") return view.phase;
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
   });
   const travel = trackTravel(() => session);
   const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" ||
-    (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events")));
+    (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
   const covered = $derived(stage !== null && !aside);
   const inspect = $derived(stage !== null && stage !== "lobby");
@@ -76,7 +79,9 @@
     <div class="cover" class:aside inert={aside}>
       {#key stage}
         <div class="surface" inert={session.readOnly && !moment && !inventory}>
-          {#if moment}
+          {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
+            <Resolution {session} {palette} {onmenu} />
+          {:else if moment}
             <Briefing {session} {assets} {moment} />
           {:else if inventory}
             <GameBox {view} {palette} task={{ kind: "inventory" }} />
@@ -100,8 +105,8 @@
     </div>
     {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
       <div class="peek">
-        <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? "Return to briefing" : "Inspect board"} · Esc</button>
-        {#if !aside}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
+        <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? (stage === "upkeep" ? "Return to budget" : stage === "finished" ? "Return to review" : "Return to briefing") : "Inspect board"} · Esc</button>
+        {#if !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
       </div>
     {/if}
   {/if}

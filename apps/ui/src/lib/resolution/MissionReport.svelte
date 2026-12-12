@@ -1,0 +1,98 @@
+<script lang="ts">
+  import { getsLateAttempt, pack, type PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import type { Tally } from "#lib/session/presentation.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+
+  let { view, palette, report, onadvance }: {
+    view: PlayerView;
+    palette: Palette;
+    report?: Tally;
+    onadvance?: () => void;
+  } = $props();
+  const campaign = $derived(view.campaign);
+  const game = $derived(view.game!);
+  const result = $derived(report?.result);
+  const retry = $derived(result && getsLateAttempt(result, result.evaluation));
+  const training = $derived(campaign.month === 0);
+</script>
+
+<section {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
+  <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
+    <article>
+      <header>
+        <p>{training ? "Training exercise" : `1962  /  Attempt ${campaign.attempt}`}</p>
+        <p>Turn {game.turn}</p>
+      </header>
+      <h1>{campaign.monthName}</h1>
+      <h2>{report ? "Mission report" : "Mission ended"}</h2>
+      {#if result}
+        <strong class="stamp" class:poor={result.evaluation === "FAILING"} class:good={result.evaluation === "SUCCEEDING"}
+          onanimationstart={() => soundscape.playFoley("stamp-thump")}>{result.evaluation}</strong>
+      {/if}
+      <p class="reason">{game.outcome?.reason}</p>
+      <div class="objectives">
+        {#each game.objectives as o (o.id)}
+          {@const completed = o.status === "completed"}
+          {@const failed = o.status === "failed" || (!completed && !!result)}
+          <p>
+            <span>{o.title}</span>
+            <b class:good={completed} class:poor={failed}>{completed ? "✓ Complete" : failed ? "× Failed" : "Unresolved"}</b>
+          </p>
+        {/each}
+      </div>
+      {#if result && report}
+        {#if training}
+          <p>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
+        {:else}
+          <div class="ledger">
+            <p>Funding <b>{result.fundingBefore} → {result.fundingAfter}</b></p>
+            {#if retry}<p>{campaign.monthName} continues with a second attempt.{result.completedObjectives ? " Completed objectives carry over." : ""}</p>{/if}
+            {#if report.surveillance.length}
+              <p><InlineSymbol id="surveillance" /> +1 surveillance · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
+            {/if}
+            {#if report.contamination.length}
+              <p><InlineSymbol id="medusa" /> Contaminated · {report.contamination.map((id) => pack.cityById[id].name).join(", ")}</p>
+            {/if}
+          </div>
+        {/if}
+        {#if report.retained || report.returned}
+          <p>Game end area · {report.returned} returned{report.retained ? ` · ${report.retained} infection ${report.retained === 1 ? "card" : "cards"} kept` : ""}</p>
+        {/if}
+      {/if}
+      <footer>
+        <span><InlineSymbol id="incident" /> {game.stats.incidents} incidents</span>
+        {#if game.stats.outbreaks}<span><InlineSymbol id="medusa" /> {game.stats.outbreaks} outbreaks</span>{/if}
+        <button type="button" disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
+      </footer>
+    </article>
+  </PaperSheet>
+</section>
+
+<style>
+  section { width: 44rem; animation: lay 340ms var(--ease-mechanical) both; }
+  article { padding: var(--space-8) var(--space-10); display: grid; gap: var(--space-3); position: relative; font-size: var(--font-size-card-title); }
+  header, h1, h2, button, b, .stamp { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1.05; }
+  header, .objectives p, footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+  header { border-bottom: 0.25rem solid currentColor; padding-bottom: var(--space-2); font-size: var(--font-size-label); letter-spacing: 0.11em; }
+  h1 { font-size: var(--font-size-poster); }
+  h2 { margin-top: calc(-1 * var(--space-2)); font-size: var(--font-size-overlay-title); }
+  .stamp { position: absolute; right: var(--space-10); top: 5.2rem; border: 0.32rem double; font-size: var(--font-size-display); transform: rotate(-9deg); padding: var(--space-2) var(--space-3); mix-blend-mode: multiply; color: var(--ink-stamp-allied); animation: stamp 260ms 340ms both; }
+  .poor { color: var(--ink-stamp-soviet); }
+  .good { color: var(--ink-stamp-neutral); }
+  .reason { font-family: var(--font-typewriter); max-width: 50ch; line-height: 1.45; }
+  .objectives { margin: var(--space-2) 0; border-top: 1px solid var(--border-paper); }
+  .objectives p { border-bottom: 1px solid var(--border-paper); padding: var(--space-2) 0; }
+  b { white-space: nowrap; }
+  .ledger { display: grid; gap: var(--space-2); }
+  footer { margin-top: var(--space-3); font-size: var(--font-size-body); }
+  button { margin-left: auto; color: var(--ink-primary); background: var(--surface-desk); padding: var(--space-3) var(--space-6); font-size: var(--font-size-card-title); }
+  button:enabled { cursor: pointer; }
+  button:enabled:hover { color: var(--surface-saffron); }
+  button:disabled { opacity: 0.5; }
+  @keyframes lay { from { opacity: 0; transform: translateY(3rem) rotate(5deg); } }
+  @keyframes stamp { from { opacity: 0; transform: scale(1.55) rotate(-12deg); } 65% { transform: scale(0.95) rotate(-9deg); } }
+</style>

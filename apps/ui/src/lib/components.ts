@@ -1,5 +1,6 @@
 export { default as ArchivePrint } from "./ArchivePrint.svelte";
 export { default as AgentPortrait } from "./agents/AgentPortrait.svelte";
+export { default as CitySpread } from "./game/CitySpread.svelte";
 export { default as CityMarker } from "./board/CityMarker.svelte";
 export { default as DrawPile } from "./cards/DrawPile.svelte";
 export { default as GameBox } from "./packages/GameBox.svelte";
@@ -13,6 +14,7 @@ export { default as Impression } from "./passports/travel/Impression.svelte";
 export { default as PieceTray } from "./pieces/PieceTray.svelte";
 export { default as SecurityToken } from "./pieces/SecurityToken.svelte";
 export { default as Station } from "./campaign/Station.svelte";
+export { default as Resolution } from "./resolution/Resolution.svelte";
 export { default as Campaign } from "./game/Campaign.svelte";
 export { default as GameTable } from "./game/GameTable.svelte";
 export { default as Desk } from "./scene/Desk.svelte";

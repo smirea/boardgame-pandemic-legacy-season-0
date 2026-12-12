@@ -2,7 +2,6 @@ import type { GameSession } from "./engine";
 import { createGameSession, stackSummary } from "./engine";
 import { phaseOf, topDecision } from "./helpers";
 import type { PlayerId } from "./ids";
-import { computeFinalScoreBreakdown } from "./legacy";
 import { optionsFor } from "./options";
 import type { Decision, Phase } from "./state";
 
@@ -449,68 +448,8 @@ export function createMilestoneScenario(
     while (phaseOf(session.state.world) !== "finished" && finishGuard++ < 10) {
       advanceThroughMonth(session, { sabikChoice });
     }
-    const w = structuredClone(session.state.world);
-    const c = w.campaign;
-    const isSabik = milestone === "finished-sabik";
-    // Stage a representative mixed-success 1962 record so finished campaign previews reflect realistic CIA/ZODIAC outcomes.
-    c.results = Array.from({ length: 12 }, (_, idx) => {
-      const m = idx + 1;
-      const evaluation = isSabik
-        ? m === 4 || m === 9
-          ? "ADEQUATE"
-          : "SUCCEEDING"
-        : m === 3
-          ? "FAILING"
-          : m === 6 || m === 10
-            ? "ADEQUATE"
-            : "SUCCEEDING";
-      const completedObjectives = evaluation === "SUCCEEDING" ? 3 : evaluation === "ADEQUATE" ? 2 : 1;
-      return {
-        month: m,
-        attempt: 1 as const,
-        evaluation,
-        completedObjectives,
-        failedObjectives: 3 - completedObjectives,
-        fundingBefore: 5,
-        fundingAfter: evaluation === "SUCCEEDING" ? 4 : evaluation === "ADEQUATE" ? 6 : 7,
-        reason: evaluation === "FAILING" ? "Incident limit reached" : "All primary objectives completed",
-        turns: 11 + (m % 4),
-        incidents: evaluation === "FAILING" ? 6 : 2 + (m % 3),
-        outbreaks: m >= 3 ? (m % 2) : 0,
-        escalations: 4 + (m % 2),
-        seats: w.table.seats.map((ts) => ({
-          seat: ts.seat,
-          passport: c.seating.find((s) => s.seat === ts.seat)?.passport ?? null,
-          alias: ts.name,
-        })),
-      };
-    });
-    if (w.game) {
-      for (const obj of w.game.objectives) {
-        if (
-          obj.cardCode === "12-03" ||
-          obj.cardCode === "sealed-12-03" ||
-          obj.cardCode === "12-05" ||
-          obj.cardCode === "sealed-12-04"
-        ) {
-          obj.status = "completed";
-        }
-      }
-    }
-    const breakdown = computeFinalScoreBreakdown(w);
-    c.finalScore = breakdown.total;
-    c.finalEvaluationDebrief =
-      breakdown.total >= 800
-        ? 236
-        : breakdown.total >= 650
-          ? 237
-          : breakdown.total >= 450
-            ? 238
-            : breakdown.total >= 300
-              ? 239
-              : 240;
-    c.endingDebriefs = isSabik ? [246, 251] : [243, 249];
-    return createGameSession({ world: w });
+    if (phaseOf(session.state.world) !== "finished") throw new Error(`Failed to finish ${milestone}`);
+    return session;
   }
 
   advanceUntil(session, (phase, dec) => phase === "playing.actions" && dec === null, sabikChoice);

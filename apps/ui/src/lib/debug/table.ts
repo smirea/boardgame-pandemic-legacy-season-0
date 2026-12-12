@@ -1,7 +1,9 @@
 import {
   activeAliasOf,
   createMilestoneScenario,
+  endGameNow,
   scratchOneCoverNow,
+  stackForPhase,
   handLimit,
   toSave,
   violations,
@@ -49,4 +51,18 @@ export function coverFixture(save: Save, burn: boolean) {
   const errors = violations(after);
   if (errors.length) throw new Error(errors.join("\n"));
   return saveCampaign(after, presentTransition(before, after));
+}
+
+export function endFixture(save: Save, completed: "none" | "some" | "all") {
+  const { world } = structuredClone(save);
+  const { game } = world;
+  if (!game || game.outcome || !game.objectives.length) throw new Error("Choose a turn with active objectives.");
+  for (const [i, objective] of game.objectives.entries()) {
+    if (completed === "all" || (completed === "some" && i === 0)) objective.status = "completed";
+  }
+  endGameNow(world, completed === "all" ? "All objectives have been completed or failed" : "Player deck exhausted");
+  world.stack = stackForPhase("over");
+  const errors = violations(world);
+  if (errors.length) throw new Error(errors.join("\n"));
+  return toSave({ world, undo: [] });
 }
