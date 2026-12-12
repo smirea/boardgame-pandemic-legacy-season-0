@@ -457,7 +457,7 @@ export type LogEntry = { seq: number } & (
   | { t: "move"; seat: SeatId; from: CityId; to: CityId; by: string }
   | { t: "team-move"; team: TeamId; from: CityId | null; to: CityId; by: string }
   | { t: "draw"; seat: SeatId; cards: CardId[] }
-  | { t: "escalation"; step: string; detail: string }
+  | { t: "escalation"; step: string; detail: string; intensified?: Pick<ThreatCard, "kind" | "city">[] }
   | { t: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
   | { t: "threat"; card: string; city: CityId; effect: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
   | { t: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string; infection?: Extract<ThreatCard, { kind: "infection" }> }

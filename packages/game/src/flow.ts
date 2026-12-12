@@ -1118,12 +1118,15 @@ export function advanceEscalationStep(
   }
 
   if (dec.step === "intensify") {
+    const intensified = game.threatDiscard.map(({ city, kind }) => ({ city, kind }))
+      .sort((a, b) => a.city.localeCompare(b.city) || a.kind.localeCompare(b.kind));
     const reshuffled = shuffle(world.campaign.rng, game.threatDiscard);
     pushThreatTopStratum(game, reshuffled);
     game.threatDiscard = [];
     log(game, {
       t: "escalation",
       step: "intensify",
+      intensified,
       detail: `Shuffled ${reshuffled.length} Threat discard card(s) onto top of Threat deck`,
     });
 

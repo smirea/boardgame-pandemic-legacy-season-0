@@ -3,7 +3,7 @@ import {
   type PlayerView, type RegionId,
 } from "@repo/game";
 import { getCard, infection, threatCard } from "#lib/cards/catalog.ts";
-import { nameOf, readable, teamLabel } from "./orders.ts";
+import { nameOf, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
 
 const moveActions: Record<string, Action["a"]> = {
@@ -257,10 +257,15 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
       }
       return `${who} · ${title} · ${effect}`;
     }
-    case "escalation": return describe(view, entry.detail
-      .replace(/Threat Level marker advanced to slot (\S+) \(Threat Level (\d+)\)/, "Threat level $2 · slot $1")
-      .replace("Bottom Threat card ", "Escalation · ").replace(" + INCIDENT", " · incident")
-      .replace(/Shuffled (\d+) Threat discard card\(s\) onto top of Threat deck/, "Intensified · $1 card(s) back on top"));
+    case "escalation":
+      if (entry.intensified?.length) {
+        const names = threatNames(entry.intensified);
+        if (detail || names.length <= 56) return `Intensified · ${names} shuffled on top`;
+      }
+      return describe(view, entry.detail
+        .replace(/Threat Level marker advanced to slot (\S+) \(Threat Level (\d+)\)/, "Threat level $2 · slot $1")
+        .replace("Bottom Threat card ", "Escalation · ").replace(" + INCIDENT", " · incident")
+        .replace(/Shuffled (\d+) Threat discard card\(s\) onto top of Threat deck/, "Intensified · $1 card(s) back on top"));
     case "objective": {
       const result = describe(view, entry.detail);
       return /completed |failed at game end/i.test(result) ? result : `${capitalize(entry.status)} · ${result}`;

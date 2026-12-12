@@ -58,7 +58,7 @@
     switch (view.phase) {
       case "playing.draw": return game.firstDraw ? "Draw second card" : "Draw first card";
       case "playing.threat": return `Draw threat · ${game.threatsLeft} left`;
-      case "setup.threat": return `Turn threat · ${game.openingThreatsLeft} left`;
+      case "setup.threat": return `Reveal threat · ${game.openingThreatsLeft} left`;
       case "playing.surveillance": return "Begin turn";
       default: return null;
     }
@@ -69,7 +69,7 @@
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
       <h2 class:long={nameOf(view, game.active).length > 12}>{nameOf(view, game.active)}</h2>
-      <span>Turn {game.turn}</span>
+      <span>{view.phase === "setup.threat" ? "Setup" : `Turn ${game.turn}`}</span>
     </header>
     {#if alert}
       {#key alert}

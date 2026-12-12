@@ -1,6 +1,6 @@
 import {
   isFreeAction, pack,
-  type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId,
+  type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
 
@@ -173,6 +173,10 @@ export function verb(cmd: Command) {
 
 type Escalation = Extract<Decision, { t: "escalation" }>;
 
+export function threatNames(cards: readonly Pick<ThreatCard, "kind" | "city">[]) {
+  return cards.map(c => pack.cityById[c.city].name + (c.kind === "infection" ? " (Infection)" : "")).join(", ");
+}
+
 export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
   switch (pending.step) {
     case "increase": {
@@ -188,7 +192,9 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
     } : { action: "Continue", detail: "No Threat card to draw." };
     case "intensify": return {
       action: "Intensify",
-      detail: `Shuffle ${game.threatDiscard.length} discarded ${game.threatDiscard.length === 1 ? "card" : "cards"} onto the Threat deck.`,
+      detail: game.threatDiscard.length && game.threatDiscard.length <= 4
+        ? `Shuffle ${threatNames(game.threatDiscard)} onto the Threat deck.`
+        : `Shuffle ${game.threatDiscard.length} discarded cards onto the Threat deck.`,
     };
     case "pursuit": return {
       action: "Spread pursuit",

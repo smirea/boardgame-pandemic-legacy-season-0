@@ -19,6 +19,7 @@
     if (o.status !== "active") return o.status;
     if (o.infiltrationSite) return pack.sites[o.infiltrationSite].name;
     const count = o.positions.length;
+    if (!count && view.phase.startsWith("setup.")) return "Awaiting the deal";
     const covered = o.positions.filter(p => p.required && p.active >= p.required);
     if (o.kind === "pursuit") return `${count} ${count === 1 ? "lead" : "leads"}`;
     if (o.remainingCandidates) return `${count} possible ${count === 1 ? "city" : "cities"}${covered.length ? " · " + covered.length + " covered" : ""}`;
