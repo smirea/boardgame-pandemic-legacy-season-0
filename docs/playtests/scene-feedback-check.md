@@ -20,3 +20,9 @@ Imported four-seat seed 42 fixtures from `tableFixture` through Home → Continu
 - During editor capture a DOM observer saw 151 temporary targets in Opening and 326 on the settled December board. All had pointer events disabled and no tab stops. The canvas read saw zero overlays, as did the desk after capture. The local export list stayed empty.
 
 **Follow-up for the lead.** In Opening at 1440×932 the transparent keyboard button in [CityAim](../../apps/ui/src/lib/scene/CityAim.svelte) won the editor pick at (317, 332) over the middle of the shared stand. The stand was selectable to the side. Closing Feedback also resets an unconfirmed keyboard aim. Remote delivery, network play and exhaustive animation frames were outside this check.
+
+## Review corrections
+
+Reproduced both findings from the independent review of `00c911a`. In Renderer → Free play, a double click on Draw at quarter speed exposed Tokyo in the discard data while its back still faced the camera. After the fix, captures at 180° showed only the discard location and count at both sizes. The face-up held card still identified Sydney.
+
+In Free play at 1440×932, the Paris portrait left only 33.2 pixels of London's label and 63.1 of East Berlin's selectable. Sampling the portrait's transparency restored 50.4 and 75.5 pixels respectively. Also imported a copy of crowded CIA December with solo operatives staged in Paris and Calcutta. A sleeve touching one edge still removed Calcutta's printed Control Center, so capture now checks whether the center of the print remains visible before dropping it. At both sizes, picked the exposed ends of both labels and separately selected Calcutta's print, miniature and operative. After closing Feedback, clicking London opened its orders.

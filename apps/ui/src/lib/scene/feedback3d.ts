@@ -368,7 +368,11 @@ function apply3DOcclusion(
         [ox0 + (ox1 - ox0) * 0.75, oy0 + (oy1 - oy0) * 0.75],
       ];
       if (samples.some(([sx, sy]) => rayOccludedAt(sx, sy, occ.meshes, targetMeshes))) {
-        cur = subtractRect(cur, occ.target, minSize);
+        const trimmed = subtractRect(cur, occ.target, minSize);
+        // A sleeve can graze a printed sticker while the transparent portrait margin covers its center.
+        if (!trimmed && !item.object && occ.meshes.some((mesh) => mesh.userData.feedbackMask) &&
+          !rayOccludedAt(cur.x + cur.width / 2, cur.y + cur.height / 2, occ.meshes, targetMeshes)) continue;
+        cur = trimmed;
       }
     }
     return cur;

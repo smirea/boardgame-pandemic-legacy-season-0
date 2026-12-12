@@ -376,7 +376,11 @@
       return {
         name: "DiscardPile",
         source,
-        data: () => ({ count: table.pile.length, topCity: cityId, location: "discard" }),
+        data: () => ({
+          count: table.pile.length,
+          location: "discard",
+          ...(poses[`card-${index}`]!.rz === 0 ? { topCity: cityId } : {}),
+        }),
       };
     }
     return undefined;
