@@ -186,7 +186,7 @@
     position: absolute;
     width: min(14vw, 23vh);
     bottom: 7%;
-    left: 6%;
+    left: 4%;
     text-align: center;
     background: var(--surface-saffron) url("../../../lib/game/art/grain.svg");
     color: var(--ink-paper);
@@ -195,8 +195,8 @@
   section {
     position: absolute;
     top: 5%;
-    right: 6%;
-    width: 58%;
+    right: 4%;
+    width: 51%;
     min-width: 13rem;
     display: grid;
     gap: var(--space-3);

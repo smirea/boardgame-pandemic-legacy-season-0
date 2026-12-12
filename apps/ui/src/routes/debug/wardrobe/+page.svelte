@@ -139,10 +139,10 @@
 <style>
   button { cursor: pointer; }
   .compare {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-1-5);
     color: var(--surface-passport-allied);
     border: 1px solid currentColor;
-    font-size: var(--font-size-button);
+    font-size: var(--font-size-body);
   }
   .compare:hover { background-color: var(--surface-sticker); }
   dialog {

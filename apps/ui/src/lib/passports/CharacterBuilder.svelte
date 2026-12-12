@@ -127,6 +127,11 @@
 <main {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}
   onkeydown={(event) => {
     if (event.key !== "Escape") return;
+    if (preview?.open && preview.querySelector('[data-top-layer="anchored"]')) {
+      // Leave the key for InspectSlip's window listener, but cancel native dialog dismissal.
+      event.preventDefault();
+      return;
+    }
     if (preview?.open || editor?.open || (event.target instanceof HTMLElement && event.target.matches('[aria-describedby="provenance"]'))) {
       event.stopPropagation();
     }
@@ -410,6 +415,8 @@
   .job svg { flex: none; }
   .job:hover, em { color: var(--ink-stamp-soviet); }
   .workbench, header { display: flex; align-items: center; justify-content: space-between; }
+  .workbench { gap: var(--space-2); }
+  .workbench a { padding-inline: var(--space-1-5); font-size: var(--font-size-button); }
   .workbench strong, h2 {
     font-style: italic;
     font-weight: 600;
@@ -418,6 +425,7 @@
     font-family: var(--font-print);
     color: var(--surface-passport-allied);
   }
+  .workbench strong { font-size: var(--font-size-sheet-title); }
   .preview {
     width: 100%;
     height: 100%;
