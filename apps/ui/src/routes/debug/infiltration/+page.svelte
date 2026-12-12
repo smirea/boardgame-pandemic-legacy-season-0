@@ -261,7 +261,9 @@
               {#if skip}<button type="button" onclick={() => dispatch(i, skip.command)}>{skip.label}</button>{/if}
             {:else if decisions.length}
               {@const title = pending.t === "room-choice" ? roomLabel(view, pending.room) : decisionTitles[pending.t]}
-              <button type="button" onclick={() => change(i, { order: orderFor(view, title, decisions) })}>{title} →</button>
+              <button type="button" onclick={() => pending.t === "room-choice"
+                ? select(i, pending.room)
+                : change(i, { order: orderFor(view, title, decisions) })}>{title} →</button>
             {/if}
           {/if}
           <span class="line">Hand · {active.hand.map(({ id, card }) => card.kind === "city"
