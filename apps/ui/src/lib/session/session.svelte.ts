@@ -48,6 +48,7 @@ import {
   type Msg,
   type Presence,
 } from "./protocol.ts";
+import { settled } from "#lib/packages/handling.ts";
 import { requiresAgreement, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
@@ -183,6 +184,7 @@ export class GameSession implements SessionView {
   revision = $state("");
   moment = $state.raw<Moment | null>(null);
   #presentation: Presentation | null = null;
+  #settling?: ReturnType<typeof setTimeout>;
   #offeredSeat = false;
   notice = $state<{ text: string; at: number } | null>(null);
   fatal = $state<string | null>(null);
@@ -487,6 +489,11 @@ export class GameSession implements SessionView {
       if (seat && pending.before.table.seats.find((s) => s.seat === seat)?.player !== player) return;
     }
     if (this.moment?.kind === "ready" && !this.#agreed({ type: "ADVANCE", player })) return;
+    this.#showNext(pending);
+  }
+
+  #showNext(pending: Presentation) {
+    if (!this.#engine || this.#presentation !== pending) return;
     pending.index++;
     if (pending.index === pending.moments.length) this.#presentation = null;
     this.#publishEngineState(this.#engine.state, pending.cues[pending.index] ?? []);
@@ -678,6 +685,7 @@ export class GameSession implements SessionView {
     }
     this.#saveDrawingsNow();
     if (this.#persist) void replayLibrary.flush();
+    clearTimeout(this.#settling);
     this.#sketch.dispose();
     this.#unsubCursors();
     this.#cursors.dispose();
@@ -818,6 +826,10 @@ export class GameSession implements SessionView {
     this.#host?.setState(envelope);
     if (changed && this.mode === "host") this.#publishRoom();
     if (changed) {
+      clearTimeout(this.#settling);
+      if (pending && envelope.moment?.kind === "handling" && settled(envelope.moment.step)) {
+        this.#settling = setTimeout(() => this.#showNext(pending), 1050);
+      }
       if (this.#record) {
         markReading(this.#record, pending);
         const finished = !pending && !state.world.game;

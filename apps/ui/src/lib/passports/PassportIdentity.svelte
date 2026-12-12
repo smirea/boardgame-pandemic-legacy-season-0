@@ -69,7 +69,7 @@
   <div class="signature">
     {#if !draft}<span {@attach fitLine}>{alias.name}</span>{/if}
   </div>
-  {#key scratch?.index}<CoverStrip {alias} {palette} {scratch} />{/key}
+  <CoverStrip {alias} {palette} {scratch} />
 </section>
 
 <style>

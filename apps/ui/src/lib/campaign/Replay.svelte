@@ -61,7 +61,6 @@
   }
 
   untrack(() => session.setFrame(replay.frames[0]!, 0, false));
-  session.onnext = () => seek(frame + 1);
   $effect(() => {
     const rate = speed;
     untrack(() => soundscape.hushForReplay(rate));
@@ -69,7 +68,7 @@
     const moment = current.moment;
     const ms = moment?.kind === "reading" ? Math.max(3200, Math.min(12000, moment.reading.text.length * 45))
       : moment?.kind === "tally" || moment?.kind === "annual" ? 5200
-      : moment?.kind === "handling" || moment?.kind === "scratch" ? 4200 : 1500;
+      : moment?.kind === "handling" && moment.step === "delivery" ? 4200 : 1500;
     const timer = setTimeout(() => seek(frame + 1, true), ms / rate);
     return () => clearTimeout(timer);
   });

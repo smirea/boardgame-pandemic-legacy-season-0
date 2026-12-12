@@ -20,7 +20,7 @@
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
   const voted = $derived(session.ballots.some((b) => b.player === view.viewer));
-  const step = $derived(view.viewerSeat ? next(session.revision) : undefined);
+  const step = $derived(view.viewerSeat && !session.readOnly ? next(session.revision) : undefined);
 
   function next(revision: string) {
     return () => {
@@ -42,7 +42,7 @@
       <span class="edge">{step ? "Draw card ↗" : "Waiting for draw"}</span>
     </button>
   {:else if moment.kind === "handling"}
-    <GameBox {view} {palette} task={moment.task} oncomplete={step} />
+    <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
   {:else if moment.kind === "reading"}
     <StoryScene reading={moment.reading} line={moment.line} onadvance={step} autoplayVoice={!session.readOnly} />
   {:else if moment.kind === "scratch" || moment.kind === "mark"}

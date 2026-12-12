@@ -7,8 +7,9 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { actionRows, decisionTitles, entryText, nameOf, readable, visibleHistory } from "./orders.ts";
 
-  let { view, palette, onchoose, oncommand, onlog }: {
+  let { view, palette, passive, onchoose, oncommand, onlog }: {
     view: PlayerView;
+    passive: boolean;
     palette: Palette;
     onchoose: (label: string, options: OptionItem[]) => void;
     oncommand: (command: Command) => void;
@@ -16,7 +17,7 @@
   } = $props();
   const game = $derived(view.game!);
   const rows = $derived(actionRows(view));
-  const mine = $derived(view.viewerSeat === game.active);
+  const mine = $derived(!passive && view.viewerSeat === game.active);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
   const log = $derived(visibleHistory(view).slice(0, 3));
@@ -78,6 +79,8 @@
           {#if end}<button class="go" type="button" onclick={() => onchoose("End actions", [end])}>End actions →</button>{/if}
         </footer>
       {/if}
+    {:else if passive && game.pendingTop}
+      <div class="task"><h2>{decisionTitles[game.pendingTop.t]}</h2></div>
     {:else if game.pendingTop}
       {@const title = decisionTitles[game.pendingTop.t]}
       <div class="task">
@@ -90,7 +93,7 @@
       </div>
     {:else if drawLabel}
       <footer>
-        {#if next}
+        {#if next && !passive}
           <button type="button" class="go" onclick={() => oncommand(next.command)}>{drawLabel} →</button>
         {:else}<span>{drawLabel}</span>{/if}
       </footer>

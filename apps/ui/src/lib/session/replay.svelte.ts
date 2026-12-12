@@ -34,7 +34,6 @@ export class ReplaySessionView implements SessionView {
   moment = $state.raw<Moment | null>(null);
   readonly readOnly = true;
   #listeners = new Set<(cues: readonly AnimationCue[], view: PlayerView) => void>();
-  onnext?: () => void;
   readonly notice = null;
   readonly lastCues: readonly AnimationCue[] = [];
   readonly cueEpoch = 0;
@@ -59,9 +58,7 @@ export class ReplaySessionView implements SessionView {
   optionsForSeat(_seat: SeatId): readonly OptionItem[] {
     return [];
   }
-  advance(revision: string): void {
-    if (revision === this.revision) this.onnext?.();
-  }
+  advance(): void {}
   withdraw(): void {}
   send(_command: Command): string | null {
     return "Spectator replay mode is read-only";

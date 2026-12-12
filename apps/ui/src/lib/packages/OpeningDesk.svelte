@@ -11,16 +11,16 @@
   import DepositBox from "./DepositBox.svelte";
   import Delivery from "./Delivery.svelte";
 
-  let { view, task, palette, oncomplete }: GameBoxProps = $props();
+  let { view, task, palette, step, oncomplete }: Required<Pick<GameBoxProps, "step">> & GameBoxProps = $props();
   const motion = getContext<(() => number) | undefined>("package-motion");
   const speed = $derived(motion?.() ?? 1);
   const campaign = $derived(view.campaign);
   const inventory = $derived(task.kind === "inventory");
   const target = $derived(task.kind === "door" || task.kind === "box" ? task : undefined);
   let inspection = $state<Opening>();
-  let opened = $state(false);
-  let layer = $state<"lid" | "tray" | "backing" | "bottom">("lid");
-  let done = $state(false);
+  const opened = $derived(step === "delivery" || step === "filed");
+  const layer = $derived(opened && target?.kind === "box" && target.id === "0003" ? "bottom" : step);
+  const done = $derived(step === "filed");
   let source = $state<HTMLElement>();
   let desk = $state<HTMLElement>();
   const current = $derived(inventory && inspection && disclosed(campaign, inspection) ? inspection : target);
@@ -44,14 +44,14 @@
     if (!allowed(item)) return;
     source = node;
     if (inventory) inspection = item;
-    else opened = true;
+    else oncomplete?.();
     await tick();
     desk?.querySelector<HTMLButtonElement>("[data-finish]")?.focus({ preventScroll: true });
   }
 
   async function lift() {
     if (!oncomplete) return;
-    layer = layer === "lid" ? "tray" : layer === "tray" ? "backing" : "bottom";
+    oncomplete();
     await tick();
     desk?.querySelector<HTMLButtonElement>(".tray button:enabled")?.focus({ preventScroll: true });
   }
@@ -62,7 +62,6 @@
       await tick();
       desk?.querySelector<HTMLButtonElement>("[data-return]")?.focus({ preventScroll: true });
     } else if (oncomplete && !done) {
-      done = true;
       oncomplete();
     }
   }
@@ -80,6 +79,7 @@
   <button type="button" class="safe" class:active class:spent={active && opened}
     disabled={!allowed(item) || state === "destroyed"}
     aria-label={`${origin(item)} · ${state === "destroyed" ? "crushed" : active && opened ? "opened" : state}`}
+    data-opening={active ? "" : undefined}
     data-return={source?.getAttribute("data-box") === id ? "" : undefined} data-box={id}
     onclick={(event) => open(event.currentTarget, item)}>
     <DepositBox {palette} {id} state={active && opened ? "opened" : state} />
@@ -93,6 +93,7 @@
   <button class="pocket" class:active class:empty type="button"
     disabled={!allowed(item)}
     aria-label={`${origin(item)} · ${empty ? "opened" : "sealed"} ${DOOR_PRINTED_CUE[id] ?? ""}`}
+    data-opening={active ? "" : undefined}
     data-return={source?.getAttribute("data-door") === id ? "" : undefined} data-door={id}
     onclick={(event) => open(event.currentTarget, item)}>
     {#if id === "47"}
@@ -111,7 +112,7 @@
     <h2 aria-live="polite">{heading}</h2>
     {#if !current}
       <span>{campaign.openedDoors.length || campaign.openedBoxes.length ? "Inspect an empty compartment" : "All seals intact"}</span>
-    {:else if !inventory && !oncomplete}
+    {:else if !inventory && !oncomplete && !done}
       <span>Observing</span>
     {/if}
   </header>
@@ -121,7 +122,7 @@
       <ArchivePrint src="/art/packages/game-box-lid.webp" label="" />
     </button>
   {:else}
-  <div class="spread">
+  <div class="spread" data-tray>
     <div class="stock">
       {#if showTray}
         <div class="tray" style:background-image={`url(${felt})`}>
@@ -160,7 +161,7 @@
     </div>
 
     {#if revealed}
-      <Delivery {palette} {view} {speed} item={revealed} {source} history={!!past} {done}
+      <Delivery {palette} {view} {speed} item={revealed} history={!!past} {done}
         onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
     {:else if current}
       <div class="cover" aria-hidden="true">

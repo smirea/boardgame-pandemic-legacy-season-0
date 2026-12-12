@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pack, type CityId, type Command, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -39,7 +39,6 @@
   } = $props();
 
   const table = new Table();
-  const covers = provideCovers();
   const view = $derived(session.view!);
   const game = $derived(view.game);
   const viewer = $derived(view.viewerSeat ?? game?.active);
@@ -114,8 +113,7 @@
 
   function key(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape") return;
-    if (covers.closeTop()) event.preventDefault();
-    else if (choice) { choice = null; event.preventDefault(); }
+    if (choice) { choice = null; event.preventDefault(); }
   }
 </script>
 
@@ -137,7 +135,7 @@
     </div>
     <div class="right">
       <FieldNotes {view} {palette} oninspect={(objective) => detail = { kind: "objective", objective }} />
-      <Orders {view} {palette} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
+      <Orders {view} {palette} {passive} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
     </div>
     <div class="bottom">
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
@@ -271,7 +269,7 @@
 {/snippet}
 
 <style>
-  .table { width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
   .top, .bottom { left: var(--space-3); right: 16.875rem; align-items: center; gap: var(--space-3); }
   .top { top: 0; height: 5.5rem; z-index: var(--z-dock); }

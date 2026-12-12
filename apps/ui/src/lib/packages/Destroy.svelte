@@ -5,7 +5,7 @@
   import DepositBox from "./DepositBox.svelte";
   import type { Destruction } from "./openings.ts";
 
-  let { palette, task, oncomplete }: { palette: Palette; task: Destruction; oncomplete?: () => void } = $props();
+  let { palette, task, done, oncomplete }: { palette: Palette; task: Destruction; done: boolean; oncomplete?: () => void } = $props();
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
@@ -18,11 +18,11 @@
   let drag = $state<{ id: number; y: number; distance: number }>();
   let progress = $state(0);
   let armed = $state(false);
-  let done = $state(false);
+  let submitted = $state(false);
 
   function commit() {
-    if (!oncomplete || done) return;
-    done = true;
+    if (!oncomplete || done || submitted) return;
+    submitted = true;
     progress = 1;
     drag = undefined;
     oncomplete();
@@ -65,7 +65,7 @@
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
   <p>{warning[task.item]}</p>
-  <button type="button" class:deck={task.item === "legacy-deck"} class:report={task.item === "report"} disabled={done || !oncomplete} class:crush class:done style:--pull={progress}
+  <button type="button" class:deck={task.item === "legacy-deck"} class:report={task.item === "report"} disabled={done || !oncomplete} class:crush class:done style:--pull={done ? 1 : progress}
     aria-label={`${verb} ${task.label}`} aria-describedby="handling"
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
@@ -140,5 +140,5 @@
     clip-path: polygon(100% 0, 52% 0, 47% 17%, 54% 24%, 49% 29%, 52% 46%, 47% 51%, 54% 71%, 48% 80%, 53% 100%, 100% 100%);
     transform: translateY(calc(var(--pull) * 4%)) rotate(calc(var(--pull) * 24deg));
   }
-  .done span { filter: saturate(0.5); }
+  .done span { filter: saturate(0.5); transition: filter 360ms ease-out, transform 420ms var(--ease-mechanical); }
 </style>

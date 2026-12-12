@@ -202,11 +202,11 @@ function addDecisionOptions(
       break;
 
     case "sabik-offer":
-      push("sabik-offer:decline", "Decline Sabik's offer (stay with CIA -> Debrief 139)", {
+      push("sabik-offer:decline", "Decline Sabik's offer", {
         t: "sabik-offer",
         choice: "decline",
       });
-      push("sabik-offer:accept", "Accept Sabik's offer (Open Box 0005 -> Debrief 242)", {
+      push("sabik-offer:accept", "Accept Sabik's offer", {
         t: "sabik-offer",
         choice: "accept",
       });
@@ -222,11 +222,11 @@ function addDecisionOptions(
       break;
 
     case "door14-briefcase":
-      push("door14:open", "Open the briefcase (Open Door 19)", {
+      push("door14:open", "Open the briefcase", {
         t: "door14-briefcase",
         choice: "open",
       });
-      push("door14:blow-up", "Blow up the briefcase (Open Door 24)", {
+      push("door14:blow-up", "Blow up the briefcase", {
         t: "door14-briefcase",
         choice: "blow-up",
       });
@@ -290,20 +290,20 @@ function addDecisionOptions(
 
     case "december-choice":
       if (top.variant === "cia-sabik") {
-        push("december-choice:a", "Forcefully stop Sabik (Debrief 144)", {
+        push("december-choice:a", "Forcefully stop Sabik", {
           t: "december-choice",
           choice: "a",
         });
-        push("december-choice:b", "Try to talk Sabik down (Debrief 164)", {
+        push("december-choice:b", "Try to talk Sabik down", {
           t: "december-choice",
           choice: "b",
         });
       } else {
-        push("december-choice:a", "Turn Cooper in to Sabik (Debrief 138)", {
+        push("december-choice:a", "Turn Cooper in to Sabik", {
           t: "december-choice",
           choice: "a",
         });
-        push("december-choice:b", "Let Cooper go (Debrief 158)", {
+        push("december-choice:b", "Let Cooper go", {
           t: "december-choice",
           choice: "b",
         });
@@ -520,7 +520,7 @@ function addDecisionOptions(
             if (ct) {
               push(
                 `room:loading-dock:${ct}`,
-                `Take ${cityDef(ct).name} trial card to hand (+ Debrief 105)`,
+                `Take ${cityDef(ct).name} trial card to hand`,
                 { t: "room-choice", choice: { room: "pearl-loading-dock", skip: false, trialCity: ct } },
               );
             }
@@ -1771,13 +1771,13 @@ export function optionsFor(
       if (world.campaign.door14State === "ignored") {
         addIfLegal(out, world, undoDepth, {
           key: "resolve-door14:open",
-          label: "Open ignored Door 14 briefcase (Door 19)",
+          label: "Open the briefcase",
           category: "lobby",
           command: { type: "RESOLVE_DOOR_14", player, choice: "open" },
         });
         addIfLegal(out, world, undoDepth, {
           key: "resolve-door14:blow-up",
-          label: "Blow up ignored Door 14 briefcase (Door 24)",
+          label: "Blow up the briefcase",
           category: "lobby",
           command: { type: "RESOLVE_DOOR_14", player, choice: "blow-up" },
         });
@@ -1910,13 +1910,13 @@ export function optionsFor(
       if (world.campaign.door14State === "ignored") {
         addIfLegal(out, world, undoDepth, {
           key: "resolve-door14:open",
-          label: "Open ignored Door 14 briefcase (Door 19)",
+          label: "Open the briefcase",
           category: "upkeep",
           command: { type: "RESOLVE_DOOR_14", player, choice: "open" },
         });
         addIfLegal(out, world, undoDepth, {
           key: "resolve-door14:blow-up",
-          label: "Blow up ignored Door 14 briefcase (Door 24)",
+          label: "Blow up the briefcase",
           category: "upkeep",
           command: { type: "RESOLVE_DOOR_14", player, choice: "blow-up" },
         });

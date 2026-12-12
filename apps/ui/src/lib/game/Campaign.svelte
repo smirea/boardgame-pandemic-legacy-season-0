@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import Booklets from "#lib/campaign/Booklets.svelte";
@@ -25,6 +26,7 @@
     onmenu: () => void;
   } = $props();
 
+  const covers = provideCovers();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
   const moment = $derived(session.moment);
@@ -62,7 +64,12 @@
   }
 
   function key(e: KeyboardEvent) {
-    if (stage === "passports" || e.defaultPrevented || !inspect || e.repeat || e.key !== "Escape") return;
+    if (e.defaultPrevented || e.repeat || e.key !== "Escape") return;
+    if (covers.closeTop()) {
+      e.preventDefault();
+      return;
+    }
+    if (stage === "passports" || !inspect) return;
     e.preventDefault();
     if (inventory) inventory = false;
     else aside = !aside;

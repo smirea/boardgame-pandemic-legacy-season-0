@@ -10,6 +10,7 @@ import type {
   ReadingEntry,
   RoomId,
 } from "@repo/game";
+import type { HandlingStep } from "#lib/packages/handling.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
 export type PassportDeskProps = {
@@ -39,6 +40,7 @@ export type GameBoxProps = {
   view: PlayerView;
   palette: Palette;
   task: PackageTask;
+  step?: HandlingStep;
   oncomplete?: () => void;
 };
 

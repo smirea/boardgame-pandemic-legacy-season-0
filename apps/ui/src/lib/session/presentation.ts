@@ -23,6 +23,7 @@ import {
   type Save,
   type World,
 } from "@repo/game";
+import { handlingSteps, settled, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
 import { getStoryBeat } from "#lib/story/storyManifest.generated.ts";
@@ -38,7 +39,7 @@ export type Tally = {
 export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
   | { kind: "reading"; reading: ReadingEntry; line: number }
-  | { kind: "handling"; task: PackageTask }
+  | { kind: "handling"; task: PackageTask; step: HandlingStep }
   | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number }
   | { kind: "tally"; report: Tally }
   | { kind: "annual"; score: FinalScoreBreakdown }
@@ -54,6 +55,10 @@ export type Presentation = {
 
 export type CampaignSave = Save & { record?: GameRecording; presentation?: { before: Save; index: number } };
 
+function handling(task: PackageTask): Moment[] {
+  return handlingSteps(task).map(step => ({ kind: "handling", task, step }));
+}
+
 export function readingMoments(reading: ReadingEntry): Moment[] {
   const disposition = getReadingDisposition(reading.ref);
   if (disposition === "decoy") return [];
@@ -63,18 +68,18 @@ export function readingMoments(reading: ReadingEntry): Moment[] {
   }
   if (reading.kind === "box") {
     const id = reading.ref.slice("box/".length) as BoxId;
-    moments.push({ kind: "handling", task: { kind: "box", id } });
+    moments.push(...handling({ kind: "box", id }));
   }
   if (reading.kind === "door") {
     const id = reading.ref.slice("door/".length) as DoorId;
-    moments.push({ kind: "handling", task: { kind: "door", id } });
+    moments.push(...handling({ kind: "door", id }));
   }
   const lines = disposition === "story" ? getStoryBeat(reading.ref).dialogue.length : 0;
   for (let line = 0; line < Math.max(1, lines); line++) {
     moments.push({ kind: "reading", reading: readingForPlayers(reading, line), line });
   }
   if (reading.ref === "box/0005") {
-    moments.push({ kind: "handling", task: { kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" } });
+    moments.push(...handling({ kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" }));
   }
   return moments;
 }
@@ -132,8 +137,10 @@ export function presentTransition(
     const task: PackageTask = cue.cue === "box-destroyed"
       ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
       : { kind: "destroy", item: cue.ref.startsWith("operations/") ? "report" : "card", label: cue.title };
-    moments.push({ kind: "handling", task });
-    signal(cue);
+    for (const stage of handling(task)) {
+      if (stage.kind === "handling" && stage.step === "destroyed") signal(cue);
+      moments.push(stage);
+    }
   }
 
   let cursor = 0;
@@ -149,6 +156,9 @@ export function presentTransition(
         if (moment.kind === "reading" && moment.line === 0) {
           for (const cue of queue) {
             if (cue.cue === "reading-modal" && cue.readingId === entry.id) signal(cue);
+          }
+        } else if (moment.kind === "handling" && moment.step === "delivery") {
+          for (const cue of queue) {
             if (cue.cue === "box-opened" && entry.ref === `box/${cue.box}`) signal(cue);
             if (cue.cue === "door-opened" && entry.ref === `door/${cue.door}`) signal(cue);
           }
@@ -212,7 +222,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       const alias = campaign.passports[moment.color].aliases[moment.affiliation];
       alias.coverScratched = moment.index + 1;
       alias.burned = alias.coverTrack[moment.index] === "burned";
-    } else if (moment.kind === "handling") {
+    } else if (moment.kind === "handling" && settled(moment.step)) {
       const task = moment.task;
       if (task.kind === "box" && !campaign.openedBoxes.includes(task.id)) campaign.openedBoxes.push(task.id);
       if (task.kind === "door" && !campaign.openedDoors.includes(task.id)) campaign.openedDoors.push(task.id);

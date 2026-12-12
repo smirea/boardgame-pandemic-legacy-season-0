@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount, untrack } from "svelte";
+  import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import type { AliasView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
@@ -16,6 +18,23 @@
   };
   let armed = $state(false);
   let drag = $state<{ pointer: number; x: number; travel: number }>();
+  const stage = new Stage();
+  let known = untrack(() => alias.revealedCoverTrack.length);
+  onMount(() => attachStageRaf(stage));
+
+  $effect.pre(() => {
+    const length = alias.revealedCoverTrack.length;
+    if (length > known) {
+      const mark = String(length - 1);
+      const rubbed = untrack(() => drag?.travel ?? (armed ? 0.28 : 0));
+      stage.add(mark, { progress: Math.min(0.92, rubbed) });
+      stage.play({ name: "Scratch cover", steps: [{ move: mark, to: { progress: 1 }, ms: rubbed ? 230 : 520 }] }, "passing");
+      drag = undefined;
+      armed = false;
+    }
+    known = length;
+  });
+
   const hint = $derived(armed ? "Confirm scratch" : "Rub or select");
   function rub(event: PointerEvent) {
     const button = event.currentTarget as HTMLButtonElement;
@@ -65,7 +84,7 @@
         </button>
       {:else if pip}
         <canvas width="120" height="120" role="img" aria-label={i + 1 + " · " + meanings[pip]}
-          {@attach (c) => paint(c, pip, i, 1)}></canvas>
+          {@attach (c) => paint(c, pip, i, stage.poses[i]?.progress ?? 1)}></canvas>
       {:else}
         <span aria-label={i + 1 + " · Foil"} role="img"></span>
       {/if}

@@ -9,12 +9,11 @@
   import { BOX_METADATA, DESTINATIONS, type PackagePiece } from "./packageData.ts";
   import { contents, type Opening } from "./openings.ts";
 
-  let { palette, view, speed, item, source, history, done, inventory, onfinish }: {
+  let { palette, view, speed, item, history, done, inventory, onfinish }: {
     palette: Palette;
     view: PlayerView;
     speed: number;
     item: Opening;
-    source?: HTMLElement;
     history: boolean;
     done: boolean;
     inventory: boolean;
@@ -24,8 +23,7 @@
   const pieces = $derived(contents(item));
   const campaign = $derived(view.campaign);
   const stage = new Stage();
-  const landed = $derived(history || stage.poses[pieces.length - 1]?.progress === 1);
-  let pressed = $state(false);
+  const landed = $derived(history || done || stage.poses[pieces.length - 1]?.progress === 1);
   let sheet: HTMLElement;
 
   const note = $derived.by(() => {
@@ -74,17 +72,16 @@
     return piece.to === "reference" || piece.to === "incidents" || piece.to === "passports";
   }
 
-  const needsPress = $derived(!history && !pressed && pieces.some(permanent));
+  const needsPress = $derived(!history && !done && pieces.some(permanent));
   function file() {
     if (!landed || done || !onfinish) return;
-    if (needsPress) pressed = true;
-    else onfinish();
+    onfinish();
   }
 
   onMount(() => {
-    if (history) return;
-    if (!source) throw new Error("Opening has no physical source");
-    const from = source.getBoundingClientRect();
+    if (history || done) return;
+    const from = sheet.closest("[data-tray]")?.querySelector<HTMLElement>("[data-opening]")?.getBoundingClientRect();
+    if (!from) throw new Error("Opening has no physical source");
     const rows = sheet.querySelectorAll<HTMLElement>(".parcel");
     const detach = attachStageRaf(stage);
     stage.speed = speed || 1;
@@ -107,7 +104,7 @@
   });
 
   function pose(i: number) {
-    if (history) return "";
+    if (history || done) return "";
     const p = stage.poses[i];
     if (!p?.progress) return "visibility: hidden";
     return `transform: translate(${p.x}px, ${p.y}px) rotate(${(p.progress - 1) * 12}deg) scale(${0.36 + p.progress * 0.64})`;
@@ -120,7 +117,7 @@
       <h3>{item.kind === "box" ? BOX_METADATA[item.id].title : item.id === "47" ? "Entrance" : history ? "Filed" : "From the dossier"}</h3>
       <ul>
         {#each pieces as piece, i (i)}
-          <li class:fixed-mark={(pressed || history) && permanent(piece)}>
+          <li class:fixed-mark={(done || history) && permanent(piece)}>
             <span class="parcel" class:illustrated={piece.art || piece.stickers} style={pose(i)}>
               {#if piece.art}
                 <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"}>
@@ -140,7 +137,7 @@
         {/each}
       </ul>
       {#if note}<p>{note}</p>{/if}
-      {#if onfinish}
+      {#if onfinish || done}
         <button type="button" data-finish aria-disabled={!landed || done} onclick={file}>
           {done ? "Filed" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
         </button>

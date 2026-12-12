@@ -1,20 +1,34 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
+  import { handlingSteps, settled } from "./handling.ts";
   import OpeningDesk from "./OpeningDesk.svelte";
   import Destroy from "./Destroy.svelte";
 
-  let { view, task, palette, oncomplete }: GameBoxProps = $props();
+  let { view, task, palette, step, oncomplete }: GameBoxProps = $props();
   const key = $derived(task.kind === "destroy" ? [task.item, task.label].join("/") :
     task.kind === "inventory" ? task.kind : task.kind + task.id);
+  const steps = $derived(handlingSteps(task));
+  let local = $state({ key: "", index: 0 });
+  const index = $derived(local.key === key ? local.index : 0);
+  const position = $derived(step ?? steps[index]!);
+  const complete = $derived(settled(position));
+  const advance = $derived(oncomplete && !complete ? next : undefined);
+
+  function next() {
+    if (!oncomplete || complete) return;
+    if (step) return oncomplete();
+    local = { key, index: index + 1 };
+    if (settled(steps[local.index]!)) oncomplete();
+  }
 </script>
 
 <div class="vault" {@attach feedback("GameBox")}>
   {#key key}
     {#if task.kind === "destroy"}
-      <Destroy {palette} {task} {oncomplete} />
+      <Destroy {palette} {task} done={complete} oncomplete={advance} />
     {:else}
-      <OpeningDesk {view} {task} {palette} {oncomplete} />
+      <OpeningDesk {view} {task} {palette} step={position} oncomplete={advance} />
     {/if}
   {/key}
 </div>
