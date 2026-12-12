@@ -12,9 +12,10 @@
   import Reveal from "./travel/Reveal.svelte";
   import { play, visa } from "./travel/motion.svelte.ts";
 
-  let { visit, palette, paused = false, busy = false, onfinish }: {
+  let { visit, palette, featured = false, paused = false, busy = false, onfinish }: {
     visit: Arrival;
     palette: Palette;
+    featured?: boolean;
     paused?: boolean;
     busy?: boolean;
     onfinish: () => void;
@@ -42,7 +43,7 @@
 {#if reveal}
   <Reveal {visit} {palette} {paused} {onfinish} />
 {:else if !motion.hidden}
-  <aside role="status" aria-label={`${visit.name} · ${affiliation} passport · ${city.name}`}
+  <aside class:featured role="status" aria-label={`${visit.name} · ${affiliation} passport · ${city.name}`}
     {@attach feedback("TravelStamp", () => ({ color, affiliation, city: city.id }))}
     style:background-image={`url(${book})`}
     style:opacity={Math.min(1, frame.page * 2)}
@@ -76,6 +77,12 @@
     transform-origin: 10% 70%;
     z-index: var(--z-show);
     color: var(--cover);
+  }
+  aside.featured {
+    left: 9vw;
+    top: auto;
+    bottom: calc(100% + 2vh);
+    width: min(14.1vw, 25vh);
   }
   .photo {
     position: absolute;

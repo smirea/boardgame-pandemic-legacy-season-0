@@ -1246,6 +1246,7 @@
                   <TravelNotice
                     palette={assets.palette}
                     visit={travel.current}
+                    featured={pColor === featuredPassport}
                     busy={travel.busy}
                     paused={overlayModalActive || !!parcel || !!delivery.length || !!table.open || chatOpen || logOpen}
                     onfinish={travel.advance}

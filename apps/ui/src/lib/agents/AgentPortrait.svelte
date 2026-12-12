@@ -6,7 +6,6 @@
   import {
     agentRoster,
     areAppearanceAssetsLoaded,
-    builderImageStore,
     paintLayeredAppearance,
     preloadAppearanceAssets,
   } from "#lib/agents/identity.svelte.ts";
@@ -53,48 +52,34 @@
   );
 
   $effect(() => {
-    void preloadAppearanceAssets(activeAppearance);
-  });
+    const canvas = canvasEl;
+    if (!canvas) return;
+    const look = { ...activeAppearance };
+    const dpr = Math.min(3, Math.max(poster ? 2 : 1, window.devicePixelRatio));
+    const width = poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
+    const height = poster ? 658 : Math.round(width / PORTRAIT_ASPECT_RATIO);
+    const background = poster || transparent ? "transparent" : "studio";
+    const colors = palette;
+    const full = poster;
+    let current = true;
 
-  function redraw() {
-    if (!canvasEl) return;
-    if (!areAppearanceAssetsLoaded(activeAppearance)) return;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    const logicalWidth = poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
-    const logicalHeight = poster ? 658 : Math.round(logicalWidth / PORTRAIT_ASPECT_RATIO);
-    canvasEl.width = Math.round(logicalWidth * dpr);
-    canvasEl.height = Math.round(logicalHeight * dpr);
-    const ctx = canvasEl.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+    function paint() {
+      if (!current || !canvas) return;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Cannot paint operative portrait");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintLayeredAppearance(ctx, colors, look, width, height, { poster: full, background });
+    }
 
-    paintLayeredAppearance(ctx, palette, activeAppearance, logicalWidth, logicalHeight, {
-      poster,
-      background: poster || transparent ? "transparent" : "studio",
-    });
-  }
-
-  $effect(() => {
-    void palette;
-    void builderImageStore.version;
-    void activeAppearance.hair;
-    void activeAppearance.baseId;
-    void activeAppearance.wardrobe;
-    void activeAppearance.hat;
-    void activeAppearance.eyewear;
-    void activeAppearance.facialHair;
-    void activeAppearance.accessory;
-    void activeAffiliation;
-    void size;
-    void rootPx;
-    void transparent;
-    redraw();
+    if (areAppearanceAssetsLoaded(look)) paint();
+    else void preloadAppearanceAssets(look).then(paint);
+    return () => { current = false; };
   });
 
   onMount(() => {
     rootPx = rootFontSizePx();
-    redraw();
     const onResize = () => {
       const next = rootFontSizePx();
       if (Math.abs(next - rootPx) >= 0.5) rootPx = next;
