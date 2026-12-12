@@ -1,0 +1,84 @@
+<script lang="ts">
+  import { maxPickableEvents, pack, type EventId, type PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { getCard } from "#lib/cards/catalog.ts";
+  import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
+
+  let { view, assets, session }: {
+    view: PlayerView;
+    assets: DeskAssetBundle;
+    session: SessionView;
+  } = $props();
+  const campaign = $derived(view.campaign);
+  const events = $derived(campaign.unlockedEvents);
+  const chosen = $derived(view.game!.pickedEvents);
+  const boxes = $derived(view.game!.discretionaryCheckedThisGame);
+  const limit = $derived(maxPickableEvents(campaign, boxes));
+  const confirm = $derived(view.options.find((o) => o.command.type === "CONFIRM_EVENTS"));
+  let hover = $state<EventId>();
+  const focus = $derived(hover && events.includes(hover) ? hover : chosen.at(-1) ?? events[0]);
+
+  function update(selection: EventId[], discretionaryBoxes: number) {
+    const problem = session.send({ type: "PICK_EVENTS", player: view.viewer, events: selection, discretionaryBoxes });
+    if (!problem) soundscape.playFoley("card-deal");
+  }
+</script>
+
+<section {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
+  <div class="pool" class:large={events.length > 10}>
+    {#each events as event (event)}
+      {@const selected = chosen.includes(event)}
+      {@const locked = !view.viewerSeat || (!selected && limit === chosen.length)}
+      <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
+        onpointerenter={() => hover = event} onfocus={() => hover = event}
+        onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
+        <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
+        {#if selected}<span aria-hidden="true">✓</span>{/if}
+      </button>
+    {/each}
+  </div>
+  <aside>
+    <h1>Event funding</h1>
+    {#if focus}
+      <div class="preview"><PlayingCard stock={assets} card={getCard(`event/${focus}`)} /></div>
+      <p>{chosen.length} of {limit} funded</p>
+    {/if}
+    <footer>
+      {#if campaign.discretionaryBudgetBoxesLeft}
+        <div>
+          <button type="button" aria-label="Return budget box" disabled={!view.viewerSeat || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
+          <span>Discretionary · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
+          <button type="button" aria-label="Spend budget box" disabled={!view.viewerSeat || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
+        </div>
+      {/if}
+      <button type="button" class="primary" disabled={!confirm} onclick={() => session.send(confirm!.command)}>
+        {confirm ? "Shuffle and deal →" : "Choose events"}
+      </button>
+    </footer>
+  </aside>
+</section>
+
+<style>
+  section { display: flex; align-items: center; justify-content: center; gap: var(--space-10); width: 100%; }
+  .pool { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; max-width: 56rem; gap: var(--space-4); }
+  button { position: relative; cursor: pointer; }
+  .pool button { width: 10rem; transition: transform var(--duration-fast) var(--ease-mechanical), opacity var(--duration-fast); box-shadow: var(--shadow-slip); }
+  .large button { width: 8.4rem; }
+  .pool button:hover, .pool button:focus-visible { transform: translateY(-0.6rem) rotate(-2deg); z-index: 1; }
+  button[aria-pressed="true"] { outline: 0.25rem solid var(--surface-saffron); border-radius: 0.4rem; }
+  button[aria-disabled="true"] { cursor: default; opacity: 0.68; }
+  .pool span { position: absolute; top: -0.75rem; right: -0.5rem; display: grid; place-content: center; width: 2rem; height: 2rem; background: var(--surface-saffron); color: var(--ink-paper); border-radius: 50%; font-weight: 700; }
+  aside { flex: none; display: grid; gap: var(--space-3); width: 20rem; text-align: center; }
+  h1 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; text-transform: uppercase; }
+  .preview { width: 16rem; margin: auto; box-shadow: var(--shadow-lifted); }
+  p { font-family: var(--font-typewriter); font-variant-numeric: tabular-nums; }
+  footer { display: grid; gap: var(--space-3); }
+  footer div { display: flex; justify-content: space-between; align-items: center; }
+  footer button { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); }
+  .primary { background: var(--surface-saffron); color: var(--ink-paper); font-size: var(--font-size-sheet-title); font-weight: 700; }
+  footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  footer button:disabled { cursor: default; background: var(--surface-chrome); color: var(--ink-primary); }
+</style>

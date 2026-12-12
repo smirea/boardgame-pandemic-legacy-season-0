@@ -3,6 +3,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Card } from "./catalog.ts";
   import type { CardStock } from "./print.ts";
+  import HeldCard from "./HeldCard.svelte";
   import PlayingCard from "./PlayingCard.svelte";
 
   let {
@@ -63,19 +64,7 @@
     {#if held}
       {#key count}
         <div class="slide" class:dealing class:face-up={faceUp(held)} onanimationend={() => dealing = false}>
-          <button
-            type="button"
-            class="reveal"
-            class:flipped
-            disabled={dealing || !held.back}
-            aria-label="Flip drawn card"
-            onclick={turn}
-          >
-            <span class="front"><PlayingCard {stock} card={held} /></span>
-            {#if held.back}
-              <span class="back"><PlayingCard {stock} card={held} reverse /></span>
-            {/if}
-          </button>
+          <HeldCard {stock} card={held} {flipped} onturn={dealing ? undefined : turn} />
         </div>
       {/key}
     {:else}
@@ -101,7 +90,7 @@
     border-radius: 3.5% / 2.5%;
     color: var(--ink-muted);
   }
-  .stock, .reveal, .slide { width: 100%; display: block; }
+  .stock, .slide { width: 100%; display: block; }
   .stock {
     border-radius: inherit;
     background: var(--surface-manila);
@@ -110,12 +99,8 @@
   }
   button:enabled { cursor: pointer; }
   .stock:enabled:hover { translate: 0 -0.25rem; }
-  .slide, .reveal { transform-style: preserve-3d; }
+  .slide { transform-style: preserve-3d; }
   .slide.dealing { animation: deal 620ms var(--ease-mechanical); }
-  .reveal { position: relative; transition: transform 440ms var(--ease-mechanical); }
-  .reveal.flipped { transform: rotateY(180deg); }
-  .front, .back { display: block; backface-visibility: hidden; }
-  .back { position: absolute; inset: 0; transform: rotateY(180deg); }
   .slide.face-up { animation-name: none; }
   .slide.face-up.dealing { animation-name: slide; }
   @keyframes slide {

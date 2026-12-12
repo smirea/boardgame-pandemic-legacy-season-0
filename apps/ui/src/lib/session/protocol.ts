@@ -35,9 +35,7 @@ export type Msg =
   | { t: "save-meta"; saveId: string; title: string }
   | { t: "chat"; entry: ChatEntry }
   | { t: "draw-ask" }
-  | { t: "sketch"; message: SketchMsg }
-  | { t: "record-ask" }
-  | { t: "record"; record: string | null };
+  | { t: "sketch"; message: SketchMsg };
 
 export function parsePresence(raw: unknown): Presence {
   if (!raw || typeof raw !== "object") throw new Error("Invalid presence");
@@ -114,11 +112,6 @@ export function parseMsg(raw: unknown): Msg {
       return { t: "draw-ask" };
     case "sketch":
       return { t: "sketch", message: parseSketchMsg(obj.message) };
-    case "record-ask":
-      return { t: "record-ask" };
-    case "record":
-      if (obj.record !== null && typeof obj.record !== "string") throw new Error("Invalid record");
-      return { t: "record", record: obj.record };
     default:
       throw new Error(`Unknown message type: ${String(obj.t)}`);
   }

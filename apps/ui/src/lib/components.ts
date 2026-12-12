@@ -10,6 +10,7 @@ export { default as TravelNotice } from "./passports/TravelNotice.svelte";
 export { default as Impression } from "./passports/travel/Impression.svelte";
 export { default as PieceTray } from "./pieces/PieceTray.svelte";
 export { default as SecurityToken } from "./pieces/SecurityToken.svelte";
+export { default as Campaign } from "./game/Campaign.svelte";
 export { default as GameTable } from "./game/GameTable.svelte";
 export { default as Desk } from "./scene/Desk.svelte";
 export { default as Miniature } from "./scene/parts/Miniature.svelte";

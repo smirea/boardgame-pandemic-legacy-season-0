@@ -177,6 +177,7 @@ export class GameSession implements SessionView {
   revision = $state("");
   moment = $state.raw<Moment | null>(null);
   #presentation: Presentation | null = null;
+  #offeredSeat = false;
   notice = $state<{ text: string; at: number } | null>(null);
   fatal = $state<string | null>(null);
   errorCode = $state<string | null>(null);
@@ -281,6 +282,7 @@ export class GameSession implements SessionView {
 
     this.#net.on("status", (status) => {
       this.status = status;
+      if (status === "connected" && this.view) this.#autoSitPeer(this.view);
       if (!this.#engine && status === "connected") {
         this.#net.send({ t: "draw-ask" });
       }
@@ -541,7 +543,7 @@ export class GameSession implements SessionView {
     const seat = seats.find((s) => s.player === playerId);
     if (!seat) return;
     this.send({ type: "TAKE_SEAT", player: playerId, name: trimmed, seat: seat.seat });
-    if (playerId === this.player) {
+    if (this.#persist && playerId === this.player) {
       LS.set({ name: trimmed });
       this.#net.setName(trimmed);
     }
@@ -690,7 +692,8 @@ export class GameSession implements SessionView {
   }
 
   #autoSitPeer(view: PlayerView): void {
-    if (this.mode !== "join" || this.status !== "connected") return;
+    if (this.mode !== "join" || this.#offeredSeat || this.status !== "connected") return;
+    this.#offeredSeat = true;
     if (view.table.seats.some((s) => s.player === this.player)) return;
     if (!this.moment && view.phase === "lobby" && view.table.seats.length < 4) {
       this.send({ type: "JOIN", player: this.player, name: storedName() });
@@ -894,16 +897,6 @@ export class GameSession implements SessionView {
           this.#host.send(msg, { except: from });
           if (this.#persist) this.#scheduleDrawingsSave();
         }
-        break;
-      case "record-ask":
-        if (this.#host) {
-          this.#host.send(
-            { t: "record", record: this.#record ? JSON.stringify(this.#record) : null },
-            from,
-          );
-        }
-        break;
-      case "record":
         break;
     }
   }

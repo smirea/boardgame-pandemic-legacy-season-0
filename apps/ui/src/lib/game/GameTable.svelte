@@ -2,13 +2,13 @@
   import { pack, type CityId, type Command, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { fade } from "svelte/transition";
   import { untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
+  import PagedCopy from "#lib/surfaces/PagedCopy.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import BoardSurface from "./BoardSurface.svelte";
@@ -214,7 +214,7 @@
                 {@const entry = view.campaign.readings.at(-1 - page)}
                 {#if entry}
                   <h2>{entry.title}</h2>
-                  <p>{entry.text}</p>
+                  <PagedCopy copy={entry.text} />
                 {/if}
                 {@render steps(view.campaign.readings.length)}
               {/if}
@@ -223,9 +223,6 @@
         </article>
       </Scrim>
     {/if}
-  {/if}
-  {#if session.notice}
-    <button class="notice" type="button" transition:fade onclick={() => session.dismissNotice()}>{session.notice.text}</button>
   {/if}
 </div>
 
@@ -267,6 +264,4 @@
   .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
-  .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
-  footer { display: flex; justify-content: space-between; margin-top: var(--space-4); }
 </style>

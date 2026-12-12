@@ -1,0 +1,118 @@
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { untrack } from "svelte";
+  import AliasChoice from "#lib/campaign/AliasChoice.svelte";
+  import Briefing from "#lib/campaign/Briefing.svelte";
+  import Funding from "#lib/campaign/Funding.svelte";
+  import Lobby from "#lib/campaign/Lobby.svelte";
+  import CharacterBuilder from "#lib/passports/CharacterBuilder.svelte";
+  import TravelNotice from "#lib/passports/TravelNotice.svelte";
+  import { trackTravel } from "#lib/passports/travel/arrivals.svelte.ts";
+  import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import type { Proposal } from "#lib/session/agreement.ts";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import GameTable from "./GameTable.svelte";
+  import VoteStrip from "./VoteStrip.svelte";
+  import { passportForSeat } from "./seatHelpers.ts";
+
+  let { session, assets, onmenu }: {
+    session: SessionView;
+    assets: DeskAssetBundle;
+    onmenu: () => void;
+  } = $props();
+
+  const view = $derived(session.view!);
+  const palette = $derived(assets.palette);
+  const moment = $derived(session.moment);
+  const decision = $derived(view.game?.pendingTop);
+  const stage = $derived.by(() => {
+    if (moment) return "briefing";
+    if (decision) return decision.t === "create-aliases" ? "forge" : null;
+    if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
+    return null;
+  });
+  const travel = trackTravel(() => session);
+  const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" ||
+    (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events")));
+  let aside = $state(false);
+  const covered = $derived(stage !== null && !aside);
+  const inspect = $derived(stage !== null && stage !== "lobby");
+  $effect(() => {
+    void stage;
+    untrack(() => { aside = false; });
+  });
+
+  function agree(choice: Proposal) {
+    if (choice.type === "ADVANCE") session.advance(session.revision);
+    else session.send({ ...choice, player: view.viewer });
+  }
+
+  function key(e: KeyboardEvent) {
+    if (e.defaultPrevented || !inspect || e.repeat || e.key !== "Escape") return;
+    e.preventDefault();
+    aside = !aside;
+  }
+</script>
+
+<svelte:window onkeydown={key} />
+
+<div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
+  <div class="base" inert={covered}>
+    <GameTable {session} {assets} {onmenu} passive={stage !== null} />
+  </div>
+  {#if stage}
+    <div class="cover" class:aside inert={aside}>
+      {#key stage}
+        <div class="surface">
+          {#if moment}
+            <Briefing {session} {assets} {moment} />
+          {:else if stage === "lobby"}
+            <Lobby {session} {view} {palette} {onmenu} />
+          {:else if decision?.t === "create-aliases"}
+            <CharacterBuilder {palette} live={{
+              session, decision,
+              seats: view.table.seats.map((s) => passportForSeat(view, s.seat)),
+              onstepaside: () => aside = true,
+            }} />
+          {:else if stage === "setup.events"}
+            <Funding {session} {view} {assets} />
+          {:else if stage === "setup.aliases"}
+            <AliasChoice {session} {view} {palette} />
+          {/if}
+        </div>
+      {/key}
+    </div>
+    {#if inspect && (stage !== "forge" || aside)}
+      <div class="peek">
+        <button type="button" onclick={() => aside = !aside}>{aside ? "Return to briefing" : "Inspect board"} · Esc</button>
+        {#if !aside}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
+      </div>
+    {/if}
+  {/if}
+  {#if vote && !aside && session.mode !== "solo"}
+    <div class="votes"><VoteStrip {session} {view} {palette} onagree={agree} /></div>
+  {/if}
+  {#if travel.current}
+    {#key travel.current}
+      <TravelNotice visit={travel.current} {palette} paused={covered} busy={travel.busy} onfinish={travel.advance} />
+    {/key}
+  {/if}
+  {#if session.notice}
+    <button class="notice" type="button" onclick={() => session.dismissNotice()}>{session.notice.text}</button>
+  {/if}
+</div>
+
+<style>
+  .campaign, .base, .cover, .surface { position: absolute; inset: 0; }
+  .campaign { isolation: isolate; overflow: hidden; }
+  .base { z-index: 0; }
+  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); animation: uncover 240ms ease-out; }
+  .cover.aside { opacity: 0; pointer-events: none; }
+  .surface { display: grid; place-items: center; animation: uncover 320ms ease-out; }
+  .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
+  button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
+  button:hover { color: var(--signal-attention); }
+  .votes { position: absolute; bottom: var(--space-4); left: 50%; width: max-content; max-width: 95%; transform: translateX(-50%); z-index: var(--z-menu); }
+  .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
+  @keyframes uncover { from { opacity: 0; } }
+</style>

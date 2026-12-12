@@ -2,7 +2,7 @@
   import { MILESTONES, type MilestoneId } from "@repo/game";
   import { onMount } from "svelte";
   import { tableFixture } from "#lib/debug/table.ts";
-  import GameTable from "#lib/game/GameTable.svelte";
+  import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
 
@@ -42,7 +42,7 @@
     <p>Preparing the desk…</p>
   {:then bundle}
     {#if instance?.view}
-      <GameTable session={instance} assets={bundle} onmenu={() => open = true} />
+      <Campaign session={instance} assets={bundle} onmenu={() => open = true} />
     {/if}
   {:catch problem}
     <p>{String(problem)}</p>
@@ -56,6 +56,7 @@
         </label>
         <label>Seed <input type="number" min="0" bind:value={seed} /></label>
         <label><input type="checkbox" bind:checked={full} /> Fill hands</label>
+        <button type="button" onclick={() => { instance?.newCampaign(); open = false; }}>New table</button>
         <button type="button" onclick={() => load(current)}>Restage</button>
         <button type="button" onclick={() => checkpoint = instance?.exportSave() ?? null}>Checkpoint</button>
         <button type="button" disabled={!checkpoint} onclick={() => { instance?.importSave(checkpoint); open = false; }}>Restore</button>
