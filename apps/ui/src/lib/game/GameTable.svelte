@@ -2,7 +2,7 @@
   import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { untrack, type Snippet } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import EventTable from "#lib/events/EventTable.svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
@@ -25,7 +25,7 @@
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
-  import { destination, immediate, involves, nameOf } from "./orders.ts";
+  import { cityContext, destination, immediate, involves, nameOf } from "./orders.ts";
   import { entryText, historyCard, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -89,7 +89,19 @@
   const focusLine = $derived(sheet.find(item => item.seq === inspectedEntry) ?? sheet.find(item => item.card));
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
-  const choosing = $derived(!!choice || !!detail);
+  const ordering = $derived(!!choice);
+  $effect.pre(() => {
+    if (!ordering) return;
+    const trigger = document.activeElement;
+    return () => {
+      void tick().then(() => {
+        if (trigger instanceof HTMLElement && trigger.isConnected && document.activeElement === document.body) {
+          trigger.focus({ preventScroll: true });
+        }
+      });
+    };
+  });
+  const choosing = $derived(ordering || !!detail);
   $effect(() => {
     const mark = !choosing && !covered && !site && tracking;
     table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
@@ -238,6 +250,13 @@
         return;
       }
     }
+    if (choice?.plan.kind === "cities" && !choice.plan.map && item.face.kind === "city") {
+      const matches = choice.plan.cities.get(item.face.city);
+      if (matches) {
+        choose(item.title, matches);
+        return;
+      }
+    }
     if (choice && choice.plan.kind !== "single") {
       const primary = choice.choices.filter(({ command: c }) => c.type === "ACTION" &&
         "card" in c.action && c.action.card === id && c.action.a !== "clinic-planner-flight" && c.action.a !== "create-checkpoint");
@@ -380,7 +399,9 @@
                   <div>
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
-                    {#if item.card.face.kind !== "city"}<p>{item.card.text}</p>{/if}
+                    {#if item.card.face.kind === "city"}
+                      <p><InlineSymbol id={pack.cityById[item.card.face.city].affiliation} /> {cityContext(item.card.face.city)}</p>
+                    {:else}<p>{item.card.text}</p>{/if}
                     {#if choices.length}
                       <button class="primary" type="button" onclick={() => begin(item.card.title, choices, item.id)}>Use card →</button>
                     {/if}
@@ -414,6 +435,7 @@
                 {@const o = detail.objective}
                 <h2>{o.title}</h2>
                 <p>{o.description}</p>
+                {#if o.identify}<p><strong>Identify city</strong> · {o.identify}</p>{/if}
                 {#if o.hint}<p>{o.hint}</p>{/if}
                 {#if o.status !== "active"}
                   <h3>{o.status}{o.revealedTargetCity ? " · " + pack.cityById[o.revealedTargetCity].name : ""}</h3>

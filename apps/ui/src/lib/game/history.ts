@@ -84,7 +84,7 @@ function teamName(view: PlayerView, id: string) {
   return team ? `${capitalize(team.affiliation)} team` : "Team";
 }
 
-function describe(view: PlayerView, text: string) {
+export function describe(view: PlayerView, text: string) {
   return readable(view, text
     .replace(/\b(?:city|event|satellite):[a-z-]+\b/g, drawName)
     .replace(/ team \((?:allied|neutral|soviet)-\d+\)/g, " team")
@@ -92,7 +92,6 @@ function describe(view: PlayerView, text: string) {
     .replace(/\b(allied|neutral|soviet)\b/g, capitalize)
     .replace(/(\d+) ([a-zA-Z ]+?)\((e?s)\)/g, (_, count, noun, suffix) => `${count} ${noun}${count === "1" ? "" : suffix}`)
     .replace(/forfeited \S+ reward/, "forfeited the reward")
-    .replaceAll("cover-pip:", "Cover loss · ")
     .replace(/revealed PEARL Security token \S+ /, "revealed a security token ")
     .replace(/Swapped Security tokens \S+ and \S+/, "Swapped two security tokens")
     .replace(/^Mop Up: active team removed/, "Mop-up · team removed")

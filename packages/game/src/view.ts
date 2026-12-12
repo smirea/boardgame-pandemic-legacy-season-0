@@ -1,5 +1,5 @@
 import { infiltrationReachability, type CorridorReachability } from "./ui";
-import type { Action } from "./actions";
+import { identifyRequirements, intelExchanges, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
 import { escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
@@ -77,6 +77,7 @@ export type ObjectiveView = {
   unknownAffiliation?: Affiliation;
   unknownControlCentersOnly?: boolean;
   noIdentifyAction?: boolean;
+  identify?: string;
   targetRevealed: boolean;
   revealedTargetCity: CityId | null;
   remainingCandidates?: CityId[];
@@ -251,6 +252,13 @@ function computeUnavailableReasons(
   const hasLegal = (kind: CoreActionKind) =>
     options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
 
+  if (g.actionsLeft === 0) {
+    const replenished = { ...world, game: { ...g, actionsLeft: 1 } };
+    for (const { command } of offersFor(replenished, viewer, undoDepth)) {
+      if (command.type === "ACTION" && !hasLegal(command.action.a)) out[command.action.a] = "No actions left this turn";
+    }
+  }
+
   function refusal(action: Action) {
     if (hasLegal(action.a)) return;
     const reason = reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
@@ -290,9 +298,9 @@ function computeUnavailableReasons(
   missing("unrecorded-flight", `Discard the ${here.name} card to fly from here.`);
 
   const teammate = g.seats.find(id => id !== seat && !g.players[id].infiltration && g.players[id].location === pl.location);
-  if (teammate) {
-    const other = g.players[teammate].hand.find(id => cityOfCard(g, id) === pl.location);
-    if (local || other) refusal({ a: "share-intel", target: teammate, direction: local ? "give" : "take", card: (local ?? other)! });
+  if (teammate && !hasLegal("share-intel")) {
+    const offer = intelExchanges(world, seat).next().value;
+    if (offer) refusal(offer.action);
   }
   missing("share-intel", teammate ? `Exchange the ${here.name} card or receive a City card from a Research Assistant.` : "Meet another operative in this city.");
   refusal({ a: "build-safehouse", ...(local && { card: local }), ...(g.supplies.safehouses === 0 && {
@@ -520,8 +528,11 @@ export function viewFor(
           objectives: g.objectives.map((o) => {
             const cities = objectiveCities(world, o);
             const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
+            const search = o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
+              ? identifyRequirements(world, g.active, o.unknownRegion) : undefined;
             return {
               id: o.id,
+              ...(search && { identify: `${search.price} at ${search.where}.` }),
               positions: cities.map(city => ({ city, active: activeTeamsInCity(g, city).length, required })),
               cardCode: o.cardCode,
               title: o.title,

@@ -1,6 +1,6 @@
 import { defaultAliasEntries } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import { actionCost, priceText, type Action } from "./actions";
+import { actionCost, intelExchanges, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
@@ -1202,23 +1202,14 @@ function addActionOptions(
     if (choose) pushAct("neutralize:1", `Neutralize 1 agent in ${locDef.name}`, { a: "neutralize-agent", count: 1 });
   }
 
-  for (const target of game.seats) {
-    if (target === seat) continue;
-    const other = game.players[target];
-    if (other.infiltration || other.location !== loc) continue;
-    for (const direction of ["give", "take"] as const) {
-      const giving = direction === "give";
-      for (const card of giving ? handCityCards : other.hand) {
-        const city = cityOfCard(game, card);
-        if (!city) continue;
-        const key = `share-${direction}:${target}:${city}`;
-        const label = giving ? `Give ${cityDef(city).name} to ${target}` : `Take ${cityDef(city).name} from ${target}`;
-        const action = { a: "share-intel" as const, target, card, direction };
-        if (isRestrictionActive(game, "soft")) {
-          priced(key, `${label} · Soft`, action, { pool: handCityCards.filter(id => !giving || id !== card), count: 1 });
-        } else pushAct(key, label, action);
-      }
-    }
+  for (const { action, city } of intelExchanges(world, seat)) {
+    const { target, card, direction } = action;
+    const giving = direction === "give";
+    const key = `share-${direction}:${target}:${city}`;
+    const label = giving ? `Give ${cityDef(city).name} to ${target}` : `Take ${cityDef(city).name} from ${target}`;
+    if (isRestrictionActive(game, "soft")) {
+      priced(key, `${label} · Soft`, action, { pool: handCityCards.filter(id => !giving || id !== card), count: 1 });
+    } else pushAct(key, label, action);
   }
 
   const relocations = game.supplies.safehouses <= 0

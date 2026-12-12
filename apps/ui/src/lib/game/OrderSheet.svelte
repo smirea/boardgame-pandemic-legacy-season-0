@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -8,7 +9,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { decisionTitles, orders, readable, teamLabel, verb } from "./orders.ts";
+  import { decisionTitles, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -43,6 +44,18 @@
     return orders[first.action.a][0];
   });
   let list = $state(false);
+  let sheet: HTMLElement;
+  $effect.pre(() => {
+    void list;
+    void picked;
+    const before = document.activeElement;
+    const first = !sheet;
+    void tick().then(() => {
+      if (!sheet?.isConnected) return;
+      if (document.activeElement !== document.body && (!first || document.activeElement !== before)) return;
+      sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, footer button, .cancel)")?.focus({ preventScroll: true });
+    });
+  });
   function carry(id: TeamId) {
     const selected = order.carry;
     onchange({ ...order, carry: selected.includes(id) ? selected.filter(team => team !== id) : [...selected, id] });
@@ -55,7 +68,7 @@
   );
 </script>
 
-<section class:spread class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
+<section bind:this={sheet} class:spread class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>
@@ -69,7 +82,7 @@
         {@const cards = plan.cards}
         {@const cities = [...cards.keys()]}
         {#if !item && order.choices.length === 1}
-          <p>{readable(view, order.choices[0]!.label)}</p>
+          <p>{orderLabel(view, order.choices[0]!)}</p>
         {/if}
         {#if item?.passengers?.length}
           <button class="cancel" type="button" onclick={() => onchange({ ...order, picked: [] })}>Change payment</button>
@@ -93,7 +106,7 @@
         {/if}
       {:else}
         {#if order.choices[0]?.moveCheckpoint && order.choices.length === 1}
-          <p>{readable(view, order.choices[0]!.label)} · Choose a checkpoint to move.</p>
+          <p>{orderLabel(view, order.choices[0]!)} · Choose a checkpoint to move.</p>
         {/if}
         <div class="choices">
           {#each plan.groups as group (group.choices[0]!.key)}
@@ -122,7 +135,7 @@
 
 {#snippet confirm(item: OptionItem)}
   {@const gear = asset(item)}
-  <p>{readable(view, item.label)}</p>
+  <p>{orderLabel(view, item)}</p>
   {#if item.symptomsOnArrival}
     <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
   {/if}
@@ -147,7 +160,7 @@
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
-  section.spread { right: 17rem; width: calc(100% - 19rem); }
+  section.spread { right: 17rem; top: 9rem; width: calc(100% - 19rem); }
   section { animation: open-order var(--duration-standard) var(--ease-mechanical); }
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) { section { animation: none; } }

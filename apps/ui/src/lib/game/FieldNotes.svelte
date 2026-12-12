@@ -47,7 +47,8 @@
           </PaperSheet>
         </button>
       {/snippet}
-      {o.description}
+      <p>{o.description}</p>
+      {#if o.identify}<p>Identify · {o.identify}</p>{/if}
     </InspectSlip>
   {/each}
 </nav>

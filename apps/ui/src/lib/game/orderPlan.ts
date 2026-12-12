@@ -1,6 +1,6 @@
 import { checkpointOptions, pack, paymentOptions, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
 import { orderRoom, roomLabel } from "#lib/infiltration/plan.ts";
-import { destination, nameOf, orders, readable, teamLabel } from "./orders.ts";
+import { destination, nameOf, orderLabel, orders, readable, teamLabel } from "./orders.ts";
 
 type Group = { label: string; choices: OptionItem[] };
 type Payment = { item: OptionItem; cards: CardId[] };
@@ -148,7 +148,7 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
     const costs = payments(view, choices);
     if (costs) return costs;
   }
-  return { kind: "groups", groups: choices.map(item => ({ label: readable(view, item.label), choices: [item] })) };
+  return { kind: "groups", groups: choices.map(item => ({ label: orderLabel(view, item), choices: [item] })) };
 }
 
 export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard): Order {

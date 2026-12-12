@@ -467,7 +467,9 @@ export class GameSession implements SessionView {
     if (intelOffer(offer)) {
       const world = this.#engine.state.world;
       const voters = participants(voterSeats(world.table.seats, this.attendance), world.game?.active, offer);
-      if (!voters.some(s => s.player === player)) return;
+      const voter = voters.find(s => s.player === player);
+      if (!voter || !offer) return;
+      if (player !== offer.player) this.#refuse(offer.player, `${voter.name} declined the exchange.`);
       this.ballots = [];
     } else {
       if (!this.ballots.some((b) => b.player === player)) return;

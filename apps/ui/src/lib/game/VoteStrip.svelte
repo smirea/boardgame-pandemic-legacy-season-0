@@ -8,9 +8,7 @@
   import { intelOffer, participants, sameProposal, type Proposal } from "#lib/session/agreement.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { reports } from "#lib/files/documents.ts";
-  import { playerCard } from "#lib/cards/catalog.ts";
-  import { nameOf } from "./orders.ts";
-  import { drawName } from "./history.ts";
+  import { exchangeLabel } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { session, view, palette, onagree }: {
@@ -26,13 +24,7 @@
   const eligible = $derived(seats.some(s => s.player === session.player));
   const exchange = $derived.by(() => {
     const offer = intelOffer(pending);
-    if (!offer || !view.game) return;
-    const { active, players } = view.game;
-    const giver = offer.direction === "give" ? active : offer.target;
-    const recipient = offer.direction === "give" ? offer.target : active;
-    const card = players[giver].hand.find(c => c.id === offer.card)?.card;
-    const name = card ? playerCard(card).title : drawName(offer.card);
-    return `${nameOf(view, giver)} → ${nameOf(view, recipient)} · ${name}`;
+    return offer && view.game ? exchangeLabel(view, offer) : undefined;
   });
   const people = $derived(tableVoters({ seats }, {
     colorOfSeat: (s) => palette.seat[passportForSeat(view, s)].color,
@@ -89,7 +81,7 @@
   div { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); color: var(--ink-primary); background: var(--surface-chrome); }
   span { border-bottom: 0.25rem solid var(--color); }
   p { font-size: var(--font-size-label); line-height: 1.2; max-width: 12rem; overflow-wrap: anywhere; }
-  .exchange { padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
+  .exchange { flex: 1 1 18rem; line-height: 1.25; padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
   .voted p { color: var(--signal-positive); }
   .differs p { color: var(--signal-warning); }
   strong { color: var(--ink-primary); }

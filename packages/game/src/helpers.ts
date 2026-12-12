@@ -171,7 +171,7 @@ export function pushReading(
 }
 
 export function visibleResult<T extends { reason: string }>(result: T): T {
-  const reason = result.reason.replace(
+  const reason = result.reason.replace("All objectives have been completed or failed", "All objectives resolved").replace(
     /^Needed to place an (Incident|Outbreak) token in (.+) but Incident\/Outbreak supply is empty$/,
     "No $1 token left for $2",
   );
@@ -224,15 +224,19 @@ export function safehouseRefusal(
   return null;
 }
 
-export function placeSafehouse(game: Game, target: CityId, source?: CityId) {
+export function placeSafehouse(game: Game, target: CityId, source?: CityId, by: "action" | "event" | "black-book" = "event") {
   const problem = safehouseRefusal(game.locations, game.supplies.safehouses, target, source);
   if (problem) throw new Error(problem);
   if (source) game.locations[source].safehouse = false;
   else game.supplies.safehouses--;
   game.locations[target].safehouse = true;
-  return source
-    ? `Moved safehouse from ${cityDef(source).name} to ${cityDef(target).name}`
-    : `Placed safehouse in ${cityDef(target).name}`;
+  const city = cityDef(target).name;
+  if (source) {
+    const move = `Moved safehouse from ${cityDef(source).name} to ${city}`;
+    return by === "black-book" ? `Black Book · ${move}` : move;
+  }
+  const verb = by === "action" ? "Built" : by === "event" ? "Placed" : "Black Book placed";
+  return `${verb} safehouse in ${city}`;
 }
 
 export function areAdjacent(a: CityId, b: CityId): boolean {

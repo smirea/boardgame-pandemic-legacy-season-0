@@ -45,6 +45,7 @@ import type {
   CityId,
   InfiltrationSiteId,
   ObjectiveId,
+  RegionId,
   RestrictionId,
   RoomId,
   SeatId,
@@ -179,6 +180,34 @@ export function priceText(cost: ReturnType<typeof actionCost>, match: string): s
   const spend = cost.reveal ? "Reveal" : "Discard";
   const extra = cost.reveal ? " and discard one extra City card" : " plus one extra City card";
   return `${spend} ${cost.matching} ${match[0]!.toUpperCase()}${match.slice(1)} City cards${cost.extra ? extra : ""}`;
+}
+
+function canGiveCity(world: World, giver: SeatId, city: CityId) {
+  return world.game!.players[giver].location === city || currentOccupation(world, giver) === "research-assistant";
+}
+
+export function* intelExchanges(world: World, seat: SeatId) {
+  const game = world.game!;
+  const loc = game.players[seat].location;
+  for (const target of game.seats) {
+    if (target === seat || game.players[target].infiltration || game.players[target].location !== loc) continue;
+    for (const direction of ["give", "take"] as const) {
+      const giver = direction === "give" ? seat : target;
+      for (const card of game.players[giver].hand) {
+        const city = cityOfCard(game, card);
+        if (city && canGiveCity(world, giver, city)) {
+          yield { city, action: { a: "share-intel" as const, target, direction, card } };
+        }
+      }
+    }
+  }
+}
+
+export function identifyRequirements(world: World, seat: SeatId, region: RegionId) {
+  const remote = hasAsset(world, seat, "shortwave-radio");
+  const cost = actionCost(world, seat, "identify-target-city");
+  const where = remote ? "any safehouse" : `a safehouse in ${pack.regionNames[region]}`;
+  return { remote, cost, where, price: priceText(cost, pack.regionNames[region]) };
 }
 
 /** Validates whether `seat` may execute `action` right now. Returns null if legal, else reason string. */
@@ -333,8 +362,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (!giverHand.includes(action.card)) return "Giver does not hold that card";
       const cardCity = cityOfCard(game, action.card);
       if (!cardCity) return "Can only Share Intel with a City card";
-      const giverIsRA = currentOccupation(world, giver) === "research-assistant";
-      if (cardCity !== loc && !giverIsRA) {
+      if (!canGiveCity(world, giver, cardCity)) {
         return "Shared card must match your current city (unless giver is Research Assistant)";
       }
       // Restriction 58 (Soft): active player must discard a City card to do Share Intel
@@ -381,12 +409,9 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (obj.targetRevealed) return "Target city is already known";
       if (obj.noIdentifyAction) return "Identify Target City cannot be used on this objective";
       if (!obj.unknownRegion) return "Objective does not specify a region";
-      const cost = actionCost(world, seat, action.a);
-      const price = `${priceText(cost, pack.regionNames[obj.unknownRegion])}.`;
-      const remote = hasAsset(world, seat, "shortwave-radio");
+      const { cost, remote, where, price } = identifyRequirements(world, seat, obj.unknownRegion);
       if (!gameLoc.safehouse || (!remote && locDef.region !== obj.unknownRegion)) {
-        const where = remote ? "any safehouse" : `a safehouse in ${pack.regionNames[obj.unknownRegion]}`;
-        return `Go to ${where}. ${price}`;
+        return `Go to ${where}. ${price}.`;
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
@@ -400,8 +425,10 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
 
     case "assemble-team": {
       const cost = actionCost(world, seat, action.a);
-      const price = `${priceText(cost, locDef.affiliation)}.`;
-      if (!gameLoc.safehouse) return `Go to a safehouse. ${price}`;
+      const price = `${priceText(cost, locDef.affiliation)} to match ${locDef.name}.`;
+      const teams = Object.values(game.teams).filter(t => t.affiliation === locDef.affiliation);
+      if (teams.every(t => t.city === loc)) return `All ${locDef.affiliation} teams are already in ${locDef.name}.`;
+      if (!gameLoc.safehouse) return `Assemble at a safehouse. ${price}`;
       if (isRestrictionActive(game, "too-cautious") && loc === "washington") {
         return "Restriction Too Cautious prevents Assemble Team in Washington";
       }
@@ -412,9 +439,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
         (id) => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation,
       ).length;
       if (matchingAff < cost.matching) return price;
-      const unused = Object.values(game.teams).find(
-        (t) => t.affiliation === locDef.affiliation && t.city === null,
-      );
+      const unused = teams.find(t => t.city === null);
       if (!unused) {
         if (
           !action.relocateTeam ||
@@ -1013,7 +1038,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
     case "build-safehouse": {
       if (action.card) discardFromHand(game, seat, action.card);
       if (action.extraCard) discardFromHand(game, seat, action.extraCard);
-      const detail = placeSafehouse(game, loc, action.relocateFrom);
+      const detail = placeSafehouse(game, loc, action.relocateFrom, "action");
       log(game, {
         t: "action",
         seat,
@@ -1569,12 +1594,12 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
     case "black-book-safehouse": {
       const target = cityOfCard(game, action.card)!;
       discardFromHand(game, seat, action.card);
-      const detail = placeSafehouse(game, target, action.relocateFrom);
+      const detail = placeSafehouse(game, target, action.relocateFrom, "black-book");
       log(game, {
         t: "action",
         seat,
         action: action.a,
-        detail: `Black Book · ${detail}`,
+        detail,
         cost,
       });
       break;

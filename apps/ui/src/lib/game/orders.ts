@@ -2,7 +2,7 @@ import {
   isFreeAction, pack,
   type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId,
 } from "@repo/game";
-import type { AnySymbolId } from "#lib/symbols/symbols.ts";
+import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
 
 type Kind = Action["a"];
 export const orders: Record<Kind, [string, AnySymbolId]> = {
@@ -59,8 +59,37 @@ export function teamLabel(id: string) {
   return id.replace("-", " ").replace(/^./, c => c.toUpperCase());
 }
 
+export function cityContext(id: CityId) {
+  const city = pack.cityById[id];
+  return `${SYMBOL_BY_ID[city.affiliation].label} · ${pack.regionNames[city.region]}`;
+}
+
+export function exchangeLabel(view: PlayerView, offer: Extract<Action, { a: "share-intel" }>, selecting = false) {
+  const { active, players } = view.game!;
+  const giver = offer.direction === "give" ? active : offer.target;
+  const recipient = offer.direction === "give" ? offer.target : active;
+  const city = (seat: SeatId, id: string) => {
+    const card = players[seat].hand.find(c => c.id === id)?.card;
+    if (card?.kind !== "city") throw new Error("A proposed exchange requires a held City card");
+    return pack.cityById[card.city];
+  };
+  const card = city(giver, offer.card);
+  const exchange = `${nameOf(view, giver)} → ${nameOf(view, recipient)} · ${card.name} · ${cityContext(card.id)}`;
+  if (!offer.extraDiscard) return exchange;
+  const cost = selecting ? "discard one City card" : `${nameOf(view, active)} discards ${city(active, offer.extraDiscard).name}`;
+  return `${exchange} · Soft · ${cost}`;
+}
+
+export function orderLabel(view: PlayerView, item: OptionItem) {
+  const cmd = item.command;
+  return cmd.type === "ACTION" && cmd.action.a === "share-intel"
+    ? exchangeLabel(view, cmd.action, !!item.payment)
+    : readable(view, item.label);
+}
+
 export function readable(view: PlayerView, text: string) {
   return text
+    .replaceAll("cover-pip:", "Cover loss · ")
     .replace(/\s*\(or\s+['"][^)]*\)?/gi, "")
     .replace(/;\s*or\s+['"][^'"]*['"]/gi, "")
     .replaceAll(" <-> ", " ↔ ").replaceAll(" -> ", " → ")
