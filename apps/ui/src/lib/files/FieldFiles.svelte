@@ -30,7 +30,7 @@
 </script>
 
 <div class="desk">
-  <div class="tabs">
+  <div class="tabs" class:shared={!!decision && !solo}>
     {#if onnavigate}
       <nav aria-label="Field files">
         {#each sections as id (id)}
@@ -69,6 +69,7 @@
   }
   .spread { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .form { width: 100%; }
+  .tabs.shared { padding-left: var(--space-10); }
   .tabs { display: flex; justify-content: space-between; gap: var(--space-2); }
   nav { display: flex; gap: var(--space-2); }
   nav button[aria-pressed="true"] { background: var(--surface-manila); color: var(--ink-paper); }

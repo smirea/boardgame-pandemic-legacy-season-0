@@ -1,6 +1,8 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount } from "svelte";
+  import { fly } from "svelte/transition";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -63,7 +65,7 @@
 
 <svelte:window bind:innerHeight={viewport} />
 
-<section aria-label="Room chat" {@attach feedback("RoomChat")}>
+<section aria-label="Room chat" in:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
     <button type="button" aria-label="Close room chat" onclick={onclose}>×</button>

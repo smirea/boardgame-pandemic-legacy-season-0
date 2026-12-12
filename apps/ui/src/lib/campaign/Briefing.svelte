@@ -9,6 +9,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import PassportDesk from "#lib/passports/PassportDesk.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
+  import { voterSeats } from "#lib/session/attendance.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
 
   let { session, assets, moment }: {
@@ -56,7 +57,8 @@
       {@const pip = view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index]}
       <button type="button" class="go stamp" disabled={!step} onclick={step}>{pip === "empty" ? "Clear" : pip} · Continue →</button>
     {:else if !mine}
-      <p class="go stamp">Awaiting scratch</p>
+      {@const owner = voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat)}
+      <p class="go stamp">Waiting for {owner?.name} to scratch</p>
     {/if}
   {:else if moment.kind === "ready"}
     {@const setup = moment.destination === "setup"}

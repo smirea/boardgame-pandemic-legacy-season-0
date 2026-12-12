@@ -2,7 +2,7 @@
   import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { untrack } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import EventTable from "#lib/events/EventTable.svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
@@ -12,7 +12,6 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
-  import TableTalk from "#lib/communication/TableTalk.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -40,7 +39,8 @@
     | { kind: "calendar"; month: number }
     | { kind: "sites" | "log" | "decks" | "history" | "known" };
 
-  let { session, assets, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false }: {
+  let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false }: {
+    marks: Snippet;
     session: SessionView;
     assets: DeskAssetBundle;
     onmenu: () => void;
@@ -152,6 +152,10 @@
 
   function room(id: RoomId) {
     choose(roomLabel(view, id), roomOrders(view, id));
+  }
+
+  export function communication() {
+    return { surface: table.surface, inspecting: !!detail, writing: !!game && !site };
   }
 
   function token(id: string) {
@@ -291,10 +295,8 @@
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   <BoardSurface covered={!!site} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
+  {@render marks()}
   {#if game && viewer}
-    {#if !session.readOnly}
-      <TableTalk {session} {palette} writing={!site} surface={table.surface} hidden={passive || !!detail} />
-    {/if}
     {#if site}
       {#key site}
         <div class="blueprint" transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>

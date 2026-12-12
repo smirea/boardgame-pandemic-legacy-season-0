@@ -3,7 +3,7 @@
   import { isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { MapTools } from "@stefan.inc/boardgame-engine/svelte";
-  import { onMount, untrack } from "svelte";
+  import { onMount, untrack, type Snippet } from "svelte";
   import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Table } from "#lib/scene/table.svelte.ts";
@@ -11,12 +11,14 @@
   import MapInk from "./MapInk.svelte";
   import RoomChat from "./RoomChat.svelte";
 
-  let { session, palette, surface, hidden, writing = true }: {
+  let { session, palette, surface, hidden, children, writing = true, sequence = false }: {
+    children?: Snippet<[Snippet]>;
     session: SessionView;
     palette: Palette;
     surface: Table["surface"];
     hidden: boolean;
     writing?: boolean;
+    sequence?: boolean;
   } = $props();
 
   const buttons = [
@@ -27,9 +29,10 @@
   type Tool = typeof buttons[number]["tool"];
   const online = $derived(session.mode !== "solo");
   let covered = $state(false);
-  const visible = $derived(!hidden && !covered && !!surface && !session.readOnly && (!online || session.status === "connected"));
-  const enabled = $derived(visible && writing);
+  const visible = $derived(!hidden && !covered && !session.readOnly && (!online || session.status === "connected"));
+  const enabled = $derived(visible && !!surface && writing);
   let layer: HTMLDivElement;
+  let scope: HTMLDivElement;
   let rail = $state<HTMLElement>();
   let chatButton = $state<HTMLButtonElement>();
   let chat = $state(false);
@@ -212,7 +215,7 @@
       }
     } else {
       if (event.repeat || event.shiftKey || before) return;
-      if (event.target !== document.body && !layer.parentElement?.contains(event.target as Node)) return;
+      if (event.target !== document.body && !scope.parentElement?.contains(event.target as Node)) return;
       const choice = buttons.find((b) => b.key === event.key.toUpperCase());
       if (choice && enabled) select(choice.tool, true);
       else if (event.key === "/" && online) toggleChat();
@@ -241,9 +244,9 @@
   });
 
   onMount(() => {
-    const check = () => covered = !!layer.closest("[inert]");
+    const check = () => covered = !!scope.closest("[inert]");
     const observer = new MutationObserver(check);
-    for (let el = layer.parentElement; el; el = el.parentElement) observer.observe(el, { attributeFilter: ["inert"] });
+    for (let el = scope.parentElement; el; el = el.parentElement) observer.observe(el, { attributeFilter: ["inert"] });
     check();
     return () => {
       observer.disconnect();
@@ -257,16 +260,25 @@
   onkeyup={(e) => { if (keyboard && (e.key === " " || e.key === "Enter")) finish(); }} />
 <svelte:document onkeydown={key} onvisibilitychange={() => { if (document.hidden) suspend(); }} />
 
-<div class="map-ink" bind:this={layer} class:working={enabled && active} class:erase={eraser}
-  role="application" aria-label="Map marks. Use arrows to aim, Shift for fine steps, hold Space to mark, Escape to stop."
-  tabindex={active ? 0 : -1} aria-hidden={!active} onblur={() => { if (keyboard) cancel(); }}
-  onpointerdown={down} onpointerup={end} onpointercancel={end} onlostpointercapture={end}>
-  {#if enabled && surface}
-    <MapInk {session} {palette} {surface} {eraser} aim={keyboard ? aim : null} />
+{#snippet marks()}
+  <div class="map-ink" bind:this={layer} class:working={enabled && active} class:erase={eraser}
+    role="application" aria-label="Map marks. Use arrows to aim, Shift for fine steps, hold Space to mark, Escape to stop."
+    tabindex={active ? 0 : -1} aria-hidden={!active} onblur={() => { if (keyboard) cancel(); }}
+    onpointerdown={down} onpointerup={end} onpointercancel={end} onlostpointercapture={end}>
+    {#if enabled && surface}
+      <MapInk {session} {palette} {surface} {eraser} aim={keyboard ? aim : null} />
+    {/if}
+  </div>
+{/snippet}
+<div bind:this={scope} class="scope">
+  {#if children}
+    {@render children(marks)}
+  {:else}
+    {@render marks()}
   {/if}
 </div>
 {#if visible && (enabled || online)}
-  <nav bind:this={rail} aria-label="Table talk" {@attach feedback("TableTalk", () => ({ tool: active }))}>
+  <nav class:sequence bind:this={rail} aria-label="Table talk" {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#if online}
       <button type="button" bind:this={chatButton} aria-label={unread ? "Room chat, unread messages" : "Room chat"}
         aria-keyshortcuts="/" aria-expanded={chat} class:unread onclick={toggleChat}>
@@ -295,12 +307,17 @@
 {/if}
 
 <style>
+  .scope { display: contents; }
   .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; outline: none; }
   .working { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .erase { cursor: none; }
   nav {
     position: absolute; top: 5.625rem; left: var(--space-3); z-index: var(--z-hud); display: flex;
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
+  }
+  nav.sequence { top: var(--space-3); z-index: var(--z-menu); }
+  @media (prefers-reduced-motion: no-preference) {
+    nav { transition: top var(--duration-standard) var(--ease-mechanical); }
   }
   button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; position: relative; cursor: pointer; }
   button ~ button { border-left: 1px solid var(--border-strong); }

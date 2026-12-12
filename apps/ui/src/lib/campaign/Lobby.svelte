@@ -40,7 +40,7 @@
 
 <section {@attach feedback("Lobby", () => ({ month, count: seats.length, mode: session.mode }))}>
   <div class="coast"></div>
-  <header>
+  <header class:shared={!solo}>
     <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
     <button type="button" onclick={onfiles}>Field files</button>
     {#if session.room}
@@ -134,6 +134,7 @@
 <style>
   section { position: absolute; inset: 0; background: var(--surface-desk); display: grid; align-items: end; color: var(--ink-primary); }
   .coast { position: absolute; inset: 0 0 auto; height: 51%; background: url("./corniche.webp") center / cover; }
+  header.shared { left: var(--space-16); }
   header { position: absolute; top: var(--space-6); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; }
   button { cursor: pointer; padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
   button:hover, button:focus-visible { color: var(--signal-attention); }

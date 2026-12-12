@@ -21,6 +21,7 @@
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Proposal } from "#lib/session/agreement.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
+  import TableTalk from "#lib/communication/TableTalk.svelte";
   import GameTable from "./GameTable.svelte";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -31,6 +32,8 @@
     onmenu: () => void;
   } = $props();
 
+  let desk = $state<ReturnType<typeof GameTable>>();
+  const communication = $derived(desk?.communication());
   const covers = provideCovers();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
@@ -110,9 +113,14 @@
 <svelte:window onkeydown={key} />
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
-  <div class="base" inert={covered || !!folder}>
-    <GameTable {session} {assets} {covered} {onmenu} {onfiles} {seatStatus} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
-  </div>
+  <TableTalk {session} {palette} surface={communication?.surface} hidden={!!folder || !!communication?.inspecting}
+    writing={!covered && !!communication?.writing} sequence={covered}>
+    {#snippet children(marks)}
+      <div class="base" inert={covered || !!folder}>
+        <GameTable bind:this={desk} {marks} {session} {assets} {covered} {onmenu} {onfiles} {seatStatus} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
+      </div>
+    {/snippet}
+  </TableTalk>
   {#if stage}
     <div class="cover" class:aside inert={aside || !!folder}>
       {#key stage}
