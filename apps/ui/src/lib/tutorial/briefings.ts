@@ -51,7 +51,7 @@ export const briefings: Dialogue = {
   "legacy/06-06": [{ phrase: "restrictions", topic: "restrictions", at: 4.52 }],
   "legacy/07-01": [
     { phrase: "surveillance satellites", topic: "satellite", at: 3.22 },
-    { phrase: "increased monitoring", topic: "surveillance", at: 5.8 },
+    { phrase: "increased monitoring", topic: "surveillance", at: 5.48 },
     { phrase: "apprehending American defectors", topic: "pursuit", at: 8.62 },
     { phrase: "bugging another control center", topic: "objectives", symbol: "bug", at: 10.72 },
   ],
@@ -121,7 +121,7 @@ export const briefings: Dialogue = {
   "operations/81": [],
   "door/14": [{ phrase: "black briefcase", topic: "briefcase" }],
   "door/19": [{ phrase: "budgetary units", topic: "budget" }],
-  "door/24": [{ phrase: "electronic surveillance equipment", topic: "counter" }],
+  "door/24": [],
   "box/0001": [
     { phrase: "plague flareups", topic: "infection" },
     { phrase: "trained as doctors", topic: "treat" },
@@ -141,10 +141,7 @@ export const briefings: Dialogue = {
     { phrase: "active pursuit", topic: "pursuit" },
     { phrase: "teams", topic: "teamMove" },
   ],
-  "box/0006": [
-    { phrase: "infiltration", topic: "infiltration" },
-    { phrase: "security", topic: "security" },
-  ],
+  "box/0006": [{ phrase: "infiltration", topic: "infiltration" }],
   "box/0007": [{ phrase: "new aliases", topic: "change", symbol: "neutral" }],
   "box/0008": [
     { phrase: "satellites", topic: "satellite" },
