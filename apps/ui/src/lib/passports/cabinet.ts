@@ -1,10 +1,10 @@
 import {
-  availableGear, fittingRefusal, gearSlots, people, peopleIds, wardrobeCatalog,
+  fittingRefusal, gearSlots, people, peopleIds, sameBook, unlockedGear, wardrobeCatalog, wornBy,
   type BodyFrame, type Booklet, type Fitting, type Gear, type Wardrobe,
 } from "@repo/game";
 
 type Slot = Fitting["slot"];
-export type Choice = Pick<Fitting, "slot" | "value"> & { label: string; gear?: Gear };
+export type Choice = Pick<Fitting, "slot" | "value"> & { label: string; gear?: Gear; wearer?: Booklet };
 const labels: Record<Slot, string> = {
   baseId: "Operative", hair: "Hair", wardrobe: "Outfits", hat: "Hats",
   eyewear: "Eyewear", accessory: "Pins", facialHair: "Facial hair",
@@ -12,14 +12,19 @@ const labels: Record<Slot, string> = {
 };
 
 export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
-  const catalog = workbench ? wardrobeCatalog : availableGear(wardrobe, book);
+  const frame = people[wardrobe.operatives[book.color].person].frame;
+  const catalog = workbench ? wardrobeCatalog : unlockedGear(wardrobe).filter((g) => !g.frame || g.frame === frame);
   const choices = new Map<Slot, Choice[]>();
   choices.set("baseId", peopleIds
     .filter((value) => workbench || !fittingRefusal(wardrobe, { ...book, slot: "baseId", value }))
     .map((value) => ({ value, slot: "baseId", label: people[value].name })));
   for (const slot of gearSlots) {
     const items: Choice[] = catalog.filter((g) => g.slot === slot)
-      .map((gear) => ({ slot, value: gear.id, label: gear.label, gear }));
+      .map((gear) => {
+        const owner = wornBy(wardrobe, gear);
+        const wearer = owner && !sameBook(owner, book) ? owner : undefined;
+        return { slot, value: gear.id, label: gear.label, gear, wearer };
+      });
     if (slot === "wardrobe") items.unshift({ slot, value: "none", label: "Day suit" });
     choices.set(slot, items);
   }
@@ -51,7 +56,7 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
     row(tray("facialHair"), tray("mouth"));
     row(tray("earrings"), tray("accessory"));
   } else {
-    const grooming = people[wardrobe.operatives[book.color].person].frame === "male" ? "facialHair" : "earrings";
+    const grooming = frame === "male" ? "facialHair" : "earrings";
     const short = fits("hair", grooming);
     const paired = fits("hat", "eyewear");
     if (short) row(tray("hair"), tray(grooming));
@@ -68,7 +73,6 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
       row(tray("accessory"), tray("mark"));
     }
 
-    // Other booklets may have checked out nearly a whole shelf.
     for (let i = rows.length - 1; i > 0; i--) {
       const above = rows[i - 1]!;
       const below = rows[i]!;

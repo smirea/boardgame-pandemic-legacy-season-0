@@ -2,8 +2,8 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, awardById, fittedLook, fittingRefusal, isWearing, pack, people, sameBook,
-    unlockedBy, unseenGear, wornBy,
+    appearanceFor, awardById, fittedLook, fittingRefusal, isWearing, pack, people,
+    unlockedBy, unseenGear,
     type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -36,20 +36,25 @@
     sampleWearer?: (owner: Booklet) => string;
   } = $props();
 
-  let inspected = $state.raw<Choice>();
   let tile = $state<HTMLButtonElement>();
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
   const shelves = $derived(cabinet(wardrobe, book, workbench));
-  const hover = $derived(inspected && !workbench && fittingRefusal(wardrobe, { ...book, ...inspected })
-    ? undefined : inspected);
+  const hover = $derived.by(() => {
+    if (!tile) return;
+    for (const shelf of shelves) {
+      for (const section of shelf.sections) {
+        const choice = section.items.find((item) => item.value === tile?.dataset.piece);
+        if (choice) return choice;
+      }
+    }
+  });
   const dense = $derived(shelves.reduce((sum, row) => sum + row.lines, 0) > 6);
   const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
   const paper = $derived(stickerPaperTextureUrl(palette));
-  const preview = $derived(hover && !disabled ? fittedLook(look, hover, workbench) : look);
+  const preview = $derived(hover && !disabled && (workbench || !hover.wearer) ? fittedLook(look, hover, workbench) : look);
   const award = $derived(hover && awardById.get(hover.value));
   const source = $derived(award && unlockedBy(wardrobe, award));
-  const wearer = $derived(workbench && hover?.gear && wornBy(wardrobe, hover.gear));
 
   function selected(choice: Choice) {
     return choice.gear ? isWearing(look, choice.gear) : look[choice.slot] === choice.value;
@@ -71,14 +76,9 @@
     return view.table.seats.find((s) => s.seat === seat)?.name ?? people[wardrobe.operatives[color].person].name;
   }
 
-  function inspect(choice?: Choice, button?: HTMLButtonElement) {
-    inspected = choice;
-    tile = button;
-  }
-
   $effect(() => {
     if (!hover || disabled) return;
-    const dismiss = () => inspect();
+    const dismiss = () => { tile = undefined; };
     claimActiveSlip(dismiss);
     return () => releaseActiveSlip(dismiss);
   });
@@ -94,7 +94,7 @@
     }
     if (!workbench && fittingRefusal(wardrobe, change)) return;
     if (fresh.includes(value)) onseen([value]);
-    inspect();
+    tile = undefined;
     onfit(change);
   }
 
@@ -187,7 +187,7 @@
             {:else if hover.gear || hover.slot === "wardrobe"}
               <p>Starting collection</p>
             {/if}
-            {#if wearer && !sameBook(wearer, book)}<p>Worn by {wearerName(wearer)}</p>{/if}
+            {#if hover.wearer}<p>Worn by {wearerName(hover.wearer)}</p>{/if}
           </div>
         </aside>
       {/if}
@@ -207,6 +207,7 @@
                 {@const value = choice.value}
                 {@const active = selected(choice)}
                 {@const isNew = fresh.includes(value)}
+                {@const taken = !workbench && choice.wearer}
                 {@const removable = active && slot !== "baseId" && slot !== "hair" && value !== "none"}
                 {@const inspecting = hover?.value === value}
                 <button
@@ -215,19 +216,23 @@
                   class:removable={removable && inspecting}
                   class:labeled={shelf.labeled}
                   {disabled}
+                  aria-disabled={taken ? true : undefined}
                   data-piece={value}
                   aria-pressed={active}
-                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "")}
+                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · Worn by " + wearerName(taken) : "")}
                   aria-describedby={inspecting ? "provenance" : undefined}
                   tabindex={choice === anchor ? 0 : -1}
-                  onpointerenter={(e) => inspect(choice, e.currentTarget)}
-                  onpointerleave={() => inspect()}
-                  onfocus={(e) => { if (e.currentTarget.matches(":focus-visible")) inspect(choice, e.currentTarget); }}
-                  onblur={() => { if (inspecting) inspect(); }}
+                  onpointerenter={(e) => tile = e.currentTarget}
+                  onpointerleave={() => tile = undefined}
+                  onfocus={(e) => { if (e.currentTarget.matches(":focus-visible")) tile = e.currentTarget; }}
+                  onblur={() => { if (inspecting) tile = undefined; }}
                   onkeydown={(e) => navigate(e, cols)}
                   onclick={() => fit(choice)}
                 >
                   <span class="print"><GearSwatch {palette} face={slot === "baseId" ? value as Person : look.baseId} {slot} {value} /></span>
+                  {#if taken}
+                    <span class="label taken" aria-hidden="true"><span {@attach fitLine}>Taken</span></span>
+                  {/if}
                   {#if shelf.labeled}<span class="label"><span {@attach fitLine}>{choice.label}</span></span>{/if}
                   {#if active}
                     <b class="check" aria-hidden="true"><span>✓</span></b>
@@ -400,6 +405,16 @@
     outline-offset: 1px;
   }
   .piece:enabled { cursor: pointer; }
+  .piece[aria-disabled="true"] { cursor: not-allowed; }
+  .piece[aria-disabled="true"] .print { opacity: 0.65; filter: grayscale(1); }
+  .taken {
+    font-family: var(--font-ui);
+    font-size: var(--font-size-label);
+    font-weight: 600;
+    line-height: 1.3;
+    background: var(--surface-coffee);
+    color: var(--surface-sticker);
+  }
   .piece:is(:hover, :focus-visible):enabled {
     background-color: var(--surface-sticker);
     outline: 2px solid var(--signal-attention);
