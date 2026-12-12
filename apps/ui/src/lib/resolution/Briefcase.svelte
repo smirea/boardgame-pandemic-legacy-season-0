@@ -54,16 +54,14 @@
   function inspect(node: HTMLElement) {
     void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
     function outside(event: Event) {
-      if (event.target instanceof Node && !node.contains(event.target) && !trigger?.contains(event.target)) {
+      if (event.target instanceof Node && !node.contains(event.target)) {
         open = false;
         mark = undefined;
       }
     }
-    document.addEventListener("pointerdown", outside, true);
     document.addEventListener("focusin", outside, true);
     document.addEventListener("keydown", key, true);
     return () => {
-      document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside, true);
       document.removeEventListener("keydown", key, true);
     };
@@ -77,8 +75,10 @@
   }
 </script>
 
+<svelte:document onkeydown={initial ? key : undefined} />
+
 {#snippet decision()}
-  <section bind:this={sheet} aria-label="New Zealand briefcase" onkeydown={initial ? key : undefined}
+  <section bind:this={sheet} aria-label="New Zealand briefcase"
     {@attach feedback("Briefcase", () => ({ initial, choice: selected?.choice }))}>
     <div class="print">
       <img src={photo} alt="A black briefcase bearing the New Zealand flag, left outside the door" />
@@ -127,7 +127,8 @@
     <img alt="" src={photo} />Revisit briefcase
   </button>
   {#if open}
-    <div class="inspection" popover="manual" {@attach centeredTopLayer()} {@attach inspect}>
+    <div class="inspection" popover="manual" {@attach centeredTopLayer()} {@attach inspect}
+      onclick={event => { if (event.target === event.currentTarget) close(); }}>
       {@render decision()}
     </div>
   {/if}
@@ -135,8 +136,8 @@
 
 <style>
   .stage { width: 100%; height: 100%; background-size: cover; display: grid; place-items: center; padding-bottom: var(--space-8); }
-  .inspection { position: fixed; inset: 0; margin: auto; background: transparent; overflow: visible; border: none; }
-  .inspection::backdrop { pointer-events: none; background: color-mix(in srgb, var(--surface-desk) 42%, transparent); }
+  .inspection { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: none; background: color-mix(in srgb, var(--surface-desk) 42%, transparent); }
+  .inspection:popover-open { display: grid; place-items: center; }
   section { display: flex; align-items: center; justify-content: center; width: 59rem; }
   .print { flex: 1; background: var(--surface-sticker); padding: var(--space-3); box-shadow: var(--shadow-document); transform: rotate(-5deg); }
   img { width: 100%; display: block; }

@@ -28,3 +28,11 @@ All six root commands passed, including 141 logic tests and a typecheck with no 
 ## Lead handoff
 
 The initial decision was exercised on the Box desk. Campaign stage integration, shared vote and withdrawal, seat changes, presentation, sound, reduced motion, replay seeking and live multiplayer recovery remain with the lead. The component sends the current option command and clears the local mark. The shared vote strip owns acknowledged choices. On the built table the subsequent placement prompt offered cities without showing the remaining count. The engine exposes it on the pending placement. This belongs to the table orders surface.
+
+## Safety recheck after Neon review
+
+Neon requested changes at `ee53725`. I reproduced both findings in the built app. Clicking the photograph left the initial destruction confirmation active after Escape. A click over the dimmed Confirm finish button at 1440×932 finished upkeep and sent the table to the lobby with three points unspent.
+
+I changed the initial decision to handle Escape at the document and gave the return popover its own full-viewport dismissal surface. The first click outside now dismisses the case and restores the trigger. Other table controls, including Inspect board, take a separate click after dismissal. Keyboard focus can still leave the popover without a modal trap.
+
+After rebuilding, I verified that Escape on the photograph at 1440×932 and on the desk at 1728×1117 cleared the draft and refocused its radio. At both sizes I clicked over Confirm finish in Budget and Replay January in Lobby. Each click closed only the case, kept the underlying phase and restored focus to Revisit briefcase. Budget still showed three unspent points and its finish prompt. Tab out reached Review. Reopening and deliberately confirming destruction by keyboard in Lobby reached sealed pocket 24. All six root checks passed again, with 141 tests and no typecheck warnings.
