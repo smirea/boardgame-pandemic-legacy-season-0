@@ -52,7 +52,7 @@ import {
   type Presence,
 } from "./protocol.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { intelOffer, participants, requiresAgreement, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { exchangeOffer, exchangeSource, participants, requiresAgreement, sameProposal, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
@@ -464,31 +464,36 @@ export class GameSession implements SessionView {
   #withdraw(player: PlayerId): void {
     if (!this.#engine || !this.ballots.length) return;
     const offer = this.ballots[0];
-    if (intelOffer(offer)) {
+    if (exchangeOffer(offer)) {
       const world = this.#engine.state.world;
-      const voters = participants(voterSeats(world.table.seats, this.attendance), world.game?.active, offer);
+      const voters = participants(voterSeats(world.table.seats, this.attendance), exchangeSource(world, offer), offer);
       const voter = voters.find(s => s.player === player);
       if (!voter || !offer) return;
-      if (player !== offer.player) this.#refuse(offer.player, `${voter.name} declined the exchange.`);
+      for (const proposal of this.ballots) {
+        if (player !== proposal.player) this.#refuse(proposal.player, `${voter.name} declined the exchange.`);
+      }
       this.ballots = [];
     } else {
       if (!this.ballots.some((b) => b.player === player)) return;
       this.ballots = this.ballots.filter((b) => b.player !== player);
     }
-    this.#publishEngineState(this.#engine.state, [], intelOffer(offer) ? "exchange" : "room");
+    this.#publishEngineState(this.#engine.state, [], exchangeOffer(offer) ? "exchange" : "room");
   }
 
   #agreed(choice: Proposal): boolean {
     if (!this.#engine) return false;
     if (this.mode === "solo") return true;
-    const seats = voterSeats(this.#engine.state.world.table.seats, this.attendance);
-    const { ballots, agreed, refusal } = vote(seats, this.ballots, choice, this.#engine.state.world.game?.active);
+    const { world } = this.#engine.state;
+    const seats = voterSeats(world.table.seats, this.attendance);
+    const { ballots, agreed, refusal } = vote(seats, this.ballots, choice, exchangeSource(world, choice));
     if (refusal) {
       this.#refuse(choice.player, refusal);
       return false;
     }
+    const first = this.ballots[0];
+    const replaced = exchangeOffer(choice) && (!first || !sameProposal(first, choice));
     this.ballots = ballots;
-    if (!agreed) this.#publishEngineState(this.#engine.state, [], intelOffer(choice) ? "exchange" : "room");
+    if (!agreed) this.#publishEngineState(this.#engine.state, [], replaced ? "exchange" : "room");
     return agreed;
   }
 
@@ -812,10 +817,11 @@ export class GameSession implements SessionView {
     const actor = fromPeer ?? this.player;
     const denied = this.attendance && permission(world.table.seats, this.attendance, actor, cmd);
     if (denied) return this.#refuse(actor, denied);
-    if (this.attendance && intelOffer(cmd)) {
-      const active = world.table.seats.find(s => s.seat === world.game?.active);
-      if (!active) return this.#refuse(actor, "The mission has ended");
-      cmd = { ...cmd, player: active.player };
+    if (this.attendance && exchangeOffer(cmd)) {
+      const source = exchangeSource(world, cmd);
+      const holder = world.table.seats.find(s => s.seat === source);
+      if (!holder) return this.#refuse(actor, "This exchange is no longer available");
+      cmd = { ...cmd, player: holder.player };
     }
     if (cmd.type === "TAKE_SEAT" && this.view?.phase !== "lobby") return this.#refuse(actor, "Rename an operative in the lobby");
     const reason = this.#presentation
@@ -873,7 +879,7 @@ export class GameSession implements SessionView {
     this.view = view;
     this.moment = moment;
     this.revision = revision;
-    if (changed && intelOffer(ballots[0]) && ballots[0]?.player === this.player) this.dismissNotice();
+    if (changed && exchangeOffer(ballots[0]) && ballots[0]?.player === this.player) this.dismissNotice();
     this.ballots = ballots;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);

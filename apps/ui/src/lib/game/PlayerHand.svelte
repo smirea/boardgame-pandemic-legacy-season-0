@@ -15,17 +15,23 @@
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, stock, small = false, position = 0, selected = [], onportrait, oncard }: {
+  let { view, seat, stock, small = false, position = 0, selected = [], offers, onportrait, oncard }: {
     view: PlayerView;
     seat: SeatId;
     stock: CardStock;
     small?: boolean;
     position?: number;
     selected?: readonly string[];
+    offers?: readonly string[];
     onportrait: (id: SeatId) => void;
     oncard: (card: Card, id: string, owner: SeatId) => void;
   } = $props();
   const handId = $props.id();
+
+  let handRoot: HTMLElement;
+  $effect(() => {
+    if (offers) handRoot.querySelector<HTMLElement>("[data-hand-card]:not(:disabled)")?.focus({ preventScroll: true });
+  });
 
   function browse() {
     if (small) lastStack = handId;
@@ -65,7 +71,7 @@
   ].filter(Boolean).join(". "));
 </script>
 
-<section
+<section bind:this={handRoot}
   class:small class:active class:browsing={small && lastStack === handId} data-seat={seat}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, hand.length)}
@@ -103,7 +109,8 @@
           {@const d = i - (hand.length - 1) / 2}
           <button
             type="button" class="card" data-hand-card={item.id} class:chosen={selected.includes(item.id)}
-            aria-label={`${item.card.title} · ${name}`}
+            disabled={offers && !offers.includes(item.id)}
+            aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}`}
             style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
             style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
             onclick={() => oncard(item.card, item.id, seat)}
@@ -158,6 +165,7 @@
     transform: translateY(var(--rise)) rotate(calc(var(--tilt) * 0.2));
     transition-property: flex-grow, max-width, transform, margin;
   }
+  .card:disabled { opacity: 0.48; cursor: default; }
   .card.chosen { translate: 0 -0.6rem; }
   section:is(:not(.small), .browsing) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }

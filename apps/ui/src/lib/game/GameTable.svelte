@@ -21,6 +21,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import BoardSurface from "./BoardSurface.svelte";
+  import type { SwapHand } from "./VoteStrip.svelte";
   import FieldNotes from "./FieldNotes.svelte";
   import CitySpread from "./CitySpread.svelte";
   import Orders from "./Orders.svelte";
@@ -71,6 +72,13 @@
   });
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
+  let swap = $state.raw<SwapHand>();
+  export function editSwap(hand?: SwapHand) {
+    if (passive) return;
+    choice = null;
+    detail = null;
+    swap = hand;
+  }
   let preview = $state<string>();
   let pinned = $state.raw<{ id: string; city?: CityId }>();
   const tracking = $derived(game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
@@ -177,7 +185,7 @@
   }
 
   export function communication() {
-    return { surface: table.surface, inspecting: !!detail, writing: !!game && !site };
+    return { surface: table.surface, inspecting: !!detail, editing: swap?.seat, writing: !!game && !site };
   }
 
   function token(id: string) {
@@ -193,6 +201,7 @@
     const hidden = covered;
     untrack(() => {
       choice = null;
+      swap = undefined;
       firstToken = "";
       if (pinned) {
         const pin = pinned;
@@ -231,6 +240,7 @@
 
   function choose(label: string, options: OptionItem[], fromCard?: string) {
     if (!options.length || passive) return;
+    swap = undefined;
     pinned = undefined;
     detail = null;
     if (options.length === 1 && immediate(options[0]!, choice?.plan.kind === "cities")) {
@@ -250,7 +260,10 @@
   function commit(command: Command) {
     if (passive) return;
     const problem = session.send(command);
-    if (!problem) choice = null;
+    if (!problem) {
+      choice = null;
+      if (command.type === "PLAY") detail = null;
+    }
   }
 
   function city(id: CityId) {
@@ -270,6 +283,13 @@
   }
 
   function card(item: Card, id: string, seat: SeatId) {
+    if (swap?.seat === seat) {
+      if (swap.cards.includes(id)) {
+        swap.change(id);
+        swap = undefined;
+      }
+      return;
+    }
     if (choice?.plan.kind === "cards") {
       const changed = pickCard(choice, id);
       if (changed) choice = changed;
@@ -333,6 +353,11 @@
       return;
     }
     if (detail) return;
+    if (swap) {
+      swap = undefined;
+      event.preventDefault();
+      return;
+    }
     if (pinned) {
       pinned = undefined;
       preview = undefined;
@@ -374,7 +399,7 @@
       </button>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {view} {seat} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand {view} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -383,7 +408,7 @@
       <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!aiming}>
-      <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
+      <PlayerHand {view} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button type="button" class:blue={!!site} onclick={() => {
@@ -416,7 +441,7 @@
       {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
       <Scrim label={event.card.title} onclose={() => detail = null} clickaway rise>
         <div class="event">
-          <EventTable selection={eventSelection} stock={assets} allowMap
+          <EventTable selection={eventSelection} stock={assets} allowMap shared={session.mode !== "solo"}
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
             ondiscard={discard ? () => choose("Discard", [discard]) : undefined}
             onclose={() => detail = null} />

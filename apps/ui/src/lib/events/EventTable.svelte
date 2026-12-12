@@ -17,10 +17,11 @@
   import { label, printFor, summary } from "./labels.ts";
   import type { EventSelection } from "./selection.svelte.ts";
 
-  let { selection, stock, allowMap = false, onplay, ondiscard, onclose }: {
+  let { selection, stock, allowMap = false, shared = false, onplay, ondiscard, onclose }: {
     selection: EventSelection;
     stock: CardStock;
     allowMap?: boolean;
+    shared?: boolean;
     onplay?: (play: Play) => void;
     ondiscard?: () => void;
     onclose: () => void;
@@ -31,6 +32,7 @@
   const prefix = $props.id();
   let targets = $state<HTMLDivElement>();
   const palette = $derived(stock.palette);
+  const proposing = $derived(shared && aim.event === "encoded-messages");
   const owner = $derived(view.game?.players[seat]);
   let choosingCity = $state(false);
   let inspecting = $derived.by((): Card | null => { void view; return null; });
@@ -177,7 +179,7 @@
   </div>
   <footer>
     <div aria-live="polite">
-      {#if onplay && card}<small>Discard Event · No action</small>{/if}
+      {#if onplay && card}<small>{proposing ? "Each player can change their card before agreeing." : "Discard Event · No action"}</small>{/if}
       {#if !onplay}
         Inspection only{!aim.groups.length && aim.reason ? " · " + readable(view, aim.reason) : ""}
       {:else if selection.changed}
@@ -191,7 +193,7 @@
     {#if ondiscard}<button type="button" onclick={ondiscard}>Discard without playing</button>{/if}
     {#if onplay && card}
       {#if selection.picked || selection.changed}<button type="button" onclick={() => choose({})}>Clear</button>{/if}
-      <button class="play" type="button" disabled={!aim.play || choosingCity || selection.changed} onclick={() => aim.play && onplay?.(aim.play)}>Play Event</button>
+      <button class="play" type="button" disabled={!aim.play || choosingCity || selection.changed} onclick={() => aim.play && onplay?.(aim.play)}>{proposing ? "Propose swap" : "Play Event"}</button>
     {/if}
   </footer>
 </section>

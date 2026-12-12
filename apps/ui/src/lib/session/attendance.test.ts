@@ -65,3 +65,24 @@ test("only the two people exchanging intel can consent to the exact card request
   const covered = voterSeats(seats, { ...room, assignments: [{ player: "b", by: "a", name: "Anna" }] });
   expect(vote(covered, [], exchange("a"), "seat-1").agreed).toBe(true);
 });
+
+test("Encoded Messages needs the holder and both hands to agree on the exact cards, and each recipient can change only their own", () => {
+  const offer = (player: string, cardA = "city:cairo", cardB = "city:rome"): Command => ({
+    type: "PLAY", player, play: { e: "encoded-messages", seatA: "seat-2", cardA, seatB: "seat-3", cardB },
+  });
+  const cast = (ballots: Parameters<typeof vote>[1], command: Command) => vote(seats, ballots, command, "seat-1");
+  expect(cast([], offer("b")).ballots).toHaveLength(0);
+  const proposal = cast([], offer("a"));
+  expect(proposal.agreed).toBe(false);
+  expect(cast(proposal.ballots, offer("c", "city:paris")).ballots).toEqual(proposal.ballots);
+  const counter = cast(proposal.ballots, offer("b", "city:paris"));
+  const accepted = cast(counter.ballots, offer("c", "city:paris"));
+  expect(accepted.agreed).toBe(false);
+  expect(cast(accepted.ballots, offer("a", "city:paris")).agreed).toBe(true);
+  const pair = (player: string): Command => ({
+    type: "PLAY", player, play: { e: "encoded-messages", seatA: "seat-1", cardA: "city:cairo", seatB: "seat-2", cardB: "city:rome" },
+  });
+  const selected = cast([], pair("a"));
+  expect(cast(selected.ballots, pair("c")).ballots).toEqual(selected.ballots);
+  expect(cast(selected.ballots, pair("b")).agreed).toBe(true);
+});

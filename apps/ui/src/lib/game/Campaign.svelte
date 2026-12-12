@@ -196,7 +196,7 @@
     </div>
   {/if}
   {#if vote && !aside && !folder && session.mode !== "solo"}
-    <div class="votes" class:inplay={!stage}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
+    <div class="votes" class:inplay={!stage}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
   {#if seatStatus && covered && !folder}
     <button type="button" class="attendance" onclick={onmenu}>{seatStatus}</button>
