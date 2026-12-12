@@ -191,7 +191,7 @@ export function immediate(item: OptionItem, aimed: boolean): boolean {
   if (cmd.type !== "ACTION") return false;
   if (cmd.action.a === "neutralize-agent") return true;
   if (cmd.action.a === "drive-team") return aimed && item.removesPursuit === false;
-  return aimed && !item.passengers?.length && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
+  return aimed && !item.blockedOnArrival && !item.passengers?.length && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
 }
 
 export function verb(cmd: Command) {

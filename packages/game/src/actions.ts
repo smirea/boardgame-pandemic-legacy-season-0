@@ -14,6 +14,7 @@ import {
   placeSafehouse,
   safehouseRefusal,
   cityDef,
+  type cityEntrySymptomEffect,
   cityDistance,
   cityOfCard,
   currentOccupation,
@@ -269,6 +270,20 @@ export function identifyRequirements(world: World, seat: SeatId, region: RegionI
   return { remote, cost, where, price: priceText(cost, pack.regionNames[region]) };
 }
 
+export function neutralizeRestriction(world: World, seat: SeatId, city: CityId, entry?: ReturnType<typeof cityEntrySymptomEffect>) {
+  const game = world.game!;
+  if (hasLiability(world, seat, "authorities-watching") && game.locations[city].incidents > 0) {
+    return "Authorities Watching liability prevents Neutralize Agent in a city with an Incident token";
+  }
+  if (hasLiability(world, seat, "careless") && world.campaign.cities[city].controlCenter) {
+    return "Careless liability prevents Neutralize Agent in a city with a Control Center";
+  }
+  if (!entry?.clearsSymptoms && hasLiability(world, seat, "symptomatic")) {
+    const held = game.players[seat].hand.filter(id => isSymptomCard(game, id)).length;
+    if (held + (entry?.symptomsGained ?? 0) >= 2) return "Symptomatic liability prevents Neutralize Agent with 2 or more Symptom cards";
+  }
+}
+
 /** Validates whether `seat` may execute `action` right now. Returns null if legal, else reason string. */
 export function checkAction(world: World, seat: SeatId, action: Action): string | null {
   const game = world.game;
@@ -383,16 +398,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
 
     case "neutralize-agent": {
       if (gameLoc.agents <= 0) return "No agents in your current city";
-      if (hasLiability(world, seat, "authorities-watching") && gameLoc.incidents > 0) {
-        return "Authorities Watching liability prevents Neutralize Agent in a city with an Incident token";
-      }
-      if (hasLiability(world, seat, "careless") && world.campaign.cities[loc].controlCenter) {
-        return "Careless liability prevents Neutralize Agent in a city with a Control Center";
-      }
-      if (hasLiability(world, seat, "symptomatic")) {
-        const symptoms = player.hand.filter((id) => isSymptomCard(game, id)).length;
-        if (symptoms >= 2) return "Symptomatic liability prevents Neutralize Agent with 2 or more Symptom cards";
-      }
+      const block = neutralizeRestriction(world, seat, loc);
+      if (block) return block;
       const want = action.count === undefined ? 1 : action.count;
       if (want !== 1 && want !== 2) return "Choose one or two agents";
       if (want === 2 && !hasAsset(world, seat, "gunbrella") && spec !== "deep-cover") {

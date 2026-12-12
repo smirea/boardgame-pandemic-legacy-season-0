@@ -610,6 +610,18 @@ export function cityEntrySymptomEffect(
   return { clearsSymptoms: false, symptomsGained };
 }
 
+export function agentsRemovedOnEntry(world: World, seat: SeatId, to: CityId, by: string) {
+  const game = world.game!;
+  const count = game.locations[to].agents;
+  if (!count) return;
+  if (currentOccupation(world, seat) === "street-cleaner" && cityDef(to).affiliation === "soviet") {
+    return { count, text: `Street Cleaner removed ${count} agent(s) on entering ${cityDef(to).name}` };
+  }
+  if (by === "drive" && game.coverOfDarknessActive && seat === game.active) {
+    return { count: 1, text: `Cover of Darkness removed 1 agent in ${cityDef(to).name}` };
+  }
+}
+
 /**
  * Handles moving a player's pawn into `to`, firing all entry effects:
  * - Disease cubes (Rule H) & Contamination (Rule J) Symptom cards
@@ -653,25 +665,11 @@ export function enterCity(
       giveSymptomCard(world, seat);
     }
   }
-  // Street Cleaner: when entering a Soviet city, remove all agents from that city
-  if (currentOccupation(world, seat) === "street-cleaner" && cityDef(to).affiliation === "soviet") {
-    if (loc.agents > 0) {
-      game.supplies.agents += loc.agents;
-      log(game, {
-        t: "note",
-        text: `Street Cleaner removed ${loc.agents} agent(s) on entering ${cityDef(to).name}`,
-      });
-      loc.agents = 0;
-    }
-  }
-  // Cover of Darkness: remove 1 agent from each city active player drives/ferries to
-  if (options.by === "drive" && game.coverOfDarknessActive && seat === game.active && loc.agents > 0) {
-    loc.agents -= 1;
-    game.supplies.agents += 1;
-    log(game, {
-      t: "note",
-      text: `Cover of Darkness removed 1 agent in ${cityDef(to).name}`,
-    });
+  const removal = agentsRemovedOnEntry(world, seat, to, options.by);
+  if (removal) {
+    loc.agents -= removal.count;
+    game.supplies.agents += removal.count;
+    log(game, { t: "note", text: removal.text });
   }
 
   // Transport Crew: carry chosen teams with you

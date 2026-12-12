@@ -1,10 +1,11 @@
 import { defaultAliasEntries } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import { actionCost, assemblyRequirements, cardsByAffiliation, intelExchanges, priceText, type Action } from "./actions";
+import { actionCost, assemblyRequirements, cardsByAffiliation, intelExchanges, neutralizeRestriction, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
   activeContactsList,
+  agentsRemovedOnEntry,
   activeTeamsInCity,
   objectiveCities,
   usesAcquireTargets,
@@ -62,6 +63,7 @@ export type OptionItem = {
   category: "setup" | "turn" | "action" | "event" | "decision" | "upkeep" | "lobby";
   command: Command;
   symptomsOnArrival?: number;
+  blockedOnArrival?: { seat: SeatId; reason: string };
   removesPursuit?: boolean;
   payment?: CityPayment;
   passengers?: TeamId[];
@@ -1103,6 +1105,9 @@ function addActionOptions(
       case "clinic-planner-flight":
       case "cargo-pilot-flight": to = action.to; break;
     }
+    const entry = to && cityEntrySymptomEffect(world, traveler, to);
+    const block = to && entry && game.locations[to].agents > (agentsRemovedOnEntry(world, traveler, to, action.a)?.count ?? 0)
+      ? neutralizeRestriction(world, traveler, to, entry) : undefined;
     const effect = van && pursuitPreview(world, [van]);
     const carry = passengers.length > 0 && canCarry(action);
     const passengerPursuit = carry && to ? pursuitPreview(world, passengers.map(team => ({ team, to }))) : undefined;
@@ -1113,7 +1118,8 @@ function addActionOptions(
       command: { type: "ACTION", player, action },
       ...(van && { removesPursuit: !!effect }),
       ...(payment && { payment }),
-      ...(to && { symptomsOnArrival: cityEntrySymptomEffect(world, traveler, to).symptomsGained }),
+      ...(entry && { symptomsOnArrival: entry.symptomsGained }),
+      ...(block && { blockedOnArrival: { seat: traveler, reason: block } }),
       ...(carry && { passengers }),
       ...(passengerPursuit && { passengerPursuit }),
     });
@@ -1546,7 +1552,7 @@ function seatDisplayName(world: World, seat: SeatId): string {
       for (const id of handCityCards) {
         pushAct(
           `auth-405:${team.id}:${cityOfCard(game, id)}`,
-          `Auth Code 405: move ${team.id} to ${cityDef(cityOfCard(game, id)!).name}`,
+          `Discard ${cityDef(cityOfCard(game, id)!).name} to move ${team.id} there`,
           { a: "auth-405-move-team", card: id, team: team.id },
         );
       }

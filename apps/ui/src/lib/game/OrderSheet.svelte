@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
+  import { assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
@@ -9,7 +9,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { changingIdentity, decisionTitles, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import { changingIdentity, decisionTitles, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -37,11 +37,16 @@
   });
   const plan = $derived(order.plan);
   const picked = $derived(order.picked);
+  const first = $derived(order.choices[0]!.command);
+  const action = $derived.by(() => {
+    if (first.type !== "ACTION") return;
+    const kind = first.action.a;
+    return order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === kind) ? kind : undefined;
+  });
+  const issued = $derived(action && assetForAction(action));
   const heading = $derived.by(() => {
-    const first = order.choices[0]!.command;
     if (first.type === "DECIDE" && first.answer.t === "place-free-checkpoint") return decisionTitles[first.answer.t];
-    if (first.type !== "ACTION" || !order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === first.action.a)) return order.label;
-    return orders[first.action.a][0];
+    return action ? orders[action][0] : order.label;
   });
   let list = $state(false);
   let sheet: HTMLElement;
@@ -75,6 +80,9 @@
         <h2>{heading}</h2>
         <button type="button" onclick={oncancel} aria-label="Cancel order">×</button>
       </header>
+      {#if issued && plan.kind !== "single"}
+        <p class="rule"><RulesCopy text={issued.text} /></p>
+      {/if}
       {#if plan.kind === "single"}
         {@render confirm(plan.item)}
       {:else if plan.kind === "cards"}
@@ -104,9 +112,12 @@
           {#if plan.prompt}<p>{plan.prompt}</p>{/if}
           <CitySpread cities={[...cities.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
-              {@const command = cities.get(id)![0]!.command}
+              {@const item = cities.get(id)![0]!}
+              {@const command = item.command}
               {#if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
                 <span class="marker">Returns next setup</span>
+              {:else if item.blockedOnArrival}
+                <span class="marker">No Neutralize</span>
               {/if}
             {/snippet}
           </CitySpread>
@@ -158,6 +169,9 @@
   {@const gear = asset(item)}
   {@const selected = withPassengers(item, order.carry)}
   <p>{@render description(item, orderLabel(view, item))}</p>
+  {#if item.blockedOnArrival}
+    <p role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
+  {/if}
   {#if item.symptomsOnArrival}
     <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
   {/if}
@@ -194,6 +208,7 @@
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
   header button { font-size: var(--font-size-overlay-title); }
+  .rule { font-size: var(--font-size-label); line-height: 1.3; }
   .marker { margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }

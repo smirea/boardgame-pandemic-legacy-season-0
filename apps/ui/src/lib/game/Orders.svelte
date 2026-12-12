@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AFFILIATIONS, eventRefusal, isFreeAction, pack, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { AFFILIATIONS, assetForAction, eventRefusal, isFreeAction, pack, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
@@ -111,7 +111,8 @@
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
                 {@const item = row.choices[0]!}
-                <p>{row.kind === "commercial-flight" ? flightPrompt(view) : orderLabel(view, item)}</p>
+                {@const issued = assetForAction(row.kind)}
+                <p>{row.kind === "commercial-flight" ? flightPrompt(view) : issued?.text ?? orderLabel(view, item)}</p>
                 {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
                 {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
               {/if}

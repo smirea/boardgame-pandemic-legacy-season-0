@@ -270,6 +270,10 @@ const assetOrders: Partial<Record<AssetId, CoreActionKind>> = {
   "unapproved-supplements": "unapproved-supplements-treat",
 };
 
+export function assetForAction(action: CoreActionKind) {
+  return pack.assets.find(asset => assetOrders[asset.id] === action);
+}
+
 function computeUnavailableReasons(
   world: World,
   viewer: PlayerId,
