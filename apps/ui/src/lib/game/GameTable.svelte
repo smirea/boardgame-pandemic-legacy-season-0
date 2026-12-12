@@ -4,6 +4,7 @@
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
   import { fly } from "svelte/transition";
+  import EventTable from "#lib/events/EventTable.svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
   import { orderRoom, roomLabel, roomOrders, selectToken } from "#lib/infiltration/plan.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -144,12 +145,8 @@
   }
 
   function uses(id: string, seat: SeatId) {
-    const piece = game?.players[seat].hand.find((c) => c.id === id)?.card;
-    if (!piece || passive) return [];
-    return view.options.filter((o) => {
-      if (o.command.type === "PLAY") return seat === viewer && piece.kind === "event" && o.command.play.e === piece.event;
-      return involves(o, id);
-    });
+    if (passive || !game?.players[seat].hand.some(c => c.id === id)) return [];
+    return view.options.filter(o => o.command.type !== "PLAY" && involves(o, id));
   }
 
   function person(seat: SeatId) {
@@ -236,7 +233,20 @@
         <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
       {/key}
     {/if}
-    {#if detail?.kind === "known"}
+    {#if detail?.kind === "card" && detail.card.face.kind === "event"}
+      {@const event = detail}
+      {@const holder = view.table.seats.find(s => s.seat === event.seat)?.player}
+      {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
+      <Scrim label={event.card.title} onclose={() => detail = null} clickaway rise>
+        <div class="event">
+          <EventTable {view} stock={assets} seat={event.seat} cardId={event.id} revision={session.revision}
+            onplay={!passive && holder && session.localPlayers.includes(holder)
+              ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
+            ondiscard={discard ? () => choose("Discard", [discard]) : undefined}
+            onclose={() => detail = null} />
+        </div>
+      </Scrim>
+    {:else if detail?.kind === "known"}
       <Scrim label="Known threats" onclose={() => detail = null} clickaway rise>
         <div class="known">
           <ThreatSpread {view} stock={assets} onclose={() => detail = null} />
@@ -397,6 +407,7 @@
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
+  .event { width: min(95vw, 106rem); height: min(90vh, 62rem); }
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .stored { height: 66vh; }
   .print { width: 19rem; flex: none; }

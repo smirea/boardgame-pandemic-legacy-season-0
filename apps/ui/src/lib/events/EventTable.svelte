@@ -16,12 +16,14 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { label, printFor, summary } from "./labels.ts";
 
-  let { view, stock, seat, cardId, onplay, onclose }: {
+  let { view, stock, seat, cardId, revision, onplay, ondiscard, onclose }: {
     view: PlayerView;
     stock: CardStock;
     seat: SeatId;
     cardId: CardId;
+    revision?: string;
     onplay?: (play: Play) => void;
+    ondiscard?: () => void;
     onclose: () => void;
   } = $props();
 
@@ -30,7 +32,7 @@
   let targets = $state<HTMLDivElement>();
   const palette = $derived(stock.palette);
   const owner = $derived(view.game?.players[seat]);
-  const context = $derived({ view, seat, cardId, editable: !!onplay });
+  const context = $derived({ revision: revision ?? view, seat, cardId, editable: !!onplay });
   let draft = $derived.by((): EventDraft => { void context; return {}; });
   let choosingCity = $derived.by(() => { void context; return false; });
   let inspecting = $derived.by((): Card | null => { void context; return null; });
@@ -176,6 +178,7 @@
         {readable(view, aim.reason)}
       {/if}
     </div>
+    {#if ondiscard}<button type="button" onclick={ondiscard}>Discard without playing</button>{/if}
     {#if onplay && card}
       {#if Object.keys(draft).length}<button type="button" onclick={() => choose({})}>Clear</button>{/if}
       <button class="play" type="button" disabled={!aim.play || choosingCity} onclick={() => aim.play && onplay?.(aim.play)}>Play Event</button>
