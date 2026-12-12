@@ -230,16 +230,36 @@ function computeUnavailableReasons(
   world: World,
   viewer: PlayerId,
   options: readonly OptionItem[],
+  corridors: readonly CorridorReachability[],
   undoDepth: number,
 ): Partial<Record<CoreActionKind, string>> {
   const g = world.game;
   const seat = seatOfPlayer(world, viewer);
   if (!g || !seat) return {};
   const pl = g.players[seat];
-  if (!pl) return {};
+  if (!pl || phaseOf(world) !== "playing.actions" || topDecision(world)) return {};
   const out: Partial<Record<CoreActionKind, string>> = {};
   const hasLegal = (kind: CoreActionKind) =>
     options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
+
+  function refusal(action: Action) {
+    if (hasLegal(action.a)) return;
+    const reason = reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
+    if (reason) out[action.a] = reason;
+  }
+  if (pl.infiltration) {
+    refusal({ a: "exit-infiltration" });
+    const choices = corridors.filter(c => c.kind === "security" || c.tunnelOpen);
+    if (!hasLegal("infiltrate") && choices.length) {
+      out.infiltrate = [...new Set(choices.map(c => c.reason).filter(Boolean))].join(" · ");
+    }
+    const cityCards = pl.hand.filter(id => cityOfCard(g, id));
+    const hatch = corridors.find(c => c.kind === "hatchway" && !c.tunnelOpen);
+    if (hatch && hasRule(world.campaign, "U")) refusal({ a: "unlock-hatchway", edgeId: hatch.edgeId, cards: cityCards });
+    const objective = g.objectives.find(o => o.status === "active" && o.infiltrationRoom === pl.infiltration!.room);
+    if (objective) refusal({ a: "complete-infiltration-objective", objective: objective.id, cards: cityCards.slice(0, objective.infiltrationDiscardCount ?? 3) });
+    return out;
+  }
 
   if (!hasLegal("neutralize-agent")) {
     const r = reject(world, { type: "ACTION", player: viewer, action: { a: "neutralize-agent" } }, undoDepth);
@@ -284,7 +304,6 @@ function computeUnavailableReasons(
     );
     if (r) out["assemble-team"] = r;
   }
-  if (pl.infiltration || phaseOf(world) !== "playing.actions" || topDecision(world)) return {};
   const missing = (kind: CoreActionKind, reason: string) => {
     if (!hasLegal(kind)) out[kind] = reason;
   };
@@ -303,7 +322,12 @@ function computeUnavailableReasons(
   if (hasRule(rules, "M")) missing("change-alias", "You need another valid alias here.");
   if (hasRule(rules, "N")) missing("create-checkpoint", "You need a card matching the local affiliation and an open route.");
   if (hasRule(rules, "O")) missing("get-treatment", "Check your symptoms, location and available cards.");
-  if (hasRule(rules, "P") && Object.keys(g.infiltrationSites).length) missing("enter-infiltration", "Meet the entry conditions at an active site.");
+  if (hasRule(rules, "P") && !hasLegal("enter-infiltration")) {
+    const sites = Object.values(g.infiltrationSites);
+    const local = sites.find(s => pack.sites[s.site].city === pl.location);
+    if (local) refusal({ a: "enter-infiltration", site: local.site });
+    else if (sites.length) missing("enter-infiltration", `Travel to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
+  }
   if (hasRule(rules, "T") && g.satellites.length) {
     const reason = reject(world, { type: "ACTION", player: viewer, action: { a: "disable-satellite" } }, undoDepth);
     if (reason) missing("disable-satellite", reason);
@@ -344,6 +368,8 @@ export function viewFor(
   const observedActions = activePlayer === viewer ? [] :
     optionsFor(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION");
 
+  const orders = activePlayer === viewer ? options : observedActions;
+  const corridors = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];
   return {
     phase,
     stack: stackSummary(world),
@@ -354,7 +380,7 @@ export function viewFor(
     decisionOwner: decisionOwner(world),
     options,
     observedActions,
-    unavailableReasons: computeUnavailableReasons(world, activePlayer, activePlayer === viewer ? options : observedActions, undoDepth),
+    unavailableReasons: computeUnavailableReasons(world, activePlayer, orders, corridors, undoDepth),
     campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,
@@ -529,7 +555,7 @@ export function viewFor(
               hint: o.hint,
             };
           }),
-          corridors: infiltrationReachability(world, g.active, undoDepth, activePlayer === viewer ? options : observedActions),
+          corridors,
           infiltrationSites: Object.fromEntries(
             Object.entries(g.infiltrationSites).map(([siteId, site]) => [
               siteId,

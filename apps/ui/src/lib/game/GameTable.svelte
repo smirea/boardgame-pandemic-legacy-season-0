@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { pack, type CityId, type Command, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
+  import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
+  import { fly } from "svelte/transition";
+  import Blueprint from "#lib/infiltration/Blueprint.svelte";
+  import { orderRoom, roomLabel, roomOrders, selectToken } from "#lib/infiltration/plan.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -22,6 +25,7 @@
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
   import { destination, entryText, involves, nameOf, visibleHistory } from "./orders.ts";
+  import { orderFor, pickCard, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
@@ -30,7 +34,7 @@
     | { kind: "city"; id: CityId }
     | { kind: "objective"; objective: ObjectiveView }
     | { kind: "calendar"; month: number }
-    | { kind: "log" | "decks" | "history" | "known" };
+    | { kind: "sites" | "log" | "decks" | "history" | "known" };
 
   let { session, assets, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false }: {
     session: SessionView;
@@ -51,20 +55,52 @@
   const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
-  let choice = $state.raw<{ label: string; options: OptionItem[] } | null>(null);
+  let choice = $state.raw<Order | null>(null);
   let page = $state(0);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
-  const aimed = $derived(choice?.options ?? offers.filter((o) => o.command.type === "ACTION" && o.command.action.a === "drive"));
+  const aimed = $derived(choice?.choices ?? offers.filter((o) => o.command.type === "ACTION" && o.command.action.a === "drive"));
   const legal = $derived(new Set(aimed.flatMap((o) => destination(view, o.command) ?? [])));
-  const selected = $derived(choice?.options.length === 1 && game
-    ? game.seats.flatMap((id) => game.players[id].hand.filter((c) => involves(choice!.options[0]!, c.id)).map((c) => c.id))
-    : []);
+  const selected = $derived(choice?.choices.length === 1 && game
+    ? game.seats.flatMap((id) => game.players[id].hand.filter((c) => involves(choice!.choices[0]!, c.id)).map((c) => c.id))
+    : choice?.picked ?? []);
+
+  const pending = $derived(game?.pendingTop);
+  const tokenChoice = $derived(pending?.t === "reveal-pearl-tokens" || (pending?.t === "room-choice" && pending.room === "pearl-access-panel"));
+  const sites = $derived(Object.values(game?.infiltrationSites ?? {}).map(item => item.site));
+  const agent = $derived(game?.players[game.active].infiltration);
+  const follow = $derived<InfiltrationSiteId | undefined>(tokenChoice ? "pearl" :
+    pending?.t === "room-choice" ? pack.roomById[pending.room].site : agent?.site);
+  const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${tokenChoice && view.decisionOwner === viewer}`);
+  let override = $state.raw<{ focus: string; site?: InfiltrationSiteId }>();
+  const site = $derived(override?.focus === focus && (!override.site || sites.includes(override.site)) ? override.site : follow);
+  const selectedRoom = $derived.by(() => {
+    if (!choice) return;
+    const id = orderRoom(view, choice.choices[0]!);
+    return id && choice.choices.every(item => orderRoom(view, item) === id) ? id : undefined;
+  });
+  let firstToken = $state("");
+
+  function showSite(id?: InfiltrationSiteId) {
+    detail = null;
+    override = { focus, site: id };
+  }
+
+  function room(id: RoomId) {
+    choose(roomLabel(view, id), roomOrders(view, id));
+  }
+
+  function token(id: string) {
+    const pick = selectToken(view, firstToken, id);
+    if (typeof pick === "string") firstToken = pick;
+    else commit(pick);
+  }
 
   let lastLog: number | undefined;
   $effect(() => {
     void session.revision;
     untrack(() => {
       choice = null;
+      firstToken = "";
       const latest = game?.recentLog.at(-1);
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
@@ -77,7 +113,9 @@
   function choose(label: string, options: OptionItem[]) {
     if (!options.length || passive) return;
     detail = null;
-    choice = { label, options };
+    choice = orderFor(view, label, options);
+    const target = orderRoom(view, options[0]!);
+    if (target) showSite(pack.roomById[target].site);
   }
 
   function commit(command: Command) {
@@ -87,13 +125,19 @@
   }
 
   function city(id: CityId) {
-    const routes = (choice?.options ?? offers).filter((o) => destination(view, o.command) === id);
+    const routes = (choice?.choices ?? offers).filter((o) => destination(view, o.command) === id);
     if (routes.length && !passive) choose(pack.cityById[id].name, routes);
     else detail = { kind: "city", id };
   }
 
   function card(item: Card, id: string, seat: SeatId) {
-    const choices = choice?.options.filter((o) => involves(o, id));
+    if (choice?.plan.kind === "cards") {
+      const changed = pickCard(choice, id);
+      if (changed) choice = changed;
+      else detail = { kind: "card", card: item, id, seat };
+      return;
+    }
+    const choices = choice?.choices.filter((o) => involves(o, id));
     if (choices?.length) choose(item.title, choices);
     else detail = { kind: "card", card: item, id, seat };
   }
@@ -127,17 +171,34 @@
 
   function key(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape") return;
-    if (choice) { choice = null; event.preventDefault(); }
+    if (detail || passive) return;
+    if (choice) choice = null;
+    else if (firstToken) firstToken = "";
+    else if (site) showSite();
+    else return;
+    event.preventDefault();
   }
 </script>
 
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} onbox={() => onbox?.()} />
+  <BoardSurface covered={!!site} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
   {#if game && viewer}
     {#if !session.readOnly}
-      <TableTalk {session} {palette} surface={table.surface} hidden={passive || !!detail} />
+      <TableTalk {session} {palette} writing={!site} surface={table.surface} hidden={passive || !!detail} />
+    {/if}
+    {#if site}
+      {#key site}
+        <div class="blueprint" transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
+          <Blueprint {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
+            onclose={() => showSite()}
+            onroom={passive ? undefined : room}
+            onedge={passive ? undefined : id => room(game.corridors.find(r => r.edgeId === id)!.toRoom)}
+            ontoken={passive ? undefined : token}
+          />
+        </div>
+      {/key}
     {/if}
     <div class="top">
       <button class="date" type="button" onclick={onmenu}>
@@ -152,11 +213,17 @@
     </div>
     <div class="right">
       <FieldNotes {view} {palette} oninspect={(objective) => detail = { kind: "objective", objective }} />
-      <Orders {view} {palette} {passive} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
+      <Orders {view} {palette} {passive} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
     </div>
     <div class="bottom">
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
+        {#if sites.length > 1 || (sites.length && !site)}
+          <button type="button" class:blue={!!site} onclick={() => {
+            if (sites.length > 1) detail = { kind: "sites" };
+            else showSite(sites[0]);
+          }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
+        {/if}
         <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {game.playerDeckCount}/{game.threatDeckCount}</button>
         <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
         <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
@@ -164,8 +231,8 @@
       </nav>
     </div>
     {#if choice}
-      {#key choice}
-        <OrderSheet {view} {palette} title={choice.label} choices={choice.options} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+      {#key choice.choices}
+        <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
       {/key}
     {/if}
     {#if detail?.kind === "known"}
@@ -238,6 +305,14 @@
                 {/each}
                 <h3>Year to date</h3>
                 <p>{view.campaignStats.succeedingCount} succeeding · {view.campaignStats.adequateCount} adequate · {view.campaignStats.failingCount} failing</p>
+              {:else if detail.kind === "sites"}
+                <h2>Blueprints</h2>
+                <div class="piles">
+                  {#each sites as id (id)}
+                    <button type="button" onclick={() => showSite(id)}>{pack.sites[id].name}</button>
+                  {/each}
+                  <button type="button" onclick={() => showSite()}>World map</button>
+                </div>
               {:else if detail.kind === "decks"}
                 {@const insights = game.insights}
                 <h2>Field supplies</h2>
@@ -294,6 +369,7 @@
 
 <style>
   .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .blueprint { position: absolute; z-index: 1; inset: 8.5rem 17rem 11.75rem var(--space-3); }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
   .top, .bottom { left: var(--space-3); right: 16.875rem; align-items: center; gap: var(--space-3); }
   .top { top: 0; height: 5.5rem; z-index: var(--z-dock); }
@@ -311,6 +387,7 @@
   button:disabled { opacity: 0.5; cursor: default; }
   nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
   nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
+  nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
   nav button:hover, .date:hover { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }

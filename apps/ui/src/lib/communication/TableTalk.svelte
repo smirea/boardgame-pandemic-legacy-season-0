@@ -11,11 +11,12 @@
   import MapInk from "./MapInk.svelte";
   import RoomChat from "./RoomChat.svelte";
 
-  let { session, palette, surface, hidden }: {
+  let { session, palette, surface, hidden, writing = true }: {
     session: SessionView;
     palette: Palette;
     surface: Table["surface"];
     hidden: boolean;
+    writing?: boolean;
   } = $props();
 
   const buttons = [
@@ -26,7 +27,8 @@
   type Tool = typeof buttons[number]["tool"];
   const online = $derived(session.mode !== "solo");
   let covered = $state(false);
-  const enabled = $derived(!hidden && !covered && !!surface && !session.readOnly && (!online || session.status === "connected"));
+  const visible = $derived(!hidden && !covered && !!surface && !session.readOnly && (!online || session.status === "connected"));
+  const enabled = $derived(visible && writing);
   let layer: HTMLDivElement;
   let rail = $state<HTMLElement>();
   let chatButton = $state<HTMLButtonElement>();
@@ -189,7 +191,7 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (!enabled || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || isModalOpen()) return;
+    if (!visible || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || isModalOpen()) return;
     if (event.key === "Escape" && (chat || active || before)) {
       if (chat) toggleChat();
       else putAway();
@@ -212,7 +214,7 @@
       if (event.repeat || event.shiftKey || before) return;
       if (event.target !== document.body && !layer.parentElement?.contains(event.target as Node)) return;
       const choice = buttons.find((b) => b.key === event.key.toUpperCase());
-      if (choice) select(choice.tool, true);
+      if (choice && enabled) select(choice.tool, true);
       else if (event.key === "/" && online) toggleChat();
       else return;
     }
@@ -228,7 +230,8 @@
     if (chat) seen = latest;
   });
   $effect(() => {
-    if (!enabled) untrack(suspend);
+    if (!visible) untrack(suspend);
+    else if (!enabled) untrack(cancel);
   });
   $effect.pre(() => {
     if ((enabled && active) || document.activeElement !== layer) return;
@@ -262,7 +265,7 @@
     <MapInk {session} {palette} {surface} {eraser} aim={keyboard ? aim : null} />
   {/if}
 </div>
-{#if enabled}
+{#if visible && (enabled || online)}
   <nav bind:this={rail} aria-label="Table talk" {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#if online}
       <button type="button" bind:this={chatButton} aria-label={unread ? "Room chat, unread messages" : "Room chat"}
@@ -271,6 +274,7 @@
       </button>
       <span aria-hidden="true">Chat <kbd>/</kbd></span>
     {/if}
+    {#if enabled}
     {#each buttons as item (item.tool)}
       <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
         aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}
@@ -283,6 +287,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3" /></svg>
     </button>
     <span aria-hidden="true">Undo mark</span>
+    {/if}
     {#if chat}
       <RoomChat {session} {palette} bind:draft onclose={toggleChat} />
     {/if}
@@ -294,7 +299,7 @@
   .working { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .erase { cursor: none; }
   nav {
-    position: absolute; top: 5.625rem; left: var(--space-3); z-index: 1; display: flex;
+    position: absolute; top: 5.625rem; left: var(--space-3); z-index: var(--z-hud); display: flex;
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
   }
   button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; position: relative; cursor: pointer; }

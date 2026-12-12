@@ -1,7 +1,7 @@
 import {
   createMilestoneScenario, enterInfiltrationRoom, optionsFor,
   isWaitFrame, pack, phaseOf, resolveOneCoverScratch, resolveStack, revealAdjacentSecurityTokens, toSave, viewFor,
-  type InfiltrationSiteId, type MilestoneId, type RoomId, type World,
+  type InfiltrationSiteId, type MilestoneId, type World,
 } from "@repo/game";
 
 const milestones: Record<InfiltrationSiteId, MilestoneId> = {
@@ -105,7 +105,11 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
       player.hand.push(...game.playerDeck.splice(index, 1));
     }
     if (room === "pearl-archives" || room === "pearl-directors-office") {
-      game.playerDiscard.push(...player.hand.splice(-2));
+      while (game.playerDiscard.length < 18) {
+        const index = game.playerDeck.findIndex(id => game.playerCards[id]?.kind === "city");
+        if (index < 0) break;
+        game.playerDiscard.push(...game.playerDeck.splice(index, 1));
+      }
     }
     if (room === "pearl-control-room") {
       const card = player.hand.map(id => game.playerCards[id]).find(c => c?.kind === "city");
@@ -124,20 +128,4 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
     },
   });
   return project(world, scene === "Observe");
-}
-
-export function commandFor(view: ReturnType<typeof project>["view"], id: RoomId | undefined) {
-  const game = view.game!;
-  const here = game.players[game.active].infiltration;
-  return view.options.find(({ command }) => {
-    if (command.type !== "ACTION" || !id) return false;
-    const a = command.action;
-    if (a.a === "enter-infiltration") return pack.sites[a.site].entrance === id;
-    if (a.a === "exit-infiltration") return here?.room === id;
-    if (a.a === "infiltrate") return a.to === id;
-    if (a.a === "unlock-hatchway") {
-      return pack.sites.pearl.edges.some(e => e.id === a.edgeId && (e.a === id || e.b === id) && here?.room !== id);
-    }
-    return a.a === "complete-infiltration-objective" && game.objectives.some(o => o.id === a.objective && o.infiltrationRoom === id);
-  })?.command;
 }

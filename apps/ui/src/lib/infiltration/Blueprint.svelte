@@ -12,7 +12,7 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { planFor } from "./plan.ts";
 
-  let { view, site, palette, corridors, selected, onroom, onedge, ontoken, onclose }: BlueprintProps = $props();
+  let { view, site, palette, corridors, selected, selectedToken, onroom, onedge, ontoken, onclose }: BlueprintProps = $props();
   const plan = $derived(planFor(view, site, corridors));
   const compound = $derived(site === "pearl");
   const paper = $derived(paperTextureUrl(palette, "blueprint", { crease: true }));
@@ -173,6 +173,7 @@
                   </span>
                   <button type="button" class="hit"
                     aria-label={`${path.name} · ${path.marking} · Token ${token.slotIndex + 1}`}
+                    aria-pressed={pick ? selectedToken === token.id : undefined}
                     aria-disabled={!pick && !ready}
                     onclick={() => pick ? ontoken?.(token.id) : ready && onedge?.(path.edge.id)}></button>
                 </span>
@@ -310,6 +311,7 @@
   .vertical > :global(.inspect-anchor) { flex-direction: column; }
   .disc { position: relative; display: block; }
   .hit { position: absolute; inset: 0; border-radius: 50%; cursor: help; }
+  .hit[aria-pressed="true"] { box-shadow: 0 0 0 0.25rem var(--signal-attention), var(--shadow-document); }
   .hit:is(:hover,:focus-visible), .hatch:is(:hover,:focus-visible) { outline: 0.2rem solid var(--ink-blueprint); }
   .hatch {
     display: grid;

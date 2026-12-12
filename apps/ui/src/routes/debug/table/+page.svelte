@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { MILESTONES, type MilestoneId } from "@repo/game";
+  import { MILESTONES, toSave, violations, type MilestoneId } from "@repo/game";
   import { onMount } from "svelte";
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
+  import { fixture } from "#lib/debug/infiltration.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
@@ -35,6 +36,31 @@
       instance?.importSave(coverFixture(state, burn));
       error = "";
       open = false;
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
+
+  const blueprints = [
+    ["Safehouse", "sabik-safehouse", "Entry"],
+    ["HQ", "sabik-hq", "Entry"],
+    ["Armory", "langley", "Visit", "lg-armory"],
+    ["PEARL entry", "pearl", "Deal"],
+    ["Two routes", "pearl", "Two routes"],
+    ["Reveal tokens", "pearl", "Visit", "pearl-monitoring-room"],
+    ["Swap tokens", "pearl", "Visit", "pearl-access-panel"],
+    ["Director’s Office", "pearl", "Visit", "pearl-directors-office"],
+    ["Laboratory", "pearl", "Visit", "pearl-laboratory"],
+  ] as const;
+
+  function stageSite([, site, scene, room]: (typeof blueprints)[number]) {
+    try {
+      const { world } = fixture(site, scene, room);
+      const issues = violations(world);
+      if (issues.length) throw new Error(issues.join("\n"));
+      instance?.importSave(toSave(world));
+      open = false;
+      error = "";
     } catch (cause) {
       error = String(cause);
     }
@@ -95,6 +121,12 @@
         <button type="button" onclick={() => scratch(false)}>Scratch cover</button>
         <button type="button" onclick={() => scratch(true)}>Burn identity</button>
       </div>
+      <div class="events">
+        <span>Blueprints · 4 players</span>
+        {#each blueprints as item (item[0])}
+          <button type="button" onclick={() => stageSite(item)}>{item[0]}</button>
+        {/each}
+      </div>
       {#if error}<p role="alert">{error}</p>{/if}
       <div class="inventory">
         {#each MILESTONES as item (item.id)}
@@ -113,6 +145,7 @@
   main { position: relative; width: 100%; height: 100%; }
   aside { position: absolute; inset: var(--space-5); z-index: var(--z-host); background: var(--surface-chrome); padding: var(--space-5); overflow: auto; box-shadow: var(--shadow-lifted); }
   header, .events { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
+  .events { flex-wrap: wrap; }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); margin-right: auto; }
   button, input, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }

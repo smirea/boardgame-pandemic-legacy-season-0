@@ -3135,6 +3135,11 @@ export function purchaseCost(purchase: Purchase | { t: Exclude<Purchase["t"], "a
   return 1;
 }
 
+export function assetStacks(assets: readonly AssetId[]) {
+  return Array.from(Map.groupBy(assets, id => pack.assetById[id].name).values(),
+    ids => ({ id: ids[0]!, count: ids.length }));
+}
+
 export function placementCities(asset: AssetId): CityId[] {
   const def = pack.assetById[asset];
   if (!def.needsCity) return [];

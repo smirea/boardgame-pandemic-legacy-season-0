@@ -50,6 +50,7 @@ export type BlueprintProps = {
   palette: Palette;
   corridors: readonly CorridorReachability[];
   selected?: RoomId;
+  selectedToken?: string;
   onroom?: (id: RoomId) => void;
   onedge?: (id: string) => void;
   ontoken?: (id: string) => void;

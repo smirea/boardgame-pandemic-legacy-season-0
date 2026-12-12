@@ -1,7 +1,7 @@
 import {
   formatSecuritySymbol, isRoomDiscovered, pack, roomTitle,
   type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
-  type PlayerView, type RoomId,
+  type OptionItem, type PlayerView, type RoomId,
 } from "@repo/game";
 import { nameOf } from "#lib/game/orders.ts";
 import { SITE_LAYOUTS, type RoomBox } from "#lib/packages/blueprints.ts";
@@ -44,6 +44,38 @@ export function roomLabel(view: PlayerView, id: RoomId) {
   return roomTitle(view.campaign, id);
 }
 
+export function orderRoom(view: PlayerView, { command }: OptionItem): RoomId | undefined {
+  if (!view.game || command.type !== "ACTION") return;
+  const a = command.action;
+  const here = view.game.players[view.game.active].infiltration;
+  switch (a.a) {
+    case "enter-infiltration": return pack.sites[a.site].entrance;
+    case "exit-infiltration": return here?.room;
+    case "infiltrate": return a.to;
+    case "unlock-hatchway": {
+      const edge = pack.sites.pearl.edges.find(e => e.id === a.edgeId)!;
+      return edge.a === here?.room ? edge.b : edge.a;
+    }
+    case "complete-infiltration-objective": return view.game.objectives.find(o => o.id === a.objective)?.infiltrationRoom;
+  }
+}
+
+export function roomOrders(view: PlayerView, room: RoomId) {
+  return view.options.filter(option => orderRoom(view, option) === room);
+}
+
+export function selectToken(view: PlayerView, first: string, id: string) {
+  for (const { command } of view.options) {
+    if (command.type !== "DECIDE") continue;
+    const { answer } = command;
+    if (answer.t === "reveal-pearl-tokens" && answer.tokenId === id) return command;
+    if (answer.t !== "room-choice" || answer.choice.room !== "pearl-access-panel" || answer.choice.skip) continue;
+    const { tokenA, tokenB } = answer.choice;
+    if ((tokenA === id && tokenB === first) || (tokenB === id && tokenA === first)) return command;
+  }
+  return id === first ? "" : id;
+}
+
 function rooms(view: PlayerView, site: InfiltrationSiteId) {
   const game = view.game!;
   const layout = SITE_LAYOUTS[site];
@@ -81,9 +113,7 @@ function rooms(view: PlayerView, site: InfiltrationSiteId) {
 
 function routeFor(view: PlayerView, route: CorridorReachability) {
   if (route.kind !== "hatchway") return route;
-  if (!route.tunnelOpen) return view.campaign.rules.includes("U") ? route : undefined;
-
-  return route;
+  return route.tunnelOpen || view.campaign.rules.includes("U") ? route : undefined;
 }
 
 function cardNames(view: PlayerView, ids: CardId[]) {
@@ -97,9 +127,12 @@ function cardNames(view: PlayerView, ids: CardId[]) {
 
 function cost(view: PlayerView, route: CorridorReachability) {
   if (route.reason) return route.reason;
+  const actions = view.game?.active === view.viewerSeat ? view.options : view.observedActions;
+  const choices = actions.filter(o => orderRoom(view, o) === route.toRoom).length;
   const names = cardNames(view, route.suggestedCards);
   const verb = route.kind === "hatchway" && !route.tunnelOpen ? "Unlock · Discard" : "Reveal";
-  return ["1 action", names && `${verb} ${names}`].filter(Boolean).join(" · ");
+  const detail = choices > 1 ? `${verb} · ${choices} choices` : names && `${verb} ${names}`;
+  return ["1 action", detail].filter(Boolean).join(" · ");
 }
 
 function localAction(view: PlayerView, site: InfiltrationSiteId) {
@@ -115,7 +148,9 @@ function localAction(view: PlayerView, site: InfiltrationSiteId) {
     if (a.a === "enter-infiltration" && a.site === site) return { room, legal: true, detail: "Enter · 1 action" };
     if (a.a === "exit-infiltration") return { room, legal: true, detail: "Exit · 1 action" };
     if (a.a === "complete-infiltration-objective") {
-      return { room, legal: true, detail: `1 action · Discard ${cardNames(view, a.cards)}` };
+      const alternatives = actions.filter(option => orderRoom(view, option) === room);
+      const cost = alternatives.length > 1 ? `${a.cards.length} City cards` : cardNames(view, a.cards);
+      return { room, legal: true, detail: `1 action · Discard ${cost}` };
     }
   }
   const unavailable = view.unavailableReasons;

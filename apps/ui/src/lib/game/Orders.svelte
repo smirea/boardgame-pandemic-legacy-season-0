@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isFreeAction, type Command, type OptionItem, type PlayerView } from "@repo/game";
+  import { isFreeAction, roomTitle, type Command, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -7,9 +7,12 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { actionRows, decisionTitles, entryText, nameOf, readable, visibleHistory } from "./orders.ts";
 
-  let { view, palette, passive, onchoose, oncommand, onforecast, onlog }: {
+  let { view, palette, passive, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
     passive: boolean;
+    firstToken: string;
+    viewingTokens: boolean;
+    onsecurity: () => void;
     palette: Palette;
     onchoose: (label: string, options: OptionItem[]) => void;
     oncommand: (command: Command) => void;
@@ -83,7 +86,8 @@
     {:else if passive && game.pendingTop}
       <div class="task"><h2>{decisionTitles[game.pendingTop.t]}</h2></div>
     {:else if game.pendingTop}
-      {@const title = decisionTitles[game.pendingTop.t]}
+      {@const pending = game.pendingTop}
+      {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
       <div class="task">
         <h2>{title}</h2>
         {#if view.decisionOwner && view.decisionOwner !== view.viewerSeat}
@@ -91,6 +95,14 @@
           {#if game.pendingTop.t === "forecast" && game.pendingTop.cards.length}
             <button type="button" class="go" onclick={onforecast}>Inspect Forecast</button>
           {/if}
+        {:else if pending.t === "reveal-pearl-tokens"}
+          <p>Turn over {pending.remaining} face-down {pending.remaining === 1 ? "token" : "tokens"}.</p>
+          {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
+        {:else if pending.t === "room-choice" && pending.room === "pearl-access-panel"}
+          {@const skip = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip)}
+          <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
+          {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
+          {#if skip}<button type="button" onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
         {:else if decisions.length}
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose →</button>
         {/if}

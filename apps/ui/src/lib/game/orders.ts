@@ -96,7 +96,17 @@ export function destination(view: PlayerView, cmd: Command): CityId | undefined 
     if ("city" in play) return play.city;
     if ("to" in play) return play.to;
   }
-  if (cmd.type === "DECIDE" && "city" in cmd.answer) return cmd.answer.city;
+  if (cmd.type === "DECIDE") {
+    if ("city" in cmd.answer) return cmd.answer.city;
+    if (cmd.answer.t === "room-choice") {
+      const pick = cmd.answer.choice;
+      if ("city" in pick) return pick.city;
+      if (pick.room === "pearl-archives") {
+        const card = view.game?.playerDiscard.find(c => c.id === pick.card)?.card;
+        if (card?.kind === "city") return card.city;
+      }
+    }
+  }
   return undefined;
 }
 

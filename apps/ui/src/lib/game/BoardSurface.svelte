@@ -9,8 +9,9 @@
   import TableCards from "#lib/scene/TableCards.svelte";
   import type { Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
+  let { table, covered = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
+    covered?: boolean;
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
@@ -88,7 +89,7 @@
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) motion.restore(view); }} />
-<div bind:this={anchor} class="board">
+<div bind:this={anchor} class="board" inert={covered}>
   <Desk
     {table} {...assets} ambient="off" boardPieces={motion.board.pieces} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}

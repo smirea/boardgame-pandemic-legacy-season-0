@@ -1,10 +1,12 @@
 <script lang="ts">
   import { createGameSession, pack, type Command, type InfiltrationSiteId, type RoomId } from "@repo/game";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
-  import { roomLabel } from "#lib/infiltration/plan.ts";
+  import OrderSheet from "#lib/game/OrderSheet.svelte";
+  import { orderFor, type Order } from "#lib/game/orderPlan.ts";
+  import { roomLabel, roomOrders, selectToken } from "#lib/infiltration/plan.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
-  import { commandFor, examples, fixture, project, type Scene } from "./fixtures.ts";
+  import { examples, fixture, project, type Scene } from "#lib/debug/infiltration.ts";
 
   const palette = readPalette();
   const fonts = loadPaintFonts(palette);
@@ -12,7 +14,7 @@
   const scenes: Scene[] = ["Entry", "Deal", "Open", "Revisit", "Crowded", "Empty hand", "Spent"];
 
   function stage(id: InfiltrationSiteId, scene: Scene, room?: RoomId) {
-    return { ...fixture(id, scene, room), scene, selected: undefined as RoomId | undefined, token: "", output: "" };
+    return { ...fixture(id, scene, room), scene, selected: undefined as RoomId | undefined, order: undefined as Order | undefined, token: "", output: "" };
   }
 
   let boards = $state.raw(sites.map(site => stage(site.id, "Entry")));
@@ -23,28 +25,23 @@
   }
 
   function select(i: number, id: RoomId, kind: string) {
-    change(i, { selected: id, output: `${kind} · ${roomLabel(boards[i]!.view, id)}` });
+    const { view } = boards[i]!;
+    const label = roomLabel(view, id);
+    change(i, { selected: id, output: `${kind} · ${label}`, order: orderFor(view, label, roomOrders(view, id)) });
   }
 
   function dispatch(i: number, command: Command) {
     const session = createGameSession({ world: boards[i]!.world });
     const result = session.dispatch(command);
     if (!result.ok) throw new Error(result.error);
-    change(i, { ...project(session.state.world), selected: undefined, token: "", output: "Applied" });
+    change(i, { ...project(session.state.world), selected: undefined, order: undefined, token: "", output: "Applied" });
   }
 
   function token(i: number, id: string) {
     const { view, token: first } = boards[i]!;
-    const player = view.viewer;
-    if (view.game!.pendingTop?.t === "reveal-pearl-tokens") {
-      dispatch(i, { type: "DECIDE", player, answer: { t: "reveal-pearl-tokens", tokenId: id } });
-    } else if (!first || id === first) {
-      change(i, { token: first ? "" : id, output: first ? "" : "Choose a second token" });
-    } else {
-      dispatch(i, { type: "DECIDE", player, answer: { t: "room-choice", choice: {
-        room: "pearl-access-panel", skip: false, tokenA: first, tokenB: id,
-      } } });
-    }
+    const pick = selectToken(view, first, id);
+    if (typeof pick === "string") change(i, { token: pick, output: pick ? "Choose a second token" : "" });
+    else dispatch(i, pick);
   }
 </script>
 
@@ -59,7 +56,7 @@
     {#each sites as site, i (site.id)}
       {@const board = boards[i]!}
       {@const { view, selected, corridors } = board}
-      {@const command = commandFor(view, selected)}
+      {@const order = board.order}
       {@const pending = view.game!.pendingTop}
       {@const swap = pending?.t === "room-choice" && pending.room === "pearl-access-panel"}
       {@const active = view.game!.players[view.game!.active]}
@@ -87,21 +84,27 @@
           <button type="button" onclick={() => change(i, stage(site.id, "Entry"))}>Reset site</button>
         </header>
         <div class="sheet">
-          <Blueprint {view} site={site.id} {palette} {corridors} {selected}
+          <Blueprint {view} site={site.id} {palette} {corridors} {selected} selectedToken={board.token}
             onroom={readonly || pending ? undefined : id => select(i, id, "Room")}
             onedge={readonly || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "Route")}
             ontoken={readonly ? undefined : id => token(i, id)}
-            onclose={() => change(i, { selected: undefined, output: "Map requested" })}
+            onclose={() => change(i, { selected: undefined, order: undefined, output: "Map requested" })}
           />
+          {#if !readonly && order}
+            {#key order.choices}
+              <OrderSheet {view} {palette} {order} room={selected}
+                onchoose={(label, items) => change(i, { order: orderFor(view, label, items) })}
+                onchange={order => change(i, { order })}
+                oncommit={command => dispatch(i, command)}
+                oncancel={() => change(i, { selected: undefined, order: undefined, output: "" })}
+              />
+            {/key}
+          {/if}
         </div>
         <footer>
           {#if alias}<span>Cover scratched · {alias.coverScratched}</span>{/if}
           {#if board.scene === "Observe"}<span>Watching {view.game!.active} from {view.viewerSeat}</span>{/if}
           <output>{board.output}</output>
-          {#if !readonly && selected}
-            {#if command}<button type="button" onclick={() => dispatch(i, command)}>Apply {command.type === "ACTION" ? command.action.a : ""}</button>{/if}
-            <button type="button" onclick={() => change(i, { selected: undefined, output: "" })}>Cancel</button>
-          {/if}
           {#if pending?.t === "reveal-pearl-tokens"}
             <strong>Reveal {pending.remaining} face down</strong>
           {:else if pending && !readonly}
@@ -109,10 +112,7 @@
               {@const skip = decisions.find(o => o.key === "room:skip")}
               {#if skip}<button type="button" onclick={() => dispatch(i, skip.command)}>{skip.label}</button>{/if}
             {:else if decisions.length > 5}
-              <select aria-label="Room decision" value="" onchange={event => dispatch(i, decisions[event.currentTarget.selectedIndex - 1]!.command)}>
-                <option value="" disabled>Choose a response</option>
-                {#each decisions as option (option.key)}<option value={option.key}>{option.label}</option>{/each}
-              </select>
+              <button type="button" onclick={() => change(i, { order: orderFor(view, "Room decision", decisions) })}>Choose →</button>
             {:else}
               {#each decisions as option (option.key)}
                 <button type="button" onclick={() => dispatch(i, option.command)}>{option.label}</button>
@@ -130,7 +130,7 @@
   nav, header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); background: var(--surface-chrome); padding: var(--space-2); }
   nav { justify-content: center; position: sticky; top: 0; z-index: var(--z-bar); }
   section { width: 73rem; margin: var(--space-5) auto; scroll-margin-top: var(--space-14); }
-  .sheet { height: 36rem; margin: var(--space-3) auto; }
+  .sheet { position: relative; height: 36rem; margin: var(--space-3) auto; }
   button, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--font-size-control); }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
   footer { min-height: 3rem; }

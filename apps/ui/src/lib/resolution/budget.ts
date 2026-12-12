@@ -1,4 +1,4 @@
-import { pack, placementCities, purchaseCost, type AssetId, type CityId, type PlayerView, type Purchase } from "@repo/game";
+import { assetStacks, pack, placementCities, purchaseCost, type AssetId, type CityId, type PlayerView, type Purchase } from "@repo/game";
 
 export type Article = {
   id: AssetId | "permanent-safehouse" | "counter-surveillance";
@@ -25,10 +25,9 @@ export function priceList(view: PlayerView) {
     stock.push({ ...item, cost: purchaseCost({ t: item.id }), orders: matches,
       cities: matches.flatMap((o) => o.city ?? []) });
   }
-  for (const ids of Object.values(Object.groupBy(availableAssets, (id) => pack.assetById[id].name))) {
-    const id = ids![0]!;
+  for (const { id, count } of assetStacks(availableAssets)) {
     const { name, text, cost } = pack.assetById[id];
-    stock.push({ id, name, text, cost, count: ids!.length, cities: placementCities(id),
+    stock.push({ id, name, text, cost, count, cities: placementCities(id),
       orders: orders.filter((o) => o.t === "asset" && o.asset === id) });
   }
   return stock;

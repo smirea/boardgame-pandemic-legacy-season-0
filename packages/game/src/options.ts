@@ -1,5 +1,5 @@
 import { defaultAliasEntries } from "./wardrobe";
-import { placementCities } from "./legacy";
+import { assetStacks, placementCities } from "./legacy";
 import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
@@ -17,6 +17,7 @@ import {
   discardableHandCards,
   edgesOfRoom,
   findAsset,
+  formatSecuritySymbol,
   hasAsset,
   hasCheckpoint,
   hasPendingWork,
@@ -545,44 +546,13 @@ function addDecisionOptions(
             choice: { room: "pearl-access-panel", skip: true },
           });
           const faceup = (game.infiltrationSites.pearl?.tokens ?? []).filter((t) => t.revealed);
-          const symLabel = (sym: (typeof faceup)[number]["symbol"]) =>
-            sym.kind === "keypad"
-              ? `#${sym.value}`
-              : sym.kind === "region"
-                ? pack.regionNames[sym.region]
-                : sym.affiliation.toUpperCase();
-          let pushed = 0;
-          for (let i = 0; i < faceup.length && pushed < 30; i++) {
-            for (let j = i + 1; j < faceup.length && pushed < 30; j++) {
-              const a = faceup[i]!;
-              const b = faceup[j]!;
-              if (a.edgeId === b.edgeId) continue;
-              push(
-                `room:swap:${a.id}|${b.id}`,
-                `Swap ${a.id} (${symLabel(a.symbol)}) <-> ${b.id} (${symLabel(b.symbol)})`,
-                {
-                  t: "room-choice",
-                  choice: {
-                    room: "pearl-access-panel",
-                    skip: false,
-                    tokenA: a.id,
-                    tokenB: b.id,
-                  },
-                },
-              );
-              pushed += 1;
-            }
-          }
-          if (pushed === 0 && faceup.length >= 2) {
-            const a = faceup[0]!;
-            const b = faceup[1]!;
+          for (const pair of selections(faceup, 2)) {
+            const a = pair[0]!;
+            const b = pair[1]!;
             push(
               `room:swap:${a.id}|${b.id}`,
-              `Swap ${a.id} (${symLabel(a.symbol)}) <-> ${b.id} (${symLabel(b.symbol)})`,
-              {
-                t: "room-choice",
-                choice: { room: "pearl-access-panel", skip: false, tokenA: a.id, tokenB: b.id },
-              },
+              `Swap ${formatSecuritySymbol(a.symbol)} ↔ ${formatSecuritySymbol(b.symbol)}`,
+              { t: "room-choice", choice: { room: "pearl-access-panel", skip: false, tokenA: a.id, tokenB: b.id } },
             );
           }
           break;
@@ -605,7 +575,7 @@ function addDecisionOptions(
             t: "room-choice",
             choice: { room: "lg-armory", skip: true },
           });
-          for (const assetId of c.availableAssets) {
+          for (const { id: assetId } of assetStacks(c.availableAssets)) {
             const def = pack.assetById[assetId];
             if (!def.needsCity) {
               push(`room:armory:${assetId}`, `Add free ${def.name} to Allied alias`, {
@@ -613,11 +583,11 @@ function addDecisionOptions(
                 choice: { room: "lg-armory", skip: false, asset: assetId },
               });
             } else {
-              for (const city of pack.cities) {
+              for (const city of placementCities(assetId)) {
                 push(
-                  `room:armory:${assetId}:${city.id}`,
-                  `Add free ${def.name} in ${city.name}`,
-                  { t: "room-choice", choice: { room: "lg-armory", skip: false, asset: assetId, city: city.id } },
+                  `room:armory:${assetId}:${city}`,
+                  `Add free ${def.name} in ${cityDef(city).name}`,
+                  { t: "room-choice", choice: { room: "lg-armory", skip: false, asset: assetId, city } },
                 );
               }
             }
