@@ -26,11 +26,11 @@ export function loadReplay(raw: unknown): LoadedReplay {
     const moments = sequence?.moments ?? [];
     if (limit?.step === i + 1 && !moments[limit.index]) throw new Error("This recording stops at an unknown reading");
     for (const [index, moment] of moments.entries()) {
-      frames.push({ world: disclosedWorld(sequence!, index), step: i + 1, moment, cues: [] });
+      frames.push({ world: disclosedWorld(sequence!, index), step: i + 1, moment, cues: sequence!.cues[index] ?? [] });
       if (limit?.step === i + 1 && index === limit.index) return { record, frames, markers };
     }
     const frameIndex = frames.length;
-    frames.push({ world: after, moment: null, step: i + 1, cues });
+    frames.push({ world: after, moment: null, step: i + 1, cues: sequence ? sequence.cues[moments.length] ?? [] : cues });
     if (after?.game && before?.game && after.game.turn !== before.game.turn) {
       markers.push({
         frame: frameIndex,

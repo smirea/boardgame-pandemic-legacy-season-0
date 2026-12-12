@@ -7,12 +7,13 @@ import {
   openBox,
   pack,
   pushReading,
+  readDebrief,
   recordGameStep,
   stackForPhase,
   toSave,
   viewFor,
 } from "@repo/game";
-import { parseCampaignSave, presentTransition, resumePresentation, saveCampaign } from "./presentation";
+import { disclosedWorld, parseCampaignSave, presentTransition, resumePresentation, saveCampaign } from "./presentation";
 import { loadReplay } from "./replay";
 
 test("an interrupted recording ends at the shared reading and hides later cards and consequences", () => {
@@ -68,4 +69,40 @@ test("a saved Prologue keeps its recording through the last debrief even after t
   const save = parseCampaignSave(saveCampaign(after, pending, recording));
   expect(save.record).toBeDefined();
   expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(pending.moments[0]!);
+});
+
+test("January waits for the group to sign the first passports before disclosing their objectives", () => {
+  const game = createMilestoneScenario("january-forge", { playerCount: 2 });
+  const world = game.state.world;
+  expect(world.campaign.readings.at(-1)?.ref).toBe("legacy/01-01");
+  expect(world.game?.objectives).toEqual([]);
+});
+
+test("the internal inquiry is disclosed before any affected passport and each scratch exposes only one mark", () => {
+  const before = createMilestoneScenario("january-play", { playerCount: 2 }).state.world;
+  const after = structuredClone(before);
+  readDebrief(after, 231);
+  const pending = presentTransition(before, after)!;
+  const firstScratch = pending.moments.findIndex(m => m.kind === "scratch");
+  const disclosed = disclosedWorld(pending, firstScratch);
+  expect(disclosed.campaign.readings.at(-1)?.ref).toBe("debrief/231");
+  const mark = pending.moments[firstScratch]!;
+  if (mark.kind !== "scratch") throw new Error("No cover losses for the inquiry");
+  const cover = (world: typeof before) => viewFor(world, "p1").campaign.passports[mark.color].aliases[mark.affiliation].revealedCoverTrack;
+  expect(cover(disclosed)).toEqual(cover(before));
+  expect(cover(disclosedWorld(pending, firstScratch + 1))).toHaveLength(cover(before).length + 1);
+});
+
+test("opening box 0005 reveals its instructions before a player destroys the remaining deck", () => {
+  const before = createGameSession().state.world;
+  const after = structuredClone(before);
+  openBox(after, "0005");
+  const pending = presentTransition(before, after)!;
+  const tear = pending.moments.findIndex(m => m.kind === "handling" && m.task.kind === "destroy");
+  expect(disclosedWorld(pending, tear).campaign.readings.at(-1)?.ref).toBe("box/0005");
+});
+
+test("a player cannot see the final scoring rubric before the annual review", () => {
+  const view = viewFor(createGameSession().state.world, "p1");
+  expect(view.campaignStats.projectedScore).toBeNull();
 });

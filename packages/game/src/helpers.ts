@@ -653,7 +653,7 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
 
   const pip = alias.coverTrack[alias.coverScratched]!;
   alias.coverScratched += 1;
-  log(game, { t: "cover", seat, result: pip, source });
+  log(game, { t: "cover", seat, result: pip, source, passport: player.passport!, alias: player.activeAlias! });
 
   if (pip === "empty") return;
   if (pip === "discard") {
@@ -704,10 +704,7 @@ export function scratchAliasCoverDirect(
   const pip = alias.coverTrack[alias.coverScratched]!;
   alias.coverScratched += 1;
   if (world.game) {
-    log(world.game, {
-      t: "note",
-      text: `${alias.name || `${passport} ${affiliation}`} scratched 1 cover (${pip}) from ${source}`,
-    });
+    log(world.game, { t: "reserve-cover", passport, alias: affiliation, result: pip, source });
   }
   if (pip === "burned") {
     alias.burned = true;

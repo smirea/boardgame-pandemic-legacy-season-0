@@ -48,8 +48,10 @@
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
     {@const seat = seatForPassport(view, moment.color)}
     {@const mine = session.mode === "solo" || !seat || view.viewerSeat === seat}
-    <PassportDesk {view} {palette} color={moment.color} initial={moment.affiliation}
-      scratch={moment.kind === "scratch" && step && mine ? { ...moment, onreveal: step } : undefined} />
+    {#key moment.color + moment.affiliation}
+      <PassportDesk {view} {palette} color={moment.color} initial={moment.affiliation}
+        scratch={moment.kind === "scratch" && step && mine ? { ...moment, onreveal: step } : undefined} />
+    {/key}
     {#if moment.kind === "mark"}
       {@const pip = view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index]}
       <button type="button" class="go stamp" disabled={!step} onclick={step}>{pip === "empty" ? "Clear" : pip} · Continue →</button>

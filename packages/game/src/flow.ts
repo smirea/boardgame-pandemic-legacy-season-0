@@ -456,7 +456,8 @@ export function createGame(world: World, seating: SeatingInput[]): void {
 }
 
 /** Step 1 of Setup: apply any deferred Door 24 placements and read the month's Legacy Deck cards. */
-export function runLegacySetupStep(world: World): void {
+export function runLegacySetupStep(world: World, resume = false): void {
+  if (resume) return readLegacySetup(world, true);
   const c = world.campaign;
   if (c.door24CounterSurvPending && c.door24CounterSurvPending > 0) {
     const targetable = pack.cities.filter((ct) => c.cities[ct.id].surveillance > 0).length;
@@ -466,6 +467,9 @@ export function runLegacySetupStep(world: World): void {
         remaining: c.door24CounterSurvPending,
         source: "Door 24 (New Zealand Briefcase)",
       });
+      c.door24CounterSurvPending = 0;
+      pushEffect(world, { t: "read-legacy-setup" });
+      return;
     }
     c.door24CounterSurvPending = 0;
   }

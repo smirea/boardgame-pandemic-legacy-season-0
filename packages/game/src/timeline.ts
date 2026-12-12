@@ -57,7 +57,7 @@ export type AnimationCue =
   | { cue: "outbreak"; city: CityId; chain: boolean }
   | { cue: "escalation"; step: string; detail: string }
   | { cue: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
-  | { cue: "cover-scratch"; seat: SeatId; result: string; source: string }
+  | { cue: "cover-scratch"; seat: SeatId | null; result: string; source: string }
   | { cue: "alias-burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { cue: "alias-created"; passport: PassportColor; alias: Affiliation; name: string }
   | { cue: "alias-changed"; seat: SeatId; from: Affiliation | null; to: Affiliation | null }
@@ -303,9 +303,11 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
         cues.push({ cue: "satellite", region: entry.region, action: entry.action });
         break;
       case "cover":
+      case "reserve-cover":
+        if (entry.result.startsWith("temp-")) break;
         cues.push({
           cue: "cover-scratch",
-          seat: entry.seat,
+          seat: entry.t === "cover" ? entry.seat : null,
           result: entry.result,
           source: entry.source,
         });

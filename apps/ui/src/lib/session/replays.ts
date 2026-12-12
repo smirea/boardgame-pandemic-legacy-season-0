@@ -31,7 +31,7 @@ export const replayLibrary = createReplayLibrary<GameRecording, World, ReplaySum
 export function describeReplay(record: GameRecording, world: World, previous?: ReplaySummary): ReplaySummary {
     const c = world.campaign;
     const g = world.game;
-    const result = !g ? c.results.at(-1) : undefined;
+    const result = !g && c.results.length > record.initial.world.campaign.results.length ? c.results.at(-1) : undefined;
     const month = result?.month ?? c.month;
     const monthName = pack.monthNames[month] ?? `Month ${month}`;
     const players = [...new Set(world.table.seats.map((s) => s.name).filter(Boolean))];
@@ -45,11 +45,7 @@ export function describeReplay(record: GameRecording, world: World, previous?: R
       turns: g?.turn ?? result?.turns ?? previous?.turns ?? 0,
       startedAt: record.startedAt,
       endedAt: record.steps.at(-1)?.at ?? record.startedAt,
-      evaluation:
-        g?.outcome?.evaluation ??
-        (typeof record.meta?.evaluation === "string" ? record.meta.evaluation : null) ??
-        previous?.evaluation ??
-        null,
+      evaluation: !record.meta.reading && typeof record.meta.evaluation === "string" ? record.meta.evaluation : null,
       players: players.length > 0 ? players : (previous?.players ?? []),
     };
 }

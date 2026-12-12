@@ -15,7 +15,7 @@
   const player = $derived(seat && view.game?.players[seat]);
   const task = $derived(scratch && color + "-" + scratch.affiliation + "-" + scratch.index);
   let completed = $state<string>();
-  const pending = $derived(scratch && task !== completed);
+  const pending = $derived(scratch && (task !== completed || passport.aliases[scratch.affiliation].coverScratched <= scratch.index));
   const aliases = $derived.by(() => {
     if (!scratch) return passport.aliases;
     const { affiliation, index } = scratch;

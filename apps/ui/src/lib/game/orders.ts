@@ -174,6 +174,7 @@ export function entryText(view: PlayerView, entry: LogEntry): string {
     case "satellite": return `Satellite ${entry.action} · ${entry.region}`;
     case "draw": return `${who} drew ${entry.cards.map(drawName).join(", ")}`;
     case "action": return `${who} · ${readable(view, entry.detail)}`;
+    case "reserve-cover": return `${view.campaign.passports[entry.passport].aliases[entry.alias].name} · ${entry.source} · ${entry.result}`;
     case "cover": return `${who} · ${entry.source} · ${entry.result}`;
     case "burned": return `${who} · ${entry.alias} cover blown`;
     case "symptom": return `${who} ${entry.action} ${entry.name}`;

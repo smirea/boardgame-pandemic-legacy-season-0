@@ -462,7 +462,8 @@ export type LogEntry = { seq: number } & (
   | { t: "threat"; card: string; city: CityId; effect: string }
   | { t: "incident"; city: CityId; bottomCard: string; title: string; detail: string }
   | { t: "outbreak"; city: CityId; chain: boolean }
-  | { t: "cover"; seat: SeatId; result: string; source: string }
+  | { t: "cover"; seat: SeatId; result: string; source: string; passport?: PassportColor; alias?: Affiliation }
+  | { t: "reserve-cover"; passport: PassportColor; alias: Affiliation; result: string; source: string }
   | { t: "burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { t: "symptom"; seat: SeatId; action: "gained" | "returned"; name: string }
   | { t: "event"; seat: SeatId; event: EventId; detail: string }
@@ -515,7 +516,7 @@ export type Phase =
 
 export type EffectFrame =
   | { t: "lobby" }
-  | { t: "read-legacy-setup" }
+  | { t: "read-legacy-setup"; resume?: true }
   | { t: "prepare-threat-board" }
   | { t: "wait-opening-threats" }
   | { t: "wait-events" }

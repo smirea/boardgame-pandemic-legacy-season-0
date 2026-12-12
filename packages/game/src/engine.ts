@@ -621,7 +621,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
   const world = draft.world;
   switch (frame.t) {
     case "read-legacy-setup":
-      runLegacySetupStep(world);
+      runLegacySetupStep(world, frame.resume);
       break;
     case "prepare-threat-board":
       prepareThreatAndBoardSetup(world);
@@ -980,7 +980,7 @@ export const gameEngine = createStackEngine<
       const revealedByEffect =
         after.world.game?.log
           .slice(prevLogLen)
-          .some((e) => (e.t === "symptom" && e.action === "gained") || e.t === "cover" || e.t === "reading") ??
+          .some((e) => (e.t === "symptom" && e.action === "gained") || e.t === "cover" || e.t === "reserve-cover" || e.t === "reading") ??
         false;
       return {
         world: after.world,

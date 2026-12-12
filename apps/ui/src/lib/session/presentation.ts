@@ -3,6 +3,7 @@ import {
   PASSPORT_COLORS,
   buildAnimationCues,
   computeFinalScoreBreakdown,
+  entriesSince,
   pack,
   parseGameRecording,
   parseSave,
@@ -47,7 +48,8 @@ export type Presentation = {
   before: World;
   moments: Moment[];
   index: number;
-  cues: readonly AnimationCue[];
+  readings: ReadingEntry[];
+  cues: AnimationCue[][];
 };
 
 export type CampaignSave = Save & { record?: GameRecording; presentation?: { before: Save; index: number } };
@@ -62,9 +64,6 @@ export function readingMoments(reading: ReadingEntry): Moment[] {
   if (reading.kind === "box") {
     const id = reading.ref.slice("box/".length) as BoxId;
     moments.push({ kind: "handling", task: { kind: "box", id } });
-    if (id === "0005") {
-      moments.push({ kind: "handling", task: { kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" } });
-    }
   }
   if (reading.kind === "door") {
     const id = reading.ref.slice("door/".length) as DoorId;
@@ -73,6 +72,9 @@ export function readingMoments(reading: ReadingEntry): Moment[] {
   const lines = disposition === "story" ? getStoryBeat(reading.ref).dialogue.length : 0;
   for (let line = 0; line < Math.max(1, lines); line++) {
     moments.push({ kind: "reading", reading: readingForPlayers(reading, line), line });
+  }
+  if (reading.ref === "box/0005") {
+    moments.push({ kind: "handling", task: { kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" } });
   }
   return moments;
 }
@@ -83,14 +85,32 @@ export function presentTransition(
   cues: readonly AnimationCue[] = buildAnimationCues(before, after),
 ): Presentation | null {
   const moments: Moment[] = [];
+  const queue = new Set(cues);
+  const scheduled: AnimationCue[][] = [];
+  function signal(cue: AnimationCue) {
+    if (queue.delete(cue)) (scheduled[moments.length] ??= []).push(cue);
+  }
+
+  const marks = new Map<string, { color: PassportColor; affiliation: Affiliation; next: number; end: number }>();
   for (const color of PASSPORT_COLORS) {
     for (const affiliation of AFFILIATIONS) {
-      const start = before.campaign.passports[color].aliases[affiliation].coverScratched;
+      const next = before.campaign.passports[color].aliases[affiliation].coverScratched;
       const end = after.campaign.passports[color].aliases[affiliation].coverScratched;
-      for (let index = start; index < end; index++) {
-        moments.push({ kind: "scratch", color, affiliation, index }, { kind: "mark", color, affiliation, index });
-      }
+      if (end > next) marks.set(`${color}/${affiliation}`, { color, affiliation, next, end });
     }
+  }
+  function scratch(key: string) {
+    const mark = marks.get(key);
+    if (!mark || mark.next >= mark.end) return;
+    const { color, affiliation } = mark;
+    const index = mark.next++;
+    const pip = after.campaign.passports[color].aliases[affiliation].coverTrack[index];
+    moments.push({ kind: "scratch", color, affiliation, index });
+    const scratchCue = [...queue].find(c => c.cue === "cover-scratch" && c.result === pip);
+    if (scratchCue) signal(scratchCue);
+    const burn = [...queue].find(c => c.cue === "alias-burned" && c.passport === color && c.alias === affiliation);
+    if (burn && pip === "burned") signal(burn);
+    moments.push({ kind: "mark", color, affiliation, index });
   }
   const lastRead = before.campaign.readings.at(-1)?.id ?? 0;
   const entries = after.campaign.readings.filter((item) => item.id > lastRead);
@@ -108,26 +128,60 @@ export function presentTransition(
       contamination: after.game?.upkeep?.contaminationAdded ?? cities.filter((id) => to[id].contaminated && !from[id].contaminated),
     };
   }
-  for (const entry of entries) {
-    if (report && (entry.kind === "legacy" || entry.ref === "prologue-end")) {
-      moments.push({ kind: "tally", report });
-      report = undefined;
-      if (entry.ref === "prologue-end") continue;
-    }
-    moments.push(...readingMoments(entry));
-    if (/^legacy\/(sealed-)?12-08$/.test(entry.ref)) {
-      moments.push({ kind: "annual", score: computeFinalScoreBreakdown(after) });
+  function destroy(cue: Extract<AnimationCue, { cue: "card-destroyed" | "box-destroyed" }>) {
+    const task: PackageTask = cue.cue === "box-destroyed"
+      ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
+      : { kind: "destroy", item: cue.ref.startsWith("operations/") ? "report" : "card", label: cue.title };
+    moments.push({ kind: "handling", task });
+    signal(cue);
+  }
+
+  let cursor = 0;
+  function readThrough(id: number) {
+    while (entries[cursor] && entries[cursor]!.id <= id) {
+      const entry = entries[cursor++]!;
+      if (report && (entry.kind === "legacy" || entry.ref === "prologue-end")) {
+        moments.push({ kind: "tally", report });
+        report = undefined;
+        if (entry.ref === "prologue-end") continue;
+      }
+      for (const moment of readingMoments(entry)) {
+        if (moment.kind === "reading" && moment.line === 0) {
+          for (const cue of queue) {
+            if (cue.cue === "reading-modal" && cue.readingId === entry.id) signal(cue);
+            if (cue.cue === "box-opened" && entry.ref === `box/${cue.box}`) signal(cue);
+            if (cue.cue === "door-opened" && entry.ref === `door/${cue.door}`) signal(cue);
+          }
+        }
+        moments.push(moment);
+      }
+      if (entry.ref === "legacy/05-01" || entry.ref === "door/28") {
+        for (const cue of queue) {
+          if (entry.ref === "door/28" && cue.cue === "box-destroyed") destroy(cue);
+          if (entry.ref === "legacy/05-01" && cue.cue === "card-destroyed" && cue.ref === "legacy/03-07") destroy(cue);
+        }
+      }
+      if (/^legacy\/(sealed-)?12-08$/.test(entry.ref)) {
+        moments.push({ kind: "annual", score: computeFinalScoreBreakdown(after) });
+      }
     }
   }
+
+  for (const entry of entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1)) {
+    if (entry.t === "reading") readThrough(entry.readingId);
+    if (entry.t === "cover" || entry.t === "reserve-cover") {
+      const player = entry.t === "cover" ? before.game?.players[entry.seat] : undefined;
+      const color = entry.passport ?? player?.passport;
+      const affiliation = entry.alias ?? player?.activeAlias;
+      if (color && affiliation && !entry.result.startsWith("temp-")) scratch(`${color}/${affiliation}`);
+    }
+  }
+  readThrough(Infinity);
+  // Older saves record losses on inactive aliases as free text.
+  for (const [key, mark] of marks) while (mark.next < mark.end) scratch(key);
   if (report) moments.push({ kind: "tally", report });
-  for (const cue of cues) {
-    if (cue.cue === "box-destroyed") {
-      moments.push({ kind: "handling", task: { kind: "destroy", item: "box-0005", label: "Unopened box 0005" } });
-    }
-    if (cue.cue === "card-destroyed") {
-      const item = cue.ref.startsWith("operations/") ? "report" : "card";
-      moments.push({ kind: "handling", task: { kind: "destroy", item, label: cue.title } });
-    }
+  for (const cue of queue) {
+    if (cue.cue === "card-destroyed" || cue.cue === "box-destroyed") destroy(cue);
   }
 
   const phase = phaseOf(after);
@@ -135,16 +189,26 @@ export function presentTransition(
     if (phase === "setup.threat") moments.push({ kind: "ready", destination: "setup" });
     if (phase === "upkeep") moments.push({ kind: "ready", destination: "upkeep" });
   }
-  return moments.length ? { before, moments, index: 0, cues } : null;
+  if (!moments.length) return null;
+  for (const cue of queue) {
+    if (cue.cue !== "reading-modal") signal(cue);
+  }
+  return { before, readings: entries, moments, index: 0, cues: scheduled };
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
-  const shown = pending.moments.slice(0, index).filter((m) => m.kind === "scratch" || m.kind === "handling");
-  if (shown.length === 0) return pending.before;
+  if (!index) return pending.before;
   const world = structuredClone(pending.before);
   const campaign = world.campaign;
-  for (const moment of shown) {
-    if (moment.kind === "scratch") {
+  for (let i = 0; i < index; i++) {
+    const moment = pending.moments[i]!;
+    if (moment.kind === "reading") {
+      const next = pending.moments[i + 1];
+      if (next?.kind === "reading" && next.reading.id === moment.reading.id) continue;
+      const entry = pending.readings.find(r => r.id === moment.reading.id)!;
+      campaign.readings.push(entry);
+      campaign.nextReadingId = entry.id + 1;
+    } else if (moment.kind === "scratch") {
       const alias = campaign.passports[moment.color].aliases[moment.affiliation];
       alias.coverScratched = moment.index + 1;
       alias.burned = alias.coverTrack[moment.index] === "burned";

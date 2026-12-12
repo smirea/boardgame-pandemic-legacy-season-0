@@ -1555,7 +1555,28 @@ function presentLegacyCard(world: World, cardId: string): void {
  * Advances and resolves the Legacy deck for the current month's setup (or when resuming from a PAUSE).
  * Adds newly revealed objectives onto `world.game.objectives` and queues any interactive setup decisions.
  */
-export function readLegacySetup(world: World): void {
+export function readLegacySetup(world: World, resume = false): void {
+  if (!resume && restoreSetup(world)) return;
+  const c = world.campaign;
+  const cardId = c.legacyOrder[c.legacyIndex];
+  if (!cardId) return;
+  const divider = cardId === "legacy/end-of-part-1" || cardId === "legacy/end-of-legacy-deck" || cardId === "legacy/sealed-end-of-legacy-deck";
+  if (!divider) {
+    const card = pack.legacyArchive[cardId]!;
+    if (card.marker === "STOP" && parseCardMonth(cardId) > c.month) return;
+    if (card.marker === "PAUSE") {
+      c.legacyPause = cardId;
+      return;
+    }
+  }
+  c.legacyIndex++;
+  presentLegacyCard(world, cardId);
+  if (!divider && applyLegacyCard(world, cardId)) return;
+  // Queue the next card behind anything the group has to do with the current one.
+  pushEffect(world, { t: "read-legacy-setup", resume: true });
+}
+
+function restoreSetup(world: World): boolean {
   const c = world.campaign;
   const game = world.game!;
 
@@ -1565,7 +1586,7 @@ export function readLegacySetup(world: World): void {
     c.replayObjectives = null;
     // If Sabik's Safehouse or Sabik's HQ was in reserve, it stays available for attempt 2;
     // if an objective was already completed in attempt 1, it stays marked completed!
-    return;
+    return true;
   }
 
   // Prologue replay after already having read 00-01..00-05: recreate prologue objectives
@@ -1574,7 +1595,7 @@ export function readLegacySetup(world: World): void {
       makeObjectiveFromTemplate(legacyObjectiveTemplate("legacy/00-03")),
       makeObjectiveFromTemplate(legacyObjectiveTemplate("legacy/00-04")),
     ];
-    return;
+    return true;
   }
 
   // Destroy timed infiltration Ops cards at the start of July, September, December
@@ -1588,32 +1609,7 @@ export function readLegacySetup(world: World): void {
     c.destroyedOpsCards.push(74, 75);
   }
 
-  while (c.legacyIndex < c.legacyOrder.length) {
-    const cardId = c.legacyOrder[c.legacyIndex]!;
-    if (cardId === "legacy/end-of-part-1" || cardId === "legacy/end-of-legacy-deck" || cardId === "legacy/sealed-end-of-legacy-deck") {
-      presentLegacyCard(world, cardId);
-      c.legacyIndex += 1;
-      continue;
-    }
-
-    const card = pack.legacyArchive[cardId]!;
-    const cardMonth = parseCardMonth(cardId);
-
-    // Stop if the next card is a STOP card for a LATER month!
-    if (card.marker === "STOP" && cardMonth > c.month) {
-      break;
-    }
-    // Pause at a PAUSE card (drawn when triggered at game end / trial resolution / offer resolution)
-    if (card.marker === "PAUSE") {
-      c.legacyPause = cardId;
-      break;
-    }
-
-    c.legacyIndex += 1;
-    presentLegacyCard(world, cardId);
-    const shouldBreak = applyLegacyCard(world, cardId);
-    if (shouldBreak) break;
-  }
+  return false;
 }
 
 /** Triggers a PAUSE card when its condition fires (trial end, game end step 3, decline Sabik offer). */

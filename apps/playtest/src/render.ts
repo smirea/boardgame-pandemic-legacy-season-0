@@ -470,6 +470,8 @@ export function formatLogLine(e: LogEntry): string {
       return `#${e.seq} INCIDENT in ${e.city} (bottom=${e.bottomCard} ${e.title}): ${e.detail}`;
     case "outbreak":
       return `#${e.seq} ${e.chain ? "CHAIN " : ""}OUTBREAK in ${e.city}`;
+    case "reserve-cover":
+      return `#${e.seq} COVER ${e.passport}/${e.alias}: ${e.result} (${e.source})`;
     case "cover":
       return `#${e.seq} COVER ${e.seat}: ${e.result} (${e.source})`;
     case "burned":

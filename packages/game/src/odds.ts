@@ -77,7 +77,7 @@ export type CampaignStats = {
   permanentSafehouses: number;
   controlCenters: number;
   buggedControlCenters: number;
-  projectedScore: FinalScoreBreakdown;
+  projectedScore: FinalScoreBreakdown | null;
 };
 
 export function normalizePlayerDeckPiles(game: Game): PlayerDeckPile[] {
@@ -539,6 +539,6 @@ export function computeCampaignStats(world: World): CampaignStats {
     permanentSafehouses,
     controlCenters,
     buggedControlCenters,
-    projectedScore: computeFinalScoreBreakdown(world),
+    projectedScore: c.finalScore === null ? null : computeFinalScoreBreakdown(world),
   };
 }

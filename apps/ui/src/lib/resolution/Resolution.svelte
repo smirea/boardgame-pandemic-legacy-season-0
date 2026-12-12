@@ -24,5 +24,5 @@
 {:else if view.phase === "upkeep"}
   <Budget {view} {palette} oncommand={(cmd) => session.send(cmd)} />
 {:else if view.phase === "finished"}
-  <AnnualReview {view} {palette} score={view.campaignStats.projectedScore} final onadvance={session.readOnly ? undefined : onmenu} />
+  <AnnualReview {view} {palette} score={view.campaignStats.projectedScore!} final onadvance={session.readOnly ? undefined : onmenu} />
 {/if}

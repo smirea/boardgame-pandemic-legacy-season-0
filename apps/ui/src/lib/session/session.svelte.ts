@@ -489,7 +489,7 @@ export class GameSession implements SessionView {
     if (this.moment?.kind === "ready" && !this.#agreed({ type: "ADVANCE", player })) return;
     pending.index++;
     if (pending.index === pending.moments.length) this.#presentation = null;
-    this.#publishEngineState(this.#engine.state, this.#presentation ? [] : pending.cues);
+    this.#publishEngineState(this.#engine.state, pending.cues[pending.index] ?? []);
   }
 
   onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
@@ -763,21 +763,21 @@ export class GameSession implements SessionView {
     cmd: Command,
     cues: readonly AnimationCue[],
   ): void {
-    const current = after.world.game;
-    if (current || before.world.game) {
+    const betweenGames = cmd.type === "BEGIN_JANUARY" || cmd.type === "RESOLVE_DOOR_14";
+    if (after.world.game || before.world.game || betweenGames || this.#presentation) {
       if (!this.#record || cmd.type === "START_GAME") {
         this.#record = createRecording(toSave(before.world), { id: crypto.randomUUID(), meta: { saveId: this.saveId } });
       }
       recordGameStep(this.#record, before.world, after.world, cmd);
-      if (current?.outcome && !before.world.game?.outcome) this.#record.meta.evaluation = "FINISHED";
     }
 
     if (this.#presentation && cmd.type === "TAKE_SEAT") {
       this.#presentation.before = { ...this.#presentation.before, table: after.world.table };
-    } else {
-      this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
+      this.#publishEngineState(after, []);
+      return;
     }
-    this.#publishEngineState(after, this.#presentation ? [] : cues);
+    this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
+    this.#publishEngineState(after, this.#presentation ? this.#presentation.cues[0] ?? [] : cues);
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
@@ -822,7 +822,7 @@ export class GameSession implements SessionView {
         markReading(this.#record, pending);
         const finished = !pending && !state.world.game;
         const result = state.world.campaign.results.at(-1);
-        if (!pending && result && (finished || state.world.game?.outcome?.evaluation)) {
+        if (!pending && result && state.world.campaign.results.length > this.#record.initial.world.campaign.results.length) {
           this.#record.meta.evaluation = result.evaluation;
         }
         if (this.#persist) replayLibrary.keepSoon(this.#record, pending?.before ?? state.world);
