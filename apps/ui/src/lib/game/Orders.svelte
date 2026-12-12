@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { eventRefusal, isFreeAction, pack, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { AFFILIATIONS, eventRefusal, isFreeAction, pack, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
@@ -110,6 +110,16 @@
                 <p>{orderLabel(view, item)}</p>
                 {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
                 {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
+              {/if}
+              {#if row.kind === "assemble-team"}
+                <div class="assembly">
+                  {#each AFFILIATIONS as id (id)}
+                    <span class:local={id === pack.cityById[active.location].affiliation}>
+                      <InlineSymbol {id} />{stock.palette.affiliation[id].label}
+                      <b>{active.assembly.cards[id].length}/{active.assembly.matching}</b>
+                    </span>
+                  {/each}
+                </div>
               {/if}
               {#each row.restrictions as restriction (restriction.id)}
                 <p><strong>Operations {restriction.opsNumber}</strong> · {restriction.text}</p>
@@ -238,6 +248,10 @@
   .dense .order { height: 1.625rem; }
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
+  .assembly { margin-top: var(--space-2); border-top: 1px solid var(--border-paper); padding-top: var(--space-1); font-variant-numeric: tabular-nums; }
+  .assembly span { display: flex; gap: var(--space-2); align-items: center; }
+  .assembly b { margin-left: auto; }
+  .assembly .local { font-weight: 700; }
   .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
   .row small { font-size: var(--font-size-label); }
   .blocked .row { color: var(--ink-paper-muted); cursor: help; }

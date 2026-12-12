@@ -33,6 +33,8 @@
 <nav aria-label="Objectives" {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
     {@const marked = pinned?.id === o.id}
+    {@const point = marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : o.positions.length === 1 ? o.positions[0] : undefined}
+    {@const team = o.status === "active" && point?.required ? pack.cityById[point.city].affiliation : undefined}
     <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || marked || o.status !== "active"}>
       {#snippet trigger()}
         <button type="button" class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
@@ -42,7 +44,14 @@
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
               <strong>{o.title}</strong>
-              <span><InlineSymbol id="target" />{marked && pinned?.city ? pack.cityById[pinned.city].name : progress(o)}
+              <span>
+                {#if team && point && point.required}
+                  <InlineSymbol id={team} />
+                  {pack.cityById[point.city].name} · {palette.affiliation[team].label}
+                  <em>{point.active >= point.required ? "✓ " : ""}{point.active}/{point.required}</em>
+                {:else}
+                  <InlineSymbol id="target" />{marked && pinned?.city ? pack.cityById[pinned.city].name : progress(o)}
+                {/if}
                 {#if marked}<b aria-label="Clear map marks">×</b>{/if}
               </span>
             </div>
@@ -65,6 +74,7 @@
   span { display: flex; gap: var(--space-1-5); align-items: center; font-size: var(--font-size-label); text-transform: capitalize; }
   .marked div { background: var(--surface-sticker); border-color: var(--ink-stamp-allied); }
   b { margin-left: auto; }
+  em { margin-left: auto; font-weight: 700; font-style: normal; white-space: nowrap; }
   .completed div { border-color: var(--ink-stamp-neutral); color: var(--ink-stamp-neutral); }
   .completed strong, .failed strong { text-decoration: line-through; }
   .failed div { color: var(--ink-stamp-soviet); }

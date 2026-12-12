@@ -115,7 +115,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={view.game?.cities} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);

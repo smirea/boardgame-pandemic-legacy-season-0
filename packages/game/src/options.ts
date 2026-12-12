@@ -1,6 +1,6 @@
 import { defaultAliasEntries } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import { actionCost, assemblyRequirements, intelExchanges, priceText, type Action } from "./actions";
+import { actionCost, assemblyRequirements, cardsByAffiliation, intelExchanges, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
@@ -1285,7 +1285,7 @@ function addActionOptions(
     }
   }
 
-  const matchingAffCards = handCityCards.filter(id => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation);
+  const matchingAffCards = cardsByAffiliation(game, seat)[locDef.affiliation];
   const { cost: assembly, team: affiliation, instruction } = assemblyRequirements(world, seat);
   if (matchingAffCards.length >= assembly.matching) {
     const teams = Object.values(game.teams).filter(t => t.affiliation === locDef.affiliation);

@@ -1,5 +1,5 @@
 import { infiltrationReachability, type CorridorReachability } from "./ui";
-import { actionLimit, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
+import { actionCost, actionLimit, cardsByAffiliation, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
 import { escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
@@ -219,6 +219,7 @@ export type PlayerView = {
         actionTokens: number;
         usedThisTurn: string[];
         handLimit: number;
+        assembly: { cards: ReturnType<typeof cardsByAffiliation>; matching: number; extra: boolean };
         hand: { id: string; card: PlayerCard }[];
       }
     >;
@@ -510,6 +511,7 @@ export function viewFor(
           players: Object.fromEntries(
             g.seats.map((s) => {
               const p = g.players[s];
+              const { matching, extra } = actionCost(world, s, "assemble-team");
               return [
                 s,
                 {
@@ -523,6 +525,7 @@ export function viewFor(
                   actionTokens: p.actionTokens,
                   usedThisTurn: p.usedThisTurn,
                   handLimit: handLimit(world, s),
+                  assembly: { cards: cardsByAffiliation(g, s), matching, extra },
                   // In Pandemic Legacy, player hands are open information on the table!
                   hand: p.hand.map((id) => ({ id, card: g.playerCards[id]! })),
                 },

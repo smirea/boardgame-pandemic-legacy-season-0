@@ -29,7 +29,8 @@
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
-  import { cityContext, destination, immediate, involves, nameOf, orders } from "./orders.ts";
+  import { cityContext, cityFacts } from "#lib/board/cityInfo.ts";
+  import { destination, immediate, involves, nameOf, orders } from "./orders.ts";
   import { entryText, historyCard, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -514,14 +515,9 @@
                 {@const state = game.cities[detail.id]}
                 <h2>{pack.cityById[detail.id].name}</h2>
                 <p><InlineSymbol id={pack.cityById[detail.id].affiliation} /> {cityContext(detail.id)}</p>
-                {#if state.exposedIntensity !== null}
-                  <p><InlineSymbol id="exposed" /> Exposed{state.exposedIntensity ? ` · Intensity ${state.exposedIntensity}` : ""}</p>
-                {/if}
-                {#if state.contaminated}<p><InlineSymbol id="contaminated" /> Contaminated</p>{/if}
-                <p><InlineSymbol id="agent" /> {state.agents} agents · <InlineSymbol id="surveillance" /> {state.effectiveSurveillance} surveillance</p>
-                {#if state.safehouse}<p><InlineSymbol id="safehouse" /> Safehouse</p>{/if}
-                {#if state.diseaseCubes}<p><InlineSymbol id="medusa" /> {state.diseaseCubes}</p>{/if}
-                {#if state.pursuit}<p><InlineSymbol id="pursuit" /> Pursuit</p>{/if}
+                {#each cityFacts(state) as fact (fact.icon)}
+                  <p><InlineSymbol id={fact.icon} /> {fact.text}</p>
+                {/each}
               {:else if detail.kind === "objective"}
                 {@const o = detail.objective}
                 <h2>{o.title}</h2>
@@ -541,7 +537,7 @@
                       {#snippet marker(city)}
                         {@const p = o.positions.find(p => p.city === city)!}
                         {#if p.required}
-                          <strong class:ready={p.active >= p.required}>{p.active >= p.required ? "✓ " : ""}{p.active}/{p.required}</strong>
+                          <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · {p.active >= p.required ? "✓ " : ""}{p.active}/{p.required}</strong>
                         {/if}
                       {/snippet}
                     </CitySpread>
@@ -676,7 +672,7 @@
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
   .locations { display: flex; align-items: baseline; justify-content: space-between; }
   .locations span { font-size: var(--font-size-label); }
-  .targets { --city-width: 13rem; margin-block: var(--space-3) var(--space-5); }
+  .targets { --city-width: 16.5rem; margin-block: var(--space-3) var(--space-5); }
   .targets strong { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .targets .ready { font-weight: 800; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }

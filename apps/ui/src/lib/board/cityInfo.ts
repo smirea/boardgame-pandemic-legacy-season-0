@@ -1,0 +1,28 @@
+import { pack, type CityId, type PlayerView } from "@repo/game";
+import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
+
+export type PublicCities = NonNullable<PlayerView["game"]>["cities"];
+
+export function cityContext(id: CityId) {
+  const city = pack.cityById[id];
+  return `${SYMBOL_BY_ID[city.affiliation].label} · ${pack.regionNames[city.region]}`;
+}
+
+export function cityFacts(state: PublicCities[CityId]) {
+  const facts: { icon: AnySymbolId; text: string }[] = [];
+  function count(icon: AnySymbolId, n: number, what: string) {
+    facts.push({ icon, text: `${n} ${what}${n === 1 ? "" : "s"}` });
+  }
+  count("agent", state.agents, "agent");
+  if (state.effectiveSurveillance) facts.push({ icon: "surveillance", text: `${state.effectiveSurveillance} surveillance` });
+  if (state.diseaseCubes) count("medusa", state.diseaseCubes, "cube");
+  if (state.incidents) count("incident", state.incidents, "incident");
+  if (state.outbreaks) count("outbreak", state.outbreaks, "outbreak");
+  if (state.safehouse) facts.push({ icon: "safehouse", text: state.permanentSafehouse ? "Permanent safehouse" : "Safehouse" });
+  if (state.exposedIntensity !== null) facts.push({ icon: "exposed", text: state.exposedIntensity ? `Exposed · Intensity ${state.exposedIntensity}` : "Exposed" });
+  if (state.contaminated) facts.push({ icon: "contaminated", text: "Contaminated" });
+  if (state.controlCenter) facts.push({ icon: "control-center", text: "Control Center" });
+  if (state.bugged) facts.push({ icon: "bug", text: "Bugged" });
+  if (state.pursuit) facts.push({ icon: "pursuit", text: "Pursuit" });
+  return facts;
+}

@@ -4,13 +4,14 @@
   import { untrack } from "svelte";
   import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
-  import { cityContext } from "#lib/game/orders.ts";
+  import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { arrowCity, typedCity } from "./cityAim.ts";
   import type { Table } from "./table.svelte.ts";
 
-  let { table, legalCities, cityOnly, oncity }: {
+  let { table, cities, legalCities, cityOnly, oncity }: {
     table: Table;
+    cities?: PublicCities;
     legalCities?: ReadonlySet<CityId>;
     cityOnly: boolean;
     oncity: (city: CityId) => void;
@@ -29,6 +30,7 @@
   const marked = $derived(legalCities?.has(city));
   const unavailable = $derived(cityOnly && !marked);
   const label = $derived([target.name, cityContext(city), marked ? "Marked" : unavailable ? "Unavailable" : ""].filter(Boolean).join(" · "));
+  const facts = $derived(cities ? cityFacts(cities[city]) : []);
   const position = $derived(surface?.toScreen(CITY_POS[city]));
   const diameter = $derived.by(() => {
     if (!surface || !position) return 0;
@@ -105,7 +107,7 @@
 </script>
 
 {#if position && margin}
-  <button bind:this={control} type="button" class="aim" aria-label={`Map · ${label}`} aria-disabled={unavailable}
+  <button bind:this={control} type="button" class="aim" aria-label={[`Map · ${label}`, ...facts.map(f => f.text)].join(" · ")} aria-disabled={unavailable}
     aria-describedby={aimed ? help : undefined}
     style:width={pxToRem(diameter)} style:left={pxToRem(position.x)} style:top={pxToRem(position.y)}
     onfocus={focus} onblur={() => aimed = undefined} onkeydown={keydown} onclick={activate}></button>
@@ -114,6 +116,13 @@
       <InlineSymbol id={target.affiliation} size="lg" />
       <div>
         <span aria-live={aimed ? "polite" : "off"}>{label}</span>
+        {#if facts.length}
+          <div class="facts">
+            {#each facts as fact (fact.icon)}
+              <span><InlineSymbol id={fact.icon} />{fact.text}</span>
+            {/each}
+          </div>
+        {/if}
         {#if aimed}<small id={help}>Arrows or type a city · Enter or Space to select · Esc to return</small>{/if}
       </div>
     </div>
@@ -148,6 +157,8 @@
     font-weight: 600;
     line-height: 1.2;
   }
+  .facts { display: flex; gap: var(--space-1) var(--space-3); flex-wrap: wrap; max-width: 30rem; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-block: var(--space-1); }
+  .facts span { display: flex; gap: var(--space-1); align-items: center; white-space: nowrap; }
   small {
     display: block;
     font-size: var(--font-size-label);

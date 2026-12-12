@@ -3,8 +3,9 @@
 </script>
 
 <script lang="ts">
-  import { pack, type PlayerView, type SeatId } from "@repo/game";
+  import { AFFILIATIONS, pack, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { cityContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -64,7 +65,9 @@
       },
     };
   }));
+  const groups = $derived(AFFILIATIONS.filter(id => owner.assembly.cards[id].length));
   const description = $derived([
+    ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
     cityName, duty && (active ? duty : `${duty} in turn order`),
     `${hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
     cover && `Cover: ${cover.coverScratched} of ${cover.coverTrackLength} marks scratched`,
@@ -100,6 +103,13 @@
           {/each}
         </span>
       {/if}
+      {#if !small && groups.length}
+        <span class="groups" aria-hidden="true">
+          {#each groups as id (id)}
+            <span><InlineSymbol {id} />{owner.assembly.cards[id].length}</span>
+          {/each}
+        </span>
+      {/if}
     </span>
   </button>
   {#if hand.length}
@@ -111,10 +121,14 @@
             type="button" class="card" data-hand-card={item.id} class:chosen={selected.includes(item.id)}
             disabled={offers && !offers.includes(item.id)}
             aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}`}
+            aria-describedby={item.card.face.kind === "city" ? `${handId}-${i}` : undefined}
             style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
             style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
             onclick={() => oncard(item.card, item.id, seat)}
           >
+            {#if item.card.face.kind === "city"}
+              <span hidden id={`${handId}-${i}`}>{cityContext(item.card.face.city)}</span>
+            {/if}
             <PlayingCard {stock} card={item.card} marks={item.marks} />
           </button>
         {/each}
@@ -155,6 +169,9 @@
   .scratched::after {
     content: ""; position: absolute; inset: -25% 40%; background: var(--surface-cover-foil); rotate: 35deg;
   }
+  .groups, .groups span { display: flex; align-items: center; gap: var(--space-1); }
+  .groups { font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .groups span { gap: var(--space-0-5); }
   .cards { flex: 1; min-width: 0; position: relative; height: 10.625rem; }
   .fan {
     display: flex; justify-content: center; align-items: flex-end; gap: var(--space-1);

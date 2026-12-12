@@ -6,6 +6,7 @@
   import { onMount } from "svelte";
   import { BasicShadowMap, NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import type { PublicCities } from "#lib/board/cityInfo.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -34,6 +35,7 @@
     satellites?: readonly BoardSatellite[];
     checkpoints?: readonly [CityId, CityId][];
     mapStickers?: MapStickerState;
+    cities?: PublicCities;
     cityOnly?: boolean;
     legalCities?: ReadonlySet<CityId>;
     riskSpotlights?: readonly BoardRiskSpotlight[];
@@ -65,6 +67,7 @@
     satellites,
     checkpoints,
     mapStickers,
+    cities,
     cityOnly = false,
     legalCities,
     riskSpotlights,
@@ -206,7 +209,7 @@
       />
     </div>
   </Canvas>
-  <CityAim {table} {cityOnly} {legalCities} oncity={selectCity} />
+  <CityAim {table} {cities} {cityOnly} {legalCities} oncity={selectCity} />
 
   <div
     bind:this={calloutEl}

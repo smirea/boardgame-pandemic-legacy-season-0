@@ -199,9 +199,9 @@ function furniture(paint: Paint, palette: Palette, id: CityId) {
   paint.fillStyle = palette.inkMuted;
   paint.fillText(city.country, SPINE + 12, 54, room);
 
-  const tabHeight = 30;
-  const tabY = CARD.height - 46;
-  const badgeRadius = 18;
+  const tabHeight = 52;
+  const tabY = CARD.height - 62;
+  const badgeRadius = 24;
   const badgeOuter = badgeRadius * 1.08 + 1.8;
   const badgeX = SPINE + badgeOuter;
   const badgeY = tabY + tabHeight / 2;
@@ -209,21 +209,15 @@ function furniture(paint: Paint, palette: Palette, id: CityId) {
   const padRight = 10;
   const maxTextWidth = CARD.width - 10 - textX - padRight;
 
-  const label = region.label.toUpperCase();
-  let labelSize = 19;
-  let tracking = 3;
+  const regionName = region.label.toUpperCase();
+  const team = affiliation.label.toUpperCase();
   paint.textAlign = "left";
-  paint.font = `800 ${labelSize}px ${palette.font.display}`;
-  spaced(paint, tracking);
-  while (paint.measureText(label).width > maxTextWidth && tracking > 1.2) {
-    tracking = Math.max(1.2, tracking - 0.4);
-    spaced(paint, tracking);
-  }
-  while (paint.measureText(label).width > maxTextWidth && labelSize > 15) {
-    labelSize -= 1;
-    paint.font = `800 ${labelSize}px ${palette.font.display}`;
-  }
-  const textWidth = paint.measureText(label).width;
+  paint.textBaseline = "middle";
+  paint.font = `800 19px ${palette.font.display}`;
+  spaced(paint, 1.4);
+  const regionWidth = paint.measureText(regionName).width;
+  paint.font = `800 26px ${palette.font.display}`;
+  const textWidth = Math.min(maxTextWidth, Math.max(paint.measureText(team).width, regionWidth));
   const tab = { x: badgeX, y: tabY, width: textX - badgeX + textWidth + padRight, height: tabHeight };
   paint.fillStyle = palette.margin;
   paint.fillRect(tab.x, tab.y, tab.width, tab.height);
@@ -231,8 +225,9 @@ function furniture(paint: Paint, palette: Palette, id: CityId) {
   paint.strokeStyle = palette.ink;
   paint.strokeRect(tab.x, tab.y, tab.width, tab.height);
   paint.fillStyle = palette.ink;
-  paint.textBaseline = "middle";
-  paint.fillText(label, textX, badgeY + 1.5);
+  paint.fillText(team, textX, tabY + 16, textWidth);
+  paint.font = `800 19px ${palette.font.display}`;
+  paint.fillText(regionName, textX, tabY + 39, textWidth);
 
   // Outer ink bezel + subtle lift shadow keep the cream medallion rim crisp over both the cream region bar and light map terrain.
   shadowed(paint, palette, () => {
@@ -449,7 +444,7 @@ function herePin(paint: Paint, palette: Palette, seat: PassportColor, at: { x: n
 function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot: { x: number; y: number }) {
   paint.save();
   paint.beginPath();
-  paint.rect(SPINE, PLATE, CARD.width - SPINE, CARD.height - PLATE - 55);
+  paint.rect(SPINE, PLATE, CARD.width - SPINE, CARD.height - PLATE - 66);
   paint.clip();
   if (marks.ruledOut) {
     const red = { color: palette.stamp, width: 9 };

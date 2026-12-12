@@ -55,7 +55,7 @@ import type {
 } from "./ids";
 import { readDebrief } from "./legacy";
 import { peekThreatTop } from "./odds";
-import type { World } from "./state";
+import type { Game, World } from "./state";
 
 export type Action =
   // Core 10 actions
@@ -185,10 +185,23 @@ export function priceText(cost: ReturnType<typeof actionCost>, match: string): s
   return `${spend} ${cost.matching} ${match[0]!.toUpperCase()}${match.slice(1)} City cards${cost.extra ? extra : ""}`;
 }
 
+function affiliationLabel(team: Affiliation) {
+  return team[0]!.toUpperCase() + team.slice(1);
+}
+
+export function cardsByAffiliation(game: Game, seat: SeatId) {
+  const cards: Record<Affiliation, CardId[]> = { allied: [], neutral: [], soviet: [] };
+  for (const id of game.players[seat].hand) {
+    const city = cityOfCard(game, id);
+    if (city) cards[cityDef(city).affiliation].push(id);
+  }
+  return cards;
+}
+
 export function assemblyRequirements(world: World, seat: SeatId) {
   const cost = actionCost(world, seat, "assemble-team");
   const { affiliation, name } = cityDef(world.game!.players[seat].location);
-  const team = affiliation[0]!.toUpperCase() + affiliation.slice(1);
+  const team = affiliationLabel(affiliation);
   const discount = cost.administrator ? " · Hospital Administrator pays one fewer" : "";
   return { cost, team, instruction: `${priceText(cost, team)} at a safehouse in ${name}${discount}` };
 }
@@ -454,9 +467,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
       if (action.cards.length !== cost.total) return price;
-      const matchingAff = action.cards.filter(
-        (id) => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation,
-      ).length;
+      const qualifying = cardsByAffiliation(game, seat)[locDef.affiliation];
+      const matchingAff = action.cards.filter(id => qualifying.includes(id)).length;
       if (matchingAff < cost.matching) return price;
       const unused = teams.find(t => t.city === null);
       if (!unused) {
@@ -504,6 +516,11 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       const req = objectiveTeamCount(obj);
       const cities = objectiveCities(world, obj);
       const short = (id: CityId) => activeTeamsInCity(game, id).length < req;
+      const needed = (id: CityId) => {
+        const { affiliation, name } = cityDef(id);
+        const team = affiliationLabel(affiliation);
+        return `Need ${req} active ${team} ${req === 1 ? "team" : "teams"} in ${name}`;
+      };
       if (obj.kind === "unknown-city" && !obj.targetRevealed) {
         if (cities.every(short)) return `Place ${req} active ${req === 1 ? "team" : "teams"} in a remaining candidate city.`;
         return null;
@@ -511,7 +528,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (obj.kind === "known-cities" || obj.kind === "unknown-city" || obj.kind === "bug-existing-control-center") {
         if (!cities.length) return "No target in this region";
         const target = cities.find(short);
-        return target ? `Need ${req} active ${req === 1 ? "team" : "teams"} in ${cityDef(target).name}` : null;
+        return target ? needed(target) : null;
       }
       if (obj.kind === "quarantine-exposed") {
         const target = action.targetCity;
@@ -528,7 +545,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
         if (cityErr) return cityErr;
         if (cityDef(target).region !== obj.region) return "Target city is not in the objective region";
         if (world.campaign.cities[target].exposedIntensity === null) return "That city is not Exposed";
-        if (short(target)) return `Need ${req} active teams in ${cityDef(target).name}`;
+        if (short(target)) return needed(target);
         return null;
       }
       return "Cannot use Acquire Targets on this objective type";

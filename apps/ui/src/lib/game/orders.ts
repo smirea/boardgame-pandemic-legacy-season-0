@@ -2,7 +2,8 @@ import {
   isFreeAction, isRestrictionActive, pack, type RestrictionId,
   type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
-import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
+import { cityContext } from "#lib/board/cityInfo.ts";
+import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 
 type Kind = Action["a"];
 export const orders: Record<Kind, [string, AnySymbolId]> = {
@@ -57,11 +58,6 @@ export function nameOf(view: PlayerView, seat: SeatId) {
 
 export function teamLabel(id: string) {
   return id.replace("-", " ").replace(/^./, c => c.toUpperCase());
-}
-
-export function cityContext(id: CityId) {
-  const city = pack.cityById[id];
-  return `${SYMBOL_BY_ID[city.affiliation].label} · ${pack.regionNames[city.region]}`;
 }
 
 export function exchangeLabel(view: PlayerView, offer: Extract<Action, { a: "share-intel" }>, selecting = false) {
