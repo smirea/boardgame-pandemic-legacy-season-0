@@ -392,3 +392,23 @@ test("a Control Center and its Bug become public only after their respective pre
     expect(city.bugged).toBe(index >= bug);
   }
 });
+
+test("a backup keeps an earlier unarchived attempt separate from the current recording", () => {
+  const earlier = createMilestoneScenario("january-upkeep", { playerCount: 2, seed: 42 });
+  const initial = earlier.state.world;
+  const first = createRecording(toSave(initial), { id: "first" });
+  for (const { player } of initial.table.seats) {
+    const before = earlier.state.world;
+    const command = { type: "FINISH_UPKEEP", player } as const;
+    earlier.dispatch(command);
+    recordGameStep(first, before, earlier.state.world, command);
+  }
+  const current = createMilestoneScenario("march-medusa", { seed: 42, playerCount: 2 }).state.world;
+  const next = createRecording(toSave(current), { id: "current" });
+  const raw = { ...saveCampaign(current, null, next), pendingReplays: [first] };
+  const saved = parseCampaignSave(JSON.parse(JSON.stringify(raw)));
+  expect(saved.record?.id).toBe(next.id);
+  expect(saved.pendingReplays?.[0]?.id).toBe(first.id);
+  expect(loadReplay(saved.pendingReplays![0]).frames.at(-1)!.world.campaign.results).toEqual(initial.campaign.results);
+  expect(() => parseCampaignSave({ ...raw, pendingReplays: [next] })).toThrow();
+});

@@ -13,17 +13,25 @@
     palette: Palette;
     session: GameSession;
     onclose: () => void;
-    onexit: () => void;
+    onexit: (force?: boolean) => void;
   } = $props();
   const inspection = tableInspection(() => true);
   let status = $state("");
+  let confirming = $state(false);
+  let saving = $state(false);
 
   async function save() {
+    if (saving) return;
+    saving = true;
+    confirming = false;
+    status = "";
     try {
       await session.flush();
       status = "Saved to this browser";
     } catch (error) {
-      status = String(error);
+      if (!session.savingError) status = String(error);
+    } finally {
+      saving = false;
     }
   }
 </script>
@@ -38,13 +46,26 @@
     <AudioMixer />
     {#if session.mode !== "join"}
       <div>
-        <button type="button" onclick={save}>Save now</button>
+        <button type="button" disabled={saving} onclick={save}>{saving ? "Saving…" : "Save now"}</button>
         <button type="button" onclick={() => downloadJson(session.roomTitle + ".json", session.exportSave())}>Download backup</button>
       </div>
     {/if}
-    {#if status}<p role="status">{status}</p>{/if}
+    {#if session.savingError}
+      <p role="alert">{session.savingError}</p>
+      {#if confirming}
+        <p>Leave this table without saving your latest progress?</p>
+        <div>
+          <button type="button" onclick={() => confirming = false}>Cancel</button>
+          <button type="button" onclick={() => onexit(true)}>Leave without saving</button>
+        </div>
+      {:else}
+        <button type="button" onclick={() => confirming = true}>Leave without saving…</button>
+      {/if}
+    {:else if status}
+      <p role="status">{status}</p>
+    {/if}
     <div>
-      <button type="button" onclick={onexit}>{session.mode === "join" ? "Leave room" : "Save and leave"}</button>
+      <button type="button" disabled={saving} onclick={() => onexit()}>{session.mode === "join" ? "Leave room" : "Save and leave"}</button>
       <button type="button" class="resume" onclick={onclose}>Back to table →</button>
     </div>
     </section>
@@ -56,6 +77,7 @@
   .shared { display: grid; width: 62rem; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: center; }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
   p { margin-bottom: var(--space-1); }
+  p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); border-top: 1px solid var(--border-strong); padding-top: var(--space-5); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
   .resume, button:hover { background: var(--surface-saffron); color: var(--ink-paper); }

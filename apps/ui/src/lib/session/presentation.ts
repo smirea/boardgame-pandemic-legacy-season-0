@@ -72,7 +72,12 @@ export type Presentation = {
 };
 
 export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 };
-export type CampaignSave = Save & { assignments?: readonly Assignment[]; record?: GameRecording; presentation?: ReadingPosition & { before: Save } };
+export type CampaignSave = Save & {
+  assignments?: readonly Assignment[];
+  record?: GameRecording;
+  pendingReplays?: GameRecording[];
+  presentation?: ReadingPosition & { before: Save };
+};
 
 function handling(task: PackageTask): Moment[] {
   return handlingSteps(task).map(step => ({ kind: "handling", task, step }));
@@ -458,6 +463,17 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
       history = recordingFrames(save.record);
       save.world = recoverRecordedDiscard(save.world, history.at(-1)!);
     }
+  }
+  const pendingReplays = (raw as CampaignSave).pendingReplays;
+  if (pendingReplays !== undefined) {
+    if (!Array.isArray(pendingReplays)) throw new Error("Invalid pending recordings");
+    const ids = new Set([save.record?.id]);
+    save.pendingReplays = pendingReplays.map((rawRecord) => {
+      const pending = parseGameRecording(rawRecord);
+      if (ids.has(pending.id)) throw new Error("Duplicate recording in backup");
+      ids.add(pending.id);
+      return pending;
+    });
   }
   const cursor = (raw as CampaignSave).presentation;
   if (cursor === undefined) return save;

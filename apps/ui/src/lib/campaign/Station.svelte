@@ -62,10 +62,7 @@
   }
 
   async function recordings() {
-    if (!isolated) {
-      await replayLibrary.flush();
-      return replayLibrary.list();
-    }
+    if (!isolated) return replayLibrary.list();
     return [...localRecords.values()].map((record) => {
       const frames = loadReplay(record).frames;
       return describeReplay(record, frames.at(-1)!.world);
@@ -98,8 +95,8 @@
       try {
         await session.flush();
       } catch (error) {
-        menu = false;
-        problem = String(error);
+        if (session.savingError) menu = true;
+        else problem = String(error);
         return;
       }
     }
@@ -165,9 +162,9 @@
       <Campaign {session} {assets} paused={menu} onmenu={() => menu = true} />
     </div>
     {#if menu}
-      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={() => leave()} />
+      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={(force) => leave(force)} />
     {/if}
-    {#if session.savingError || (session.mode !== "solo" && session.status !== "connected")}
+    {#if !menu && (session.savingError || (session.mode !== "solo" && session.status !== "connected"))}
       <button class="warning" type="button" onclick={() => menu = true}>
         {session.savingError || `${session.connectionLabel} · ${session.room}`}
       </button>

@@ -99,3 +99,18 @@ I used Bun 1.4.5, fresh fixtures, disposable files and a new local server and br
 - All six root commands passed. `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (148 passed), `bun run build` (large chunk warning).
 
 **Unverified here.** The in-memory exercise bypassed multiplayer `GameSession` routing, operative selection, wardrobe scoping, withdrawal, Event request echoes and drawing recovery. Production signaling, real WebRTC delivery, loss and reconnect, browser storage denial and page-hide recovery, every observer-visible cue or ballot, intermediate animation frames, sound, remote feedback delivery and complete V01 coverage remain outside these observations. Neither a staged choice nor an import proves campaign reachability.
+
+## Integrated write recovery after `3cd816c`
+
+I reproduced the false success at 1440×932 by aborting only read-write transactions on `season0-replays` in a private browser. The shared May booklet moved from position 10 to 11 while the stored replay stayed at 10. Save now reported success. Reopening that profile with the new build repaired the replay from the campaign save at 11.
+
+The session now awaits the shared library’s `keep` for an immutable recording and uses the same revision for the campaign. A backup includes an earlier attempt when a new recording begins before the library has accepted the last one. Each imported recording gets its own identity. The pending entries leave the backup once the library accepts them. This is local recovery data, outside public table snapshots.
+
+| Rehearsal in the built client | Observed result |
+| --- | --- |
+| Abort replay writes on the next page at 1440×932, then campaign writes on the following page at 1728×1117 | The affected database stayed a page behind. The table named the failure, Save and leave kept the menu open, and both downloads resumed on the visible page. Cancel returned to the menu. Restoring writes and pressing Save now brought both stored recordings into exact agreement at positions 12 and 13. |
+| Refuse replay writes for Begin January and Start January | Both commands remained in separate recordings in the backup. Reload at 1728×1117 restored both original IDs and cleared the pending list. A second profile imported the file at 1440×932 and got two new IDs. Seeking to End showed the lobby for the opening and the first undrawn card for the attempt. |
+| Deny opening either IndexedDB database in a new game | The table warned about the failed campaign save. Download backup worked before explicitly confirming Leave without saving. With storage available again, I imported that file, drew the first card and refreshed immediately. Both stores resumed on its first reading. |
+| Try a backup repeating the active recording ID in the pending list | The import failed with a duplicate ID warning. The existing save and recording still opened at the prior reading. |
+
+All six checks passed with 157 logic tests. The additional parsing test catches silent loss of a previous attempt and ambiguous recording IDs. The local compatibility pass successfully restored 328 saves, including 97 recordings and cursor versions 1 to 5. The transaction failures and access denials were injected in private profiles. This covers the application's response to rejected writes. It does not measure physical disk exhaustion or administrator policies.

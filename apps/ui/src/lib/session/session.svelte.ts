@@ -6,6 +6,7 @@ import {
   optionsFor,
   phaseOf,
   recordGameStep,
+  recordingFrames,
   reject,
   toSave,
   viewFor,
@@ -245,7 +246,7 @@ export class GameSession implements SessionView {
   readonly #sketch: SvelteSketch;
   #record: GameRecording | null = null;
   #completed: GameRecording | null = null;
-  #archiving = Promise.resolve();
+  #pendingReplays = new Map<string, { record: GameRecording; world: World }>();
   savingError = $state<string | null>(null);
   #pendingWrite = Promise.resolve();
   #drawingsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -417,7 +418,6 @@ export class GameSession implements SessionView {
           if (this.replaced || !this.saveId) return;
           this.#saveDrawingsNow();
           saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.exportSave()! });
-          void replayLibrary.flush();
         };
         // Queue the last state before the engine library's pagehide handler makes its synchronous recovery copy.
         window.addEventListener("pagehide", this.#onPageHide, true);
@@ -667,7 +667,12 @@ export class GameSession implements SessionView {
   }
 
   exportSave(): CampaignSave | null {
-    return this.#engine ? saveCampaign(this.#engine.state.world, this.#presentation, this.#record ?? this.#completed, this.#assignments) : null;
+    if (!this.#engine) return null;
+    const save = saveCampaign(this.#engine.state.world, this.#presentation, this.#record ?? this.#completed, this.#assignments);
+    // A new attempt replaces save.record even if the previous one hasn't reached the replay library yet.
+    const earlier = [...this.#pendingReplays.values()].filter(({ record }) => record.id !== save.record?.id);
+    if (earlier.length) save.pendingReplays = earlier.map(({ record }) => structuredClone(record));
+    return save;
   }
 
   #restoreCampaign(save: CampaignSave, fork = false): void {
@@ -675,10 +680,19 @@ export class GameSession implements SessionView {
     this.#request = null;
     this.#presentation = resumePresentation(save);
     this.#completed = null;
-    this.#record = save.record ? structuredClone(save.record) : null;
-    if (this.#record && (fork || this.#record.meta.saveId !== this.saveId)) {
-      this.#record.id = crypto.randomUUID();
-      this.#record.meta.saveId = this.saveId;
+    const restore = (saved: GameRecording) => {
+      const record = structuredClone(saved);
+      if (fork || record.meta.saveId !== this.saveId) {
+        record.id = crypto.randomUUID();
+        record.meta.saveId = this.saveId;
+      }
+      return record;
+    };
+    this.#record = save.record ? restore(save.record) : null;
+    for (const saved of save.pendingReplays ?? []) {
+      const record = restore(saved);
+      if (this.#persist) this.#pendingReplays.set(record.id, { record, world: recordingFrames(record).at(-1)! });
+      this.#temporary?.replays.set(record.id, record);
     }
   }
 
@@ -789,7 +803,6 @@ export class GameSession implements SessionView {
       this.#noticeTimer = null;
     }
     this.#saveDrawingsNow();
-    if (this.#persist) void replayLibrary.flush();
     clearTimeout(this.#settling);
     this.#sketch.dispose();
     this.#unsubCursors();
@@ -797,26 +810,48 @@ export class GameSession implements SessionView {
     this.#net.close();
   }
 
-  #flushPersistenceNow(): void {
+  #flushPersistenceNow(archive = false): void {
     if ((!this.#persist && !this.#temporary) || !this.#engine || !this.saveId || this.replaced) return;
     const id = this.saveId;
     const name = this.roomTitle;
     const save = this.exportSave()!;
+    if (archive && this.#persist && save.record) {
+      this.#pendingReplays.set(save.record.id, { record: save.record, world: save.presentation?.before.world ?? save.world });
+    }
+    const queued = [...this.#pendingReplays.values()];
     this.#pendingWrite = this.#pendingWrite.then(async () => {
+      const pending = queued.filter(item => this.#pendingReplays.get(item.record.id) === item);
+      const results = await Promise.allSettled(pending.map(({ record, world }) => replayLibrary.keep(record, world)));
+      let error: string | null = null;
+      for (const [i, result] of results.entries()) {
+        const item = pending[i]!;
+        if (result.status === "rejected") {
+          error = "Recording not saved. Retry or download a backup.";
+        } else if (this.#pendingReplays.get(item.record.id) === item) {
+          this.#pendingReplays.delete(item.record.id);
+        }
+      }
+      if (save.pendingReplays) {
+        save.pendingReplays = save.pendingReplays.filter(record => this.#pendingReplays.has(record.id));
+        if (!save.pendingReplays.length) delete save.pendingReplays;
+      }
       try {
         await (this.#temporary?.library ?? saveLibrary).put({ id, name, save });
-        this.savingError = null;
-      } catch (error) {
-        this.savingError = `Cannot save in this browser. Download a backup before leaving. ${String(error)}`;
+      } catch {
+        error = "Campaign not saved. Retry or download a backup.";
       }
+      this.savingError = error;
     });
   }
 
   async flush(): Promise<void> {
     this.#flushPersistenceNow();
-    await Promise.all([this.#pendingWrite, this.#archiving]);
+    let writing;
+    do {
+      writing = this.#pendingWrite;
+      await writing;
+    } while (writing !== this.#pendingWrite);
     if (this.savingError) throw new Error(this.savingError);
-    if (this.#persist) await replayLibrary.flush();
   }
 
   #ensureInitialSeats(): void {
@@ -944,6 +979,7 @@ export class GameSession implements SessionView {
       if (pending && envelope.moment?.kind === "handling" && settled(envelope.moment.step)) {
         this.#settling = setTimeout(() => this.#showNext(pending), 1050);
       }
+      const recording = !!this.#record;
       if (this.#record) {
         markReading(this.#record, pending);
         const finished = !pending && (!state.world.game || phaseOf(state.world) === "finished");
@@ -951,16 +987,12 @@ export class GameSession implements SessionView {
         if (result) this.#record.meta.evaluation = result.evaluation;
         else delete this.#record.meta.evaluation;
         this.#temporary?.replays.set(this.#record.id, this.#record);
-        if (this.#persist) {
-          replayLibrary.keepSoon(this.#record, pending?.before ?? state.world);
-          if (finished) this.#archiving = replayLibrary.flush();
-        }
         if (finished) {
           this.#completed = this.#record;
           this.#record = null;
         }
       }
-      this.#flushPersistenceNow();
+      this.#flushPersistenceNow(recording);
     }
   }
 
