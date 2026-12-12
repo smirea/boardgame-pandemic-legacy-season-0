@@ -6,7 +6,7 @@
 
 **In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `8434698`, selected printed labels, miniatures and portraits in the integrated Feedback editor. Six checks passed with 163 tests. The three players resumed from the June result on `8434698`. Keep their save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Reopened D05 for incomplete backups. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
-**Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. Follow T01–07 for the integrated review. The shared campaign and G04 listening work remain separate.
+**Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -275,13 +275,13 @@ Follow [008](docs/design/directives/008-tutorials.md), [009](docs/design/directi
 
 **Integrated rehearsal, December 12.** The isolated guide preceded live play and the three annotation passes. Checked both starts from the poster, two independent seats through the Prologue result, restored introductions and January replay. The [audit](docs/playtests/tutorial-check.md) separates live evidence from staged branches and records the review fixes. G04 retains the complete human listening pass.
 
-- [ ] T01 Rehearse production notes and projections in isolation. Check both starts, silence, real voice timing, replay, early exit, keyboard, pointer and disabled help.
-- [ ] T02 Show map, opening Threat groups, agents, Incidents, eyes, teams, flight costs and the first turn in live play. Follow actual draws and clear stale guidance without delaying play.
-- [ ] T03 Audit every voiced and written dialogue line by reading and speaker. Check matched words, timing, player names and non-mechanical uses. Inspect later mentions without replaying the introduction.
-- [ ] T04 Audit each printed family, face and inspection surface. Keep later concepts behind their actual discovery. Verify on-demand terms in the game and in the archive.
-- [ ] T05 Verify persistence, local controls, reconnect, replay, interruption and presentation boundaries at both laptop sizes. Record the integrated checks and independent reviews.
-- [ ] T06 Keep all original scans and comparison controls in [Originals](docs/design/directives/009-originals.md). Check source text and description search, all records and loose media, native readings, backs, stickers, handling and loss at both sizes.
-- [ ] T07 Review [both faces and every line](docs/design/digital-readings-progress.md). Keep dialogue, meaningful rules, discoveries and decisions. Replace handling, lookups and filing with their actions. Sign passports in seat order and resume on the last signature. Verify audio, disclosure and recovery.
+- [x] T01 Rehearse production notes and projections in isolation. Check both starts, silence, real voice timing, replay, early exit, keyboard, pointer and disabled help.
+- [x] T02 Show map, opening Threat groups, agents, Incidents, eyes, teams, flight costs and the first turn in live play. Follow actual draws and clear stale guidance without delaying play.
+- [x] T03 Audit every voiced and written dialogue line by reading and speaker. Check matched words, timing, player names and non-mechanical uses. Inspect later mentions without replaying the introduction.
+- [x] T04 Audit each printed family, face and inspection surface. Keep later concepts behind their actual discovery. Verify on-demand terms in the game and in the archive.
+- [x] T05 Verify persistence, local controls, reconnect, replay, interruption and presentation boundaries at both laptop sizes. Record the integrated checks and independent reviews.
+- [x] T06 Keep all original scans and comparison controls in [Originals](docs/design/directives/009-originals.md). Check source text and description search, all records and loose media, native readings, backs, stickers, handling and loss at both sizes.
+- [x] T07 Review [both faces and every line](docs/design/digital-readings-progress.md). Keep dialogue, meaningful rules, discoveries and decisions. Replace handling, lookups and filing with their actions. Sign passports in seat order and resume on the last signature. Verify audio, disclosure and recovery.
 
 ## P · Learn by playing
 
@@ -418,7 +418,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `474b847` | G07 G09 H08 M01–12 D05–06 · [Retiring objectives](docs/playtests/summer-check.md#retiring-objectives) | 46 staged results, 44 stacks, 88 new and 350 older save positions. A reconnected guest confirmed the tear for three clients without repeating the draw. Six checks and 163 tests passed. |
 | 2026-12-12 · after `8434698` | A02 C03 C07 D04 V04 · [Scene targets](docs/playtests/scene-feedback-check.md#keyboard-aim-and-capture) | Both built sizes picked the shared stand, Delhi text and marker, and portrait separately. Keyboard focus and city survived capture. No external submission. |
 | 2026-12-12 · `fd4d037` | T03 T05 T07 · [corrected speech and briefing order](docs/design/digital-readings-progress.md#review-and-recovery) | Checked both starting saves, the D190 recording and all 152 playable debriefs in search. All 165 tests passed. | Neon XHigh approved. Independently checked 2,828 positions across both campaign branches. |
-| 2026-12-12 · integrated with `b42ec14` | T03–07 B04 G09 · [replacement objectives](docs/design/digital-readings-progress.md#replacement-objectives) | Checked the June failure, retirement, both new goals and the searched files at both sizes. The six staged years included 3,786 restored positions. | All six checks passed with 166 tests. |
+| 2026-12-12 · integrated with `b42ec14` | T03–07 B04 G09 · [replacement objectives](docs/design/digital-readings-progress.md#replacement-objectives) | Checked the June failure, retirement, both new goals and the searched files at both sizes. The six staged years included 3,786 restored positions. | All six checks passed with 166 tests. Neon XHigh approved `84a0f95` after checking all 11 goals and the prior save formats. |
 
 ### Milestone follow-through
 

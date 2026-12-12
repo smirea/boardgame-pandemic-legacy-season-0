@@ -16,6 +16,8 @@ The [digital edit](../design/digital-readings-progress.md) retained 208 recorded
 
 The [card audit](tutorial-cards.md) covers both orientations of all 386 entries in 15 families. I reloaded the integrated catalog through Vite. There are candidate notes on 318 fronts and 93 reverses before campaign filtering. All 226 generic or absent reverses yielded no topics. I also exercised every subset of eight action stickers on four reference sheets, 1,024 combinations. The [62 topics](../../apps/ui/src/lib/tutorial/topics.ts) also serve board pieces, decisions, rules and documents.
 
+I searched each transcribed side by its opening characters and every distinct linked phrase, including all variants of the sticker sheets. All 37,074 searches preserved the full text and the order of the teaching links.
+
 ## Where the guide appears
 
 | Surface | Behavior |
@@ -67,6 +69,8 @@ A replacement objective can introduce two topics and still have more selectable 
 ## Originals
 
 The built index returns 1,242 archive records with 1,520 faces and 282 loose images, 1,524 results before filtering. Text-only records, alternate faces, loose sheet cells and mesh downloads remain discoverable. All 1,120 local media paths returned the on-disk byte length. The rulebook served a PDF byte range with status 206.
+
+I compared the full index with the server response. All 1,524 IDs are unique. The content and description fields include the supplied transcriptions, flavor, workshop labels, image notes, clarifications and provenance notes. The viewer also exposes the texture images on 13 models.
 
 - Searched for Coop’s “flying won’t be easy”, a workshop description, a provenance note, a filename, a printed Operations number and a misspelling. Changed scope, collection, kind and media, followed linked records, inspected each side at fit and native size, and returned by keyboard. Checked jumps from Cards, Pieces and Box & Dossiers.
 - Exercised the typeset readings, Threat and player backs, pocket strips, named Infection cards, reference stickers and loss gestures. Inspected the budget’s three spent marks, cancelled a tear and confirmed it once. Also tore an Operations card by dragging. The campaign sessions requested zero scan URLs. The only built route chunk containing the scan endpoint is Originals.
