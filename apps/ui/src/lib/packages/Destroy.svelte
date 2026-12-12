@@ -18,7 +18,9 @@
   } = $props();
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
   const budgetMarks = $derived.by(() => {
-    if (!face?.card || task.item !== "card" || task.ref !== "legacy/03-07") return;
+    if (!face?.card || task.item !== "card") return;
+    if (task.ref === "operations/81") return 3;
+    if (task.ref !== "legacy/03-07") return;
     const remaining = view.campaign.discretionaryBudgetBoxesLeft;
     const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
     return remaining === null ? 3 : 3 - remaining + spent;
