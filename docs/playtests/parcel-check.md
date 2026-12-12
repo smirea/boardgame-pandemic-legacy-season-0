@@ -18,3 +18,9 @@ Generated isolated backups with the engine’s box and pocket openings on earlie
 - At both sizes, 0006 delivered nine security tokens. The three seated references and the reserve kept the earlier actions and gained Enter/Exit Infiltration Site and Infiltrate before the reading continued.
 
 All six repository checks passed with 173 tests unchanged. This covers staged local handling. Live campaign progression, remote peers and listening were outside the rehearsal.
+
+## Recovery after Neon review
+
+Reproduced both findings on `5f1b1b1`. In Box inventory, blocking the satellite model left a model error on the sealed packet when switching directly from 0008 to 0005. Removing the debug page’s outer main element in the browser also reproduced focus dropping to the document on successful retry.
+
+After the fix, switched directly from the failed 0008 to 0005 at 1440×932 and to 0006 at 1728×1117. Both showed their own headings. At both sizes, without the outer main element, Retry images restored focus to Return to box in inventory and to the named pocket in read-only pocket 11. Neither submitted. In Table & Turns, blocked the 0006 action scans and 0008 satellite artwork on separate imported deliveries. Retry focused Press stickers into place. Enter filled all eight slots for 0006 and advanced each parcel to its reading. Both sizes had zero document overflow. All six checks passed again, including 173 tests.

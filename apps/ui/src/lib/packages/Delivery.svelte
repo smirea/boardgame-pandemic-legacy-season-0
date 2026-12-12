@@ -3,7 +3,6 @@
   import { BRIEFCASE_STICKERS, pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ParcelPrint from "./ParcelPrint.svelte";
-  import { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { PrintFailures } from "#lib/cards/print.ts";
   import ParcelSample from "./ParcelSample.svelte";
   import { packageStage } from "./motion.svelte.ts";
@@ -13,7 +12,7 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { BOX_METADATA, DESTINATIONS, type PackagePiece } from "./packageData.ts";
-  import { contents, type Opening } from "./openings.ts";
+  import { contents, origin, type Opening } from "./openings.ts";
 
   let { palette, view, restored, item, history, done, inventory, onfinish }: {
     palette: Palette;
@@ -91,6 +90,13 @@
   const needsPress = $derived(!history && !done && pieces.some(permanent));
   let submitted = $state(false);
   let finish: HTMLButtonElement;
+
+  function retry(button: HTMLButtonElement) {
+    failures.retry(() => {
+      if (document.activeElement === button) (onfinish ? finish : sheet).focus({ preventScroll: true });
+    });
+  }
+
   $effect.pre(() => {
     if (!onfinish || done) submitted = false;
   });
@@ -167,18 +173,22 @@
   });
 </script>
 
-<div class="delivery" class:transfer={labels.length > 0} bind:this={sheet} {@attach feedback("PackageContents", () => ({ source: item.id }))}>
+<div class="delivery" class:transfer={labels.length > 0} bind:this={sheet} tabindex="-1" role="group" aria-label={origin(item)}
+  {@attach feedback("PackageContents", () => ({ source: item.id }))}>
   <PaperSheet {palette} stock="security" elevated crease>
     <div class="record">
       <div class="heading" class:concealed={labels.length > 0 && !landed}>
         {#if failures.size}
-          {@render printNotice(failures, "[data-finish]")}
+          <div class="notice">
+            <span role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
+            <button type="button" onclick={event => retry(event.currentTarget)}>Retry images</button>
+          </div>
         {:else}
           <h3>{item.kind === "box" ? BOX_METADATA[item.id].title : item.id === "47" ? "Entrance" : history ? "Filed" : "From the dossier"}</h3>
         {/if}
       </div>
       <ul>
-        {#each pieces as piece, i (i)}
+        {#each pieces as piece, i (item.id + "/" + i)}
           {#if piece.to === "reference"}
             {@const label = i - (pieces.length - labels.length)}
             {@const batch = labels[label]!}
@@ -244,6 +254,14 @@
   .delivery { width: 48%; }
   .record { padding: var(--space-5); display: grid; gap: var(--space-3); }
   .heading { display: grid; align-items: center; min-height: 3.5rem; }
+  .notice { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-label); }
+  .notice button {
+    padding: var(--space-1) var(--space-2);
+    color: var(--ink-primary);
+    background: var(--surface-desk);
+    white-space: nowrap;
+    cursor: pointer;
+  }
   h3 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); font-weight: 700; text-transform: uppercase; }
   .illustrated { flex-direction: column; align-items: start; }
   .photo { width: 15rem; height: 13rem; }
