@@ -90,6 +90,12 @@
   const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const fields = $derived(printedFields(ref, reverse, body));
+  const eventNote = $derived.by(() => {
+    if (!legacy) return;
+    const instruction = text.match(/add the following Event card(s?)\b/i);
+    if (instruction) return instruction[1] ? "The Event cards follow in the Legacy deck." : "The Event card follows in the Legacy deck.";
+    if (!reverse && pack.events.some(event => event.unlockedBy === ref)) return "Legacy deck → Event pool";
+  });
   const passages = $derived((fields?.intro ?? body).split(/("[^"]*"|“[^”]*”)/g));
   let ready = $state(false);
   let columns = $state(1);
@@ -155,7 +161,7 @@
 </script>
 
 {#key moment}
-<div class="evidence" class:archived={current === undefined} class:plain={!print && pages === 1}
+<div class="evidence" class:filing={!!eventNote} class:archived={current === undefined} class:plain={!print && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   <div class="object">
     {#if print && !transcript}
@@ -210,6 +216,7 @@
       </PaperSheet>
     {/if}
   </div>
+  {#if eventNote}<p class="destination">{eventNote}</p>{/if}
   <nav aria-label="Inspect locally">
     {#if print}
       {#if !singleSide && (!transcript || sides[1])}
@@ -232,6 +239,9 @@
 
 <style>
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }
+  .filing { grid-template-rows: minmax(0, 1fr) auto 3.5rem; gap: var(--space-1); }
+  .destination { justify-self: center; padding: var(--space-1) var(--space-3); color: var(--ink-paper);
+    background: var(--surface-saffron); font-family: var(--font-typewriter); font-size: var(--font-size-body); }
   .archived { padding-top: var(--space-12); }
   .plain { grid-template-rows: minmax(0, 1fr); gap: 0; }
   .plain nav { display: none; }

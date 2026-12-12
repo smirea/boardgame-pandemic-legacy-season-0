@@ -14,6 +14,7 @@ import {
   isCoverPip,
   issueBox,
   issueDoor,
+  issueLegacyEvent,
   issueRestriction,
   pack,
   phaseOf,
@@ -431,6 +432,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       campaign.readings.push(entry);
       campaign.nextReadingId = entry.id + 1;
       if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
+      if (entry.kind === "legacy") issueLegacyEvent(campaign, entry.ref);
       if (moment.assessment) {
         const sheet = pending.assessments?.find(item => item.id === entry.ref);
         if (!sheet) throw new Error(`Missing assessment ${entry.ref}`);

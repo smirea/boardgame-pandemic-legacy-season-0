@@ -24,7 +24,6 @@ import type {
   BoxId,
   CityId,
   DoorId,
-  EventId,
   PassportColor,
   RuleId,
   SeatId,
@@ -151,8 +150,11 @@ function addRule(campaign: Campaign, rule: RuleId): void {
   if (!campaign.rules.includes(rule)) campaign.rules.push(rule);
 }
 
-function addEvent(campaign: Campaign, event: EventId): void {
-  if (!campaign.unlockedEvents.includes(event)) campaign.unlockedEvents.push(event);
+export function issueLegacyEvent(campaign: Campaign, ref: string) {
+  const event = pack.events.find(item => item.unlockedBy !== "start" && item.unlockedBy === ref);
+  if (!event) return false;
+  if (!campaign.unlockedEvents.includes(event.id)) campaign.unlockedEvents.push(event.id);
+  return true;
 }
 
 function addAssetsFromDoor(campaign: Campaign, door: DoorId): void {
@@ -2200,6 +2202,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
   const c = world.campaign;
   const game = world.game;
 
+  if (issueLegacyEvent(c, cardId)) return false;
   switch (cardId) {
     // --- Prologue ---
     case "legacy/00-01":
@@ -2242,18 +2245,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/01-06":
       return false;
-    case "legacy/01-07":
-      addEvent(c, "bureaucratic-entanglements");
-      return false;
-    case "legacy/01-08":
-      addEvent(c, "encoded-messages");
-      return false;
-    case "legacy/01-09":
-      addEvent(c, "weekend-rendezvous");
-      return false;
-    case "legacy/01-10":
-      addEvent(c, "scramble-teams");
-      return false;
 
     // --- February ---
     case "legacy/02-01":
@@ -2274,9 +2265,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/02-09":
       openDoor(world, "12");
       if (game?.outcome?.evaluation === "FAILING") readDebrief(world, 163);
-      return false;
-    case "legacy/02-10":
-      addEvent(c, "diversion");
       return false;
 
     // --- March ---
@@ -2312,9 +2300,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       openDoor(world, "A");
       openDoor(world, "13");
       return false;
-    case "legacy/03-09":
-      addEvent(c, "one-quiet-night");
-      return false;
 
     // --- April ---
     case "legacy/04-01":
@@ -2339,12 +2324,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       openDoor(world, "16");
       openDoor(world, "18");
       if (game?.outcome?.evaluation === "FAILING") readDebrief(world, 227);
-      return false;
-    case "legacy/04-22":
-      addEvent(c, "undocumented-actions");
-      return false;
-    case "legacy/04-23":
-      addEvent(c, "extended-time");
       return false;
 
     // --- May ---
@@ -2386,9 +2365,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/05-08":
       openDoor(world, "15");
       if (game?.outcome?.evaluation === "FAILING") readDebrief(world, 177);
-      return false;
-    case "legacy/05-09":
-      addEvent(c, "border-security");
       return false;
 
     // --- June ---
@@ -2438,9 +2414,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       openDoor(world, "22");
       if (game?.outcome?.evaluation === "FAILING") readDebrief(world, 116);
       return false;
-    case "legacy/06-14":
-      addEvent(c, "trial-vaccine");
-      return false;
 
     // --- July ---
     case "legacy/07-01":
@@ -2469,9 +2442,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       openDoor(world, "25");
       openDoor(world, "30");
       if (game?.outcome?.evaluation === "FAILING") readDebrief(world, 108);
-      return false;
-    case "legacy/07-07":
-      addEvent(c, "spectrum-interference");
       return false;
 
     // --- August ---
@@ -2555,9 +2525,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/09-12":
       openDoor(world, "23");
       if (game?.outcome?.evaluation === "FAILING") readDebrief(world, 220);
-      return false;
-    case "legacy/09-13":
-      addEvent(c, "decryption-book");
       return false;
 
     // --- October ---
