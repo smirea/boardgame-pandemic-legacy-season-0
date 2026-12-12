@@ -28,22 +28,34 @@
   });
   const print = $derived(face?.card && task.item === "card" ? paintDocumentCard(palette, task.label, face.text, { withMarks: budgetMarks !== undefined }) : undefined);
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
-  const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
-    const loss = disclosedLoss(view.campaign, `operations/${number}`);
-    if (!loss?.card) throw new Error(`No issued restriction at Operations ${number}`);
-    return { number, text: loss.text, print: paintDocumentCard(palette, loss.card.title, loss.text, { landscape: true }) };
-  }) : []);
+  const stack = $derived.by(() => {
+    function stackCard(id: string, title: string, text: string) {
+      return { id, text: `${title}. ${text}`, print: paintDocumentCard(palette, title, text, { landscape: true }) };
+    }
+    if (task.item === "objectives") return task.cards.map(code => {
+      const objective = view.game?.objectives.find(o => o.cardCode === code);
+      if (!objective) throw new Error(`Unissued objective ${code}`);
+      return stackCard(code, objective.title, objective.description);
+    });
+    if (task.item !== "restrictions") return [];
+    return task.cards.map(number => {
+      const loss = disclosedLoss(view.campaign, `operations/${number}`);
+      if (!loss?.card) throw new Error(`No issued restriction at Operations ${number}`);
+      return stackCard(loss.card.id, loss.card.title, loss.text);
+    });
+  });
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
-  const warning = {
+  const warning = $derived({
     "box-0005": "The box will be crushed unopened.",
     "legacy-deck": "All remaining cards will be destroyed unread.",
     blanks: "Only the unused Infection cards will be destroyed.",
-    restrictions: "The restrictions will be permanently lifted.",
+    restrictions: stack.length === 1 ? "The restriction will be permanently lifted." : "The restrictions will be permanently lifted.",
+    objectives: stack.length === 1 ? "This objective will be replaced." : "These objectives will be destroyed permanently.",
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
-  };
+  });
   let drag = $state<{ id: number; y: number; distance: number }>();
   let progress = $state(0);
   let armed = $state(false);
@@ -118,12 +130,12 @@
 
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
-  <p>{restrictions.length === 1 ? "The restriction will be permanently lifted." : warning[face?.report ? "report" : task.item]}</p>
+  <p>{warning[face?.report ? "report" : task.item]}</p>
   <button type="button" bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
-    class:restrictions={!!restrictions.length} style:--behind={restrictions.length - 1} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
+    class:stack={!!stack.length} style:--behind={stack.length - 1} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
     aria-label={`${verb} ${task.label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
-    aria-describedby={face || restrictions.length ? "handling loss-text" : "handling"}
+    aria-describedby={face || stack.length ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
     onclick={activate} onkeydown={(event) => { if (event.repeat) event.preventDefault(); }} onblur={cancel}>
@@ -136,8 +148,8 @@
             {#each Array(task.count) as _, i (i)}
               <span class="blank" style:--depth={task.count - i - 1}><InfectionSlip {task} /></span>
             {/each}
-          {:else if restrictions.length}
-            {#each restrictions as card, i (card.number)}
+          {:else if stack.length}
+            {#each stack as card, i (card.id)}
               <span class="order" style:--tilt={i % 2 === 0 ? -1 : 1}>
                 <canvas {@attach printFace(card.print)}></canvas>
               </span>
@@ -158,8 +170,8 @@
       {/each}
     {/if}
   </button>
-  {#if face || restrictions.length}
-    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{budgetMarks !== undefined ? ` ${budgetMarks} of 3 boxes checked.` : ""}</span>
+  {#if face || stack.length}
+    <span hidden id="loss-text">{face?.text ?? stack.map(card => card.text).join(" ")}{budgetMarks !== undefined ? ` ${budgetMarks} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}
@@ -205,8 +217,8 @@
   canvas { display: block; width: 100%; height: 100%; }
   .checks { position: absolute; left: 7%; bottom: 5%; width: 38%; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
-  .restrictions { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
-  .restrictions > span { grid-template-rows: repeat(var(--behind), 12.5cqw) auto; }
+  .stack { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
+  .stack > span:has(.order + .order) { grid-template-rows: repeat(var(--behind), 16cqw) auto; }
   .order {
     width: 96%;
     aspect-ratio: 1022 / 725;

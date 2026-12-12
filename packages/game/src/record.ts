@@ -98,12 +98,43 @@ function returnCheckpoints(before: EngineState, after: EngineState): EngineState
   return { ...after, world: { ...after.world, game: { ...game, supplies, checkpoints: [] } } };
 }
 
+function previousRetryOrder(patch: RecordedStep["patch"]) {
+  const added = patch.flatMap(({ p, v }) => {
+    if (p.length !== 4 || p[2] !== "readings" || !v || typeof v !== "object" || !("ref" in v)) return [];
+    return [v.ref];
+  });
+  for (const [first, second] of [["operations/89", "operations/66"], ["operations/83", "operations/84"]] as const) {
+    const index = added.indexOf(first);
+    if (index < 0 || added[index + 1] !== second) continue;
+    return (before: EngineState, after: EngineState) => {
+      const { campaign, game } = after.world;
+      const offset = campaign.readings.findIndex((entry, i) =>
+        i >= before.world.campaign.readings.length && entry.ref === second);
+      const a = campaign.readings[offset], b = campaign.readings[offset + 1];
+      if (!a || b?.ref !== first) return after;
+      const readings = [...campaign.readings];
+      readings[offset] = { ...b, id: a.id };
+      readings[offset + 1] = { ...a, id: b.id };
+      const oldGame = game && { ...game, log: game.log.map(entry => {
+        if (entry.t !== "reading") return entry;
+        const card = entry.readingId === a.id ? b : entry.readingId === b.id ? a : null;
+        return card ? { ...entry, ref: card.ref, title: card.title } : entry;
+      }) };
+      return { ...after, world: { ...after.world, game: oldGame, campaign: { ...campaign, readings } } };
+    };
+  }
+}
+
 // Preserve only obsolete effects the recording actually contains. Live decisions use today's rules.
 export function recordedOverrides(steps: readonly RecordedStep[]) {
   const changes = new Map<Command, (before: EngineState, after: EngineState) => EngineState>();
   const restoredSabik = steps.some(({ command, patch }) => command?.type === "UNDO" &&
     patch.some(change => change.p.join(".") === "world.campaign.helpFromSabikBoxesLeft" && change.v === 1));
   for (const { command, patch } of steps) {
+    if (command?.type === "CONTINUE" || command?.type === "DECIDE") {
+      const reorder = previousRetryOrder(patch);
+      if (reorder) changes.set(command, reorder);
+    }
     if (command?.type === "DECIDE" && command.answer.t === "december-choice" && command.answer.choice === "a"
       && patch.some(change => change.len === 0 && change.p.join(".") === "world.game.checkpoints")) {
       changes.set(command, returnCheckpoints);

@@ -1,6 +1,6 @@
 # Debrief field notes
 
-The integrated pass addresses the March gate, Washington condition, D123 navigation, printed cover, Bugs and trial notes. See the [current totals and follow-up](tutorial-check.md). The rehearsal below records the earlier branch.
+The integrated pass addresses the March gate, Washington condition, D123 navigation, printed cover, Bugs and trial notes. D190 now uses the corrected four-city recording and text. See the [current totals and follow-up](tutorial-check.md). The rehearsal below records the earlier branch.
 
 Campaign spoilers · 12 December 2026 · T03, B04, G01–03, G09 · isolated rehearsal on base `28b9d24`.
 
@@ -14,7 +14,7 @@ Compared the supplied line inventory with the story manifest, speaker, recording
 - D150 distinguishes the operatives from Soviet agents. D131 needs Neutral teams in São Paulo and Santiago. D225 needs Soviet teams in Prague and scratches active aliases. The operative in D137 is a pursuit target. D175's cover story, D198's attaché case and D191's visit to a hotel grant no corresponding cover, briefcase or infiltration action.
 - D105 describes a passport sticker. D169 describes exposed cities, with no Symptom cards implied by the population's condition. D182's historical trials, the D206 medical kit, the final evaluations and both epilogues stay free of hints about future or unrelated rules.
 - Early Control Centers are targets for teams. The dialogue uses acquisition or identification until satellite rules arrive. Later bugs can explain the separate Disable action. D114, D151 and D229 leave advance clues about later discoveries plain. D192 and D231 affect multiple aliases, so the active-alias cover explanation would give the wrong scope.
-- [D190](../game/records/debrief/190.md) says three in the voice and flavor. The erratum and engine use four. The cues explain disruption and exposure without repeating the count or introducing starting intensity. [D100](../game/records/debrief/100.md) also has a printed three/four discrepancy. Archive and recordings are unchanged.
+- In the original rehearsal, [D190](../game/records/debrief/190.md) said three in the voice and flavor. The erratum and engine use four. The integrated version aligns the two cues to the corrected recording. [D100](../game/records/debrief/100.md) also has a printed three/four discrepancy. Originals retains the source wording.
 
 ## Timing and rehearsal
 

@@ -30,7 +30,7 @@ The [card audit](tutorial-cards.md) covers both orientations of all 386 entries 
 | Passports, personnel and upgrades | Explain the alias, cover, current occupation, specialization, assessment, budget and selected upgrade. Keep immediate choices and secret cover marks separate. |
 | Boxes, dossiers and sites | Teach from the delivered booklet, filed rule or revealed location details. Keep the unopened object, hidden room and irreversible gesture clear of hints about their contents. |
 | Mission and annual reports | Explain Incident and Outbreak counts, funding and disclosed board changes. The scoring note becomes available at the annual review. |
-| Replays and debug | Replays permit inspection without recording introductions. Tutorial, card, story, file, table, passport, box and Event rehearsals supply local context. Campaign rehearsals have isolated storage. |
+| Replays and debug | Replays permit inspection without recording introductions. Tutorial, card, deck, story, file, table, passport, box and Event rehearsals supply local context. Campaign rehearsals have isolated storage. |
 
 The action log, chat, player names, votes, audio controls and cosmetic choices stay literal. A hand card, sealed object, scratch, tear or drag keeps its original input. Avoid interactive terms inside an existing button or hover slip. Use the neighboring detail or filed copy. The [Originals](../design/directives/009-originals.md) tab deliberately shows the unannotated source.
 
@@ -57,6 +57,12 @@ The integrated review found four issues. The silent introduction was not being r
 A second independent check confirmed all four corrections. The later digital edit brought the results of D180 and D192 back into the live and filed readings. Verified that terms in the result share the dialogue panel and do not overlap it. The first speaker in D123 still reveals no outcome. The second speaker and the return message fit together at both sizes.
 
 The [reading verification](../design/digital-readings-progress.md#4-verification) covers the new January handoff and updated presentation order. A character now speaks directly. Shared dialogue, local suggestions, revealed documents and future objectives still have independent lifetimes. The decision to enter setup stays with the group.
+
+### Replacement goals and corrected speech
+
+Neon XHigh confirmed the signing and consequence fixes at `9f2aa6a` and approved the save and D190 corrections at `fd4d037`. Both the spoken and the filed June reading use four cities. The [line audit](../design/digital-readings-progress.md#review-and-recovery) records the timing, search and old-save checks.
+
+A replacement objective can introduce two topics and still have more selectable terms in the goal. Reproduced **Teams** and a second floating **Control Centers** card appearing together. In the rebuilt briefing, selecting **active teams**, **Control Center** and **Asia** in turn changed the same panel. The next tear cleared it, and the second replacement opened **Quarantine**. The separate filed copy allows recall without replaying an introduction. Rechecked the [whole handoff](../design/digital-readings-progress.md#replacement-objectives) at 1440×932 and 1728×1117 with no document scroll.
 
 ## Originals
 

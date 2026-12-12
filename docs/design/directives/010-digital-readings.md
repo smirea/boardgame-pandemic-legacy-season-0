@@ -8,6 +8,8 @@ Let a character deliver the line. Keep the clue, cost or consequence a player ne
 
 In the [original January example](../reference/january-printed-instructions.png), only Coop’s first paragraph needs to reach the table. His mention of an alias can bring up its [field note](008-tutorials.md). **Create aliases** leads to the dressing room. The first player chooses a look, opens **Passport**, writes a name, chooses an occupation and signs. Others can inspect. Each signature hands control to the next unsigned seat. Follow the occupied seats as displayed in the lobby, including after a player moves. The final signature starts Coop’s next briefing. Keep the separate group decision to begin setup.
 
+When a debrief replaces an objective, let the table retire the issued card, then show the new title and goal in the order the debrief specifies. Use the same wording in Field Files. Leave the printed success and failure lookups to the engine. Keep explanations for words in the goal in one panel.
+
 ## Keep a record of the edit
 
 Classify both faces of a new card and each spoken or written line in the [progress file](../digital-readings-progress.md). Record what stays, what gets cut and which action or rule takes over. Keep the source intact in [Originals](009-originals.md). Check captions, audio, inline terms, the filed copy and the action log together. A conditional line belongs only on the path that earns it. Show a cost, destination or lasting change with the final speaker. Let the next decision present any optional reward. A linked term in the result shares the dialogue’s field note without interrupting the voice.

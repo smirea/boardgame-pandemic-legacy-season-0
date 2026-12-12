@@ -22,6 +22,7 @@
   let aimed = $state<CityId>();
   let previous: HTMLElement | undefined;
   let selected: CityId | undefined;
+  let interrupted: CityId | undefined;
   let prefix = "";
   let lastKey = 0;
   const surface = $derived(table.surface);
@@ -48,10 +49,20 @@
     }, { capture: true });
   });
 
+  function blur(event: FocusEvent) {
+    interrupted = event.relatedTarget instanceof Element && event.relatedTarget.hasAttribute("data-feedback-engine")
+      ? aimed : undefined;
+    aimed = undefined;
+  }
+
   function focus(event: FocusEvent & { currentTarget: HTMLButtonElement }) {
+    const resume = interrupted;
+    interrupted = undefined;
     if (!event.currentTarget.matches(":focus-visible")) return event.currentTarget.blur();
     const source = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : undefined;
-    if (selected && !cityOnly && (!source || source.closest("[inert]"))) {
+    if (resume && (!source || source.hasAttribute("data-feedback-engine"))) {
+      aimed = resume;
+    } else if (selected && !cityOnly && (!source || source.closest("[inert]"))) {
       aimed = selected;
     } else {
       previous = source;
@@ -117,7 +128,7 @@
   <button bind:this={control} type="button" class="aim" aria-label={[`Map · ${label}`, ...facts.map(f => f.text)].join(" · ")} aria-disabled={unavailable}
     aria-describedby={aimed ? help : undefined}
     style:width={pxToRem(diameter)} style:left={pxToRem(position.x)} style:top={pxToRem(position.y)}
-    onfocus={focus} onblur={() => aimed = undefined} onkeydown={keydown} onclick={activate}></button>
+    onfocus={focus} onblur={blur} onkeydown={keydown} onclick={activate}></button>
   {#if aimed || table.hovered}
     <div class="place" style:left={pxToRem(margin.x)} style:top={pxToRem(margin.y)}>
       <InlineSymbol id={target.affiliation} size="lg" />
@@ -146,6 +157,7 @@
     aspect-ratio: 1;
     border-radius: 50%;
   }
+  .aim:not(:focus-visible) { opacity: 0; }
   .aim:focus-visible {
     outline: 2px solid transparent;
     box-shadow: 0 0 0 3px var(--surface-map-margin), 0 0 0 5px var(--ink-paper), inset 0 0 0 2px var(--ink-paper);

@@ -107,7 +107,7 @@
       if (moment.task.kind === "destroy") {
         const loss = moment.task;
         if (loss.item === "card") return "card";
-        if (loss.item === "restrictions") return loss.label;
+        if (loss.item === "restrictions" || loss.item === "objectives") return loss.label;
         if (loss.item === "blanks") return loss.count === 1 ? "card" : "cards";
         if (loss.item === "legacy-deck") return "Legacy deck";
       }

@@ -33,10 +33,10 @@
   import { cardTopics } from "#lib/tutorial/cards.ts";
   import NotePanel from "#lib/tutorial/NotePanel.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
-  import { lineKey, passagesFor } from "#lib/tutorial/terms.ts";
+  import { lineKey, passagesFor, ruleTerms } from "#lib/tutorial/terms.ts";
 
   import type { storyLine } from "./reading.ts";
-  import { briefingCopy } from "./digital.ts";
+  import { briefingCopy, replacementObjectives } from "./digital.ts";
 
   let { reading, line, palette, current, sheet, page = $bindable(0), introduce = false, paused = false, captionInPrint = $bindable(false) }: {
     introduce?: boolean;
@@ -56,7 +56,7 @@
   const moment = $derived(`${reading.id}/${ref}/${line}`);
   const mentions = $derived(dialogue[lineKey(ref, line)]);
   const copy = $derived(briefingCopy(reading, line));
-  const print = $derived(copy ? null : printedCard(reading));
+  const print = $derived(!copy || replacementObjectives.has(ref) ? printedCard(reading) : null);
   const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
   const sides = $derived(reading.text.split("\n\n[BACK]\n"));
@@ -86,10 +86,16 @@
   const heading = $derived(copy ? copy.title : legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading && !copy ? text.slice(heading.length).trimStart() : text);
   const passages = $derived(copy ? [] : passagesFor(body, ref, reverse));
+  const related = $derived.by(() => {
+    if (!coaching) return [];
+    const terms = copy?.detail ? ruleTerms(copy.detail) :
+      passages.flatMap(part => part.annotations ?? (part.quoted ? [] : ruleTerms(part.text)));
+    return terms.map(term => term.topic);
+  });
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
   const reader = untrack(() => introduce) ?
-    provideReading(() => ({ id: `${moment}/${reverse}/${page}`, topics, paused })) : speaker;
+    provideReading(() => ({ id: `${moment}/${reverse}/${page}`, topics, related, paused })) : speaker;
   let previousPage = untrack(() => page);
 
   $effect.pre(() => {

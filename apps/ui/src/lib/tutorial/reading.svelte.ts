@@ -7,8 +7,8 @@ import type { Topic } from "./topics.ts";
 
 const readingKey = Symbol("Tutorial reading");
 type Choice = { topic: Topic; anchor?: string; mention?: Mention };
-type Line = { id: string; paused: boolean } & (
-  { ref: string; line: number; voiceUrl?: string; related?: readonly Topic[] } | { topics: readonly Topic[] }
+type Line = { id: string; paused: boolean; related?: readonly Topic[] } & (
+  { ref: string; line: number; voiceUrl?: string } | { topics: readonly Topic[] }
 );
 
 export function provideReading(source: () => Line) {
@@ -25,7 +25,7 @@ export function provideReading(source: () => Line) {
   });
   const topics = $derived.by(() => {
     const line = source();
-    if (!introductions.length || !("related" in line) || !line.related?.length) return introductions;
+    if (!introductions.length || !line.related?.length) return introductions;
     return [...new Set([...introductions, ...line.related.filter(t => guide?.allows(t))])];
   });
   let hover = $state.raw<Choice>();

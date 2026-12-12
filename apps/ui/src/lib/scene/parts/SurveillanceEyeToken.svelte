@@ -32,7 +32,7 @@
   {scale}
   userData={feedbackTag
     ? { feedback: feedbackTag }
-    : tag3D("SurveillanceEye", "src/lib/scene/parts/SurveillanceEyeToken.svelte:29", () => ({ highlighted }))}
+    : tag3D("SurveillanceEye", "src/lib/scene/parts/SurveillanceEyeToken.svelte", () => ({ highlighted }))}
   onpointerenter={(event) => {
     event.stopPropagation();
     onhoverchange?.(true);

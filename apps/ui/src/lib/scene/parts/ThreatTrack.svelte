@@ -54,7 +54,7 @@
   });
 </script>
 
-<T.Group userData={tag3D("ThreatTrack", "src/lib/scene/parts/ThreatTrack.svelte:56")}>
+<T.Group userData={tag3D("ThreatTrack", "src/lib/scene/parts/ThreatTrack.svelte")}>
   <T.Group rotation.y={rad(MAP_YAW)}>
     {#each rails as rail (rail.index)}
       <T.Mesh position={[rail.x, rail.y, rail.z]} rotation.z={rail.rz} castShadow>
@@ -68,7 +68,7 @@
         position={[slot.localX, slot.y, slot.localZ]}
         rotation.x={slot.rx}
         rotation.z={slot.rz}
-        userData={tag3D(`ThreatSlot · ${slot.index + 1}`, "src/lib/scene/parts/ThreatTrack.svelte:65", () => ({
+        userData={tag3D(`ThreatSlot · ${slot.index + 1}`, "src/lib/scene/parts/ThreatTrack.svelte", () => ({
           slot: slot.index + 1,
           rate: slot.rate,
         }))}
@@ -94,7 +94,7 @@
   <!-- Physical 3D brass-and-enamel collar framing the active Threat Level rate without obscuring the numeral. -->
   <T.Group
     position={[marker.x!, marker.y! + thickness, marker.z!]}
-    userData={tag3D("ThreatMarker", "src/lib/scene/parts/ThreatTrack.svelte:94")}
+    userData={tag3D("ThreatMarker", "src/lib/scene/parts/ThreatMarker.svelte", undefined, { occludes: false })}
   >
     <T.Group rotation.y={rad(MAP_YAW)}>
       <T.Group rotation.x={marker.rx!} rotation.z={marker.rz!}>

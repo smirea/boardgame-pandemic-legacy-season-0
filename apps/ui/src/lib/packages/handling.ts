@@ -10,6 +10,12 @@ export function restrictionLoss(ids: readonly RestrictionId[]) {
   return { kind: "destroy", item: "restrictions", cards, label } satisfies PackageTask;
 }
 
+export function objectiveLoss(cards: string[]) {
+  if (!cards.length || new Set(cards).size !== cards.length) throw new Error("Expected distinct issued objectives");
+  const label = cards.length === 1 ? "1 objective" : `${cards.length} objectives`;
+  return { kind: "destroy", item: "objectives", cards, label } satisfies PackageTask;
+}
+
 export function handlingSteps(task: PackageTask): HandlingStep[] {
   switch (task.kind) {
     case "inventory": return ["inventory"];

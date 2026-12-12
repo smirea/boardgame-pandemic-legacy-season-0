@@ -12,6 +12,7 @@
   import { legacy, pendingFile, reports, reserve } from "#lib/files/documents.ts";
   import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
   import { readPalette } from "#lib/scene/palette.ts";
+  import { replacementObjectives } from "#lib/story/digital.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import { fresh, milestone, stage, submit, timeline, type Step } from "./fixtures.ts";
 
@@ -57,7 +58,6 @@
     for (const seat of full.game.seats) full.game.players[seat].hand = [];
   }
   const collection = reserve(full);
-  const substitutions = Object.values(pack.operationsArchive).filter(item => /OBJECTIVE \dA/.test(item.text));
   const notes = [
     ...pack.rulebookClarifications.map(n => ({ ...n, ref: n.id })),
     ...Object.entries(pack.recordClarifications).flatMap(([ref, entries]) => entries.map(n => ({ ...n, ref }))),
@@ -306,7 +306,7 @@
       </details>
     {/each}
     <h2>Substitute objectives</h2>
-    {#each substitutions as item (item.number)}
+    {#each replacementObjectives.values() as { card: item } (item.number)}
       <article>
         <button type="button" onclick={() => replacement(item.number)}>Operations {item.number}</button>
         <details><summary>Source</summary><p>{item.text}</p></details>

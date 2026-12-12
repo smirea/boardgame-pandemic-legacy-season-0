@@ -155,7 +155,9 @@ export function inspectRecording(record: GameRecording) {
         state = overrides.get(command)?.(state, result.state) ?? result.state;
         const adjusted = state.world !== result.state.world;
         if (state.undo !== result.state.undo) warnings.push(`Step ${index} preserved an older Undo of the last Help from Sabik box.`);
-        if (adjusted) warnings.push(`Step ${index} preserved the original D144 checkpoint return.`);
+        if (adjusted) warnings.push(state.world.campaign.readings !== result.state.world.campaign.readings
+          ? `Step ${index} preserved the recorded replacement objective order.`
+          : `Step ${index} preserved the original D144 checkpoint return.`);
         cues = (adjusted ? buildAnimationCues(before, state.world) : result.cues).map(item => item.cue);
         // Legacy gear also changes the snapshots inside the engine's private undo stack.
         if (migratedUndo && command.type === "UNDO") {

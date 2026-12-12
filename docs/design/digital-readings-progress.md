@@ -342,7 +342,7 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `debrief/187#0` | `narrator` | `debrief-187` | `KEEP` | [x] | [x] | Preserve control center bugged (electricians). |
 | `debrief/188#0` | `narrator` | `debrief-188` | `KEEP` | [x] | [x] | Preserve Nov Sydney pursuit intel (Fu-Go weather balloons & LION'S TOOTH). |
 | `debrief/189#0` | `morris/stern` | `debrief-189` | `KEEP` | [x] | [x] | Preserve Morris June review (filed edited `operations/62`). |
-| `debrief/190#0` | `narrator` | `debrief-190` | `KEEP` | [x] | [x] | Preserve June Europe trials failed. |
+| `debrief/190#0` | `narrator` | `debrief-190` | `KEEP` | [x] | [x] | June trial failure uses the corrected four-city recording. Link disruption at 0.20 s and exposure at 2.56 s. The paper transcription stays in Originals. |
 | `debrief/191#0` | `narrator` | `debrief-191` | `KEEP` | [x] | [x] | Preserve Feb NA scientists intel (parks/trails). Auto-files `operations/77`. |
 | `debrief/192#0` | `narrator` | `debrief-192` | `KEEP` | [x] | [x] | Keep the safehouse leak. Explain that each operative on this mission loses one cover on every alias. Show each affected passport. |
 | `debrief/193#0` | `narrator` | `debrief-193` | `KEEP` | [x] | [x] | Preserve Apr Europe control center bug failed. |
@@ -393,7 +393,7 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `debrief/238#0` | `narrator` | `debrief-238` | `KEEP` | [x] | [x] | Preserve Annual Review tier: Adequate (450–649). |
 | `debrief/239#0` | `narrator` | `debrief-239` | `KEEP` | [x] | [x] | Preserve Annual Review tier: Poor (300–449). |
 | `debrief/240#0` | `narrator` | `debrief-240` | `KEEP` | [x] | [x] | Preserve Annual Review tier: MIA (≤299). |
-| `debrief/241#0` | `narrator` | `debrief-241` | `KEEP` | [x] | [x] | Preserve Oct exporter escaped (attempt 2). |
+| `debrief/241#0` | `narrator` | `debrief-241` | `KEEP` | [x] | [x] | Keep the second October escape result with the October score. The recording is unchanged. |
 | `debrief/242#0` | `sabik/bitter` | `debrief-242` | `KEEP` | [x] | [x] | Preserve Sabik alliance acceptance. Hands directly to `GameBox` Box `0005` + unread-deck tear. |
 | `debrief/243#0` | `narrator` | `debrief-243` | `KEEP` | [x] | [x] | Preserve CIA epilogue (both completed. Paired with `246`). |
 | `debrief/244#0` | `narrator` | `debrief-244` | `KEEP` | [x] | [x] | Preserve sealed epilogue (genome yes, LION'S TOOTH no. Paired with `247`). |
@@ -485,8 +485,20 @@ The independent review of `4058cec` confirmed the four [guide corrections](../pl
 - **Continuity.** With muted audio, 01-01 introduced the alias, 01-02 showed targets, and restoring the campaign offered the next unseen note. Stepped through all four recorded positions in both directions. Checked the new backup reader against all 1,246 staged saved positions. The filed Operations 81 showed its remaining uses and current marks at both sizes. Its last use and the spent discretionary budget each showed three marks on the native card. Confirmed a single tear.
 - **Branches.** Projected the D180 return with the Exporter objective active and complete. The optional route choice appeared only in the active case. D192 queued losses on active identities and marked each other available alias on the participating passports in two-, three- and four-seat June setups. The live and filed text matched.
 
+Neon XHigh independently verified the order, results and recovery at `9f2aa6a`. After the briefing order changed, restored existing Prologue and January saves on the rebuilt app. The Prologue reached its map and draws. January retained the active signer across a reload and continued to 01-02 on the final signature. At `fd4d037`, the reviewer checked 2,828 positions across both branches and both versions of the briefing order. An old recording paused before a retired draw stops before the reveal even when live play can proceed.
+
+The corrected D190 recording exposed a mismatch between the filed text and the original archive. The [search check](../../apps/ui/src/lib/tutorial/terms.test.ts) now runs the actual filed text of all 152 playable debriefs through the same speaker boundaries used for dialogue. At both sizes the voice moved from **Disrupt trials** to **Exposed cities**. Both links worked again in the filed copy.
+
+### Replacement objectives
+
+All 11 Operations replacements (66–69 and 83–89) share the engine’s title and goal with Field Files. This is a change in the mission. Give it a short reading immediately after the old objective is torn. Omit the deck draw, the two printed debrief numbers and all filing directions. [Originals](directives/009-originals.md) keeps the complete source.
+
+- In **Box & Dossiers**, cancelled a short drag and a keyboard confirmation. A full drag and a second Enter each completed a stack once. Checked one and three objectives and four restrictions. Each covered card exposes its own title. Only the top card shows its goal.
+- In **Table & Turns**, staged a failed June at both laptop sizes. D190 named four cities. Marked Warsaw, Madrid, Istanbul and Rome. After D116, retired 06-05, read the new Control Center goal (66), retired 06-03 and read the new quarantine goal (89). The Safehouse carried over. The budget followed. Found both new goals in **Field files → Reserve**. Searching for “Control Center” preserved the links. Neither client requested a scan.
+- Checked both branches across 46 staged results at two seats, including replacements issued by a later decision. The 44 stacks retired 86 cards. The 22 individual replacements covered all 11 templates. Reopened 116 positions each for v5 and v6 and 204 for v7, including retired draws and both sides of every tear. Old briefings kept their order. No recording disclosed a replacement before its reveal.
+
 ### Staged campaign coverage
 
-Projected six accelerated campaigns through the engine, covering both November paths at two, three and four seats. Across the six runs, 10,671 commands produced 3,012 presentation steps. Removed 771 redundant Legacy draws and 495 logistics readings from those combined sequences while preserving player choices, discoveries, results and all 12 Event additions. Restored 1,246 saved presentation positions across the two-seat runs. The [resume check](../../apps/ui/src/lib/session/presentation.test.ts) also covers a save paused at a superseded draw and the earlier stopping point required for its replay.
+Projected six accelerated campaigns through the engine, covering both November paths at two, three and four seats. Across the six runs with objective retirement, 10,671 commands produced 3,342 presentation steps. The combined sequences omit 771 redundant draws and 429 logistics readings. They retain all 12 Event additions and 66 replacement objectives. Restored 3,786 saved presentation positions across the two-seat runs in formats 5, 6 and 7. The [resume check](../../apps/ui/src/lib/session/presentation.test.ts) also covers a save paused at a superseded draw and the earlier stopping point required for its replay.
 
 The staged paths reached 126 distinct Legacy references. The engine handles 23 more inside grouped grants. A separate September rehearsal covered the remaining record, with and without a Chronic Infection. The card arrived in the discard in one case and was torn up in the other. These runs exercise presentation order and recovery. The earned campaign has its own [play log](../playtests/seaside.md).

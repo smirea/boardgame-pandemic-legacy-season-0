@@ -1,4 +1,4 @@
-import { pack, readingForPlayers, type ReadingEntry } from "@repo/game";
+import { opsObjectiveTemplate, pack, readingForPlayers, type ReadingEntry } from "@repo/game";
 import { getReadingDisposition, normalizeReadingRef } from "./dispositions.ts";
 import { getStoryBeat } from "./storyManifest.generated.ts";
 
@@ -19,12 +19,16 @@ export function nextAction(ref: string) {
   return followThrough[normalizeReadingRef(ref)] ?? "Continue";
 }
 
+export const replacementObjectives = new Map(Object.values(pack.operationsArchive)
+  .filter(card => /OBJECTIVE \dA/.test(card.text))
+  .map(card => [`operations/${card.number}`, { card, objective: opsObjectiveTemplate(card.number) }]));
+
 export function needsReading(entry: Pick<ReadingEntry, "kind" | "ref">, assessment = false) {
   const disposition = getReadingDisposition(entry.ref);
   if (disposition === "decoy" || entry.ref === "prologue-end") return false;
   if (disposition === "story") return true;
   if (entry.kind === "legacy") return assessment || entry.ref === "legacy/09-11";
-  if (entry.kind === "operations") return !!pack.restrictionByOps[Number(entry.ref.slice("operations/".length))];
+  if (entry.kind === "operations") return replacementObjectives.has(entry.ref) || !!pack.restrictionByOps[Number(entry.ref.slice("operations/".length))];
   return true;
 }
 
@@ -92,6 +96,8 @@ type BriefingCopy = { title?: string; quote?: string; detail?: string; conversat
 
 export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | undefined {
   const ref = normalizeReadingRef(entry.ref);
+  const replacement = replacementObjectives.get(ref)?.objective;
+  if (replacement) return { title: replacement.title, detail: replacement.description };
   if (entry.kind === "legacy" && getReadingDisposition(ref) === "auto-handled") {
     if (ref === "legacy/09-11") return { title: "Relapse", detail: "Now in the player discard pile. On a draw or deal, each operative takes two Symptoms for every Chronic Infection on their passport." };
     if (["legacy/03-06", "legacy/06-07", "legacy/08-09"].includes(ref)) {

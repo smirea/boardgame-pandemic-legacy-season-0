@@ -451,6 +451,15 @@ function makeObjectiveFromTemplate(tpl: ActiveObjectiveTemplate): ActiveObjectiv
   };
 }
 
+function replaceFailedObjective(world: World, id: string, number: number) {
+  const retry = world.campaign.replayObjectives;
+  if (!retry) return;
+  const index = retry.findIndex(o => o.id === id && o.status !== "completed");
+  if (index < 0) return;
+  readOperationsCard(world, number);
+  retry[index] = opsObjectiveTemplate(number);
+}
+
 export function opsObjectiveTemplate(num: number): ActiveObjectiveTemplate {
   switch (num) {
     case 66:
@@ -962,13 +971,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
       if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
-    case 177: // May attempt 1 FAILING -> if Obj 3 failed, replace with Ops 88
-      if (c.replayObjectives?.some((o) => o.id === "may-3" && o.status !== "completed")) {
-        readOperationsCard(world, 88);
-        c.replayObjectives = c.replayObjectives.map((o) =>
-          o.id === "may-3" ? opsObjectiveTemplate(88) : o,
-        );
-      }
+    case 177:
+      replaceFailedObjective(world, "may-3", 88);
       break;
     case 176: // May Obj 3A complete: Bug SA Control Center
       bugControlCenterInRegion(world, "south-america");
@@ -1049,20 +1053,9 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 197:
       addRestriction(world, 55);
       break;
-    case 116: // Jun attempt 1 FAILING -> replace failed Obj 3 w/ 66, failed Obj 1 w/ 89
-      if (c.replayObjectives) {
-        c.replayObjectives = c.replayObjectives.map((o) => {
-          if (o.id === "jun-3" && o.status !== "completed") {
-            readOperationsCard(world, 66);
-            return opsObjectiveTemplate(66);
-          }
-          if (o.id === "jun-1" && o.status !== "completed") {
-            readOperationsCard(world, 89);
-            return opsObjectiveTemplate(89);
-          }
-          return o;
-        });
-      }
+    case 116:
+      replaceFailedObjective(world, "jun-3", 66);
+      replaceFailedObjective(world, "jun-1", 89);
       break;
     case 187:
       bugControlCenterInRegion(world, "asia");
@@ -1109,13 +1102,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
       if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
-    case 108: // Jul attempt 1 FAILING -> replace failed Obj 3 w/ Ops 67
-      if (c.replayObjectives?.some((o) => o.id === "jul-3" && o.status !== "completed")) {
-        readOperationsCard(world, 67);
-        c.replayObjectives = c.replayObjectives.map((o) =>
-          o.id === "jul-3" ? opsObjectiveTemplate(67) : o,
-        );
-      }
+    case 108:
+      replaceFailedObjective(world, "jul-3", 67);
       break;
     case 171:
       bugControlCenterInRegion(world, "africa");
@@ -1178,20 +1166,9 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 127:
       addRestriction(world, 57);
       break;
-    case 212: // Aug attempt 1 FAILING -> replace failed Obj 1 w/ 68, failed Obj 3 w/ 69
-      if (c.replayObjectives) {
-        c.replayObjectives = c.replayObjectives.map((o) => {
-          if (o.id === "aug-1" && o.status !== "completed") {
-            readOperationsCard(world, 68);
-            return opsObjectiveTemplate(68);
-          }
-          if (o.id === "aug-3" && o.status !== "completed") {
-            readOperationsCard(world, 69);
-            return opsObjectiveTemplate(69);
-          }
-          return o;
-        });
-      }
+    case 212:
+      replaceFailedObjective(world, "aug-1", 68);
+      replaceFailedObjective(world, "aug-3", 69);
       break;
     case 233:
       if (ctx.targetCity) quarantineCity(world, ctx.targetCity);
@@ -1266,20 +1243,9 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
       if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
-    case 220: // Sep attempt 1 FAILING -> replace failed Obj 3 w/ 84, failed Obj 1 w/ 83
-      if (c.replayObjectives) {
-        c.replayObjectives = c.replayObjectives.map((o) => {
-          if (o.id === "sep-3" && o.status !== "completed") {
-            readOperationsCard(world, 84);
-            return opsObjectiveTemplate(84);
-          }
-          if (o.id === "sep-1" && o.status !== "completed") {
-            readOperationsCard(world, 83);
-            return opsObjectiveTemplate(83);
-          }
-          return o;
-        });
-      }
+    case 220:
+      replaceFailedObjective(world, "sep-3", 84);
+      replaceFailedObjective(world, "sep-1", 83);
       break;
     case 124:
       if (ctx.targetCity) quarantineCity(world, ctx.targetCity);

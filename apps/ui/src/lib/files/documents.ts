@@ -1,8 +1,8 @@
-import { isRestrictionActive, opsObjectiveTemplate, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
+import { isRestrictionActive, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
 import { getCard, infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
-import { filedDebrief, intelligenceClue, retiredCardCopy } from "#lib/story/digital.ts";
+import { filedDebrief, intelligenceClue, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
@@ -227,10 +227,10 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
 
   if ((phase === "lobby" && c.attempt === 2) || ((phase === "postgame" || phase === "upkeep") && c.attempt === 1)) {
     for (const r of c.readings) {
-      if (r.kind !== "operations" || r.month !== c.month || !/OBJECTIVE \dA/.test(r.text)) continue;
-      const item = operation(Number(r.ref.split("/")[1]));
-      const objective = opsObjectiveTemplate(item.number);
-      leaves.unshift({ title: objective.title, source: "Replacement objective", text: objective.description, card: item.id });
+      const replacement = replacementObjectives.get(r.ref);
+      if (!replacement || r.month !== c.month) continue;
+      const { card, objective } = replacement;
+      leaves.unshift({ title: objective.title, source: "Replacement objective", text: objective.description, card: card.id });
     }
   }
   for (const { city, startingIntensity } of c.reserve.infections) {

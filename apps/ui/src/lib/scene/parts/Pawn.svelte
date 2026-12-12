@@ -82,19 +82,21 @@
   };
 
   let standeeTex = $state.raw<CanvasTexture>();
-  // Sample at tabletop resolution only when a shared portrait overlaps a neighboring target.
-  const sharedMask = $derived.by(() => {
-    if (!hideBase || !standeeTex) return;
+  const portraitMask = $derived.by(() => {
+    if (!standeeTex) return;
     const { context } = makeCanvas(32, 40, 1);
     context.drawImage(standeeTex.image, 0, 0, 32, 40);
     return context.getImageData(0, 0, 32, 40);
   });
-  function coversMap(uv?: { x: number; y: number }) {
-    if (!uv || !sharedMask) return false;
-    const { width, height, data } = sharedMask;
+  function coversPortrait(uv?: { x: number; y: number }) {
+    if (!uv || !portraitMask) return false;
+    const { width, height, data } = portraitMask;
     const x = Math.min(width - 1, Math.floor(uv.x * width));
     const y = Math.min(height - 1, Math.floor((1 - uv.y) * height));
     return data[(y * width + x) * 4 + 3]! >= 0.12 * 255;
+  }
+  function coversMap(uv?: { x: number; y: number }) {
+    return hideBase && coversPortrait(uv);
   }
   const depthMat = new MeshDepthMaterial({
     depthPacking: RGBADepthPacking,
@@ -186,7 +188,7 @@
 
 <T.Group
   position={groupPos}
-  userData={tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte:197", () => ({
+  userData={tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte", () => ({
     seat,
     surname: label,
     affiliation,
@@ -256,7 +258,7 @@
       >
         {#if standeeTex}
           <T.Mesh
-            userData={{ standeeCity: city, coversMap }}
+            userData={{ standeeCity: city, coversMap, feedbackMask: coversPortrait }}
             position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
             renderOrder={5}
             castShadow
