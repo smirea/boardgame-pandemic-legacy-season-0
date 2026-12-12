@@ -150,7 +150,7 @@
       <AudioMixer />
       <h3>Score · {periods.length}</h3>
       {#each periods as period (period)}
-        <button type="button" aria-pressed={soundscape.playing && soundscape.period === period} onclick={() => score(period)}>
+        <button type="button" disabled={soundscape.recordingsFailed} aria-pressed={soundscape.playing && soundscape.period === period} onclick={() => score(period)}>
           <b>{period}</b> {PERIOD_SCORES[period].bpm} bpm
         </button>
       {/each}

@@ -51,6 +51,8 @@
   span { text-align: right; }
   input { width: 100%; accent-color: var(--surface-saffron); cursor: pointer; }
   div { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+  [role=alert] { clear: both; align-items: center; justify-content: space-between; margin: 0 0 var(--space-3); }
+  [role=alert] button { flex-shrink: 0; }
   button { cursor: pointer; background: var(--surface-desk); padding: var(--space-1) var(--space-2); }
   button:hover, button[aria-pressed=true] { color: var(--signal-attention); }
 </style>
