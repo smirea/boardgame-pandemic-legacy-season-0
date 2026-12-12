@@ -12,7 +12,8 @@
   import Delivery from "./Delivery.svelte";
 
   let { view, task, palette, step, oncomplete }: Required<Pick<GameBoxProps, "step">> & GameBoxProps = $props();
-  const restored = untrack(() => step === "delivery" || step === "filed");
+  const initialStep = untrack(() => step);
+  const restored = initialStep === "delivery" || initialStep === "filed";
   const campaign = $derived(view.campaign);
   const inventory = $derived(task.kind === "inventory");
   const target = $derived(task.kind === "door" || task.kind === "box" ? task : undefined);
@@ -161,7 +162,7 @@
     </div>
 
     {#if revealed}
-      <Delivery {palette} {view} {restored} item={revealed} history={!!past && !opened} {done}
+      <Delivery {palette} {view} {restored} item={revealed} history={!!past && (inventory || initialStep === "filed")} {done}
         onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
     {:else if current}
       <div class="cover" aria-hidden="true">

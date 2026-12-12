@@ -15,6 +15,7 @@
   } = $props();
 
   let failed = $state(false);
+  let retryMap = $state<HTMLButtonElement>();
   const city = $derived(pack.cityById[task.city]);
   let base = $state.raw<HTMLImageElement>();
   const print = $derived(base && exposurePrint(palette, base, task.city, task.intensity));
@@ -37,7 +38,7 @@
     }
     if (retry) {
       await tick();
-      handle?.focus({ preventScroll: true });
+      (failed ? retryMap : handle)?.focus({ preventScroll: true });
     }
   }
 
@@ -162,7 +163,7 @@
       {/if}
     </p>
   {:else if failed}
-    <p role="alert">Couldn’t load the map for {city.name}. <button type="button" onclick={() => load(true)}>Retry map</button></p>
+    <p role="alert">Couldn’t load the map for {city.name}. <button type="button" bind:this={retryMap} onclick={() => load(true)}>Retry map</button></p>
   {:else}
     <p role="status">Loading map for {city.name}…</p>
   {/if}

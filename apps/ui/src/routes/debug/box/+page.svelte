@@ -6,7 +6,7 @@
   import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
   import { handlingSteps, settled, type HandlingStep } from "#lib/packages/handling.ts";
-  import { boxes, contents, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
+  import { boxes, contents, disclosed, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
   import { BOX_METADATA, DESTINATIONS } from "#lib/packages/packageData.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
@@ -53,7 +53,7 @@
   let intensity = $state(0);
   let step = $state<HandlingStep>();
   const opening = $derived(task.kind === "box" || task.kind === "door" ? task : undefined);
-  const steps = $derived(handlingSteps(task));
+  const steps = $derived<HandlingStep[]>(opening && disclosed(view.campaign, opening) ? ["filed"] : handlingSteps(task));
   setPackageRate(() => speed);
 
   function replay(next: PackageTask = task, staged: PlayerView = view, restore?: HandlingStep) {
@@ -61,7 +61,7 @@
     dropNext = false;
     task = next;
     view = staged;
-    step = restore ?? (next.kind === "box" || next.kind === "door" ? handlingSteps(next)[0] : undefined);
+    step = restore ?? (opening ? steps[0] : undefined);
     revision++;
   }
 

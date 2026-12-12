@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
@@ -82,6 +82,9 @@
   let finish: HTMLButtonElement;
   $effect.pre(() => {
     if (!onfinish || done) submitted = false;
+  });
+  $effect(() => {
+    if (submitted) finish.focus({ preventScroll: true });
   });
 
   function file() {
@@ -204,12 +207,9 @@
         {/each}
       </ul>
       {#if note}<p>{note}</p>{/if}
-      {#if submitted}
-        <button type="button" data-finish onclick={async () => { submitted = false; await tick(); finish.focus(); }}>Reset gesture</button>
-      {/if}
-      <button type="button" bind:this={finish} data-finish class:concealed={submitted || (!onfinish && !done)}
-        aria-disabled={!landed || done || !onfinish || submitted} onclick={file}>
-          {done ? "Filed" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
+      <button type="button" bind:this={finish} data-finish class:concealed={!onfinish && !done}
+        aria-disabled={!landed || done || !onfinish} onclick={() => { if (submitted) submitted = false; else file(); }}>
+        {done ? "Filed" : submitted ? "Reset gesture" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
       </button>
     </div>
   </PaperSheet>
@@ -241,7 +241,6 @@
   strong { text-align: right; color: var(--ink-stamp-allied); }
   p { font-weight: 700; }
   [data-finish] {
-    grid-area: 4 / 1;
     justify-self: end;
     border: 0.16rem solid currentColor;
     color: var(--ink-stamp-soviet);
