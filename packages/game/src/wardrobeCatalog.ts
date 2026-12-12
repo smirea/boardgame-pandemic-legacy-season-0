@@ -231,9 +231,21 @@ for (const id of peopleIds) {
     throw new Error(`Invalid default haircut for ${id}`);
 }
 
-// Numeric cut commands are still present in campaign recordings.
+// The old alternate cuts were indexed per face. Only starter styles can be
+// substituted here because a saved cut never required a travel award.
+const oldAlternates: Partial<Record<Person, readonly string[]>> = {
+  marcel: ["crew", "ducktail"],
+  simone: ["crop", "champagne"],
+  vera: ["crop"],
+  ellis: ["crew", "coils"],
+  june: ["champagne", "twist"],
+  ken: ["crew", "ducktail"],
+  sylvie: ["pixie", "ginger"],
+  otto: ["crew", "ducktail"],
+};
 export function legacyCut(person: Person, index: string) {
   if (index === "0") return naturalHair(person);
-  if (index === "1") return people[person].frame === "male" ? "hair-crew-0" : "hair-crop-0";
-  if (index === "2" && person !== "vera") return people[person].frame === "male" ? "hair-part-0" : "hair-twist-0";
+  if (index !== "1" && index !== "2") return;
+  const cut = oldAlternates[person]?.[Number(index) - 1];
+  if (cut) return gearById(`hair-${cut}-0`).id;
 }

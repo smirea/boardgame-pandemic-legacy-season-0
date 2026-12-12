@@ -1,6 +1,9 @@
 import {
   appearanceFor,
   createWardrobe,
+  defaultAliasEntries,
+  pack,
+  people,
   wardrobeCatalog,
   type Gear,
   type Person,
@@ -47,188 +50,46 @@ export type AgentIdentity = {
   aliases: Record<Affiliation, AliasRecord>;
 };
 
-function cloneAppearance(a: AgentAppearance): AgentAppearance {
-  return { ...a, accessory: [...a.accessory] };
+const initial = createWardrobe();
+function identity(
+  seat: PassportColor, affiliation: Affiliation, born: string, marks: string,
+  serials: Record<Affiliation, string>,
+): AgentIdentity {
+  function alias(aff: Affiliation): AliasRecord {
+    const { name, occupation } = defaultAliasEntries(aff)[seat];
+    const parts = name.split(" ");
+    const surname = parts.pop()!.toUpperCase();
+    const appearance = appearanceFor(initial, { color: seat, affiliation: aff });
+    return {
+      surname,
+      given: aff === "allied" ? people[appearance.baseId].name : parts.join(" "),
+      occupationId: occupation,
+      appearance,
+      serial: serials[aff],
+      visas: [],
+    };
+  }
+  const aliases = { allied: alias("allied"), neutral: alias("neutral"), soviet: alias("soviet") };
+  const { occupationId, ...cover } = aliases[affiliation];
+  return { seat, affiliation, aliases, born, marks, ...cover, trade: pack.occupationById[occupationId].name };
 }
 
-const initial = createWardrobe();
 export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
-  black: {
-    seat: "black",
-    appearance: appearanceFor(initial, { color: "black", affiliation: "allied" }),
-    surname: "VOSS",
-    given: "Anton Emil",
-    trade: "Hospital Administrator",
-    born: "Graz, 1921",
-    marks: "None he admits to",
-    affiliation: "soviet",
-    serial: "K 20417",
-    visas: [],
-    aliases: {
-      allied: {
-        surname: "VOSS",
-        occupationId: "hospital-administrator",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "black", affiliation: "allied" }),
-        serial: "B 20417",
-      },
-      neutral: {
-        surname: "RICHTER",
-        occupationId: "electrician",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "black", affiliation: "neutral" }),
-        serial: "N 51904",
-      },
-      soviet: {
-        surname: "VOLKOV",
-        occupationId: "street-cleaner",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "black", affiliation: "soviet" }),
-        serial: "K 20417",
-      },
-    },
-  },
-  green: {
-    seat: "green",
-    appearance: appearanceFor(initial, { color: "green", affiliation: "allied" }),
-    surname: "HARGREAVE",
-    given: "Simone Ruth",
-    trade: "Clinic Planner",
-    born: "Leeds, 1928",
-    marks: "Scar, left wrist",
-    affiliation: "allied",
-    serial: "B 77102",
-    visas: [],
-    aliases: {
-      allied: {
-        surname: "HARGREAVE",
-        occupationId: "clinic-planner",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "green", affiliation: "allied" }),
-        serial: "B 77102",
-      },
-      neutral: {
-        surname: "VERMEER",
-        occupationId: "cargo-pilot",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "green", affiliation: "neutral" }),
-        serial: "N 44218",
-      },
-      soviet: {
-        surname: "KOVALEVA",
-        occupationId: "collective-manager",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "green", affiliation: "soviet" }),
-        serial: "K 80311",
-      },
-    },
-  },
-  pink: {
-    seat: "pink",
-    appearance: appearanceFor(initial, { color: "pink", affiliation: "allied" }),
-    surname: "DELACROIX",
-    given: "Odette",
-    trade: "Research Assistant",
-    born: "Lyon, 1930",
-    marks: "Reads lips",
-    affiliation: "neutral",
-    serial: "N 31866",
-    visas: [],
-    aliases: {
-      allied: {
-        surname: "DELACROIX",
-        occupationId: "research-assistant",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "pink", affiliation: "allied" }),
-        serial: "B 31866",
-      },
-      neutral: {
-        surname: "MARCHAND",
-        occupationId: "plastics-technician",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "pink", affiliation: "neutral" }),
-        serial: "N 31866",
-      },
-      soviet: {
-        surname: "SOKOLOVA",
-        occupationId: "first-assistant",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "pink", affiliation: "soviet" }),
-        serial: "K 31866",
-      },
-    },
-  },
-  white: {
-    seat: "white",
-    appearance: appearanceFor(initial, { color: "white", affiliation: "allied" }),
-    surname: "LINDQVIST",
-    given: "Per Olof",
-    trade: "Medical Conference Coordinator",
-    born: "Kiruna, 1925",
-    marks: "Limp when it rains",
-    affiliation: "allied",
-    serial: "B 60955",
-    visas: [],
-    aliases: {
-      allied: {
-        surname: "LINDQVIST",
-        occupationId: "medical-conference-coordinator",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "white", affiliation: "allied" }),
-        serial: "B 60955",
-      },
-      neutral: {
-        surname: "EKSTRÖM",
-        occupationId: "aluminum-salesperson",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "white", affiliation: "neutral" }),
-        serial: "N 60955",
-      },
-      soviet: {
-        surname: "MOROZOV",
-        occupationId: "red-army-doctor",
-        given: "",
-        visas: [],
-        appearance: appearanceFor(initial, { color: "white", affiliation: "soviet" }),
-        serial: "K 60955",
-      },
-    },
-  },
+  black: identity("black", "soviet", "Arlington, 1921", "None he admits to", {
+    allied: "B 20417", neutral: "N 51904", soviet: "K 20417",
+  }),
+  green: identity("green", "allied", "Baltimore, 1928", "Scar, left wrist", {
+    allied: "B 77102", neutral: "N 44218", soviet: "K 80311",
+  }),
+  pink: identity("pink", "neutral", "Annapolis, 1930", "Reads lips", {
+    allied: "B 31866", neutral: "N 31866", soviet: "K 31866",
+  }),
+  white: identity("white", "allied", "Boston, 1908", "Limp when it rains", {
+    allied: "B 60955", neutral: "N 60955", soviet: "K 60955",
+  }),
 };
 
-function cloneIdentity(src: AgentIdentity): AgentIdentity {
-  return {
-    ...src,
-    appearance: cloneAppearance(src.appearance),
-    aliases: {
-      allied: { ...src.aliases.allied, appearance: cloneAppearance(src.aliases.allied.appearance) },
-      neutral: {
-        ...src.aliases.neutral,
-        appearance: cloneAppearance(src.aliases.neutral.appearance),
-      },
-      soviet: { ...src.aliases.soviet, appearance: cloneAppearance(src.aliases.soviet.appearance) },
-    },
-  };
-}
-
-/** Reactive shared agent roster: editing any alias or disguise layer updates passports, 3D standees, vehicles, cast strip, and voting medallions together. */
-export const agentRoster = $state<Record<PassportColor, AgentIdentity>>({
-  black: cloneIdentity(DEFAULT_AGENT_IDENTITIES.black),
-  green: cloneIdentity(DEFAULT_AGENT_IDENTITIES.green),
-  pink: cloneIdentity(DEFAULT_AGENT_IDENTITIES.pink),
-  white: cloneIdentity(DEFAULT_AGENT_IDENTITIES.white),
-});
+export const agentRoster = $state(structuredClone(DEFAULT_AGENT_IDENTITIES));
 
 export function appearanceLabel(seat: PassportColor, affiliation?: Affiliation): string {
   const entry = agentRoster[seat];

@@ -60,50 +60,6 @@ export const PAGE = { width: 210, height: 296 };
 
 export type CoverIdentity = { summary?: BookSummary; surname: string; given: string; trade: string; born: string; marks: string; affiliation: Affiliation; serial: string; visas: readonly [string, string][] };
 
-/** Placeholder cover identities for the trial, one per seat, so the open passport has something real to read. */
-export const TRIAL_IDENTITIES: Record<PassportColor, CoverIdentity> = {
-  black: {
-    surname: "VOSS",
-    given: "Anton Emil",
-    trade: "Piano tuner",
-    born: "Graz, 1921",
-    marks: "None he admits to",
-    affiliation: "soviet",
-    serial: "K 20417",
-    visas: [["PRAGUE", "3 FEB 62"], ["KIEV", "19 FEB 62"]],
-  },
-  green: {
-    surname: "HARGREAVE",
-    given: "Simone Ruth",
-    trade: "Wine importer",
-    born: "Leeds, 1928",
-    marks: "Scar, left wrist",
-    affiliation: "allied",
-    serial: "B 77102",
-    visas: [["PARIS", "11 JAN 62"], ["ISTANBUL", "2 MAR 62"]],
-  },
-  pink: {
-    surname: "DELACROIX",
-    given: "Odette",
-    trade: "Travel writer",
-    born: "Lyon, 1930",
-    marks: "Reads lips",
-    affiliation: "neutral",
-    serial: "N 31866",
-    visas: [["CAIRO", "27 JAN 62"], ["BOMBAY", "8 MAR 62"]],
-  },
-  white: {
-    surname: "LINDQVIST",
-    given: "Per Olof",
-    trade: "Ski instructor",
-    born: "Kiruna, 1925",
-    marks: "Limp when it rains",
-    affiliation: "allied",
-    serial: "B 60955",
-    visas: [["LONDON", "30 DEC 61"], ["TORONTO", "21 FEB 62"]],
-  },
-};
-
 /** The name as a passport office would stamp it on a cover: initials, then the surname. */
 export function coverName(identity: CoverIdentity): string {
   const initials = identity.given
@@ -329,7 +285,7 @@ function pageHeader(paint: Paint, palette: Palette, identity: CoverIdentity, lef
 export function paintPassportBearer(
   palette: Palette,
   seat: PassportColor,
-  identity: CoverIdentity = TRIAL_IDENTITIES[seat],
+  identity: CoverIdentity = agentRoster[seat],
   appearance: Parameters<typeof paintLayeredAppearance>[2] = agentRoster[seat].appearance,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = securityPage(palette, 3);
@@ -441,7 +397,7 @@ function visa(paint: Paint, palette: Palette, shape: "round" | "box", color: str
 export function paintPassportIdentity(
   palette: Palette,
   seat: PassportColor,
-  identity: CoverIdentity = TRIAL_IDENTITIES[seat],
+  identity: CoverIdentity = agentRoster[seat],
 ): HTMLCanvasElement {
   const { canvas, context: paint } = securityPage(palette, 9);
   pageHeader(paint, palette, identity, "PARTICULARS", identity.serial);

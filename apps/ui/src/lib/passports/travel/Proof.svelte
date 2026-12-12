@@ -83,12 +83,20 @@
     object-position: top;
     transform-origin: 50% 0;
   }
-  .exposure:is([data-crop="hat"], [data-crop="hair"]) > :global(canvas) { transform: scale(1.95); }
-  .exposure:is([data-crop="eyewear"], [data-crop="mark"], [data-crop="earrings"]) > :global(canvas) {
-    transform: scale(3.05) translateY(-8%);
+  /* Five prints share a full-passport reveal. Frame details by the print's
+     width so a narrow photo still includes the far end of a pipe or brim. */
+  .exposure:not([data-crop="wardrobe"]) > :global(canvas) { height: auto !important; }
+  .exposure:is([data-crop="hat"], [data-crop="hair"]) > :global(canvas) {
+    transform: scale(1.83) translateX(-2.5%);
   }
-  .exposure:is([data-crop="mouth"], [data-crop="facialHair"]) > :global(canvas) {
-    transform: scale(2.6) translate(-4%, -8%);
+  .exposure:is([data-crop="eyewear"], [data-crop="mark"], [data-crop="earrings"]) > :global(canvas) {
+    transform: scale(2.95) translate(-2%, -9%);
+  }
+  .exposure[data-crop="mouth"] > :global(canvas) {
+    transform: scale(2.35) translate(-9.5%, -8%);
+  }
+  .exposure[data-crop="facialHair"] > :global(canvas) {
+    transform: scale(2.35) translate(-3%, -10%);
   }
   .exposure[data-crop="wardrobe"] :global(canvas) { transform: scale(1.05); }
   .reflection {

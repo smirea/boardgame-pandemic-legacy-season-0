@@ -67,11 +67,26 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
       row(tray("mouth"));
       row(tray("accessory"), tray("mark"));
     }
+
+    // Other booklets may have checked out nearly a whole shelf.
+    for (let i = rows.length - 1; i > 0; i--) {
+      const above = rows[i - 1]!;
+      const below = rows[i]!;
+      if (above[0]!.slot === "baseId") continue;
+      if (columns(above) > 2 && columns(below) > 2) continue;
+      if (columns(above) + columns(below) <= 11 && above.length + below.length <= 4) {
+        above.push(...below);
+        rows.splice(i, 1);
+      }
+    }
   }
 
+  function columns(sections: Tray[]) {
+    return sections.reduce((n, section) => n + section.cols, 0);
+  }
   return rows.map((sections) => ({
     sections,
     lines: Math.max(...sections.map((s) => s.lines)),
-    labeled: !workbench && sections[0]!.slot !== "baseId" && sections.reduce((n, s) => n + s.cols, 0) <= 11,
+    labeled: !workbench && sections[0]!.slot !== "baseId" && columns(sections) <= 11,
   }));
 }
