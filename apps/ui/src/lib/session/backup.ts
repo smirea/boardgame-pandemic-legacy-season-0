@@ -44,8 +44,8 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   const before = parseSave(cursor.before);
   const previous = history?.at(-2);
   if (previous) before.world = recoverRecordedDiscard(before.world, previous);
-  const pending = presentTransition(before.world, save.world);
+  const pending = presentTransition(before.world, save.world, undefined, cursor);
   const index = readingIndex(pending?.moments ?? [], cursor);
   if (!pending?.moments[index]) throw new Error("This reading is missing from the saved transition");
-  return { ...save, presentation: { before, ...readingPosition(index) } };
+  return { ...save, presentation: { before, ...readingPosition(index, pending.version) } };
 }

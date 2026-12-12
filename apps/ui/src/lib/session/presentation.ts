@@ -57,6 +57,7 @@ export type Moment =
   | { kind: "ready"; destination: "setup" | "upkeep" };
 
 export type Presentation = {
+  version: 5 | 6;
   before: World;
   filed?: World;
   assessments?: World["campaign"]["personnelFile"];
@@ -66,7 +67,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 };
 export type CampaignSave = Save & {
   assignments?: readonly Assignment[];
   record?: GameRecording;
@@ -150,7 +151,9 @@ export function presentTransition(
   before: World,
   after: World,
   cues: readonly AnimationCue[] = buildAnimationCues(before, after),
+  resume?: ReadingPosition,
 ): Presentation | null {
+  const version = resume && resume.version !== 6 ? 5 : 6;
   const moments: Moment[] = [];
   const queue = new Set(cues);
   const scheduled: AnimationCue[][] = [];
@@ -215,6 +218,13 @@ export function presentTransition(
     for (const stage of handling(task)) {
       if (stage.kind === "handling" && stage.step === "destroyed") removed.forEach(signal);
       moments.push(stage);
+    }
+  }
+
+  // An interrupted pre-v6 briefing still owes the table its tears at the end.
+  if (version === 6) {
+    for (const cue of queue) {
+      if (cue.cue === "card-destroyed" && /^operations\/7[0-5]$/.test(cue.ref)) destroy(cue);
     }
   }
 
@@ -339,7 +349,7 @@ export function presentTransition(
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { before, filed, assessments, readings: entries, moments, index: 0, cues: scheduled };
+  return { version, before, filed, assessments, readings: entries, moments, index: 0, cues: scheduled };
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
@@ -390,7 +400,11 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         campaign.discretionaryBudgetBoxesLeft = null;
       }
       if (moment.step === "destroy" && task.kind === "destroy") {
-        if (task.item === "card" && task.ref === "operations/81") campaign.helpFromSabikBoxesLeft = null;
+        if (task.item === "card" && task.ref.startsWith("operations/")) {
+          const number = Number(task.ref.slice("operations/".length));
+          if (number === 81) campaign.helpFromSabikBoxesLeft = null;
+          else if (!campaign.destroyedOpsCards.includes(number)) campaign.destroyedOpsCards.push(number);
+        }
         if (task.item === "box-0005") campaign.destroyedBox0005 = true;
         if (task.item === "restrictions") clearRestrictions(world);
       }
@@ -399,13 +413,13 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
   return world;
 }
 
-export function readingPosition(index: number): ReadingPosition {
-  return { index, version: 5 };
+export function readingPosition(index: number, version: Presentation["version"]): ReadingPosition {
+  return { index, version };
 }
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 5) return cursor.index;
+  if (cursor.version === 6 || cursor.version === 5) return cursor.index;
   if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3 && cursor.version !== 4) throw new Error("Unknown reading format");
 
   // V2 added trials, V3 Relapse, V4 restrictions and V5 shared booklet turns and city marks.
@@ -440,7 +454,7 @@ export function markReading(record: GameRecording, pending: Presentation | null)
     return;
   }
   const existing = record.meta.reading as { step: number } | undefined;
-  record.meta.reading = { step: existing?.step ?? record.steps.length, ...readingPosition(pending.index) };
+  record.meta.reading = { step: existing?.step ?? record.steps.length, ...readingPosition(pending.index, pending.version) };
 }
 
 export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null, assignments?: readonly Assignment[]): CampaignSave {
@@ -450,13 +464,13 @@ export function saveCampaign(world: World, pending: Presentation | null, record?
     save.record = structuredClone(record);
     markReading(save.record, pending);
   }
-  if (pending) save.presentation = { before: toSave(pending.before), ...readingPosition(pending.index) };
+  if (pending) save.presentation = { before: toSave(pending.before), ...readingPosition(pending.index, pending.version) };
   return save;
 }
 
 export function resumePresentation(save: CampaignSave): Presentation | null {
   if (!save.presentation) return null;
-  const pending = presentTransition(save.presentation.before.world, save.world);
+  const pending = presentTransition(save.presentation.before.world, save.world, undefined, save.presentation);
   const index = readingIndex(pending?.moments ?? [], save.presentation);
   if (!pending?.moments[index]) throw new Error("Cannot resume this reading");
   return { ...pending, index };

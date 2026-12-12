@@ -22,7 +22,7 @@ export function loadReplay(raw: unknown): LoadedReplay {
     const before = states[i]!;
     const after = states[i + 1]!;
     const cues = buildAnimationCues(before, after);
-    const sequence = step.command?.type === "UNDO" ? null : presentTransition(before, after, cues);
+    const sequence = step.command?.type === "UNDO" ? null : presentTransition(before, after, cues, limit?.step === i + 1 ? limit : undefined);
     const moments = sequence?.moments ?? [];
     const stop = limit?.step === i + 1 ? readingIndex(moments, limit) : undefined;
     if (stop !== undefined && !moments[stop]) throw new Error("This recording stops at an unknown reading");

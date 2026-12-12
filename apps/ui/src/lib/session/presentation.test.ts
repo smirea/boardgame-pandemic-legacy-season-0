@@ -444,3 +444,25 @@ test("Help from Sabik enters Operations after the shared reading and leaves as s
   const torn = leaving.moments.findIndex(m => m.kind === "handling" && m.step === "destroyed");
   expect(disclosedWorld(leaving, torn).campaign.helpFromSabikBoxesLeft).toBeNull();
 });
+
+test("an expiring site is torn down one card at a time before the new briefing, while an interrupted older briefing finishes in its original order", () => {
+  const before = toSave(createGameSession({ seed: 42 })).world;
+  before.campaign.month = 7;
+  const after = structuredClone(before);
+  after.campaign.destroyedOpsCards.push(70, 71);
+  const card = pack.legacyArchive["legacy/07-01"]!;
+  pushReading(after, "legacy", card.id, "", card.front);
+  const pending = presentTransition(before, after)!;
+  const briefing = pending.moments.findIndex(m => m.kind === "reading");
+  const torn = pending.moments.flatMap((m, i) => m.kind === "handling" && m.step === "destroyed" ? [i] : []);
+  expect(disclosedWorld(pending, torn[0]).campaign.destroyedOpsCards).toEqual([70]);
+  expect(disclosedWorld(pending, torn[1]).campaign.destroyedOpsCards).toEqual([70, 71]);
+  expect(torn[1]!).toBeLessThan(briefing);
+
+  const old = { ...toSave(after), presentation: { before: toSave(before), index: 1, version: 5 } };
+  const restored = resumePresentation(parseCampaignSave(old))!;
+  const again = resumePresentation(parseCampaignSave(saveCampaign(after, restored)))!;
+  expect(again.moments[again.index]).toMatchObject({ kind: "reading", reading: { ref: card.id } });
+  expect(disclosedWorld(again).campaign.destroyedOpsCards).toEqual([]);
+  expect(again.moments.slice(again.index).some(m => m.kind === "handling" && m.step === "destroy")).toBe(true);
+});
