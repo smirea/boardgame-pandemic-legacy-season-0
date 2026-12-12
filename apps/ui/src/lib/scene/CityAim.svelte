@@ -20,6 +20,7 @@
   let control = $state<HTMLButtonElement>();
   let aimed = $state<CityId>();
   let previous: HTMLElement | undefined;
+  let selected: CityId | undefined;
   let prefix = "";
   let lastKey = 0;
   const surface = $derived(table.surface);
@@ -44,8 +45,15 @@
 
   function focus(event: FocusEvent & { currentTarget: HTMLButtonElement }) {
     if (!event.currentTarget.matches(":focus-visible")) return event.currentTarget.blur();
-    previous = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : undefined;
-    aimed = unavailable ? legalCities?.values().next().value ?? city : city;
+    const source = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : undefined;
+    if (selected && !cityOnly && (!source || source.closest("[inert]"))) {
+      aimed = selected;
+    } else {
+      previous = source;
+      aimed = unavailable ? legalCities?.values().next().value ?? city : city;
+    }
+    selected = undefined;
+    table.hover(null);
     prefix = "";
   }
 
@@ -54,13 +62,17 @@
   }
 
   function activate() {
-    if (aimed && !unavailable && !blocked()) oncity(aimed);
+    if (!aimed || unavailable || blocked()) return;
+    if (!cityOnly) selected = aimed;
+    oncity(aimed);
   }
 
   function keydown(event: KeyboardEvent & { currentTarget: HTMLButtonElement }) {
     if (!aimed || !surface || event.defaultPrevented || event.isComposing || event.metaKey ||
         event.ctrlKey || event.altKey || isTyping(event) || blocked()) return;
     if (event.key === "Escape") {
+      if (cityOnly) return;
+      event.preventDefault();
       if (previous?.isConnected) previous.focus({ preventScroll: true });
       if (document.activeElement === event.currentTarget) event.currentTarget.blur();
       return;
@@ -87,6 +99,7 @@
       prefix = match.prefix;
       lastKey = event.timeStamp;
     }
+    table.hover(null);
     event.preventDefault();
   }
 </script>

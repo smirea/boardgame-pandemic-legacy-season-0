@@ -40,6 +40,12 @@
   let viewer: PlayerView["viewer"] | undefined;
   let disconnected: PlayerView | undefined;
 
+  $effect.pre(() => {
+    void covered;
+    void cityOnly;
+    untrack(() => table.hover(null));
+  });
+
   function ignore() {}
 
   const selectCity: CityPick = (city, team) => {

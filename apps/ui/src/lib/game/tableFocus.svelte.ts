@@ -16,9 +16,9 @@ export function rememberTrigger(open: () => boolean) {
   });
 }
 
-export function tableInspection(open: () => boolean, aiming: () => boolean = () => false) {
-  rememberTrigger(open);
-  const visible = $derived(open() && !aiming());
+export function tableInspection(open: () => boolean | string | undefined, aiming: () => boolean = () => false) {
+  rememberTrigger(() => !!open());
+  const visible = $derived(!aiming() && open());
   const dialog = $state<{ element: HTMLElement | null }>({ element: null });
   $effect(() => {
     const surface = dialog.element;

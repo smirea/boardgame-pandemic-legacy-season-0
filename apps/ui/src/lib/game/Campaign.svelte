@@ -23,7 +23,7 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import GameTable from "./GameTable.svelte";
-  import { tableInspection } from "./tableFocus.svelte.ts";
+  import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -76,6 +76,11 @@
   const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" || stage === "decision" ||
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
+  let back = $state<HTMLButtonElement>();
+  rememberTrigger(() => aside);
+  $effect(() => {
+    if (aside) back?.focus({ preventScroll: true });
+  });
   const covered = $derived(stage !== null && !aside);
   const inspecting = $derived(!!folder || !!communication?.inspecting);
   const inspect = $derived(stage !== null && stage !== "lobby");
@@ -83,7 +88,12 @@
     if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
     if (moment?.kind === "handling") {
       if (moment.task.kind === "expose") return "exposure";
-      if (moment.task.kind === "destroy" && (moment.task.item === "card" || moment.task.item === "blanks")) return "cards";
+      if (moment.task.kind === "destroy") {
+        const loss = moment.task;
+        if (loss.item === "card") return "card";
+        if (loss.item === "blanks") return loss.count === 1 ? "card" : "cards";
+        if (loss.item === "legacy-deck") return "Legacy deck";
+      }
       return moment.task.kind === "door" ? "dossier" : "box";
     }
     switch (stage) {
@@ -139,11 +149,18 @@
 <svelte:window onkeydown={key} />
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
+  {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
+    <div class="peek" class:aside inert={inspecting}>
+      {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
+      <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
+      {#if !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
+    </div>
+  {/if}
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" inert={covered || !!folder}>
-        <GameTable bind:this={desk} {marks} {session} {assets} {covered} {onmenu} {onfiles} {seatStatus} onbox={stage ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
+        <GameTable bind:this={desk} {marks} {session} {assets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
@@ -184,13 +201,6 @@
         </div>
       {/key}
     </div>
-    {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
-      <div class="peek" class:aside inert={inspecting}>
-        {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
-        <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
-        {#if !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
-      </div>
-    {/if}
   {/if}
   {#if folder}
     <div class="records">

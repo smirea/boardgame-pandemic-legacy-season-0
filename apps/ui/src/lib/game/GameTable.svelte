@@ -42,7 +42,7 @@
     | { kind: "calendar"; month: number }
     | { kind: "sites" | "log" | "decks" | "history" | "known" };
 
-  let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false }: {
+  let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false, obscured = false }: {
     marks: Snippet;
     session: SessionView;
     assets: DeskAssetBundle;
@@ -53,6 +53,7 @@
     onpassport?: (id: SeatId) => void;
     passive?: boolean;
     covered?: boolean;
+    obscured?: boolean;
   } = $props();
 
   const table = new Table();
@@ -108,7 +109,7 @@
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   rememberTrigger(() => !!choice);
-  const inspection = tableInspection(() => !!detail, () => !!aiming);
+  const inspection = tableInspection(() => detail?.kind, () => !!aiming);
   const choosing = $derived(!!choice || !!detail);
   $effect(() => {
     const mark = !choosing && !covered && !site && tracking;
@@ -208,7 +209,8 @@
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
       lastLog = latest?.seq;
-      if (sameAttempt && eventPlayer && !hidden) return;
+      if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
+          (detail?.kind === "known" && game.peekedThreatCards.length))) return;
       if (detail?.kind === "objective" && game && !hidden) {
         const { id } = detail.objective;
         const current = game.objectives.find(o => o.id === id);
@@ -341,7 +343,7 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (event.defaultPrevented || event.key !== "Escape") return;
+    if (covered || obscured || event.repeat || event.defaultPrevented || event.key !== "Escape") return;
     if (aiming) {
       eventSelection?.showMap();
       event.preventDefault();
@@ -371,7 +373,16 @@
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface covered={(!!site || !!detail) && !aiming} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+  {#if game && viewer && choice && !aiming}
+    <div style="display: contents" inert={!!detail}>
+      {#key choice.choices}
+        {#key choice.plan}
+          <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+        {/key}
+      {/key}
+    </div>
+  {/if}
+  <BoardSurface covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}
@@ -417,15 +428,6 @@
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
       </nav>
     </div>
-    {#if choice && !aiming}
-      <div style="display: contents" inert={!!detail}>
-        {#key choice.choices}
-          {#key choice.plan}
-            <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
-          {/key}
-        {/key}
-      </div>
-    {/if}
     {#if aiming && detail?.kind === "card"}
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
         <strong>{detail.card.title}</strong>
@@ -561,9 +563,9 @@
                 <h3>{game.playerDeckCount} player cards · {game.threatDeckCount} threats</h3>
                 {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
                 <div class="piles">
-                  <button type="button" onclick={() => { detail = null; onfiles("player"); }}>Player discard · {game.playerDiscard.length}</button>
-                  <button type="button" onclick={() => { detail = null; onfiles("threat"); }}>Threat discard · {game.threatDiscard.length}</button>
-                  <button type="button" onclick={() => { detail = null; onfiles("end"); }}>Game end area · {game.gameEndArea.length}</button>
+                  <button type="button" onclick={() => onfiles("player")}>Player discard · {game.playerDiscard.length}</button>
+                  <button type="button" onclick={() => onfiles("threat")}>Threat discard · {game.threatDiscard.length}</button>
+                  <button type="button" onclick={() => onfiles("end")}>Game end area · {game.gameEndArea.length}</button>
                 </div>
                 {#if game.peekedThreatCards.length}
                   <button type="button" class="primary" onclick={() => detail = { kind: "known" }}>Inspect {game.peekedThreatCards.length} known threats →</button>
