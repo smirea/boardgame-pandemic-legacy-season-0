@@ -4,6 +4,7 @@
   import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
+  import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import Booklets from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
@@ -45,6 +46,7 @@
     if (moment) return "briefing";
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
+    if (decision?.t === "forecast" && decision.seat === view.viewerSeat) return "forecast";
     if (pendingFile(view)) return "decision";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
     if (view.phase === "over" || view.phase === "upkeep" || view.phase === "finished") return view.phase;
@@ -62,9 +64,17 @@
     untrack(() => { aside = false; });
   });
   $effect(() => {
+    void session.revision;
+    if (session.readOnly) untrack(() => { booklets = undefined; });
+  });
+  $effect(() => {
     const clear = !view.game || !!moment;
     if (clear) untrack(() => { inventory = false; booklets = undefined; });
   });
+
+  function orderThreats(order: string[]) {
+    session.send({ type: "DECIDE", player: view.viewer, answer: { t: "forecast", order } });
+  }
 
   function propose(answer: FileAnswer) {
     session.send({ type: "DECIDE", player: view.viewer, answer });
@@ -92,12 +102,12 @@
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   <div class="base" inert={covered || !!folder}>
-    <GameTable {session} {assets} {onmenu} {onfiles} onbox={() => { if (!stage) inventory = true; }} onpassport={(seat) => { if (!stage) booklets = passportForSeat(view, seat); }} passive={stage !== null || session.readOnly} />
+    <GameTable {session} {assets} {onmenu} {onfiles} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
   </div>
   {#if stage}
     <div class="cover" class:aside inert={aside || !!folder}>
       {#key stage}
-        <div class="surface" inert={session.readOnly && !moment && !inventory}>
+        <div class="surface" inert={session.readOnly && !moment && !inventory && !booklets}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution {session} {palette} {onmenu} />
           {:else if moment}
@@ -106,6 +116,10 @@
             <GameBox {view} {palette} task={{ kind: "inventory" }} />
           {:else if stage === "passports" && booklets}
             <Booklets {session} {view} {palette} color={booklets} onclose={() => booklets = undefined} />
+          {:else if stage === "forecast"}
+            <div class="forecast">
+              <ThreatSpread {view} stock={assets} onorder={session.readOnly ? undefined : orderThreats} />
+            </div>
           {:else if stage === "lobby"}
             <Lobby {session} {view} {palette} {onmenu} onfiles={() => onfiles("intelligence")} />
           {:else if stage === "decision"}
@@ -165,6 +179,7 @@
   .cover.aside { opacity: 0; pointer-events: none; }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; animation: uncover 320ms ease-out; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
+  .forecast { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }
   .paperwork { position: absolute; inset: 0 0 var(--space-3); }
   .paperwork.group { bottom: 6.25rem; }

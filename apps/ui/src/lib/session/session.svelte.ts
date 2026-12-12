@@ -44,6 +44,7 @@ import {
   parseSnapshot,
   wireSnapshot,
   type TableSnapshot,
+  type WireSnapshot,
   type ChatEntry,
   type CursorTool,
   type Msg,
@@ -255,12 +256,12 @@ export class GameSession implements SessionView {
     };
 
     if (options.mode === "join") {
-      this.#net = joinHost<Msg, Presence, TableSnapshot>({
+      this.#net = joinHost<Msg, Presence, WireSnapshot>({
         ...baseConfig,
         parseState: parseSnapshot,
       });
     } else {
-      const host = createHost<Msg, Presence, HostEnvelope, ReturnType<typeof wireSnapshot>>({
+      const host = createHost<Msg, Presence, HostEnvelope, WireSnapshot>({
         ...baseConfig,
         view: (envelope, viewerId) => wireSnapshot(this.#snapshot(envelope, viewerId as string)),
       });
@@ -307,7 +308,7 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("state", (incoming) => {
-      const next = incoming as TableSnapshot;
+      const { snapshot: next } = incoming as WireSnapshot;
       this.#receive(next);
       this.#autoSitPeer(next.view);
     });

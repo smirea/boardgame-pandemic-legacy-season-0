@@ -55,8 +55,10 @@ export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
 }
 
-export function parseSnapshot(raw: unknown): TableSnapshot {
-  const packet = raw as ReturnType<typeof wireSnapshot>;
+export type WireSnapshot = ReturnType<typeof wireSnapshot>;
+
+export function parseSnapshot(raw: unknown): WireSnapshot {
+  const packet = raw as WireSnapshot;
   if (packet?.version !== tabletopVersion) throw new Error("Incompatible tabletop version");
   const snapshot = packet.snapshot;
   if (!snapshot || typeof snapshot.revision !== "string" || !Array.isArray(snapshot.ballots) ||
@@ -64,7 +66,8 @@ export function parseSnapshot(raw: unknown): TableSnapshot {
     throw new Error("Incompatible tabletop state");
   }
   parseView(snapshot.view);
-  return snapshot;
+  // Peer patches address this entire packet, including the snapshot prefix.
+  return packet;
 }
 
 function parseView(raw: unknown): PlayerView {

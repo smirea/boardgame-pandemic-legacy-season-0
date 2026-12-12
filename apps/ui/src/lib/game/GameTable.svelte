@@ -4,6 +4,7 @@
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
@@ -28,7 +29,7 @@
     | { kind: "city"; id: CityId }
     | { kind: "objective"; objective: ObjectiveView }
     | { kind: "calendar"; month: number }
-    | { kind: "log" | "decks" | "history" };
+    | { kind: "log" | "decks" | "history" | "known" };
 
   let { session, assets, onmenu, onfiles, onbox, onpassport, passive = false }: {
     session: SessionView;
@@ -57,11 +58,16 @@
     ? game.seats.flatMap((id) => game.players[id].hand.filter((c) => involves(choice!.options[0]!, c.id)).map((c) => c.id))
     : []);
 
+  let lastLog: number | undefined;
   $effect(() => {
     void session.revision;
     untrack(() => {
       choice = null;
-      detail = null;
+      const latest = game?.recentLog.at(-1);
+      const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
+        && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
+      detail = peek && !passive && game?.peekedThreatCards.length ? { kind: "known" } : null;
+      lastLog = latest?.seq;
       page = 0;
     });
   });
@@ -101,7 +107,7 @@
 
   function person(seat: SeatId) {
     const passport = view.campaign.passports[passportForSeat(view, seat)];
-    if (onpassport && Object.values(passport.aliases).some((a) => a.created) && !passive) onpassport(seat);
+    if (onpassport && Object.values(passport.aliases).some((a) => a.created)) onpassport(seat);
     else detail = { kind: "person", seat };
   }
 
@@ -141,7 +147,7 @@
     </div>
     <div class="right">
       <FieldNotes {view} {palette} oninspect={(objective) => detail = { kind: "objective", objective }} />
-      <Orders {view} {palette} {passive} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
+      <Orders {view} {palette} {passive} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
     </div>
     <div class="bottom">
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
@@ -157,7 +163,13 @@
         <OrderSheet {view} {palette} title={choice.label} choices={choice.options} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
       {/key}
     {/if}
-    {#if detail}
+    {#if detail?.kind === "known"}
+      <Scrim label="Known threats" onclose={() => detail = null} clickaway rise>
+        <div class="known">
+          <ThreatSpread {view} stock={assets} onclose={() => detail = null} />
+        </div>
+      </Scrim>
+    {:else if detail}
       <Scrim label="Inspect the table" onclose={() => { detail = null; page = 0; }} clickaway rise>
         <article>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
@@ -240,8 +252,7 @@
                   <button type="button" onclick={() => { detail = null; onfiles("end"); }}>Game end area · {game.gameEndArea.length}</button>
                 </div>
                 {#if game.peekedThreatCards.length}
-                  <h3>Revealed</h3>
-                  <p>{game.peekedThreatCards.map((p) => pack.cityById[p.city].name).join(" · ")}</p>
+                  <button type="button" class="primary" onclick={() => detail = { kind: "known" }}>Inspect {game.peekedThreatCards.length} known threats →</button>
                 {/if}
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
@@ -302,6 +313,7 @@
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
+  .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .stored { height: 66vh; }
   .print { width: 19rem; flex: none; }
   .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }

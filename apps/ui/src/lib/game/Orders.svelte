@@ -7,12 +7,13 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { actionRows, decisionTitles, entryText, nameOf, readable, visibleHistory } from "./orders.ts";
 
-  let { view, palette, passive, onchoose, oncommand, onlog }: {
+  let { view, palette, passive, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
     passive: boolean;
     palette: Palette;
     onchoose: (label: string, options: OptionItem[]) => void;
     oncommand: (command: Command) => void;
+    onforecast: () => void;
     onlog: () => void;
   } = $props();
   const game = $derived(view.game!);
@@ -87,6 +88,9 @@
         <h2>{title}</h2>
         {#if view.decisionOwner && view.decisionOwner !== view.viewerSeat}
           <p>Waiting for {nameOf(view, view.decisionOwner)}</p>
+          {#if game.pendingTop.t === "forecast" && game.pendingTop.cards.length}
+            <button type="button" class="go" onclick={onforecast}>Inspect Forecast</button>
+          {/if}
         {:else if decisions.length}
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose →</button>
         {/if}
