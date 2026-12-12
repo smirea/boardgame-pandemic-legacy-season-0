@@ -7,11 +7,20 @@ Travel stamps and the wardrobe are a digital house rule. A disguise costs no act
 Open `/character-builder` for an in-memory signing table. Choose January, April or August, then choose a seat. Each operative has one face and three aliases. Each alias can wear its own disguise.
 
 - Choose a face to see the hair, hats and accessories that fit. Men have their own haircuts, hats and facial hair. Women have their own hairstyles, hats and earrings. The cabinet leaves out locked pieces and pieces worn by another booklet.
-- Hover or focus a piece to see it on the portrait. Click the portrait to zoom. The slip identifies the starting collection or names the traveler, the month and the completed region or passport. A red corner marks a new reward.
+- Hover or focus a piece to see it on the portrait. Its name appears beside the tile. For earned pieces, the tooltip names the traveler, the month and the completed region or passport. A red corner marks a new reward. Click the portrait to zoom.
 - Click to wear a piece. Click a checked optional piece again to return it. Pick another haircut to change hair. Several pins can share a lapel. A pipe, cigar or bubble takes the mouth slot and leaves the other accessories in place.
-- Edit the name on the slip and choose the occupation beneath it. **Sign alias** fixes the face for all three affiliations. Before signing, changing faces returns incompatible pieces and keeps the rest of the disguise. A later alias starts with the same face.
+- Open **Passport** at the top right. Edit the alias beside the photograph and choose **Change occupation** on the facing page. **Wardrobe** returns to the same disguise with both choices intact. The occupation stays available to everyone until a player signs.
+- **Sign alias** fixes the face for all three affiliations. Before signing, changing faces returns incompatible pieces and keeps the rest of the disguise. A later alias starts with the same face.
 
-Use Tab to move between trays, Left and Right to compare pieces, and Up and Down to move between shelves. Enter or Space fits a selection. Escape dismisses the preview. **Reset preview** or leaving the builder discards the sample table. In a campaign the same mirror opens during signing. Select **Passport** to turn the pages before committing. The signed look travels with the operative in saves and replays.
+Use Tab to move between trays, Left and Right to compare pieces, and Up and Down to move between shelves. Enter or Space fits a selection. Escape dismisses the active tooltip or returns one step. **Reset preview** or leaving the builder discards the sample table. The signed look travels with the operative in campaign saves and replays.
+
+## Change a disguise or place an upgrade
+
+Open a portrait at the table and pick an issued passport. Choose **Wardrobe** under the open booklet to change the outfit. Use **Passport** to see the updated photo. Looking at another booklet leaves the active alias in play.
+
+During upgrades, choose an asset and its destination passport. The right page shows how the asset fits. Choose a city if required. The owner can go to **Wardrobe** and come back without losing that choice. **Place** charges the shared budget. **Upgrades** returns to the list without placing anything. Clothing changes are independent of spending and refunds.
+
+Select a passport entry on the receipt to reopen it. Anyone spending the shared budget can preview an eligible destination. Only the player controlling the operative can change its clothes. Burned booklets stay closed to new fittings.
 
 ## Travel and ownership
 
@@ -34,7 +43,8 @@ The seated operatives at the start of play determine the group. Changing the lob
 ## Inspect the collection
 
 - `/debug/wardrobe` shows the entire collection that fits the selected operative, including locked and borrowed pieces. The same fitting rules apply in the workbench and at the table. Black Allied has 48 example entries. White Soviet wears the aviator jacket. Inspect any piece for its source or wearer without modifying the campaign.
-- **Compare hats** shows each operative’s 20 hairstyles with nine hats and a no-hat column. Choose a face, hover or use arrows for a larger view, then select a pair to wear it. Close or press Escape to leave the selection unchanged.
+- **Compare** opens **Hats** with each operative’s 20 hairstyles, nine hats and a no-hat column. Switch to **Outfits** for the full cast. Hover or use arrows for a larger view, then select a combination to wear it. Close or press Escape to leave the selection unchanged.
+- `/debug/passports` opens the same wardrobe on an editable sample booklet. Choose **Replay** to reset the example.
 - `/debug/travel-rewards` lists every award and visa. Select a reward for its reveal or choose the traveler, city and final arrival. When the current traveler cannot wear a reward, the case shows the piece on felt.
 
 ## Campaign data

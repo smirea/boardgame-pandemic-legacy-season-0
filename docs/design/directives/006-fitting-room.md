@@ -14,7 +14,21 @@ Design separate collections of hairstyles and hats for men and women. Give each 
 
 Keep the cast’s complexions. Give the fair faces enough variation in age, expression, nose, jaw and cheekbones that two operatives in the same cut still look like different people. Frank’s broad grin and Otto’s narrow, weathered face should remain recognizable even under matching hats.
 
-![The running builder at 1280 × 720, previewing bubblegum in close-up with a picture hat, Marcel waves, gold hoops and cat eyes](../reference/character-builder-1280x720.png)
+## One passport for the alias
+
+**December 12 revision.** Give the full mirror to the portrait. Put the name and history of a piece beside its tile on hover or keyboard focus. Keep the shirt, lapels and pins visible while trying things on. The top-right **Passport** button opens the actual booklet. In debug, **Compare** keeps both fitting grids together.
+
+![Frank tries a boxed beard with his jacket and rose still in view](../reference/wardrobe-mirror.webp)
+
+Write the alias on the identity page, choose the occupation on the facing page and sign on the signature line. **Wardrobe** returns to the same disguise. Preserve the draft through a change of clothes. If another player signs for the chosen occupation first, identify the signer and keep the rest of the draft.
+
+![Frank's passport ready to sign](../reference/wardrobe-alias.webp)
+
+When placing a passport upgrade, open the same spread with a preview of the new asset. Keep the selected city while the owner dresses the alias. Only **Place** spends budget. Let players reopen the destination from the receipt. Viewing another player's passport gives no control over their wardrobe.
+
+![The Shop Owner in Santiago previewed on Dr. Bennett's passport](../reference/wardrobe-placement.webp)
+
+See the [rehearsal](../../playtests/passport-edit.md) for the signed, shared and read-only cases. The [earlier builder](../reference/character-builder-1280x720.png) records the previous layout.
 
 ## Fit first
 
