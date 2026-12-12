@@ -5,7 +5,11 @@
   import { paintSingleVisaStamp, type TravelStamp } from "../passportData.ts";
   import type { Arrival } from "./arrivals.svelte.ts";
 
-  let { visit, palette }: { visit: Pick<Arrival, "entry" | "index">; palette: Palette } = $props();
+  let { visit, palette, compact = false }: {
+    visit: Pick<Arrival, "entry" | "index">;
+    palette: Palette;
+    compact?: boolean;
+  } = $props();
   const city = $derived(pack.cityById[visit.entry.city]);
   const stamp = $derived<TravelStamp>({
     id: city.id,
@@ -26,9 +30,11 @@
 </script>
 
 <canvas aria-label={city.name + " · " + stamp.date} width="336" height="208"
+  class:enlarge={compact && stamp.shape === "round" && city.id !== "paris" && city.id !== "istanbul"}
   style:rotate={stamp.tilt + "rad"} {@attach print}
   {@attach feedback("VisaImpression", () => ({ ...visit.entry, index: visit.index }))}></canvas>
 
 <style>
   canvas { display: block; width: 100%; mix-blend-mode: multiply; }
+  .enlarge { scale: 1.35; }
 </style>

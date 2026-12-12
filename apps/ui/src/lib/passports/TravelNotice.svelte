@@ -4,6 +4,7 @@
   import AgentPortrait, { retryDrawings } from "#lib/agents/AgentPortrait.svelte";
   import { loosePiece } from "#lib/agents/builderCatalog.ts";
   import { ImageAssetError, loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
+  import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintWoodenStampHandle } from "./passportData.ts";
   import book from "./art/book.webp";
@@ -35,6 +36,8 @@
   let active = $state<Element | null>(null);
   const writing = $derived(active instanceof HTMLElement &&
     (active.isContentEditable || active.matches("textarea, input:not([type=checkbox], [type=radio], [type=range]), [data-feedback-engine]")));
+
+  rememberTrigger(() => reveal || !!recovery);
 
   function rememberOrigin(target: EventTarget | null) {
     if (target instanceof HTMLElement && target !== document.body && !recovery?.contains(target)) {
@@ -121,7 +124,7 @@
     <img class="seal" src={seal} alt="" />
     <strong>{affiliation}</strong>
     <div class="print" style:opacity={frame.ink}>
-      <Impression {palette} {visit} />
+      <Impression {palette} {visit} compact />
     </div>
     <img class="handle" src={handle} alt="" style:opacity={frame.handle}
       style:transform={`translate(${frame.height * 20}%, ${frame.height * -72}%) rotate(${frame.height * 16}deg) scale(${1 + frame.height * 0.4}, ${1 + frame.height * 0.4 - frame.pressure * 0.12})`} />
@@ -129,11 +132,18 @@
 {/if}
 
 <style>
-  .recovery {
+  aside, .recovery {
     position: absolute;
-    left: var(--space-5);
-    bottom: 11.75rem;
+    left: var(--space-3);
+    bottom: 12.5rem;
     z-index: var(--z-show);
+  }
+  :global(nav:has([role="log"])) ~ :is(aside, .recovery) {
+    /* Leave the incoming book clear of the chat panel and raised hand cards. */
+    left: 33rem;
+    bottom: 16.5rem;
+  }
+  .recovery {
     width: 12rem;
     display: grid;
     gap: var(--space-2);
@@ -155,17 +165,13 @@
   }
   .recovery button:hover { color: var(--signal-attention); }
   aside {
-    position: absolute;
     pointer-events: none;
-    left: var(--space-5);
-    bottom: 11.75rem;
-    width: min(11.5vw, 18vh);
+    width: min(12vw, 18.5vh);
     aspect-ratio: 1.61;
     border-radius: 5%;
     background: var(--cover) center/100% 100%;
     box-shadow: 0 0.2rem var(--ink-passport-foil), 0 0.45rem var(--cover), var(--shadow-lifted);
     transform-origin: 10% 70%;
-    z-index: var(--z-show);
     color: var(--cover);
   }
   aside.featured {
@@ -194,6 +200,6 @@
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
-  .print { position: absolute; width: 51%; left: 49%; top: 50%; translate: 0 -50%; mix-blend-mode: multiply; }
+  .print { position: absolute; width: 54%; left: 46%; top: 50%; translate: 0 -50%; mix-blend-mode: multiply; }
   .handle { position: absolute; width: 55%; left: 47%; bottom: 42%; transform-origin: 50% 88%; }
 </style>

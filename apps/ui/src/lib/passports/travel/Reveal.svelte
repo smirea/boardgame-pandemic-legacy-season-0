@@ -24,12 +24,10 @@
   const motion = play(unveiling(untrack(() => !!world)), () => paused || inspecting, finish, undefined, () => reduced, () => writing);
   const frame = $derived(motion.pose);
   let dialog: HTMLDialogElement;
-  let origin: HTMLElement | undefined;
   let resume = $state<HTMLButtonElement>();
 
   function finish() {
     dialog.close();
-    if (origin?.isConnected) origin.focus({ preventScroll: true });
     onfinish();
   }
 
@@ -39,7 +37,6 @@
       return;
     }
     const surface = dialog;
-    if (!origin && document.activeElement instanceof HTMLElement) origin = document.activeElement;
     surface.showModal();
     return () => surface.close();
   });
