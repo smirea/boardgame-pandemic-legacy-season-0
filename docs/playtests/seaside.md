@@ -116,3 +116,9 @@ After April the team chose the Washington Visa, an Istanbul contact and counter-
 | Kit 1536 and Morgan 1900–1901 went straight from the last reading to “Mission ended”. | Restore the clear success headline. Handle the center and bug on the actual city, then show the card reaching its owner. |
 | Kit 1312 and Morgan 1644 confused region and affiliation. Jo 1401–1402 and Morgan 1701 needed costs and reasons. | Recheck miniature hands and the board. Show the actual cost and explain blocked actions. Keep quick reversible movement. |
 | Morgan missed the destination of a teammate’s move, the Crime Boss location and counter-surveillance counts. Jo suggested placing the liability directly. | Check movement copy, relocation cues, available map space and physical liability placement separately. A duplicate CLI label alone does not justify renaming a clear rule. |
+
+### May follow-through
+
+The lead restored a copy of the three-person budget in a private room. Confirmations now report how many people have agreed on the receipt itself. The third person saw “Your vote finishes upgrades”. One voter withdrew, the count fell to one and the room stayed open. After the other two confirmed, all three saw Start May together. In the action-token decision each screen showed the intended operative’s name. The table had been running a build from before that correction.
+
+The earned Discretionary Budget had one pencil mark at the tear. An April setup using its last available box showed all three. The result headline now distinguishes full success from a mission with objectives left unresolved. Checked both laptop sizes.

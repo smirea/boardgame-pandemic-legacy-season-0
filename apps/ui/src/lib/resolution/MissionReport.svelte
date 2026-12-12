@@ -18,6 +18,7 @@
   const result = $derived(report && visibleResult(report.result));
   const retry = $derived(result && getsLateAttempt(result, result.evaluation));
   const complete = $derived(game.objectives.filter(o => o.status === "completed").length);
+  const accomplished = $derived(complete > 0 && complete === game.objectives.length);
   const reason = $derived(result?.reason ?? game.outcome?.reason);
   const stats = $derived(result ?? game.stats);
   const training = $derived(campaign.month === 0);
@@ -31,13 +32,13 @@
         <p>Turn {result?.turns ?? game.turn}</p>
       </header>
       <h1>{campaign.monthName}</h1>
-      <h2>{report ? "Mission report" : "Mission ended"}</h2>
+      <h2>{report ? "Mission report" : accomplished ? "Mission accomplished" : "Mission ended"}</h2>
       {#if !report}<p class="count">{complete} of {game.objectives.length} objectives complete</p>{/if}
       {#if result}
         <strong class="stamp" class:poor={result.evaluation === "FAILING"} class:good={result.evaluation === "SUCCEEDING"}
           onanimationstart={() => soundscape.playFoley("stamp-thump")}>{result.evaluation}</strong>
       {/if}
-      <p class="reason">{reason}</p>
+      {#if !accomplished || reason !== "All objectives resolved"}<p class="reason">{reason}</p>{/if}
       <div class="objectives">
         {#each game.objectives as o (o.id)}
           {@const completed = o.status === "completed"}

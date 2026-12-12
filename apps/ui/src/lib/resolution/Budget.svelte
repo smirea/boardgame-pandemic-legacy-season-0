@@ -14,7 +14,12 @@
   import Briefcase from "./Briefcase.svelte";
   import { destinationLabel, itemLabel, priceList, type Article } from "./budget.ts";
 
-  let { view, palette, oncommand }: { view: PlayerView; palette: Palette; oncommand: (cmd: Command) => void } = $props();
+  let { view, palette, oncommand, approvals }: {
+    view: PlayerView;
+    palette: Palette;
+    oncommand: (cmd: Command) => void;
+    approvals?: { count: number; total: number; mine: boolean };
+  } = $props();
   const ledger = $derived(view.game!.upkeep!);
   const award = $derived(briefcaseAward(view.campaign, view.game!));
   const balance = $derived(ledger.budget - ledger.spent);
@@ -265,7 +270,15 @@
           <p>Watching · Seated players decide</p>
         {:else}
           {#if balance}<p>{!available && latest ? "No more upgrades available. " : ""}Finishing forfeits {balance} unspent {balance === 1 ? "point" : "points"}.</p>{/if}
-          {#if confirm && finish}
+          {#if approvals}
+            <p aria-live="polite">
+              <b>{approvals.count} of {approvals.total} agreed</b>
+              {#if !approvals.mine && approvals.count + 1 === approvals.total} · Your vote finishes upgrades{/if}
+            </p>
+          {/if}
+          {#if approvals?.mine}
+            <p class="finish" tabindex="-1">You agreed. Waiting for the other players.</p>
+          {:else if confirm && finish}
             <div class="buttons">
               <button type="button" onclick={() => review(false)}>Review</button>
               <button type="button" class="commit" onclick={() => { if (finish) oncommand(finish.command); review(false); }}>Confirm finish →</button>

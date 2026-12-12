@@ -18,6 +18,12 @@
   } = $props();
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
   const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
+  const budgetMarks = $derived.by(() => {
+    if (!print || task.item !== "card" || task.ref !== "legacy/03-07") return;
+    const remaining = view.campaign.discretionaryBudgetBoxesLeft;
+    const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
+    return remaining === null ? 3 : 3 - remaining + spent;
+  });
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
     const loss = disclosedLoss(view.campaign, `operations/${number}`);
@@ -141,6 +147,13 @@
             </span>
           {:else if print}
             <ArchivePrint src={print} label={task.label} />
+            {#if budgetMarks}
+              <svg class="marks" viewBox="0 0 725 1022" aria-hidden="true">
+                {#each [66, 146, 226].slice(0, budgetMarks) as x, index (x)}
+                  <path transform={`translate(${x} 799) rotate(${index * 4 - 4})`} d="M-25 -4 Q-15 9 -8 25 Q12 -10 37 -36" />
+                {/each}
+              </svg>
+            {/if}
           {:else}
             <strong style:background-image={`url(${stock})`}>{task.label}</strong>
           {/if}
@@ -149,7 +162,7 @@
     {/if}
   </button>
   {#if face || restrictions.length}
-    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}</span>
+    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{budgetMarks !== undefined ? ` ${budgetMarks} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}
@@ -192,6 +205,16 @@
   .insert { container-type: inline-size; background-size: cover; color: var(--ink-paper); text-align: left; }
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
+  .marks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    fill: none;
+    stroke: var(--ink-pencil);
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
   .restrictions { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
   .restrictions > span { grid-template-rows: repeat(var(--behind), 12.5cqw) auto; }

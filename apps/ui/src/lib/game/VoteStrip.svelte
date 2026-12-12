@@ -109,7 +109,7 @@
         <p><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${summary(ballot)}` : "Waiting"}</p>
         {#if ballot && person.player === session.player}
           <button type="button" onclick={() => session.withdraw()}>Withdraw</button>
-        {:else if ballot && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && view.viewerSeat && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
+        {:else if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && view.viewerSeat && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
           <button type="button" onclick={() => onagree?.(ballot)}>Agree</button>
           {#if exchange}<button type="button" onclick={() => session.withdraw()}>Decline</button>{/if}
         {/if}

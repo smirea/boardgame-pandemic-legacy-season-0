@@ -351,6 +351,9 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         if (task.kind === "box") issueBox(world, task.id);
         if (task.kind === "door") issueDoor(world, task.id);
       }
+      if (moment.step === "destroyed" && task.kind === "destroy" && task.item === "card" && task.ref === "legacy/03-07") {
+        campaign.discretionaryBudgetBoxesLeft = null;
+      }
       if (moment.step === "destroy" && task.kind === "destroy") {
         if (task.item === "box-0005") campaign.destroyedBox0005 = true;
         if (task.item === "restrictions") clearRestrictions(world);
