@@ -48,6 +48,18 @@
     if (selection.changed || !large) choosingCity = false;
   });
 
+  $effect.pre(() => {
+    const paused = selection.paused;
+    const focus = document.activeElement;
+    if (!targets || !focus || !(targets.contains(focus) || focus === targets.closest("section")?.querySelector(".play"))) return;
+    void tick().then(() => {
+      if (!targets?.isConnected || (document.activeElement !== document.body && !focus.matches(":disabled:focus"))) return;
+      const next = paused ? targets.querySelector<HTMLElement>(".held")
+        : targets.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? targets.querySelector<HTMLElement>("button");
+      next?.focus({ preventScroll: true });
+    });
+  });
+
   async function cityList(open: boolean) {
     choosingCity = open;
     await tick();
@@ -132,7 +144,13 @@
         {#if inspecting}<strong>{inspecting.title}</strong>{/if}
       </aside>
       <div class="targets" bind:this={targets} class:hands={groups.length > 1 && groups.every(g => "hand" in g)} style:--hands={groups.length}>
-        {#if !onplay || !groups.length}
+        {#if onplay && selection.paused}
+          <div class="rule held" tabindex="-1" role="status">
+            <h3>Event paused</h3>
+            <p>{selection.paused}</p>
+            <small>Your selection will return if the targets are still available.</small>
+          </div>
+        {:else if !onplay || !groups.length}
           <div class="rule"><RulesCopy text={card.text} /></div>
         {:else}
           {#each groups as group, i (i)}

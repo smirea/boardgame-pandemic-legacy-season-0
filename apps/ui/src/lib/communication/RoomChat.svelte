@@ -25,7 +25,10 @@
   const capacity = 7;
   const offset = $derived(Math.max(0, end - capacity));
   const start = $derived(boundary(end, -1));
-  const valid = $derived(!!draft.trim() && draft.length <= CHAT_LIMIT && tableConnected(session));
+  const hint = $props.id();
+  const count = $derived(draft.trim().length);
+  const excess = $derived(count - CHAT_LIMIT);
+  const valid = $derived(count > 0 && excess <= 0 && tableConnected(session));
 
   function boundary(cursor: number, direction: -1 | 1) {
     let room = viewport * 0.41;
@@ -93,11 +96,14 @@
   {/if}
   <form onsubmit={send}>
     <textarea bind:this={field} bind:value={draft} rows="2" onkeydown={submitLine} aria-label="Message to this room"
-      aria-invalid={draft.length > CHAT_LIMIT} placeholder="Message the table" autocomplete="off"></textarea>
-    <button type="submit" disabled={!valid}>Send</button>
+      aria-invalid={excess > 0} aria-describedby={count > CHAT_LIMIT * 0.75 ? hint : undefined} placeholder="Message the table" autocomplete="off"></textarea>
+    <button type="submit" disabled={!valid}>{excess > 0 ? "Unsent" : "Send"}</button>
   </form>
-  {#if draft.length > CHAT_LIMIT * 0.75}
-    <p class="limit" role="status">{draft.length > CHAT_LIMIT ? `Shorten by ${draft.length - CHAT_LIMIT} to send · ` : ""}{draft.length}/{CHAT_LIMIT}</p>
+  {#if count > CHAT_LIMIT * 0.75}
+    <p id={hint} class="limit" class:over={excess > 0} role="status">
+      {#if excess > 0}Message not sent. Remove {excess} {excess === 1 ? "character" : "characters"}.{/if}
+      {count}/{CHAT_LIMIT}
+    </p>
   {/if}
 </section>
 
@@ -121,6 +127,7 @@
   footer { font-size: var(--font-size-control); }
   form { margin-top: var(--space-2); }
   .limit { font-size: var(--font-size-label); text-align: right; }
+  .over { margin-top: var(--space-2); text-align: left; color: var(--ink-stamp-soviet); font-weight: 700; }
   textarea[aria-invalid=true] { outline: 2px solid var(--ink-stamp-soviet); }
   textarea { resize: none; flex: 1; min-width: 0; padding: var(--space-2); background: var(--surface-sticker); }
   form button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2) var(--space-3); }

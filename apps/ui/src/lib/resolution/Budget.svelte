@@ -253,7 +253,7 @@
     <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated coffeeRing>
       <div class="sheet">
         <header>
-          <h2>Budget</h2>
+          <h2 tabindex="-1" data-vote-return>Budget</h2>
           {#if award}<small>Includes {award} from the briefcase</small>{/if}
           <b>{ledger.budget}</b>
         </header>

@@ -84,3 +84,12 @@ On December 12 I repeated the January room on the production Bun build with the 
 - With boardgame-engine 0.4.4 installed I repeated the three-player move, Undo and guest reload with the laptop sizes reversed. The same chat line appeared on all three screens. I drew a line, erased it, undid the erasure and pinged. All three showed the recovered mark and ping. No document scroll at either size.
 
 These were independent WebRTC clients on a single machine. The other Mac was unreachable during this run. No public deployment, TURN service or wide-area connection was exercised. The built host still serves its own relay and supplies an empty ICE server list.
+
+## July consent and interruptions
+
+Three connected clients on the local production relay, using isolated copies. Reversed laptop sizes at 1440×932 and 1728×1117. No document overflow. The original campaign stayed on the July result.
+
+- A request to take Khartoum raised the offered card in its holder’s hand. Only the person being asked saw the gold request and its Agree and Decline buttons. After Martin withdrew, both the focused Agree and Withdraw returned to the turn heading. Declining kept the original hand. Agreeing on a fresh request moved the card once. Martin spent the card on a safehouse and assembled the Neutral team.
+- Nina picked Neutral 1 in Khartoum and Madrid in Scramble Teams. Martin drew the first card. Before this change the choices vanished temporarily and focus went to the document. The held route now remained visible with the reason play was blocked. On drawing the second card the same team and destination returned, including keyboard focus. Repeated with only the team selected at the other size. Playing the Event updated the Madrid objective for everyone and moved the Event to discard.
+- Offered Hanoi for Toronto through Encoded Messages. Clare agreed. Martin substituted Tokyo. Both other players had to agree to the new terms. Only then did the card leave Nina’s hand. All three clients showed Tokyo with Clare and Hanoi and Toronto with Martin.
+- Both sizes kept a 361-character draft visibly unsent on Enter and labeled the closed chat button. Reopening and deleting one character allowed sending. A peer read the message. A peer withdrawing a July assessment while Agree had focus returned focus to the unanswered questionnaire. Withdrawing a finish vote in upgrades returned focus to Budget.

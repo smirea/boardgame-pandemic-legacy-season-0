@@ -38,7 +38,7 @@
   });
 </script>
 
-<section class="decision" {@attach feedback("Field questionnaire", () => ({ form: decision.t }))}>
+<section class="decision" tabindex="-1" data-vote-return aria-label={decision.t === "psych-questions" ? "Personnel assessment" : "Choose a report"} {@attach feedback("Field questionnaire", () => ({ form: decision.t }))}>
   {#if decision.t === "file-report"}
     <h2>Which report goes to the CIA?</h2>
     <div class="copies">

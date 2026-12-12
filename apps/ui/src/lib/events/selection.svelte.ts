@@ -1,4 +1,5 @@
-import { eventTargets, type CardId, type CityId, type EventDraft, type EventTargets, type PlayerView, type SeatId } from "@repo/game";
+import { label, summary } from "./labels.ts";
+import { eventTargets, pack, type CardId, type CityId, type EventDraft, type EventTargets, type PlayerView, type SeatId } from "@repo/game";
 
 // Compare only the objects the player touched. A new card in another hand should
 // leave the plan alone, whereas a pawn picked up in a different city should not.
@@ -25,14 +26,23 @@ function selected(view: PlayerView, aim: EventTargets) {
   return marks.sort().join("|");
 }
 
+function plan(view: PlayerView, aim: EventTargets) {
+  if (aim.play) return summary(view, aim.play);
+  return aim.groups.flatMap(group => {
+    if ("cities" in group) return group.selected ? [pack.cityById[group.selected].name] : [];
+    return group.choices.filter(item => item.selected).map(item => label(view, item));
+  }).join(" · ");
+}
+
 export class EventSelection {
   constructor(readonly current: () => PlayerView, readonly seat: SeatId, readonly cardId: CardId) {}
 
-  #selection = $state.raw<{ draft: EventDraft; marks: string; ready: boolean }>();
+  #selection = $state.raw<{ draft: EventDraft; marks: string; ready: boolean; plan: string }>();
   #mapping = $state<string>();
   #reset = $state(false);
   get view() { return this.current(); }
   get picked() { return !!this.#selection; }
+  get paused() { return this.aim.reason && !this.aim.groups.length ? this.#selection?.plan : undefined; }
   #preview = $derived.by(() => eventTargets(this.view, this.seat, this.cardId, this.#selection?.draft));
   #lost = $derived(!!this.#selection && this.#preview.groups.length > 0 && (
     this.#selection.marks !== selected(this.view, this.#preview) || (this.#selection.ready && !this.#preview.play)
@@ -49,7 +59,9 @@ export class EventSelection {
     this.#mapping = undefined;
     this.#reset = false;
     const next = eventTargets(this.view, this.seat, this.cardId, draft);
-    this.#selection = Object.keys(draft).length ? { draft, marks: selected(this.view, next), ready: !!next.play } : undefined;
+    this.#selection = Object.keys(draft).length
+      ? { draft, marks: selected(this.view, next), ready: !!next.play, plan: plan(this.view, next) }
+      : undefined;
   }
 
   refresh() {

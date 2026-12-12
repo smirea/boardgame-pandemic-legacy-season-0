@@ -54,6 +54,9 @@
     hasVoted: (id) => session.ballots.some((b) => b.player === id),
   }));
 
+  const reply = $derived(exchange && eligible && !mine && onagree && pending
+    ? people.find(person => person.player === pending.player) : undefined);
+
   const briefcase = { open: "Open", "blow-up": "Blow up", ignore: "Set aside" };
 
   function summary(choice: Proposal) {
@@ -87,8 +90,15 @@
 {#if session.mode !== "solo"}
   <section aria-label="Table votes" aria-live="polite" {@attach feedback("VoteStrip", () => ({ voters: people.length }))}>
     {#if exchange}
-      <div class="exchange">
-        <strong>{exchange}</strong>
+      <div class="exchange" class:answer={!!reply}>
+        <div class="terms">
+          {#if reply}<b>{offer && "a" in offer ? "Share intel" : "Card swap"} · Your agreement needed</b>{/if}
+          <strong>{exchange}</strong>
+        </div>
+        {#if reply && pending && onagree}
+          <button type="button" class="agree" aria-label={`Agree with ${reply.name} · ${exchange}`} onclick={() => onagree?.(pending!)}>Agree</button>
+          <button type="button" onclick={() => session.withdraw()}>Decline</button>
+        {/if}
         {#each hands as hand (hand.seat)}
           {#if hand.cards.length}
             {#if editing === hand.seat}
@@ -111,9 +121,8 @@
         <p><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${label}` : "Waiting"}</p>
         {#if eligible && ballot && person.player === session.player}
           <button type="button" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>
-        {:else if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
-          <button type="button" aria-label={`Agree with ${person.name} · ${exchange ?? label}`} onclick={() => onagree?.(ballot)}>Agree</button>
-          {#if exchange}<button type="button" onclick={() => session.withdraw()}>Decline</button>{/if}
+        {:else if !exchange && ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
+          <button type="button" aria-label={`Agree with ${person.name} · ${label}`} onclick={() => onagree?.(ballot)}>Agree</button>
         {/if}
       </div>
     {/each}
@@ -126,9 +135,16 @@
   span { border-bottom: 0.25rem solid var(--color); }
   p { font-variant-numeric: tabular-nums; font-size: var(--font-size-label); line-height: 1.2; max-width: 12rem; overflow-wrap: anywhere; }
   .exchange { flex: 1 1 18rem; flex-wrap: wrap; line-height: 1.25; padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
-  .exchange strong { width: 100%; color: inherit; }
+  .terms { display: grid; flex: 1 1 17rem; gap: var(--space-1); color: inherit; background: transparent; padding: 0; overflow-wrap: anywhere; }
+  .terms b { font-family: var(--font-display); font-size: var(--font-size-card-title); line-height: 1.1; text-transform: uppercase; }
+  .terms strong { color: inherit; }
+  .answer { border-left: 0.375rem solid var(--ink-stamp-soviet); background: var(--surface-saffron); }
+  .answer button { padding: var(--space-2) var(--space-3); color: var(--ink-paper); }
+  .answer .agree { background: var(--surface-desk); color: var(--surface-manila); text-decoration: none; }
+  .answer button:is(:hover, :focus-visible) { color: var(--ink-paper); background: var(--surface-sticker); }
   .exchange span { border: none; font-size: var(--font-size-label); }
-  .exchange button { color: var(--ink-stamp-allied); font-weight: 700; }
+  .exchange button { font-weight: 700; }
+  .exchange:not(.answer) button { color: var(--ink-stamp-allied); }
   .voted p { color: var(--signal-positive); }
   .differs p { color: var(--signal-warning); }
   strong { color: var(--ink-primary); }

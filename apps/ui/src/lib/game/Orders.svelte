@@ -79,7 +79,7 @@
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
       <h2 class:long={nameOf(view, game.active).length > 12}>{shared ? "Together" : nameOf(view, game.active)}</h2>
-      <span tabindex="-1" data-vote-return={view.phase === "setup.threat" ? "" : undefined}>{phaseLabel}</span>
+      <span tabindex="-1" data-vote-return>{phaseLabel}</span>
     </header>
     {#if alert}
       {#key alert}

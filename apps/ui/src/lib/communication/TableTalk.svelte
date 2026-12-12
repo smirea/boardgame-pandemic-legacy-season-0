@@ -37,6 +37,7 @@
   let chatButton = $state<HTMLButtonElement>();
   let chat = $state(false);
   let draft = $state("");
+  const unsent = $derived(!chat && !!draft.trim());
   let seen = $state<string>();
   const latest = $derived(session.chat.at(-1)?.id);
   const unread = $derived(!chat && latest && latest !== seen);
@@ -280,11 +281,12 @@
 {#if visible && (enabled || online)}
   <nav class:sequence bind:this={rail} aria-label="Table talk" {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#if online}
-      <button type="button" bind:this={chatButton} aria-label={unread ? "Room chat, unread messages" : "Room chat"}
+      <button type="button" bind:this={chatButton} aria-label={"Room chat" + (unread ? ", unread messages" : "") + (unsent ? ", unsent draft" : "")}
         aria-keyshortcuts="/" aria-expanded={chat} class:unread onclick={toggleChat}>
+        {#if unsent}<span class="draft" aria-hidden="true">Draft</span>{/if}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h6" /></svg>
       </button>
-      <span aria-hidden="true">Chat <kbd>/</kbd></span>
+      <span aria-hidden="true">{unsent ? "Chat · Unsent draft" : "Chat"} <kbd>/</kbd></span>
     {/if}
     {#if enabled}
     {#each buttons as item (item.tool)}
@@ -325,9 +327,11 @@
   button:enabled:not([aria-pressed="true"], [aria-expanded="true"]):is(:hover, :focus-visible) { color: var(--signal-attention); }
   button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
   button[aria-pressed="true"] svg { stroke-width: 2.5; }
+  .draft { display: block; font-weight: 700; background: var(--surface-saffron); padding: var(--space-1) var(--space-2); }
   .unread::after { content: ""; position: absolute; top: var(--space-1); right: var(--space-1); width: 0.5rem; height: 0.5rem; background: var(--signal-attention); border-radius: 50%; }
   svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   span { display: none; position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); background: var(--ink-paper); color: var(--surface-manila); pointer-events: none; }
+  nav:not(:has(section)) button:hover .draft, nav button:focus-visible .draft { display: none; }
   nav:not(:has(section)) button:hover + span,
   nav:not(:has(section, button:hover)) button:focus-visible + span { display: block; }
   kbd { color: var(--signal-attention); margin-left: var(--space-1); }

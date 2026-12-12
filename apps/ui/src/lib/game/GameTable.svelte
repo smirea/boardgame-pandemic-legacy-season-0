@@ -18,6 +18,7 @@
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
+  import { exchangeOffer } from "#lib/session/agreement.ts";
   import { askForEvent, requestsInHand } from "#lib/session/eventRequest.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
@@ -164,7 +165,13 @@
     return new Set(options.flatMap(o => destination(view, o.command) ?? []));
   });
   const selected = $derived.by(() => {
-    if (!choice || !game) return [];
+    if (!game) return [];
+    if (!choice) {
+      const offer = exchangeOffer(session.ballots[0]);
+      if (!offer || !viewer) return [];
+      if ("a" in offer) return game.players[viewer].hand.some(item => item.id === offer.card) ? [offer.card] : [];
+      return viewer === offer.seatA ? [offer.cardA] : viewer === offer.seatB ? [offer.cardB] : [];
+    }
     const current = selectedOrder(choice);
     if (current) return game.seats.flatMap(seat => game.players[seat].hand.filter(h => involves(current, h.id)).map(h => h.id));
     if (choice.plan.kind === "cards" && choice.choices.length === 1) {
