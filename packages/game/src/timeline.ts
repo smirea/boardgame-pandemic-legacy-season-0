@@ -162,6 +162,9 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
       });
     }
   }
+  if (!after.campaign.relapseInDeck && after.campaign.readings.some(r => r.id > prevMaxReading && r.ref === "legacy/09-10")) {
+    cues.push({ cue: "card-destroyed", ref: "legacy/09-11", title: "Relapse" });
+  }
   for (const opsNum of after.campaign.destroyedOpsCards) {
     if (!before.campaign.destroyedOpsCards.includes(opsNum)) {
       cues.push({

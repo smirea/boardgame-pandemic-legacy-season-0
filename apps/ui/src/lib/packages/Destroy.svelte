@@ -2,7 +2,7 @@
   import { getContext } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { scan } from "#lib/cards/print.ts";
+  import { originalSide } from "#lib/cards/catalog.ts";
   import FieldReport from "#lib/files/FieldReport.svelte";
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -16,7 +16,7 @@
     done: boolean;
   } = $props();
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
-  const print = $derived(face?.card ? scan(face.card, face.reverse) : undefined);
+  const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
   const crush = $derived(task.item === "box-0005");
   const motion = getContext<(() => number) | undefined>("package-motion");
   const speed = $derived(motion?.() ?? 1);

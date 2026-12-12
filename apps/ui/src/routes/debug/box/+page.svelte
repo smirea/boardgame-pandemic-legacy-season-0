@@ -22,6 +22,7 @@
     { kind: "destroy", item: "box-0005", label: "Box 0005" },
     { kind: "destroy", item: "legacy-deck", label: "Remaining Legacy deck" },
     { kind: "destroy", item: "card", ref: "legacy/03-07", label: "Discretionary Budget" },
+    { kind: "destroy", item: "card", ref: "legacy/09-11", label: "Relapse" },
     ...Object.values(pack.operationsArchive)
       .filter(item => item.text.startsWith("FIELD REPORT\n") || archive.campaign.destroyedOpsCards.includes(item.number) || item.number === 81)
       .map(({ number }): Destruction => ({
@@ -180,6 +181,7 @@
       {#each losses as item (item.label)}
         <button type="button" onclick={() => replay(item, item.item === "card" ? revealed : projection())}>{item.label}</button>
       {/each}
+      <button type="button" onclick={() => stage({ kind: "destroy", item: "card", ref: "legacy/09-11", label: "Sealed card" })}>Unread Relapse</button>
       <button type="button" onclick={() => stage({ kind: "destroy", item: "card", ref: "operations/70", label: "Operations 70" })}>Unread Operations 70</button>
     </div>
     <h2>Compartments & pockets</h2>
