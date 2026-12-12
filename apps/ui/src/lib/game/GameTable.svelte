@@ -517,6 +517,7 @@
                 {@const o = detail.objective}
                 <h2>{o.title}</h2>
                 <p>{o.description}</p>
+                {#if o.acquireRule}<p><strong>{o.acquireRule}</strong></p>{/if}
                 {#if o.identify}<p><strong>Identify city</strong> · {o.identify}</p>{/if}
                 {#if o.hint}<p>{o.hint}</p>{/if}
                 {#if o.status !== "active"}

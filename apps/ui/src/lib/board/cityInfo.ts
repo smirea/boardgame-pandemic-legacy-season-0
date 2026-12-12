@@ -19,6 +19,7 @@ export function cityFacts(state: PublicCities[CityId]) {
   if (state.incidents) count("incident", state.incidents, "incident");
   if (state.outbreaks) count("outbreak", state.outbreaks, "outbreak");
   if (state.safehouse) facts.push({ icon: "safehouse", text: state.permanentSafehouse ? "Permanent safehouse" : "Safehouse" });
+  else if (state.permanentSafehouse) facts.push({ icon: "safehouse", text: "Permanent safehouse removed · Returns next setup" });
   if (state.exposedIntensity !== null) facts.push({ icon: "exposed", text: state.exposedIntensity ? `Exposed · Intensity ${state.exposedIntensity}` : "Exposed" });
   if (state.contaminated) facts.push({ icon: "contaminated", text: "Contaminated" });
   if (state.controlCenter) facts.push({ icon: "control-center", text: "Control Center" });

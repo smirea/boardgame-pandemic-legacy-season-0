@@ -59,6 +59,7 @@
         </button>
       {/snippet}
       <p>{o.description}</p>
+      {#if o.acquireRule}<p>{o.acquireRule}</p>{/if}
       {#if o.identify}<p>Identify · {o.identify}</p>{/if}
     </InspectSlip>
   {/each}

@@ -7,6 +7,7 @@ import {
   activeContactsList,
   activeTeamsInCity,
   objectiveCities,
+  usesAcquireTargets,
   trialCoverage,
   hasLiability,
   objectiveTeamCount,
@@ -546,7 +547,8 @@ function addDecisionOptions(
     case "remove-safehouse":
       for (const ct of pack.cities) {
         if (ct.region === top.region && game.locations[ct.id].safehouse) {
-          push(`remove-safehouse:${ct.id}`, `Remove safehouse from ${ct.name}`, {
+          const returns = world.campaign.cities[ct.id].permanentSafehouse ? " · Returns next setup" : "";
+          push(`remove-safehouse:${ct.id}`, `Remove safehouse from ${ct.name}${returns}`, {
             t: "remove-safehouse",
             city: ct.id,
           });
@@ -1334,11 +1336,7 @@ function addActionOptions(
           { a: "acquire-targets", objective: obj.id, targetCity: city },
         );
       }
-    } else if (
-      obj.kind === "known-cities" ||
-      obj.kind === "unknown-city" ||
-      obj.kind === "bug-existing-control-center"
-    ) {
+    } else if (usesAcquireTargets(obj)) {
       let label = obj.title;
       if (obj.kind === "unknown-city" && !obj.targetRevealed) {
         const candidates = objectiveCities(world, obj);

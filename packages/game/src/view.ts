@@ -10,6 +10,8 @@ import {
   cityOfCard,
   effectiveSurveillance,
   objectiveCities,
+  usesAcquireTargets,
+  isRestrictionActive,
   objectiveTeamCount,
   handLimit,
   hasCheckpoint,
@@ -84,6 +86,7 @@ export type ObjectiveView = {
   unknownControlCentersOnly?: boolean;
   noIdentifyAction?: boolean;
   identify?: string;
+  acquireRule?: string;
   targetRevealed: boolean;
   revealedTargetCity: CityId | null;
   remainingCandidates?: CityId[];
@@ -375,7 +378,7 @@ function computeUnavailableReasons(
   const unknown = active.find(o => o.kind === "unknown-city" && o.unknownRegion && !o.targetRevealed && !o.noIdentifyAction);
   if (unknown) refusal({ a: "identify-target-city", objective: unknown.id, cards: [] });
   missing("identify-target-city", "No unidentified target currently allows a search.");
-  const targets = active.filter(o => ["known-cities", "bug-existing-control-center", "unknown-city", "quarantine-exposed"].includes(o.kind));
+  const targets = active.filter(usesAcquireTargets);
   if (!hasLegal("acquire-targets") && targets.length) {
     const reasons = targets.map(o => reject(world, { type: "ACTION", player: viewer, action: {
       a: "acquire-targets", objective: o.id,
@@ -604,11 +607,14 @@ export function viewFor(
           ) as NonNullable<PlayerView["game"]>["players"],
           objectives: g.objectives.map((o) => {
             const cities = objectiveCities(world, o);
+            const oversight = o.status === "active" && usesAcquireTargets(o) && g.activeRestrictions.includes("oversight-required")
+              ? pack.restrictionById["oversight-required"] : undefined;
             const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
             const search = o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
               ? identifyRequirements(world, g.active, o.unknownRegion) : undefined;
             return {
               id: o.id,
+              ...(oversight && { acquireRule: `Ops ${oversight.opsNumber} · ${oversight.text}${isRestrictionActive(g, oversight.id) ? "" : " Ignored this turn."}` }),
               ...(search && { identify: `${search.price} at ${search.where}.` }),
               positions: cities.map(city => ({ city, active: activeTeamsInCity(g, city).length, required })),
               cardCode: o.cardCode,

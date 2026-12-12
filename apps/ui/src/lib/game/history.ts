@@ -108,7 +108,16 @@ export function describe(view: PlayerView, text: string) {
       });
 }
 
+function removedBase(view: PlayerView, text: string) {
+  const match = text.match(/removed safehouse in (.+)$/);
+  if (!match) return;
+  const city = pack.cities.find(c => c.name === match[1]);
+  if (city && view.game?.cities[city.id].permanentSafehouse) return `${city.name} safehouse removed · Returns next setup`;
+}
+
 function noteText(view: PlayerView, text: string, detail: boolean) {
+  const base = removedBase(view, text);
+  if (base) return detail ? text.slice(0, text.indexOf("removed safehouse")) + base : base;
   const exposed = text.match(/^(.+) became an Exposed City \(intensity (\d+)\)/);
   if (exposed) {
     const level = exposed[2] === "0" ? "" : ` · Intensity ${exposed[2]}`;
@@ -184,8 +193,10 @@ function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident"
       if (detail) return full(`${card.incidentText} ${targets === "none" ? "No one affected." : "Affected — " + targets}`);
       return `${source} · ${targets === "none" ? "No one recognized" : "Recognized · " + describe(view, targets)}`;
     }
-    case "safehouse-compromised":
-      return detail ? full(capitalize(outcome)) : `${source} · ${capitalize(outcome)}`;
+    case "safehouse-compromised": {
+      const change = removedBase(view, outcome) ?? capitalize(outcome);
+      return detail ? full(change) : `${source} · ${change}`;
+    }
     case "teams-compromised": {
       const shifted = outcome.replace(/^shifted: /, "");
       if (detail) return full(`Teams under surveillance outside safehouses return to Washington. ${shifted === "none" ? "No teams moved." : shifted}`);

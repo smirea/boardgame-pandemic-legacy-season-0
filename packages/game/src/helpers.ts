@@ -495,6 +495,11 @@ export function markUnknownElimination(world: World, city: CityId): void {
   }
 }
 
+export function usesAcquireTargets(obj: ActiveObjective) {
+  return obj.kind === "known-cities" || obj.kind === "bug-existing-control-center" ||
+    obj.kind === "unknown-city" || obj.kind === "quarantine-exposed";
+}
+
 /** Only public locations. A hidden card can resolve a guess but must never help make it. */
 export function objectiveCities(world: World, obj: ActiveObjective): CityId[] {
   const game = world.game!;

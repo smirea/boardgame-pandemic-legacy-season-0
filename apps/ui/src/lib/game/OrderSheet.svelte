@@ -102,7 +102,14 @@
           <button class="choice" type="button" onclick={() => list = true}>List destinations</button>
         {:else}
           {#if plan.prompt}<p>{plan.prompt}</p>{/if}
-          <CitySpread cities={[...cities.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)} />
+          <CitySpread cities={[...cities.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
+            {#snippet marker(id)}
+              {@const command = cities.get(id)![0]!.command}
+              {#if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
+                <span class="marker">Returns next setup</span>
+              {/if}
+            {/snippet}
+          </CitySpread>
         {/if}
       {:else}
         {#if order.choices[0]?.moveCheckpoint && order.choices.length === 1}
@@ -187,6 +194,7 @@
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
   header button { font-size: var(--font-size-overlay-title); }
+  .marker { margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }
   .spread .choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
