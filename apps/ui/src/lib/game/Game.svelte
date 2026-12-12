@@ -50,6 +50,7 @@
   import type { LoosePiece } from "#lib/packages/BoxTray.svelte";
   import PackageVault from "#lib/packages/PackageVault.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
+  import { trackTravel } from "#lib/passports/travel/arrivals.svelte.ts";
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
   import PassportForge from "#lib/passports/PassportForge.svelte";
   import type { CoverPip } from "#lib/passports/passportData.ts";
@@ -142,6 +143,7 @@
 
   const table = new Table();
   const sequencer = new LiveCueSequencer();
+  const travel = trackTravel(() => spectator ? null : session);
   const cornersOrder: readonly SeatCorner[] = ["tl", "tr", "bl", "br"];
 
   onMount(() => {
@@ -931,6 +933,7 @@
   }
 
   function onWindowKeydown(event: KeyboardEvent) {
+    if (event.target instanceof Element && event.target.closest("dialog")) return;
     if (spectator || !view || view.phase === "lobby") return;
     if (parcel || delivery.length || (overlayModalActive && event.key !== "Escape")) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -1177,6 +1180,17 @@
                 }}
                 onopenpassport={() => openDossier(pColor, agentRoster[pColor].affiliation)}
               />
+              {#if travel.current?.book.color === pColor}
+                {#key travel.current}
+                  <TravelNotice
+                    palette={assets.palette}
+                    visit={travel.current}
+                    busy={travel.busy}
+                    paused={overlayModalActive || !!parcel || !!delivery.length || !!table.open || chatOpen || logOpen}
+                    onfinish={travel.advance}
+                  />
+                {/key}
+              {/if}
 
               {#if pColor === featuredPassport && !targeting && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
                 <div
@@ -1684,9 +1698,6 @@
       </TabletopOverlay>
     {/if}
 
-    {#if campaign && !spectator && !openBookletSeat}
-      <TravelNotice wardrobe={campaign.wardrobe} />
-    {/if}
     {#if session.notice}
       <div class="notice-banner" role="status" aria-live="polite">
         <span>{session.notice.text}</span>
