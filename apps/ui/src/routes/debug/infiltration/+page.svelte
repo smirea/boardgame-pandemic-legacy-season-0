@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { createGameSession, pack, type Command, type InfiltrationSiteId, type RoomId } from "@repo/game";
+  import {
+    buildAnimationCues, createGameSession, openDoor, pack, viewFor,
+    type AnimationCue, type Command, type InfiltrationSiteId, type PlayerView, type RoomId, type World,
+  } from "@repo/game";
+  import { tick } from "svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
   import OrderSheet from "#lib/game/OrderSheet.svelte";
   import { orderFor, type Order } from "#lib/game/orderPlan.ts";
@@ -13,12 +17,32 @@
   const sites = Object.values(pack.sites).sort((a, b) => b.rooms.length - a.rooms.length);
   const scenes: Scene[] = ["Entry", "Deal", "Open", "Revisit", "Crowded", "Empty hand", "Spent"];
 
+  type Replay = { before: World; cues: readonly AnimationCue[] };
+
   function stage(id: InfiltrationSiteId, scene: Scene, room?: RoomId) {
-    return { ...fixture(id, scene, room), scene, selected: undefined as RoomId | undefined, order: undefined as Order | undefined, token: "", output: "" };
+    return {
+      ...fixture(id, scene, room), scene, selected: undefined as RoomId | undefined, order: undefined as Order | undefined,
+      replay: undefined as Replay | undefined, spectator: undefined as PlayerView | undefined, token: "", output: "",
+    };
   }
 
   let boards = $state.raw(sites.map(site => stage(site.id, "Entry")));
   let readonly = $state(false);
+  let slow = $state(false);
+  const listeners = new Map<number, (cues: readonly AnimationCue[], view: PlayerView) => void>();
+
+  function courtyard(i: number) {
+    const board = stage("pearl", "Visit", "pearl-courtyard");
+    board.world.campaign.pearlOpenedDoors = [1, 6];
+    change(i, { ...board, ...project(board.world) });
+  }
+
+  function overlay(i: number) {
+    const before = boards[i]!.world;
+    const world = structuredClone(before);
+    openDoor(world, "41");
+    apply(i, world, buildAnimationCues(before, world));
+  }
 
   function change(i: number, changes: Partial<(typeof boards)[number]>) {
     boards = boards.map((board, j) => j === i ? { ...board, ...changes } : board);
@@ -34,7 +58,22 @@
     const session = createGameSession({ world: boards[i]!.world });
     const result = session.dispatch(command);
     if (!result.ok) throw new Error(result.error);
-    change(i, { ...project(session.state.world), selected: undefined, order: undefined, token: "", output: "Applied" });
+    apply(i, session.state.world, result.cues);
+  }
+
+  function apply(i: number, world: World, cues: readonly AnimationCue[]) {
+    const next = project(world);
+    listeners.get(i)?.(cues, next.view);
+    const replay = { before: boards[i]!.world, cues };
+    change(i, { ...next, replay, selected: undefined, order: undefined, token: "", output: "Applied" });
+  }
+
+  async function replayStep(i: number, replay: Replay) {
+    change(i, { spectator: viewFor(replay.before, "spectator"), selected: undefined, order: undefined, token: "" });
+    await tick();
+    const spectator = viewFor(boards[i]!.world, "spectator");
+    listeners.get(i)?.(replay.cues, spectator);
+    change(i, { spectator });
   }
 
   function token(i: number, id: string) {
@@ -50,12 +89,16 @@
     {#each sites as site (site.id)}
       <button type="button" onclick={() => document.getElementById(site.id)?.scrollIntoView()}>{site.name}</button>
     {/each}
+    <label><input type="checkbox" bind:checked={slow} /> Slow motion</label>
     <label><input type="checkbox" bind:checked={readonly} /> Inspect only</label>
   </nav>
   {#await fonts then}
     {#each sites as site, i (site.id)}
       {@const board = boards[i]!}
-      {@const { view, selected, corridors } = board}
+      {@const { selected, replay, spectator } = board}
+      {@const view = spectator ?? board.view}
+      {@const corridors = view.game!.corridors}
+      {@const passive = readonly || !!spectator}
       {@const order = board.order}
       {@const pending = view.game!.pendingTop}
       {@const swap = pending?.t === "room-choice" && pending.room === "pearl-access-panel"}
@@ -70,6 +113,8 @@
           {#if site.id === "pearl"}
             <button type="button" onclick={() => change(i, stage(site.id, "Visit", "pearl-monitoring-room"))}>Reveal</button>
             <button type="button" onclick={() => change(i, stage(site.id, "Visit", "pearl-access-panel"))}>Swap</button>
+            <button type="button" onclick={() => courtyard(i)}>Paired door</button>
+            <button type="button" onclick={() => change(i, stage(site.id, "Visit", "pearl-gatehouse"))}>Hatchway</button>
             <select aria-label="Scenario" value={examples.find(e => e === board.scene) ?? ""} onchange={event => change(i, stage(site.id, event.currentTarget.value as Scene))}>
               <option value="" disabled>Scenarios</option>
               {#each examples as example (example)}<option value={example}>{example}</option>{/each}
@@ -85,12 +130,17 @@
         </header>
         <div class="sheet">
           <Blueprint {view} site={site.id} {palette} {corridors} {selected} selectedToken={board.token}
-            onroom={readonly || pending ? undefined : id => select(i, id, "Room")}
-            onedge={readonly || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "Route")}
-            ontoken={readonly ? undefined : id => token(i, id)}
+            speed={slow ? 0.15 : 1}
+            ontransition={listener => {
+              listeners.set(i, listener);
+              return () => listeners.delete(i);
+            }}
+            onroom={passive || pending ? undefined : id => select(i, id, "Room")}
+            onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "Route")}
+            ontoken={passive ? undefined : id => token(i, id)}
             onclose={() => change(i, { selected: undefined, order: undefined, output: "Map requested" })}
           />
-          {#if !readonly && order}
+          {#if !passive && order}
             {#key order.choices}
               <OrderSheet {view} {palette} {order} room={selected}
                 onchoose={(label, items) => change(i, { order: orderFor(view, label, items) })}
@@ -104,10 +154,15 @@
         <footer>
           {#if alias}<span>Cover scratched · {alias.coverScratched}</span>{/if}
           {#if board.scene === "Observe"}<span>Watching {view.game!.active} from {view.viewerSeat}</span>{/if}
-          <output>{board.output}</output>
+          <output>{spectator ? "Spectating" : board.output}</output>
+          {#if replay}<button type="button" onclick={() => replayStep(i, replay)}>Replay as spectator</button>{/if}
+          {#if spectator}<button type="button" onclick={() => change(i, { spectator: undefined })}>Return to seat</button>{/if}
+          {#if site.id === "pearl" && board.scene === "Open" && !view.campaign.pearlDoor41Placed && !passive}
+            <button type="button" onclick={() => overlay(i)}>Place Door 41</button>
+          {/if}
           {#if pending?.t === "reveal-pearl-tokens"}
             <strong>Reveal {pending.remaining} face down</strong>
-          {:else if pending && !readonly}
+          {:else if pending && !passive}
             {#if swap}
               {@const skip = decisions.find(o => o.key === "room:skip")}
               {#if skip}<button type="button" onclick={() => dispatch(i, skip.command)}>{skip.label}</button>{/if}

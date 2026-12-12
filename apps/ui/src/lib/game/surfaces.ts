@@ -51,6 +51,8 @@ export type BlueprintProps = {
   corridors: readonly CorridorReachability[];
   selected?: RoomId;
   selectedToken?: string;
+  ontransition?: (listener: (cues: readonly import("@repo/game").AnimationCue[], view: PlayerView) => void) => () => void;
+  speed?: number;
   onroom?: (id: RoomId) => void;
   onedge?: (id: string) => void;
   ontoken?: (id: string) => void;
