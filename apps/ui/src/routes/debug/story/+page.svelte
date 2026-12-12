@@ -177,6 +177,7 @@
         <button type="button" disabled={!soundscape.canSpeak} aria-pressed={soundscape.auditioningBeatId === key}
           onclick={() => soundscape.auditionVoice(member.id, key)}>
           <b>{key}</b> {member.name}<br />
+          {#if soundscape.voiceError === clip.src}<span role="alert">Voice unavailable · Retry</span><br />{/if}
           {member.beats.find((beat) => beat.id === key)?.line ?? "Intelligence file slip · automatic"}
         </button>
       {/each}
@@ -212,7 +213,7 @@
       </div>
     {/if}
     <footer>
-      <button type="button" onclick={() => soundscape.toggleScore()}>{soundscape.playing ? "Stop" : "Start"} score</button>
+      <button type="button" disabled={soundscape.recordingsFailed} onclick={() => soundscape.toggleScore()}>{soundscape.playing ? "Stop" : "Start"} score</button>
       <button type="button" onclick={() => soundscape.toggleMute()}>{soundscape.muted ? "Unmute" : "Mute"}</button>
       <button type="button" disabled={!soundscape.voicePlaying} onclick={() => soundscape.stopVoice()}>Silence</button>
       <label>Threat <select value={soundscape.snapshot.threatLevel} onchange={(e) => soundscape.updateMix({ threatLevel: Number(e.currentTarget.value) as 2 | 3 | 4 })}>

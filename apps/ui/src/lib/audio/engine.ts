@@ -9,7 +9,7 @@ export type Bus = { dry: GainNode; send: GainNode };
 
 export type Rig = {
   ctx: BaseAudioContext;
-  recordings: Promise<AudioBuffer>;
+  recordings: Promise<AudioBuffer | null>;
   music: Bus;
   stinger: Bus;
   sfx: Bus;
@@ -26,6 +26,11 @@ export type Rig = {
   };
   analyser: AnalyserNode;
 };
+
+export function tableRecordings(ctx: BaseAudioContext) {
+  // The live mixer reports a failed bank once, even if several cues were waiting on it.
+  return loadRecordings(ctx).catch(() => null);
+}
 
 export type BakedAssets = {
   noise: Record<NoiseColor, Baked>;
@@ -140,7 +145,7 @@ export function buildRig(ctx: BaseAudioContext, destination: AudioNode, assets: 
 
   return {
     ctx,
-    recordings: loadRecordings(ctx),
+    recordings: tableRecordings(ctx),
     music,
     stinger,
     sfx,

@@ -299,6 +299,7 @@ function playRecording(x: Kit, rig: Rig, cue: keyof typeof recorded) {
       : (last + 1 + Math.floor(x.rand() * (choices.length - 1))) % choices.length;
   previous.set(choices, index);
   void rig.recordings.then((audio) => {
+    if (!audio) return;
     const now = rig.ctx.currentTime;
     if (now - x.t > 0.25) return;
     const t = Math.max(x.t, now);
@@ -626,6 +627,7 @@ export function playStingerCue(rig: Rig, kind: StingerKind, o: CueOptions = {}):
   const steps = phrases[kind];
   const span = STINGER_SECONDS[kind];
   void rig.recordings.then((audio) => {
+    if (!audio) return;
     const start = Math.max(t, rig.ctx.currentTime) + (kind === "alias-burned" ? 0.42 : 0);
     note(out, audio, "bass", start, root, 1.4, 0.42 * k, -0.05);
     if (kind === "false-bottom") note(out, audio, "piano", start, root + 19, 1.3, 0.19 * k, 0.03);

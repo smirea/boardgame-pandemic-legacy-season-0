@@ -12,6 +12,7 @@ import {
   readMeter,
   setMusicDuck,
   setReplayHush,
+  tableRecordings,
   unlockNow,
 } from "./engine.ts";
 import { DEFAULT_KEY, Fatigue, playCue, playStingerCue, STINGER_SECONDS, type KeyContext } from "./foley.ts";
@@ -48,6 +49,8 @@ class SoundscapeEngine {
   auditioningCast = $state<CharacterId | null>(null);
   auditioningBeatId = $state<string | null>(null);
   voicePlaying = $state(false);
+  voiceLoading = $state(false);
+  recordingsFailed = $state(false);
   lastFoley = $state<FoleyCue | null>(null);
   lastFoleyAt = $state(0);
   lastStinger = $state<StingerKind | null>(null);
@@ -135,6 +138,8 @@ class SoundscapeEngine {
     this.#bindGuards();
     onAudioUnlocked(() => {
       this.unlocked = true;
+      const rig = liveRig();
+      if (rig) this.#watchRecordings(rig.recordings);
       if (this.#autoplay && !this.playing) this.startScore();
     });
   }
@@ -254,8 +259,26 @@ class SoundscapeEngine {
 
   // ── Score ─────────────────────────────────────────────────────────────────
 
+  #watchRecordings(recordings: Promise<AudioBuffer | null>) {
+    void recordings.then(audio => {
+      if (audio) return;
+      this.recordingsFailed = true;
+      this.#composer?.stop();
+      this.playing = false;
+    });
+  }
+
+  retryRecordings() {
+    const rig = liveRig();
+    if (!rig || !this.recordingsFailed) return;
+    this.recordingsFailed = false;
+    rig.recordings = tableRecordings(rig.ctx);
+    this.#watchRecordings(rig.recordings);
+    if (this.#autoplay) this.startScore();
+  }
+
   startScore() {
-    if (this.playing) return;
+    if (this.playing || this.recordingsFailed) return;
     unlockNow();
     this.unlocked = true;
     const rig = liveRig();
@@ -358,8 +381,15 @@ class SoundscapeEngine {
     if (!this.#voiceSource) audio.volume = audioSettings.muted ? 0 : audioSettings.master * audioSettings.voice;
     this.#voice = audio;
     this.voicePlaying = true;
-    this.#voiceDuck = opts.duck ?? VOICE_DUCK;
-    this.#applyDuck();
+    const buffering = (loading: boolean) => {
+      if (this.#voice !== audio) return;
+      this.voiceLoading = loading;
+      this.#voiceDuck = loading ? 1 : opts.duck ?? VOICE_DUCK;
+      this.#applyDuck();
+    };
+    buffering(true);
+    audio.onwaiting = () => buffering(true);
+    audio.onplaying = () => buffering(false);
     this.#runMeter();
     const done = () => {
       if (this.#voice !== audio) return;
@@ -379,6 +409,7 @@ class SoundscapeEngine {
   #stopVoiceElement() {
     if (this.#voice) {
       const audio = this.#voice;
+      audio.onwaiting = audio.onplaying = null;
       audio.onended = null;
       audio.onerror = null;
       try {
@@ -393,6 +424,7 @@ class SoundscapeEngine {
     this.#voice = null;
     this.#voiceSource = null;
     this.voicePlaying = false;
+    this.voiceLoading = false;
     this.#voiceDuck = 1;
     this.#applyDuck();
   }

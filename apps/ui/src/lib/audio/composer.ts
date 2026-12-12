@@ -118,7 +118,7 @@ export class Composer {
     if (this.#running) return;
     this.#running = true;
     void this.#rig.recordings.then((audio) => {
-      if (!this.#running || this.#session) return;
+      if (!audio || !this.#running || this.#session) return;
       const session = this.#begin(audio);
       const cue = () => {
         const now = session.ctx.currentTime;
@@ -131,7 +131,9 @@ export class Composer {
   }
 
   async prime(until: number) {
-    const session = this.#session ?? this.#begin(await this.#rig.recordings);
+    const audio = await this.#rig.recordings;
+    if (!audio) throw new Error("Table recordings unavailable");
+    const session = this.#session ?? this.#begin(audio);
     while (this.#time < until) this.#playBar(session);
   }
 

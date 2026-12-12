@@ -6,6 +6,13 @@
 
   let stock: ReturnType<typeof loadCardStock> | undefined;
 
+  function cardStock() {
+    return stock ??= loadCardStock().catch(error => {
+      stock = undefined;
+      throw error;
+    });
+  }
+
   function printedCard(reading: ReadingEntry) {
     const ref = normalizeReadingRef(reading.ref);
     if (reading.kind !== "legacy" && reading.kind !== "operations") return null;
@@ -13,8 +20,7 @@
     const id = reading.kind === "operations" ? pack.operationsArchive[Number(ref.split("/")[1])]?.id : ref;
     const card = id && getCard(id);
     if (!card) throw new Error(`Missing printed card for ${ref}`);
-    stock ??= loadCardStock();
-    return { card, stock };
+    return card;
   }
 </script>
 
@@ -24,6 +30,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import StoryArt from "./StoryArt.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
   let { reading, line, palette }: { reading: ReadingEntry; line: number; palette: Palette } = $props();
@@ -36,6 +43,7 @@
     (legacy.marker !== "continue" || (!legacy.frontFlavor && !!legacy.backFlavor) || ref === "legacy/00-01"));
   let turns = $state(0);
   const flipped = $derived(turns % 2 === 1);
+  let ready = $state(false);
   let transcript = $state(false);
   let page = $state(0);
   let pages = $state(1);
@@ -69,15 +77,17 @@
 <div class="evidence">
   <div class="object">
     {#if print && !transcript}
-      {#await print.stock then assets}
-        <div class="card">
-          {#if sealed}
-            <PlayingCard stock={assets} card={print.card} reverse={startsBack} />
-          {:else}
-            <HeldCard stock={assets} card={print.card} flipped={startsBack !== flipped} onturn={turn} />
-          {/if}
-        </div>
-      {/await}
+      <StoryArt kind="card" load={cardStock} bind:ready>
+        {#snippet children(assets)}
+          <div class="card">
+            {#if sealed}
+              <PlayingCard stock={assets} card={print} reverse={startsBack} />
+            {:else}
+              <HeldCard stock={assets} card={print} flipped={startsBack !== flipped} onturn={turn} />
+            {/if}
+          </div>
+        {/snippet}
+      </StoryArt>
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
         <article>
@@ -91,7 +101,7 @@
   </div>
   <nav aria-label="Inspect locally">
     {#if print}
-      {#if !transcript && !sealed}
+      {#if ready && !transcript && !sealed}
         <button type="button" onclick={turn}>{startsBack !== flipped ? "Show front" : "Show back"}</button>
       {/if}
       <button type="button" onclick={() => { transcript = !transcript; soundscape.playFoley("paper-slide"); }}>

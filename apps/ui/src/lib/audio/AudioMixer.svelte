@@ -10,6 +10,12 @@
 
 <fieldset {@attach feedback("AudioMixer")}>
   <legend>Local sound</legend>
+  {#if soundscape.recordingsFailed}
+    <div role="alert">
+      Score and effects unavailable
+      <button type="button" onclick={() => soundscape.retryRecordings()}>Retry sound</button>
+    </div>
+  {/if}
   {#each channels as [key, label] (key)}
     <label>
       {label}

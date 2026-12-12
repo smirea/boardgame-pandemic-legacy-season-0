@@ -21,6 +21,7 @@
   const solo = $derived(!current || (!current.pose && !current.line.voiceUrl));
   const id = $derived(`${reading.id}/${reading.ref}/${line}`);
   const speaking = $derived(soundscape.auditioningBeatId === id);
+  const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
   const stage = new Stage();
   const paper = $derived(stage.poses.paper?.p ?? 0);
   const entrance = $derived(stage.poses.actor?.p ?? 0);
@@ -90,7 +91,7 @@
           {#if current.pose && !current.memo}
             <CastPortrait pose={current.pose} name={current.actor.name} />
           {:else}
-            <div class="tape" class:rolling={speaking && !soundscape.prefersReduced} aria-hidden="true">
+            <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
               {#each [0, 1] as reel (reel)}
                 <div class="reel" data-ambient-animation>
                   {#each [0, 120, 240] as angle (angle)}<i style:transform={`rotate(${angle}deg)`}></i>{/each}
@@ -110,12 +111,15 @@
     {/if}
     <footer>
       {#if current?.line.voiceUrl}
-        <button type="button" disabled={!soundscape.canSpeak} onclick={replay}>Replay line</button>
+        <button type="button" disabled={!soundscape.canSpeak} onclick={replay}>{voiceFailed ? "Retry voice" : "Replay line"}</button>
         {#if speaking}
-          <button type="button" onclick={() => soundscape.stopVoice()}>Stop voice</button>
-        {:else if soundscape.voiceError === current.line.voiceUrl}
-          <span role="alert">Audio unavailable</span>
+          <button type="button" onclick={() => soundscape.stopVoice()}>{soundscape.voiceLoading ? "Cancel loading" : "Stop voice"}</button>
+        {:else if voiceFailed}
+          <span role="alert">Voice unavailable</span>
         {/if}
+      {/if}
+      {#if soundscape.recordingsFailed}
+        <button type="button" onclick={() => soundscape.retryRecordings()}>Retry score & effects</button>
       {/if}
       <button type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
       <div popover="auto" id={mixer}><AudioMixer /></div>
