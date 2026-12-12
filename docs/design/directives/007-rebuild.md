@@ -58,7 +58,7 @@ The table council considered two questions about shared information and control.
 ## When a debrief scratches several passports
 
 - Follow the scope of the reading. Debrief 192 affects the passports held in that mission. Debrief 231 also reaches the reserve. Resolve one page at a time so everyone sees the scratch before its consequence and each player chooses from the stickers still available.
-- A holder answers for every page of their passport. Use their hand for discards and their pawn’s location for regional liabilities. Put the sticker on the scratched alias even if the player was using another identity. A flame retires only the marked identity and triggers the usual loss of hand, return to Washington and temporary replacement for its holder.
+- A holder answers for every page of their passport. Use their hand for discards and their pawn’s location for regional liabilities. Put the sticker on the scratched alias even if the player was using another identity. A flame retires only the marked identity. During a mission, finish that booklet with the same hand, protection and location before discarding the hand and returning the holder to Washington once. Before a deal there is no active identity to lose. Keep the booklet and choose among its surviving pages in step 10. If none survive, choose a temporary identity.
 - A reserve passport has no hand or pawn. For a liability on an unassigned booklet, the first seat handles the sticker for the table and uses Washington as the starting location. This convention covers a case the printed instructions leave open.
 
 ## Leaving training and filing unknown targets

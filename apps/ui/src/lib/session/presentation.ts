@@ -1,6 +1,7 @@
 import {
   AFFILIATIONS,
   PASSPORT_COLORS,
+  activeAliasOf,
   activeContactsList,
   addIntelCard,
   applyDecide,
@@ -18,10 +19,13 @@ import {
   issueRestriction,
   pack,
   phaseOf,
+  popFrame,
   readingForPlayers,
   replaceLegacyDeck,
+  returnBurnedPassport,
   toSave,
   topDecision,
+  topFrame,
   type Affiliation,
   type AnimationCue,
   type AssessmentScore,
@@ -118,6 +122,44 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     const filed = structuredClone(before);
     filed.campaign.helpFromSabikBoxesLeft = 0;
     if (filed.game && after.game) filed.game.ignoredRestrictionsThisTurn = [...after.game.ignoredRestrictionsThisTurn];
+    return filed;
+  }
+  if (decision?.t === "choose-liability" || decision?.t === "discard-card" || decision?.t === "cover-mitigation") {
+    if (!before.game || !after.game) return;
+    const filed = structuredClone(before);
+    const player = before.game.players[decision.seat];
+    const card = after.game.playerDiscard[before.game.playerDiscard.length];
+    if (decision.t === "choose-liability") {
+      const sticker = cues.find(cue => cue.cue === "liability-added");
+      if (sticker?.cue !== "liability-added") return;
+      applyDecide(filed, { t: decision.t, liability: sticker.liability });
+      signal(sticker);
+    } else if (decision.t === "discard-card") {
+      if (!card || !player.hand.includes(card)) return;
+      applyDecide(filed, { t: decision.t, card });
+    } else {
+      const alias = activeAliasOf(before, decision.seat);
+      const target = player.passport && player.activeAlias && next.passports[player.passport].aliases[player.activeAlias];
+      const protectedLoss = entriesSince(after.game.log, before.game.log.at(-1)?.seq ?? -1)
+        .find(entry => entry.t === "cover" && entry.seat === decision.seat);
+      if (protectedLoss?.t === "cover" && !isCoverPip(protectedLoss.result)) {
+        if (target && alias?.assets.some((asset, index) => asset.id === "suitcase-full-of-money" &&
+          (target.assets[index]?.boxesChecked ?? 0) > asset.boxesChecked)) {
+          applyDecide(filed, { t: decision.t, choice: "suitcase" });
+        } else if (card && player.hand.includes(card)) {
+          applyDecide(filed, { t: decision.t, choice: "collective-manager", card });
+        } else return;
+      } else {
+        popFrame(filed.stack);
+        return filed;
+      }
+    }
+    const release = topFrame(filed);
+    if (release?.t === "return-burned-passport") {
+      popFrame(filed.stack);
+      returnBurnedPassport(filed, release.seat, release.passport, release.alias);
+      for (const cue of cues) if (cue.cue === "pawn-move" && cue.by === "burned" && cue.seat === release.seat) signal(cue);
+    }
     return filed;
   }
   if (decision?.t === "kill-contact") {
@@ -386,6 +428,10 @@ export function presentTransition(
   for (const entry of entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1)) {
     if (entry.t === "reading") readThrough(entry.readingId);
     if (entry.t === "end" && entry.evaluation) tally();
+    if (entry.t === "move" && entry.by === "burned") {
+      const move = [...queue].find(cue => cue.cue === "pawn-move" && cue.by === "burned" && cue.seat === entry.seat);
+      if (move) signal(move);
+    }
     if (entry.t === "cover" || entry.t === "reserve-cover") {
       const player = entry.t === "cover" ? before.game?.players[entry.seat] : undefined;
       const color = entry.passport ?? player?.passport;
@@ -451,6 +497,16 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       const alias = campaign.passports[moment.color].aliases[moment.affiliation];
       alias.coverScratched = moment.index + 1;
       alias.burned = alias.coverTrack[moment.index] === "burned";
+    } else if (moment.kind === "mark" && world.game) {
+      for (const cue of pending.cues[i + 1] ?? []) {
+        if (cue.cue !== "pawn-move" || cue.by !== "burned") continue;
+        const player = world.game.players[cue.seat];
+        if (player.passport !== moment.color) continue;
+        const loss = pending.moments.find((m, j) => j < i && m.kind === "scratch" && m.color === moment.color &&
+          campaign.passports[m.color].aliases[m.affiliation].burned);
+        const alias = loss?.kind === "scratch" ? loss.affiliation : moment.affiliation;
+        returnBurnedPassport(world, cue.seat, moment.color, alias);
+      }
     } else if (moment.kind === "handling" && moment.task.kind === "expose" && moment.step === "press") {
       exposeCity(world, moment.task.city, moment.task.intensity);
     } else if (moment.kind === "handling") {

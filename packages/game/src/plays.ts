@@ -817,7 +817,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   }
 }
 
-export function applyDecide(world: World, answer: Answer): void {
+export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false): void {
   const game = world.game!;
   const c = world.campaign;
   const top = topDecision(world)!;
@@ -1106,7 +1106,7 @@ export function applyDecide(world: World, answer: Answer): void {
           source: top.source,
         });
       } else {
-        scratchOneCoverNow(world, top.seat, top.source);
+        scratchOneCoverNow(world, top.seat, top.source, immediatePassportReturn);
       }
       break;
     }
@@ -1384,7 +1384,7 @@ export function resolveRoomReward(
         seat,
         site: "langley",
         room: "lg-briefing-room",
-        detail: `Scratched 2 cover to take ${pack.eventById[reward.event].name} from reserve`,
+        detail: `Took ${pack.eventById[reward.event].name} from reserve`,
       });
       ensureHandLimitDecisions(world);
       break;

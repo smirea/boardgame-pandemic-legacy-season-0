@@ -170,6 +170,8 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
     if (command.type === "DRAW_PLAYER_CARDS" && patch.some(({ p }) => p[2] === "playerDiscard") &&
       !patch.some(({ p }) => p[2] === "escalationsInPlay")) rules.earlyEscalationDiscard = true;
     const readings = new Set<string>();
+    const returned = new Set<string>();
+    let inquiry = false;
     for (const { p, v } of patch) {
       if (!v || typeof v !== "object") continue;
       if (p[2] === "readings" && "ref" in v && v.ref === "prologue-end" &&
@@ -179,12 +181,18 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
         v.threatDiscard.some(card => card?.kind === "infection")) rules.earlyInfections = true;
       if (p[2] !== "log" || !("t" in v)) continue;
       if (v.t === "reading" && "ref" in v && typeof v.ref === "string") readings.add(v.ref);
-      if (v.t === "reserve-cover" && !("holder" in v)) rules.simultaneousPassports = true;
+      if (v.t === "move" && "by" in v && v.by === "burned" && "seat" in v && typeof v.seat === "string") returned.add(v.seat);
+      if (v.t === "reserve-cover") {
+        if (!("holder" in v)) rules.simultaneousPassports = true;
+        else if (typeof v.holder === "string" && returned.has(v.holder)) rules.immediatePassportReturn = true;
+        if ("source" in v && typeof v.source === "string" && v.source.startsWith("Debrief 231")) inquiry = true;
+      }
       if (v.t === "note" && "text" in v && typeof v.text === "string" &&
         v.text.startsWith("Moved hidden target card ")) rules.discardUnspecifiedTarget = true;
       if (command.type !== "FLIP_OPENING_THREAT" && v.t === "note" &&
         "text" in v && typeof v.text === "string" && v.text.startsWith("Rule B setup:")) rules.earlyInfections = true;
     }
+    if (inquiry && returned.size) rules.immediatePassportReturn = true;
     if (readings.has("debrief/223") && readings.has("operations/62")) rules.earlyMayReports = true;
     if (readings.has("legacy/sealed-11-03") && readings.has("legacy/sealed-11-04")) rules.delayedSabikSetup = true;
     if (Object.keys(rules).length) history.set(command, rules);

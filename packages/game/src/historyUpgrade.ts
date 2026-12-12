@@ -94,7 +94,13 @@ export function restoreSavedWorld(world: World, previous?: World): World {
   if (month >= 9) {
     const entries = log ?? world.game.log;
     for (const [i, entry] of entries.entries()) {
-      if (entry.t !== "infiltration" || (entry.room !== "pearl-courtyard" && entry.room !== "pearl-directors-office")) continue;
+      if (entry.t !== "infiltration") continue;
+      if (entry.room === "lg-briefing-room" && entry.detail.startsWith("Scratched 2 cover to take ")) {
+        log ??= entries.slice();
+        log[i] = { ...entry, detail: entry.detail.replace("Scratched 2 cover to take ", "Took ") };
+        continue;
+      }
+      if (entry.room !== "pearl-courtyard" && entry.room !== "pearl-directors-office") continue;
       const obsolete = /^Scratched 1 cover to take (\d+) (?:Action token\(s\)|City card\(s\) from discard)$/.exec(entry.detail);
       if (!obsolete) continue;
       log ??= entries.slice();

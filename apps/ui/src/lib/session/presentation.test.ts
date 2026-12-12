@@ -11,12 +11,14 @@ import {
   openBox,
   optionsFor,
   pack,
+  pushDecision,
   pushReading,
   queueCoverLoss,
   resolveOneCoverScratch,
   readDebrief,
   recordGameStep,
   stackForPhase,
+  topDecision,
   toSave,
   viewFor,
 } from "@repo/game";
@@ -144,6 +146,52 @@ test("a mitigated loss leaves both the next scratch and its cue attributed to th
   const transition = presentTransition(before, after)!;
   expect(transition.moments.flatMap(m => m.kind === "scratch" ? [m.cause] : [])).toEqual([actualLoss]);
   expect(buildAnimationCues(before, after).flatMap(c => c.cue === "cover-scratch" ? [c.source] : [])).toEqual([actualLoss]);
+});
+
+test("the next scratch shows completed cover choices and keeps its own mark secret", () => {
+  const world = toSave(createMilestoneScenario("january-play", { playerCount: 2 })).world;
+  const seat = world.game!.active;
+  const player = world.table.seats.find(s => s.seat === seat)!.player;
+  const card = world.game!.players[seat].hand[0]!;
+  const alias = activeAliasOf(world, seat)!;
+  const previous = alias.coverScratched;
+  const other = world.game!.seats.find(other => other !== seat)!;
+  queueCoverLoss(world, other, 1, "Debrief 192");
+  pushDecision(world, { t: "choose-liability", seat, region: "asia" });
+  queueCoverLoss(world, seat, 1, "Debrief 192");
+  alias.coverScratched = alias.coverTrack.indexOf("empty", previous);
+  pushDecision(world, { t: "discard-card", seat, remaining: 1, source: "cover-pip:Debrief 192" });
+  const session = createGameSession({ world });
+  session.dispatch({ type: "DECIDE", player, answer: { t: "discard-card", card } });
+  const discarded = session.state.world;
+  const first = disclosedWorld(presentTransition(world, discarded)!);
+  expect(first.game!.players[seat].hand).not.toContain(card);
+  expect(first.game!.playerDiscard).toContain(card);
+  expect(topDecision(first)).toBeNull();
+  expect(activeAliasOf(first, seat)!.coverScratched).toBe(alias.coverScratched);
+  session.dispatch({ type: "DECIDE", player, answer: { t: "choose-liability", liability: "tracked" } });
+  const next = disclosedWorld(presentTransition(discarded, session.state.world)!);
+  expect(activeAliasOf(next, seat)!.liabilities).toContainEqual({ id: "tracked", region: "asia" });
+  expect(topDecision(next)).toBeNull();
+  expect(activeAliasOf(next, other)!.coverScratched).toBe(activeAliasOf(world, other)!.coverScratched);
+});
+
+test("a burned passport returns after its last reveal and before another holder scratches", () => {
+  const world = toSave(createMilestoneScenario("june-infiltration", { playerCount: 2, seed: 42 })).world;
+  world.campaign.attempt = 2;
+  world.game!.players["seat-1"].location = "bangkok";
+  const { allied, neutral } = world.campaign.passports.black.aliases;
+  allied.coverScratched = allied.coverTrack.indexOf("burned");
+  neutral.coverScratched = neutral.coverTrack.indexOf("burned");
+  endGameNow(world, "Out of cards");
+  world.stack = stackForPhase("over");
+  const session = createGameSession({ world });
+  session.dispatch({ type: "CONTINUE", player: "p1" });
+  const pending = presentTransition(world, session.state.world)!;
+  const second = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "black" && m.affiliation === "neutral");
+  expect(disclosedWorld(pending, second).game!.players["seat-1"].location).toBe("bangkok");
+  const next = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "green");
+  expect(disclosedWorld(pending, next).game!.players["seat-1"]).toMatchObject({ passport: null, location: "washington", hand: [] });
 });
 
 test("the internal inquiry is disclosed before any affected passport and each scratch exposes only one mark", () => {

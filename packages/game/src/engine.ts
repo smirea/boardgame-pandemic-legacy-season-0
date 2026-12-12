@@ -49,6 +49,7 @@ import {
   pushReading,
   resolveOneCoverScratch,
   resolvePassportLoss,
+  returnBurnedPassport,
   seatOfPlayer,
   topDecision,
   topFrame,
@@ -627,6 +628,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
 
 export interface RecordedRules {
   simultaneousPassports?: boolean;
+  immediatePassportReturn?: boolean;
   earlyInfections?: boolean;
   earlyEscalationDiscard?: boolean;
   originalTrainingText?: boolean;
@@ -705,10 +707,13 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       }
       break;
     case "scratch-passports":
-      resolvePassportLoss(world, frame, !!rules.simultaneousPassports);
+      resolvePassportLoss(world, frame, !!rules.simultaneousPassports, rules.immediatePassportReturn);
+      break;
+    case "return-burned-passport":
+      returnBurnedPassport(world, frame.seat, frame.passport, frame.alias);
       break;
     case "scratch-cover":
-      resolveOneCoverScratch(world, frame.seat, frame.source, frame.more);
+      resolveOneCoverScratch(world, frame.seat, frame.source, frame.more, rules.immediatePassportReturn);
       break;
     case "grant-room-reward":
       resolveRoomReward(world, frame.seat, frame.reward);
@@ -923,7 +928,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "DECIDE":
-      applyDecide(world, cmd.answer);
+      applyDecide(world, cmd.answer, rules?.immediatePassportReturn);
       break;
 
     case "UNDO": {

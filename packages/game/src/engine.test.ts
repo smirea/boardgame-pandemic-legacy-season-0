@@ -9,6 +9,7 @@ import {
   createRecording,
   createSeatedCampaign,
   drawTwoPlayerCards,
+  endGameNow,
   ensureHandLimitDecisions,
   enterInfiltrationRoom,
   evaluatePsych1,
@@ -29,6 +30,7 @@ import {
   resolveDiseaseInfection,
   resolveIncidentWave,
   seatsOverHandLimit,
+  stackForPhase,
   stagePhase,
   topDecision,
   toSave,
@@ -761,6 +763,61 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     send(session, { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "evasive" } });
     expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
     expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBeNull();
+  });
+
+  test("burning one identity before the deal leaves the holder's other identities available at setup", () => {
+    const world = toSave(createMilestoneScenario("november-offer", { playerCount: 3, seed: 42 })).world;
+    world.campaign.helpFromSabikBoxesLeft = 2;
+    const { allied } = world.campaign.passports.black.aliases;
+    allied.coverScratched = allied.coverTrack.indexOf("burned");
+    const session = createGameSession({ world });
+    send(session, { type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice: "decline" } });
+    const after = session.state.world;
+    expect(after.campaign.passports.black.aliases.allied.burned).toBe(true);
+    expect(after.game!.players["seat-1"]).toMatchObject({ passport: "black", needsTempAlias: false });
+  });
+
+  function juneLoss() {
+    const world = toSave(createMilestoneScenario("june-infiltration", { playerCount: 3, seed: 42 })).world;
+    world.campaign.attempt = 2;
+    for (const passport of Object.values(world.campaign.passports)) {
+      for (const alias of Object.values(passport.aliases)) alias.coverScratched = alias.coverTrack.indexOf("empty");
+    }
+    const holder = world.game!.players["seat-2"];
+    holder.activeAlias = "neutral";
+    holder.location = "bangkok";
+    const { allied } = world.campaign.passports.green.aliases;
+    allied.coverScratched = allied.coverTrack.indexOf("burned");
+    endGameNow(world, "Out of cards");
+    world.stack = stackForPhase("over");
+    return world;
+  }
+
+  test("the June penalty preserves protection and the holder's region until the last page resolves", () => {
+    const world = juneLoss();
+    const { neutral } = world.campaign.passports.green.aliases;
+    neutral.coverScratched = neutral.coverTrack.indexOf("liability");
+    neutral.assets.push({ id: "suitcase-full-of-money", city: null, dead: false, boxesChecked: 0 });
+    const session = createGameSession({ world });
+    send(session, { type: "CONTINUE", player: "p1" });
+    expect(topDecision(session.state.world)).toMatchObject({ t: "cover-mitigation", seat: "seat-2" });
+    const resumed = createGameSession({ save: toSave(session) });
+    send(resumed, { type: "DECIDE", player: "p2", answer: { t: "cover-mitigation", choice: "scratch" } });
+    expect(topDecision(resumed.state.world)).toMatchObject({ t: "choose-liability", seat: "seat-2", region: "asia" });
+    send(resumed, { type: "DECIDE", player: "p2", answer: { t: "choose-liability", liability: "tracked" } });
+    const after = resumed.state.world;
+    expect(after.campaign.passports.green.aliases.neutral.liabilities).toContainEqual({ id: "tracked", region: "asia" });
+    expect(after.game!.players["seat-2"]).toMatchObject({ passport: null, location: "washington", hand: [] });
+  });
+
+  test("each burned page in one passport triggers its own reveal", () => {
+    const world = juneLoss();
+    const { neutral } = world.campaign.passports.green.aliases;
+    neutral.coverScratched = neutral.coverTrack.indexOf("burned");
+    const session = createGameSession({ world });
+    send(session, { type: "CONTINUE", player: "p1" });
+    const cues = buildAnimationCues(world, session.state.world);
+    expect(cues.flatMap(cue => cue.cue === "alias-burned" ? [cue.alias] : [])).toEqual(["allied", "neutral"]);
   });
 
   test("burning an alias discards the hand, returns pawn to Washington, and prompts for an unused Temporary Alias next turn", () => {

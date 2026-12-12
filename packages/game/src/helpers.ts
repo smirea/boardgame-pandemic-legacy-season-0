@@ -23,7 +23,7 @@ import type {
   SpecializationId,
   TeamId,
 } from "./ids";
-import { emitFrames, hasFrame, peekFrame } from "./stack";
+import { emitFrames, hasFrame, peekFrame, popFrame } from "./stack";
 import type {
   ActiveObjective,
   AliasPage,
@@ -73,7 +73,7 @@ export function pendingDecisions(world: World): Decision[] {
 
 export function hasPendingWork(world: World): boolean {
   const top = peekFrame(world.stack);
-  return top?.t === "decide" || top?.t === "scratch-cover" || top?.t === "scratch-passports";
+  return top?.t === "decide" || top?.t === "scratch-cover" || top?.t === "scratch-passports" || top?.t === "return-burned-passport";
 }
 
 export function hasEscalationOnStack(world: World): boolean {
@@ -110,6 +110,7 @@ export const framePhases = {
   decide: null,
   "scratch-cover": null,
   "scratch-passports": null,
+  "return-burned-passport": null,
   "grant-room-reward": null,
   "check-objectives-resolved": null,
   "eval-psych": null,
@@ -734,6 +735,7 @@ export function resolveOneCoverScratch(
   seat: SeatId,
   source: string,
   more: number,
+  immediateReturn = false,
 ): void {
   const game = world.game;
   if (!game) return;
@@ -745,18 +747,18 @@ export function resolveOneCoverScratch(
     pushDecision(world, { t: "cover-mitigation", seat, source, more });
     return;
   }
-  scratchOneCoverNow(world, seat, source);
+  scratchOneCoverNow(world, seat, source, immediateReturn);
 }
 
 /** Immediately burns `seat`'s active alias per rulebook p. 7. */
-export function burnActiveAlias(world: World, seat: SeatId): void {
+export function burnActiveAlias(world: World, seat: SeatId, immediateReturn = false): void {
   const game = world.game!;
   const player = game.players[seat];
   if (!player.passport || !player.activeAlias) return;
-  burnPassportPage(world, seat, player.passport, player.activeAlias);
+  burnPassportPage(world, seat, player.passport, player.activeAlias, immediateReturn);
 }
 
-function burnPassportPage(world: World, seat: SeatId, passportColor: PassportColor, affiliation: Affiliation) {
+function burnPassportPage(world: World, seat: SeatId, passportColor: PassportColor, affiliation: Affiliation, immediate = false) {
   const game = world.game!;
   const player = game.players[seat];
   world.campaign.passports[passportColor].aliases[affiliation].burned = true;
@@ -764,7 +766,25 @@ function burnPassportPage(world: World, seat: SeatId, passportColor: PassportCol
 
   log(game, { t: "burned", seat, passport: passportColor, alias: affiliation });
 
-  // Discard all cards in hand (symptoms return to supply, others to Player discard)
+  if (!immediate) {
+    if (!player.activeAlias) return;
+    const next = topFrame(world);
+    if (next?.t === "scratch-passports" && next.pages[0]?.passport === passportColor) {
+      // Resolve the rest of this booklet with the same hand, city and protection.
+      const pages = next.pages.filter(page => page.passport === passportColor);
+      popFrame(world.stack);
+      pushEffect(world, { ...next, pages }, { t: "return-burned-passport", seat, passport: passportColor, alias: affiliation });
+      if (next.pages.length > pages.length) pushEffect(world, { ...next, pages: next.pages.slice(pages.length) });
+      return;
+    }
+    if (next?.t === "return-burned-passport" && next.seat === seat) return;
+  }
+  returnBurnedPassport(world, seat, passportColor, affiliation);
+}
+
+export function returnBurnedPassport(world: World, seat: SeatId, passportColor: PassportColor, affiliation: Affiliation) {
+  const game = world.game!;
+  const player = game.players[seat];
   const discardedNames: string[] = [];
   while (player.hand.length > 0) {
     const cid = player.hand[0]!;
@@ -783,7 +803,6 @@ function burnPassportPage(world: World, seat: SeatId, passportColor: PassportCol
   if (game.active === seat) {
     game.actionsLeft = 0;
   }
-  // Leave infiltration site if inside one, and move pawn to Washington (no symptom triggers? Wait: if Washington has cubes/contamination? Rulebook says "move your pawn to Washington" — use enterCity? Wait: exiting burn shouldn't trap in infiltration)
   const from = player.location;
   player.infiltration = null;
   player.location = "washington";
@@ -807,7 +826,7 @@ function discardForCover(world: World, seat: SeatId, source: string) {
 }
 
 /** Performs 1 actual scratch on `seat`'s active alias (after any mitigation choice was declined). */
-export function scratchOneCoverNow(world: World, seat: SeatId, source: string): void {
+export function scratchOneCoverNow(world: World, seat: SeatId, source: string, immediateReturn = false): void {
   const game = world.game!;
   const player = game.players[seat];
 
@@ -831,7 +850,7 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
   if (!alias || alias.burned) return;
 
   if (alias.coverScratched >= alias.coverTrack.length) {
-    burnActiveAlias(world, seat);
+    burnActiveAlias(world, seat, immediateReturn);
     return;
   }
 
@@ -855,17 +874,24 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
     return;
   }
   if (pip === "burned") {
-    burnActiveAlias(world, seat);
+    burnActiveAlias(world, seat, immediateReturn);
   }
 }
 
 type PassportLoss = Extract<EffectFrame, { t: "scratch-passports" }>;
 
-export function resolvePassportLoss(world: World, frame: PassportLoss, simultaneous: boolean) {
+export function resolvePassportLoss(world: World, frame: PassportLoss, simultaneous: boolean, immediate = false) {
+  const first = frame.pages[0]!;
+  const active = first.holder && world.game!.players[first.holder].activeAlias;
+  if (!simultaneous && !immediate && active && first.affiliation !== active && first.passport === frame.pages[1]?.passport) {
+    // Like an active scratch, a direct scratch must see the rest of the booklet on the stack.
+    pushEffect(world, { ...frame, pages: [first] }, { ...frame, pages: frame.pages.slice(1) });
+    return;
+  }
   // Older attempts marked every inactive page before resolving the first choice.
   const count = simultaneous ? frame.pages.length : 1;
   for (const page of frame.pages.slice(0, count)) {
-    scratchAliasCoverDirect(world, page.passport, page.affiliation, frame.source, simultaneous ? null : page.holder, simultaneous);
+    scratchAliasCoverDirect(world, page.passport, page.affiliation, frame.source, simultaneous ? null : page.holder, simultaneous, immediate);
   }
   if (frame.pages.length > count) pushEffect(world, { ...frame, pages: frame.pages.slice(count) });
 }
@@ -877,6 +903,7 @@ export function scratchAliasCoverDirect(
   source: string,
   holder = world.game?.seats.find(s => world.game!.players[s].passport === passport) ?? null,
   simultaneous = false,
+  immediate = false,
 ): void {
   const { campaign, game } = world;
   const alias = campaign.passports[passport].aliases[affiliation];
@@ -892,7 +919,7 @@ export function scratchAliasCoverDirect(
     log(game, { t: "reserve-cover", passport, alias: affiliation, result: pip, source, ...(simultaneous ? {} : { holder }) });
   }
   if (pip === "burned") {
-    if (holder && game) burnPassportPage(world, holder, passport, affiliation);
+    if (holder && game) burnPassportPage(world, holder, passport, affiliation, immediate);
     else alias.burned = true;
   } else if (pip === "discard" && holder && game) {
     discardForCover(world, holder, `${alias.name} · ${source}`);

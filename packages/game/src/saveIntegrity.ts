@@ -253,6 +253,11 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
     if (frame.t === "scratch-cover" && (!game.seats.includes(frame.seat) || !Number.isInteger(frame.more))) {
       invalid("invalid cover loss");
     }
+    if (frame.t === "return-burned-passport" && (!game.seats.includes(frame.seat) ||
+      game.players[frame.seat].passport !== frame.passport || !PASSPORT_COLORS.includes(frame.passport) ||
+      !pack.affiliations.includes(frame.alias) || !campaign.passports[frame.passport].aliases[frame.alias].burned)) {
+      invalid("invalid passport return");
+    }
     if (frame.t === "grant-room-reward" && (!game.seats.includes(frame.seat) ||
       !["courtyard", "directors-office", "briefing-room"].includes(frame.reward?.kind) ||
       (frame.reward.kind === "directors-office" && (!Array.isArray(frame.reward.cards) ||

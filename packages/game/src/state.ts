@@ -543,6 +543,7 @@ export type EffectFrame =
       pages: { passport: PassportColor; affiliation: Affiliation; holder: SeatId | null }[];
       source: string;
     }
+  | { t: "return-burned-passport"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { t: "scratch-cover"; seat: SeatId; source: string; more: number }
   | {
       t: "grant-room-reward";
