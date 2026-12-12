@@ -189,86 +189,86 @@ export function cloneEnemyAgentModel(template: Group, palette: Palette): { objec
 
 const point = (vector: Vector3): Point => [vector.x, vector.y, vector.z];
 
-let cachedModels: Promise<DeskModels> | null = null;
-
-export function loadDeskModels(): Promise<DeskModels> {
-  if (cachedModels) return cachedModels;
-  cachedModels = (async () => {
-    const loader = new GLTFLoader();
-    const [
-      cupFile,
-      ashtrayFile,
-      carFile,
-      ferryFile,
-      planeFile,
-      vanFile,
-      agentFile,
-      safehouseFile,
-      satelliteFile,
-    ] = await Promise.all([
-      loader.loadAsync(cupUrl),
-      loader.loadAsync(ashtrayUrl),
-      loader.loadAsync(vehicleCarUrl),
-      loader.loadAsync(vehicleFerryUrl),
-      loader.loadAsync(vehiclePlaneUrl),
-      loader.loadAsync(pieceVanUrl),
-      loader.loadAsync(pieceAgentUrl),
-      loader.loadAsync(pieceSafehouseUrl),
-      loader.loadAsync(pieceSatelliteUrl),
-      preloadAllSeatsAppearances(),
-    ]);
-
-    for (const mesh of meshes(cupFile.scene)) {
-      const painted = mesh.material as MeshStandardMaterial;
-      mesh.material = new MeshStandardMaterial({
-        name: painted.name,
-        map: painted.map,
-        metalness: 0,
-        roughness: made(mesh, "Coffee_Baked") ? 0.08 : 0.24,
-      });
-      painted.dispose();
-    }
-
-    const saucer = need(
-      meshes(cupFile.scene).find((mesh) => made(mesh, "Plate_Baked")),
-      "saucer",
-    );
-    const cup = setDown(cupFile.scene, saucer, 0.136);
-    const coffee = new Box3().setFromObject(
-      need(
-        meshes(cup).find((mesh) => made(mesh, "Coffee_Baked")),
-        "coffee",
-      ),
-    );
-    const surface = coffee.getCenter(new Vector3());
-    surface.y = coffee.max.y;
-
-    const dish = need(ashtrayFile.scene.getObjectByName("Ashtray_Ashtray1_0"), "dish");
-    const ashtray = setDown(ashtrayFile.scene, dish, 0.128);
-    const ash = new Box3()
-      .setFromObject(need(ashtray.getObjectByName("Ashes2_Cigar1_0"), "ash on the cigar"))
-      .getCenter(new Vector3());
-
-    // Normalize travel vehicles & board pieces to cohesive 1962 tabletop miniature scale (in metres on the 0.99m map).
-    const vehicles: Record<VehicleKey, Group> = {
-      car: normalizePiece(carFile.scene, 0.046, "x"),
-      ferry: normalizePiece(ferryFile.scene, 0.052, "x"),
-      plane: normalizePiece(planeFile.scene, 0.056, "max"),
-    };
-
-    const pieces: Record<PieceModelKey, Group> = {
-      van: normalizePiece(vanFile.scene, 0.032, "x"),
-      agent: normalizePiece(agentFile.scene, 0.025, "y"),
-      safehouse: normalizePiece(safehouseFile.scene, 0.024, "y"),
-      satellite: normalizePiece(satelliteFile.scene, 0.036, "y"),
-    };
-
-    return {
-      cup: { object: cup, steamFrom: point(surface) },
-      ashtray: { object: ashtray, litEnd: point(ash) },
-      vehicles,
-      pieces,
-    };
-  })();
-  return cachedModels;
+function shared<T>(load: () => Promise<T>) {
+  let cached: Promise<T> | undefined;
+  return () => cached ??= load().catch((error) => {
+    cached = undefined;
+    throw error;
+  });
 }
+
+const loader = new GLTFLoader();
+
+// Prepare each template once. A sibling can fail while this file is still loading.
+function model<T>(url: string, prepare: (root: Group) => T) {
+  return shared(async () => {
+    try {
+      const file = await loader.loadAsync(url);
+      return prepare(file.scene);
+    } catch (cause) {
+      if (cause instanceof Error && cause.message.includes(url)) throw cause;
+      throw new Error(`Could not load model ${url} · ${String(cause)}`, { cause });
+    }
+  });
+}
+
+const loadCup = model(cupUrl, (root) => {
+  for (const mesh of meshes(root)) {
+    const painted = mesh.material as MeshStandardMaterial;
+    mesh.material = new MeshStandardMaterial({
+      name: painted.name,
+      map: painted.map,
+      metalness: 0,
+      roughness: made(mesh, "Coffee_Baked") ? 0.08 : 0.24,
+    });
+    painted.dispose();
+  }
+
+  const saucer = need(
+    meshes(root).find((mesh) => made(mesh, "Plate_Baked")),
+    "saucer",
+  );
+  const cup = setDown(root, saucer, 0.136);
+  const coffee = new Box3().setFromObject(
+    need(
+      meshes(cup).find((mesh) => made(mesh, "Coffee_Baked")),
+      "coffee",
+    ),
+  );
+  const surface = coffee.getCenter(new Vector3());
+  surface.y = coffee.max.y;
+  return { object: cup, steamFrom: point(surface) };
+});
+
+const loadAshtray = model(ashtrayUrl, (root) => {
+  const dish = need(root.getObjectByName("Ashtray_Ashtray1_0"), "dish");
+  const ashtray = setDown(root, dish, 0.128);
+  const ash = new Box3()
+    .setFromObject(need(ashtray.getObjectByName("Ashes2_Cigar1_0"), "ash on the cigar"))
+    .getCenter(new Vector3());
+  return { object: ashtray, litEnd: point(ash) };
+});
+
+const loadCar = model(vehicleCarUrl, (root) => normalizePiece(root, 0.046));
+const loadFerry = model(vehicleFerryUrl, (root) => normalizePiece(root, 0.052));
+const loadPlane = model(vehiclePlaneUrl, (root) => normalizePiece(root, 0.056, "max"));
+const loadVan = model(pieceVanUrl, (root) => normalizePiece(root, 0.032));
+const loadAgent = model(pieceAgentUrl, (root) => normalizePiece(root, 0.025, "y"));
+const loadSafehouse = model(pieceSafehouseUrl, (root) => normalizePiece(root, 0.024, "y"));
+const loadSatellite = model(pieceSatelliteUrl, (root) => normalizePiece(root, 0.036, "y"));
+
+export const loadDeskModels = shared(async (): Promise<DeskModels> => {
+  const [cup, ashtray, car, ferry, plane, van, agent, safehouse, satellite] = await Promise.all([
+    loadCup(),
+    loadAshtray(),
+    loadCar(),
+    loadFerry(),
+    loadPlane(),
+    loadVan(),
+    loadAgent(),
+    loadSafehouse(),
+    loadSatellite(),
+    preloadAllSeatsAppearances(),
+  ]);
+  return { cup, ashtray, vehicles: { car, ferry, plane }, pieces: { van, agent, safehouse, satellite } };
+});

@@ -11,7 +11,7 @@
   import { ReplaySessionView } from "#lib/session/replay.svelte.ts";
   import { cases, frames, type Case } from "./frames.ts";
 
-  const assets = loadDeskAssets();
+  let assets = $state.raw(loadDeskAssets());
   const session = new ReplaySessionView();
   let table = $state.raw(new Table());
   let ambient = $state<"auto" | "on" | "off">("auto");
@@ -82,6 +82,11 @@
           {/each}
         </div>
       {/if}
+    {:catch error}
+      <div role="alert">
+        <p>Unable to prepare the table · {String(error)}</p>
+        <button type="button" onclick={() => assets = loadDeskAssets()}>Retry loading</button>
+      </div>
     {/await}
   </section>
   <footer>
@@ -124,6 +129,7 @@
   section { position: relative; overflow: hidden; }
   .hands { position: absolute; inset: auto var(--space-4) var(--space-3); display: flex; justify-content: space-around; }
   p { place-self: center; }
+  [role="alert"] { display: grid; justify-items: center; gap: var(--space-3); max-width: 42rem; margin: var(--space-4) auto; overflow-wrap: anywhere; }
   footer { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); }
   output { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
   button, select { padding: var(--space-1) var(--space-3); background: var(--surface-chrome); cursor: pointer; }

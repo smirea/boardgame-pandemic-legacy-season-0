@@ -2,6 +2,7 @@
   import { afterNavigate } from "$app/navigation";
   import { pack, PASSPORT_COLORS, type CityId } from "@repo/game";
   import { tick } from "svelte";
+  import { SvelteSet } from "svelte/reactivity";
   import PieceTray from "#lib/pieces/PieceTray.svelte";
   import SecurityToken, { securityTokenLabel } from "#lib/pieces/SecurityToken.svelte";
   import { cubeBoxes, inventory, securityBoxes, type SecurityBox, type TrayPiece } from "#lib/pieces/inventory.ts";
@@ -13,8 +14,12 @@
   import { printGroups, type PiecePrint } from "#lib/pieces/prints.ts";
 
   const palette = readPalette();
-  const fonts = loadPaintFonts(palette);
-  const modelsReady = Promise.all([loadDeskModels(), fonts]);
+  function loadTray() {
+    const fonts = loadPaintFonts(palette);
+    return { fonts, modelsReady: Promise.all([loadDeskModels(), fonts]) };
+  }
+
+  let tray = $state.raw(loadTray());
   const boxes = Object.keys(securityBoxes) as SecurityBox[];
   const columns = 9;
   const supply = pack.supplies;
@@ -28,7 +33,7 @@
   afterNavigate(async ({ to }) => {
     const hash = to?.url.hash;
     if (!hash) return;
-    await Promise.allSettled([modelsReady, fonts]);
+    await Promise.allSettled([tray.modelsReady, tray.fonts]);
     await tick();
     if (location.href === to.url.href) document.getElementById(hash.slice(1))?.scrollIntoView();
   });
@@ -79,7 +84,34 @@
   let inspection: HTMLDialogElement;
   let enlarged = $state(false);
   const groups = printGroups.map((group) => ({ ...group, id: group.title.replaceAll(" ", "-") }));
+  const missing = new SvelteSet<string>();
+
+  function watchScan(element: HTMLElement, url: string) {
+    const image = element.querySelector("img")!;
+    // ArchivePrint throws on error, including for a detached image from an earlier attempt.
+    image.addEventListener("error", (event) => {
+      event.stopImmediatePropagation();
+      if (image.isConnected) missing.add(url);
+    }, { capture: true, once: true });
+  }
 </script>
+
+{#snippet scan(piece: PiecePrint, lazy = false)}
+  {#if missing.has(piece.url)}
+    {#if lazy}
+      <span role="alert">Print unavailable · Open to retry</span>
+    {:else}
+      <div role="alert">
+        <p>Unable to load {piece.id} · {piece.url}</p>
+        <button type="button" onclick={() => missing.delete(piece.url)}>Retry print</button>
+      </div>
+    {/if}
+  {:else}
+    <span class="print" {@attach element => watchScan(element, piece.url)}>
+      <ArchivePrint src={piece.url} label={piece.label} {lazy} />
+    </span>
+  {/if}
+{/snippet}
 
 {#snippet viewControls()}
   <label>Rotate <input type="range" min="-180" max="180" step="1" bind:value={angle} /></label>
@@ -96,7 +128,7 @@
     {@render viewControls()}
   </nav>
   <section id="models">
-    {#await modelsReady}
+    {#await tray.modelsReady}
       <p>Loading models…</p>
     {:then [models]}
       {@const items = inventory(models)}
@@ -143,12 +175,12 @@
       </dialog>
     {:catch error}
       <p role="alert">Unable to load pieces · {String(error)}
-        <button type="button" onclick={() => location.reload()}>Retry loading</button>
+        <button type="button" onclick={() => tray = loadTray()}>Retry loading</button>
       </p>
     {/await}
   </section>
 
-  {#await fonts then}
+  {#await tray.fonts then}
     <section id="security">
       <header>
         <h2>Security tokens</h2>
@@ -244,7 +276,7 @@
           {#each group.prints as piece (piece.id)}
             <button type="button" class="art" aria-label={`${group.title} · ${piece.label} · ${piece.id} × ${piece.count}`}
               onclick={() => { print = piece; enlarged = false; inspection.showModal(); }}>
-              <ArchivePrint src={piece.url} label={piece.label} lazy />
+              {@render scan(piece, true)}
               <span>{piece.label.length <= 24 ? piece.label : piece.id.split("/").at(-1)}{piece.count > 1 ? ` × ${piece.count}` : ""}</span>
             </button>
           {/each}
@@ -261,7 +293,7 @@
       {#if print}
         <div class="detail">
           <div class="scan" tabindex="0" role="region" aria-label="Print">
-            <div class:enlarged><ArchivePrint src={print.url} label={print.label} /></div>
+            <div class:enlarged={enlarged && !missing.has(print.url)}>{@render scan(print)}</div>
           </div>
           <div class="copy" tabindex="0" role="region" aria-label="Archive text">
             {#if !print.text.startsWith(print.label)}<strong>{print.label}</strong>{/if}
@@ -341,6 +373,9 @@
     overflow-wrap: anywhere;
   }
   .inspection { width: 90vw; }
+  .print { display: block; height: 100%; min-height: 0; }
+  [role="alert"] { padding: var(--space-2); overflow-wrap: anywhere; }
+  .scan [role="alert"] { display: grid; justify-items: start; gap: var(--space-3); background: var(--surface-chrome); }
   .inspection header { text-transform: none; }
   .inspection header strong { margin-right: auto; }
   .inspection button[aria-pressed=true], summary { color: var(--signal-attention); }
