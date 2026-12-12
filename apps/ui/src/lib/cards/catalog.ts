@@ -4,9 +4,12 @@ import {
   PASSPORT_COLORS,
   type World,
   type Affiliation,
+  type BoxId,
   type CityId,
+  type DoorId,
   type PassportColor,
   type PlayerCard,
+  type PlayerView,
   type RegionId,
   type ThreatCard,
 } from "@repo/game";
@@ -233,21 +236,24 @@ const aliases = entries
     );
   });
 
-function sticker(title: string, source: readonly string[] | undefined) {
-  const text = source?.find(line => line.startsWith(title) && !line.includes("\nRULE "));
+type ReferenceSource = { kind: "door"; id: DoorId } | { kind: "box"; id: BoxId };
+
+function sticker(title: string, source: ReferenceSource) {
+  const contents = source.kind === "door" ? pack.doorArchive[source.id] : pack.boxArchive[source.id];
+  const text = contents?.find(line => line.startsWith(title) && !line.includes("\nRULE "));
   if (!text) throw new Error(`Missing reference sticker: ${title}`);
-  return { title, text: text.slice(title.length).trim() };
+  return { title, text: text.slice(title.length).trim(), source };
 }
 
 export const referenceStickers = [
-  sticker("DISRUPT TRIAL", pack.doorArchive[35]),
-  sticker("CHANGE ALIAS", pack.boxArchive["0007"]),
-  sticker("CREATE CHECKPOINT", pack.boxArchive["0004"]),
-  sticker("ENTER/EXIT INFILTRATION SITE", pack.boxArchive["0006"]),
-  sticker("INFILTRATE", pack.boxArchive["0006"]),
-  sticker("GET TREATMENT", pack.doorArchive[36]),
-  sticker("DISABLE SATELLITE", pack.doorArchive[37]),
-  sticker("UNLOCK HATCHWAY", pack.doorArchive[39]),
+  sticker("DISRUPT TRIAL", { kind: "door", id: "35" }),
+  sticker("CHANGE ALIAS", { kind: "box", id: "0007" }),
+  sticker("CREATE CHECKPOINT", { kind: "box", id: "0004" }),
+  sticker("ENTER/EXIT INFILTRATION SITE", { kind: "box", id: "0006" }),
+  sticker("INFILTRATE", { kind: "box", id: "0006" }),
+  sticker("GET TREATMENT", { kind: "door", id: "36" }),
+  sticker("DISABLE SATELLITE", { kind: "door", id: "37" }),
+  sticker("UNLOCK HATCHWAY", { kind: "door", id: "39" }),
 ];
 export type ReferenceSticker = typeof referenceStickers[number];
 
@@ -276,6 +282,17 @@ const references = entries
       null,
     );
   });
+
+export function referenceForSeat(
+  color: PassportColor,
+  campaign: Pick<PlayerView["campaign"], "openedBoxes" | "openedDoors">,
+): Card {
+  const card = references.find(({ face }) => face.kind === "reference" && face.seat === color);
+  if (!card) throw new Error(`Missing reference for ${color}`);
+  return markReference(card, referenceStickers.filter(({ source }) => source.kind === "door"
+    ? campaign.openedDoors.includes(source.id)
+    : campaign.openedBoxes.includes(source.id)));
+}
 
 const extras = entries
   .filter((entry) => entry.id.startsWith("mod/") || entry.id.startsWith("sheet/"))

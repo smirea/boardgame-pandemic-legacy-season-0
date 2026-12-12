@@ -24,7 +24,7 @@
       case "intelligence": return intelligence(view.campaign).reverse();
       case "personnel": return personnel(view.campaign).reverse();
       case "reserve": return reserve(view);
-      case "manual": return manual(view.campaign);
+      case "manual": return manual(view);
     }
   });
 </script>

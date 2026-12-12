@@ -25,6 +25,8 @@
   let columns = $state(1);
   const column = $derived(part === "last" ? columns - 1 : Math.min(part, columns - 1));
   let transcript = $state<string>();
+  let copy = $state<string>();
+  let enlargement = $state<HTMLDialogElement>();
 
   function bookmark(item: Leaf) {
     return item.id ?? (typeof item.card === "string" ? item.card : item.card?.id) ?? JSON.stringify([item.title, item.source, item.text]);
@@ -57,8 +59,10 @@
   const match = $derived(matches.findIndex(entry => entry.position === index));
   const start = $derived(term ? Math.max(0, Math.min(match - 2, matches.length - pageSize)) :
     Math.floor(index / pageSize) * pageSize);
-  const card = $derived(typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card);
-  const stock = $derived(card || leaf?.faceDown ? loadCardStock() : null);
+  const card = $derived(leaf?.references?.find(item => item.card.id === copy)?.card ??
+    (typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card));
+  const needsStock = $derived(!!card || !!leaf?.faceDown);
+  const stock = $derived(needsStock ? loadCardStock() : null);
   const jumps = $derived.by(() => {
     const groups = new Map<string, number>();
     for (const { item, position } of entries) {
@@ -78,6 +82,7 @@
     jumping = false;
     cursor = entry.key;
     part = end ? "last" : 0;
+    if (entry.item.references) transcript = term && entry.item.text.toLowerCase().includes(term) ? entry.key : undefined;
     if (term) void tick().then(() => {
       const hit = textBlock?.querySelector<HTMLElement>(".found");
       if (hit && textBlock?.clientWidth) part = Math.floor(hit.offsetLeft / textBlock.clientWidth);
@@ -114,7 +119,10 @@
 
   function keyboard(event: KeyboardEvent) {
     if (event.isComposing || event.defaultPrevented) return;
-    if (event.key === "Escape" && (query || jumping)) clear();
+    if (enlargement?.open) {
+      if (event.key !== "Escape") return;
+      enlargement.close();
+    } else if (event.key === "Escape" && (query || jumping)) clear();
     else if (event.key === "PageDown") turn(1);
     else if (event.key === "PageUp") turn(-1);
     else if (event.target === search && term) {
@@ -138,7 +146,7 @@
   }
 </script>
 
-<div class="folder" onkeydown={keyboard} style:background-image={`url(${paperTextureUrl(palette, "manila-deep")})`}
+<div class="folder" class:manual={section === "manual"} onkeydown={keyboard} style:background-image={`url(${paperTextureUrl(palette, "manila-deep")})`}
   {@attach feedback("Field file", () => ({ title, source: leaf?.source }))}>
   <section class="index">
     <h2>{title}</h2>
@@ -188,7 +196,7 @@
   <div class="leaf">
     {#if leaf}
       <PaperSheet {palette} stock={leaf.links ? "security" : "margin"} seed={index % 4 + 2} crease={!!leaf.card}>
-        <article>
+        <article class:reference={!!leaf.references}>
           {#key key}
             <header aria-live="polite">
               {#if leaf.card}
@@ -196,13 +204,38 @@
                   {transcript === key ? "View card" : "Read text"}
                 </button>
               {/if}
-              <span>{leaf.source}</span>
-              <h3>{leaf.title}</h3>
+              {#if leaf.references}
+                <div class="issued" role="group" aria-label="Issued reference cards">
+                  {#each leaf.references as item (item.card.id)}
+                    <button type="button" aria-label={`${item.owner} · ${item.card.title}`} aria-pressed={item.card.id === card?.id}
+                      onclick={() => { copy = item.card.id; transcript = undefined; }}>
+                      {#if item.card.face.kind === "reference"}
+                        <i style:background={palette.seat[item.card.face.seat].color}></i>
+                      {/if}
+                      {item.owner}
+                    </button>
+                  {/each}
+                </div>
+              {:else}
+                <span>{leaf.source}</span>
+                <h3>{leaf.title}</h3>
+              {/if}
             </header>
             {#if card && stock && transcript !== key}
               <div class="print" class:landscape={card.face.kind === "operations"}>
                 {#await stock then ready}
-                  <PlayingCard stock={ready} {card} />
+                  {#if leaf.references}
+                    <button type="button" class="enlarge" aria-label="Enlarge reference card" onclick={() => enlargement?.showModal()}>
+                      <PlayingCard stock={ready} {card} />
+                    </button>
+                    <dialog bind:this={enlargement} aria-label="Action reference">
+                      <button type="button" aria-label="Close enlargement" onclick={() => enlargement?.close()}>
+                        <PlayingCard stock={ready} {card} />
+                      </button>
+                    </dialog>
+                  {:else}
+                    <PlayingCard stock={ready} {card} />
+                  {/if}
                 {/await}
               </div>
             {:else if leaf.faceDown && stock}
@@ -261,6 +294,7 @@
     padding: var(--space-4); background-size: cover; color: var(--ink-paper);
     border-radius: 0.4rem; box-shadow: var(--shadow-document); position: relative;
   }
+  .manual { width: min(100%, 66rem); height: min(100%, 46rem); grid-template-columns: 21rem 3% minmax(0, 1fr); }
   .index, article { display: flex; flex-direction: column; min-height: 0; }
   .index { padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3); }
   h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.1; text-transform: uppercase; }
@@ -295,6 +329,19 @@
   .print, .pane { min-height: 0; flex: 1; overflow: clip; }
   .print { container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
   .print :global(.playing-card) { width: min(100cqw, 70cqh); }
+  .reference { padding: var(--space-3); gap: var(--space-2); }
+  .issued { display: flex; gap: var(--space-1); }
+  .issued button { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); font-weight: 600; }
+  .issued i { width: 0.8em; height: 0.8em; border: 1px solid currentColor; border-radius: 50%; }
+  .issued button[aria-pressed=true] { background: var(--ink-stamp-allied); color: var(--surface-sticker); }
+  .reference :global(.playing-card) { width: fit-content; }
+  .reference :global(canvas) { width: auto; max-width: 98cqw; max-height: 98cqh; }
+  .enlarge { cursor: zoom-in; outline-offset: -0.2rem; }
+  .enlarge, dialog button { border-radius: 3.5% / 2.5%; }
+  dialog { margin: auto; background: transparent; border: 0; max-width: none; max-height: none; padding: 0; }
+  dialog::backdrop { background: color-mix(in srgb, var(--surface-desk) 85%, transparent); }
+  dialog button { display: block; cursor: zoom-out; outline-offset: -0.25rem; }
+  .reference dialog :global(canvas) { max-width: 96vw; max-height: 96vh; }
   .landscape :global(.playing-card) { width: min(98cqw, 135cqh); aspect-ratio: 1022 / 725; transform: rotate(-1deg); }
   .flip { float: right; color: var(--ink-stamp-allied); font-weight: 600; padding: 0 var(--space-2); text-decoration: underline; }
   img { height: 38%; object-fit: contain; transform: rotate(-2deg); }

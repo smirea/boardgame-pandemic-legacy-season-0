@@ -12,6 +12,7 @@ export type Leaf = {
   source: string;
   text: string;
   card?: string | Card;
+  references?: { card: Card; owner: string }[];
   faceDown?: boolean;
   art?: string;
   mark?: string;
@@ -69,6 +70,12 @@ export function disclosedLoss(campaign: Campaign, ref: string) {
     const { back } = legacy(ref);
     if (reading?.kind !== "legacy" || !reading.text.includes(back)) return null;
     return { card: getCard(ref), reverse: true, text: back };
+  }
+  if (ref === "legacy/09-11") {
+    const { back } = legacy("legacy/09-10");
+    if (!campaign.readings.some(r => r.ref === "legacy/09-10" && r.kind === "legacy" && r.text.includes(back))) return null;
+    const card = getCard("player/relapse");
+    return { card, reverse: false, text: card.text };
   }
   throw new Error(`Unexpected destruction of ${ref}`);
 }

@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import { createMilestoneScenario, MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import { referenceForSeat, referenceStickers } from "#lib/cards/catalog.ts";
+  import { passportForSeat } from "#lib/game/seatHelpers.ts";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { loadCardStock } from "#lib/cards/print.ts";
   import FieldFiles from "#lib/files/FieldFiles.svelte";
   import GameBox from "#lib/packages/GameBox.svelte";
   import { pages } from "#lib/files/manual.ts";
@@ -12,6 +16,26 @@
   type Section = FieldFilesProps["section"];
   const palette = readPalette();
   const desk = deskBackdropUrl(palette);
+  const stock = loadCardStock();
+  const sources = new Map(referenceStickers.map(({ source }) => [source.id, source]));
+  const party = createMilestoneScenario("prologue-play", { seed: 42, playerCount: 4 }).state.world;
+  let viewer = $state("p2");
+  let opened = $state<string[]>([]);
+  const staged = $derived.by(() => {
+    const next = structuredClone(viewFor(party, viewer));
+    const c = next.campaign;
+    c.readings = [];
+    for (const source of sources.values()) {
+      if (!opened.includes(source.id)) continue;
+      if (source.kind === "box") c.openedBoxes.push(source.id);
+      else c.openedDoors.push(source.id);
+    }
+    return next;
+  });
+  function references(player = viewer) {
+    viewer = player;
+    present(staged, "manual", "Staged · No reading history");
+  }
   const modes: Section[] = ["decision", "intelligence", "personnel", "manual", "reserve"];
   const full = milestone("finished-cia");
   full.campaign.unlockedEvents = pack.events.map(i => i.id);
@@ -168,6 +192,31 @@
     </div>
   </div>
   <aside aria-label="Archive and staged histories">
+    <h2>Field files</h2>
+    <p>Keep the printed order. Search only what the table knows. Open on your own card and keep every issued copy in reach.</p>
+    <h2>Action references · staged</h2>
+    <div class="controls">
+      <button type="button" onclick={() => references("spectator")}>Spectator</button>
+      <button type="button" onclick={() => { opened = [...sources.keys()]; references(); }}>Open all</button>
+      <button type="button" onclick={() => { opened = []; references("p2"); }}>Reset</button>
+      {#each sources.values() as source (source.id)}
+        <label><input type="checkbox" checked={opened.includes(source.id)} onchange={event => {
+          opened = event.currentTarget.checked ? [...opened, source.id] : opened.filter(id => id !== source.id);
+          references();
+        }} />
+          {source.kind} {source.id}</label>
+      {/each}
+    </div>
+    <div class="copies">
+      {#await stock then ready}
+        {#each party.table.seats as seat (seat.seat)}
+          {@const card = referenceForSeat(passportForSeat(staged, seat.seat), staged.campaign)}
+          <button type="button" onclick={() => references(seat.player)}>
+            <PlayingCard stock={ready} {card} thumbnail />
+          </button>
+        {/each}
+      {/await}
+    </div>
     <h2>Group decision</h2>
     <div class="controls">
       <label><input type="checkbox" bind:checked={group} onchange={() => ballot = undefined} /> Wait for group</label>
@@ -276,6 +325,7 @@
   aside { overflow-y: auto; }
   h2 { margin: var(--space-3) 0; font-size: var(--font-size-sheet-title); }
   .controls { margin-bottom: var(--space-4); }
+  .copies { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
   article { display: grid; grid-template-columns: 1fr auto; }
   article button { font-weight: 600; }
   article:has([open]) { display: block; }

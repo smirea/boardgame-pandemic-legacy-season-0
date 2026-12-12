@@ -1,4 +1,6 @@
-import { isRoomDiscovered, pack, type RuleId } from "@repo/game";
+import { isRoomDiscovered, pack, SEAT_IDS, type PlayerView, type RuleId } from "@repo/game";
+import { referenceForSeat } from "#lib/cards/catalog.ts";
+import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import rulebook from "../../../../../docs/game/rules/rulebook.md?raw";
 import type { Campaign, Leaf } from "./documents.ts";
 
@@ -148,9 +150,20 @@ function annotation(title: string, source: string, note: Citation, sources: read
   };
 }
 
-export function manual(c: Campaign): Leaf[] {
+export function manual(view: PlayerView): Leaf[] {
+  const c = view.campaign;
   const read = new Set(c.readings.map(r => r.ref));
   const leaves: Leaf[] = [];
+  const references = view.table.seats.map(({ seat }) => ({
+    seat,
+    card: referenceForSeat(passportForSeat(view, seat), c),
+    owner: seat === view.viewerSeat ? "You" : `Seat ${SEAT_IDS.indexOf(seat) + 1}`,
+  }));
+  const primary = references.find(item => item.seat === view.viewerSeat) ?? references[0];
+  if (primary) leaves.push({
+    id: "actions", source: "Reference card", title: "Actions", references,
+    card: primary.card, text: primary.card.text,
+  });
   for (const [position, item] of pages.entries()) {
     if (item.rule && !c.rules.includes(item.rule)) continue;
     let text = item.text;
