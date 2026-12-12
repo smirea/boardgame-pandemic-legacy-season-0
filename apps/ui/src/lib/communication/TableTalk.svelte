@@ -209,7 +209,8 @@
         else mark({ x, y }, true);
       }
     } else {
-      if (event.repeat || event.shiftKey || before || (event.target !== document.body && event.target !== layer && !rail?.contains(event.target as Node))) return;
+      if (event.repeat || event.shiftKey || before) return;
+      if (event.target !== document.body && !layer.parentElement?.contains(event.target as Node)) return;
       const choice = buttons.find((b) => b.key === event.key.toUpperCase());
       if (choice) select(choice.tool, true);
       else if (event.key === "/" && online) toggleChat();
@@ -267,21 +268,21 @@
       <button type="button" bind:this={chatButton} aria-label={unread ? "Room chat, unread messages" : "Room chat"}
         aria-keyshortcuts="/" aria-expanded={chat} class:unread onclick={toggleChat}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h6" /></svg>
-        <span>Chat <kbd>/</kbd></span>
       </button>
+      <span aria-hidden="true">Chat <kbd>/</kbd></span>
     {/if}
     {#each buttons as item (item.tool)}
       <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
         aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}
         onclick={(e) => select(item.tool, e.detail === 0)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.path} /></svg>
-        <span>{item.label} <kbd>{item.key}</kbd></span>
       </button>
+      <span aria-hidden="true">{item.label} <kbd>{item.key}</kbd></span>
     {/each}
     <button type="button" aria-label="Undo last mark" disabled={!canUndo} onclick={undoMark}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3" /></svg>
-      <span>Undo mark</span>
     </button>
+    <span aria-hidden="true">Undo mark</span>
     {#if chat}
       <RoomChat {session} {palette} bind:draft onclose={toggleChat} />
     {/if}
@@ -297,7 +298,7 @@
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
   }
   button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; position: relative; cursor: pointer; }
-  button + button { border-left: 1px solid var(--border-strong); }
+  button ~ button { border-left: 1px solid var(--border-strong); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:enabled:not([aria-pressed="true"], [aria-expanded="true"]):is(:hover, :focus-visible) { color: var(--signal-attention); }
   button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
@@ -305,6 +306,7 @@
   .unread::after { content: ""; position: absolute; top: var(--space-1); right: var(--space-1); width: 0.5rem; height: 0.5rem; background: var(--signal-attention); border-radius: 50%; }
   svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   span { display: none; position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); background: var(--ink-paper); color: var(--surface-manila); pointer-events: none; }
-  nav:not(:has(section)) button:is(:hover, :focus-visible) span { display: block; }
+  nav:not(:has(section)) button:hover + span,
+  nav:not(:has(section, button:hover)) button:focus-visible + span { display: block; }
   kbd { color: var(--signal-attention); margin-left: var(--space-1); }
 </style>

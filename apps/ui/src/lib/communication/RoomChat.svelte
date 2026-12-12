@@ -54,7 +54,8 @@
   {#if messages.length > pageSize}
     <footer>
       <button type="button" disabled={!start} onclick={() => through = messages[start - 1]?.id}>← Older</button>
-      <button type="button" disabled={end === messages.length} onclick={() => through = messages[end + pageSize - 1]?.id}>Newer →</button>
+      <button type="button" disabled={end === messages.length}
+        onclick={() => through = end + pageSize >= messages.length ? undefined : messages[end + pageSize - 1]?.id}>Newer →</button>
       {#if end < messages.length}<button type="button" onclick={() => through = undefined}>Latest ({messages.length - end})</button>{/if}
     </footer>
   {/if}
