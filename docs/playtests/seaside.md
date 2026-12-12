@@ -124,3 +124,19 @@ The lead restored a copy of the three-person budget in a private room. Confirmat
 The earned Discretionary Budget had one pencil mark at the tear. An April setup using its last available box showed all three. The result headline now distinguishes full success from a mission with objectives left unresolved. Checked both laptop sizes.
 
 In a separate room restored from May, one reader advanced the pursuit booklet and another privately turned back a page. The third advanced the shared page. A reconnect restored page three and all three clients reached the final page before the next draw. On the copy of Debrief 167 each person took one step. Nina advanced the reading, Clare pressed the Control Center onto Santiago and Martin pressed the Bug. All three saw the completed result. The [sticker rehearsal](center-check.md) covers drag alignment and reduced motion. The original May result remained untouched.
+
+## June · first attempt
+
+Jo led on `0cc2e67` at 1728×1117. Kit and Morgan played at 1440×932. The players logged 624 observations. Morgan received the rotating image on turns 90 and 99, Jo on 93 and 102 and Kit on 96. The room ended on frames 2099, 1773 and 2187 respectively for Jo, Kit and Morgan. All three left Begin debrief untouched.
+
+May’s upgrades put Code Book on Bennett and Spy Camera on Mercer and removed surveillance from Prague. Report 62 led to Debrief 189 and Operations 81. Box 0006 opened infiltration. The assessment added Evasive. Kit disrupted the trial in Istanbul, leaving Moscow, Prague and Leningrad exposed. Jo scouted the safehouse and held the required keys. On turn 16, Morgan moved the Soviet team to Hanoi and spent the first use of Help from Sabik to acquire the target from Prague. The team applied both city stickers. Sydney’s incident reached Bombay and Riyadh before Jo’s next turn. No Incident token remained for Riyadh. Two of three objectives were completed.
+
+The host backup showed turn 16 with the result ungraded. The recording verifier accepted the complete May attempt (252 commands) and the 202 June commands through that result. That brings the earned total to 1,456 commands across eight recordings.
+
+| Observation | Lead decision |
+| --- | --- |
+| Jo 1812, Kit 1573–1576 and Morgan 1931 could use 81 but could only find 50 and 54 in Operations. | Keep the issued face and its actual pencil marks in Operations until destroyed. Show uses in the order and warn on the final call. |
+| Kit 1739–1743 lost an Encoded Messages proposal on Begin turn. | Preserve a still-legal proposal through that handoff. Revalidate ownership and cards before accepting. |
+| Jo 1933 and 1956 saw three in the instructions while four City cards were discarded. | Follow the [printed correction](../game/records/debrief/206.md#clarifications) in readable text and preserve the original scan. Check 190 too. |
+| Morgan 2101 saw the city that triggered an Incident and read that city's unused effect instead of Warsaw’s. | Distinguish the source of the effect from the city that crossed the threshold. Keep supply loss conditions inspectable before warnings. |
+| Jo 1734 and 1907, Kit 1645 and Morgan 1909 needed surveillance totals, keypad costs, liability regions and the names of newly funded Events. | Check city choices against actual counts. Name missing keypad numbers before selection. Clean up the stamped region and identify the Event from earned context. |
