@@ -475,7 +475,7 @@ export class GameSession implements SessionView {
       if (!this.ballots.some((b) => b.player === player)) return;
       this.ballots = this.ballots.filter((b) => b.player !== player);
     }
-    this.#publishEngineState(this.#engine.state, [], "room");
+    this.#publishEngineState(this.#engine.state, [], intelOffer(offer) ? "exchange" : "room");
   }
 
   #agreed(choice: Proposal): boolean {
@@ -488,7 +488,7 @@ export class GameSession implements SessionView {
       return false;
     }
     this.ballots = ballots;
-    if (!agreed) this.#publishEngineState(this.#engine.state, [], "room");
+    if (!agreed) this.#publishEngineState(this.#engine.state, [], intelOffer(choice) ? "exchange" : "room");
     return agreed;
   }
 
@@ -873,6 +873,7 @@ export class GameSession implements SessionView {
     this.view = view;
     this.moment = moment;
     this.revision = revision;
+    if (changed && intelOffer(ballots[0]) && ballots[0]?.player === this.player) this.dismissNotice();
     this.ballots = ballots;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
@@ -883,7 +884,7 @@ export class GameSession implements SessionView {
     }
   }
 
-  #publishEngineState(state: EngineState, cues: readonly AnimationCue[], update: "decision" | "appearance" | "room" = "decision"): void {
+  #publishEngineState(state: EngineState, cues: readonly AnimationCue[], update: "decision" | "appearance" | "room" | "exchange" = "decision"): void {
     const changed = update === "decision";
     const pending = this.#presentation;
     // A command may have resolved the whole packet. Only disclose the current page to the network.
@@ -891,15 +892,16 @@ export class GameSession implements SessionView {
       world: pending ? disclosedWorld(pending) : state.world,
       undoDepth: pending ? 0 : state.undo.length,
       moment: pending?.moments[pending.index] ?? null,
-      revision: changed ? crypto.randomUUID() : this.revision,
+      // Decline and Withdraw must expire with their exact exchange, even if no card moved.
+      revision: changed || update === "exchange" ? crypto.randomUUID() : this.revision,
       attendance: this.#attendance(state.world),
       ballots: changed ? [] : this.ballots,
       cues,
     };
     this.#receive(this.#snapshot(envelope, this.player));
     this.#host?.setState(envelope);
-    if (update !== "room" && this.mode === "host") this.#publishRoom();
-    if (update !== "room") {
+    if (update !== "room" && update !== "exchange") {
+      if (this.mode === "host") this.#publishRoom();
       clearTimeout(this.#settling);
       if (pending && envelope.moment?.kind === "handling" && settled(envelope.moment.step)) {
         this.#settling = setTimeout(() => this.#showNext(pending), 1050);
