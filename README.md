@@ -28,6 +28,9 @@ bun run lint:arch      # package determinism & boundary rules
 bun run typecheck      # Svelte + TypeScript checks across all workspaces
 bun run test           # in-process millisecond logic & archive checks
 bun run build          # production UI + server build
+bun run start          # Bun server and the built UI
 ```
 
-Local host: `http://boardgame-pandemic-legacy-season-0.localhost` (`/api/*` proxied to API).
+Open `http://boardgame-pandemic-legacy-season-0.localhost` in development. Vite forwards `/api/*` and the `/signal` WebSocket to the Bun server.
+
+The production client also connects to `/signal` on the same origin. Forward WebSocket upgrades to the same Bun process for everyone in a room. The process keeps room listings in memory and introduces peers. The host browser runs the game and saves it locally. The built-in relay supplies no TURN servers, so peers need a direct WebRTC connection.

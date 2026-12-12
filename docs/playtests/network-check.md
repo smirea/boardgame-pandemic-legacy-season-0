@@ -63,3 +63,13 @@ Copied the June table before turn 14 into an isolated three-browser room. Propos
 - Host at 1440×932, guests at 1728×1117. Clare declined after starting. All hands stayed as dealt, Martin kept the Event and saw who declined. No document overflow.
 
 The host rechecks the swap against the current holder and rules after Begin turn or an ordinary action without a presentation. It still issues a new revision. A different holder, missing card, seat handover, turn boundary or shared reveal needs fresh consent. The agreement test covers a counterproposal, a missing card and a transferred Event.
+
+## Production room recheck
+
+After `7d805e2`, the Bun server in production mode returned the poster HTML with status 200 for WebSocket upgrades to both `/signal` and `/signal/`. The client requests that route in every build. Enabled the same signaling handler in both server modes. A watcher on each path received a room list and ordinary requests with `?role=watch` received 426. The status route still returned `ok`.
+
+I ran `bun run start` with the production setting and then served the compiled `apps/server/dist/index.js` on loopback. Clare hosted a staged January on a 1728×1117 laptop. Martin and Nina joined from independent 1440×932 browser profiles. Martin drove to Atlanta. All three showed one move, then Undo restored four actions everywhere. On a signaling restart Clare saw “Table connected · Restoring invites”. The table stayed open. The listing came back, the host reloaded and Martin drove to New York. All three showed the one move and three actions left.
+
+Nina’s pointer at (680, 435) landed at (816, 521) for Clare. Both guests saw Clare’s G → Right → Enter ping. Two simultaneous chat messages arrived once each in every browser. Nina and Clare drew crossing lines. On Martin’s screen Erase mine cut Nina’s 210-pixel mark into two 89-pixel segments while Clare’s 207-pixel line stayed intact. Undo restored the full line. The host and a guest each reloaded and recovered both lines and the same three-action turn. No document scroll. Both guests left and the host saved and left.
+
+This exercises separate WebRTC peers and the built production handler on one machine. It does not establish public routing, cross-network reachability or TURN service. All six project checks passed with 171 tests.

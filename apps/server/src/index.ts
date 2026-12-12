@@ -18,10 +18,7 @@ const server = Bun.serve<SignalSocketData>({
   async fetch(request, srv) {
     const url = new URL(request.url);
 
-    if (
-      config.environment === "development" &&
-      (url.pathname === "/signal" || url.pathname === "/signal/")
-    ) {
+    if (url.pathname === "/signal" || url.pathname === "/signal/") {
       const failed = upgradeSignalRequest(request, srv);
       if (failed) return failed;
       return undefined as unknown as Response;
