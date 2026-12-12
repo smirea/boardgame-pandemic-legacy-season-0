@@ -9,12 +9,11 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { bookGutterTextureUrl, paperTextureUrl } from "#lib/surfaces/materials.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import { dialogue } from "#lib/tutorial/dialogue.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
-  import { passagesFor } from "#lib/tutorial/terms.ts";
+  import { filePassages } from "#lib/tutorial/terms.ts";
   import type { Leaf } from "./documents.ts";
 
   let { title, leaves, palette, section }: {
@@ -31,7 +30,6 @@
   let part = $state<number | "last">(0);
   let columns = $state(1);
   const column = $derived(part === "last" ? columns - 1 : Math.min(part, columns - 1));
-  let transcript = $state<string>();
   let copy = $state<string>();
   let enlargement = $state<HTMLDialogElement>();
 
@@ -52,29 +50,15 @@
   const leaf = $derived(current?.item);
   const guide = getGuide();
   const symbols = $derived(section === "manual" && leaf && !["Page 01", "Page 02", "Page 03"].includes(leaf.source));
-  const passages = $derived.by(() => {
-    if (!leaf) return [];
-    const body = leaf.text.toLowerCase();
-    let offset = 0;
-    let parts: { text: string; ref?: string }[] = [{ text: leaf.text }];
-    for (const ref of leaf.readingRefs ?? []) {
-      parts = parts.flatMap(part => part.ref ? [part] : passagesFor(part.text, ref, ref.startsWith("legacy/"))
-        .map(p => ({ text: p.text, ref: p.quoted ? ref : undefined })));
-    }
-    return parts.flatMap(part => part.text.split(/(?<=\n|[.!?,;] )/).map(text => {
-      const begin = offset;
-      offset += text.length;
-      const found = term && body.slice(begin, offset + term.length - 1).includes(term);
-      return { text, found, ref: part.ref };
-    }));
-  });
+  const passages = $derived(leaf ? filePassages(leaf.text, leaf.readingRefs ?? [], term) : []);
   const key = $derived(current?.key);
   const match = $derived(matches.findIndex(entry => entry.position === index));
   const start = $derived(term ? Math.max(0, Math.min(match - 2, matches.length - pageSize)) :
     Math.floor(index / pageSize) * pageSize);
   const card = $derived(leaf?.references?.find(item => item.card.id === copy)?.card ??
     (typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card));
-  const needsStock = $derived(!!card || !!leaf?.faceDown);
+  const illustrated = $derived(card && !["legacy", "operations", "extra"].includes(card.face.kind));
+  const needsStock = $derived(!!illustrated || !!leaf?.faceDown);
   const stock = $derived(needsStock ? loadCardStock() : null);
   const jumps = $derived.by(() => {
     const groups = new Map<string, number>();
@@ -95,7 +79,6 @@
     jumping = false;
     cursor = entry.key;
     part = end ? "last" : 0;
-    if (entry.item.references) transcript = term && entry.item.text.toLowerCase().includes(term) ? entry.key : undefined;
     if (term) void tick().then(() => {
       const hit = textBlock?.querySelector<HTMLElement>(".found");
       if (hit && textBlock?.clientWidth) part = Math.floor(hit.offsetLeft / textBlock.clientWidth);
@@ -223,16 +206,11 @@
         <article class:reference={!!leaf.references}>
           {#key key}
             <header aria-live="polite">
-              {#if leaf.card}
-                <button type="button" class="flip" onclick={() => transcript = transcript === key ? undefined : key}>
-                  {transcript === key ? "View card" : "Read text"}
-                </button>
-              {/if}
               {#if leaf.references}
                 <div class="issued" role="group" aria-label="Issued reference cards">
                   {#each leaf.references as item (item.card.id)}
                     <button type="button" aria-label={`${item.owner} · ${item.card.title}`} aria-pressed={item.card.id === card?.id}
-                      onclick={() => { copy = item.card.id; transcript = undefined; }}>
+                      onclick={() => copy = item.card.id}>
                       {#if item.card.face.kind === "reference"}
                         <i style:background={palette.seat[item.card.face.seat].color}></i>
                       {/if}
@@ -245,25 +223,7 @@
                 <h3>{leaf.title}</h3>
               {/if}
             </header>
-            {#if card && stock && transcript !== key}
-              <div class="print" class:landscape={card.face.kind === "operations"}>
-                {#await stock then ready}
-                  {#if leaf.references}
-                    <button type="button" class="enlarge" aria-label="Enlarge reference card" onclick={() => enlargement?.showModal()}>
-                      <PlayingCard stock={ready} {card} />
-                    </button>
-                    <dialog bind:this={enlargement} aria-label="Action reference">
-                      <button type="button" aria-label="Close enlargement" onclick={() => enlargement?.close()}>
-                        <PlayingCard stock={ready} {card} />
-                      </button>
-                    </dialog>
-                  {:else}
-                    <PlayingCard stock={ready} {card} />
-                  {/if}
-                {/await}
-              </div>
-              {#key card.id}<RuleLinks {card} />{/key}
-            {:else if leaf.faceDown && stock}
+            {#if leaf.faceDown && stock}
               <div class="print">
                 {#await stock then ready}
                   <PlayingCard stock={ready} reverse card={null} />
@@ -279,16 +239,32 @@
                 {/each}
               </dl>
             {:else}
+              {#if illustrated && stock && card}
+                <div class="print">
+                  {#await stock then ready}
+                    <button type="button" class="enlarge" aria-label={leaf.references ? "Enlarge reference card" : "Enlarge " + card.title}
+                      onclick={() => enlargement?.showModal()}>
+                      <PlayingCard stock={ready} {card} />
+                    </button>
+                    <dialog bind:this={enlargement} aria-label={leaf.references ? "Action reference" : card.title}>
+                      <button type="button" aria-label="Close enlargement" onclick={() => enlargement?.close()}>
+                        <PlayingCard stock={ready} {card} />
+                      </button>
+                    </dialog>
+                  {/await}
+                </div>
+              {/if}
               {#if leaf.art}<img src={leaf.art} alt={leaf.title} />{/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
-              <div class="pane">
+              <div class="pane" class:caption={illustrated && !leaf.references}>
                 <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}
                   style:translate={`${-column * 100}% 0`}>
-                  {#each passages as { text, found, ref }, i (i)}
-                    <span class:found>{#if ref}<RulesCopy {text} quoted help mentions={dialogue[ref]} />{:else if symbols || (guide?.enabled && (card || leaf.readingRefs))}<RulesCopy {text} help />{:else}{text}{/if}</span>
+                  {#each passages as { text, found, quoted, annotations }, i (i)}
+                    <span class:found>{#if quoted || symbols || (guide?.enabled && (card || leaf.readingRefs || leaf.art))}<RulesCopy {text} {quoted} {annotations} help />{:else}{text}{/if}</span>
                   {/each}
                 </div>
               </div>
+              {#if card}{#key card.id}<RuleLinks {card} />{/key}{/if}
               {#if leaf.links}
                 <div class="links">
                   {#each leaf.links as url (url)}
@@ -367,8 +343,8 @@
   dialog::backdrop { background: color-mix(in srgb, var(--surface-desk) 85%, transparent); }
   dialog button { display: block; cursor: zoom-out; outline-offset: -0.25rem; }
   .reference dialog :global(canvas) { max-width: 96vw; max-height: 96vh; }
-  .landscape :global(.playing-card) { width: min(98cqw, 135cqh); aspect-ratio: 1022 / 725; transform: rotate(-1deg); }
-  .flip { float: right; color: var(--ink-stamp-allied); font-weight: 600; padding: 0 var(--space-2); text-decoration: underline; }
+  article:not(.reference) dialog :global(.playing-card) { width: min(65vh, 90vw); }
+  .caption { flex: 0 1 7.5rem; min-height: 4.5rem; }
   img { height: 38%; object-fit: contain; transform: rotate(-2deg); }
   .text { position: relative; height: 100%; columns: 1; column-fill: auto; column-gap: 0; white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
   .found { background: color-mix(in srgb, var(--signal-attention) 45%, transparent); }

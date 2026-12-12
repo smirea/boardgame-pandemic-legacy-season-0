@@ -14,7 +14,7 @@ export const symbolNotes: Partial<Record<AnySymbolId, Topic>> = {
   allied: "map", neutral: "map", soviet: "map", agent: "agents", safehouse: "safehouse",
   surveillance: "surveillance", medusa: "infection", incident: "incident", outbreak: "outbreak",
   "van-allied": "teams", "van-neutral": "teams", "van-soviet": "teams", "action-token": "actionTokens",
-  pursuit: "pursuit", satellite: "satellite", "control-center": "satellite", bug: "disable", checkpoint: "checkpoint",
+  pursuit: "pursuit", satellite: "satellite", "control-center": "bugs", bug: "bugs", checkpoint: "checkpoint",
   exposed: "exposure", contaminated: "contamination", "chronic-infection": "chronic", cover: "cover",
   tunnel: "tunnel", target: "mission", briefcase: "briefcase", quarantine: "quarantine", relapse: "relapse",
 };

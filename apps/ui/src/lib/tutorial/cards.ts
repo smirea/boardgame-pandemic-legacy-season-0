@@ -48,7 +48,9 @@ function eventNotes(terms: Topic[]): readonly Topic[] {
 }
 
 function legacyNotes(ref: string, text: string, reverse: boolean): readonly Topic[] {
-  if (!text || /^(?:PART 2\s+)?(?:STOP|PAUSE)\b/.test(text) || text.startsWith("Decide as a group")) return [];
+  if (ref === "legacy/03-07" && reverse) return ["discretionary", "events"];
+  if (text.startsWith("Decide as a group")) return ["assessment"];
+  if (!text || /^(?:PART 2\s+)?(?:STOP|PAUSE)\b/.test(text)) return [];
   if (text.startsWith("SYMPTOM\n")) return symptoms;
   if (/^(?:INFECTION|STARTING INTENSITY)\b/.test(text)) {
     return text.includes("STARTING INTENSITY") ? ["intensity", "exposure", "infection"] : ["exposure", "infection"];

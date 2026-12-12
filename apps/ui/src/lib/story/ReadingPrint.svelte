@@ -167,7 +167,7 @@
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
                 {#each passages as passage, index (index)}
-                  <RulesCopy text={passage.text} help quoted={passage.quoted} {mentions} />
+                  <RulesCopy text={passage.text} help quoted={passage.quoted} annotations={passage.annotations} />
                 {/each}
                 {#if fields?.boxes}
                   <div class="marks">

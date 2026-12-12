@@ -1,3 +1,4 @@
+export { default as FieldSymbol } from "./tutorial/FieldSymbol.svelte";
 export { default as StickerStrip } from "./packages/StickerStrip.svelte";
 export { default as Illustration } from "./Illustration.svelte";
 export { default as AssessmentSlip } from "./files/AssessmentSlip.svelte";

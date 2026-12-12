@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hasActiveSlip } from "#lib/surfaces/portal.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { getReading } from "./reading.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
@@ -8,7 +9,7 @@
   if (!reader) throw new Error("A field note needs a reading or a printed face");
 
   function dismiss(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !reader?.active || event.defaultPrevented) return;
+    if (event.key !== "Escape" || !reader?.active || event.defaultPrevented || hasActiveSlip()) return;
     event.preventDefault();
     reader.dismiss();
   }

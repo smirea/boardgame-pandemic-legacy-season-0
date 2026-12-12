@@ -28,7 +28,7 @@ export const debriefs: Dialogue = {
   "debrief/114": [{ phrase: "new aliases", topic: "alias", at: 8.26 }],
   "debrief/115": [
     { phrase: "teams", topic: "teams", symbol: "van-neutral", at: 0.12 },
-    { phrase: "South American cities", topic: "map", symbol: "neutral", at: 3.98 },
+    { phrase: "South American cities", topic: "map", at: 3.98 },
   ],
   "debrief/116": [],
   "debrief/117": [{ phrase: "teams", topic: "teams", at: 0.08 }],

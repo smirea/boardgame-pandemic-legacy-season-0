@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import { labelsFor } from "#lib/packages/pocketPrints.ts";
   import { createMilestoneScenario, pack, parseSave, toSave, type World, type Command, openDoor, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
@@ -50,6 +51,7 @@
   }
 
   let view = $state.raw(projection());
+  provideGuide(() => view.campaign);
   let scenario = $state.raw<FundingCase>();
   let world: World;
   let restored = $state(0);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
   import { MILESTONES, recordingFrames, toSave, violations, type MilestoneId, type World } from "@repo/game";
   import { listScenarios, type PlaytestScenario } from "@repo/game/playtest";
@@ -12,6 +13,7 @@
 
   const assets = loadDeskAssets();
   let instance = $state.raw<GameSession>();
+  const guide = provideSessionGuide(() => instance);
   let players = $state<2 | 3 | 4>(4);
   let seed = $state(42);
   let full = $state(false);
@@ -156,6 +158,7 @@
         <label>People
           <select bind:value={players}>{#each [2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}</select>
         </label>
+        <button type="button" aria-pressed={guide.enabled} onclick={() => guide.toggle()}>Tutorials {guide.enabled ? "on" : "off"}</button>
         <label>Seed <input type="number" min="0" bind:value={seed} /></label>
         <label><input type="checkbox" bind:checked={full} /> Fill milestone hands</label>
         <button type="button" onclick={() => { instance?.newCampaign(); staged = "New table"; open = false; }}>New table</button>

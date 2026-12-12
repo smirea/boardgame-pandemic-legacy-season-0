@@ -15,7 +15,7 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { cardTopics } from "#lib/tutorial/cards.ts";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
-  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import RuleCard from "#lib/tutorial/RuleCard.svelte";
   import PrintNotes from "#lib/tutorial/PrintNotes.svelte";
   import { sequences } from "#lib/tutorial/sequences.ts";
@@ -43,7 +43,7 @@
   let reverse = $state(false);
   let desk = $state.raw<ReturnType<typeof loadDeskAssets>>();
   let top = $state<HTMLElement>();
-  const guide = provideGuide(() => session?.view?.campaign);
+  const guide = provideSessionGuide(() => session);
 
   function stop() {
     soundscape.stopVoice();
@@ -133,7 +133,7 @@
     {:else}
       {#key revision}
         <StoryScene reading={readingForPlayers(current.reading, current.index)} line={current.index} autoplayVoice={autoplay}
-          onadvance={() => show(examples[examples.indexOf(current) + 1] ?? opener, autoplay)} />
+          onadvance={() => show(lines[lines.indexOf(current) + 1] ?? opener, autoplay)} />
       {/key}
     {/if}
   </div>

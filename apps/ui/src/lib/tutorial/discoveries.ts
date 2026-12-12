@@ -70,9 +70,26 @@ export const discoveries = {
       "Spend it together now. Unused units expire.",
     ],
   },
+  discretionary: {
+    title: "Discretionary budget", symbol: "action",
+    requires: "discretionary",
+    figure: steps(["action", "Check one box"], ["allied", "One extra Event"]),
+    points: [
+      "At setup, add one extra Event for each box you check. Your funding stays the same.",
+      "You have three boxes for the whole campaign. Destroy this card after using the last one.",
+    ],
+  },
+  assessment: {
+    title: "Personnel forms", symbol: "debrief",
+    figure: steps(["action", "Discuss"], ["debrief", "File one answer"]),
+    points: [
+      "Agree on one answer per question as a team.",
+      "Find the completed form in the Personnel file.",
+    ],
+  },
   assets: {
     title: "Assets", symbol: "cover",
-    figure: steps(["action", "Buy an asset"], ["cover", "Attach to one alias"]),
+    figure: steps(["action", "Choose an asset"], ["cover", "Attach to one alias"]),
     points: [
       "Choose an empty asset space on an alias you’ve created.",
       "Only that identity can use it. A contact can help from anywhere unless the asset says otherwise.",
@@ -119,7 +136,7 @@ export const discoveries = {
     ],
   },
   restrictions: {
-    title: "Restrictions", symbol: "action", requires: "A",
+    title: "Restrictions", symbol: "action", requires: "restrictions",
     figure: steps(["action", "Check Operations"], ["target", "Apply the change"]),
     points: [
       "Each issued Restriction stays in Operations during setup.",
@@ -244,6 +261,14 @@ export const discoveries = {
     points: [
       "Discard a City card matching the badge where you are. Block Pursuit along one connected route.",
       "If all twelve are out, move one from elsewhere.",
+    ],
+  },
+  bugs: {
+    title: "Control centers", symbol: "bug", requires: "bugs",
+    figure: steps(["control-center", "Mark the city"], ["bug", "Place a bug"]),
+    points: [
+      "A Control Center sticker marks its city on the map.",
+      "When instructed, place a Bug sticker there. These marks stay between games.",
     ],
   },
   satellite: {

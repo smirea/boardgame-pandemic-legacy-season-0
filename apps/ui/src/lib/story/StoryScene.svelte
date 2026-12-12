@@ -46,7 +46,7 @@
       if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
     };
   });
-  const reader = provideReading(() => ({ id, ref: reading.ref, line, paused: covered }));
+  const reader = provideReading(() => ({ id, ref: reading.ref, line, autoplay: autoplayVoice, paused: covered }));
   const annotated = $derived(reader.entries.length > 0);
   const solo = $derived(!assessment && !annotated && !portrait);
   const speaking = $derived(soundscape.auditioningBeatId === id);

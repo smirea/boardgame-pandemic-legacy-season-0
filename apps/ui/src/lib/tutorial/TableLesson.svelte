@@ -61,6 +61,10 @@
     return { ...surface.toScreen(CITY_POS[city]), radius: 44 };
   });
 
+  $effect(() => {
+    if (visible && target && sequence?.onceVisible) guide.remember(`sequence/${sequence.id}`);
+  });
+
   function close() {
     if (sequence) guide.remember(`sequence/${sequence.id}`);
     closed = true;
@@ -93,7 +97,7 @@
   </svg>
   <div class="instruction" bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
     aria-live="polite">
-    <RuleCard {palette} topic={step.topic} group={Math.floor(draws / 3)} {goal}
+    <RuleCard {palette} topic={step.topic} prompt={step.prompt} group={Math.floor(draws / 3)} {goal}
       city={lastCity} agents={lastCity && view.game ? view.game.cities[lastCity].agents : undefined}>
       {#snippet controls()}
         {#if sequence.steps.length > 1}

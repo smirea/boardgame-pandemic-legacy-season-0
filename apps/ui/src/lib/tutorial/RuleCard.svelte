@@ -8,12 +8,14 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import FieldSymbol from "./FieldSymbol.svelte";
   import { notes, type Topic, type FieldNote, type Illustration } from "./topics.ts";
 
-  let { topic, palette, controls, group, city, agents, goal }: {
+  let { topic, palette, controls, prompt, group, city, agents, goal }: {
     topic: Topic;
     palette: Palette;
     controls?: Snippet;
+    prompt?: string;
     group?: number;
     city?: CityId;
     agents?: number;
@@ -31,7 +33,7 @@
 <aside aria-label={note.title} {@attach feedback("RuleCard", () => ({ topic }))}>
   <PaperSheet {palette} stock="security" elevated>
     <div class="note">
-      <h3><InlineSymbol id={note.symbol} />{note.title}</h3>
+      <h3><FieldSymbol symbol={note.symbol} />{note.title}</h3>
       {#if figure.kind === "regions"}
         <div class="map-key">
           <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
@@ -83,6 +85,7 @@
         </div>
       {/if}
       <ul>
+        {#if prompt}<li>{prompt}</li>{/if}
         {#each note.points as point (point)}
           <li>{point}</li>
         {/each}

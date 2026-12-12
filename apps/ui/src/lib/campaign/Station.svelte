@@ -14,7 +14,7 @@
   import { campaignLibrary, saveLibrary } from "#lib/session/saves.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
   import { readActiveSession, writeActiveSession, type ActiveGameSession } from "#lib/session/stored.ts";
-  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import Home from "./Home.svelte";
   import Replay from "./Replay.svelte";
   import SessionMenu from "./SessionMenu.svelte";
@@ -29,7 +29,7 @@
   let playback = $state.raw<LoadedReplay>();
   let opening = $state(false);
   let menu = $state(false);
-  const guide = provideGuide(() => session?.view?.campaign, {
+  const guide = provideSessionGuide(() => session, {
     persist: untrack(() => !isolated), suspended: () => menu,
   });
   let problem = $state("");

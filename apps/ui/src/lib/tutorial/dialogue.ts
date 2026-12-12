@@ -13,4 +13,8 @@ export type Mention = {
 
 export type Dialogue = Record<string, readonly Mention[]>;
 
+for (const key of Object.keys(debriefs)) {
+  if (Object.hasOwn(briefings, key)) throw new Error(`Duplicate tutorial line ${key}`);
+}
+
 export const dialogue: Dialogue = { ...briefings, ...debriefs };

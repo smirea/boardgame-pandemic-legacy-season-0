@@ -6,8 +6,9 @@ import { lineKey } from "./terms.ts";
 import type { Topic } from "./topics.ts";
 
 const readingKey = Symbol("Tutorial reading");
+type Choice = { topic: Topic; anchor?: string; at?: number };
 type Line = { id: string; paused: boolean } & (
-  { ref: string; line: number } | { topics: readonly Topic[] }
+  { ref: string; line: number; autoplay: boolean } | { topics: readonly Topic[] }
 );
 
 export function provideReading(source: () => Line) {
@@ -22,37 +23,44 @@ export function provideReading(source: () => Line) {
     const line = source();
     return "topics" in line ? line.topics.filter(t => guide?.allows(t)) : [...new Set(entries.map(m => m.topic))];
   });
-  let hover = $state<Topic>();
-  let picked = $state<Topic>();
-  let muted = $state(false);
-  let available = $state.raw<Topic[]>([]);
-  let last = $state<Topic>();
-  const speaking = $derived(soundscape.auditioningBeatId === moment);
+  let hover = $state.raw<Choice>();
+  let picked = $state.raw<Choice>();
+  let automatic = $state.raw<Choice>();
   const paused = $derived(!guide?.enabled || guide.suspended() || source().paused);
+  const timed = $derived(entries.some(m => m.at !== undefined));
+  const speaking = $derived(soundscape.auditioningBeatId === moment);
+  const cue = $derived.by(() => {
+    if (!speaking) return;
+    const time = soundscape.voiceSeconds;
+    return entries.findLast(m => m.at !== undefined && m.at <= time) ?? null;
+  });
+
   $effect.pre(() => {
     void moment;
     void guide?.generation;
-    available = untrack(() => topics.filter(topic => !guide?.seen(topic)));
-    hover = picked = last = undefined;
-    muted = false;
+    hover = picked = undefined;
+    automatic = untrack(() => {
+      const line = source();
+      if (timed && "autoplay" in line && line.autoplay && soundscape.canSpeak) return;
+      const topic = topics.find(t => !guide?.seen(t));
+      if (topic) return { topic, at: entries.find(m => m.topic === topic)?.at };
+    });
   });
 
-  $effect(() => {
-    if (paused || muted || !available.length) return;
-    if (speaking) {
-      const time = soundscape.voiceSeconds;
-      const current = entries.findLast(m => m.at !== undefined && m.at <= time);
-      last = current && available.includes(current.topic) ? current.topic : undefined;
-    } else {
-      last ??= available[0];
-    }
+  // The clock can stop while the line stays up. Only crossing a new phrase may replace a dismissed note.
+  $effect.pre(() => {
+    void moment;
+    const next = cue;
+    if (next === undefined) return;
+    const continuing = untrack(() => automatic?.topic === next?.topic);
+    automatic = next && (continuing || !guide?.seen(next.topic)) ? next : undefined;
   });
 
-  const requested = $derived(hover ?? picked ?? (muted ? undefined : last));
-  const active = $derived(!paused && requested && topics.includes(requested) ? requested : undefined);
+  const requested = $derived(hover ?? picked ?? automatic);
+  const active = $derived(!paused && requested && topics.includes(requested.topic) ? requested.topic : undefined);
   $effect(() => {
     const topic = active;
-    if (topic) untrack(() => guide?.remember(topic));
+    if (topic && (hover || picked || !timed || speaking)) untrack(() => guide?.remember(topic));
   });
 
   const reader = {
@@ -60,10 +68,15 @@ export function provideReading(source: () => Line) {
     get topics() { return topics; },
     get active() { return active; },
     get description() { return `tutorial-${moment}`; },
-    preview(topic: Topic) { hover = topic; },
-    leave(topic: Topic) { if (hover === topic) hover = undefined; },
-    select(topic: Topic) { picked = topic; hover = undefined; },
-    dismiss() { hover = picked = undefined; muted = true; },
+    highlighted(topic: Topic | undefined, anchor: string, at?: number) {
+      if (!active || active !== topic) return false;
+      if (requested?.anchor) return requested.anchor === anchor;
+      return requested?.at === undefined || requested.at === at;
+    },
+    preview(topic: Topic, anchor: string) { hover = { topic, anchor }; },
+    leave(anchor: string) { if (hover?.anchor === anchor) hover = undefined; },
+    select(topic: Topic, anchor?: string) { picked = { topic, anchor }; hover = undefined; },
+    dismiss() { hover = picked = automatic = undefined; },
   };
   return setContext(readingKey, reader);
 }

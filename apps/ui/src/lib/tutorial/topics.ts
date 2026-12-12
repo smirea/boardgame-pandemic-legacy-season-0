@@ -9,16 +9,16 @@ export type Illustration =
 
 export type FieldNote = {
   title: string;
-  symbol: AnySymbolId;
+  symbol: AnySymbolId | "map";
   figure: Illustration;
   points: readonly [string, string, ...string[]];
-  requires?: RuleId | "briefcase" | "chronic" | "relapse" | "deepCover";
+  requires?: RuleId | "briefcase" | "chronic" | "relapse" | "deepCover" | "bugs" | "restrictions" | "discretionary";
 };
 
 export const notes = {
   map: {
     title: "Read the map",
-    symbol: "allied",
+    symbol: "map",
     figure: { kind: "regions" },
     points: [
       "Pattern = region for clues. Badge = affiliation for teams.",
@@ -113,7 +113,7 @@ export const notes = {
     ] },
     points: [
       "Check the objective for the cities and number of teams you need.",
-      "Position matching teams. From anywhere, spend one action to acquire one objective’s targets.",
+      "Position matching teams. Spend one action to acquire one objective’s targets.",
     ],
   },
   identify: {

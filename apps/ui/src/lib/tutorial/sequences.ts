@@ -4,13 +4,15 @@ import type { Topic } from "./topics.ts";
 
 export type Landmark = "objectives" | "actions";
 type Target = { pile: Pile } | { city: CityId | "last-threat" } | { landmark: Landmark };
-type Step = { topic: Topic; target: Target; afterDraw?: number; example?: "known-target" };
+type Step = { topic: Topic; target: Target; afterDraw?: number; prompt?: string; example?: "known-target" };
 export type Sequence = {
   id: string;
   phase?: Phase;
   decision?: NonNullable<NonNullable<PlayerView["game"]>["pendingTop"]>["t"];
   opening?: boolean;
   actionsLeft?: number;
+  activeSeat?: boolean;
+  onceVisible?: boolean;
   steps: readonly [Step, ...Step[]];
 };
 
@@ -18,7 +20,7 @@ export const sequences: readonly Sequence[] = [
   {
     id: "setup", phase: "setup.threat", opening: true,
     steps: [
-      { topic: "map", target: { city: "washington" } },
+      { topic: "map", target: { city: "washington" }, prompt: "Start in Washington. Draw nine cards from the red Threat pile, one at a time." },
       { topic: "opening", target: { pile: "threat" }, afterDraw: 1 },
       { topic: "agents", target: { city: "last-threat" }, afterDraw: 2 },
       { topic: "incident", target: { pile: "reserve" }, afterDraw: 3 },
@@ -28,7 +30,7 @@ export const sequences: readonly Sequence[] = [
     ],
   },
   {
-    id: "first-turn", phase: "playing.actions", opening: true, actionsLeft: 4,
+    id: "first-turn", phase: "playing.actions", opening: true, activeSeat: true, actionsLeft: 4,
     steps: [
       { topic: "turn", target: { landmark: "actions" } },
       { topic: "objectives", target: { landmark: "objectives" }, example: "known-target" },
@@ -36,7 +38,7 @@ export const sequences: readonly Sequence[] = [
     ],
   },
   {
-    id: "escalation", decision: "escalation",
+    id: "escalation", decision: "escalation", onceVisible: true,
     steps: [{ topic: "escalation", target: { pile: "threat" } }],
   },
 ];
@@ -46,5 +48,7 @@ export function sequenceFor(view: PlayerView) {
   if (!game || !view.viewerSeat || game.outcome) return;
   return sequences.find(s => (!s.phase || s.phase === view.phase) && game.pendingTop?.t === s.decision &&
     (s.actionsLeft === undefined || game.actionsLeft === s.actionsLeft) &&
-    (!s.opening || (view.campaign.month <= 1 && view.campaign.results.length === 0 && game.turn <= 1)));
+    (!s.activeSeat || view.viewerSeat === game.active) &&
+    (!s.opening || (view.campaign.month <= 1 && view.campaign.results.length === 0 &&
+      game.turn <= view.table.seats.length)));
 }

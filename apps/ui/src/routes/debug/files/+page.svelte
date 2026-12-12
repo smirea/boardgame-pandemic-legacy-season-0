@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { assessmentScore, createMilestoneScenario, MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import { referenceForSeat, referenceStickers } from "#lib/cards/catalog.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
@@ -66,6 +67,7 @@
   let step = $state<Step>("01-05");
   let section = $state<Section>("decision");
   let view = $state.raw<PlayerView>(viewFor(stage(fresh(), "01-05", true), "p1"));
+  provideGuide(() => view.campaign);
   let readonly = $state(false);
   let closed = $state(false);
   let status = $state("Legacy 01-05");

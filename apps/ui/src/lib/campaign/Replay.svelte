@@ -9,7 +9,7 @@
   import type { LoadedReplay } from "#lib/session/replay.ts";
   import { recordedResult } from "#lib/session/replays.ts";
   import { ReplaySessionView } from "#lib/session/replay.svelte.ts";
-  import { getGuide, provideGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { getGuide, provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
 
   let { replay, assets, onexit }: {
     replay: LoadedReplay;
@@ -19,7 +19,7 @@
 
   const session = new ReplaySessionView();
   const preferences = getGuide();
-  const guide = provideGuide(() => session.view?.campaign, { review: true });
+  const guide = provideSessionGuide(() => session, { review: true });
   guide.enabled = preferences?.enabled ?? true;
   const total = $derived(replay.frames.length - 1);
   let frame = $state(0);
