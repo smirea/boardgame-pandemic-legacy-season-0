@@ -80,7 +80,16 @@ function createSeatedAtMonth(
     advanceThroughMonth(session, { sabikChoice: options.sabikChoice ?? "decline" });
   }
   if (session.state.world.campaign.month !== targetMonth) throw new Error(`Failed to reach month ${targetMonth}`);
-  return structuredClone(session.state.world);
+  const world = structuredClone(session.state.world);
+  // Simulated months can burn a required alias. Each exercise stages its own cover loss.
+  for (const passport of Object.values(world.campaign.passports)) {
+    for (const alias of Object.values(passport.aliases)) {
+      if (!alias.created) continue;
+      alias.burned = false;
+      alias.coverScratched = 0;
+    }
+  }
+  return world;
 }
 
 function attachAssetSafe(
@@ -836,8 +845,6 @@ const scenarios: PlaytestScenario[] = [
       // Set black/allied cover track so 4 scratches hit empty -> discard -> liability -> burned!
       const bAllied = c.passports.black.aliases.allied;
       bAllied.coverTrack = ["empty", "discard", "liability", "burned", "empty", "empty", "empty", "empty", "empty", "empty"];
-      bAllied.coverScratched = 0;
-      bAllied.burned = false;
       // Attach Liabilities batch 1 onto allied & neutral aliases
       attachLiabilitySafe(w, "black", "allied", "followed-allied", null);
       attachLiabilitySafe(w, "black", "allied", "hassled-allied", null);
@@ -910,12 +917,8 @@ const scenarios: PlaytestScenario[] = [
       // Equip Soviet aliases with PEARL & late-game gear
       for (const color of ["black", "green", "pink"] as PassportColor[]) {
         c.passports[color].aliases.allied.liabilities = [];
-        c.passports[color].aliases.allied.burned = false;
-        c.passports[color].aliases.allied.coverScratched = 0;
         c.passports[color].aliases.soviet.assets = [];
         c.passports[color].aliases.soviet.liabilities = [];
-        c.passports[color].aliases.soviet.burned = false;
-        c.passports[color].aliases.soviet.coverScratched = 0;
       }
       attachAssetSafe(w, "black", "soviet", "portable-computing-device", null);
       attachAssetSafe(w, "black", "soviet", "infrared-goggles", null);
@@ -992,13 +995,6 @@ const scenarios: PlaytestScenario[] = [
       if (!c.rules.includes("S")) c.rules.push("S");
       if (!c.openedDoors.includes("42")) c.openedDoors.push("42");
       c.availableTunnels = Math.max(c.availableTunnels, 5);
-      // Put Prescription Pills on black/allied and Infrared Goggles on green/soviet
-      for (const color of ["black", "green", "pink"] as PassportColor[]) {
-        c.passports[color].aliases.allied.burned = false;
-        c.passports[color].aliases.allied.coverScratched = 0;
-        c.passports[color].aliases.soviet.burned = false;
-        c.passports[color].aliases.soviet.coverScratched = 0;
-      }
       c.passports.black.aliases.allied.assets = [];
       attachAssetSafe(w, "black", "allied", "prescription-pills", null);
       attachAssetSafe(w, "black", "allied", "infrared-goggles", null);
@@ -1030,10 +1026,6 @@ const scenarios: PlaytestScenario[] = [
       const c = w.campaign;
       c.funding = 8;
       c.cities.novosibirsk.permanentSafehouse = true;
-      for (const color of ["black", "green", "pink"] as PassportColor[]) {
-        c.passports[color].aliases.soviet.burned = false;
-        c.passports[color].aliases.soviet.coverScratched = 0;
-      }
       return w;
     },
   },
@@ -1057,10 +1049,6 @@ const scenarios: PlaytestScenario[] = [
       const c = w.campaign;
       c.funding = 8;
       c.cities.novosibirsk.permanentSafehouse = true;
-      for (const color of ["black", "green", "pink"] as PassportColor[]) {
-        c.passports[color].aliases.soviet.burned = false;
-        c.passports[color].aliases.soviet.coverScratched = 0;
-      }
       return w;
     },
   },
