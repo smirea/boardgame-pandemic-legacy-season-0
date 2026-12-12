@@ -49,7 +49,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "symbology", kind: "subsystem", status: "ready", title: "Symbology",
-    principles: ["Give each symbol one meaning.", "Pair color with shape.", "Keep a readable name for every mark."],
+    principles: ["Pair color with shape.", "Explain symbols on focus or hover.", "Keep marks distinct at reading size."],
   },
   {
     slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",

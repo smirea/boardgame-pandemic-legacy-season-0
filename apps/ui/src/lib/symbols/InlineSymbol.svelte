@@ -19,7 +19,11 @@
     size === "inline" ? "1.22em" : size === "fill" ? "100%" : ICON_SIZE_VARS[size],
   );
 
-  const spec = $derived(ALL_SYMBOL_BY_ID[id]);
+  const spec = $derived.by(() => {
+    const entry = ALL_SYMBOL_BY_ID[id];
+    if (!entry?.tracedIcon) throw new Error(`Missing inline symbol ${id}`);
+    return entry;
+  });
 
   type BadgeStyle = {
     disc: string;

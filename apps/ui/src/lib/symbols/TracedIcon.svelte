@@ -14,27 +14,29 @@
     label?: string;
   } = $props();
 
-  const icon = $derived(TRACED_ICONS[id]);
+  const icon = $derived.by(() => {
+    const entry = TRACED_ICONS[id];
+    if (!entry?.d.trim() || !entry.viewBox) throw new Error(`Missing traced icon ${id}`);
+    return entry;
+  });
   const resolvedSize = $derived(
     size === "inline" ? "1.1em" : size === "fill" ? "100%" : size === "badge" ? "78%" : ICON_SIZE_VARS[size],
   );
 </script>
 
-{#if icon}
-  <svg
-    class="traced-icon"
-    viewBox={icon.viewBox}
-    style:width={resolvedSize}
-    style:height={resolvedSize}
-    role={label ? "img" : undefined}
-    aria-label={label}
-    aria-hidden={label ? undefined : "true"}
-  >
-    <g transform={icon.transform} fill="currentColor" stroke="none">
-      <path d={icon.d} />
-    </g>
-  </svg>
-{/if}
+<svg
+  class="traced-icon"
+  viewBox={icon.viewBox}
+  style:width={resolvedSize}
+  style:height={resolvedSize}
+  role={label ? "img" : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : "true"}
+>
+  <g transform={icon.transform} fill="currentColor" stroke="none">
+    <path d={icon.d} />
+  </g>
+</svg>
 
 <style>
   .traced-icon {

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { IconSizeName } from "#lib/design/tokens.ts";
+  import { pages } from "#lib/files/manual.ts";
   import { readPalette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -10,50 +12,89 @@
   const palette = readPalette();
   const groups = Object.entries(Object.groupBy(ALL_SYMBOLS, (symbol) => symbol.group));
   const icons = Object.keys(TRACED_ICONS) as TracedIconId[];
+  const rules = pages.filter((page) => page.rule);
+  let size = $state<IconSizeName>("3xl");
   let pinned = $state<AnySymbolId>();
 </script>
 
 <main>
-  {#each groups as [group, symbols] (group)}
-    <section>
-      <h2>{group}</h2>
-      <div class="grid">
-        {#each symbols! as symbol (symbol.id)}
-          <InspectSlip
-            {palette}
-            headline={symbol.label}
-            pinned={pinned === symbol.id}
-            ondismiss={() => { if (pinned === symbol.id) pinned = undefined; }}
-          >
-            {#snippet trigger()}
-              <button type="button" aria-pressed={pinned === symbol.id} onclick={() => pinned = pinned === symbol.id ? undefined : symbol.id}>
-                <InlineSymbol id={symbol.id} size="xl" /> {symbol.label}
-              </button>
-            {/snippet}
-            <p><RulesCopy text={symbol.meaning} /></p>
-            <code>{symbol.tokenHint}</code>
-          </InspectSlip>
-        {/each}
-      </div>
-    </section>
-  {/each}
+  <nav>
+    <a href="#symbols">{ALL_SYMBOLS.length} symbols</a>
+    <a href="#glyphs">{icons.length} traced icons</a>
+    <a href="#rules">{rules.length} rule stickers</a>
+    <label>Size
+      <select bind:value={size}>
+        <option value="base">In text</option>
+        <option value="3xl">Index</option>
+        <option value="6xl">Enlarged</option>
+      </select>
+    </label>
+  </nav>
+  <div id="symbols">
+    {#each groups as [group, symbols] (group)}
+      <section>
+        <h2>{group}</h2>
+        <div class="grid">
+          {#each symbols! as symbol (symbol.id)}
+            <InspectSlip
+              {palette}
+              headline={symbol.label}
+              pinned={pinned === symbol.id}
+              ondismiss={() => { if (pinned === symbol.id) pinned = undefined; }}
+            >
+              {#snippet trigger()}
+                <button type="button" aria-pressed={pinned === symbol.id} aria-describedby={`meaning-${symbol.id}`}
+                  onclick={() => pinned = pinned === symbol.id ? undefined : symbol.id}>
+                  <InlineSymbol id={symbol.id} {size} /> {symbol.label}
+                </button>
+                <span hidden id={`meaning-${symbol.id}`}>{symbol.meaning}</span>
+              {/snippet}
+              <p><RulesCopy text={symbol.meaning} /></p>
+              <code>{symbol.id} · {symbol.tokenHint}</code>
+            </InspectSlip>
+          {/each}
+        </div>
+      </section>
+    {/each}
+  </div>
 
-  <section>
+  <section id="glyphs">
     <h2>Traced icons · {icons.length}</h2>
     <div class="grid">
       {#each icons as id (id)}
         <figure>
-          <TracedIcon {id} size="xl" label={id} />
+          <TracedIcon {id} {size} label={id} />
           <figcaption>{id}</figcaption>
         </figure>
       {/each}
     </div>
   </section>
+
+  <section id="rules">
+    <h2>Rule stickers · {rules.length}</h2>
+    {#each rules as rule (rule.rule)}
+      <article>
+        <h3>{rule.source} · {rule.title}</h3>
+        <p><RulesCopy text={rule.text} /></p>
+      </article>
+    {/each}
+  </section>
 </main>
 
 <style>
-  main { padding: var(--space-5) var(--space-6); }
-  section + section { margin-top: var(--space-5); }
+  main { padding: 0 var(--space-6) var(--space-5); }
+  nav, label { display: flex; align-items: center; gap: var(--space-3); }
+  nav { position: sticky; top: 0; z-index: 1; background: var(--surface-desk); padding: var(--space-2) 0; }
+  label { margin-left: auto; }
+  select { cursor: pointer; background: var(--surface-chrome); padding: var(--space-1); }
+  a { color: var(--signal-attention); }
+  a:hover { text-decoration: underline; }
+  section { padding-top: var(--space-4); }
+  [id], button { scroll-margin-top: 3.5rem; }
+  article { display: grid; grid-template-columns: 18rem minmax(0, 70ch); gap: var(--space-5); padding: var(--space-4); }
+  article:nth-child(even) { background: var(--surface-chrome); }
+  article p { white-space: pre-line; }
+  h3 { font-weight: 600; }
   h2 { font-size: var(--font-size-sheet-title); font-weight: 600; text-transform: capitalize; margin-bottom: var(--space-2); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-2); }
   button, figure {
@@ -69,6 +110,6 @@
     background: var(--surface-chrome);
   }
   button { cursor: pointer; }
-  button:hover, button[aria-pressed="true"] { color: var(--signal-attention); outline: 1px solid currentColor; }
-  code { display: block; font-size: var(--font-size-label); margin-top: var(--space-2); }
+  button:hover, button:focus-visible, button[aria-pressed="true"] { color: var(--signal-attention); outline: 1px solid currentColor; }
+  code { display: block; overflow-wrap: anywhere; font-size: var(--font-size-label); margin-top: var(--space-2); }
 </style>

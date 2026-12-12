@@ -17,7 +17,7 @@
   {#if segment.kind === "text"}
     {segment.text}
   {:else if segment.kind === "symbol"}
-    <InlineSymbol id={segment.id} />
+    <InlineSymbol id={segment.id} labeled={text.includes("{")} />
   {:else if ondebrief}
     <button type="button" class="debrief-stamp" onclick={() => ondebrief(segment.code)}>
       <InlineSymbol id="debrief" size="inline" />

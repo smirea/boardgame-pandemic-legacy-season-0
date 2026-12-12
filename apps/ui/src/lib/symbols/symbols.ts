@@ -1,4 +1,4 @@
-import type { TracedIconId } from "./tracedIcons.generated.ts";
+import { TRACED_ICONS, type TracedIconId } from "./tracedIcons.generated.ts";
 
 export type SymbolId =
   | "allied"
@@ -53,36 +53,40 @@ export const SYMBOLS: readonly SymbolSpec<SymbolId>[] = [
   { id: "van-neutral", tracedIcon: "van", label: "Neutral Team", group: "board", tokenHint: "--affiliation-neutral", meaning: "Neutral team van for acquiring targets." },
   { id: "van-soviet", tracedIcon: "van", label: "Soviet Team", group: "board", tokenHint: "--affiliation-soviet", meaning: "Soviet team van for acquiring targets." },
   { id: "safehouse", tracedIcon: "safehouse", label: "Safehouse", group: "board", tokenHint: "--surface-manila", meaning: "Enables Identify Target, Assemble Team, and Change Alias." },
-  { id: "surveillance", tracedIcon: "surveillance", label: "Surveillance", group: "hazard", tokenHint: "--signal-espionage", meaning: "Starting under surveillance risks Cover." },
+  { id: "surveillance", tracedIcon: "surveillance", label: "Surveillance", group: "hazard", tokenHint: "--signal-espionage", meaning: "At the start of your turn, lose one cover per surveillance symbol unless there is a safehouse in your city." },
   { id: "target", tracedIcon: "target", label: "Target", group: "campaign", tokenHint: "--signal-espionage", meaning: "Marks an Objective target city or asset." },
   { id: "cover", tracedIcon: "cover", label: "Cover Pip", group: "campaign", tokenHint: "--surface-cover-foil", meaning: "Scratch-off foil protecting an active alias." },
   { id: "medusa", tracedIcon: "medusa", label: "MEDUSA Cube", group: "hazard", tokenHint: "--signal-medusa", meaning: "4th cube in a city triggers an Outbreak." },
   { id: "incident", tracedIcon: "incident", label: "Incident", group: "hazard", tokenHint: "--signal-espionage", meaning: "Placed when enemy agents overflow a city." },
   { id: "outbreak", tracedIcon: "outbreak", label: "Outbreak", group: "hazard", tokenHint: "--signal-medusa", meaning: "Spreads MEDUSA cubes to connected cities." },
-  { id: "pursuit", tracedIcon: "pursuit", label: "Pursuit", group: "hazard", tokenHint: "--signal-classified", meaning: "Advances toward the nearest Soviet city on Escalation." },
-  { id: "satellite", tracedIcon: "satellite", label: "Satellite", group: "hazard", tokenHint: "--signal-blueprint", meaning: "Adds +1 Surveillance across an entire region." },
-  { id: "action", tracedIcon: "action", label: "Action Token", group: "board", tokenHint: "--signal-attention", meaning: "Bonus turn action chip (Box 0007)." },
-  { id: "debrief", tracedIcon: "debrief", label: "Debrief Ref", group: "campaign", tokenHint: "--signal-classified", meaning: "Debrief Book N4245.4 entry (e.g. D123)." },
+  { id: "pursuit", tracedIcon: "pursuit", label: "Pursuit", group: "hazard", tokenHint: "--signal-classified", meaning: "On Escalation, spreads to adjacent cities unless blocked by a checkpoint or an active team." },
+  { id: "satellite", tracedIcon: "satellite", label: "Satellite", group: "hazard", tokenHint: "--signal-blueprint", meaning: "Adds 1 surveillance in each city of its region, up to 3 per city." },
+  { id: "action", tracedIcon: "action", label: "Action", group: "board", tokenHint: "--signal-attention", meaning: "One action during the Do Actions step of your turn." },
+  { id: "debrief", tracedIcon: "debrief", label: "Debrief Ref", group: "campaign", tokenHint: "--signal-classified", meaning: "A numbered entry in the Debrief Book, such as D123." },
 ] as const;
 
 export const EXTENDED_SYMBOLS: readonly SymbolSpec<ExtendedSymbolId>[] = [
   { id: "checkpoint", tracedIcon: "checkpoint", label: "Checkpoint", group: "board", tokenHint: "--signal-espionage", meaning: "Blocks Pursuit movement along a route (Box 0004)." },
-  { id: "control-center", tracedIcon: "control-center", label: "Control Center", group: "hazard", tokenHint: "--affiliation-soviet", meaning: "Soviet regional command bunker." },
+  { id: "control-center", tracedIcon: "control-center", label: "Control Center", group: "hazard", tokenHint: "--affiliation-soviet", meaning: "A region with a Control Center can receive a Satellite card during setup." },
   { id: "exposed", tracedIcon: "exposed", label: "Exposed", group: "hazard", tokenHint: "--signal-medusa", meaning: "City exposed to MEDUSA human trials." },
-  { id: "contaminated", tracedIcon: "contaminated", label: "Contaminated", group: "hazard", tokenHint: "--signal-medusa", meaning: "Permanent biological contamination marker." },
+  { id: "contaminated", tracedIcon: "contaminated", label: "Contaminated", group: "hazard", tokenHint: "--signal-medusa", meaning: "Entering a contaminated city gives you one Symptom card in addition to any from Disease cubes." },
   { id: "tunnel", tracedIcon: "tunnel", label: "Tunnel", group: "campaign", tokenHint: "--signal-blueprint", meaning: "Unlocks a sealed PEARL Compound hatchway." },
-  { id: "bug", tracedIcon: "bug", label: "Listening Bug", group: "board", tokenHint: "--signal-classified", meaning: "Covert surveillance wiretap device." },
-  { id: "briefcase", tracedIcon: "briefcase", label: "Briefcase", group: "campaign", tokenHint: "--signal-classified", meaning: "Unmarked New Zealand attache briefcase." },
+  { id: "bug", tracedIcon: "bug", label: "Listening Bug", group: "board", tokenHint: "--signal-classified", meaning: "A bugged Control Center lets you disable the region’s satellite." },
+  { id: "briefcase", tracedIcon: "briefcase", label: "Briefcase", group: "campaign", tokenHint: "--signal-classified", meaning: "Black briefcase marked with the New Zealand flag (Door 14)." },
   { id: "action-token", tracedIcon: "action-token", label: "Action Token", group: "board", tokenHint: "--signal-attention", meaning: "Spendable bonus action coin (Box 0007)." },
   { id: "chronic-infection", tracedIcon: "chronic-infection", label: "Chronic Infection", group: "hazard", tokenHint: "--signal-medusa", meaning: "Permanent MEDUSA exposure on agent passport (D105)." },
-  { id: "quarantine", tracedIcon: "quarantine", label: "Quarantine", group: "board", tokenHint: "--signal-medusa", meaning: "Cordons an exposed city against spread." },
-  { id: "relapse", tracedIcon: "relapse", label: "Relapse", group: "hazard", tokenHint: "--signal-medusa", meaning: "Chronic infection setback card in Player deck (09-11)." },
+  { id: "quarantine", tracedIcon: "quarantine", label: "Quarantine", group: "board", tokenHint: "--signal-medusa", meaning: "After a successful quarantine, destroy the city’s Infection card and remove or cross out its Exposed City sticker." },
+  { id: "relapse", tracedIcon: "relapse", label: "Relapse", group: "hazard", tokenHint: "--signal-medusa", meaning: "Each player takes two Symptom cards per Chronic Infection sticker on their passport (09-11)." },
 ] as const;
 
 export const ALL_SYMBOLS: readonly SymbolSpec<AnySymbolId>[] = [
   ...SYMBOLS,
   ...EXTENDED_SYMBOLS,
 ] as const;
+
+for (const { id, tracedIcon } of ALL_SYMBOLS) {
+  if (!TRACED_ICONS[tracedIcon]?.d.trim()) throw new Error(`Missing glyph ${tracedIcon} for symbol ${id}`);
+}
 
 export const SYMBOL_BY_ID: Record<SymbolId, SymbolSpec<SymbolId>> = Object.fromEntries(
   SYMBOLS.map((spec) => [spec.id, spec]),
@@ -109,13 +113,13 @@ export type RulesSegment =
 
 const TOKEN_RE = /\{(debrief:[A-Z]?\d+|[a-z-]+)\}/g;
 
-const AUTO_TERM_RULES: readonly [RegExp, SymbolId][] = [
+const AUTO_TERM_RULES: readonly [RegExp, AnySymbolId][] = [
   [/\bAllied\b/, "allied"],
   [/\bNeutral\b/i, "neutral"],
   [/\bSoviet\b/, "soviet"],
   [/\bDisease cubes?\b/i, "medusa"],
   [/\bIncident tokens?\b/i, "incident"],
-  [/\bAction tokens?\b/i, "action"],
+  [/\bAction tokens?\b/i, "action-token"],
   [/\bSatellites?\b/, "satellite"],
   [/\bSurveillance\b/, "surveillance"],
   [/\bsafehouses?\b/i, "safehouse"],
@@ -133,7 +137,7 @@ function autoAnnotateText(text: string): RulesSegment[] {
     const start = match.index ?? 0;
     const raw = match[0];
     // Never prefix CIA proper nouns ("Agent Sabik", "Agent Cooper") with the hostile Soviet agent silhouette.
-    if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|C\.\s*Sabik)/i.test(text.slice(start + raw.length))) {
+    if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(text.slice(start + raw.length))) {
       continue;
     }
     if (start > cursor) out.push({ kind: "text", text: text.slice(cursor, start) });
