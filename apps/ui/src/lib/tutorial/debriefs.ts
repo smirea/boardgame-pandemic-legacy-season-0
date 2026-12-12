@@ -117,10 +117,7 @@ export const debriefs: Dialogue = {
     { phrase: "quarantine", topic: "quarantine", at: 6.98 },
   ],
   "debrief/164": [{ phrase: "PEARL Compound", topic: "pearl", at: 16.9 }],
-  "debrief/165": [
-    { phrase: "control center", topic: "identify", symbol: "control-center", at: 1.52 },
-    { phrase: "planted the bug", topic: "objectives", symbol: "bug", at: 4.16 },
-  ],
+  "debrief/165": [{ phrase: "planted the bug", topic: "objectives", at: 4.16 }],
   "debrief/166": [],
   "debrief/167": [{ phrase: "bug", topic: "objectives", symbol: "bug", at: 0.1 }],
   "debrief/168": [
@@ -128,10 +125,7 @@ export const debriefs: Dialogue = {
     { phrase: "Satellites", topic: "satellite", at: 2.78 },
     { phrase: "Pacific Rim", topic: "map", at: 3.42 },
   ],
-  "debrief/169": [
-    { phrase: "trials were disrupted", topic: "trial", at: 0.38 },
-    { phrase: "exposed", topic: "exposure", at: 2.62 },
-  ],
+  "debrief/169": [{ phrase: "trials were disrupted", topic: "trial", at: 0.38 }],
   "debrief/170": [
     { phrase: "teams", topic: "teams", symbol: "van-neutral", at: 0.08 },
     { phrase: "quarantined", topic: "quarantine", at: 0.28 },
@@ -173,11 +167,10 @@ export const debriefs: Dialogue = {
   "debrief/190": [
     { phrase: "trials were disrupted", topic: "trial", at: 0.14 },
     { phrase: "now active", topic: "exposure", at: 2.26 },
-    { phrase: "much stronger", topic: "intensity", at: 5.06 },
   ],
   "debrief/191": [],
   "debrief/192": [{ phrase: "infiltrate", topic: "infiltration", at: 1.06 }],
-  "debrief/193": [{ phrase: "location of the control center", topic: "identify", symbol: "control-center", at: 0.84 }],
+  "debrief/193": [{ phrase: "location of the control center", topic: "identify", at: 0.84 }],
   "debrief/194": [{ phrase: "plant the bug", topic: "objectives", symbol: "bug", at: 1.7 }],
   "debrief/195": [],
   "debrief/196": [{ phrase: "lab within PEARL", topic: "pearl", at: 2.34 }],
