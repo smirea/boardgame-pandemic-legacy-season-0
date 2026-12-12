@@ -59,7 +59,7 @@
       {:else if alias.burned}<strong class="status">Burned<br />Permanently</strong>
       {:else if !onfit}<img class="compass" src={compass} alt="" />{/if}
       {#if onfit && alias.created && !alias.burned && !draft && !scratch}
-        <button type="button" onclick={() => onfit?.(affiliation)}>Change outfit</button>
+        <button type="button" data-change-outfit onclick={() => onfit?.(affiliation)}>Change outfit</button>
       {/if}
       {#if infections}<strong class="illness">Chronic infection × {infections}</strong>{/if}
     </div>

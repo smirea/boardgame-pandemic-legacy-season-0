@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { pack, type Affiliation, type PassportColor, type PlayerView } from "@repo/game";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import FittingRoom from "#lib/passports/FittingRoom.svelte";
@@ -21,8 +22,13 @@
   let fitting = $state<Affiliation>();
   let selected = $state<Affiliation>();
   function close() {
-    if (fitting) fitting = undefined;
-    else onclose();
+    if (!fitting) return onclose();
+    fitting = undefined;
+    void tick().then(() => {
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLElement>("[data-change-outfit]")?.focus({ preventScroll: true });
+      }
+    });
   }
 
   function key(e: KeyboardEvent) {
@@ -40,7 +46,7 @@
   <FittingRoom {palette} wardrobe={view.campaign.wardrobe} {viewer} book={{ color, affiliation }} {view}
     onfit={(change) => session.send({ type: "FIT", player: person.player, ...change })}
     onseen={(items) => session.send({ type: "SEEN_GEAR", items, player: viewer })}>
-    {#snippet header()}<button type="button" onclick={close}>← Return to passport</button>{/snippet}
+    {#snippet header()}<button type="button" onclick={close} {@attach button => { button.focus({ preventScroll: true }); }}>← Return to passport</button>{/snippet}
     {#snippet identity()}
       <strong><InlineSymbol id={affiliation} /> {alias.name}</strong>
       {#if alias.occupation}<div>{pack.occupationById[alias.occupation].name}</div>{/if}
