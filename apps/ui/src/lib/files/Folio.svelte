@@ -20,6 +20,8 @@
   const pageSize = 5;
   let jumping = $state(false);
   let search = $state<HTMLInputElement>();
+  let previousPage = $state<HTMLButtonElement>();
+  let nextPage = $state<HTMLButtonElement>();
   let textBlock = $state<HTMLElement>();
   let part = $state<number | "last">(0);
   let columns = $state(1);
@@ -93,12 +95,11 @@
     const previous = term;
     jumping = false;
     query = value;
-    if (term && term !== previous && matches.length) select(index);
+    if (term !== previous && matches.length && (term || leaf?.references)) select(index);
   }
 
   function clear() {
-    query = "";
-    jumping = false;
+    find("");
     search?.focus();
   }
 
@@ -112,8 +113,14 @@
     const next = column + delta;
     if (next >= 0 && next < columns) part = next;
     else if (entries[index + delta]) {
+      const origin = document.activeElement;
       query = "";
       select(index + delta, delta < 0);
+      void tick().then(() => {
+        if (origin && !origin.isConnected && document.activeElement === document.body) {
+          (delta < 0 ? previousPage : nextPage)?.focus();
+        }
+      });
     }
   }
 
@@ -274,10 +281,10 @@
             {/if}
           {/key}
           <div class="turn">
-            <button type="button" aria-disabled={index === 0 && !column} aria-label="Previous page"
+            <button bind:this={previousPage} type="button" aria-disabled={index === 0 && !column} aria-label="Previous page"
               onclick={() => turn(-1)}>← Prev</button>
             <span aria-live="polite">{index + 1} / {entries.length}{columns > 1 ? ` · Part ${column + 1} of ${columns}` : ""}</span>
-            <button type="button" aria-disabled={index === entries.length - 1 && column === columns - 1} aria-label="Next page"
+            <button bind:this={nextPage} type="button" aria-disabled={index === entries.length - 1 && column === columns - 1} aria-label="Next page"
               onclick={() => turn(1)}>Next →</button>
           </div>
         </article>

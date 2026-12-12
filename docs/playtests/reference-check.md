@@ -7,4 +7,6 @@ Campaign spoilers. F09, C08, G06, B04, V02 and V04. Controlled checks on seed 42
 - Used pointer, Tab, Enter and Escape. The enlarged December card fit at 747×895 in 1440×932 and 896×1072 in 1728×1117, with all edges and the last row visible and zero document overflow. Escape returned focus to the card and then Field files. Drove to Toronto, saved and left. Reopened the manual before and after the move in Replays. Both frames retained the issued set and marks. Spectator used the debug projection. No live remote peer or replay across an opening in this check.
 - Exercised the 09-11 loss lookup with no reading, a different ref, wrong kind and front alone. All returned null. The printed 09-10 back returned the front of player/relapse. The lead owns the integrated cue and tear. The base tear renderer calls scan(), which has no scan for this painted face.
 
-All six repository checks passed, including 133 tests. No tests changed.
+Neon reproduced two keyboard problems. Clearing a match left the transcript open and paging from a seat button dropped focus to the document. After the fix, Escape, Clear and backspacing to empty returned to the selected physical copy. PageDown from a seat button or a dismissed enlargement focused Next page and PageUp returned to the same copy. Rechecked in Field Files debug and the December import at both sizes.
+
+All six repository checks passed again, including 133 tests. No tests changed.
