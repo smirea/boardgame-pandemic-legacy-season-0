@@ -2,6 +2,10 @@
 
 **Full spoilers for the lead.** M12, M12C, M12S, M13 and parts of B04, G09, H05–06 at `7dccac8`. Controlled four-seat rehearsals, seed 42. No earned fork, live saves, shared voting, audio judgment or claim of a continuous playthrough. Expectations came from both [original](../game/records/legacy/12-07.md) and [sealed](../game/records/legacy/sealed-12-07.md) cards, the [debrief book](../game/records/debrief/), [Rules K, N and X](../game/rules/rulebook.md) and the two [Door 41](../game/records/door/41.md) tiles.
 
+## Integrated follow-up
+
+At `0de928c` the ballot names both actual D184 choices. The group can stop D164 before the first flip or after a partial reveal. At `ccfd7f0` Area 8 carries the replacement instruction when 41 has already been placed. D144 retains the Atlanta–Washington checkpoint and D164 removes it. The findings below describe the earlier build. [Integrated evidence](../../IMPLEMENTATION.md#evidence-and-handoff) records the separate multiplayer, replay and physical checks.
+
 ## Findings for the lead
 
 - **The sealed ballot changes the question.** At [D184](../game/records/debrief/184.md) Cooper is already with Sabik. Choosing and confirming “Turn Cooper in to Sabik” allowed Sabik to proceed (D138). “Let Cooper go” actually stopped Sabik by force (D158). The printed alternatives are allow or forcefully stop. Reproduced on the built table with two Allied teams in San Francisco.

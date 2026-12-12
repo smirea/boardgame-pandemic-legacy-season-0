@@ -101,3 +101,18 @@ The lead used copies of the earned April positions and isolated staged positions
 - Read print on 03-07 showed the three empty boxes. The next scan retained accessible text. Door A separated its example. At Box 0007 the names on the issued cards matched the manual for players and an observer, including long names and a spare passport.
 
 After the 995 commands through the April result verified, all three seats reloaded `5d25948` at that same result. No Begin debrief vote had been cast. Morgan took the lead for May.
+
+## May · first attempt
+
+Morgan led on `5d25948` at 1728×1117. Jo and Kit played at 1440×932. Jo received turns 75 and 84, Kit 78 and 87, Morgan 81. Their profiles hold 679 observations for this leg. Kit’s written handoff stopped during the last turn. The final note and result screen at frame 1536 confirmed the stop.
+
+After April the team chose the Washington Visa, an Istanbul contact and counter-surveillance in Buenos Aires. Morris took over, the discretionary card was torn up and Box 0004 opened. The team stopped the delivery, found the operatives, filed 62 and discarded 63. Morgan treated Johannesburg on turn 17. Drawing Buenos Aires isolated Santiago. On turn 18 Jo drove the team through Lima, used the Visa and acquired the last objective. All three objectives were complete and all seven Incident tokens spent. Nobody voted for debrief. Verified all 215 April commands and 245 May commands through this result. The entire earned history has 1,247 verified commands.
+
+| Observation | Lead decision |
+| --- | --- |
+| Jo 1587, Kit 1443, Morgan 1811 saw a seat ID on the Action token ballot. | Check the newer shared labels in `0de928c` with this exact proposal from multiple screens. |
+| Morgan 1550 thought upgrades finished without agreement. | The inputs show Jo confirming at 15:01:47.419 UTC, Kit at 15:01:49.802 and Morgan at 15:01:50.393. All three voted. Show who has agreed within the final confirmation. |
+| Jo 1355–1356 and Morgan 1553–1561 lost sight of the spent box and the pursuit instructions. | Keep prior marks during destruction and make multi-page inserts readable together. Preserve the ability of any player to advance. Exercise the lid, pocket and sticker interactions. |
+| Kit 1536 and Morgan 1900–1901 went straight from the last reading to “Mission ended”. | Restore the clear success headline. Handle the center and bug on the actual city, then show the card reaching its owner. |
+| Kit 1312 and Morgan 1644 confused region and affiliation. Jo 1401–1402 and Morgan 1701 needed costs and reasons. | Recheck miniature hands and the board. Show the actual cost and explain blocked actions. Keep quick reversible movement. |
+| Morgan missed the destination of a teammate’s move, the Crime Boss location and counter-surveillance counts. Jo suggested placing the liability directly. | Check movement copy, relocation cues, available map space and physical liability placement separately. A duplicate CLI label alone does not justify renaming a clear rule. |
