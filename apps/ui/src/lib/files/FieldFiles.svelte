@@ -55,7 +55,7 @@
         <p>No decision pending</p>
       {/if}
       {#if files !== "decision"}
-        <Folio title={titles[files]} {leaves} {palette} />
+        <Folio title={titles[files]} section={files} {leaves} {palette} />
       {/if}
     {/key}
   </div>

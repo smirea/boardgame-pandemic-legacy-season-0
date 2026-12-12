@@ -102,6 +102,21 @@
     present(milestone(id), mode, id);
   }
 
+  function lateFebruary() {
+    const next = milestone("february-play");
+    next.campaign.rules.push("F");
+    next.campaign.attempt = 2;
+    present(next, "manual", "Staged · Rule F before B");
+  }
+
+  function discoveredRooms() {
+    const next = milestone("september-pearl");
+    for (const room of ["pearl-loading-dock", "pearl-records-room"] as const) {
+      next.campaign.pearlOpenedDoors.push(pack.roomById[room].pearlDoor!);
+    }
+    present(next, "manual", "Staged · Dock and Records Room");
+  }
+
   function empty() {
     const projected = milestone("december-cia");
     Object.assign(projected.campaign, {
@@ -140,6 +155,8 @@
     <h2>Staged history · seed 42</h2>
     <p>Choose a form, then open a later entry. Unplayed forms use Agree, 3, the first copy, Airborne and We don’t know.</p>
     <div class="controls">
+      <button type="button" onclick={lateFebruary}>Late February manual</button>
+      <button type="button" onclick={discoveredRooms}>Manual with rooms open</button>
       <button type="button" onclick={incoming}>Receive a reading</button>
       <button type="button" onclick={() => replacement(68, true)}>Postgame replacement</button>
       <button type="button" onclick={() => at("lobby", "intelligence")}>Empty files</button>
