@@ -71,6 +71,20 @@
   let aside = $state(false);
   const covered = $derived(stage !== null && !aside);
   const inspect = $derived(stage !== null && stage !== "lobby");
+  const returnTo = $derived.by(() => {
+    if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
+    if (moment?.kind === "handling") return "box";
+    switch (stage) {
+      case "upkeep": return "budget";
+      case "finished": case "annual": return "review";
+      case "decision": return "form";
+      case "forecast": return "Forecast";
+      case "setup.events": return "funding";
+      case "forge": case "setup.aliases": return "aliases";
+      case "over": case "tally": return "report";
+      default: return "briefing";
+    }
+  });
   $effect(() => {
     void stage;
     untrack(() => { aside = false; });
@@ -161,7 +175,7 @@
     {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
       <div class="peek" class:aside inert={!!folder}>
         {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
-        <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? (stage === "upkeep" ? "Return to budget" : stage === "finished" ? "Return to review" : "Return to briefing") : "Inspect board"} · Esc</button>
+        <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
         {#if !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
       </div>
     {/if}

@@ -41,7 +41,7 @@ export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
   | { kind: "reading"; reading: ReadingEntry; line: number }
   | { kind: "handling"; task: PackageTask; step: HandlingStep }
-  | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number }
+  | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number; cause?: string }
   | { kind: "tally"; report: Tally }
   | { kind: "annual"; score: FinalScoreBreakdown }
   | { kind: "ready"; destination: "setup" | "upkeep" };
@@ -105,13 +105,13 @@ export function presentTransition(
       if (end > next) marks.set(`${color}/${affiliation}`, { color, affiliation, next, end });
     }
   }
-  function scratch(key: string) {
+  function scratch(key: string, cause?: string) {
     const mark = marks.get(key);
     if (!mark || mark.next >= mark.end) return;
     const { color, affiliation } = mark;
     const index = mark.next++;
     const pip = after.campaign.passports[color].aliases[affiliation].coverTrack[index];
-    moments.push({ kind: "scratch", color, affiliation, index });
+    moments.push({ kind: "scratch", color, affiliation, index, cause });
     const scratchCue = [...queue].find(c => c.cue === "cover-scratch" && c.result === pip);
     if (scratchCue) signal(scratchCue);
     const burn = [...queue].find(c => c.cue === "alias-burned" && c.passport === color && c.alias === affiliation);
@@ -184,7 +184,7 @@ export function presentTransition(
       const player = entry.t === "cover" ? before.game?.players[entry.seat] : undefined;
       const color = entry.passport ?? player?.passport;
       const affiliation = entry.alias ?? player?.activeAlias;
-      if (color && affiliation && !entry.result.startsWith("temp-")) scratch(`${color}/${affiliation}`);
+      if (color && affiliation && !entry.result.startsWith("temp-")) scratch(`${color}/${affiliation}`, entry.source);
     }
   }
   readThrough(Infinity);

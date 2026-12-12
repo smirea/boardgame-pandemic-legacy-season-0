@@ -5,7 +5,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { paintCoverPipCanvas, type CoverPip } from "./passportData.ts";
+  import { coverMeanings, paintCoverPipCanvas, type CoverPip } from "./passportData.ts";
 
   let { alias, palette, scratch }: {
     alias: AliasView;
@@ -13,9 +13,6 @@
     scratch?: PassportDeskProps["scratch"];
   } = $props();
 
-  const meanings: Record<CoverPip, string> = {
-    empty: "Clear", discard: "Discard", liability: "Liability", burned: "Burned",
-  };
   let armed = $state(false);
   let drag = $state<{ pointer: number; x: number; travel: number }>();
   const stage = new Stage();
@@ -83,7 +80,7 @@
           <canvas width="120" height="120" {@attach (c) => paint(c, undefined, i, drag?.travel ?? (armed ? 0.28 : 0))}></canvas>
         </button>
       {:else if pip}
-        <canvas width="120" height="120" role="img" aria-label={i + 1 + " · " + meanings[pip]}
+        <canvas width="120" height="120" role="img" aria-label={i + 1 + " · " + coverMeanings[pip]}
           {@attach (c) => paint(c, pip, i, stage.poses[i]?.progress ?? 1)}></canvas>
       {:else}
         <span aria-label={i + 1 + " · Foil"} role="img"></span>

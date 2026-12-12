@@ -121,10 +121,10 @@
       {:else}
         <Briefcase {view} oncommand={(cmd) => session.send(cmd)} />
         {#if january}
-          <button type="button" onclick={() => skipping = true}>{played ? "Continue to January" : "Skip training"}</button>
+          <button type="button" class:primary={played} onclick={() => skipping = true}>{played ? "Continue to January" : "Skip training"}</button>
         {/if}
         {#if start}
-          <button type="button" class="primary" onclick={() => session.send(start!.command)}>{played ? "Replay" : "Start"} {month} →</button>
+          <button type="button" class:primary={!played || !january} onclick={() => session.send(start!.command)}>{played ? "Replay" : "Start"} {month} →</button>
         {:else}<p>{seated ? "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
       {/if}
     </footer>

@@ -7,9 +7,11 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import { coverMeanings } from "#lib/passports/passportData.ts";
   import PassportDesk from "#lib/passports/PassportDesk.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import { voterSeats } from "#lib/session/attendance.ts";
+  import { describe } from "#lib/game/history.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
 
   let { session, assets, moment }: {
@@ -55,10 +57,15 @@
     {/key}
     {#if moment.kind === "mark"}
       {@const pip = view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index]}
-      <button type="button" class="go stamp" disabled={!step} onclick={step}>{pip === "empty" ? "Clear" : pip} · Continue →</button>
-    {:else if !mine}
+      <button type="button" class="go stamp" disabled={!step} onclick={step}>{coverMeanings[pip!]} · Continue →</button>
+    {:else}
       {@const owner = voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat)}
-      <p class="go stamp">Waiting for {owner?.name} to scratch</p>
+      <p class="go stamp" class:needed={mine && !!step} role="status">
+        {#if moment.cause}<span>{describe(view, moment.cause)}</span>{/if}
+        {#if mine && step}{session.mode === "solo" ? "Scratch the marked circle" : "Waiting on you · Scratch the marked circle"}
+        {:else if owner}Waiting for {owner.name} to scratch
+        {:else}Passport scratch{/if}
+      </p>
     {/if}
   {:else if moment.kind === "ready"}
     {@const setup = moment.destination === "setup"}
@@ -99,7 +106,9 @@
   .ready p { font-family: var(--font-typewriter); }
   h1 { font-family: var(--font-display); font-size: var(--font-size-poster); font-style: italic; font-weight: 800; line-height: 1; text-transform: uppercase; }
   .go { background: var(--surface-desk); padding: var(--space-3) var(--space-8); color: var(--ink-primary); font-weight: 600; }
-  .stamp { position: absolute; bottom: var(--space-4); right: var(--space-8); text-transform: capitalize; }
+  .stamp { position: absolute; bottom: var(--space-4); right: var(--space-8); }
+  .stamp span { display: block; font-size: var(--font-size-body); margin-bottom: var(--space-1); color: var(--ink-primary); }
+  .needed { border-left: 0.25rem solid var(--signal-attention); color: var(--signal-attention); }
   .go:enabled:hover { color: var(--signal-attention); }
   @keyframes arrive { from { opacity: 0; transform: translateY(3rem) rotate(-10deg) scale(0.92); } }
 </style>

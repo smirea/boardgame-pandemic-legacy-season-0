@@ -45,6 +45,10 @@ function paintTracedIcon(
 
 export type CoverPip = AliasView["revealedCoverTrack"][number];
 
+export const coverMeanings: Record<CoverPip, string> = {
+  empty: "Clear", discard: "Discard", liability: "Liability", burned: "Burned",
+};
+
 export type TravelStamp = {
   id?: CityId;
   city: string;
