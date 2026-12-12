@@ -6,7 +6,7 @@
   import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
   import { nameOf } from "#lib/game/orders.ts";
-  import { entryText } from "#lib/game/history.ts";
+  import { entryText, visibleHistory } from "#lib/game/history.ts";
   import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
   import { deal, send, table, windows, type Window } from "./fixture.ts";
 
@@ -37,7 +37,7 @@
       c.type === "ACTION" && (c.action.a === "drive" || c.action.a === "drive-team" || c.action.a === "neutralize-agent"));
   });
   const payment = $derived(game.playerDiscard.find(c => c.id === cardId));
-  const logs = $derived(game.recentLog.slice(-(game.totalLogCount - world.game!.log.length)));
+  const logs = $derived(visibleHistory(view).filter(line => line.seq > (world.game!.log.at(-1)?.seq ?? -1)).reverse());
   $effect(() => syncRosterFromView(view));
 
   function reset(id: EventId = event) {

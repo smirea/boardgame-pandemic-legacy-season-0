@@ -141,14 +141,16 @@
   {:then bundle}
     {#if instance?.view}
       {#key revision}
-        <Campaign session={instance} assets={bundle} onmenu={() => open = true} />
+        <div inert={open} style="display: contents">
+          <Campaign session={instance} assets={bundle} onmenu={() => open = true} />
+        </div>
       {/key}
     {/if}
   {:catch problem}
     <p>{String(problem)}</p>
   {/await}
   {#if open}
-    <aside>
+    <aside aria-label="Stage the table">
       <header>
         <h1>Table &amp; turns</h1>
         <label>People
