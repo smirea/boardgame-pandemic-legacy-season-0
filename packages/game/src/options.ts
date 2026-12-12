@@ -1,12 +1,14 @@
 import { defaultAliasEntries } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import { actionCost, intelExchanges, priceText, type Action } from "./actions";
+import { actionCost, assemblyRequirements, intelExchanges, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
   activeContactsList,
   activeTeamsInCity,
   objectiveCities,
+  trialCoverage,
+  hasLiability,
   objectiveTeamCount,
   availableTempAliases,
   canMitigateCover,
@@ -1259,16 +1261,16 @@ function addActionOptions(
   }
 
   const matchingAffCards = handCityCards.filter(id => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation);
-  const assembly = actionCost(world, seat, "assemble-team");
+  const { cost: assembly, team: affiliation, instruction } = assemblyRequirements(world, seat);
   if (matchingAffCards.length >= assembly.matching) {
     const teams = Object.values(game.teams).filter(t => t.affiliation === locDef.affiliation);
     const sources = teams.some(t => t.city === null) ? [undefined] : teams.filter(t => t.city !== loc);
     for (const [index, team] of sources.entries()) {
       const key = `assemble-team:${locDef.affiliation}${index ? `:${team!.id}` : ""}`;
-      const piece = team?.city ? `Relocate ${team.id} from ${cityDef(team.city).name} to` : `Assemble a ${locDef.affiliation} team in`;
+      const piece = team?.city ? `Relocate ${team.id} from ${cityDef(team.city).name} to` : `Assemble ${locDef.affiliation === "allied" ? "an" : "a"} ${affiliation} team in`;
       priced(key, `${piece} ${locDef.name}`, { a: "assemble-team", ...(team && { relocateTeam: team.id }) }, {
         pool: assembly.extra ? handCityCards : matchingAffCards,
-        instruction: priceText(assembly, locDef.affiliation),
+        instruction,
         count: assembly.total, ...(assembly.extra && { matching: matchingAffCards }),
       });
     }
@@ -1290,7 +1292,12 @@ function addActionOptions(
   for (const obj of game.objectives) {
     if (obj.status !== "active") continue;
     if (obj.kind === "disrupt-trial") {
-      pushAct(`disrupt-trial:${obj.id}`, `Disrupt Trial: ${obj.title}`, {
+      const { disrupted, remaining } = trialCoverage(world, obj);
+      const names = (cities: CityId[]) => cities.map(id => cityDef(id).name).join(", ");
+      const effect = hasRule(world.campaign, "F") ? "Left exposed" : "Left undisrupted";
+      const risk = remaining.length ? ` ${effect} · ${names(remaining)}.` : "";
+      const symptoms = hasLiability(world, seat, "incautious") ? " Gain two symptoms." : "";
+      pushAct(`disrupt-trial:${obj.id}`, `Disrupt in ${names(disrupted)}.${risk} This closes the objective.${symptoms}`, {
         a: "disrupt-trial",
         objective: obj.id,
       });
@@ -1787,7 +1794,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
       });
       addIfLegal(out, world, undoDepth, {
         key: "end-actions",
-        label: `End Do Actions (${world.game?.actionsLeft ?? 0} actions left) -> Mop Up & Draw`,
+        label: `End actions with ${world.game?.actionsLeft ?? 0} ${world.game?.actionsLeft === 1 ? "action" : "actions"} left → Mop Up & Draw`,
         category: "turn",
         command: { type: "END_ACTIONS", player },
       });

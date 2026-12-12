@@ -37,6 +37,7 @@ import {
   moveTeam,
   objectiveCities,
   objectiveTeamCount,
+  trialCoverage,
 } from "./helpers";
 import type {
   Affiliation,
@@ -169,17 +170,44 @@ function checkUniqueCityCardsInHand(
 
 export function actionCost(world: World, seat: SeatId, action: "identify-target-city" | "assemble-team") {
   const identify = action === "identify-target-city";
+  const administrator = !identify && currentOccupation(world, seat) === "hospital-administrator";
   const matching = identify
     ? hasAsset(world, seat, "code-book") ? 2 : 3
-    : currentOccupation(world, seat) === "hospital-administrator" ? 4 : 5;
+    : administrator ? 4 : 5;
   const extra = isRestrictionActive(world.game!, identify ? "evasive" : "arrogant");
-  return { matching, extra, total: matching + Number(extra), reveal: identify && currentOccupation(world, seat) === "electrician" };
+  return { matching, administrator, extra, total: matching + Number(extra), reveal: identify && currentOccupation(world, seat) === "electrician" };
 }
 
 export function priceText(cost: ReturnType<typeof actionCost>, match: string): string {
   const spend = cost.reveal ? "Reveal" : "Discard";
   const extra = cost.reveal ? " and discard one extra City card" : " plus one extra City card";
   return `${spend} ${cost.matching} ${match[0]!.toUpperCase()}${match.slice(1)} City cards${cost.extra ? extra : ""}`;
+}
+
+export function assemblyRequirements(world: World, seat: SeatId) {
+  const cost = actionCost(world, seat, "assemble-team");
+  const { affiliation, name } = cityDef(world.game!.players[seat].location);
+  const team = affiliation[0]!.toUpperCase() + affiliation.slice(1);
+  const discount = cost.administrator ? " · Hospital Administrator pays one fewer" : "";
+  return { cost, team, instruction: `${priceText(cost, team)} at a safehouse in ${name}${discount}` };
+}
+
+export function actionLimit(world: World, seat: SeatId, free = false) {
+  const game = world.game!;
+  if (game.players[seat].needsTempAlias) return "Alias was burned. No actions remaining this turn.";
+  return !free && game.actionsLeft <= 0 ? "No actions left this turn" : null;
+}
+
+export function intelRestriction(world: World, seat: SeatId) {
+  const game = world.game!;
+  const city = game.players[seat].location;
+  if (isRestrictionActive(game, "erratic") && city === "washington") {
+    return "Restriction Erratic prevents Share Intel in Washington";
+  }
+  if (hasLiability(world, seat, "cipher-decoded") && liabilityRegion(world, seat, "cipher-decoded") === cityDef(city).region) {
+    return "Cipher Decoded liability prevents Share Intel in this region";
+  }
+  return null;
 }
 
 function canGiveCity(world: World, giver: SeatId, city: CityId) {
@@ -217,10 +245,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
   if (game.active !== seat) return "Not your turn";
   if (hasPendingWork(world)) return "Resolve the pending choice first";
   const player = game.players[seat];
-  if (player.needsTempAlias) return "Alias was burned; no actions remaining this turn";
-
-  const free = isFreeAction(action);
-  if (!free && game.actionsLeft <= 0) return "No actions left this turn";
+  const limit = actionLimit(world, seat, isFreeAction(action));
+  if (limit) return limit;
 
   // Rule Q: While at an Infiltration site, you may do only Infiltrate, Enter/Exit, Complete Infiltration Objective, Unlock Hatchway, or free spend-action-token / help-from-sabik
   if (player.infiltration) {
@@ -348,15 +374,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (action.target === seat || !game.seats.includes(action.target)) return "Pick another player";
       const other = game.players[action.target];
       if (other.infiltration || other.location !== loc) return "Other player must be in your city";
-      if (isRestrictionActive(game, "erratic") && loc === "washington") {
-        return "Restriction Erratic prevents Share Intel in Washington";
-      }
-      if (
-        hasLiability(world, seat, "cipher-decoded") &&
-        liabilityRegion(world, seat, "cipher-decoded") === locDef.region
-      ) {
-        return "Cipher Decoded liability prevents Share Intel in this region";
-      }
+      const restriction = intelRestriction(world, seat);
+      if (restriction) return restriction;
       const giver = action.direction === "give" ? seat : action.target;
       const giverHand = game.players[giver].hand;
       if (!giverHand.includes(action.card)) return "Giver does not hold that card";
@@ -424,11 +443,10 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
     }
 
     case "assemble-team": {
-      const cost = actionCost(world, seat, action.a);
-      const price = `${priceText(cost, locDef.affiliation)} to match ${locDef.name}.`;
+      const { cost, team, instruction: price } = assemblyRequirements(world, seat);
       const teams = Object.values(game.teams).filter(t => t.affiliation === locDef.affiliation);
-      if (teams.every(t => t.city === loc)) return `All ${locDef.affiliation} teams are already in ${locDef.name}.`;
-      if (!gameLoc.safehouse) return `Assemble at a safehouse. ${price}`;
+      if (teams.every(t => t.city === loc)) return `All ${team} teams are already in ${locDef.name}.`;
+      if (!gameLoc.safehouse) return `No safehouse here. ${price}`;
       if (isRestrictionActive(game, "too-cautious") && loc === "washington") {
         return "Restriction Too Cautious prevents Assemble Team in Washington";
       }
@@ -447,7 +465,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
           game.teams[action.relocateTeam]?.city === null ||
           game.teams[action.relocateTeam]?.city === loc
         ) {
-          return `All ${locDef.affiliation} teams are on the board; pick one to relocate`;
+          return `All ${team} teams are on the board. Pick one to relocate.`;
         }
       } else if (action.relocateTeam) {
         return "An unused team of this affiliation is still in supply";
@@ -516,13 +534,12 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (!hasRule(world.campaign, "L")) return "Disrupt Trial action is not unlocked";
       const obj = game.objectives.find((o) => o.id === action.objective && o.status === "active");
       if (!obj || obj.kind !== "disrupt-trial") return "Not an active Disrupt Trial objective";
-      const trialCities = objectiveCities(world, obj);
-      const covered = trialCities.filter((cid) => activeTeamsInCity(game, cid).length > 0);
+      const { disrupted, remaining } = trialCoverage(world, obj);
       if (obj.trialRequireAll) {
-        if (trialCities.length === 0 || covered.length < trialCities.length) {
+        if (!disrupted.length || remaining.length) {
           return "September Disrupt Trial requires an active team in ALL remaining trial cities";
         }
-      } else if (covered.length === 0) {
+      } else if (!disrupted.length) {
         return "Must have an active team in at least 1 trial city";
       }
       return null;
@@ -1178,8 +1195,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "disrupt-trial": {
       const obj = game.objectives.find((o) => o.id === action.objective)!;
-      const trialCities = objectiveCities(world, obj);
-      const disrupted = trialCities.filter((cid) => activeTeamsInCity(game, cid).length > 0);
+      const { cities, disrupted } = trialCoverage(world, obj);
       obj.status = "completed";
       log(game, {
         t: "action",
@@ -1192,7 +1208,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
         t: "objective",
         objective: obj.id,
         status: "completed",
-        detail: `${obj.title} (disrupted ${disrupted.length}/${trialCities.length})`,
+        detail: `${obj.title} (disrupted ${disrupted.length}/${cities.length})`,
       });
       if (hasLiability(world, seat, "incautious")) {
         giveSymptomCard(world, seat);

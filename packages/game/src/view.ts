@@ -1,5 +1,5 @@
 import { infiltrationReachability, type CorridorReachability } from "./ui";
-import { identifyRequirements, intelExchanges, type Action } from "./actions";
+import { actionLimit, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
 import { escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
@@ -252,10 +252,11 @@ function computeUnavailableReasons(
   const hasLegal = (kind: CoreActionKind) =>
     options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
 
-  if (g.actionsLeft === 0) {
+  const limit = actionLimit(world, seat);
+  if (limit && !pl.needsTempAlias) {
     const replenished = { ...world, game: { ...g, actionsLeft: 1 } };
     for (const { command } of offersFor(replenished, viewer, undoDepth)) {
-      if (command.type === "ACTION" && !hasLegal(command.action.a)) out[command.action.a] = "No actions left this turn";
+      if (command.type === "ACTION" && !hasLegal(command.action.a)) out[command.action.a] = limit;
     }
   }
 
@@ -283,7 +284,7 @@ function computeUnavailableReasons(
   const hand = pl.hand.filter(id => cityOfCard(g, id) !== null);
   const local = hand.find(id => cityOfCard(g, id) === pl.location);
   const missing = (kind: CoreActionKind, reason: string) => {
-    if (!hasLegal(kind) && !out[kind]) out[kind] = g.actionsLeft ? reason : "No actions left this turn";
+    if (!hasLegal(kind) && !out[kind]) out[kind] = limit ?? reason;
   };
   refusal({ a: "drive", to: here.connections[0]! });
   refusal({ a: "neutralize-agent" });
@@ -301,6 +302,10 @@ function computeUnavailableReasons(
   if (teammate && !hasLegal("share-intel")) {
     const offer = intelExchanges(world, seat).next().value;
     if (offer) refusal(offer.action);
+    else {
+      const restriction = intelRestriction(world, seat);
+      if (restriction) missing("share-intel", restriction);
+    }
   }
   missing("share-intel", teammate ? `Exchange the ${here.name} card or receive a City card from a Research Assistant.` : "Meet another operative in this city.");
   refusal({ a: "build-safehouse", ...(local && { card: local }), ...(g.supplies.safehouses === 0 && {

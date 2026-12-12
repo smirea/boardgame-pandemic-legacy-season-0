@@ -489,6 +489,17 @@ export function objectiveCities(world: World, obj: ActiveObjective): CityId[] {
   }
 }
 
+export function trialCoverage(world: World, obj: ActiveObjective) {
+  const cities = objectiveCities(world, obj);
+  const disrupted: CityId[] = [];
+  const remaining: CityId[] = [];
+  for (const city of cities) {
+    const covered = activeTeamsInCity(world.game!, city).length >= objectiveTeamCount(obj);
+    (covered ? disrupted : remaining).push(city);
+  }
+  return { cities, disrupted, remaining };
+}
+
 export function objectiveTeamCount(obj: ActiveObjective) {
   return obj.requiredTeamsPerCity ?? (obj.kind === "quarantine-exposed" || obj.kind === "bug-existing-control-center" ? 2 : 1);
 }

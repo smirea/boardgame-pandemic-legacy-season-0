@@ -194,8 +194,13 @@
     untrack(() => {
       choice = null;
       firstToken = "";
-      pinned = undefined;
-      preview = undefined;
+      if (pinned) {
+        const pin = pinned;
+        const objective = game?.objectives.find(o => o.id === pin.id && o.status === "active");
+        if (!objective || hidden) pinned = undefined;
+        else if (pin.city && !objective.positions.some(p => p.city === pin.city)) pinned = { id: pin.id };
+      }
+      if (hidden) preview = undefined;
       const turn = [view.campaign.month, view.campaign.attempt, game?.turn, game?.active, view.viewer].join("/");
       const sameTurn = lastTurn === turn;
       lastTurn = turn;
@@ -204,6 +209,15 @@
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
       lastLog = latest?.seq;
       if (sameTurn && eventPlayer && !hidden) return;
+      if (detail?.kind === "objective" && game && !hidden) {
+        const { id } = detail.objective;
+        const current = game.objectives.find(o => o.id === id);
+        if (current) {
+          detail = { kind: "objective", objective: current };
+          return;
+        }
+      }
+      if (detail?.kind === "city" && game && !hidden) return;
       if (detail?.kind === "log" && game && !hidden) {
         const selectedPage = inspectedEntry === undefined ? -1 : spreads.findIndex(s => s.some(e => e.seq === inspectedEntry));
         page = selectedPage >= 0 ? selectedPage : Math.max(0, Math.min(page, spreads.length - 1));
@@ -456,6 +470,11 @@
               {:else if detail.kind === "city"}
                 {@const state = game.cities[detail.id]}
                 <h2>{pack.cityById[detail.id].name}</h2>
+                <p><InlineSymbol id={pack.cityById[detail.id].affiliation} /> {cityContext(detail.id)}</p>
+                {#if state.exposedIntensity !== null}
+                  <p><InlineSymbol id="exposed" /> Exposed{state.exposedIntensity ? ` · Intensity ${state.exposedIntensity}` : ""}</p>
+                {/if}
+                {#if state.contaminated}<p><InlineSymbol id="contaminated" /> Contaminated</p>{/if}
                 <p><InlineSymbol id="agent" /> {state.agents} agents · <InlineSymbol id="surveillance" /> {state.effectiveSurveillance} surveillance</p>
                 {#if state.safehouse}<p><InlineSymbol id="safehouse" /> Safehouse</p>{/if}
                 {#if state.diseaseCubes}<p><InlineSymbol id="medusa" /> {state.diseaseCubes}</p>{/if}

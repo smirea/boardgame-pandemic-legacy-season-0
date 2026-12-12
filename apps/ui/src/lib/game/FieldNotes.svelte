@@ -22,6 +22,7 @@
     const covered = o.positions.filter(p => p.required && p.active >= p.required);
     if (o.kind === "pursuit") return `${count} ${count === 1 ? "lead" : "leads"}`;
     if (o.remainingCandidates) return `${count} possible ${count === 1 ? "city" : "cities"}${covered.length ? " · " + covered.length + " covered" : ""}`;
+    if (o.kind === "quarantine-exposed" && count > 1) return `Any one of ${count} cities`;
     if (o.kind === "disrupt-trial") return `${covered.length} of ${count} sites covered`;
     if (o.positions.length) return o.positions.map(p => `${p.required && p.active >= p.required ? "✓ " : ""}${pack.cityById[p.city].name}`).join(" + ");
     return "In progress";
