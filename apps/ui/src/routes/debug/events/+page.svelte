@@ -16,14 +16,17 @@
   let holder = $state<SeatId>("seat-1");
   let timing = $state<Window>("Actions");
   let crowded = $state(false);
-  let observer = $state(false);
+  let mode = $state<"Holder" | "Teammate" | "Observer">("Holder");
+  let requested = $state(false);
   let closed = $state(false);
   let result = $state.raw<World>();
   let revision = $state(0);
   let staged = $state.raw<World>();
   const initial = $derived(deal(base, event, holder, timing, crowded));
   const world = $derived(staged ?? initial);
-  const view = $derived(viewFor(result ?? world, observer ? "observer" : "p2"));
+  const viewer = $derived(mode === "Observer" ? "observer"
+    : world.table.seats.find(s => (s.seat === holder) === (mode === "Holder"))!.player);
+  const view = $derived(viewFor(result ?? world, viewer));
   const game = $derived(view.game!);
   const cardId = $derived("event:" + event);
   const selection = $derived.by(() => {
@@ -43,6 +46,7 @@
   function reset(id: EventId = event) {
     event = id;
     closed = false;
+    requested = false;
     staged = undefined;
     result = undefined;
     revision++;
@@ -79,7 +83,11 @@
           </select>
         </label>
         <label><input type="checkbox" bind:checked={crowded} onchange={() => reset()} /> All pieces out</label>
-        <label><input type="checkbox" bind:checked={observer} onchange={() => reset()} /> Read only</label>
+        <label>View
+          <select bind:value={mode} onchange={() => reset()}>
+            <option>Holder</option><option>Teammate</option><option>Observer</option>
+          </select>
+        </label>
         {#if !result && !closed && sample.length}
           <select aria-label="Advance the table" onchange={e => {
             const picked = sample.find(s => s.key === e.currentTarget.value);
@@ -109,11 +117,12 @@
         </section>
       {:else}
         {#key revision}
-          <EventTable {selection} {stock} onplay={observer ? undefined : play} onclose={() => closed = true} />
+          <EventTable {selection} {stock} onplay={mode === "Holder" ? play : undefined}
+            onrequest={mode === "Teammate" ? () => requested = true : undefined} {requested} onclose={() => closed = true} />
         {/key}
       {/if}
       <footer>
-        <span>October · Seed 42 · {observer ? "Observer" : "Viewer Agent 2"}</span>
+        <span>October · Seed 42 · {mode}</span>
         <span>Active · {nameOf(view, game.active)} · {game.actionsLeft} actions</span>
         <span>Threat discard {game.threatDiscard.length} · Game end {game.gameEndArea.length}</span>
       </footer>

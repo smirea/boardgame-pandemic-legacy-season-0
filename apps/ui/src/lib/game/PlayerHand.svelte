@@ -11,16 +11,18 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
+  import type { ChatEntry } from "#lib/session/protocol.ts";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, stock, small = false, position = 0, selected = [], offers, onportrait, oncard }: {
+  let { view, seat, stock, requests, small = false, position = 0, selected = [], offers, onportrait, oncard }: {
     view: PlayerView;
     seat: SeatId;
     stock: CardStock;
     small?: boolean;
+    requests?: ReadonlyMap<string, ChatEntry>;
     position?: number;
     selected?: readonly string[];
     offers?: readonly string[];
@@ -125,12 +127,13 @@
     <div class="cards" onpointerenter={browse} onpointermove={browse} onfocusin={browse}>
       <div class="fan">
         {#each hand as item, i (item.id)}
+          {@const request = requests?.get(item.id)}
           {@const d = i - (hand.length - 1) / 2}
           <button
-            type="button" class="card" data-hand-card={item.id} class:chosen={selected.includes(item.id)}
+            type="button" class="card" data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
             disabled={offers && !offers.includes(item.id)}
             aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}`}
-            aria-describedby={item.card.face.kind === "city" ? `${handId}-${i}` : undefined}
+            aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
             style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
             style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
             onclick={() => oncard(item.card, item.id, seat)}
@@ -139,6 +142,12 @@
               <span hidden id={`${handId}-${i}`}>{cityContext(item.card.face.city)}</span>
             {/if}
             <PlayingCard {stock} card={item.card} marks={item.marks} />
+            {#if request}
+              <span class="request" role="status" id={`${handId}-${i}`}>
+                <span class="sr-only">{request.name} asks for {item.card.title}.</span>
+                <span aria-hidden="true">{small ? "Play?" : request.name + " asks"}</span>
+              </span>
+            {/if}
           </button>
         {/each}
       </div>
@@ -201,6 +210,18 @@
     transform: translateY(var(--rise)) rotate(calc(var(--tilt) * 0.2));
     transition-property: flex-grow, max-width, transform, margin;
   }
+  .requested { position: relative; outline: 0.15rem solid var(--signal-attention); }
+  .request {
+    position: absolute; left: 50%; translate: -50% 0; bottom: 100%; width: max-content; max-width: 100%;
+    padding: var(--space-1); background: var(--surface-saffron); color: var(--ink-paper);
+    font-size: var(--font-size-label); font-weight: 700; line-height: 1.1; overflow-wrap: anywhere;
+    box-shadow: var(--shadow-slip);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ask var(--duration-standard) var(--ease-mechanical);
+    }
+  }
+  @keyframes ask { from { opacity: 0; transform: translateY(50%); } }
+  .small .request { top: 100%; bottom: auto; max-width: none; }
   .card:disabled { opacity: 0.48; cursor: default; }
   .card.chosen { translate: 0 -0.6rem; }
   section:is(:not(.small), .browsing) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }

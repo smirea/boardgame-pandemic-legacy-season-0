@@ -16,7 +16,8 @@
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
+  import { askForEvent, requestsInHand } from "#lib/session/eventRequest.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -74,6 +75,10 @@
     const holder = view.table.seats.find(s => s.seat === eventSelection.seat)?.player;
     return holder && session.localPlayers.includes(holder) ? holder : undefined;
   });
+  let reviewed = $state.raw<string[]>([]);
+  const requests = $derived(requestsInHand(session, reviewed));
+  const ask = $derived(!passive && !eventPlayer && eventSelection && tableConnected(session)
+    ? askForEvent(session, session.player, eventSelection.seat, eventSelection.cardId) : undefined);
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
   let swap = $state.raw<SwapHand>();
@@ -289,6 +294,8 @@
       }
       return;
     }
+    const request = requests.get(id);
+    if (request && item.face.kind === "event") reviewed = [...reviewed.slice(-80), request.id];
     if (choice?.plan.kind === "cards") {
       const changed = pickCard(choice, id);
       if (changed) choice = changed;
@@ -411,7 +418,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {view} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand {view} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -420,7 +427,7 @@
       <Orders {view} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand {view} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+      <PlayerHand {view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button type="button" class:blue={!!site} onclick={() => {
@@ -448,9 +455,11 @@
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
         {@const holder = eventPlayer}
+        {@const offer = ask}
         {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
         <div class="event">
           <EventTable selection={eventSelection} stock={assets} allowMap shared={session.mode !== "solo"}
+            onrequest={offer ? () => session.sendChat(offer.request) : undefined} requested={offer?.sent}
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
             ondiscard={discard ? () => choose("Discard", [discard]) : undefined}
             onclose={() => detail = null} />

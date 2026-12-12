@@ -46,11 +46,12 @@ import {
   wireSnapshot,
   type TableSnapshot,
   type WireSnapshot,
-  CHAT_LIMIT, type ChatEntry,
+  CHAT_LIMIT, type ChatEntry, type EventRequest,
   type CursorTool,
   type Msg,
   type Presence,
 } from "./protocol.ts";
+import { requestMessage } from "./eventRequest.ts";
 import { settled } from "#lib/packages/handling.ts";
 import { exchangeOffer, exchangeSource, participants, requiresAgreement, sameProposal, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
@@ -142,7 +143,7 @@ export interface SessionView {
   send(command: Command): string | null;
   sendAsActive(build: (player: PlayerId) => Command): string | null;
   dismissNotice(): void;
-  sendChat(text: string): void;
+  sendChat(input: string | EventRequest): void;
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void;
   seatAction(intent: SeatIntent): void;
   renameSeat(playerId: PlayerId, name: string): void;
@@ -552,18 +553,23 @@ export class GameSession implements SessionView {
     return this.send(build(this.activeLocalPlayer));
   }
 
-  sendChat(text: string): void {
-    const trimmed = text.trim();
-    if (!trimmed || trimmed.length > CHAT_LIMIT || !tableConnected(this)) return;
+  sendChat(input: string | EventRequest): void {
+    if (!tableConnected(this)) return;
+    const content = typeof input === "string" ? { text: input.trim() } : requestMessage(this, this.player, input);
+    if (!content?.text || content.text.length > CHAT_LIMIT) return;
     const entry: ChatEntry = {
       id: crypto.randomUUID(),
       from: this.player,
       ...roomAuthor(this, this.player),
-      text: trimmed,
+      ...content,
       at: Date.now(),
     };
-    this.chat = [...this.chat.slice(-80), entry];
+    if (!entry.request || this.#host) this.#receiveChat(entry);
     this.#net.send({ t: "chat", entry });
+  }
+
+  #receiveChat(entry: ChatEntry) {
+    this.chat = [...this.chat.slice(-80), entry];
   }
 
   dismissNotice(): void {
@@ -1001,9 +1007,15 @@ export class GameSession implements SessionView {
       case "chat": {
         if (this.#host && msg.entry.from !== from) break;
         if (this.chat.some((e) => e.id === msg.entry.id)) break;
-        const entry = this.#host ? { ...msg.entry, ...roomAuthor(this, from) } : msg.entry;
-        this.chat = [...this.chat.slice(-80), entry];
-        this.#host?.send({ t: "chat", entry }, { except: from });
+        const request = msg.entry.request;
+        const content = request && this.#host ? requestMessage(this, from, request) : msg.entry;
+        if (!content) {
+          this.#refuse(from, "That Event request is no longer available.");
+          break;
+        }
+        const entry = this.#host ? { ...msg.entry, ...content, ...roomAuthor(this, from) } : msg.entry;
+        this.#receiveChat(entry);
+        this.#host?.send({ t: "chat", entry }, request ? undefined : { except: from });
         break;
       }
       case "draw-ask":

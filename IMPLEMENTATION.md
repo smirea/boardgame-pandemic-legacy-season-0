@@ -74,6 +74,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Voice and sound lifecycle | A08 B08 D07 G03–04 V04 | lib/audio, routes/debug/story, docs/playtests/sound-check.md | existing | Integrated `374c643`. Lead owns character voices, StoryScene, readings, live cue dispatch and remaining listening checks. |
 | Mission outcomes and campaign record | H05–06 H08 D06 M12 V04 | lib/resolution/AnnualReview, MissionReport and Resolution, docs/playtests/outcome-check.md | existing | Integrated `c1d7a3f`. Lead verified replay calendar selection and return from board inspection on all 23 staged attempts. |
 | Security and room interactions | H01–04 B03 E12 M06–12 V03 | lib/infiltration, lib/debug/infiltration.ts, routes/debug/infiltration, docs/playtests/room-check.md | existing | Assigned. Lead owns orders, session and engine. |
+| Archive and Legacy print | G01–03 G09 M03–05 | lib/story ReadingPrint, PackageInsert and inserts, routes/debug/story and docs/playtests/print-check.md | existing | Assigned. Lead owns shared readings, voice, recovery and budget in play. |
 | Simultaneous signing and fitting | F01–02 F05 M04 | lib/passports CharacterBuilder, FittingRoom, GearSwatch and cabinet, corresponding debug routes, docs/playtests/wardrobe-shared-check.md | existing | Assigned. Lead owns identity selection and shared state. |
 | Active and lost credentials | F02 F04 E06 E09 V03 | lib/passports/Credentials, PassportDesk, PassportIdentity, routes/debug/passports, docs/playtests/credential-check.md | existing | Assigned. Lead owns game commands, burn timing and surrounding covers. |
 
@@ -308,6 +309,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · `9f084f2` and `35527e6` | B03 B05 C10 D06 V04 | Verified return focus after board inspection, file, box and passport closures, single Escape on pins and blueprints, discard preview, same-city pointer takeover and immediate driving. [Slip dismissal](docs/playtests/slip-check.md) addresses re-entry and covered controls. |
 | 2026-12-12 · `ef23341` through `8042c0d` | B04–05 B09 D05–06 G05–08 H06–07 | [Integrated briefcase](docs/playtests/briefcase-check.md) includes the printed award tear after confirmed spending, group disagreement and withdrawal, two restored tears with one outcome, credit timing, shared map choices and the last mark before Legacy. |
 | 2026-12-12 · `6d44e29` | B07 P08 V01 | [Recording coverage](docs/playtests/transition-check.md) verified ordered cue generation, accepted commands, phases and objective kinds separately from discovery. Rechecked the 781 recorded commands through March before debrief. |
+| 2026-12-12 · `01040fb` to `946f7dd` | B09 C04 C06 D04 D06 D07 E06 E09 M04 H08 | The [April rehearsals](docs/playtests/seaside.md) cover three players, spending, seat coverage, artwork recovery and signaling interruption. Confirmed hand limits on the Politician and Aluminum Salesperson cards, separately on both sides of the exchange and in replay. Traversed all 23 attempts at the final [calendar](docs/playtests/outcome-check.md) in replay. |
 
 ### Milestone follow-through
 

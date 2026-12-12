@@ -9,7 +9,15 @@ export type { CursorTool, Point2D };
 
 export const CHAT_LIMIT = 360;
 
+export type EventRequest = {
+  holder: SeatId;
+  card: string;
+  mission: string;
+  turn: number;
+};
+
 export type ChatEntry = {
+  request?: EventRequest;
   seat?: SeatId;
   id: string;
   from: string;
@@ -134,6 +142,11 @@ export function parseMsg(raw: unknown): Msg {
         typeof entry.at !== "number"
       ) {
         throw new Error("Invalid chat entry");
+      }
+      const request = entry.request as EventRequest | undefined;
+      if (request !== undefined && (!request || !SEAT_IDS.includes(request.holder) ||
+        typeof request.card !== "string" || typeof request.mission !== "string" || !Number.isSafeInteger(request.turn))) {
+        throw new Error("Invalid Event request");
       }
       return { t: "chat", entry: entry as unknown as ChatEntry };
     }
