@@ -1,12 +1,41 @@
+type Section = {
+  slug: string;
+  kind: "subsystem";
+  status: "ready" | "in-progress";
+  title: string;
+  principles: readonly [string, string, ...string[]];
+};
+
 export const DEBUG_ENDPOINTS = [
-  { slug: "cards", kind: "subsystem", status: "ready", title: "Cards" },
-  { slug: "decks", kind: "subsystem", status: "ready", title: "Decks" },
-  { slug: "pieces", kind: "subsystem", status: "ready", title: "Pieces & Vehicles" },
-  { slug: "wardrobe", kind: "subsystem", status: "ready", title: "Wardrobe" },
-  { slug: "travel-rewards", kind: "subsystem", status: "ready", title: "Travel Rewards" },
-  { slug: "symbology", kind: "subsystem", status: "ready", title: "Symbology" },
-  { slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer" },
-] as const;
+  {
+    slug: "cards", kind: "subsystem", status: "ready", title: "Cards",
+    principles: ["Keep every family in view together.", "Turn the same card over.", "Fit markings without covering rules."],
+  },
+  {
+    slug: "decks", kind: "subsystem", status: "ready", title: "Decks",
+    principles: ["Keep the printed order.", "Take one card at a time.", "Show where each card ends up."],
+  },
+  {
+    slug: "pieces", kind: "subsystem", status: "ready", title: "Pieces & Vehicles",
+    principles: ["Distinguish pieces by silhouette.", "Keep colors legible under table light.", "Check both sides of security tokens."],
+  },
+  {
+    slug: "wardrobe", kind: "subsystem", status: "ready", title: "Wardrobe",
+    principles: ["Keep the whole collection within reach.", "Check face, hair and collar together.", "Make fit and ownership clear."],
+  },
+  {
+    slug: "travel-rewards", kind: "subsystem", status: "ready", title: "Travel Rewards",
+    principles: ["Stamp the traveling booklet quietly.", "Celebrate the region once.", "Give the complete outfit the stage."],
+  },
+  {
+    slug: "symbology", kind: "subsystem", status: "ready", title: "Symbology",
+    principles: ["Give each symbol one meaning.", "Pair color with shape.", "Keep a readable name for every mark."],
+  },
+  {
+    slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",
+    principles: ["Keep routes and shared cities legible.", "Track one object through its whole move.", "Reverse motion on undo."],
+  },
+] as const satisfies readonly Section[];
 
 export const sections = DEBUG_ENDPOINTS.map((entry) => ({
   ...entry,
