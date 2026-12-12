@@ -197,7 +197,7 @@
   {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} paused={covered} busy={travel.busy} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} paused={covered || !!folder} busy={travel.busy} onfinish={travel.advance} />
     {/key}
   {/if}
   {#if session.notice}

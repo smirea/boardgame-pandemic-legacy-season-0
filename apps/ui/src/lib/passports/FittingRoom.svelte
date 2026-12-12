@@ -91,7 +91,9 @@
   }
 
   function navigate(e: KeyboardEvent & { currentTarget: HTMLButtonElement }, cols: number) {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && hover) {
+      e.preventDefault();
+      e.stopPropagation();
       inspect();
       return;
     }
