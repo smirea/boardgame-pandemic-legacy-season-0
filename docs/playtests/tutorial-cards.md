@@ -43,3 +43,11 @@ Ran all six project checks. Lint, design, architecture, typechecking, 148 tests 
 ## Integration observations
 
 Reported two shared concerns to the lead. On this base the debug stage prints the front title beside a generic reverse, including with tutorials off. The notes themselves clear and the card renderer uses the generic backing. The shared Disrupt trials note describes the usual action. September’s all-remaining-cities condition should stay explicit when teaching 09-03. This was a catalog audit with sampled built interactions and a staged January turn. Live campaign timing and later unlocks still need integrated verification.
+
+## Neon follow-up
+
+Neon requested three corrections on `95e6b52`. The independent review confirmed the catalog counts and backing behavior. I narrowed the corresponding vocabulary matches and repeated the January Field manual checks at 1440×932 and 1728×1117 in a fresh built session.
+
+- Page 6, Active teams, now opens Read the map for the Soviet city in the Cairo example. The same words in the reference sheet’s commercial flight restriction still explain unrecorded flights. The Novosibirsk card also retained that link.
+- On page 16, “can cover a” in the sticker ruling and “evaluate your team's status” stayed plain. The surrounding surveillance terms and the actual Allied team still opened their explanations.
+- Rechecked both orientations of the catalog, all 1,024 sticker combinations and the six project checks. The census was unchanged and 148 tests passed. This was a builder recheck of the three reported cases.
