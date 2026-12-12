@@ -8,7 +8,7 @@
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
-  import type { Affiliation, CityId, PassportColor, RegionId } from "@repo/game";
+  import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
   import {
@@ -18,7 +18,7 @@
     type MapStickerState,
   } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
-  import { paintBlinds, paintPassportBearer, paintPassportCover, paintPassportIdentity, paintPassportRelief, paintWood } from "./art.ts";
+  import { paintBlinds, paintWood } from "./art.ts";
   import { projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
   import {
     agentChannel,
@@ -37,21 +37,20 @@
     type BoardRiskSpotlight,
     type BoardSatellite,
   } from "./parts/BoardPieces.svelte";
-  import Card from "./parts/Card.svelte";
+  import CardMesh from "./parts/CardMesh.svelte";
   import CoffeeCup from "./parts/CoffeeCup.svelte";
   import ExplosionBurst, { type ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import FoldedMap from "./parts/FoldedMap.svelte";
   import GameBox3D from "./parts/GameBox3D.svelte";
   import HoverRing from "./parts/HoverRing.svelte";
   import MonthTrack from "./parts/MonthTrack.svelte";
-  import Passport from "./parts/Passport.svelte";
   import Pawn from "./parts/Pawn.svelte";
   import SharedStandBase from "./parts/SharedStandBase.svelte";
   import TensionRing from "./parts/TensionRing.svelte";
   import ThreatTrack from "./parts/ThreatTrack.svelte";
-  import { passportActorName, seatPassportAffiliations, TRIAL_CARDS } from "./table.svelte.ts";
+  import { CITY_DECK } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
-  import { captureOnRead, pressed, printed } from "./three.ts";
+  import { captureOnRead, printed } from "./three.ts";
   import { paintMonthCross, paintMonthTile, paintThreatDisc } from "./tracks.ts";
 
   type Props = {
@@ -77,7 +76,6 @@
     oncityclick?: (city: CityId) => void;
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
     onpawnclick?: (seat: PassportColor) => void;
-    onpassportclick?: (seat: PassportColor, affiliation: Affiliation, stackIndex: number) => void;
     ondeckclick?: () => void;
     ongameboxclick?: () => void;
     clockSec?: number;
@@ -106,7 +104,6 @@
     oncityclick,
     oncityhover,
     onpawnclick,
-    onpassportclick,
     ondeckclick,
     ongameboxclick,
     clockSec,
@@ -224,7 +221,7 @@
       wood,
       blinds: print(paintBlinds()),
       cardBack: print(paintCardBack(palette)),
-      cardFaces: TRIAL_CARDS.map((city) => print(paintCityCard(palette, mapBase, city))),
+      cardFaces: CITY_DECK.map((city) => print(paintCityCard(palette, mapBase, city, undefined, 2))),
       monthFaces: CAMPAIGN_MONTHS.map((month) => print(paintMonthTile(palette, month.short, month.stars))),
       monthCross: print(paintMonthCross(palette)),
       threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
@@ -284,25 +281,7 @@
     return [...out.entries()];
   });
 
-  // Live stacked passport textures synchronized with `agentRoster` and `table.passportStackCount`
-  // so every seat's unlocked affiliation booklets (1, 2, or 3) sit slightly fanned on their side of the map.
-  type PassportTextures = {
-    key: string;
-    seat: PassportColor;
-    affiliation: Affiliation;
-    owner: string;
-    stackIndex: number;
-    stackTotal: number;
-    actor: string;
-    leather: string;
-    cover: CanvasTexture;
-    relief: CanvasTexture;
-    bearer: CanvasTexture;
-    identity: CanvasTexture;
-  };
-  let passports = $state.raw<PassportTextures[]>([]);
   const activeSeats = $derived(visibleSeats ?? SEATS);
-  const visiblePassports = $derived(passports.filter((p) => activeSeats.includes(p.seat) && (!ondeckclick || table.open === p.seat)));
 
   // Default starting 3D Surveillance Eye tokens when a boardPieces snapshot does not specify explicit surveillance counts.
   const DEFAULT_SURVEILLANCE_PIECES: readonly BoardCityPieces[] = pack.cities
@@ -346,26 +325,26 @@
   const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
   function cardFeedbackTag(index: number): Feedback3DTag | undefined {
     const liveMode = Boolean(ondeckclick);
-    const cityId = TRIAL_CARDS[index]!;
+    const cityId = CITY_DECK[index]!;
     const cityName = pack.cityById[cityId].name;
     if (!liveMode && table.held === index) {
       return {
         name: `HeldCard · ${cityName}`,
-        source: "src/lib/scene/parts/Card.svelte:29",
+        source: "src/lib/scene/parts/CardMesh.svelte:29",
         data: () => ({ city: cityId, cityName, location: "held" }),
       };
     }
     if (table.deck.at(-1) === index) {
       return {
         name: "PlayerDeck",
-        source: "src/lib/scene/parts/Card.svelte:29",
+        source: "src/lib/scene/parts/CardMesh.svelte:29",
         data: () => (liveMode ? { location: "deck" } : { count: table.deck.length, topCity: cityId, location: "deck" }),
       };
     }
     if (!liveMode && table.pile.at(-1) === index) {
       return {
         name: "DiscardPile",
-        source: "src/lib/scene/parts/Card.svelte:29",
+        source: "src/lib/scene/parts/CardMesh.svelte:29",
         data: () => ({ count: table.pile.length, topCity: cityId, location: "discard" }),
       };
     }
@@ -374,70 +353,6 @@
   $effect(() => {
     void activeSeats;
     moved();
-  });
-
-  $effect(() => {
-    const stackTotal = table.passportStackCount;
-    const built: PassportTextures[] = [];
-    for (const seat of SEATS) {
-      const id = agentRoster[seat];
-      void id.appearance.baseId;
-      void id.appearance.hair;
-      void id.appearance.wardrobe;
-      void id.appearance.hat;
-      void id.appearance.eyewear;
-      void id.appearance.facialHair;
-      void id.appearance.accessory;
-      const affiliations = seatPassportAffiliations(id.affiliation, stackTotal);
-      affiliations.forEach((aff, stackIndex) => {
-        const alias = id.aliases[aff];
-        void alias.appearance.baseId;
-        void alias.appearance.hair;
-        void alias.appearance.wardrobe;
-        void alias.appearance.hat;
-        void alias.appearance.eyewear;
-        void alias.appearance.facialHair;
-        void alias.appearance.accessory;
-        const aliasIdentity =
-          aff === id.affiliation
-            ? id
-            : {
-                ...id,
-                affiliation: aff,
-                surname: alias.surname,
-                given: alias.given,
-                visas: alias.visas,
-                summary: alias.summary,
-                trade: pack.occupationById[alias.occupationId]?.name ?? id.trade,
-                serial: alias.serial,
-              };
-        const aliasAppearance = aff === id.affiliation ? id.appearance : alias.appearance;
-        built.push({
-          key: `${seat}-${aff}-${stackIndex}`,
-          seat,
-          affiliation: aff,
-          owner: aliasIdentity.surname,
-          stackIndex,
-          stackTotal,
-          actor: passportActorName(seat, stackIndex, stackTotal),
-          leather: palette.affiliation[aff].cover,
-          cover: print(paintPassportCover(palette, seat, aliasIdentity)),
-          relief: pressed(paintPassportRelief(palette, aliasIdentity), anisotropy),
-          bearer: print(paintPassportBearer(palette, seat, models.portraits[seat], alias.disguise, aliasIdentity, aliasAppearance)),
-          identity: print(paintPassportIdentity(palette, seat, aliasIdentity)),
-        });
-      });
-    }
-    passports = built;
-    invalidate();
-    return () => {
-      for (const passport of built) {
-        passport.cover.dispose();
-        passport.relief.dispose();
-        passport.bearer.dispose();
-        passport.identity.dispose();
-      }
-    };
   });
 
   const pmrem = new PMREMGenerator(renderer);
@@ -877,30 +792,8 @@
   />
 {/each}
 
-{#each visiblePassports as passport (passport.key)}
-  <Passport
-    pose={poses[passport.actor]!}
-    leather={passport.leather}
-    paper={palette.securityPaper}
-    cover={passport.cover}
-    relief={passport.relief}
-    bearer={passport.bearer}
-    identity={passport.identity}
-    seat={passport.seat}
-    owner={passport.owner}
-    affiliation={passport.affiliation}
-    stackIndex={passport.stackIndex}
-    stackTotal={passport.stackTotal}
-    onopen={() =>
-      onpassportclick
-        ? onpassportclick(passport.seat, passport.affiliation, passport.stackIndex)
-        : table.togglePassport(passport.seat, passport.stackIndex)}
-    {onhot}
-  />
-{/each}
-
 {#each cardFaces as face, index (index)}
-  <Card
+  <CardMesh
     pose={poses[`card-${index}`]!}
     {face}
     back={cardBack}

@@ -1,10 +1,20 @@
 # Pandemic Legacy: Season 0
 
-Digital tabletop implementation of **Pandemic Legacy: Season 0** (2–4 players, Prologue through December, CIA & Sabik branches, 3D 1962 Situation Room desk, live diplomatic passports, PEARL infiltration blueprints, and deterministic Effect Stack engine).
+The playable interface is being rebuilt. The rules engine, campaign archive, saves, networking, audio, art and 3D models remain available.
 
-[Design directives](docs/design/directives/README.md) records the chosen Riviera direction, visual references and player experience for the table, operatives and travel rewards.
+Open `/` for the poster home, `/character-builder` to build a sample operative or `/debug` for the component indexes. The builder and debug controls use local previews and do not change campaign saves. Run the UI and API together to load the archived card scans.
 
-[Passports and the shared wardrobe](docs/wardrobe.md) explains the digital travel house rule, dressing an alias and adding fitted artwork.
+| Section | Contents |
+| --- | --- |
+| [Cards](apps/ui/src/routes/debug/cards/+page.svelte) | Card families, printable sides and campaign markings |
+| [Decks](apps/ui/src/routes/debug/decks/+page.svelte) | Physical deck orders and playable draw sequences from engine scenarios |
+| [Pieces & Vehicles](apps/ui/src/routes/debug/pieces/+page.svelte) | 3D pieces, vehicles and both boxes of security tokens |
+| [Wardrobe](apps/ui/src/routes/debug/wardrobe/+page.svelte) | Character builder with the whole collection available to try on |
+| [Travel Rewards](apps/ui/src/routes/debug/travel-rewards/+page.svelte) | Arrival stamps, regional unlocks and full completion sequences |
+| [Symbology](apps/ui/src/routes/debug/symbology/+page.svelte) | Rules symbols and traced icons |
+| [Renderer](apps/ui/src/routes/debug/renderer/+page.svelte) | Interactive 3D table, pawn movement and city draws |
+
+[AGENTS.md](AGENTS.md) contains the design and engineering rules. See the [design directives](docs/design/directives/README.md) for decisions and references, the [component library](apps/ui/src/lib/components.ts) for shared UI, and [the wardrobe guide](docs/wardrobe.md) for the travel house rule.
 
 ## Commands
 

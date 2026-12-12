@@ -104,7 +104,7 @@ export const TRACED_ICON_BY_SYMBOL: Record<AnySymbolId, TracedIconId> = Object.f
 
 export type RulesSegment =
   | { kind: "text"; text: string }
-  | { kind: "symbol"; id: SymbolId }
+  | { kind: "symbol"; id: AnySymbolId }
   | { kind: "debrief"; code: string };
 
 const TOKEN_RE = /\{(debrief:[A-Z]?\d+|[a-z-]+)\}/g;
@@ -172,8 +172,8 @@ export function parseRulesCopy(source: string): RulesSegment[] {
     const raw = match[1]!;
     if (raw.startsWith("debrief:")) {
       out.push({ kind: "debrief", code: raw.slice("debrief:".length) });
-    } else if (raw in SYMBOL_BY_ID) {
-      out.push({ kind: "symbol", id: raw as SymbolId });
+    } else if (Object.hasOwn(ALL_SYMBOL_BY_ID, raw)) {
+      out.push({ kind: "symbol", id: raw as AnySymbolId });
     } else {
       out.push({ kind: "text", text: match[0] });
     }

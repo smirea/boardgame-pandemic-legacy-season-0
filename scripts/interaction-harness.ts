@@ -1,15 +1,4 @@
 #!/usr/bin/env bun
-/**
- * Shared real-browser CDP interaction & live-motion verification harness.
- *
- * Used by:
- *   - `scripts/motion-probe.ts` (live-gameplay motion gate on `/debug/game`)
- *   - `.agents/skills/design-critic/scripts/capture.ts` (screenshot + layout audit capture)
- *   - Ad-hoc interaction test suites verifying real clicks, keys, overlays, and 3D Stage motion
- *
- * Zero-fallback principle: every missing target, timeout, uncaught console/page error, or
- * failed motion expectation throws immediately.
- */
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -42,7 +31,7 @@ export type MotionMeasurement = {
 };
 
 export type MotionExpectation = {
-  /** Actor name in `window.__desk.stage.poses` (e.g. `pawn-green`, `threat-marker`, `card-4`, `passport-green`, `ring`). */
+  /** Actor name in `window.__desk.stage.poses` (e.g. `pawn-green`, `threat-marker`, `card-4`, `ring`). */
   actor: string;
   /** Optional channel subset to measure displacement over (defaults to all numeric channels on the actor pose). */
   channels?: readonly string[];
@@ -66,7 +55,7 @@ export function parseViewportSize(raw: string): ViewportSize {
   const width = Number(m[1]);
   const height = Number(m[2]);
   if (width < 1280) {
-    throw new Error(`${raw} is narrower than a laptop (min 1280px). DESIGN.md puts phones and narrow windows out of scope.`);
+    throw new Error(`${raw} is narrower than a laptop (min 1280px). AGENTS.md puts phones and narrow windows out of scope.`);
   }
   return { width, height };
 }
@@ -324,7 +313,7 @@ export class BrowserHarness {
 
   async settle(extraMs = 600): Promise<void> {
     await this.evaluate(
-      `document.fonts.ready.then(() => Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((done) => { i.onload = i.onerror = done; }))))`,
+      `document.fonts.ready.then(() => Promise.all([...document.images].filter((i) => !i.complete && i.loading !== "lazy").map((i) => i.decode())))`,
     );
     await Bun.sleep(extraMs);
   }
@@ -336,16 +325,6 @@ export class BrowserHarness {
     if (options.settleMs !== 0) {
       await this.settle(options.settleMs ?? 500);
     }
-  }
-
-  async gotoLiveGame(milestone: string, players: 2 | 3 | 4 = 2): Promise<void> {
-    await this.goto(`/debug/game?milestone=${encodeURIComponent(milestone)}&players=${players}`, { settleMs: 0 });
-    await this.waitFor(
-      `Boolean(window.DEBUG) && Boolean(window.__desk) && Boolean(window.__sequencer) && Boolean(document.querySelector(".desk canvas"))`,
-      `live game ready (${milestone}, ${players}P)`,
-    );
-    await this.settle(700);
-    this.assertNoErrors(`gotoLiveGame(${milestone})`);
   }
 
   async locate(target: SelectorTarget): Promise<{ x: number; y: number; text: string }> {
@@ -400,8 +379,9 @@ export class BrowserHarness {
   }
 
   async pressKey(key: string, settleMs = 200): Promise<void> {
-    await this.cdp("Input.dispatchKeyEvent", { type: "keyDown", key });
-    await this.cdp("Input.dispatchKeyEvent", { type: "keyUp", key });
+    const press = key === "Escape" ? { key, code: key, windowsVirtualKeyCode: 27 } : { key };
+    await this.cdp("Input.dispatchKeyEvent", { type: "keyDown", ...press });
+    await this.cdp("Input.dispatchKeyEvent", { type: "keyUp", ...press });
     if (settleMs > 0) await Bun.sleep(settleMs);
   }
 

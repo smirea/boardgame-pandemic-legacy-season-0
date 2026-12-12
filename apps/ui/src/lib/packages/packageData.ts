@@ -1,7 +1,7 @@
 import { BOX_GRANTS, pack } from "@repo/game";
 import type { BoxId, DoorId } from "@repo/game";
 import { makeCanvas, paperGrain } from "#lib/board/paint.ts";
-import { SITE_LAYOUTS } from "#lib/infiltration/blueprintLayout.ts";
+import { SITE_LAYOUTS } from "./blueprints.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
 export type BoxSlotState = "sealed" | "opened" | "destroyed";

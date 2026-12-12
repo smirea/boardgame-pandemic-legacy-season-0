@@ -4,7 +4,7 @@
   import { paintSingleVisaStamp, type TravelStamp } from "../passportData.ts";
   import type { Arrival } from "./arrivals.svelte.ts";
 
-  let { visit, palette }: { visit: Arrival; palette: Palette } = $props();
+  let { visit, palette }: { visit: Pick<Arrival, "entry" | "index">; palette: Palette } = $props();
   const city = $derived(pack.cityById[visit.entry.city]);
   const stamp = $derived<TravelStamp>({
     id: city.id,
@@ -18,6 +18,7 @@
   function print(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot print the arrival visa");
+    ctx.reset();
     ctx.scale(2, 2);
     paintSingleVisaStamp(ctx, palette, stamp, visit.index);
   }

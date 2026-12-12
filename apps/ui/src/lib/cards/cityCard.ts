@@ -483,8 +483,8 @@ export function paintCityCard(palette: Palette, mapBase: HTMLImageElement, id: C
   return canvas;
 }
 
-export function paintCardBack(palette: Palette): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, 3);
+export function paintCardBack(palette: Palette, resolution = 3): HTMLCanvasElement {
+  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
   paint.fillStyle = palette.affiliation.neutral.cover;
   paint.fillRect(0, 0, CARD.width, CARD.height);
   paint.strokeStyle = palette.margin;

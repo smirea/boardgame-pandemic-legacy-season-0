@@ -1,51 +1,74 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import BenchHeader from "#lib/debug/BenchHeader.svelte";
-  import { isEditableTarget } from "#lib/debug/keys.ts";
-  import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
-  import SymbologySpecimen from "#lib/symbols/SymbologySpecimen.svelte";
+  import { readPalette } from "#lib/scene/palette.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import TracedIcon from "#lib/symbols/TracedIcon.svelte";
+  import { ALL_SYMBOLS, type AnySymbolId } from "#lib/symbols/symbols.ts";
+  import { TRACED_ICONS, type TracedIconId } from "#lib/symbols/tracedIcons.generated.ts";
 
-  let palette = $state<Palette>();
-  let selectedScan = $state(0);
-
-  onMount(async () => {
-    const read = readPalette();
-    await loadPaintFonts(read);
-    palette = read;
-  });
-
-  function handleKeydown(event: KeyboardEvent) {
-    if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      selectedScan = (selectedScan + 3) % 4;
-    } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      selectedScan = (selectedScan + 1) % 4;
-    }
-  }
+  const palette = readPalette();
+  const groups = Object.entries(Object.groupBy(ALL_SYMBOLS, (symbol) => symbol.group));
+  const icons = Object.keys(TRACED_ICONS) as TracedIconId[];
+  let pinned = $state<AnySymbolId>();
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<svelte:head>
-  <title>Symbology, Tooltips & Scan Peek — Season 0 /debug</title>
-</svelte:head>
-
 <main>
-  <BenchHeader
-    slug="symbology"
-    lede="Production inline glyphs, hover-into-card security-paper inspection slips, live @repo/game reject() refusals, and upright original scan peeks over the 1962 walnut desk."
-  />
+  {#each groups as [group, symbols] (group)}
+    <section>
+      <h2>{group}</h2>
+      <div class="grid">
+        {#each symbols! as symbol (symbol.id)}
+          <InspectSlip
+            {palette}
+            headline={symbol.label}
+            pinned={pinned === symbol.id}
+            ondismiss={() => { if (pinned === symbol.id) pinned = undefined; }}
+          >
+            {#snippet trigger()}
+              <button type="button" aria-pressed={pinned === symbol.id} onclick={() => pinned = pinned === symbol.id ? undefined : symbol.id}>
+                <InlineSymbol id={symbol.id} size="xl" /> {symbol.label}
+              </button>
+            {/snippet}
+            <p><RulesCopy text={symbol.meaning} /></p>
+            <code>{symbol.tokenHint}</code>
+          </InspectSlip>
+        {/each}
+      </div>
+    </section>
+  {/each}
 
-  {#if palette}
-    <SymbologySpecimen {palette} bind:selectedScan />
-  {/if}
+  <section>
+    <h2>Traced icons · {icons.length}</h2>
+    <div class="grid">
+      {#each icons as id (id)}
+        <figure>
+          <TracedIcon {id} size="xl" label={id} />
+          <figcaption>{id}</figcaption>
+        </figure>
+      {/each}
+    </div>
+  </section>
 </main>
 
 <style>
-  main {
-    max-width: 82rem;
-    padding: var(--space-6) var(--space-8) var(--space-14);
+  main { padding: var(--space-5) var(--space-6); }
+  section + section { margin-top: var(--space-5); }
+  h2 { font-size: var(--font-size-sheet-title); font-weight: 600; text-transform: capitalize; margin-bottom: var(--space-2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-2); }
+  button, figure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 6.25rem;
+    padding: var(--space-2);
+    font-size: var(--font-size-control);
+    background: var(--surface-chrome);
   }
+  button { cursor: pointer; }
+  button:hover, button[aria-pressed="true"] { color: var(--signal-attention); outline: 1px solid currentColor; }
+  code { display: block; font-size: var(--font-size-label); margin-top: var(--space-2); }
 </style>

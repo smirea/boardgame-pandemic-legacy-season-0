@@ -1,4 +1,3 @@
-import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
 import { loadMapBase } from "#lib/board/mapBase.ts";
 import { loadDeskModels, type DeskModels } from "./models.ts";
 import { loadPaintFonts, readPalette, type Palette } from "./palette.ts";
@@ -7,7 +6,6 @@ export type DeskAssetBundle = {
   palette: Palette;
   models: DeskModels;
   mapBase: HTMLImageElement;
-  symptomArt: HTMLImageElement | undefined;
 };
 
 let pending: Promise<DeskAssetBundle> | null = null;
@@ -22,13 +20,12 @@ export function loadDeskAssets(): Promise<DeskAssetBundle> {
   if (!pending) {
     pending = (async () => {
       const palette = readPalette();
-      const [models, mapBase, symptomArt] = await Promise.all([
+      const [models, mapBase] = await Promise.all([
         loadDeskModels(),
         loadMapBase(),
-        loadImageAsset("/art/cards/symptom-memory.webp").catch(() => undefined),
         loadPaintFonts(palette),
       ]);
-      resolved = { palette, models, mapBase, symptomArt };
+      resolved = { palette, models, mapBase };
       return resolved;
     })().catch((err) => {
       pending = null;

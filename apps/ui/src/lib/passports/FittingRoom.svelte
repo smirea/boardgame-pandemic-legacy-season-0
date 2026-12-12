@@ -36,7 +36,7 @@
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { fitLine } from "./prints.ts";
-  import { swatch } from "./swatches.ts";
+  import GearSwatch from "./GearSwatch.svelte";
 
   type Slot = Fitting["slot"];
   type Choice = { slot: Slot; value: string; label: string; gear?: Gear };
@@ -222,7 +222,7 @@
     onblur={() => inspect()}
     onclick={() => fit(choice)}
   >
-    <canvas aria-hidden="true" {@attach swatch(palette, model(choice), slot, value)}></canvas>
+    <GearSwatch {palette} face={model(choice)} {slot} {value} />
     {#if labeled}<span class="label"><span {@attach fitLine}>{choice.label}</span></span>{/if}
     {#if selected}<b class="check" aria-hidden="true">✓</b>
     {:else if taken}
@@ -259,7 +259,7 @@
     <figcaption>
       <div class="inspection">
         {#if hover}
-          <canvas aria-hidden="true" {@attach swatch(palette, model(hover), hover.slot, hover.value)}></canvas>
+          <GearSwatch {palette} face={model(hover)} slot={hover.slot} value={hover.value} />
           <div>
             <strong>{hover.label}</strong>
             {#if award}
@@ -384,13 +384,13 @@
     text-align: center;
     text-transform: capitalize;
   }
-  .inspection:has(> canvas) {
+  .inspection:has(> :global(canvas)) {
     display: grid;
     grid-template-columns: 34% minmax(0, 1fr);
     text-align: left;
     gap: var(--space-3);
   }
-  .inspection canvas {
+  .inspection :global(canvas) {
     width: 100%;
     height: 6rem;
     object-fit: contain;
@@ -486,7 +486,7 @@
   }
   .piece[aria-disabled="false"] { cursor: pointer; }
   .piece[aria-disabled="true"] { cursor: help; }
-  .piece[aria-disabled="true"] canvas { opacity: 0.65; filter: grayscale(0.8); }
+  .piece[aria-disabled="true"] :global(canvas) { opacity: 0.65; filter: grayscale(0.8); }
   .piece[aria-pressed="true"] {
     background-color: var(--surface-saffron);
     outline: 0.13rem solid var(--surface-saffron);
@@ -497,10 +497,7 @@
     translate: 0 -0.13rem;
     z-index: 1;
   }
-  .piece canvas {
-    height: 100%;
-    width: 100%;
-    object-fit: contain;
+  .piece :global(canvas) {
     filter: drop-shadow(0.04rem 0.09rem 0.05rem var(--border-paper));
   }
   .labeled { grid-template-rows: minmax(0, 1fr) auto; }
@@ -556,7 +553,7 @@
     .case { gap: var(--space-1-5); }
     h3 { font-size: var(--font-size-button); }
     .inspection { font-size: var(--font-size-body); }
-    .inspection, .inspection canvas { height: 5.4rem; }
+    .inspection, .inspection :global(canvas) { height: 5.4rem; }
     .inspection strong { font-size: var(--font-size-sheet-title); }
   }
 </style>

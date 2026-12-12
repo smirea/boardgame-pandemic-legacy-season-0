@@ -7,10 +7,10 @@ import {
   VIDEO_AUDIO_SAMPLE_RATE,
   type RenderedVideoAudio,
 } from "@stefan.inc/boardgame-engine";
-import { TRAILER_DURATION_MS } from "./storyboard.ts";
 
 export { encodeWav16 };
 export const AUDIO_SAMPLE_RATE = VIDEO_AUDIO_SAMPLE_RATE;
+export const TRAILER_DURATION_MS = 28_000;
 
 /**
  * Deterministic 48 kHz stereo procedural 1962 Cold War espionage score + frame-locked analog foley.

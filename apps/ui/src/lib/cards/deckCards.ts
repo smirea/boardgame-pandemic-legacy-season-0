@@ -5,7 +5,6 @@ import { paintRoutes, paintTerrain } from "#lib/board/mapTexture.ts";
 import {
   affiliationGlyph,
   makeCanvas,
-  medallion,
   paperGrain,
   regionPattern,
   roundedRect,
@@ -15,25 +14,7 @@ import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 import { CARD } from "./cityCard.ts";
 
-export type DeckCardKind =
-  | "threat"
-  | "infection"
-  | "event"
-  | "escalation"
-  | "satellite"
-  | "symptom"
-  | "operations"
-  | "temp-alias"
-  | "reference";
-
-export type DeckArtSet = {
-  eventAirlift?: HTMLImageElement;
-  escalationAlert?: HTMLImageElement;
-  satelliteOrbit?: HTMLImageElement;
-  symptomMemory?: HTMLImageElement;
-};
-
-/** Draws the canonical Surveillance Eye glyph inline at `(cx, cy)` matching `DESIGN.md` §6 and `player/1803`. */
+/** Draws the canonical Surveillance Eye glyph inline at `(cx, cy)` matching `player/1803`. */
 function drawSurveillanceEye(paint: Paint, palette: Palette, cx: number, cy: number, r: number, color: string) {
   paint.save();
   paint.strokeStyle = color;
@@ -156,6 +137,19 @@ function wrapLines(paint: Paint, text: string, maxWidth: number): string[] {
   }
   if (line) lines.push(line);
   return lines;
+}
+
+function fitCopy(
+  paint: Paint, text: string, font: string, x: number, y: number, width: number, height: number, largest: number,
+) {
+  for (let size = largest; size >= 7; size -= 0.5) {
+    paint.font = font.replace("%", String(size));
+    const lines = wrapLines(paint, text, width);
+    if (lines.length * (size + 2) > height) continue;
+    lines.forEach((line, index) => paint.fillText(line, x, y + index * (size + 2), width));
+    return;
+  }
+  throw new Error(`Text exceeds the card's print area: ${text}`);
 }
 
 function drawAgentBadge(paint: Paint, palette: Palette, cx: number, cy: number, radius: number) {
@@ -351,6 +345,7 @@ export function paintInfectionCard(
   palette: Palette,
   mapBase: HTMLImageElement,
   cityId: CityId,
+  intensity: number,
   resolution = 3,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
@@ -438,11 +433,19 @@ export function paintInfectionCard(
   paint.fillStyle = palette.ink;
   paint.font = `800 28px ${palette.font.display}`;
   spaced(paint, 1.5);
-  paint.fillText(city.name.toUpperCase(), CARD.width / 2, 145);
+  paint.fillText(city.name.toUpperCase(), CARD.width / 2, 145, CARD.width - 42);
   paint.fillStyle = palette.inkMuted;
   paint.font = `700 10.5px ${palette.font.typewriter}`;
   spaced(paint, 0.5);
   paint.fillText(city.country.toUpperCase(), CARD.width / 2, 177);
+
+  if (intensity > 0) {
+    paint.fillStyle = palette.ink;
+    paint.fillRect(16, 200, CARD.width - 32, 30);
+    paint.fillStyle = palette.margin;
+    paint.font = `800 14px ${palette.font.display}`;
+    paint.fillText(`STARTING INTENSITY · ${intensity}`, CARD.width / 2, 206);
+  }
 
   // Bottom dark OUTBREAK band (Rules Y & Z)
   const barY = CARD.height - 96;
@@ -680,7 +683,7 @@ export function paintSatelliteCard(
   paint.fillStyle = palette.manilaDeep;
   paint.fillRect(0, 0, CARD.width, CARD.height);
 
-  // Curved lower half carrying the mandatory geometric region pattern (`DESIGN.md` §5 & `player/1803`)
+  // Curved lower half carrying the mandatory geometric region pattern (`player/1803`)
   paint.save();
   paint.beginPath();
   paint.moveTo(0, 206);
@@ -776,6 +779,7 @@ export function paintSymptomCard(
   art: HTMLImageElement | undefined,
   name: string,
   effect: string,
+  kind: "symptom" | "relapse",
   resolution = 3,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
@@ -793,12 +797,12 @@ export function paintSymptomCard(
   spaced(paint, 2.4);
   paint.textAlign = "center";
   paint.textBaseline = "middle";
-  paint.fillText("SYMPTOM · MEDUSA", CARD.width / 2, 23);
+  paint.fillText(kind === "relapse" ? "MEDUSA" : "SYMPTOM · MEDUSA", CARD.width / 2, 23);
 
   paint.font = `800 26px ${palette.font.display}`;
   spaced(paint, 1.4);
   paint.textBaseline = "top";
-  paint.fillText(name.toUpperCase(), CARD.width / 2, 56);
+  paint.fillText(name.toUpperCase(), CARD.width / 2, 56, CARD.width - 32);
 
   if (art) {
     paint.save();
@@ -815,124 +819,17 @@ export function paintSymptomCard(
   paint.fillStyle = palette.ink;
   paint.font = `600 12.5px ${palette.font.ui}`;
   spaced(paint, 0);
-  const lines = wrapLines(paint, effect, CARD.width - 36);
-  lines.slice(0, 3).forEach((l, i) => paint.fillText(l, CARD.width / 2, 238 + i * 16));
+  fitCopy(paint, effect, `600 %px ${palette.font.ui}`, CARD.width / 2, 236, CARD.width - 36, 70, 13);
 
-  // Un-discardable lock stamp at bottom.
   paint.fillStyle = palette.stamp;
   paint.fillRect(14, CARD.height - 40, CARD.width - 28, 26);
   paint.fillStyle = palette.margin;
   paint.font = `800 13px ${palette.font.display}`;
-  spaced(paint, 2.2);
+  spaced(paint, 0.7);
   paint.textBaseline = "middle";
-  paint.fillText("LOCKED · CANNOT DISCARD", CARD.width / 2, CARD.height - 27);
+  paint.fillText(kind === "relapse" ? "RESOLVE AND DISCARD" : "COUNTS TOWARD HAND LIMIT", CARD.width / 2, CARD.height - 27, CARD.width - 36);
 
   paperGrain(paint, CARD.width, CARD.height, 131, 0.24);
-  return canvas;
-}
-
-/** Manila Operations Objective card with numbered tab and tucked hidden target indicator. */
-export function paintOperationsCard(
-  palette: Palette,
-  code: string,
-  title: string,
-  body: string,
-  resolution = 3,
-): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  paint.fillStyle = palette.manilaDeep;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-
-  // Header classification bar.
-  paint.fillStyle = palette.ink;
-  paint.fillRect(0, 0, CARD.width, 40);
-  paint.fillStyle = palette.classified;
-  paint.fillRect(0, 40, CARD.width, 4);
-
-  paint.fillStyle = palette.margin;
-  paint.font = `800 15px ${palette.font.display}`;
-  spaced(paint, 2.2);
-  paint.textAlign = "left";
-  paint.textBaseline = "middle";
-  paint.fillText("OPERATIONS", 14, 21);
-  paint.textAlign = "right";
-  paint.font = `700 14px ${palette.font.typewriter}`;
-  paint.fillStyle = palette.attention;
-  paint.fillText(`OPS ${code}`, CARD.width - 14, 21);
-
-  paint.textAlign = "left";
-  paint.textBaseline = "top";
-  paint.fillStyle = palette.ink;
-  paint.font = `800 24px ${palette.font.display}`;
-  spaced(paint, 0.8);
-  paint.fillText(title.toUpperCase(), 16, 58);
-
-  paint.fillStyle = palette.ink;
-  paint.font = `500 13.5px ${palette.font.ui}`;
-  spaced(paint, 0);
-  const lines = wrapLines(paint, body, CARD.width - 32);
-  lines.slice(0, 5).forEach((l, i) => paint.fillText(l, 16, 92 + i * 18));
-
-  // Ruled directive ledger + clearance medallions + archival rubber stamp eliminating mid-card void
-  paint.strokeStyle = palette.ink;
-  paint.globalAlpha = 0.28;
-  paint.lineWidth = 1;
-  paint.beginPath();
-  paint.moveTo(16, 174);
-  paint.lineTo(CARD.width - 16, 174);
-  paint.stroke();
-  paint.globalAlpha = 1;
-
-  paint.fillStyle = palette.inkMuted;
-  paint.font = `700 11px ${palette.font.typewriter}`;
-  paint.fillText("REQUIRED TEAMS", 16, 184);
-  medallion(paint, palette.affiliation.allied.icon, 32, 214, 13, {
-    disc: palette.medallion,
-    glyph: palette.affiliation.allied.color,
-    rim: palette.margin,
-  });
-  medallion(paint, palette.affiliation.neutral.icon, 66, 214, 13, {
-    disc: palette.medallion,
-    glyph: palette.affiliation.neutral.color,
-    rim: palette.margin,
-  });
-
-  // Angled red SECRET / ACTIVE directive stamp on right side
-  paint.save();
-  paint.translate(CARD.width - 62, 208);
-  paint.rotate(-0.14);
-  paint.strokeStyle = palette.stamp;
-  paint.fillStyle = palette.stamp;
-  paint.globalAlpha = 0.78;
-  paint.lineWidth = 2;
-  roundedRect(paint, -42, -14, 84, 28, 3);
-  paint.stroke();
-  paint.font = `800 15px ${palette.font.display}`;
-  spaced(paint, 2.5);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText("ACTIVE OP", 1, 1);
-  paint.restore();
-
-  // Tucked hidden target slot box at bottom.
-  roundedRect(paint, 16, CARD.height - 92, CARD.width - 32, 74, 4);
-  paint.fillStyle = palette.securityPaper;
-  paint.fill();
-  paint.setLineDash([5, 4]);
-  paint.strokeStyle = palette.stamp;
-  paint.lineWidth = 1.6;
-  paint.stroke();
-  paint.setLineDash([]);
-  paint.fillStyle = palette.stampDeep;
-  paint.font = `800 13px ${palette.font.typewriter}`;
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText("TARGET CARD TUCKED", CARD.width / 2, CARD.height - 62);
-  paint.fillStyle = palette.inkMuted;
-  paint.font = `700 10.5px ${palette.font.typewriter}`;
-  paint.fillText("IDENTIFY AT SAFEHOUSE (3× REGION)", CARD.width / 2, CARD.height - 40);
-
-  paperGrain(paint, CARD.width, CARD.height, 149, 0.2);
   return canvas;
 }
 
@@ -942,6 +839,7 @@ export function paintTemporaryAliasCard(
   affiliation: "allied" | "neutral" | "soviet",
   title: string,
   body: string,
+  cover: string,
   resolution = 3,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
@@ -1016,7 +914,7 @@ export function paintTemporaryAliasCard(
   spaced(paint, 0.8);
   paint.textAlign = "left";
   paint.textBaseline = "top";
-  paint.fillText(`${title.toUpperCase()}:`, 18, 152);
+  paint.fillText(`${title.toUpperCase()}:`, 18, 152, CARD.width - 36);
 
   // High-contrast ink target crosshair matching `alias/temporary-1`.
   paint.save();
@@ -1033,10 +931,8 @@ export function paintTemporaryAliasCard(
   paint.fillStyle = palette.ink;
   paint.font = `500 12.5px ${palette.font.ui}`;
   spaced(paint, 0);
-  const lines = wrapLines(paint, body, CARD.width - 54);
-  lines.slice(0, 3).forEach((l, i) => paint.fillText(l, 40, 178 + i * 16));
+  fitCopy(paint, body, `500 %px ${palette.font.ui}`, 40, 177, CARD.width - 54, 64, 13);
 
-  // Canonical printed Cover replacement rule at bottom (matches alias/temporary-1)
   paint.fillStyle = palette.manilaDeep;
   paint.fillRect(14, 244, CARD.width - 28, 82);
   paint.strokeStyle = palette.ink;
@@ -1050,12 +946,7 @@ export function paintTemporaryAliasCard(
   paint.fillText("COVER", 22, 252);
   paint.font = `italic 500 11.5px ${palette.font.ui}`;
   spaced(paint, 0);
-  const coverLines = wrapLines(
-    paint,
-    "When playing with a temporary alias, for every cover you would scratch, discard 1 card (if you have any) instead.",
-    CARD.width - 44,
-  );
-  coverLines.slice(0, 3).forEach((l, i) => paint.fillText(l, 22, 270 + i * 15));
+  fitCopy(paint, cover, `italic 500 %px ${palette.font.ui}`, 22, 270, CARD.width - 44, 54, 11.5);
 
   paperGrain(paint, CARD.width, CARD.height, 163, 0.16);
   return canvas;

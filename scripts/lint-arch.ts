@@ -22,7 +22,7 @@ const RULES = {
   "debug-catalog-parity":
     "Every built /debug/<slug>/+page.svelte must match a non-stub entry in apps/ui/src/lib/debug/catalog.ts, every non-stub entry must have a page, and built pages must import production modules from #lib/.",
   "debug-isolation-parity":
-    "Every kind:\"subsystem\" /debug/<slug> page must directly mount production .svelte components that are reachable from live non-debug routes (+page.svelte / replay/+page.svelte) and must never mount dead debug-only doppelgänger components.",
+    "Every kind:\"subsystem\" /debug/<slug> page must directly mount production .svelte components that are reachable from the component library or non-debug routes and must never mount dead debug-only doppelgänger components.",
 } as const;
 
 export type ArchRule = keyof typeof RULES;
@@ -130,12 +130,6 @@ export function lintArchSource(file: string, source: string): ArchViolation[] {
   return violations.sort((a, b) => a.line - b.line);
 }
 
-const DEBUG_SHELL_COMPONENTS = new Set([
-  "apps/ui/src/lib/debug/BenchHeader.svelte",
-  "apps/ui/src/lib/debug/StubWorkbenchDebug.svelte",
-  "apps/ui/src/lib/game/GameDebug.svelte",
-]);
-
 function resolveUiImport(fromFile: string, specifier: string): string | null {
   if (specifier.startsWith("#lib/")) {
     return `apps/ui/src/lib/${specifier.slice(5)}`;
@@ -150,9 +144,8 @@ function resolveUiImport(fromFile: string, specifier: string): string | null {
 export function computeLiveProductionGraph(
   files: ReadonlyMap<string, string>,
   entryPoints: readonly string[] = [
-    "apps/ui/src/routes/+layout.svelte",
-    "apps/ui/src/routes/+page.svelte",
-    "apps/ui/src/routes/replay/+page.svelte",
+    "apps/ui/src/lib/components.ts",
+    ...[...files.keys()].filter((file) => /^apps\/ui\/src\/routes\/(?!debug\/)(?:[^/]+\/)*\+(?:page|layout)\.svelte$/.test(file)),
   ],
 ): Set<string> {
   const visited = new Set<string>();
@@ -242,7 +235,7 @@ export function lintDebugCatalogParity(
         .map((i) => ({ imp: i, resolved: resolveUiImport(pageFile, i.specifier) }))
         .filter(
           (x): x is { imp: { specifier: string; index: number; raw: string }; resolved: string } =>
-            Boolean(x.resolved && x.resolved.endsWith(".svelte") && !DEBUG_SHELL_COMPONENTS.has(x.resolved)),
+            Boolean(x.resolved && x.resolved.endsWith(".svelte")),
         );
 
       const liveMounts = svelteTargets.filter((x) => liveGraph.has(x.resolved));
@@ -251,7 +244,7 @@ export function lintDebugCatalogParity(
           file: pageFile,
           line: 1,
           rule: "debug-isolation-parity",
-          text: `subsystem /debug/${slug} mounts no production .svelte component reachable from live routes`,
+          text: `subsystem /debug/${slug} mounts no production .svelte component reachable from the public library or live routes`,
         });
       }
       for (const target of svelteTargets) {

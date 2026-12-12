@@ -2,21 +2,21 @@
 
 **Original digital house rule.** Travel stamps and the cosmetic wardrobe are additions to this app. The physical game’s printed rules still govern occupations, specializations, assets, liabilities, cover, infection and alias changes. Dressing an alias costs no actions, gives no abilities and uses no asset slots.
 
-## At the table
+## Character builder
 
-Choose a face in the fitting room when you first join, even if you join in a later month. The cabinet shows the entire available collection for that build, grouped by type. Hover or focus a piece to see the details and try it on the large portrait. Click to wear it. A check marks your current choice.
+Open `/character-builder` to try a signing milestone. Choose an operative, then hover or focus a piece for details and a preview on the portrait. Click to wear it. A check marks your current choice. Choose **Edit identity**, enter an alias and select an available occupation. **Done** keeps the draft. **Sign alias** fixes the operative’s face for all three affiliations. Each alias has its own hair, clothing and accessories.
 
-Choose **Open passport**, click the name to type an alias and select an available occupation. **Back to wardrobe** keeps your unfinished name, occupation and fittings. You can try different faces until you choose **Sign & seal passport**. Other players can work on their own booklets at the same time. All three aliases under one color keep that operative’s face and build. Each has its own hair, clothing and accessories. The day suit and hair belong to the person. The rest of the pieces come from one campaign wardrobe.
+The builder uses an in-memory table. Resetting it or leaving the page discards those choices. The former campaign and passport screens have been retired. The engine still tracks the following rules for saved campaigns.
 
-During play, double-click an operative’s portrait or use **Open Passport** on the inspection slip. You can also open the physical booklet on the desk and choose **Open dossier**. Select a cover to inspect another affiliation. Browsing and dressing leave your active alias unchanged. **Change alias** appears when the game allows the action at a safehouse.
+## Campaign rules
 
 1. **Visit a city.** On arrival, the traveling pawn’s active booklet gets one dated entry for that city. Another player can move you. Setup placement, passing over a city, returning to an already stamped city, switching aliases in place and traveling without a passport earn nothing. A Visa asset retains its printed movement effect. Holding that asset gives no stamp.
-2. **Check your progress.** Open **Visas** to turn through the actual entries. **Regional tally** lists the 48 cities. Each color and affiliation has a separate register. For example, eight North American entries in Black Allied count as zero in Black Neutral.
+2. **Collect entries.** There are 48 cities. Each color and affiliation has a separate register. For example, eight North American entries in Black Allied count as zero in Black Neutral.
 3. **Finish a region.** Each of six completed regions releases one small piece into the shared wardrobe. The last of 48 cities also releases a tailored outfit. Twelve booklets can release 72 small pieces and 12 outfits, each exactly once. Every travel award fits both frames. Travel is the main source of additional cosmetics beyond the starting collection.
-4. **Dress an alias.** Open **Wardrobe** and choose a booklet. Anyone with a compatible operative can take an available piece, including another player’s travel reward. Both cuts of the aviator jacket share one copy. A colored badge shows which booklet holds a piece. Inspect it to see the wearer’s name. Swapping pieces or choosing **Remove** or **Day suit** returns the previous piece immediately. Changing seats, changing active aliases and burning a cover leave fittings in place. Open the original booklet to return a piece.
+4. **Dress an alias.** Equipment belongs to one booklet while worn. Anyone with a compatible operative can take an available piece, including another player’s travel reward. Both cuts of the aviator jacket share one copy. A colored badge shows which booklet holds a piece. Inspect it to see the wearer’s name. Swapping pieces or choosing **Remove** or **Day suit** returns the previous piece immediately. Changing seats, changing active aliases and burning a cover leave fittings in place. Removing a piece makes it available to the group again.
 5. **Find new gear.** Each player sees **New** until they choose a piece or inspect it with the pointer or keyboard for three quarters of a second in the active window. Opening the cabinet leaves unseen badges intact. Returning an item never reissues it. Solo play uses one viewer across all hands.
 
-The host orders simultaneous requests. If two people click the same available piece, the first valid request gets it. Other players can read your dossier but cannot dress your aliases. Undoing an arrival also unwinds any awards that needed that stamp.
+The host orders simultaneous requests. If two people click the same available piece, the first valid request gets it. Only a player who controls the operative can change its fittings. Undoing an arrival also unwinds any awards that needed that stamp.
 
 ## Two or three operatives
 
@@ -38,9 +38,9 @@ See the [travel directive](design/directives/003-travel.md) for the visual direc
 
 ## Previewing the collection
 
-- `/debug/wardrobe-2d` puts every piece in the production cabinet. Black Allied has 48 sample entries and White Soviet starts with a borrowed item. A star marks an earned award and a padlock marks a locked award. Inspect a piece for its source, including the exact passport and region or full register. Selecting a claimed piece transfers it in the preview. Selecting a frame-specific piece can switch the model. These changes stay in the workbench.
-- `/debug/character-builder` lets you try the three signing milestones with a four-seat table or solo hands.
-- `/debug/passports` opens a sample dossier. Choose **Full equipment** for the larger loadout, then try the cover, contact, charges, visa leaves and tally.
+- `/debug/wardrobe` puts every piece in the production cabinet. Black Allied has 48 sample entries and White Soviet starts with a borrowed item. A star marks an earned award and a padlock marks a locked award. Inspect a piece for its source, including the exact passport and region or full register. Selecting a claimed piece transfers it in the preview. Selecting a frame-specific piece can switch the model. These changes stay in the workbench.
+- `/character-builder` lets you try the three signing milestones with a four-seat table or solo hands.
+- `/debug/travel-rewards` lists every unlock and visa. Choose an item or stamp to play its sequence, or choose the model, city and last traveler to try a specific arrival.
 
 ## Adding a fitted piece
 
@@ -48,4 +48,4 @@ See the [travel directive](design/directives/003-travel.md) for the visual direc
 2. Draw on transparent stock in the same three-quarter pose and lighting. For a coat named `linen`, place `male-linen.webp` and `female-linen.webp` in [riviera](../apps/ui/src/lib/agents/riviera/). Leave the head and neck open. Supply every eligible fit. There is no composite bitmap for a complete disguise.
 3. Register both cuts in [builderCatalog.ts](../apps/ui/src/lib/agents/builderCatalog.ts). Each tailoring tuple gives collar center X, rim Y, half-width of the neck, depth of the opening, then lapel X and Y in garment pixels. The aviator design is `flight`. Hats use width, height and offsets in the same collar space. Pins use `pin-<design>.webp`. Glasses and facial hair use paths in [the portrait painter](../apps/ui/src/lib/agents/identity.svelte.ts).
 4. For a new person, append a profile and cut labels, one transparent head per cut named by person and zero-based index, and a skin palette. Mark the two pupils and upper lip in the head image’s pixel coordinates. Preserve the order of existing cuts. The painter aligns those anchors, applies the collar fit and places glasses, facial hair, hat and pin. The passport, character poster, HUD, pilot and map standee share this painter.
-5. Check the startup validations for unique IDs, complete awards, artwork and fit metadata. Inspect the full collection at `/debug/wardrobe-2d` on both frames, including short and tall hair, hats with glasses and open collars with pins. This workbench supplies sample progress to the production forge. Check the live forge, a signed passport and the transparent map cutout at 1440×900 and 1280×720. Verify campaign behavior through actual play and reload in the production build.
+5. Check the startup validations for unique IDs, complete awards, artwork and fit metadata. Inspect the full collection at `/debug/wardrobe` on both frames, including short and tall hair, hats with glasses and open collars with pins. This workbench supplies sample progress to the production forge. Check the live forge, a signed passport and the transparent map cutout at 1440×900 and 1280×720. Verify campaign behavior through actual play and reload in the production build.

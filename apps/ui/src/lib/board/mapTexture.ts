@@ -171,16 +171,16 @@ function safehouse(paint: Paint, palette: Palette, x: number, y: number) {
   paint.restore();
 }
 
-function city(
+export function paintCityMarker(
   paint: Paint,
   palette: Palette,
   id: CityId,
-  patterns: Record<RegionId, CanvasPattern>,
+  pattern: CanvasPattern,
   sticker?: CityStickerState,
 ) {
-  const def = pack.cities.find((entry) => entry.id === id)!;
+  const def = pack.cityById[id];
   const tile = CITY_TILES[id];
-  const { x, y, width, height } = tile.box;
+  const { x, y, width } = tile.box;
 
   const {x:cx,y:cy} = CITY_POS[id];
   const affiliation = palette.affiliation[def.affiliation];
@@ -188,7 +188,7 @@ function city(
   paint.save();
   paint.beginPath();
   paint.arc(cx, cy, 18, 0, 2*Math.PI);
-  paint.fillStyle=patterns[def.region];
+  paint.fillStyle = pattern;
   paint.fill();
   paint.lineWidth=sticker?.contaminated || sticker?.target ? 4 : 2;
   paint.strokeStyle=rim;
@@ -255,10 +255,10 @@ function city(
   }
 
   if (sticker?.counterSurveillance) {
-    const cx = x - 10;
-    const cy = y + height - 12;
+    const sx = cx - 44;
+    const sy = cy - 7;
     paint.save();
-    roundedRect(paint, cx, cy, 20, 14, 3);
+    roundedRect(paint, sx, sy, 20, 14, 3);
     paint.fillStyle = palette.sticker;
     paint.fill();
     paint.lineWidth = 1.4;
@@ -268,14 +268,13 @@ function city(
     paint.font = `800 9.5px ${palette.font.display}`;
     paint.textAlign = "center";
     paint.textBaseline = "middle";
-    paint.fillText("CS", cx + 10, cy + 7.5);
+    paint.fillText("CS", sx + 10, sy + 7.5);
     paint.restore();
   }
 
   if (sticker?.controlCenter) {
-    // Anchor CC/BUG badge on upper-right corner above the city tile so the lower nameplate stays 100% legible.
-    const kx = x + width - 6;
-    const ky = y - 2;
+    const kx = cx + (sticker.exposedIntensity ? 48 : 30);
+    const ky = cy - 30;
     paint.save();
     paint.beginPath();
     paint.arc(kx, ky, 9.5, 0, Math.PI * 2);
@@ -429,7 +428,7 @@ export function paintMap(
   ) as Record<RegionId, CanvasPattern>;
   // Far cities first, so a name plate is never painted over by the tile of the city in front of it.
   const order = [...pack.cities].sort((a, b) => CITY_POS[a.id].y - CITY_POS[b.id].y);
-  for (const entry of order) city(paint, palette, entry.id, patterns, stickers?.[entry.id]);
+  for (const entry of order) paintCityMarker(paint, palette, entry.id, patterns[entry.region], stickers?.[entry.id]);
   edgeSigns(paint, palette);
 
   coffeeStains(paint, palette);

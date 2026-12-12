@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Affiliation, CityId, PassportColor } from "@repo/game";
+  import type { CityId, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { Canvas } from "@threlte/core";
@@ -42,7 +42,6 @@
     oncityclick?: (city: CityId) => void;
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
     onpawnclick?: (seat: PassportColor) => void;
-    onpassportclick?: (seat: PassportColor, affiliation: Affiliation, stackIndex: number) => void;
     ondeckclick?: () => void;
     ongameboxclick?: () => void;
     clockSec?: number;
@@ -71,7 +70,6 @@
     oncityclick,
     oncityhover,
     onpawnclick,
-    onpassportclick,
     ondeckclick,
     ongameboxclick,
     clockSec,
@@ -155,7 +153,6 @@
   {@attach feedback("Desk", () => ({
     at: table.at,
     inHand: table.inHand,
-    open: table.open,
     held: table.held,
     hovered: table.hovered,
     threatSlot: table.threatSlot,
@@ -188,7 +185,6 @@
         {oncityclick}
         {oncityhover}
         {onpawnclick}
-        {onpassportclick}
         {ondeckclick}
         {ongameboxclick}
         {clockSec}

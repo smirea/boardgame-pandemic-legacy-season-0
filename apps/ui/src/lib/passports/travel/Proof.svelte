@@ -2,7 +2,7 @@
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { resolveAppearanceLayers } from "#lib/agents/builderCatalog.ts";
+  import GearSwatch from "../GearSwatch.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
   import type { Edition } from "./arrivals.svelte.ts";
@@ -20,12 +20,6 @@
   const spread = $derived(index - (total - 1) / 2);
   const turn = $derived(Math.max(0, (progress - 0.09 * index) / (1 - 0.09 * index)));
 
-  const pin = $derived.by(() => {
-    if (item.slot !== "accessory") return null;
-    const { brooch } = resolveAppearanceLayers(look);
-    if (!brooch || look.accessory !== item.id) throw new Error(`Missing reward pin: ${item.id}`);
-    return brooch.src;
-  });
 </script>
 
 <figure
@@ -33,9 +27,9 @@
   style:opacity={Math.min(1, turn * 4)}
   style:transform={`perspective(45rem) translate(${spread * (turn - 1) * 90}%, ${(1 - turn) * 85}%) rotateX(${(turn - 1) * 66}deg) rotate(${total === 1 ? -4 : spread * 3}deg)`}>
   <div class="exposure" aria-hidden="true" data-crop={item.slot} style:--shade={index % 2 ? "var(--surface-lagoon)" : "var(--surface-saffron)"}>
-    {#if pin}
+    {#if item.slot === "accessory"}
       <div class="felt" style:background-image={`url(${valiseFeltTextureUrl(palette)})`}>
-        <img src={pin} alt="" />
+        <GearSwatch {palette} face={look.baseId} slot={item.slot} value={item.id} />
       </div>
     {:else}
       <AgentPortrait {palette} {seat} appearance={look} poster fill />
@@ -72,12 +66,13 @@
     background-size: cover;
     box-shadow: inset 0 0 1rem var(--surface-desk);
   }
-  .felt img {
+  .exposure .felt :global(canvas) {
     position: absolute;
     inset: 10%;
     width: 80%;
     height: 80%;
     object-fit: contain;
+    object-position: center;
     filter: drop-shadow(0.16rem 0.3rem 0.16rem var(--ink-paper));
   }
   .exposure :global(canvas) {

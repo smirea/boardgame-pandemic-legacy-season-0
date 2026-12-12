@@ -1,7 +1,8 @@
 <script lang="ts" module>
-  import type { SecuritySymbol } from "@repo/game";
+  import type { SecurityBox } from "./inventory.ts";
+  import type { RegionId, SecuritySymbol } from "@repo/game";
 
-  const REGION_CODE: Record<string, string> = {
+  const REGION_CODE: Record<RegionId, string> = {
     "north-america": "NA",
     "south-america": "SA",
     europe: "EU",
@@ -12,7 +13,7 @@
 
   export function securityTokenLabel(symbol: SecuritySymbol): string {
     if (symbol.kind === "keypad") return `Keypad ${symbol.value}`;
-    if (symbol.kind === "region") return REGION_CODE[symbol.region] ?? symbol.region.toUpperCase();
+    if (symbol.kind === "region") return REGION_CODE[symbol.region];
     return symbol.affiliation[0]!.toUpperCase() + symbol.affiliation.slice(1);
   }
 </script>
@@ -28,13 +29,13 @@
   type Props = {
     palette: Palette;
     symbol: SecuritySymbol;
-    box?: "0006" | "0003";
+    box: SecurityBox;
     flipped?: boolean;
     matched?: boolean;
     size?: SecurityTokenSize;
     onclick?: () => void;
   };
-  let { palette, symbol, box = "0006", flipped = false, matched = false, size = "md", onclick }: Props = $props();
+  let { palette, symbol, box, flipped = false, matched = false, size = "md", onclick }: Props = $props();
 
   const resolvedSize = $derived(
     size === "blueprint" ? "2.8cqw" : size === "blueprint-compact" ? "2.3cqw" : TOKEN_SIZE_VARS[size],
@@ -73,7 +74,7 @@
       paint.textBaseline = "middle";
       paint.fillText("?", cx, cy + 2);
     } else if (symbol.kind === "region") {
-      // Mandatory region hue + geometric pattern matching Box 0003 discs and DESIGN.md §5.
+      // Mandatory region hue + geometric pattern matching Box 0003 discs.
       const reg = palette.region[symbol.region];
       paint.fillStyle = regionPattern(paint, reg.pattern, reg.color, reg.tint);
       paint.fillRect(0, 0, dim, dim);
@@ -90,7 +91,7 @@
       paint.font = `800 22px ${palette.font.display}`;
       paint.textAlign = "center";
       paint.textBaseline = "middle";
-      paint.fillText(REGION_CODE[symbol.region] ?? "RG", cx, cy + 1.5);
+      paint.fillText(REGION_CODE[symbol.region], cx, cy + 1.5);
     } else if (symbol.kind === "affiliation") {
       const aff = palette.affiliation[symbol.affiliation];
       paint.fillStyle = palette.medallion;

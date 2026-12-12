@@ -199,44 +199,6 @@ export function ringTo(spot: Spot | null, city: string | null): Sequence {
   return { name: city ? `Highlight ${city}` : "Highlight cleared", steps };
 }
 
-export type PassportMove = { actor: string; who: string; rest: Channels; open: Channels };
-
-/** Thrown from the edge of the desk, opening in the air, while the camera leans in to read it. */
-export function passportOpen(passport: PassportMove, lean: Channels, closing: PassportMove | null): Sequence {
-  const steps: Step[] = [
-    { move: passport.actor, to: { x: passport.open.x!, y: passport.open.y!, z: passport.open.z!, ry: passport.open.ry! }, ms: 460, ease: "toss", arc: 0.07, place: "the open desk in front of the seat" },
-    {
-      inOrder: [
-        { wait: 150, why: "the passport is in the air before its cover moves" },
-        { move: passport.actor, to: { open: 1 }, ms: 520, ease: "settle", as: "cover swings open and slaps flat" },
-        { mark: "passport lands open" },
-      ],
-    },
-    { move: "camera", to: lean, ms: 640, ease: "glide", as: "leans in over the open passport" },
-  ];
-  if (closing) steps.push(...putAway(closing));
-  return { name: `${passport.who} throws their passport open`, steps: [{ together: steps }] };
-}
-
-function putAway(passport: PassportMove): Step[] {
-  return [
-    { move: passport.actor, to: { open: 0 }, ms: 260, ease: "snap", as: "cover snaps shut" },
-    {
-      inOrder: [
-        { wait: 120, why: "it closes before it is slid away" },
-        { move: passport.actor, to: { x: passport.rest.x!, y: passport.rest.y!, z: passport.rest.z!, ry: passport.rest.ry! }, ms: 380, ease: "glide", place: "its place on the edge of the desk" },
-      ],
-    },
-  ];
-}
-
-export function passportClose(passport: PassportMove, home: Channels): Sequence {
-  return {
-    name: `${passport.who} puts their passport away`,
-    steps: [{ together: [...putAway(passport), { move: "camera", to: home, ms: 520, ease: "glide", as: "sits back to see the whole map" }] }],
-  };
-}
-
 export type CardMove = { actor: string; name: string };
 
 export function cardDrawn(card: CardMove, deckTop: number, reading: Channels, held: { card: CardMove; pile: Channels } | null): Sequence {
