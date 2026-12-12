@@ -1,0 +1,24 @@
+# Seaside · play notes
+
+**Campaign spoilers.** [Shared checklist](../../IMPLEMENTATION.md) · [Table direction](../design/directives/007-rebuild.md)
+
+Jo plays the black seat on Astra High, Kit the green seat on Neon High and Morgan the third seat on Opus High. They play the built application from three independent profiles. Each sees only their own screen. The room stays intact between attempts. Keep the originals of backups, notes and screenshots outside version control under `~/.local/share/medusa/seaside/`. A copy opened in Table & Turns is a rehearsal. Never count it as part of this run.
+
+## Prologue · first attempt
+
+Jo hosted at 1440×932, Kit joined at 1728×1117 and Morgan joined at 1440×932. The automatic pictures went to Jo, Kit, Morgan and Jo at turns 3, 6, 9 and 12. The three people produced 308 observations through the result (187, 67 and 54). There were 226 with no finding, 73 optional and 9 essential. Several observations covered a run of clicks. Ask for one per meaningful choice in January. No missed turns, loss of state or disagreement between screens was reported.
+
+**What happened.** On turn 6 the Soviet team reached Novosibirsk and the group read debrief 214. They narrowed MEDUSA down to four cities. Jo correctly predicted the next six draws after Forecast. A chain during turn 12 emptied the Incident supply. On turn 13 Kit drew Algiers and a further token was needed. The group called it a loss. They had completed one of two objectives. Verify their evaluation during the debrief before assigning a grade. The untouched result is `archive/00-prologue/before-debrief.json` with 157 recorded commands.
+
+**Keep.** All three used the map and shared hands. Preserve the current-city marker, the red cross on eliminated cards, the large draw reveal, over-water travel, Forecast memory, individual votes and manual search.
+
+| Evidence | Decision | How to reproduce |
+| --- | --- | --- |
+| All three lost the ends of tactical messages | Keep a long draft visible, give a count and deliver the whole message with the sender's actual identity. | Jo 40, Kit chat, Morgan chat. Try the same message while covering a seat. |
+| All three saw repeated actions, control words or internal codes | Combine a move with its source. Keep genuine chains and show each bottom card, its actual targets and the triggering city. | Kit 82, 93, 152. Compare command 55 with 56 and 142 with 143. |
+| All three had difficulty following Escalation | Give each mandatory step one descriptive control, the current effect to everyone and time to intervene before Intensify. | Steps 39–41, 84–86 and 138–140. |
+| Two players missed how close the team was to ending the mission | Make supply pressure apparent, explain the stopping condition without future vocabulary, then count the objectives. Preserve the formal evaluation after readings. | Jo 181, Morgan 227. Stage 143 and draw from 156. |
+| The turn counter was obscured, and moves involved redundant confirmations | Move details inward. Close them on activation. Ask which piece to coordinate before showing a route. Keep confirmation where there is a real cost or risk. | Morgan 61, 78, 118, 206. Kit 30 and 66. Stage 145. |
+| Field reports, navigation and art | Fit landscape prints. Give the cast room. Check team contrast, framing and grouped pawns. Keep the viewer's hand clear of the decks. Repair manual references and paging. | Morgan 136, 206. Kit 5 and turn 6. |
+| Less frequent | Give advance warning about surveillance. Make Share Intel bilateral. Show candidate affiliations and make more use of the cards themselves. | Stages 22, 54–55 and 117. |
+| Possible overcorrections | Do not require consent for every cooperative move or a vote to turn every page. Avoid a permanent extra alarm panel during healthy play. | Revisit if later tables need more deliberation or awareness. |
