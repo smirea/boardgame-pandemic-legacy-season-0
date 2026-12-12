@@ -27,8 +27,16 @@ The expanded row still crosses the top edge of the map. Moving down onto the Nov
 
 Imported a fresh copy of the same staged Sabik position in the isolated Campaign debug page. Hosted locally, claimed Alexandra and approved a second client as Christopher. While unseated, the guest could inspect Valentina’s stack. Once seated, Christopher kept his own seven cards while Alexandra’s orders, action count and log stayed visible. Inspected Los Angeles at 1728 and Hanoi at 1440. At 1440 the host asked for A Holdover from the War. The printed request appeared on that Event and cleared when Christopher inspected it. He closed it without playing. Both clients saw Alexandra move to Atlanta, then return by Undo. The guest saw her assembly in the log and her hand shrink to two while his remained at seven. Both clients left the room.
 
+## Neon review and corrections · `1f8ac66`
+
+Neon XHigh reviewed through `ad13883` and repeated the Table rehearsals at both sizes. It found a gap on diagonal approaches, a stale stack when a hand emptied and keyboard focus left on the collapsed card. The first pointer checks jumped directly to card centers and missed the gap. I reproduced it and rechecked the following changes in the built Table.
+
+- Traced both paths with intermediate pointer positions. In CIA at 1440, moved from (1112, 44) through (1063, 73) to Lima at (973, 126). In Sabik at 1728, moved from (1335, 53) through (1235, 92) to Calcutta at (1083, 151). Also crossed the trigger boundary with successive positions at the same height, reached Counter-Intelligence on the far left and moved diagonally to the rightmost cards in the other two stacks. Clicking the portrait en route still opened the passport. Escape returned to the portrait with the fan closed.
+- In both sizes, Escape from inspection returned to the card. Moving to Novosibirsk then released focus. Pressing Enter or Space could no longer activate a buried miniature. In a separate Chrome session with reduced motion enabled, all seven cards reported no spread animation. Both sizes still allowed diagonal travel and immediate dismissal.
+- Viewed CIA as Maximilian at both sizes. In an isolated Table copy, used the debug API to stage Alexandra with only Los Angeles and moved her other cards to the discard. Kept the pointer over the expanded Los Angeles card and sent the engine’s unrecorded flight to Atlanta, End actions and both draws through the debug API. Saw 1/7 → 0/7 → 1/7. The satellite launched and Havana stayed stacked until fresh pointer input.
+
 ## Boundaries
 
-Undo still left focus on the document body. The guest’s available orders still had arrows and explained the host’s options without letting the guest act. Both belong to the table and order controls. Cover marks, identity and public counts were visible. This check did not exercise a burn, a handover during a scratch, external feedback delivery or assistive technology.
+Undo still left focus on the document body. The guest’s available orders still had arrows and explained the host’s options without letting the guest act. Both belong to the table and order controls. Neon also flagged the separate Renderer debug page, which pins small hands at the bottom and clips their downward expansion. Cover marks, identity and public counts were visible. This check did not exercise a burn, a handover during a scratch, external feedback delivery or assistive technology.
 
 Passed `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (149 passed) and `bun run build`.
