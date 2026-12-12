@@ -2,6 +2,7 @@ import {
   intelTransfer, isFreeAction, isRestrictionActive, pack, type RestrictionId,
   type Action, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
+import { identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
 import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
 
@@ -87,8 +88,18 @@ export function exchangeLabel(view: PlayerView, offer: IntelAction, selecting = 
   return `${exchange} · Soft · ${cost}`;
 }
 
+export function changingIdentity(view: PlayerView, cmd: Command) {
+  if (cmd.type !== "ACTION" || cmd.action.a !== "change-alias" || !view.game) return;
+  const player = view.game.players[view.game.active];
+  if (!player.passport) return;
+  const alias = view.campaign.passports[player.passport].aliases[cmd.action.affiliation];
+  return { alias, ...identityDetails(alias, player.usedThisTurn) };
+}
+
 export function orderLabel(view: PlayerView, item: OptionItem) {
   const cmd = item.command;
+  const changing = changingIdentity(view, cmd);
+  if (changing) return [changing.alias.name, changing.occupation?.name].filter(Boolean).join(" · ");
   return cmd.type === "ACTION" && (cmd.action.a === "share-intel" || cmd.action.a === "politician-give" || cmd.action.a === "aluminum-take")
     ? exchangeLabel(view, cmd.action, !!item.payment)
     : readable(view, item.label);

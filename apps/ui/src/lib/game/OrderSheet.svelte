@@ -9,7 +9,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { decisionTitles, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import { changingIdentity, decisionTitles, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -112,7 +112,9 @@
           {#each plan.groups as group (group.choices[0]!.key)}
             {@const gear = asset(group.choices[0]!)}
             {#snippet pick()}
-              <button class="choice" type="button" onclick={() => onchoose(group.choices.length === 1 ? order.label : group.label, group.choices)}>{group.label}</button>
+              <button class="choice" type="button" onclick={() => onchoose(group.choices.length === 1 ? order.label : group.label, group.choices)}>
+                {@render description(group.choices[0]!, group.label)}
+              </button>
             {/snippet}
             {#if gear}
               <InspectSlip {palette} headline={gear.name} compact trigger={pick}><RulesCopy text={gear.text} /></InspectSlip>
@@ -133,10 +135,22 @@
   </PaperSheet>
 </section>
 
+{#snippet description(item: OptionItem, label: string)}
+  {@const identity = changingIdentity(view, item.command)}
+  {#if identity}
+    <strong><InlineSymbol id={identity.alias.affiliation} /> {label}</strong>
+    <span class="identity">{identity.specialty ? identity.specialty.name + " · " : ""}Cover {identity.cover}</span>
+    {#if identity.assets.length}<span class="identity">{identity.assets.join(" / ")}</span>{/if}
+    {#if identity.liabilities.length}<strong class="identity">{identity.liabilities.length === 1 ? "Liability" : "Liabilities"} · {identity.liabilities.join(" / ")}</strong>{/if}
+  {:else}
+    {label}
+  {/if}
+{/snippet}
+
 {#snippet confirm(item: OptionItem)}
   {@const gear = asset(item)}
   {@const selected = withPassengers(item, order.carry)}
-  <p>{orderLabel(view, item)}</p>
+  <p>{@render description(item, orderLabel(view, item))}</p>
   {#if item.symptomsOnArrival}
     <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
   {/if}
@@ -173,6 +187,7 @@
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
   header button { font-size: var(--font-size-overlay-title); }
+  .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }
   .spread .choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .choices :global(.inspect-anchor), .choice { width: 100%; }

@@ -5,7 +5,8 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { contactPhoto, fitLine, occupationPrint } from "./prints.ts";
-  import { getAsset, getLiability, paintContactStrike } from "./passportData.ts";
+  import { assetDetails, liabilityDetails } from "./identityDetails.ts";
+  import { getAsset, paintContactStrike } from "./passportData.ts";
   import Impression from "./travel/Impression.svelte";
   import clip from "./art/brass.webp";
 
@@ -84,10 +85,7 @@
   {#if alias.assets.length || alias.liabilities.length || stamps.length}
     <div class="records">
       {#each alias.assets as item (item.id)}
-        {@const asset = getAsset(item.id)}
-        {@const city = item.city && pack.cityById[item.city].name}
-        {@const spent = asset.maxBoxes && item.boxesChecked >= asset.maxBoxes}
-        {@const status = item.dead ? "Deceased" : spent ? "Spent" : used.includes(item.id) ? "Used this turn" : ""}
+        {@const { asset, city, status } = assetDetails(item, used)}
         {@const hint = isVisa(item.id) ? "Move here for 1 action." : reminders[item.id]}
         <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact>
           {#snippet trigger()}
@@ -118,8 +116,7 @@
         </InspectSlip>
       {/each}
       {#each alias.liabilities as item (item.id)}
-        {@const liability = getLiability(item.id)}
-        {@const region = item.region && pack.regionNames[item.region]}
+        {@const { liability, region } = liabilityDetails(item)}
         <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact>
           {#snippet trigger()}
             <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}>

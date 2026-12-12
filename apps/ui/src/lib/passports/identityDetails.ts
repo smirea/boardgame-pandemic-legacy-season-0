@@ -1,0 +1,29 @@
+import { pack, type AliasView } from "@repo/game";
+
+export function assetDetails(item: AliasView["assets"][number], used: readonly string[]) {
+  const asset = pack.assetById[item.id];
+  const city = item.city && pack.cityById[item.city].name;
+  const spent = asset.maxBoxes && item.boxesChecked >= asset.maxBoxes;
+  const status = item.dead ? "Deceased" : spent ? "Spent" : used.includes(item.id) ? "Used this turn" : "";
+  return { asset, city, status };
+}
+
+export function liabilityDetails(item: AliasView["liabilities"][number]) {
+  return { liability: pack.liabilityById[item.id], region: item.region && pack.regionNames[item.region] };
+}
+
+export function identityDetails(alias: AliasView, used: readonly string[] = []) {
+  return {
+    occupation: alias.occupation && pack.occupationById[alias.occupation],
+    specialty: alias.specialization && pack.specializationById[alias.specialization],
+    cover: alias.coverTrackLength - alias.coverScratched,
+    assets: alias.assets.map(item => {
+      const { asset, city, status } = assetDetails(item, used);
+      return [asset.name, city, status].filter(Boolean).join(" · ");
+    }),
+    liabilities: alias.liabilities.map(item => {
+      const { liability, region } = liabilityDetails(item);
+      return [liability.name, region].filter(Boolean).join(" · ");
+    }),
+  };
+}
