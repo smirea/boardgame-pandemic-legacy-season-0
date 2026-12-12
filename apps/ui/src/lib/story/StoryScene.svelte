@@ -20,6 +20,7 @@
   import ReadingPrint from "./ReadingPrint.svelte";
   import { sheetCount } from "./boxPlan.ts";
   import { storyLine } from "./reading.ts";
+  import { briefingCopy, nextAction } from "./digital.ts";
 
   let { reading, line, sheet, assessment, speed = 1, onadvance, autoplayVoice = true, paused = false }: StorySceneProps = $props();
   const palette = sharedPalette ??= readPalette();
@@ -35,8 +36,10 @@
     previousSheet = sheet;
   });
   const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
+  const conversation = $derived(!!portrait && !assessment && !!briefingCopy(reading, line)?.conversation);
   const recorded = $derived(!portrait && !!current?.line.voiceUrl);
   let captionInPrint = $state(false);
+  const printed = $derived(!conversation && captionInPrint);
   let openMixer = $state<HTMLElement>();
   const covered = $derived(paused || !!openMixer);
   $effect(() => {
@@ -109,29 +112,37 @@
 
 </script>
 
+{#snippet speaker()}
+  {#if current && portrait}
+    <div class="picture" class:explaining={annotated} class:written={current.medium !== null} style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
+      {#key id}
+        <CastPortrait pose={portrait} name={current.actor.name} />
+      {/key}
+    </div>
+  {/if}
+{/snippet}
+
 <section
-  class="scene" class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
+  class="scene" class:conversation class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
   aria-label={reading.title} style:background-image={`url(${deskBackdropUrl(palette)})`}
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}
 >
-  <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
-    {#key id}
-      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} paused={covered} bind:captionInPrint />
-    {/key}
-  </div>
+  {#if conversation}
+    {@render speaker()}
+  {:else}
+    <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
+      {#key id}
+        <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} paused={covered} bind:captionInPrint />
+      {/key}
+    </div>
+  {/if}
   <div class="stage" class:scoring={assessment && portrait}>
     {#if assessment}
       <div class="tally" style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
         {#key id}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced} />{/key}
       </div>
     {/if}
-    {#if current && portrait}
-      <div class="picture" class:explaining={annotated} class:written={current.medium !== null} style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
-        {#key id}
-          <CastPortrait pose={portrait} name={current.actor.name} />
-        {/key}
-      </div>
-    {/if}
+    {#if !conversation}{@render speaker()}{/if}
     {#if current && (portrait || recorded || annotated)}
       <article>
         <NotePanel {palette} above />
@@ -148,8 +159,8 @@
           {current.actor.name}
           {#if current.medium}<small>{current.medium}</small>{/if}
         </h2>
-        <p aria-live="polite" aria-atomic="true" class:sr-only={captionInPrint} class:long={current.line.text.length > 350}>
-          {#if captionInPrint}{current.line.text}{:else}<RulesCopy text={current.line.text} help quoted />{/if}
+        <p aria-live="polite" aria-atomic="true" class:sr-only={printed} class:long={current.line.text.length > 350}>
+          {#if printed}{current.line.text}{:else}<RulesCopy text={current.line.text} help quoted />{/if}
         </p>
       </article>
     {/if}
@@ -178,7 +189,7 @@
             else pressedFor = position;
           }}
           onclick={advance}>
-          {reviewing ? "Return to shared page" : moreSheets ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : "Continue"} →
+          {reviewing ? "Return to shared page" : moreSheets ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : nextAction(reading.ref)} →
         </button>
       {/if}
     </footer>
@@ -198,6 +209,12 @@
     content: ""; position: absolute; inset: 0; z-index: -1; background: var(--surface-lagoon);
     clip-path: polygon(66% 0,100% 0,100% 100%,42% 100%); opacity: 0.62;
   }
+  .conversation { grid-template-columns: minmax(0, 39%) minmax(0, 1fr); gap: 0; padding: var(--space-10); }
+  .conversation .picture { align-self: stretch; margin-top: var(--space-6); }
+  .conversation .stage { align-self: end; padding-bottom: var(--space-6); max-width: 55rem; }
+  .conversation article { padding: var(--space-6) var(--space-8); }
+  .conversation footer { padding: 0 var(--space-8) var(--space-6); }
+  .conversation p { white-space: pre-line; }
   .print, .picture { min-height: 0; min-width: 0; }
   .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
   .stage article { grid-row: 2; }

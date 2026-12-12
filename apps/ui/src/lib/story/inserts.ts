@@ -1,10 +1,10 @@
 import type { PocketSticker } from "#lib/packages/pocketPrints.ts";
-import { assetStacks, pack, purchaseCost, type BoxId, type DoorId, type ReadingEntry, type RuleId } from "@repo/game";
+import { BRIEFCASE_BONUS, assetStacks, pack, purchaseCost, type BoxId, type DoorId, type ReadingEntry, type RuleId } from "@repo/game";
 import { referenceStickers } from "#lib/cards/catalog.ts";
 import { boxPlan } from "./boxPlan.ts";
 import { pages } from "#lib/files/manual.ts";
 import { contents } from "#lib/packages/openings.ts";
-import { BOX_METADATA } from "#lib/packages/packageData.ts";
+import { BOX_METADATA, contentsOf } from "#lib/packages/packageData.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { getCardArtUrl } from "./artManifest.generated.ts";
 
@@ -25,7 +25,6 @@ type Slip = {
 export type Insert = {
   title: string;
   quote?: string;
-  steps?: string[];
   slips?: Slip[];
   illustration?: string;
   stickers?: PocketSticker[];
@@ -52,21 +51,6 @@ function rule(letter: RuleId): Slip {
   return { title: entry.title, text, icon: symbols[letter], mark, rule: letter };
 }
 
-export function printedFields(ref: string, reverse: boolean, body: string) {
-  if ((ref === "legacy/03-07" && reverse) || (ref === "operations/81" && !reverse)) {
-    const count = body.match(/all (\d+) boxes are checked/)?.[1];
-    const boundary = body.indexOf(ref === "legacy/03-07" ? "\nKeep this card" : "\nWhen all");
-    if (!count || boundary < 0) throw new Error(`Missing printed boxes on ${ref}`);
-    return { intro: body.slice(0, boundary), boxes: Number(count), footer: body.slice(boundary + 1) };
-  }
-  if (reverse && (ref === "legacy/04-01" || ref === "legacy/08-10")) {
-    const boundary = body.lastIndexOf(":\n");
-    const choices = body.slice(boundary + 2).split("\n");
-    if (boundary < 0 || choices.length !== 4) throw new Error(`Missing report choices on ${ref}`);
-    return { intro: body.slice(0, boundary + 1), choices };
-  }
-}
-
 function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
   // A sealed or destroyed box has no public deck. Never reconstruct its contents from the reference.
   if (id === "0005") return [{ title: "Safe deposit box 0005", quote: text.replace(/^SAFE DEPOSIT BOX 0005\n/, "") }];
@@ -74,17 +58,15 @@ function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
   const parts = text.split("\n\n---\n\n");
   const title = BOX_METADATA[id].title;
   const message = parts.find(part => part.startsWith(title.toUpperCase() + "\n"));
-  const instructions = parts.find(part => part.includes("RIGHT NOW\n"))?.split("RIGHT NOW\n")[1];
-  if (!message || !instructions) throw new Error(`Missing introduction or instructions in box ${id}`);
+  if (!message) throw new Error(`Missing introduction in box ${id}`);
   const intro = message.split("RIGHT NOW")[0]!.slice(title.length).trim();
-  const steps = instructions.trim().split("\n").map((step, index) => {
-    if (!step.startsWith(`${index + 1} `)) throw new Error(`Missing step ${index + 1} in box ${id}`);
-    return step.slice(2)
-      .replace("the one with the 🌐", "the one with the neutral medallion")
-      .replace("Add the Contamination stickers", `Add the ${pack.supplies.contaminationStickers} Contamination stickers`);
-  });
-  const first: Insert = { title, steps };
-  const leaves: Insert[] = [first];
+  const equipment = contentsOf(id).filter(piece => piece.to === "supply" || piece.to === "playerDeck").map(piece => piece.label);
+  const additions: Slip[] = [];
+  if (equipment.length) additions.push({ title: "New equipment", text: equipment.join(" · ") });
+  if (id === "0001") additions.push({ title: "Contamination", icon: "contaminated", text: "Contamination has no effect yet." });
+  if (id === "0003") additions.push({ title: "Security", text: "Infiltration can now require a matching region or affiliation." });
+  if (id === "0006") additions.push({ title: "Security", text: "Match the keypad numbers on your City cards to get past security." });
+  const leaves: Insert[] = [{ title, slips: additions }];
   if (archived) leaves.unshift({ title, quote: intro });
 
   const plan = boxPlan(id);
@@ -92,7 +74,7 @@ function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
   if (affiliation) {
     const trait = pack.specializations.find(item => item.affiliation === affiliation);
     if (!trait) throw new Error(`Missing specialization in box ${id}`);
-    first.slips = [{ title: trait.name, text: trait.text, icon: affiliation, mark: `${affiliation} specialization` }];
+    additions.push({ title: trait.name, text: trait.text, icon: affiliation, mark: `${affiliation} specialization` });
     if (plan.occupations) {
       leaves.push({
         title: "Cover occupations",
@@ -112,7 +94,7 @@ function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
       reminders.push({ title: heading!, text: body!, mark: "Board" });
     }
     leaves.push({ title: "Action reminders", slips: reminders });
-  } else if (reminders.length) first.slips = [...(first.slips ?? []), ...reminders];
+  } else if (reminders.length) additions.push(...reminders);
 
   for (const group of plan.manual) {
     const slips = group.map(letter => {
@@ -146,9 +128,8 @@ function doorPrint(id: DoorId, text: string): Insert {
   if (piece.to === "reserve") {
     const cost = id === "30" ? purchaseCost({ t: "counter-surveillance" }) : undefined;
     const title = piece.label;
-    const instruction = text.match(/Keep these stickers in the reserve\./)?.[0];
-    if (!instruction || !piece.stickers?.length) throw new Error(`Missing reserve insert at door ${id}`);
-    return { title: "Reserve", stickers: piece.stickers, slips: [{ title, text: instruction, cost, each: true }] };
+    if (!piece.stickers?.length) throw new Error(`Missing reserve insert at door ${id}`);
+    return { title: "Reserve", stickers: piece.stickers, slips: [{ title, text: "", cost, each: true }] };
   }
   if (piece.to === "reference") {
     const sticker = referenceStickers.find(item => item.source.kind === "door" && item.source.id === id);
@@ -157,25 +138,19 @@ function doorPrint(id: DoorId, text: string): Insert {
   }
   switch (id) {
     case "14": case "19": case "24": {
-      const lines = text.split("\n").slice(1);
-      const quote = lines.splice(0, id === "14" ? 1 : 2).join(" ");
-      const slips = id === "14"
-        ? lines.slice(1).map(line => {
-          const [title, body] = line.split(": ");
-          return { title: title!, text: body! };
-        })
-        : [{ title: id === "19" ? "Spend budget" : pieces[1]!.label, text: lines.join(" ") }];
+      const quote = text.split("\n").slice(1, id === "14" ? 2 : 3).join(" ");
       return {
-        title: id === "14" ? lines[0]! : "New Zealand briefcase", illustration: piece.art,
-        stickers: pieces[1]?.stickers, quote, slips,
+        title: "New Zealand briefcase", illustration: piece.art, quote, stickers: pieces[1]?.stickers,
+        slips: id === "19" ? [{ title: "Budget", text: `+${BRIEFCASE_BONUS} budgetary units at the end of this game.` }]
+          : id === "24" ? [{ title: pieces[1]!.label, text: "Choose where to use them." }] : undefined,
       };
     }
     case "29": case "40":
       return { title: "Board", slips: [{ title: piece.label, text: text.replace(/^(DISEASE CUBES|CONTAMINATION STICKERS) /, ""),
         icon: id === "29" ? "medusa" : "contaminated" }] };
     case "41": {
-      const [effect, placement] = text.split("\n\n---\n\n");
-      return { title: piece.label, quote: placement!.replace(/^DOOR 41 /, ""), slips: [
+      const [effect] = text.split("\n\n---\n\n");
+      return { title: piece.label, slips: [
         { title: "Records Room", text: effect!.replace(/^RECORDS ROOM /, "") },
       ] };
     }

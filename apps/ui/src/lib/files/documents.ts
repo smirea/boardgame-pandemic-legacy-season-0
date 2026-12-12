@@ -2,6 +2,7 @@ import { isRestrictionActive, pack, type RestrictionId, type Decision, type Play
 import { getCard, infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
+import { filedDebrief, intelligenceClue } from "#lib/story/digital.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
@@ -93,7 +94,7 @@ function debrief(c: Campaign, ref: string) {
     c.readings.some(r => r.ref === "operations/" + opsNumber) &&
     edges.some(edge => edge.targetId === operation(opsNumber).id)
   ).map(item => `${item.name}\n${item.text}`);
-  return [entry.title, entry.text, ...effects].join("\n\n");
+  return [entry.title, filedDebrief(entry), ...effects].join("\n\n");
 }
 
 export function intelligence(c: Campaign): Leaf[] {
@@ -109,12 +110,12 @@ export function intelligence(c: Campaign): Leaf[] {
         order, title: text.split("\n")[1]!, source, readingRefs: [id], text: text.split("\n").slice(2).join("\n").trim(),
       };
       return { order, title, source: from?.title ?? "Intelligence", card: item.id, readingRefs: from ? [id, from.ref] : [id],
-        text: from ? text + "\n\n" + from.text : text };
+        text: [intelligenceClue(item.number), from && filedDebrief(from)].filter(Boolean).join("\n\n") };
     }
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
       id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;
     const card = legacy(id);
-    return { order, title, source: `Legacy ${card.code}`, readingRefs: [id], text: mark ? card.backFlavor : text, mark };
+    return { order, title, source: `Legacy ${card.code}`, readingRefs: [id], text: mark || id === "legacy/00-05" ? card.backFlavor : text, mark };
   });
   for (const r of c.readings) {
     if (!["legacy/05-06", "legacy/06-01", "legacy/12-01", "legacy/sealed-12-01"].includes(r.ref)) continue;

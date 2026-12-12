@@ -24,8 +24,8 @@
   import { untrack } from "svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import PackageInsert, { blankBoxes } from "./PackageInsert.svelte";
-  import { packagePrint, printedFields } from "./inserts.ts";
+  import PackageInsert from "./PackageInsert.svelte";
+  import { packagePrint } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
   import { getReading, provideReading } from "#lib/tutorial/reading.svelte.ts";
@@ -36,6 +36,7 @@
   import { lineKey, passagesFor } from "#lib/tutorial/terms.ts";
 
   import type { storyLine } from "./reading.ts";
+  import { briefingCopy } from "./digital.ts";
 
   let { reading, line, palette, current, sheet, page = $bindable(0), introduce = false, paused = false, captionInPrint = $bindable(false) }: {
     introduce?: boolean;
@@ -54,7 +55,8 @@
   const ref = $derived(normalizeReadingRef(reading.ref));
   const moment = $derived(`${reading.id}/${ref}/${line}`);
   const mentions = $derived(dialogue[lineKey(ref, line)]);
-  const print = $derived(printedCard(reading));
+  const copy = $derived(briefingCopy(reading, line));
+  const print = $derived(copy ? null : printedCard(reading));
   const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
   const sides = $derived(reading.text.split("\n\n[BACK]\n"));
@@ -77,14 +79,13 @@
     ? (reverse ? "Show setup" : "Show objective")
     : (reverse ? "Show front" : "Show back"));
   const face = $derived(reverse && !singleSide ? sides[1] ?? "" : sides[0]!);
-  const text = $derived(face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
+  const text = $derived(copy ? copy.quote ?? "" : face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
     .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
     .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
     .replace(/Open the following door(s?):\n/g, "Open door$1 ").trim());
-  const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
-  const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
-  const fields = $derived(printedFields(ref, reverse, body));
-  const passages = $derived(passagesFor(fields?.intro ?? body, ref, reverse));
+  const heading = $derived(copy ? copy.title : legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
+  const body = $derived(heading && !copy ? text.slice(heading.length).trimStart() : text);
+  const passages = $derived(copy ? [] : passagesFor(body, ref, reverse));
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
   const reader = untrack(() => introduce) ?
@@ -166,25 +167,18 @@
       </PaperSheet>
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
-        <article class:briefing={!!legacy && !!caption}>
+        <article class:briefing={!!legacy && !!caption} class:edited={!!copy}>
           <h2>{heading ?? reading.title}{#if heading}<small>{reading.title}</small>{/if}</h2>
           <div class="mask">
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
-                {#each passages as passage, index (index)}
-                  <RulesCopy text={passage.text} help quoted={passage.quoted} annotations={passage.annotations} />
-                {/each}
-                {#if fields?.boxes}
-                  <div class="marks">
-                    {@render blankBoxes(fields.boxes)}
-                    <RulesCopy text={fields.footer} help />
-                  </div>
-                {:else if fields?.choices}
-                  <ul>
-                    {#each fields.choices as choice (choice)}
-                      <li>{@render blankBoxes(1)}{choice}</li>
-                    {/each}
-                  </ul>
+                {#if copy}
+                  {#if copy.quote}<RulesCopy text={copy.quote} {mentions} help quoted />{/if}
+                  {#if copy.detail}<p class:result={!!copy.quote}><RulesCopy text={copy.detail} help /></p>{/if}
+                {:else}
+                  {#each passages as passage, index (index)}
+                    <RulesCopy text={passage.text} help quoted={passage.quoted} annotations={passage.annotations} />
+                  {/each}
                 {/if}
               </div>
             {/key}
@@ -229,9 +223,8 @@
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); white-space: nowrap; }
   .mask { overflow: clip; }
   .briefing .copy { font-size: var(--font-size-sheet-title); }
-  .marks, ul { break-inside: avoid; margin-top: var(--space-2); }
-  .marks { display: grid; gap: var(--space-2); }
-  li { display: flex; align-items: center; gap: var(--space-2); border-top: 1px solid var(--border-paper); }
+  .edited { min-height: 0; }
+  .result { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-paper); font-weight: 600; }
   .copy { height: 100%; column-width: 100cqw; column-gap: 0; column-fill: auto; white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--font-size-card-title); line-height: 1.4; transition: transform var(--duration-standard) var(--ease-mechanical); }
   nav { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }

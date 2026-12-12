@@ -1,7 +1,3 @@
-<script lang="ts" module>
-  export { blankBoxes };
-</script>
-
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import Illustration from "#lib/Illustration.svelte";
@@ -55,14 +51,6 @@
   {:else if sheet.illustration}
     <div class="plan">{@render print(sheet.illustration)}</div>
   {/if}
-  {#if sheet.steps}
-    <h3>Right now</h3>
-    <ol>
-      {#each sheet.steps as step, index (index)}
-        <li>{@render copy(step)}</li>
-      {/each}
-    </ol>
-  {/if}
   {#if sheet.stickers}
     <StickerStrip stickers={sheet.stickers} />
   {/if}
@@ -82,7 +70,7 @@
           {#if slip.mark}<small>{slip.mark}</small>{/if}
           {#if slip.cost !== undefined}<b>Cost {slip.cost}{slip.each ? " each" : ""}</b>{/if}
         </div>
-        {#each slip.text.split("\n\n") as paragraph, i (i)}
+        {#each slip.text.split("\n\n").filter(Boolean) as paragraph, i (i)}
           {#if paragraph === "Discovering new areas of PEARL" || paragraph === "Hatchways"}
             <h4>{paragraph}</h4>
           {:else}
@@ -117,7 +105,7 @@
   h3 { display: flex; gap: var(--space-1); align-items: center; font-size: var(--font-size-sheet-title); }
   h4 { font-weight: 700; margin-top: var(--space-2); color: var(--ink-stamp-allied); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); font-weight: 700; text-transform: uppercase; }
-  header small, article > h3 { color: var(--ink-stamp-soviet); }
+  header small { color: var(--ink-stamp-soviet); }
   .lead, .illustrated { display: flex; align-items: center; gap: var(--space-4); }
   .lead { font-weight: 600; font-size: var(--font-size-overlay-title); line-height: 1.25; font-family: var(--font-print); }
   .lead p { white-space: pre-line; }
@@ -125,9 +113,6 @@
   .photo:has(:global(img)) { height: 6rem; mix-blend-mode: multiply; }
   .lead .photo { width: 11rem; height: 9rem; }
   .plan { height: min(14rem, 33cqh); }
-  ol { padding-left: var(--space-6); list-style: decimal; }
-  li { padding-left: var(--space-1); margin-top: var(--space-2); }
-  li::marker { font-weight: 700; color: var(--ink-stamp-soviet); }
   section {
     background: var(--surface-sticker); border-left: 0.25rem solid var(--ink-stamp-allied); box-shadow: var(--shadow-slip);
     padding: var(--space-3) var(--space-4); margin-top: var(--space-3);
