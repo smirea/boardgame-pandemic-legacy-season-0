@@ -1,42 +1,48 @@
 <script lang="ts">
-  import { pack, type PlayerView, type ObjectiveView } from "@repo/game";
+  import { pack, type CityId, type PlayerView, type ObjectiveView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
-  let { view, palette, choosing, oninspect }: {
+  let { view, palette, choosing, pinned, onpreview, oninspect }: {
     view: PlayerView;
     palette: Palette;
     choosing: boolean;
+    pinned?: { id: string; city?: CityId };
+    onpreview: (id?: string) => void;
     oninspect: (objective: ObjectiveView) => void;
   } = $props();
 
   function progress(o: ObjectiveView) {
     if (o.status !== "active") return o.status;
-    if (o.revealedTargetCity) return pack.cityById[o.revealedTargetCity].name;
-    if (o.targetCities?.length) return o.targetCities.map((id) => pack.cityById[id].name).join(" + ");
-    if (o.remainingCandidates) return `${o.remainingCandidates.length} possible cities`;
-    if (o.trialCities.length) return `${o.trialCities.length} trial sites`;
     if (o.infiltrationSite) return pack.sites[o.infiltrationSite].name;
-    if (o.kind === "pursuit") {
-      const count = Object.values(view.game!.cities).filter((c) => c.pursuit).length;
-      return `${count} ${count === 1 ? "lead" : "leads"}`;
-    }
+    const count = o.positions.length;
+    const covered = o.positions.filter(p => p.required && p.active >= p.required);
+    if (o.kind === "pursuit") return `${count} ${count === 1 ? "lead" : "leads"}`;
+    if (o.remainingCandidates) return `${count} possible ${count === 1 ? "city" : "cities"}${covered.length ? " · " + covered.length + " covered" : ""}`;
+    if (o.kind === "disrupt-trial") return `${covered.length} of ${count} sites covered`;
+    if (o.positions.length) return o.positions.map(p => `${p.required && p.active >= p.required ? "✓ " : ""}${pack.cityById[p.city].name}`).join(" + ");
     return "In progress";
   }
 </script>
 
 <nav aria-label="Objectives" {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
-    <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || o.status !== "active"}>
+    {@const marked = pinned?.id === o.id}
+    <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || marked || o.status !== "active"}>
       {#snippet trigger()}
-        <button type="button" class:completed={o.status === "completed"} class:failed={o.status === "failed"} onclick={() => oninspect(o)}>
+        <button type="button" class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
+          onpointerenter={() => onpreview(o.id)} onpointerleave={() => onpreview()}
+          onfocus={e => { if (e.currentTarget.matches(":focus-visible")) onpreview(o.id); }} onblur={() => onpreview()}
+          onclick={() => { onpreview(); oninspect(o); }}>
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
               <strong>{o.title}</strong>
-              <span><InlineSymbol id="target" />{progress(o)}</span>
+              <span><InlineSymbol id="target" />{marked && pinned?.city ? pack.cityById[pinned.city].name : progress(o)}
+                {#if marked}<b aria-label="Clear map marks">×</b>{/if}
+              </span>
             </div>
           </PaperSheet>
         </button>
@@ -54,6 +60,8 @@
   div { padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); line-height: 1.1; border-left: 0.25rem solid var(--ink-stamp-soviet); }
   strong { font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-card-title); }
   span { display: flex; gap: var(--space-1-5); align-items: center; font-size: var(--font-size-label); text-transform: capitalize; }
+  .marked div { background: var(--surface-sticker); border-color: var(--ink-stamp-allied); }
+  b { margin-left: auto; }
   .completed div { border-color: var(--ink-stamp-neutral); color: var(--ink-stamp-neutral); }
   .completed strong, .failed strong { text-decoration: line-through; }
   .failed div { color: var(--ink-stamp-soviet); }

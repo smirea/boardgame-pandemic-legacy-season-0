@@ -35,6 +35,8 @@ import {
   liabilityRegion,
   log,
   moveTeam,
+  objectiveCities,
+  objectiveTeamCount,
 } from "./helpers";
 import type {
   Affiliation,
@@ -455,35 +457,17 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       }
       const obj = game.objectives.find((o) => o.id === action.objective && o.status === "active");
       if (!obj) return "Not an active objective";
-      if (obj.kind === "known-cities") {
-        const req = obj.requiredTeamsPerCity ?? 1;
-        for (const target of obj.targetCities ?? []) {
-          if (activeTeamsInCity(game, target).length < req) {
-            return `Need ${req} active ${req === 1 ? "team" : "teams"} in ${cityDef(target).name}`;
-          }
-        }
+      const req = objectiveTeamCount(obj);
+      const cities = objectiveCities(world, obj);
+      const short = (id: CityId) => activeTeamsInCity(game, id).length < req;
+      if (obj.kind === "unknown-city" && !obj.targetRevealed) {
+        if (cities.every(short)) return `Place ${req} active ${req === 1 ? "team" : "teams"} in a remaining candidate city.`;
         return null;
       }
-      if (obj.kind === "unknown-city") {
-        if (obj.targetRevealed && obj.hiddenCardId) {
-          const target = cityOfCard(game, obj.hiddenCardId)!;
-          if (activeTeamsInCity(game, target).length < (obj.requiredTeamsPerCity ?? 1)) {
-            return `Need an active team in ${cityDef(target).name}`;
-          }
-          return null;
-        }
-        // Gambling on an unknown city: must have at least 1 active team in a possible candidate city!
-        const anyCandidateActive = pack.cities.some(
-          (ct) =>
-            (!obj.unknownRegion || ct.region === obj.unknownRegion) &&
-            (!obj.unknownAffiliation || ct.affiliation === obj.unknownAffiliation) &&
-            (!obj.unknownControlCentersOnly || world.campaign.cities[ct.id].controlCenter) &&
-            activeTeamsInCity(game, ct.id).length >= (obj.requiredTeamsPerCity ?? 1),
-        );
-        if (!anyCandidateActive) {
-          return "Must have at least 1 active team in a candidate city to Acquire Targets";
-        }
-        return null;
+      if (obj.kind === "known-cities" || obj.kind === "unknown-city" || obj.kind === "bug-existing-control-center") {
+        if (!cities.length) return "No target in this region";
+        const target = cities.find(short);
+        return target ? `Need ${req} active ${req === 1 ? "team" : "teams"} in ${cityDef(target).name}` : null;
       }
       if (obj.kind === "quarantine-exposed") {
         const target = action.targetCity;
@@ -492,19 +476,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
         if (cityErr) return cityErr;
         if (cityDef(target).region !== obj.region) return "Target city is not in the objective region";
         if (world.campaign.cities[target].exposedIntensity === null) return "That city is not Exposed";
-        if (activeTeamsInCity(game, target).length < (obj.requiredTeamsPerCity ?? 2)) {
-          return `Need ${obj.requiredTeamsPerCity ?? 2} active teams in ${cityDef(target).name}`;
-        }
-        return null;
-      }
-      if (obj.kind === "bug-existing-control-center") {
-        const ccCity = pack.cities.find(
-          (ct) => ct.region === obj.region && world.campaign.cities[ct.id].controlCenter,
-        );
-        if (!ccCity) return "No Control Center found in objective region";
-        if (activeTeamsInCity(game, ccCity.id).length < (obj.requiredTeamsPerCity ?? 2)) {
-          return `Need ${obj.requiredTeamsPerCity ?? 2} active teams in ${ccCity.name}`;
-        }
+        if (short(target)) return `Need ${req} active teams in ${cityDef(target).name}`;
         return null;
       }
       return "Cannot use Acquire Targets on this objective type";
@@ -519,9 +491,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (!hasRule(world.campaign, "L")) return "Disrupt Trial action is not unlocked";
       const obj = game.objectives.find((o) => o.id === action.objective && o.status === "active");
       if (!obj || obj.kind !== "disrupt-trial") return "Not an active Disrupt Trial objective";
-      const trialCities = obj.trialCardIds
-        .map((id) => cityOfCard(game, id))
-        .filter((c): c is CityId => c !== null);
+      const trialCities = objectiveCities(world, obj);
       const covered = trialCities.filter((cid) => activeTeamsInCity(game, cid).length > 0);
       if (obj.trialRequireAll) {
         if (trialCities.length === 0 || covered.length < trialCities.length) {
@@ -1122,7 +1092,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
         const targetCity = obj.hiddenCardId ? cityOfCard(game, obj.hiddenCardId)! : undefined;
         obj.targetRevealed = true;
         if (targetCity) obj.revealedTargetCity = targetCity;
-        const ok = targetCity !== undefined && activeTeamsInCity(game, targetCity).length >= (obj.requiredTeamsPerCity ?? 1);
+        const ok = targetCity !== undefined && activeTeamsInCity(game, targetCity).length >= objectiveTeamCount(obj);
         obj.status = ok ? "completed" : "failed";
         log(game, {
           t: "action",
@@ -1183,9 +1153,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "disrupt-trial": {
       const obj = game.objectives.find((o) => o.id === action.objective)!;
-      const trialCities = obj.trialCardIds
-        .map((id) => cityOfCard(game, id))
-        .filter((c): c is CityId => c !== null);
+      const trialCities = objectiveCities(world, obj);
       const disrupted = trialCities.filter((cid) => activeTeamsInCity(game, cid).length > 0);
       obj.status = "completed";
       log(game, {

@@ -375,10 +375,24 @@
   </T.Mesh>
 {/each}
 
-<!-- Telemetry hover Risk Spotlights (Incident / Outbreak / Target) -->
 {#each renderedSpotlights as sp (sp.city + sp.kind)}
+  {@const start = Math.PI * (labelOffset(sp.city) < 0 ? 0.75 : -0.25)}
   <T.Mesh position={sp.pos} rotation.x={-Math.PI / 2}>
-    <T.RingGeometry args={[0.013, 0.015, 48]} />
+    {#if sp.kind === "target"}
+      <T.Mesh position.z={-0.0001}>
+        <T.RingGeometry args={[0.0114, 0.016, 48, 1, start, 1.5 * Math.PI]} />
+        <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
+      </T.Mesh>
+      {#each [-1, 1] as side (side)}
+        <T.Mesh position.x={side * 0.0175}>
+          <T.PlaneGeometry args={[0.008, 0.0025]} />
+          <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
+        </T.Mesh>
+      {/each}
+      <T.RingGeometry args={[0.0125, 0.0148, 48, 1, start, 1.5 * Math.PI]} />
+    {:else}
+      <T.RingGeometry args={[0.013, 0.015, 48]} />
+    {/if}
     <T.MeshBasicMaterial
       color={sp.kind === "outbreak"
         ? palette.medusa
@@ -386,7 +400,7 @@
           ? palette.attention
           : palette.stamp}
       transparent
-      opacity={0.92}
+      opacity={sp.kind === "target" ? sp.pct : 0.92}
       side={DoubleSide}
       depthWrite={false}
       toneMapped={false}

@@ -24,6 +24,7 @@ import type {
 } from "./ids";
 import { emitFrames, findFrameTopDown, hasFrame, peekFrame } from "./stack";
 import type {
+  ActiveObjective,
   AliasPage,
   AttachedAsset,
   Campaign,
@@ -444,22 +445,48 @@ export function giveActionTokens(game: Game, seat: SeatId, count: number): numbe
   return given;
 }
 
+function matchesUnknown(world: World, obj: ActiveObjective, city: CityId) {
+  const def = cityDef(city);
+  return (!obj.unknownRegion || def.region === obj.unknownRegion)
+    && (!obj.unknownAffiliation || def.affiliation === obj.unknownAffiliation)
+    && (!obj.unknownControlCentersOnly || world.campaign.cities[city].controlCenter);
+}
+
+export function eligibleCitiesForUnknownObjective(world: World, obj: ActiveObjective): CityId[] {
+  return pack.cities.filter(ct => matchesUnknown(world, obj, ct.id)).map(ct => ct.id);
+}
+
 export function markUnknownElimination(world: World, city: CityId): void {
   const game = world.game;
   if (!game) return;
   for (const obj of game.objectives) {
     if (obj.kind !== "unknown-city" || obj.status !== "active" || obj.targetRevealed) continue;
-    const def = cityDef(city);
-    const hasFilter = Boolean(obj.unknownRegion || obj.unknownAffiliation || obj.unknownControlCentersOnly);
-    if (!hasFilter) continue;
-    const matches =
-      (!obj.unknownRegion || def.region === obj.unknownRegion) &&
-      (!obj.unknownAffiliation || def.affiliation === obj.unknownAffiliation) &&
-      (!obj.unknownControlCentersOnly || world.campaign.cities[city].controlCenter);
-    if (matches && !obj.eliminatedCities.includes(city)) {
-      obj.eliminatedCities.push(city);
-    }
+    if (matchesUnknown(world, obj, city) && !obj.eliminatedCities.includes(city)) obj.eliminatedCities.push(city);
   }
+}
+
+/** Only public locations. A hidden card can resolve a guess but must never help make it. */
+export function objectiveCities(world: World, obj: ActiveObjective): CityId[] {
+  const game = world.game!;
+  switch (obj.kind) {
+    case "known-cities": return obj.targetCities ?? [];
+    case "unknown-city": {
+      if (!obj.targetRevealed) return eligibleCitiesForUnknownObjective(world, obj).filter(id => !obj.eliminatedCities.includes(id));
+      const city = obj.revealedTargetCity ?? (obj.hiddenCardId ? cityOfCard(game, obj.hiddenCardId) : null);
+      return city ? [city] : [];
+    }
+    case "disrupt-trial": return obj.trialCardIds.flatMap(id => cityOfCard(game, id) ?? []);
+    case "pursuit": return pack.cities.filter(c => game.locations[c.id].pursuit).map(c => c.id);
+    case "infiltration": return obj.infiltrationSite ? [pack.sites[obj.infiltrationSite].city] : [];
+    case "quarantine-exposed":
+      return pack.cities.filter(c => c.region === obj.region && world.campaign.cities[c.id].exposedIntensity !== null).map(c => c.id);
+    case "bug-existing-control-center":
+      return pack.cities.filter(c => c.region === obj.region && world.campaign.cities[c.id].controlCenter).map(c => c.id);
+  }
+}
+
+export function objectiveTeamCount(obj: ActiveObjective) {
+  return obj.requiredTeamsPerCity ?? (obj.kind === "quarantine-exposed" || obj.kind === "bug-existing-control-center" ? 2 : 1);
 }
 
 /** Moves a team piece to `to`, automatically removing a Pursuit token if the team is active there (Rule K). */

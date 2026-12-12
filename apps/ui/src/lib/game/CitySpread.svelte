@@ -1,14 +1,16 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { pack, type CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
-  let { cities, selected, unavailable, onpick }: {
+  let { cities, selected, unavailable, marker, onpick }: {
     cities: readonly CityId[];
     selected?: CityId | readonly CityId[];
     unavailable?: ReadonlySet<CityId>;
+    marker?: Snippet<[CityId]>;
     onpick: (city: CityId) => void;
   } = $props();
   const prefix = $props.id();
@@ -22,15 +24,16 @@
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
         <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
       </svg>
-      <InlineSymbol id={city.affiliation} />
+      <InlineSymbol id={city.affiliation} labeled />
       {city.name}
+      {@render marker?.(city.id)}
     </button>
   {/each}
 </div>
 
 <style>
   svg[aria-hidden] { position: absolute; }
-  div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-1); }
+  div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--city-width, 10rem)), 1fr)); gap: var(--space-1); }
   button { display: flex; align-items: center; text-align: left; gap: var(--space-1); font-size: var(--font-size-body); cursor: pointer; background: var(--surface-manila); color: var(--ink-paper); padding-right: var(--space-1); line-height: 1.1; }
   button:disabled { opacity: 0.45; cursor: default; }
   button:enabled:hover, button:focus-visible, button[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }

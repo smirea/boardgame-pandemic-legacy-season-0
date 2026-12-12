@@ -7,7 +7,7 @@
   import Desk from "#lib/scene/Desk.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import TableCards from "#lib/scene/TableCards.svelte";
-  import type { Table } from "#lib/scene/table.svelte.ts";
+  import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
   let { table, covered = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
@@ -25,6 +25,10 @@
     oninspect?: () => void;
   } = $props();
 
+  const targets = $derived.by(() => {
+    const marks = table.stage.poses.targets!;
+    return CITY_DECK.flatMap(city => marks[city]! > 0 ? [{ city, kind: "target" as const, pct: marks[city]! }] : []);
+  });
   const motion = untrack(() => new BoardMotion(table));
   const seats = $derived(view.game?.seats.map((id) => passportForSeat(view, id)) ?? []);
   let anchor = $state<HTMLDivElement>();
@@ -95,7 +99,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {legalCities} {onmonth} onthreat={inspect} oncityclick={oncity} ondeckclick={ondeck} ongameboxclick={onbox}
+    {legalCities} riskSpotlights={targets} {onmonth} onthreat={inspect} oncityclick={oncity} ondeckclick={ondeck} ongameboxclick={onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
       if (seat) onperson(seat);

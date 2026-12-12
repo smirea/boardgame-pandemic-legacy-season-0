@@ -6,6 +6,8 @@ import { activeEventsInReserve } from "./flow";
 import {
   activeContactsList,
   activeTeamsInCity,
+  objectiveCities,
+  objectiveTeamCount,
   availableTempAliases,
   canMitigateCover,
   citiesWithin,
@@ -800,29 +802,8 @@ function addEventOptions(
         };
         for (const obj of game.objectives) {
           if (obj.status !== "active") continue;
-          for (const tc of obj.targetCities ?? []) addIfEligible(tc);
-          for (const tc of obj.trialCardIds ?? []) {
-            const c = cityOfCard(game, tc);
-            if (c) addIfEligible(c);
-          }
-          if (obj.targetRevealed && obj.hiddenCardId) {
-            const c = cityOfCard(game, obj.hiddenCardId);
-            if (c) addIfEligible(c);
-          }
-          if (obj.kind === "quarantine-exposed") {
-            for (const ct of pack.cities) {
-              if (ct.region === obj.region && world.campaign.cities[ct.id].exposedIntensity !== null) {
-                addIfEligible(ct.id);
-              }
-            }
-          }
-          if (obj.kind === "bug-existing-control-center") {
-            for (const ct of pack.cities) {
-              if (ct.region === obj.region && world.campaign.cities[ct.id].controlCenter) {
-                addIfEligible(ct.id);
-              }
-            }
-          }
+          if (obj.kind === "unknown-city" && !obj.targetRevealed) continue;
+          for (const city of objectiveCities(world, obj)) addIfEligible(city);
         }
         addIfEligible(p.location);
         for (const s of game.seats) addIfEligible(game.players[s].location);
@@ -848,11 +829,8 @@ function addEventOptions(
         const targetCities = new Set<CityId>();
         for (const obj of game.objectives) {
           if (obj.status !== "active") continue;
-          for (const tc of obj.targetCities ?? []) targetCities.add(tc);
-          if (obj.targetRevealed && obj.hiddenCardId) {
-            const c = cityOfCard(game, obj.hiddenCardId);
-            if (c) targetCities.add(c);
-          }
+          if (obj.kind !== "known-cities" && !obj.targetRevealed) continue;
+          for (const city of objectiveCities(world, obj)) targetCities.add(city);
         }
         for (const ct of pack.cities) {
           if (game.locations[ct.id].pursuit || game.locations[ct.id].safehouse) {
@@ -1326,28 +1304,26 @@ function addActionOptions(
         objective: obj.id,
       });
     } else if (obj.kind === "quarantine-exposed") {
-      for (const ct of pack.cities) {
-        if (ct.region === obj.region && world.campaign.cities[ct.id].exposedIntensity !== null) {
-          pushAct(
-            `acquire:${obj.id}:${ct.id}`,
-            `Acquire Targets (${obj.title}) in ${ct.name}`,
-            { a: "acquire-targets", objective: obj.id, targetCity: ct.id },
-          );
-        }
+      for (const city of objectiveCities(world, obj)) {
+        pushAct(
+          `acquire:${obj.id}:${city}`,
+          `Acquire Targets (${obj.title}) in ${cityDef(city).name}`,
+          { a: "acquire-targets", objective: obj.id, targetCity: city },
+        );
       }
     } else if (
       obj.kind === "known-cities" ||
       obj.kind === "unknown-city" ||
       obj.kind === "bug-existing-control-center"
     ) {
-      const blindWarn =
-        obj.kind === "unknown-city" && !obj.targetRevealed
-          ? " (BLIND GUESS — fails if active team is not in hidden target!)"
-          : "";
-      pushAct(`acquire:${obj.id}`, `Acquire Targets${blindWarn}: ${obj.title}`, {
-        a: "acquire-targets",
-        objective: obj.id,
-      });
+      let label = obj.title;
+      if (obj.kind === "unknown-city" && !obj.targetRevealed) {
+        const candidates = objectiveCities(world, obj);
+        const covered = candidates.filter(id => activeTeamsInCity(game, id).length >= objectiveTeamCount(obj));
+        const risk = covered.length < candidates.length ? " A miss fails this objective." : "";
+        label += ` · ${covered.length} of ${candidates.length} possible cities covered.${risk}`;
+      }
+      pushAct(`acquire:${obj.id}`, label, { a: "acquire-targets", objective: obj.id });
     }
   }
 

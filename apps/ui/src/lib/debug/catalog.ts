@@ -61,7 +61,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",
-    principles: ["Keep your hand and the current orders in view.", "Show the price before committing.", "Follow the result on the map and in the log."],
+    principles: ["Keep your hand and the current orders in view.", "Show the price before committing.", "Mark only places the players could know.", "Follow the result on the map and in the log."],
   },
   {
     slug: "campaign", kind: "subsystem", status: "in-progress", title: "Campaign",

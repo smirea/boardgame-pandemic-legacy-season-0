@@ -95,6 +95,7 @@ export class Table {
     this.previousBoard = undefined;
     Object.assign(this.stage.poses.camera!, CAMERA.home);
     Object.assign(this.stage.poses.ring!, { drawn: 0 });
+    this.stage.add("targets", this.#targetPose());
     Object.assign(this.stage.poses["threat-marker"]!, threatSlotPose(this.threatSlot));
     Object.assign(this.stage.poses.dread!, dreadChannels(this.dread));
     this.crossedMonths.forEach((crossed, i) => this.stage.poses[`month-${i}`]!.crossed = Number(crossed));
@@ -123,6 +124,7 @@ export class Table {
   constructor() {
     this.stage.add("camera", { ...CAMERA.home });
     this.stage.add("ring", { x: 0, y: 0, z: 0, drawn: 0 });
+    this.stage.add("targets", this.#targetPose());
     for (const seat of SEATS) {
       const stand = this.#standing(seat, this.at);
       this.stage.add(`pawn-${seat}`, {
@@ -373,6 +375,21 @@ export class Table {
     this.crossedMonths = before.crossedMonths;
     this.threatSlot = before.threatSlot;
     this.dread = before.dread;
+  }
+
+  #targets = new Set<CityId>();
+
+  #targetPose() {
+    return Object.fromEntries(CITY_DECK.map(city => [city, Number(this.#targets.has(city))]));
+  }
+
+  markTargets(cities: readonly CityId[]) {
+    if (cities.length === this.#targets.size && cities.every(city => this.#targets.has(city))) return;
+    this.#targets = new Set(cities);
+    this.stage.play({
+      name: cities.length ? "Mark objective cities" : "Lift objective marks",
+      steps: [{ move: "targets", to: this.#targetPose(), ms: this.reduced ? 0 : 185, ease: "glide" }],
+    }, "passing");
   }
 
   hover(city: CityId | null) {

@@ -7,6 +7,7 @@ import {
   createdUnburnedAliases,
   currentOccupation,
   effectiveSurveillance,
+  eligibleCitiesForUnknownObjective,
   ensureHandLimitDecisions,
   findAsset,
   giveActionTokens,
@@ -45,7 +46,6 @@ import {
 import { nextInt, shuffle } from "./rng";
 import type {
   ActiveInfiltrationSite,
-  ActiveObjective,
   Decision,
   EffectFrame,
   Game,
@@ -638,17 +638,6 @@ export function flipOpeningThreat(world: World): void {
       effect: `opening setup: +${agentsToAdd} agent(s)`,
     });
   }
-}
-
-export function eligibleCitiesForUnknownObjective(world: World, obj: ActiveObjective): CityId[] {
-  return pack.cities
-    .filter((ct) => {
-      if (obj.unknownRegion && ct.region !== obj.unknownRegion) return false;
-      if (obj.unknownAffiliation && ct.affiliation !== obj.unknownAffiliation) return false;
-      if (obj.unknownControlCentersOnly && !world.campaign.cities[ct.id].controlCenter) return false;
-      return true;
-    })
-    .map((ct) => ct.id);
 }
 
 /**

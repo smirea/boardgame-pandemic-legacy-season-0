@@ -2,10 +2,13 @@ import { infiltrationReachability, type CorridorReachability } from "./ui";
 import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
-import { eligibleCitiesForUnknownObjective, escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
+import { escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
 import {
+  activeTeamsInCity,
   cityOfCard,
   effectiveSurveillance,
+  objectiveCities,
+  objectiveTeamCount,
   handLimit,
   hasCheckpoint,
   isSymptomCard,
@@ -34,6 +37,7 @@ import type { OptionItem } from "./options";
 import { offersFor } from "./options";
 import { decisionOwner } from "./plays";
 import type {
+  ActiveObjective,
   AliasPage,
   Campaign,
   Decision,
@@ -64,7 +68,8 @@ export type ObjectiveView = {
   cardCode: string;
   title: string;
   description: string;
-  kind: string;
+  kind: ActiveObjective["kind"];
+  positions: { city: CityId; active: number; required: number | null }[];
   status: "active" | "completed" | "failed";
   targetCities?: CityId[];
   requiredTeamsPerCity?: number;
@@ -304,8 +309,7 @@ function computeUnavailableReasons(
   if (!hasLegal("acquire-targets") && targets.length) {
     const reasons = targets.map(o => reject(world, { type: "ACTION", player: viewer, action: {
       a: "acquire-targets", objective: o.id,
-      ...(o.kind === "quarantine-exposed" && { targetCity: pack.cities.find(c =>
-        c.region === o.region && world.campaign.cities[c.id].exposedIntensity !== null)?.id }),
+      ...(o.kind === "quarantine-exposed" && { targetCity: objectiveCities(world, o)[0] }),
     } }, undoDepth));
     missing("acquire-targets", [...new Set(reasons.filter(Boolean))].join(" · "));
   }
@@ -514,14 +518,11 @@ export function viewFor(
             }),
           ) as NonNullable<PlayerView["game"]>["players"],
           objectives: g.objectives.map((o) => {
-            const remainingCandidates =
-              o.kind === "unknown-city" && !o.targetRevealed
-                ? eligibleCitiesForUnknownObjective(world, o).filter(
-                    (cid) => !o.eliminatedCities.includes(cid),
-                  )
-                : undefined;
+            const cities = objectiveCities(world, o);
+            const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
             return {
               id: o.id,
+              positions: cities.map(city => ({ city, active: activeTeamsInCity(g, city).length, required })),
               cardCode: o.cardCode,
               title: o.title,
               description: o.description,
@@ -534,13 +535,9 @@ export function viewFor(
               unknownControlCentersOnly: o.unknownControlCentersOnly,
               noIdentifyAction: o.noIdentifyAction,
               targetRevealed: o.targetRevealed,
-              revealedTargetCity: o.targetRevealed
-                ? (o.revealedTargetCity ?? (o.hiddenCardId ? cityOfCard(g, o.hiddenCardId) : null))
-                : null,
-              ...(remainingCandidates !== undefined ? { remainingCandidates } : {}),
-              trialCities: o.trialCardIds
-                .map((id) => cityOfCard(g, id))
-                .filter((ct): ct is CityId => ct !== null),
+              revealedTargetCity: o.kind === "unknown-city" && o.targetRevealed ? cities[0] ?? null : null,
+              ...(o.kind === "unknown-city" && !o.targetRevealed ? { remainingCandidates: cities } : {}),
+              trialCities: o.kind === "disrupt-trial" ? cities : [],
               trialRequireAll: o.trialRequireAll,
               trialIntensity: o.trialIntensity,
               pursuitStartCity: o.pursuitStartCity,

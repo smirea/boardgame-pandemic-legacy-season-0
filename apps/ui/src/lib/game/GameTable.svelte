@@ -22,6 +22,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import BoardSurface from "./BoardSurface.svelte";
   import FieldNotes from "./FieldNotes.svelte";
+  import CitySpread from "./CitySpread.svelte";
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
@@ -61,6 +62,9 @@
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
   let choice = $state.raw<Order | null>(null);
+  let preview = $state<string>();
+  let pinned = $state.raw<{ id: string; city?: CityId }>();
+  const tracking = $derived(game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
   let page = $state(0);
   let inspectedEntry = $state<number>();
   const spreads = $derived.by(() => {
@@ -86,7 +90,26 @@
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const choosing = $derived(!!choice || !!detail);
+  $effect(() => {
+    const mark = !choosing && !covered && !site && tracking;
+    table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
+  });
+
+  function inspectObjective(objective: ObjectiveView) {
+    if (pinned?.id === objective.id) pinned = undefined;
+    else detail = { kind: "objective", objective };
+  }
+
+  function locate(objective: ObjectiveView, city?: CityId) {
+    if (site) showSite();
+    detail = null;
+    choice = null;
+    preview = undefined;
+    pinned = { id: objective.id, city };
+  }
+
   const legal = $derived.by(() => {
+    if (tracking && !choice) return new Set<CityId>();
     if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
     const options = choice
       ? choice.plan.kind === "groups" ? [] : choice.choices
@@ -144,6 +167,8 @@
     untrack(() => {
       choice = null;
       firstToken = "";
+      pinned = undefined;
+      preview = undefined;
       const latest = game?.recentLog.at(-1);
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
@@ -161,6 +186,7 @@
 
   function choose(label: string, options: OptionItem[], fromCard?: string) {
     if (!options.length || passive) return;
+    pinned = undefined;
     detail = null;
     if (options.length === 1 && immediate(options[0]!, choice?.plan.kind === "cities")) {
       commit(options[0]!.command);
@@ -183,6 +209,10 @@
   }
 
   function city(id: CityId) {
+    if (pinned && !choice) {
+      detail = { kind: "city", id };
+      return;
+    }
     const routes = choice
       ? choice.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined
       : offers.filter(o => destination(view, o.command) === id);
@@ -241,7 +271,14 @@
 
   function key(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape") return;
-    if (detail || passive) return;
+    if (detail) return;
+    if (pinned) {
+      pinned = undefined;
+      preview = undefined;
+      event.preventDefault();
+      return;
+    }
+    if (passive) return;
     if (choice) choice = choice.previous ?? null;
     else if (firstToken) firstToken = "";
     else if (site) showSite();
@@ -283,7 +320,7 @@
       </div>
     </div>
     <div class="right">
-      <FieldNotes {view} {palette} {choosing} oninspect={(objective) => detail = { kind: "objective", objective }} />
+      <FieldNotes {view} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
       <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom">
@@ -376,12 +413,26 @@
                 <h2>{o.title}</h2>
                 <p>{o.description}</p>
                 {#if o.hint}<p>{o.hint}</p>{/if}
-                {#if o.revealedTargetCity}<h3><InlineSymbol id="target" /> {pack.cityById[o.revealedTargetCity].name}</h3>{/if}
-                {#if o.remainingCandidates}
-                  <h3>Possible locations</h3>
-                  <p>{o.remainingCandidates.map((c) => pack.cityById[c].name).join(" · ")}</p>
+                {#if o.status !== "active"}
+                  <h3>{o.status}{o.revealedTargetCity ? " · " + pack.cityById[o.revealedTargetCity].name : ""}</h3>
+                {:else if o.positions.length}
+                  {@const needsTeams = o.positions.some(p => p.required)}
+                  <div class="locations">
+                    <h3>{o.remainingCandidates ? "Possible cities" : o.kind === "disrupt-trial" ? "Trial sites" : o.kind === "pursuit" ? "Pursuit" : "Location"}</h3>
+                    {#if needsTeams}<span>Active teams / required</span>{/if}
+                  </div>
+                  <div class="targets">
+                    <CitySpread cities={o.positions.map(p => p.city)} onpick={city => locate(o, city)}>
+                      {#snippet marker(city)}
+                        {@const p = o.positions.find(p => p.city === city)!}
+                        {#if p.required}
+                          <strong class:ready={p.active >= p.required}>{p.active >= p.required ? "✓ " : ""}{p.active}/{p.required}</strong>
+                        {/if}
+                      {/snippet}
+                    </CitySpread>
+                  </div>
+                  <button type="button" class="primary" onclick={() => locate(o)}>Show {o.positions.length > 1 ? "all " : ""}on map →</button>
                 {/if}
-                {#if o.trialCities.length}<p>{o.trialCities.map((c) => pack.cityById[c].name).join(" · ")}</p>{/if}
               {:else if detail.kind === "calendar"}
                 {@const month = detail.month}
                 <h2>{pack.monthNames[month]} 1962</h2>
@@ -501,6 +552,11 @@
   .paper-body { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
+  .locations { display: flex; align-items: baseline; justify-content: space-between; }
+  .locations span { font-size: var(--font-size-label); }
+  .targets { --city-width: 13rem; margin-block: var(--space-3) var(--space-5); }
+  .targets strong { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .targets .ready { font-weight: 800; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
   .event { width: min(95vw, 106rem); height: min(90vh, 62rem); }
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { activeAliasOf, createMilestoneScenario, optionsFor, reject, toSave, type Action } from "./index";
+import { activeAliasOf, createMilestoneScenario, optionsFor, pack, reject, toSave, viewFor, type Action } from "./index";
 
 function turn() {
   const world = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
@@ -10,7 +10,7 @@ function turn() {
   const refusal = (action: Action) => reject(world, { type: "ACTION", player, action });
   const options = () => optionsFor(world, player);
   const actions = () => options().flatMap(({ command }) => command.type === "ACTION" ? [command.action] : []);
-  return { game, alias, actor, actions, options, refusal };
+  return { world, player, game, alias, actor, actions, options, refusal };
 }
 
 test("The Shop Owner accepts any two distinct City cards and exactly two, even from a remote command", () => {
@@ -63,4 +63,23 @@ test("Each safehouse relocation and payment has its own command key even when th
   const moves = options().filter(({ command }) => command.type === "ACTION" && command.action.a === "build-safehouse");
   expect(moves.length).toBeGreaterThan(0);
   for (const choice of moves) expect(moves.find(move => move.key === choice.key)?.command).toEqual(choice.command);
+});
+
+test("Acquiring an unknown target requires a team in a still possible city and never signals if the guess is right", () => {
+  const { world, player, game, actions, refusal } = turn();
+  const search = viewFor(world, player).game!.objectives.find(o => o.remainingCandidates?.length)!;
+  const acquire: Action = { a: "acquire-targets", objective: search.id };
+  const eliminated = search.eliminatedCities[0]!;
+  const first = game.teams[`${pack.cityById[eliminated].affiliation}-1`]!;
+  first.city = eliminated;
+  expect(refusal(acquire)).toBeTruthy();
+  expect(actions()).not.toContainEqual(acquire);
+  first.city = null;
+  for (const city of search.remainingCandidates!) {
+    const team = game.teams[`${pack.cityById[city].affiliation}-1`]!;
+    team.city = city;
+    expect(refusal(acquire)).toBeNull();
+    expect(actions()).toContainEqual(acquire);
+    team.city = null;
+  }
 });
