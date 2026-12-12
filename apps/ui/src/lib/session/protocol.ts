@@ -14,7 +14,7 @@ export type ChatEntry = {
   at: number;
 };
 
-export type Presence = {
+export type Presence = null | {
   x: number;
   z: number;
   tool?: CursorTool;
@@ -38,9 +38,10 @@ export type Msg =
   | { t: "sketch"; message: SketchMsg };
 
 export function parsePresence(raw: unknown): Presence {
+  if (raw === null) return null;
   if (!raw || typeof raw !== "object") throw new Error("Invalid presence");
   const obj = raw as Record<string, unknown>;
-  if (typeof obj.x !== "number" || typeof obj.z !== "number") {
+  if (typeof obj.x !== "number" || !Number.isFinite(obj.x) || typeof obj.z !== "number" || !Number.isFinite(obj.z)) {
     throw new Error("Invalid presence coordinates");
   }
   const tool: CursorTool | undefined =

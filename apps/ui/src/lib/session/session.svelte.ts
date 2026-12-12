@@ -109,6 +109,7 @@ export interface SessionView {
   readonly roomTitle: string;
   readonly locked: boolean;
   readonly player: PlayerId;
+  readonly playerName: string;
   readonly localPlayers: readonly PlayerId[];
   readonly activeLocalPlayer: PlayerId;
   readonly peers: readonly PeerInfo[];
@@ -283,6 +284,7 @@ export class GameSession implements SessionView {
     this.#unsubCursors = this.#cursors.subscribe((tracked) => {
       const next: Record<string, { x: number; z: number; tool?: CursorTool }> = {};
       for (const [id, entry] of Object.entries(tracked)) {
+        if (entry.resting) continue;
         next[id] = entry.tool
           ? { x: entry.x, z: entry.y, tool: entry.tool }
           : { x: entry.x, z: entry.y };
@@ -309,6 +311,7 @@ export class GameSession implements SessionView {
 
     this.#net.on("peers", (peers) => {
       this.peers = peers;
+      this.#cursors.retain(new Set(peers.filter((p) => p.connected).map((p) => p.id)));
       if (this.#host) {
         for (const p of peers) {
           if (p.id !== this.selfId) {
@@ -382,6 +385,8 @@ export class GameSession implements SessionView {
     }
   }
 
+  get playerName(): string { return this.#name; }
+
   get sketch(): SvelteSketch {
     return this.#sketch;
   }
@@ -433,7 +438,7 @@ export class GameSession implements SessionView {
   }
 
   optionsForSeat(seat: SeatId): readonly OptionItem[] {
-    if (this.moment) return [];
+    if (this.moment || (this.mode !== "solo" && seat !== this.view?.viewerSeat)) return [];
     if (this.#engine) {
       const world = this.#engine.state.world;
       const player = world.table.seats.find((s) => s.seat === seat)?.player;
@@ -516,7 +521,7 @@ export class GameSession implements SessionView {
     const entry: ChatEntry = {
       id: crypto.randomUUID(),
       from: this.activeLocalPlayer,
-      name: mySeat?.name || storedName(),
+      name: mySeat?.name || this.#name,
       text: trimmed,
       at: Date.now(),
     };
@@ -535,7 +540,7 @@ export class GameSession implements SessionView {
   }
 
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void {
-    if (this.status !== "connected" || !point) return;
+    if (this.status !== "connected") return;
     this.#net.sendPresence(point);
   }
 
@@ -675,6 +680,7 @@ export class GameSession implements SessionView {
     if (this.#persist) void replayLibrary.flush();
     this.#sketch.dispose();
     this.#unsubCursors();
+    this.#cursors.dispose();
     this.#net.close();
   }
 
@@ -742,8 +748,8 @@ export class GameSession implements SessionView {
     }
     if (requiresAgreement(world, cmd) && !this.#agreed(cmd)) return null;
     if (cmd.type === "FINISH_UPKEEP") {
-      for (const { player } of world.table.seats) {
-        if (!world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
+      for (const player of new Set(world.table.seats.map((s) => s.player))) {
+        if (!this.#engine.state.world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
       }
     } else {
       this.#engine.dispatch(cmd);
@@ -779,7 +785,6 @@ export class GameSession implements SessionView {
     const solo = this.mode === "solo";
     const id = solo ? effectiveSoloViewer(world, viewer, this.selectedLocalPlayer) : viewer;
     const view = viewFor(world, id, 60, undoDepth, solo ? world.table.seats[0]?.player : id);
-    if (progress.moment) view.options = [];
     return { view, ...progress };
   }
 
@@ -901,6 +906,7 @@ export class GameSession implements SessionView {
         break;
       case "draw-ask":
         if (this.#host) {
+          this.#host.send({ t: "sketch", message: { t: "draw-clear" } }, from);
           for (const message of this.#sketch.whole()) {
             this.#host.send({ t: "sketch", message }, from);
           }

@@ -67,9 +67,9 @@
   aside {
     position: absolute;
     pointer-events: none;
-    left: 74%;
-    top: 0;
-    width: min(18vw, 31vh);
+    left: var(--space-5);
+    bottom: 13rem;
+    width: min(14vw, 24vh);
     aspect-ratio: 1.61;
     border-radius: 5%;
     background: var(--cover) center/100% 100%;

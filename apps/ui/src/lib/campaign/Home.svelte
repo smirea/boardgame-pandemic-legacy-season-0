@@ -14,10 +14,11 @@
   type Page = "new" | "host" | "join" | "resume" | "replay";
   type Summary = SavedGameSummary<CampaignSaveMeta>;
 
-  let { library, isolated = false, invitation, onopen, recordings, onreplay }: {
+  let { library, isolated = false, invitation, lastName, onopen, recordings, onreplay }: {
     library: typeof saveLibrary;
     isolated?: boolean;
     invitation?: string;
+    lastName?: string;
     onopen: (request: ActiveGameSession, fresh: boolean, name: string) => Promise<void>;
     recordings: () => Promise<ReplaySummary[]>;
     onreplay: (id: string) => void;
@@ -29,7 +30,7 @@
     resume: "Saved campaigns", replay: "Recordings",
   };
   let page = $state<Page | null>(untrack(() => invitation ? "join" : null));
-  let name = $state(untrack(() => isolated ? "Player" : storedName()));
+  let name = $state(untrack(() => lastName ?? (isolated ? "Player" : storedName())));
   let title = $state("Operation Medusa");
   let password = $state("");
   let code = $state(untrack(() => invitation ?? ""));

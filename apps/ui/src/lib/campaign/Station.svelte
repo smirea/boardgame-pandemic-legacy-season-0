@@ -30,6 +30,7 @@
   let menu = $state(false);
   let problem = $state("");
   let closed = false;
+  let lastName = $state<string>();
   let invitation = $state(untrack(() => page.url.searchParams.get("join") ?? undefined));
   const fatal = $derived(problem || session?.fatal);
 
@@ -39,6 +40,7 @@
   }
 
   async function open(request: ActiveGameSession, fresh: boolean, name?: string) {
+    if (name) lastName = name;
     opening = true;
     try {
       const entry = request.mode === "join" || fresh ? null : await library.get(request.saveId);
@@ -169,7 +171,7 @@
       </button>
     {/if}
   {:else}
-    <Home {library} {isolated} {invitation} onopen={open} {recordings} onreplay={replay} />
+    <Home {library} {isolated} {invitation} {lastName} onopen={open} {recordings} onreplay={replay} />
   {/if}
 </div>
 

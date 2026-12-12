@@ -106,6 +106,12 @@
     else detail = { kind: "decks" };
   }
 
+  function threat() {
+    const next = view.options.find((o) => o.command.type === "DRAW_THREAT" || o.command.type === "FLIP_OPENING_THREAT");
+    if (next && !passive) commit(next.command);
+    else detail = { kind: "decks" };
+  }
+
   function key(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape") return;
     if (covers.closeTop()) event.preventDefault();
@@ -116,7 +122,7 @@
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
+  <BoardSurface {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} onbox={() => onbox?.()} />
   {#if game && viewer}
     <div class="top">
       <button class="date" type="button" onclick={onmenu}>
@@ -125,7 +131,7 @@
       </button>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {view} {seat} stock={assets} small position={i} onportrait={person} oncard={card} />
+          <PlayerHand {view} {seat} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>

@@ -42,7 +42,7 @@
 </script>
 
 <section
-  class:small class:active
+  class:small class:active data-seat={seat}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, hand.length)}
   style:--anchor={`${position * 50}%`}
@@ -67,7 +67,7 @@
         {#each hand as item, i (item.id)}
           {@const d = i - (hand.length - 1) / 2}
           <button
-            type="button" class="card" class:chosen={selected.includes(item.id)}
+            type="button" class="card" data-hand-card={item.id} class:chosen={selected.includes(item.id)}
             aria-label={`${item.card.title} · ${name}`}
             style:--tilt={`${Math.max(-5, Math.min(5, d * (small ? 2 : 1.4)))}deg`}
             style:--rise={`${Math.min(0.4, d * d * 0.04)}rem`}
@@ -111,7 +111,6 @@
     position: relative; justify-self: center; width: 7.25rem; cursor: pointer; transform-origin: bottom;
     transform: translateY(var(--rise)) rotate(var(--tilt));
     transition: transform var(--duration-standard) var(--ease-mechanical);
-    animation: deal var(--duration-deliberate) var(--ease-mechanical);
   }
   .chosen { bottom: 0.6rem; }
   .card:hover, .card:focus-visible { z-index: 1; transform: translateY(-1.2rem) scale(1.5); }
@@ -123,11 +122,11 @@
   .small .cards { width: 7.25rem; height: 4.5rem; flex: none; }
   .small .fan {
     position: absolute; top: 0; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
-    width: min(6.5rem, calc(var(--count) * 1.4rem)); transition: width var(--duration-standard) var(--ease-mechanical);
+    width: min(6.5rem, calc(var(--count) * 1.4rem)); transition: width var(--duration-standard) var(--ease-mechanical), top var(--duration-standard) var(--ease-mechanical);
   }
   .small .card { width: 2.875rem; transform-origin: top; transition: width var(--duration-standard) var(--ease-mechanical), transform var(--duration-standard) var(--ease-mechanical); }
-  .small .cards:is(:hover, :focus-within) .fan { width: min(57rem, calc(var(--count) * 8rem)); }
+  .small .cards:is(:hover, :focus-within) .fan { top: calc(100% - var(--space-1)); width: min(41rem, calc(var(--count) * 8rem)); }
   .small .cards:is(:hover, :focus-within) .card { width: 8rem; }
   .small .card:hover, .small .card:focus-visible { transform: scale(1.38); }
-  @keyframes deal { from { opacity: 0; transform: translate(2rem, -3rem) rotate(12deg); } }
+  .small .card:last-child { transform-origin: top right; }
 </style>

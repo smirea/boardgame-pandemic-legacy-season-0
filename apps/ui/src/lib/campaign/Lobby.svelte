@@ -6,7 +6,6 @@
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
-  import { storedName } from "#lib/session/stored.ts";
 
   let { session, view, palette, onmenu }: {
     session: SessionView;
@@ -93,7 +92,7 @@
             {#if !connected(person.player)}
               {#if seated}<p>Offline</p>
               {:else}
-                <button type="button" onclick={() => session.send({ type: "TAKE_SEAT", player: session.player, name: storedName(), seat })}>Reclaim seat</button>
+                <button type="button" onclick={() => session.send({ type: "TAKE_SEAT", player: session.player, name: session.playerName, seat })}>Reclaim seat</button>
               {/if}
             {:else if !solo && mine}
               <button type="button" onclick={() => session.send({ type: "LEAVE", player: session.player })}>Leave seat</button>
@@ -103,7 +102,7 @@
           <button type="button" class="empty"
             onclick={() => solo ? session.addSoloSeat() : session.send(seated
               ? { type: "SEAT", seat, player: session.player }
-              : { type: "JOIN", seat, player: session.player, name: storedName() })}>
+              : { type: "JOIN", seat, player: session.player, name: session.playerName })}>
             <span aria-hidden="true">+</span>{solo ? "Add player" : seated ? "Move here" : "Take seat"}
           </button>
         {/if}

@@ -21,6 +21,7 @@ export class ReplaySessionView implements SessionView {
   readonly room = null;
   readonly roomTitle = "Replay Archive";
   readonly locked = false;
+  readonly playerName = "Spectator";
   readonly player = "spectator" as PlayerId;
   readonly localPlayers: readonly PlayerId[] = ["spectator" as PlayerId];
   readonly activeLocalPlayer = "spectator" as PlayerId;
