@@ -22,7 +22,7 @@ function face(
   ear: Point,
   lobe: Point,
   lips: [near: number, center: number, far: number, seam: number, tilt: number],
-  jaw?: { edge: string; tilt: number; flare: number },
+  jaw?: { edge?: string; neck?: number; beard?: { tilt: number; flare: number; reach: number; drop: number } },
 ) {
   const [left, right, chin] = bounds;
   const [x, y, far, fy] = eyes;
@@ -48,12 +48,13 @@ export const heads: Record<Person, ReturnType<typeof face>> = {
   grant:  face([45, 53], [97, 546, 550], [350, 241, 491, 266], [135, 258], [164, 379], [379, 450, 503, 404, .10]),
   walter: face([45, 55], [53, 516, 562], [323, 253, 466, 274], [94, 261], [125, 394], [348, 415, 465, 429, .06]),
   frank:  face([43, 47], [82, 561, 556], [338, 215, 487, 244], [129, 226], [142, 363], [331, 445, 499, 379, .18],
-    { edge: "V40 H56 C55 63 39 84 17 83 Q-12 81 -28 69", tilt: .105, flare: .035 }),
+    { edge: "V40 H56 C55 63 39 84 17 83 Q-12 81 -28 69", beard: { tilt: .105, flare: .035, reach: 6, drop: 7 } }),
   helen:  face([44, 50], [63, 529, 538], [319, 230, 469, 257], [105, 275], [142, 399], [375, 444, 494, 396, .13]),
   simone: face([43, 51], [106, 561, 527], [350, 258, 504, 267], [144, 306], [176, 418], [345, 426, 501, 398, .04]),
   vera:   face([43, 52], [83, 533, 546], [323, 257, 477, 266], [124, 302], [158, 415], [375, 441, 481, 415, .03]),
   june:   face([42, 50], [97, 564, 568], [337, 252, 508, 274], [141, 300], [174, 424], [395, 474, 526, 430, .08]),
-  sylvie: face([42, 49], [72, 510, 549], [308, 245, 453, 266], [107, 302], [150, 424], [373, 434, 478, 424, .05]),
+  sylvie: face([42, 49], [72, 510, 549], [308, 245, 453, 266], [107, 302], [150, 424], [373, 434, 478, 424, .05],
+    { neck: 2.5 }),
 };
 
 type Tailoring = [center: number, rim: number, radius: number, firstPin: Point, ...extra: Point[]];
@@ -126,55 +127,70 @@ const beardTones = {
 // Seat coordinates are the top of the ear opening, the far hairline at brow height
 // and the vertical correction at that temple. Alternate plates have their own registration.
 type FittedCut = { box: Box; seat: [earX: number, earY: number, temple: number, rise?: number]; art?: string };
-type HairFit = FittedCut & {
-  underHat?: FittedCut;
-  updo?: { drop: number; pinned?: FittedCut };
+type Arrangement = FittedCut & { coversEar?: boolean; behindEar?: FittedCut };
+type HairFit = Arrangement & {
+  underHat?: Arrangement;
+  updo?: { drop: number; pinned?: Arrangement };
+  feather?: number;
   beardTone?: BeardTone;
   ease?: number;
-  coversEar?: boolean;
   drape?: boolean;
-  behindEar?: FittedCut;
+  fall?: string;
 };
 const cuts: Record<string, HairFit> = {
-  ducktail: { box: [-70, -82, 121, 136], seat: [-49, 7, 41, -2], beardTone: beardTones.black },
-  crest: { box: [-49, -70, 88, 72], seat: [-51, 4, 45], beardTone: beardTones.auburn, underHat: { box: [-49, -94, 88, 77], seat: [-51, 4, 45, 26] } },
+  ducktail: { feather: 4, box: [-70, -82, 121, 136], seat: [-49, 7, 41, -2], underHat: { box: [-70, -82, 121, 136], seat: [-49, 7, 41, -15] }, beardTone: beardTones.black },
+  crest: { box: [-44, -72, 84, 62], seat: [-51, 4, 45], beardTone: beardTones.auburn, underHat: { box: [-49, -94, 88, 68], seat: [-51, 4, 45, 26] } },
   champagne: { box: [-91, -83, 151, 149], seat: [-51, 12, 43], beardTone: beardTones.fair, behindEar: { box: [-89, -82, 150, 173], seat: [-48, 5, 41, -20], art: "champagne-ear" }, coversEar: true, drape: true, ease: 4 },
-  siren: { box: [-92, -92, 146, 218], seat: [-51, 12, 41], behindEar: { box: [-95, -82, 148, 221], seat: [-46, 7, 36, -7], art: "siren-ear" }, coversEar: true, drape: true, ease: 3 },
+  siren: {
+    feather: 11, box: [-92, -92, 146, 218], seat: [-51, 12, 35], coversEar: true, drape: true, ease: 3,
+    behindEar: { box: [-95, -82, 148, 221], seat: [-46, 7, 36, -7], art: "siren-ear" },
+    underHat: {
+      box: [-92, -92, 146, 218], seat: [-51, 12, 35], coversEar: true, art: "siren-tucked",
+      behindEar: { box: [-95, -82, 148, 221], seat: [-46, 7, 36, -7], art: "siren-tucked-ear" },
+    },
+  },
   part: { box: [-68, -73, 118, 111], seat: [-47, 4, 43] },
-  crew: { box: [-68, -67, 116, 100], seat: [-50, 2, 42], beardTone: beardTones.fair },
+  crew: { feather: 7, box: [-68, -67, 116, 100], seat: [-50, 2, 42], beardTone: beardTones.fair },
   comb: { box: [-68, -58, 116, 95], seat: [-48, 6, 39], beardTone: beardTones.silver },
-  flat: { box: [-71, -72, 116, 123], seat: [-51, 2, 39], beardTone: beardTones.black },
-  pomp: { box: [-72, -84, 121, 145], seat: [-49, 5, 40], beardTone: beardTones.auburn },
-  streak: { box: [-70, -72, 121, 124], seat: [-48, 4, 41], beardTone: beardTones.silver },
+  flat: { feather: 7, box: [-71, -72, 116, 123], seat: [-51, 2, 39], beardTone: beardTones.black },
+  pomp: { feather: 7, box: [-72, -84, 121, 145], seat: [-49, 5, 40], beardTone: beardTones.auburn },
+  streak: { feather: 7, box: [-70, -72, 121, 124], seat: [-48, 4, 41], beardTone: beardTones.silver },
   surfer: { box: [-72, -77, 128, 129], seat: [-49, 3, 42], beardTone: beardTones.fair },
   mop: { box: [-74, -81, 130, 132], seat: [-48, 2, 44, -3], ease: 3 },
   curls: { box: [-76, -83, 129, 132], seat: [-47, 0, 42], beardTone: beardTones.auburn, ease: 2 },
-  silver: { box: [-73, -73, 121, 120], seat: [-50, 0, 39], beardTone: beardTones.silver },
+  silver: { feather: 7, box: [-73, -73, 121, 120], seat: [-50, 0, 39], beardTone: beardTones.silver },
   wave: { box: [-72, -83, 124, 132], seat: [-48, 0, 40] },
   coils: { box: [-70, -72, 120, 106], seat: [-49, 2, 41], beardTone: beardTones.black },
-  locs: { box: [-107, -78, 181, 195], seat: [-52, -3, 46], beardTone: beardTones.black, drape: true, ease: 4 },
-  afro: { box: [-87, -96, 154, 153], seat: [-46, 9, 44], beardTone: beardTones.black, underHat: { box: [-74, -92, 135, 136], seat: [-37, 2, 44] }, drape: true, ease: 6 },
-  shag: { box: [-83, -92, 151, 159], seat: [-44, -1, 45], beardTone: beardTones.auburn, drape: true, ease: 5 },
-  court: { box: [-87, -82, 154, 165], seat: [-51, 4, 44], beardTone: beardTones.silver, coversEar: true, drape: true, ease: 5 },
-  knot: { box: [-71, -97, 119, 140], seat: [-51, 3, 38], underHat: { box: [-89, -69, 149, 148], seat: [-48, 7, 44, -5], art: "knot-tucked" }, beardTone: beardTones.black },
+  locs: { feather: 4, box: [-107, -78, 181, 195], seat: [-52, -3, 47], beardTone: beardTones.black, drape: true, ease: 4 },
+  afro: { fall: "M-104 24 C-104 -12 -91 -42 -50 -45 V90 H-104Z", box: [-87, -96, 154, 153], seat: [-46, 9, 44], beardTone: beardTones.black, underHat: { box: [-74, -92, 135, 136], seat: [-37, 2, 44] }, drape: true, ease: 6 },
+  shag: { box: [-83, -92, 151, 159], seat: [-44, -1, 45, 10], beardTone: beardTones.auburn, drape: true, ease: 5 },
+  court: { box: [-87, -82, 154, 172], seat: [-51, 4, 44], beardTone: beardTones.silver, coversEar: true, drape: true, ease: 5 },
+  knot: { box: [-71, -97, 119, 140], seat: [-51, 3, 38], underHat: { box: [-89, -76, 149, 151], seat: [-48, 2, 44, -4], art: "knot-tucked" }, beardTone: beardTones.black },
   ginger: { box: [-82, -92, 137, 141], seat: [-47, 4, 41], beardTone: beardTones.auburn, drape: true, ease: 3 },
   twist: { updo: { drop: 9 }, box: [-82, -96, 128, 139], seat: [-48, 0, 36], underHat: { box: [-86, -81, 143, 131], seat: [-48, 7, 43] } },
   crop: { box: [-79, -86, 132, 124], seat: [-43, 3, 40], ease: 3 },
-  beehive: { updo: { drop: 0 }, box: [-93, -121, 146, 171], seat: [-50, 0, 41, -2], underHat: { box: [-94, -92, 152, 159], seat: [-45, -1, 43, -24], art: "beehive-tucked" }, ease: 4 },
-  hollywood: { box: [-98, -92, 164, 158], seat: [-42, 9, 45, -3], beardTone: beardTones.silver, drape: true, ease: 6 },
+  beehive: { updo: { drop: 0 }, box: [-93, -121, 146, 171], seat: [-50, 0, 41, -2], underHat: { box: [-94, -92, 152, 159], seat: [-48, 4, 43, -24], art: "beehive-tucked" }, ease: 4 },
+  hollywood: { fall: "M-111 22 Q-111 -29 -63 -34 V99 H-111Z", box: [-98, -92, 164, 158], seat: [-42, 5, 45, -3], beardTone: beardTones.silver, drape: true, ease: 6 },
   bob: { box: [-98, -86, 172, 155], seat: [-51, 12, 43], beardTone: beardTones.black, behindEar: { box: [-90, -86, 164, 180], seat: [-48, 6, 45, -9], art: "bob-ear" }, coversEar: true, drape: true, ease: 7 },
-  pony: { box: [-108, -97, 160, 169], seat: [-43, -2, 41], beardTone: beardTones.auburn, drape: true, ease: 4 },
+  pony: {
+    fall: "M-132 61 C-132 -25 -108 -31 -58 -33 L-42 -28 V120 H-132Z",
+    box: [-108, -97, 160, 169], seat: [-43, -2, 41], beardTone: beardTones.auburn, drape: true, ease: 4,
+    underHat: { box: [-108, -97, 160, 169], seat: [-52, -1, 42], art: "pony-tucked" },
+  },
   flip: { box: [-107, -101, 182, 173], seat: [-51, 12, 42], underHat: { box: [-105, -88, 180, 183], seat: [-50, 8, 47, -17], art: "flip-tucked" }, behindEar: { box: [-106, -86, 179, 184], seat: [-52, 4, 45, -17], art: "flip-ear" }, coversEar: true, drape: true, ease: 6 },
-  crown: { updo: { drop: 14 }, box: [-84, -96, 132, 146], seat: [-44, -1, 39], beardTone: beardTones.silver },
+  crown: { fall: "M-101 27 Q-101 -20 -58 -32 V92 H-101Z", updo: { drop: 14 }, box: [-84, -96, 132, 146], seat: [-44, -1, 39], beardTone: beardTones.silver },
   pixie: { box: [-77, -83, 129, 134], seat: [-48, -2, 43, -4] },
-  rolls: { updo: { drop: 5, pinned: { box: [-82, -73, 132, 122], seat: [-50, 3, 35] } }, box: [-82, -95, 132, 144], seat: [-50, -3, 36], beardTone: beardTones.auburn, underHat: { box: [-78, -68, 129, 116], seat: [-49, 3, 36] }, drape: true, ease: 3 },
-  chignon: { updo: { drop: 13 }, box: [-101, -93, 154, 149], seat: [-50, -2, 39], drape: true, ease: 4 },
-  tiara: { box: [-89, -101, 140, 153], seat: [-46, 6, 39], underHat: { box: [-93, -90, 149, 167], seat: [-44, 13, 45, -10], art: "tiara-tucked" }, beardTone: beardTones.fair },
-  braid: { box: [-90, -80, 154, 236], seat: [-44, 4, 45, -3], drape: true, ease: 2 },
+  rolls: { updo: { drop: 8, pinned: { box: [-82, -73, 132, 122], seat: [-50, -1, 35] } }, box: [-82, -95, 132, 144], seat: [-50, -7, 36], beardTone: beardTones.auburn, underHat: { box: [-78, -68, 129, 116], seat: [-49, -1, 36] }, drape: true, ease: 3 },
+  chignon: { updo: { drop: 13 }, box: [-101, -93, 154, 149], seat: [-50, -2, 36], drape: true, ease: 4 },
+  tiara: { box: [-89, -101, 140, 153], seat: [-46, 6, 39], underHat: { box: [-93, -90, 149, 167], seat: [-49, 17, 45, -10], art: "tiara-tucked" }, beardTone: beardTones.fair },
+  braid: { feather: 4, box: [-90, -80, 154, 236], seat: [-50, 4, 41, -3], drape: true, ease: 2 },
   mod: { box: [-79, -89, 142, 134], seat: [-43, 2, 42, -5], ease: 2 },
-  beach: { box: [-105, -92, 176, 177], seat: [-46, 2, 44], beardTone: beardTones.auburn, drape: true, ease: 6 },
-  scarf: { box: [-86, -92, 143, 148], seat: [-45, 6, 39], underHat: { box: [-85, -83, 143, 143], seat: [-42, 8, 40], art: "scarf-tucked" }, drape: true, ease: 3 },
-  hime: { box: [-103, -92, 171, 179], seat: [-45, 7, 46, -2], beardTone: beardTones.black, drape: true, ease: 5 },
+  beach: { box: [-105, -92, 176, 177], seat: [-46, 2, 41], beardTone: beardTones.auburn, drape: true, ease: 6 },
+  scarf: { box: [-86, -92, 143, 148], seat: [-45, 6, 33, -4], underHat: { box: [-85, -83, 143, 143], seat: [-42, 8, 40], art: "scarf-tucked" }, drape: true, ease: 3 },
+  hime: {
+    box: [-103, -92, 171, 179], seat: [-54, 7, 46, -2], beardTone: beardTones.black, drape: true, ease: 5,
+    underHat: { box: [-103, -92, 171, 179], seat: [-57, 7, 46, -2], art: "hime-tucked" },
+  },
 };
 
 type Hat = {
@@ -208,7 +224,7 @@ const hats: Record<string, Hat> = {
   },
   "hat-cloche-1": {
     art: "atelier/hat-cloche", box: [-90, -111, 173, 127], angle: .34, opening: "M0 96 C16 86 36 78 50 68 Q80 49 96 60 L100 66",
-    crown: "M-31 146 C-2 111 12 88 18 78 Q38 41 74 38 C87 45 85 69 125 98",
+    crown: "M-31 146 C-2 111 12 88 18 78 Q38 41 71 42 C78 47 85 69 125 98",
   },
   "hat-fedora-0": {
     box: [-96, -103, 181, 111], angle: .16, opening: "M0 100 L11 93 C17 62 68 54 84 62 L100 84",
@@ -247,7 +263,7 @@ const hats: Record<string, Hat> = {
     crown: "M-40 146 C-6 116 8 88 20 70 Q44 46 74 54 C88 64 94 97 127 122",
   },
   "hat-flat-1": {
-    box: [-79, -104, 165, 90], snug: [-61, -94, 143, 84], angle: .06,
+    box: [-69, -100, 155, 90], snug: [-61, -94, 143, 84], angle: .06,
     crown: "M-38 141 C-6 110 6 81 11 66 Q36 43 72 54 C85 59 86 82 127 117",
   },
   "hat-alpine-2": {
@@ -288,22 +304,27 @@ function clothing(frame: BodyFrame, garment: Gear | null) {
 function styleLayer(cut: Gear, cap: { raised: boolean } | null, earrings: boolean) {
   if (cut.design === "bare") return null;
   const fit = required(cuts, cut.design);
-  const pinned = cap?.raised ? fit.updo?.pinned : cap && fit.underHat;
-  const tucked = pinned || (earrings ? fit.behindEar : undefined);
+  const shape = (cap?.raised ? fit.updo?.pinned : cap && fit.underHat) ?? fit;
+  const tucked = earrings ? shape.behindEar : undefined;
+  const { art, box, seat } = tucked ?? shape;
   return {
-    ...layer("atelier/hair-" + (tucked?.art ?? cut.design)),
+    ...layer("atelier/hair-" + (art ?? cut.design)),
     beardTone: fit.beardTone,
-    earVisible: !fit.coversEar || !!tucked,
-    drape: fit.drape || !!tucked?.art,
-    box: tucked?.box ?? fit.box,
-    seat: tucked?.seat ?? fit.seat,
+    earVisible: !shape.coversEar || !!tucked,
+    nape: tucked ? "tucked" : fit.drape || art ? "loose" : "short",
+    fall: fit.fall,
+    feather: fit.feather,
+    box, seat,
   };
+}
+function shavedTemples(hair?: Gear) {
+  return hair?.design === "bare" || hair?.design === "crest";
 }
 function hatArt(item: Gear, hair?: Gear, face?: (typeof heads)[Person]) {
   const fit = required(hats, item.id);
   const plate = layer(fit.art ?? (item.finish ? item.id : item.design));
   const cut = hair && cuts[hair.design];
-  const snug = hair?.design === "bare" || hair?.design === "crest";
+  const snug = shavedTemples(hair);
   const updo = fit.perched && cut?.updo;
   const raised = !!updo;
   const [x, y, w, h] = (raised && fit.perched) || (snug && fit.snug) || fit.box;
@@ -350,10 +371,17 @@ function detailArt(item: Gear) {
   const prefix = item.slot === "earrings" ? "ear-" : "mouth-";
   return { ...layer("atelier/" + prefix + item.design), fit: required(detail, item.design), design: item.design };
 }
-function facialHair(item: Gear, tone?: BeardTone) {
-  const color = item.design === "chops" && tone?.chops;
-  const art = "atelier/beard-" + item.design + (color ? "-" + color : "");
-  return { ...layer(art), design: item.design, filter: color ? undefined : tone?.filter };
+function facialHair({ design }: Gear, tone?: BeardTone, shaved = false) {
+  const color = tone?.chops;
+  const chops = () => ({
+    ...layer("atelier/beard-chops" + (color ? "-" + color : "")),
+    filter: color ? undefined : tone?.filter,
+  });
+  return {
+    ...(design === "chops" ? chops() : { ...layer("atelier/beard-" + design), filter: tone?.filter }),
+    design, shaved,
+    temple: design === "boxed" || design === "braid" ? chops() : null,
+  };
 }
 
 export function loosePiece(item: Gear) {
@@ -394,7 +422,7 @@ export function resolveAppearanceLayers(a: AgentAppearance) {
     cap,
     pins: a.accessory.map((id) => pinArt(fittedPiece(a.baseId, "accessory", id))),
     glasses: piece("eyewear"),
-    beard: beard && facialHair(beard, style?.beardTone),
+    beard: beard && facialHair(beard, style?.beardTone, shavedTemples(hair)),
     earrings: earrings && detailArt(earrings),
     mouth: mouth && detailArt(mouth),
     mark: piece("mark"),
@@ -403,7 +431,7 @@ export function resolveAppearanceLayers(a: AgentAppearance) {
 
 export function appearanceLayerSpecs(a: AgentAppearance) {
   const { head, hair, body, cap, pins, beard, earrings, mouth } = resolveAppearanceLayers(a);
-  return [head, hair, body, cap, ...pins, beard, earrings, mouth].filter((s) => s !== null);
+  return [head, hair, body, cap, ...pins, beard, beard?.temple, earrings, mouth].filter((s) => s != null);
 }
 
 export function summarizeAppearance(a: AgentAppearance) {
@@ -423,10 +451,10 @@ for (const frame of ["female", "male"] as const) {
     switch (item.slot) {
       case "wardrobe": clothing(frame, item); break;
       case "hair":
-        styleLayer(item, null, false);
-        styleLayer(item, { raised: false }, false);
-        styleLayer(item, { raised: true }, false);
-        styleLayer(item, null, true);
+        for (const cap of [null, { raised: false }, { raised: true }]) {
+          styleLayer(item, cap, false);
+          if (item.frame === "female") styleLayer(item, cap, true);
+        }
         break;
       case "hat": hatArt(item); break;
       case "accessory": pinArt(item); break;
