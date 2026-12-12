@@ -168,3 +168,23 @@ Morgan’s frame 2238 showed three of four funded. The revised button specifies 
 Both 1440×932 and 1728×1117 kept the forms and vote strip in view without document scroll. The archive, live room and July players were untouched. I verified accessible names and keyboard behavior. Spoken screen-reader output remains unverified.
 
 The same misunderstanding came up in April, May and June. Each instruction appeared to omit the promised Event. The card itself follows later in the Legacy deck. In a [separate check](print-check.md#legacy-instructions-and-the-event-pool) I verified the new note on each instruction, the Event pool label on each drawn card and the timing of all 12 grants. This change comes after the build used for July setup.
+
+## Integrated replay through June
+
+On December 12 at `792afda`, I ran the recording CLI on the latest copy of each completed attempt, the decision to leave training and the separate July identity checkpoint. All 1,482 commands matched. Loaded the same nine histories through the current replay path. All 1,889 frames passed world checks, including 398 presentation frames. Constructed all three player views and the spectator view at each frame, 7,556 views in all. This checks that the views can be built. Disclosure tests for particular cards are separate. The recordings retain the rules and player choices in effect when they were made.
+
+| Attempt | Commands | Frames | What this group reached | Separate evidence for other paths |
+| --- | ---: | ---: | --- | --- |
+| Prologue | 158 | 173 | Adequate. All five training cards, 214 and 166. | [Opening](opening-check.md) covers 160 and 150, repeat, temporary jobs and direct January. |
+| Begin January | 1 | 2 | Left training. | [Opening](opening-check.md) covers the two-seat minimum and cancellation. |
+| January | 204 | 244 | Succeeding. Signed Allied booklets and answered 1–3. Read 147 and 210, kept 60 and tore 61. | [Opening](opening-check.md) covers the alternate report, search miss, retry, direct entry and the new reserve signing step. |
+| February | 128 | 176 | Adequate. L, 35, 46, F and 12. Disrupted two sites and missed the unknown target. | [Spring](spring-check.md) covers 77, no or full protection, named cards and retries. |
+| March | 296 | 345 | Succeeding. 0001, 143, 50, 205, 114, A, 13. One outbreak and the last token. | [Spring](spring-check.md) covers the quiet board, other scores and depleted supplies. |
+| April | 215 | 296 | Succeeding. 0007, H, 29, J, 40, 44, 78, 11, 16, 18. The group used the new aliases and carried a team. | [Spring](spring-check.md) covers all report methods, retries and the extra funding boxes. |
+| May | 252 | 310 | Succeeding. 0004, 154, 146, 223, 62, 63, 167 and 15. | [Summer](summer-check.md) covers the failed pursuit, 63, the missing report and the revised token timing. |
+| June | 208 | 300 | Adequate. 189, 81, 0006, 133, 54, 206, 38, G, C, 229, 183, O, 36, 17, 22 and the end of Part 1. | [Summer](summer-check.md) covers the basement and freight bill, trial variants and failed retry. [Effects](effect-check.md) and [draws](threat-check.md) cover treatment. |
+| July setup only | 20 | 43 | Retired 70 and 71, opened 0008, read through 07-05, stopped at identity selection. | No turn or result included. |
+
+In isolated Table & Turns at 1440×932 and 1728×1117 I also restarted a successful training game. It skipped the five introductory cards, restored both objectives, revealed nine opening cities and dealt. Chose Clinic Planner, Medical Conference Coordinator and Hospital Administrator. Agent 2 began with the Coordinator in Washington and four actions. A separate save with Adequate and Failing training results started January with five funding and zero campaign games or turns. Drew 01-01 and reached the fitting room at both sizes.
+
+The first seven month rows combine the earned route with the referenced alternative rehearsals. They do not imply the group replayed the amended first deal or additional signatures. Review of the corrections and the rest of the earned campaign remains open.
