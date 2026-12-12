@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
+  import { briefcaseAward, pack, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
@@ -16,6 +16,7 @@
 
   let { view, palette, oncommand }: { view: PlayerView; palette: Palette; oncommand: (cmd: Command) => void } = $props();
   const ledger = $derived(view.game!.upkeep!);
+  const award = $derived(briefcaseAward(view.campaign, view.game!));
   const balance = $derived(ledger.budget - ledger.spent);
   const stock = $derived(priceList(view));
   const available = $derived(stock.find(item => item.orders.length));
@@ -241,7 +242,11 @@
   <div class="receipt">
     <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated coffeeRing>
       <div class="sheet">
-        <header><h2>Budget</h2><b>{ledger.budget}</b></header>
+        <header>
+          <h2>Budget</h2>
+          {#if award}<small>Includes {award} from the briefcase</small>{/if}
+          <b>{ledger.budget}</b>
+        </header>
         <div class="bought" aria-live="polite">
           {#each entries.slice(receiptPage * pageSize, (receiptPage + 1) * pageSize) as item (JSON.stringify([item.index, item.purchase]))}
             <div class="entry">

@@ -28,6 +28,9 @@
   const palette = $derived(stock.palette);
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
+  const shared = $derived(game.pendingTop?.t === "place-counter-surveillance");
+  const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
+    : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
   const escalation = getCard("player/escalation");
   const counter = $derived.by(() => {
@@ -68,8 +71,8 @@
 <aside class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
-      <h2 class:long={nameOf(view, game.active).length > 12}>{nameOf(view, game.active)}</h2>
-      <span>{view.phase.startsWith("setup.") ? "Setup" : `Turn ${game.turn}`}</span>
+      <h2 class:long={nameOf(view, game.active).length > 12}>{shared ? "Together" : nameOf(view, game.active)}</h2>
+      <span>{phaseLabel}</span>
     </header>
     {#if alert}
       {#key alert}
@@ -185,6 +188,9 @@
           {#if decisions.length}
             <button class="go" type="button" onclick={() => onchoose(title, decisions)}>List discards →</button>
           {/if}
+        {:else if pending.t === "place-counter-surveillance"}
+          <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
+          <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose city →</button>
         {:else if pending.t === "reveal-pearl-tokens"}
           <p>Turn over {pending.remaining} face-down {pending.remaining === 1 ? "token" : "tokens"}.</p>
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}

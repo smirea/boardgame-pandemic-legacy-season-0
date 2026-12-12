@@ -143,7 +143,7 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   const moving = lead.command.type === "ACTION" && (lead.command.action.a === "drive-team" || lead.command.action.a === "coordinator-move");
   const flight = lead.command.type === "ACTION" && lead.command.action.a === "commercial-flight";
   const cities = byCity(o => destination(view, o.command), choices.every(o => o.command.type === "ACTION" ||
-    (o.command.type === "DECIDE" && o.command.answer.t === "border-security")), moving ? subject(lead) : flight ? flightPrompt(view) : undefined);
+    (o.command.type === "DECIDE" && (o.command.answer.t === "border-security" || o.command.answer.t === "place-counter-surveillance"))), moving ? subject(lead) : flight ? flightPrompt(view) : undefined);
   if (cities) return cities;
   const source = byCity(({ command: c }) => c.type === "ACTION" &&
     (c.action.a === "black-book-safehouse" || c.action.a === "build-safehouse") ? c.action.relocateFrom : undefined, true, "Move a safehouse from");

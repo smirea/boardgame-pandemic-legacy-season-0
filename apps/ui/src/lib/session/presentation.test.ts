@@ -288,3 +288,40 @@ test("September saves and recordings from before the Relapse tear resume at the 
   expect(moment.kind === "reading" && moment.reading.ref).toBe("debrief/145");
   expect(loadReplay(save.record).frames.at(-1)?.moment).toEqual(moment);
 });
+
+test("the briefcase award is destroyed only when all players finish spending its budget", () => {
+  const start = structuredClone(createMilestoneScenario("january-postgame", { playerCount: 2, seed: 42 }).state.world);
+  start.campaign.funding = 9;
+  const session = createGameSession({ world: start });
+  const [a, b] = start.table.seats.map(s => s.player);
+  session.dispatch({ type: "CONTINUE", player: a! });
+  session.dispatch({ type: "DECIDE", player: a!, answer: { t: "door14-briefcase", choice: "open" } });
+  const budget = session.state.world;
+  const loss = { cue: "card-destroyed", ref: "door/19" };
+  session.dispatch({ type: "FINISH_UPKEEP", player: a! });
+  const waiting = session.state.world;
+  expect(buildAnimationCues(budget, waiting)).not.toContainEqual(expect.objectContaining(loss));
+  session.dispatch({ type: "FINISH_UPKEEP", player: b! });
+  const done = session.state.world;
+  expect(buildAnimationCues(waiting, done)).toContainEqual(expect.objectContaining(loss));
+  const pending = presentTransition(waiting, done);
+  const restored = resumePresentation(parseCampaignSave(saveCampaign(done, pending)));
+  expect(restored?.moments[0]).toMatchObject({ kind: "handling", step: "destroy", task: { ref: "door/19" } });
+});
+
+test("a placed counter-surveillance sticker stays on the map during the following Legacy reading", () => {
+  const start = structuredClone(createMilestoneScenario("january-postgame", { playerCount: 2, seed: 42 }).state.world);
+  start.campaign.funding = 9;
+  const session = createGameSession({ world: start });
+  session.dispatch({ type: "CONTINUE", player: "p1" });
+  const decision = structuredClone(session.state.world);
+  for (const city of pack.cities) decision.campaign.cities[city.id].surveillance = city.id === "paris" ? 1 : 0;
+  const table = createGameSession({ world: decision });
+  table.dispatch({ type: "DECIDE", player: "p1", answer: { t: "door14-briefcase", choice: "blow-up" } });
+  const before = table.state.world;
+  table.dispatch({ type: "DECIDE", player: "p1", answer: { t: "place-counter-surveillance", city: "paris" } });
+  const pending = presentTransition(before, table.state.world)!;
+  const restored = resumePresentation(parseCampaignSave(saveCampaign(table.state.world, pending)))!;
+  expect(disclosedWorld(restored).campaign.cities.paris.surveillance).toBe(0);
+  expect(disclosedWorld(restored).campaign.readings).toEqual(before.campaign.readings);
+});

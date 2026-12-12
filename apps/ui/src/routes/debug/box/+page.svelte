@@ -1,7 +1,7 @@
 <script lang="ts">
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import { labelsFor } from "#lib/packages/pocketPrints.ts";
-  import { createMilestoneScenario, pack, parseSave, toSave, type World, type Command, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import { createMilestoneScenario, pack, parseSave, toSave, type World, type Command, openDoor, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import type { PackageTask } from "#lib/game/surfaces.ts";
   import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
@@ -24,6 +24,7 @@
   const losses: Destruction[] = [
     { kind: "destroy", item: "box-0005", label: "Box 0005" },
     { kind: "destroy", item: "legacy-deck", label: "Remaining Legacy deck" },
+    { kind: "destroy", item: "card", ref: "door/19", label: "Cash and opals" },
     { kind: "destroy", item: "card", ref: "legacy/03-07", label: "Discretionary Budget" },
     { kind: "destroy", item: "card", ref: "legacy/09-11", label: "Relapse" },
     ...Object.values(pack.operationsArchive)
@@ -35,6 +36,7 @@
   for (const item of Object.values(pack.operationsArchive)) {
     if (item.text.startsWith("FIELD REPORT\n") || item.number === 81) readOperationsCard(archive, item.number);
   }
+  openDoor(archive, "19");
   const revealed = viewFor(archive, "p1");
   const inventory: PackageTask = { kind: "inventory" };
   const budget: Opening = { kind: "door", id: "19" };

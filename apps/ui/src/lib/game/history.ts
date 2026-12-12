@@ -129,6 +129,8 @@ function noteText(view: PlayerView, text: string, detail: boolean) {
   }
   return describe(view, text
     .replace(/^Legacy sealed-[\d-]+ \(([^)]+)\)/, "$1")
+    .replace(/^Door 24 \(New Zealand Briefcase\): reduced Surveillance in (.+) to (\d+)$/, "$1 · Surveillance down to $2")
+    .replace(/^Step 2 \(Check Cities\): /, "")
     .replace(/^Spend Budget: (bought|refunded)/, (_, action) => capitalize(action))
     .replace("sticker surv ", "surveillance ")
     .replace(/([+-]\d+)b, (\d+)b left/, "budget $1 · $2 left"));

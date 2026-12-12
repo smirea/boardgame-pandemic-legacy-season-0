@@ -1676,6 +1676,18 @@ export function optionsFor(
     .flatMap(item => item.passengers ? [item, withPassengers(item, item.passengers)] : [item]);
 }
 
+function briefcaseOptions(out: OptionItem[], world: World, player: PlayerId, undoDepth: number, category: "lobby" | "upkeep") {
+  if (world.campaign.door14State !== "ignored") return;
+  for (const choice of ["open", "blow-up"] as const) {
+    addIfLegal(out, world, undoDepth, {
+      key: `resolve-door14:${choice}`,
+      label: choice === "open" ? "Open the briefcase" : "Blow up the briefcase",
+      category,
+      command: { type: "RESOLVE_DOOR_14", player, choice },
+    });
+  }
+}
+
 export function offersFor(world: World, player: PlayerId, undoDepth = 0): OptionItem[] {
   const out: OptionItem[] = [];
   const phase = phaseOf(world);
@@ -1723,20 +1735,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
           });
         }
       }
-      if (world.campaign.door14State === "ignored") {
-        addIfLegal(out, world, undoDepth, {
-          key: "resolve-door14:open",
-          label: "Open the briefcase",
-          category: "lobby",
-          command: { type: "RESOLVE_DOOR_14", player, choice: "open" },
-        });
-        addIfLegal(out, world, undoDepth, {
-          key: "resolve-door14:blow-up",
-          label: "Blow up the briefcase",
-          category: "lobby",
-          command: { type: "RESOLVE_DOOR_14", player, choice: "blow-up" },
-        });
-      }
+      briefcaseOptions(out, world, player, undoDepth, phase);
       break;
 
     case "setup.legacy":
@@ -1862,20 +1861,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
 
     case "upkeep":
       addDecisionOptions(out, world, player, seat, undoDepth);
-      if (world.campaign.door14State === "ignored") {
-        addIfLegal(out, world, undoDepth, {
-          key: "resolve-door14:open",
-          label: "Open the briefcase",
-          category: "upkeep",
-          command: { type: "RESOLVE_DOOR_14", player, choice: "open" },
-        });
-        addIfLegal(out, world, undoDepth, {
-          key: "resolve-door14:blow-up",
-          label: "Blow up the briefcase",
-          category: "upkeep",
-          command: { type: "RESOLVE_DOOR_14", player, choice: "blow-up" },
-        });
-      }
+      briefcaseOptions(out, world, player, undoDepth, phase);
       addUpkeepOptions(out, world, player, undoDepth);
       break;
 

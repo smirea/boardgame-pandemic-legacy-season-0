@@ -17,6 +17,7 @@
   import CharacterBuilder from "#lib/passports/CharacterBuilder.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
   import { trackTravel } from "#lib/passports/travel/arrivals.svelte.ts";
+  import Briefcase from "#lib/resolution/Briefcase.svelte";
   import Resolution from "#lib/resolution/Resolution.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Proposal } from "#lib/session/agreement.ts";
@@ -66,6 +67,7 @@
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
     if (decision?.t === "forecast" && decision.seat === view.viewerSeat) return "forecast";
+    if (decision?.t === "door14-briefcase") return "briefcase";
     if (pendingFile(view)) return "decision";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
     if (view.phase === "over" || view.phase === "upkeep" || view.phase === "finished") return view.phase;
@@ -73,7 +75,7 @@
     return null;
   });
   const travel = trackTravel(() => session);
-  const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" || stage === "decision" ||
+  const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
   let back = $state<HTMLButtonElement>();
@@ -101,6 +103,7 @@
     switch (stage) {
       case "upkeep": return "budget";
       case "finished": case "annual": return "review";
+      case "briefcase": return "briefcase";
       case "decision": return "form";
       case "forecast": return "Forecast";
       case "setup.events": return "funding";
@@ -178,6 +181,8 @@
             <GameBox {view} {palette} task={{ kind: "inventory" }} />
           {:else if stage === "passports" && booklets}
             <Booklets {session} {view} {palette} color={booklets} onclose={() => booklets = undefined} />
+          {:else if stage === "briefcase"}
+            <Briefcase {view} {palette} initial oncommand={!session.readOnly && view.viewerSeat ? cmd => session.send(cmd) : undefined} />
           {:else if stage === "forecast"}
             <div class="forecast">
               <ThreatSpread {view} stock={assets} onorder={session.readOnly ? undefined : orderThreats} />

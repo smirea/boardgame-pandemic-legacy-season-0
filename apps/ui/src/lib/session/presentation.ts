@@ -2,6 +2,7 @@ import {
   AFFILIATIONS,
   PASSPORT_COLORS,
   addIntelCard,
+  applyDecide,
   assessmentScore,
   buildAnimationCues,
   computeFinalScoreBreakdown,
@@ -60,7 +61,7 @@ export type Moment =
 
 export type Presentation = {
   before: World;
-  filed?: World["campaign"];
+  filed?: World;
   assessments?: World["campaign"]["personnelFile"];
   moments: Moment[];
   index: number;
@@ -100,18 +101,31 @@ export function readingMoments(reading: ReadingEntry): Moment[] {
   return moments;
 }
 
-// A single engine step can file a form, score it and prepare the next board.
-// Only the form the group just approved is public at the start of that sequence.
-function filedCampaign(before: World, after: World): World["campaign"] | undefined {
+// The accepted decision is public immediately. Later steps in the same engine command
+// (scoring, discovery, setup) stay behind their own readings.
+function filedDecision(before: World, after: World, cues: readonly AnimationCue[], signal: (cue: AnimationCue) => void): World | undefined {
   const decision = topDecision(before);
   const current = before.campaign;
   const next = after.campaign;
+  if (decision?.t === "place-counter-surveillance") {
+    const mark = cues.find(cue => cue.cue === "surveillance-changed" && cue.to < cue.from);
+    if (mark?.cue !== "surveillance-changed") return;
+    signal(mark);
+    const filed = structuredClone(before);
+    applyDecide(filed, { t: decision.t, city: mark.city });
+    return filed;
+  }
+  if (decision?.t === "door14-briefcase" && next.door14State === "ignored") {
+    const filed = structuredClone(before);
+    applyDecide(filed, { t: decision.t, choice: "ignore" });
+    return filed;
+  }
   if (decision?.t === "psych-questions") {
     const sheet = next.personnelFile.slice(current.personnelFile.length).find(item => item.id === decision.cardId);
     if (!sheet) return;
     const psychAnswers = { ...current.psychAnswers };
     for (const { number } of decision.questions) psychAnswers[number] = next.psychAnswers[number]!;
-    return { ...current, personnelFile: [...current.personnelFile, sheet], psychAnswers };
+    return { ...before, campaign: { ...current, personnelFile: [...current.personnelFile, sheet], psychAnswers } };
   }
   if (decision?.t !== "transmission-report" && decision?.t !== "deployment-report" && decision?.t !== "file-report") return;
   const sheet = next.intelFile.slice(current.intelFile.length).find(item => decision.t === "file-report"
@@ -121,7 +135,7 @@ function filedCampaign(before: World, after: World): World["campaign"] | undefin
   const campaign = { ...current, intelFile: [...current.intelFile, sheet] };
   if (decision.t === "transmission-report") campaign.transmissionMethod = next.transmissionMethod;
   if (decision.t === "deployment-report") campaign.deploymentReport = next.deploymentReport;
-  return campaign;
+  return { ...before, campaign };
 }
 
 export function presentTransition(
@@ -136,6 +150,7 @@ export function presentTransition(
     if (queue.delete(cue)) (scheduled[moments.length] ??= []).push(cue);
   }
 
+  const filed = filedDecision(before, after, cues, signal);
   const marks = new Map<string, { color: PassportColor; affiliation: Affiliation; next: number; end: number }>();
   for (const color of PASSPORT_COLORS) {
     for (const affiliation of AFFILIATIONS) {
@@ -284,11 +299,11 @@ export function presentTransition(
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { before, filed: filedCampaign(before, after), assessments, readings: entries, moments, index: 0, cues: scheduled };
+  return { before, filed, assessments, readings: entries, moments, index: 0, cues: scheduled };
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
-  const initial = pending.filed ? { ...pending.before, campaign: pending.filed } : pending.before;
+  const initial = pending.filed ?? pending.before;
   if (!index) return initial;
   const world = structuredClone(initial);
   const campaign = world.campaign;

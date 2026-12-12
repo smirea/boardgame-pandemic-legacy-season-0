@@ -32,6 +32,7 @@ import {
   pushDecision,
   pushEffect,
   queueCoverLoss,
+  surveillanceMarks,
   scratchOneCoverNow,
   topDecision,
 } from "./helpers";
@@ -887,10 +888,8 @@ export function applyDecide(world: World, answer: Answer): void {
     case "door14-briefcase": {
       const ans = answer as Extract<Answer, { t: "door14-briefcase" }>;
       popFrame(world.stack);
-      if (ans.choice === "open") {
-        openDoor(world, "19");
-      } else if (ans.choice === "blow-up") {
-        openDoor(world, "24");
+      if (ans.choice !== "ignore") {
+        resolveBriefcase(world, ans.choice);
       } else {
         c.door14State = "ignored";
         log(game, { t: "note", text: "Door 14 briefcase left unopened for now (may resolve later)" });
@@ -906,8 +905,7 @@ export function applyDecide(world: World, answer: Answer): void {
         t: "note",
         text: `${top.source}: reduced Surveillance in ${cityDef(ans.city).name} to ${c.cities[ans.city].surveillance}`,
       });
-      const anyLeft = pack.cities.some((ct) => c.cities[ct.id].surveillance > 0);
-      if (top.remaining <= 0 || !anyLeft) popFrame(world.stack);
+      if (top.remaining <= 0 || !surveillanceMarks(c)) popFrame(world.stack);
       break;
     }
 
@@ -1362,8 +1360,7 @@ export function resolveRoomReward(
   }
 }
 
-/** Resolves an ignored Door 14 briefcase later in lobby or upkeep. */
-export function resolveIgnoredDoor14(world: World, choice: "open" | "blow-up"): void {
+export function resolveBriefcase(world: World, choice: "open" | "blow-up"): void {
   if (choice === "open") {
     openDoor(world, "19");
   } else {

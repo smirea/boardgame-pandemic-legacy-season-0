@@ -5,6 +5,8 @@
   import FieldReport from "#lib/files/FieldReport.svelte";
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
+  import PackageInsert from "#lib/story/PackageInsert.svelte";
+  import { packagePrint } from "#lib/story/inserts.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import DepositBox from "./DepositBox.svelte";
   import InfectionSlip from "./InfectionSlip.svelte";
@@ -16,6 +18,7 @@
   } = $props();
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
   const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
+  const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
@@ -102,7 +105,7 @@
   <h2>{task.label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
   <button type="button" bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
-    class:report={!!face?.report} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
+    class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
     aria-label={`${verb} ${task.label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
     aria-describedby={face ? "handling loss-text" : "handling"}
@@ -120,6 +123,10 @@
             {/each}
           {:else if face?.report}
             <FieldReport {palette} number={face.report} stamp="Destroy" />
+          {:else if insert && face?.insert}
+            <span class="insert" style:background-image={`url(${stock})`}>
+              <PackageInsert sheet={insert} source={face.insert.title} />
+            </span>
           {:else if print}
             <ArchivePrint src={print} label={task.label} />
           {:else}
@@ -167,6 +174,8 @@
   section > button:active { cursor: grabbing; }
   .deck { filter: drop-shadow(0.125rem 0.25rem var(--surface-manila-deep)) drop-shadow(0.25rem 0.5rem var(--surface-ash)) drop-shadow(0 1rem 1rem var(--surface-valise-well)); }
   .deck strong { border: 1rem double var(--ink-stamp-allied); }
+  .award { width: min(42rem, 80cqw); aspect-ratio: auto; }
+  .insert { container-type: inline-size; background-size: cover; color: var(--ink-paper); text-align: left; }
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }

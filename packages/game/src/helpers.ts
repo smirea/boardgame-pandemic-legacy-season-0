@@ -141,6 +141,23 @@ export function cityDef(id: CityId): CityDef {
   return pack.cityById[id];
 }
 
+export const BRIEFCASE_BONUS = 6;
+export const BRIEFCASE_STICKERS = 6;
+
+export function surveillanceMarks(campaign: Pick<Campaign, "cities">) {
+  return pack.cities.reduce((total, city) => total + campaign.cities[city.id].surveillance, 0);
+}
+
+export function briefcaseAward(campaign: Pick<Campaign, "door14State">, game: Pick<Game, "upkeep" | "seats" | "outcome">) {
+  if (!game.upkeep || campaign.door14State !== "opened-19") return 0;
+  const base = game.seats.length + successBonus(game);
+  return game.upkeep.budget === base + BRIEFCASE_BONUS ? BRIEFCASE_BONUS : 0;
+}
+
+export function successBonus(game: Pick<Game, "outcome">) {
+  return game.outcome?.evaluation === "SUCCEEDING" ? 1 : 0;
+}
+
 export function hasRule(campaign: Pick<Campaign, "rules">, rule: RuleId): boolean {
   return campaign.rules.includes(rule);
 }

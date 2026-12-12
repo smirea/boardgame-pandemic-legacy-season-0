@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { exchangeRefusal, findEventCardInHand, type PlayerView } from "@repo/game";
+  import { exchangeRefusal, findEventCardInHand, pack, type PlayerView } from "@repo/game";
   import { summary as eventSummary } from "#lib/events/labels.ts";
   import { tableVoters } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -54,6 +54,8 @@
     hasVoted: (id) => session.ballots.some((b) => b.player === id),
   }));
 
+  const briefcase = { open: "Open", "blow-up": "Blow up", ignore: "Set aside" };
+
   function summary(choice: Proposal) {
     switch (choice.type) {
       case "PLAY":
@@ -64,9 +66,11 @@
       case "CONFIRM_EVENTS": return "Deal";
       case "FINISH_UPKEEP": return "Finish";
       case "CONTINUE": return "Debrief";
-      case "RESOLVE_DOOR_14": return choice.choice;
+      case "RESOLVE_DOOR_14": return briefcase[choice.choice];
       case "DECIDE": {
         const answer = choice.answer;
+        if (answer.t === "door14-briefcase") return briefcase[answer.choice];
+        if (answer.t === "place-counter-surveillance") return pack.cityById[answer.city].name;
         if ("choice" in answer && typeof answer.choice === "string") return answer.choice;
         if (answer.t === "file-report") return `File ${answer.chosen}`;
         if (answer.t === "deployment-report") return reports[answer.t][answer.answer];

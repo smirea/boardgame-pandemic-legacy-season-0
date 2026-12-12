@@ -36,7 +36,7 @@ import type {
   SecuritySymbol,
   TeamId,
 } from "./ids";
-import { readDebrief, readLegacySetup } from "./legacy";
+import { offerCounterSurveillance, readDebrief, readLegacySetup } from "./legacy";
 import {
   intensifiedCards,
   popThreatBottom,
@@ -446,19 +446,13 @@ export function createGame(world: World, seating: SeatingInput[]): void {
 export function runLegacySetupStep(world: World, resume = false): void {
   if (resume) return readLegacySetup(world, true);
   const c = world.campaign;
-  if (c.door24CounterSurvPending && c.door24CounterSurvPending > 0) {
-    const targetable = pack.cities.filter((ct) => c.cities[ct.id].surveillance > 0).length;
-    if (targetable > 0) {
-      pushDecision(world, {
-        t: "place-counter-surveillance",
-        remaining: c.door24CounterSurvPending,
-        source: "Door 24 (New Zealand Briefcase)",
-      });
-      c.door24CounterSurvPending = 0;
+  if (c.door24CounterSurvPending) {
+    const remaining = c.door24CounterSurvPending;
+    c.door24CounterSurvPending = 0;
+    if (offerCounterSurveillance(world, remaining)) {
       pushEffect(world, { t: "read-legacy-setup" });
       return;
     }
-    c.door24CounterSurvPending = 0;
   }
   readLegacySetup(world);
 }

@@ -2,6 +2,8 @@ import { createWardrobe } from "./wardrobe";
 import { pack } from "./content/pack";
 import {
   activeContactsList,
+  BRIEFCASE_BONUS,
+  BRIEFCASE_STICKERS,
   cityDef,
   cityOfCard,
   ensureHandLimitDecisions,
@@ -12,6 +14,8 @@ import {
   pushReading,
   queueCoverLoss,
   scratchAliasCoverDirect,
+  successBonus,
+  surveillanceMarks,
   trialBlankSummary,
   unusedTrialCards,
 } from "./helpers";
@@ -209,40 +213,18 @@ export function openDoor(world: World, door: DoorId): void {
   );
 
   issueDoor(world, door);
-  switch (door) {
-    case "14":
-      c.door14State = "pending";
-      if (world.game) pushDecision(world, { t: "door14-briefcase" });
-      break;
-    case "19":
-      c.door14State = "opened-19";
-      if (world.game?.upkeep) {
-        world.game.upkeep.budget += 6;
-        log(world.game, {
-          t: "note",
-          text: `Door 19: added +6 budgetary units to Spend Budget (budget now ${world.game.upkeep.budget})`,
-        });
-      } else {
-        c.door19BonusPending = true;
-      }
-      break;
-    case "24": {
-      c.door14State = "blown-24";
-      const targetable = pack.cities.filter((ct) => c.cities[ct.id].surveillance > 0).length;
-      if (targetable > 0) {
-        if (world.game) {
-          pushDecision(world, {
-            t: "place-counter-surveillance",
-            remaining: 6,
-            source: "Door 24 (New Zealand Briefcase)",
-          });
-        } else {
-          c.door24CounterSurvPending = 6;
-        }
-      }
-      break;
-    }
-  }
+  if (door === "14" && world.game) pushDecision(world, { t: "door14-briefcase" });
+  if (door === "24" && world.game) offerCounterSurveillance(world, BRIEFCASE_STICKERS);
+}
+
+export function offerCounterSurveillance(world: World, remaining: number) {
+  if (!surveillanceMarks(world.campaign)) return false;
+  pushDecision(world, {
+    t: "place-counter-surveillance",
+    remaining,
+    source: "Door 24 (New Zealand Briefcase)",
+  });
+  return true;
 }
 
 export function issueDoor(world: World, door: DoorId): void {
@@ -275,6 +257,25 @@ export function issueDoor(world: World, door: DoorId): void {
   addLiabilitiesFromDoor(c, door);
 
   switch (door) {
+    case "14":
+      c.door14State = "pending";
+      break;
+    case "19":
+      c.door14State = "opened-19";
+      if (world.game?.upkeep) {
+        world.game.upkeep.budget += BRIEFCASE_BONUS;
+        log(world.game, {
+          t: "note",
+          text: `Door 19: added +${BRIEFCASE_BONUS} budgetary units to Spend Budget (budget now ${world.game.upkeep.budget})`,
+        });
+      } else {
+        c.door19BonusPending = true;
+      }
+      break;
+    case "24":
+      c.door14State = "blown-24";
+      if (!world.game && surveillanceMarks(c)) c.door24CounterSurvPending = BRIEFCASE_STICKERS;
+      break;
     case "30":
       c.availableCounterSurveillance += 12;
       break;
@@ -3118,7 +3119,6 @@ export function resolveGameEndSteps(world: World): void {
 export function finishGameEndSteps(world: World, surveillanceAdded: CityId[], contaminationAdded: CityId[]) {
   const c = world.campaign;
   const game = world.game!;
-  const evaluation = game.outcome!.evaluation;
   // Step 4: Check Game End Area (return Threat cards; Infection cards stay in campaign.infectionCards for future games)
   const threatBack = game.gameEndArea.filter((t) => t.kind === "city");
   const infectionCount = game.gameEndArea.length - threatBack.length;
@@ -3135,8 +3135,8 @@ export function finishGameEndSteps(world: World, surveillanceAdded: CityId[], co
     return;
   }
 
-  const bonusAll = evaluation === "SUCCEEDING" ? 1 : 0;
-  const bonusDoor19 = c.door19BonusPending ? 6 : 0;
+  const bonusAll = successBonus(game);
+  const bonusDoor19 = c.door19BonusPending ? BRIEFCASE_BONUS : 0;
   c.door19BonusPending = false;
   const budget = game.seats.length + bonusAll + bonusDoor19;
   const budgetParts = [`${game.seats.length} players`];

@@ -1,6 +1,6 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { cityOfCard, isCoverPip, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
+import { briefcaseAward, cityOfCard, isCoverPip, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -163,6 +163,9 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
   }
   if (!after.campaign.relapseInDeck && after.campaign.readings.some(r => r.id > prevMaxReading && r.ref === "legacy/09-10")) {
     cues.push({ cue: "card-destroyed", ref: "legacy/09-11", title: "Relapse" });
+  }
+  if (before.game && !after.game && briefcaseAward(before.campaign, before.game)) {
+    cues.push({ cue: "card-destroyed", ref: "door/19", title: "Cash and opals" });
   }
   for (const opsNum of after.campaign.destroyedOpsCards) {
     if (!before.campaign.destroyedOpsCards.includes(opsNum)) {

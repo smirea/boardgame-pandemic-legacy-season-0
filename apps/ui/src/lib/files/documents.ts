@@ -55,6 +55,10 @@ export function legacy(id: string) {
 
 export function disclosedLoss(campaign: Campaign, ref: string) {
   const reading = campaign.readings.find(r => r.ref === ref);
+  if (ref === "door/19") {
+    if (reading?.kind !== "door") return null;
+    return { insert: reading, text: reading.text };
+  }
   if (ref.startsWith("operations/")) {
     const item = operation(Number(ref.slice("operations/".length)));
     // These objectives put both halves face up without individual Operations readings.
@@ -180,6 +184,9 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
   if (c.openedDoors.includes("42")) stock.push({ name: "Tunnels", count: c.availableTunnels, symbol: "tunnel" });
   if (c.openedDoors.includes("43")) stock.push({ name: "Chronic infection", count: c.availableChronicInfections, symbol: "chronic-infection" });
   const leaves: Leaf[] = [{ title: "Sticker sheets", source: "Reserve", text: "", stock }];
+  if (c.door14State === "ignored") {
+    leaves.push({ title: "New Zealand briefcase", source: "Reserve", text: "Still sealed. Revisit it during upgrades or between missions." });
+  }
   if (game) {
     const s = game.supplies;
     const tokens: typeof stock = [

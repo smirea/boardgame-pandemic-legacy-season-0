@@ -71,7 +71,7 @@ import {
   applyPlay,
   checkDecide,
   checkPlay,
-  resolveIgnoredDoor14,
+  resolveBriefcase,
   resolveRoomReward,
 } from "./plays";
 import type { StackSession, StackStepResult, StackTransition } from "./stack";
@@ -859,7 +859,7 @@ function applyCommand(draft: EngineState, cmd: Command): void {
     }
 
     case "RESOLVE_DOOR_14":
-      resolveIgnoredDoor14(world, cmd.choice);
+      resolveBriefcase(world, cmd.choice);
       break;
 
     case "FLIP_OPENING_THREAT":

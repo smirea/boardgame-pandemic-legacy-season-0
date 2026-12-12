@@ -18,6 +18,7 @@ import {
   pendingDecisions,
   phaseOf,
   seatOfPlayer,
+  surveillanceMarks,
   topDecision,
   visibleResult,
 } from "./helpers";
@@ -136,6 +137,7 @@ export type PlayerView = {
     door14State: Campaign["door14State"];
     door19BonusPending: boolean;
     door24CounterSurvPending: number;
+    surveillanceMarks: number;
     relapseInDeck: boolean;
     diseaseCubeSupplyMax: number;
     destroyedSatellites: RegionId[];
@@ -465,6 +467,7 @@ export function viewFor(
       door14State: c.door14State,
       door19BonusPending: c.door19BonusPending,
       door24CounterSurvPending: c.door24CounterSurvPending ?? 0,
+      surveillanceMarks: surveillanceMarks(c),
       relapseInDeck: c.relapseInDeck,
       diseaseCubeSupplyMax: c.diseaseCubeSupplyMax,
       destroyedSatellites: c.destroyedSatellites,

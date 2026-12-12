@@ -1,4 +1,4 @@
-import { pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
+import { BRIEFCASE_BONUS, BRIEFCASE_STICKERS, pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 import { entranceFace, inserts, labelsFor } from "./pocketPrints.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
@@ -47,11 +47,11 @@ function pocket(id: DoorId): PackagePiece[] {
     case "14":
       return [{ kind: "briefcase", label: "New Zealand briefcase", mark: id, to: "desk", art: "/art/packages/nz-briefcase.webp" }];
     case "19":
-      return [{ kind: "briefcase", label: "Cash & opals · +6 units", mark: id, to: "budget", art: "/art/packages/nz-opals-cash.webp" }];
+      return [{ kind: "briefcase", label: `Cash & opals · +${BRIEFCASE_BONUS} units`, mark: id, to: "budget", art: "/art/packages/nz-opals-cash.webp" }];
     case "24":
       return [
         { kind: "briefcase", label: "Surveillance equipment", mark: id, to: "desk", art: "/art/packages/nz-smoldering-bugs.webp" },
-        { kind: "sticker", label: "6 counter surveillance stickers", mark: id, to: "board", stickers: inserts(id) },
+        { kind: "sticker", label: `${BRIEFCASE_STICKERS} counter surveillance stickers`, mark: id, to: "board", stickers: inserts(id) },
       ];
     case "29": case "40":
       return [{ kind: "sticker", label: id === "29" ? "Disease cubes" : "Contamination", mark: id, to: "board", art: inserts(id)[0] }];

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import { pack, type PlayerView } from "@repo/game";
+  import { BRIEFCASE_STICKERS, pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { packageStage } from "./motion.svelte.ts";
@@ -49,11 +49,17 @@
         }
         return;
       case "19":
+        if (campaign.month === 12 && (!history || campaign.door19BonusPending)) return "There are no upgrades in December.";
         if (history) return campaign.door19BonusPending ? "Held for the next budget" : "Budget credited";
-        return view.game?.upkeep ? "For this budget" : "Hold for the next budget";
+        return view.game ? "For this budget" : "Hold for the next budget";
       case "24":
-        if (history && campaign.door24CounterSurvPending) return `${campaign.door24CounterSurvPending} placements pending`;
-        return;
+        if (history) return campaign.door24CounterSurvPending ? "Place at the next setup" : undefined;
+        if (!campaign.surveillanceMarks) return "No surveillance marks remain to cover.";
+        if (!view.game) return "Place at the next setup";
+        if (campaign.surveillanceMarks < BRIEFCASE_STICKERS) {
+          return `${campaign.surveillanceMarks} surveillance ${campaign.surveillanceMarks === 1 ? "mark" : "marks"} left to cover`;
+        }
+        return "Cover surveillance marks together";
       case "30": return history ? `${campaign.availableCounterSurveillance} counter surveillance stickers left` : undefined;
       case "41":
         if (!campaign.pearlOpenedDoors.includes(pack.roomById["pearl-records-room"].pearlDoor!)) return "Keep until the room is found";
