@@ -15,6 +15,7 @@
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import { provideReading } from "#lib/tutorial/reading.svelte.ts";
+  import { ruleTerms } from "#lib/tutorial/terms.ts";
   import NotePanel from "#lib/tutorial/NotePanel.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import ReadingPrint from "./ReadingPrint.svelte";
@@ -36,7 +37,9 @@
     previousSheet = sheet;
   });
   const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
-  const conversation = $derived(!!portrait && !assessment && !!briefingCopy(reading, line)?.conversation);
+  const copy = $derived(current && briefingCopy(reading, line));
+  const conversation = $derived(!!portrait && !assessment && !!copy?.conversation);
+  const related = $derived(copy?.detail ? ruleTerms(copy.detail).map(term => term.topic) : []);
   const recorded = $derived(!portrait && !!current?.line.voiceUrl);
   let captionInPrint = $state(false);
   const printed = $derived(!conversation && captionInPrint);
@@ -49,7 +52,7 @@
       if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
     };
   });
-  const reader = provideReading(() => ({ id, ref: reading.ref, line, voiceUrl: current?.line.voiceUrl, paused: covered }));
+  const reader = provideReading(() => ({ id, ref: reading.ref, line, voiceUrl: current?.line.voiceUrl, paused: covered, related }));
   const annotated = $derived(reader.entries.length > 0);
   const solo = $derived(!assessment && !annotated && !portrait);
   const speaking = $derived(soundscape.auditioningBeatId === id);

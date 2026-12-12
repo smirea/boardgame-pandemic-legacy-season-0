@@ -34,21 +34,26 @@ export function isEventGrant(ref: string) {
   return eventGrants.has(ref);
 }
 
+const pearlReturn = "You return to Novosibirsk. You can still infiltrate PEARL.";
 const consequences: Readonly<Record<string, string>> = {
   "legacy/03-07": "Discretionary budget · Three uses. Each adds one extra Event during setup without spending funding.",
   "legacy/11-02": "Funding +2. All restrictions end.",
   "legacy/sealed-11-01": "You’re working with Sabik. Play it cool. All restrictions end.",
   "operations/81": "Three favors. Each lets the active player ignore one restriction for the rest of their turn.",
+  "debrief/104": "You return to Mexico City.",
   "debrief/105": "Your passport gains a Chronic Infection. You can have more than one. No effect, for now.",
-  "debrief/107": "The Records Room holds information on Operation Lion’s Tooth.",
+  "debrief/107": "You return to Novosibirsk. The Records Room holds information on Operation Lion’s Tooth.",
   "debrief/120": "Funding −1",
   "debrief/121": "Funding −1",
+  "debrief/123": "You return to Leningrad.",
   "debrief/126": "Funding −1",
   "debrief/135": "Funding −1",
   "debrief/140": "Funding +2",
   "debrief/154": "Funding +1",
-  "debrief/182": "You return to Novosibirsk. You can still infiltrate PEARL.",
+  "debrief/180": pearlReturn,
+  "debrief/182": pearlReturn,
   "debrief/189": "When you leave the office, you find a note on your desk.",
+  "debrief/192": "Everyone on this mission loses one cover on each of their aliases.",
   "debrief/200": "Funding +1",
   "debrief/209": "Funding −2",
   "debrief/225": "Each operative loses one cover on their current alias.",
@@ -96,9 +101,12 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
   }
   if (entry.kind !== "debrief" && entry.kind !== "legacy" && entry.kind !== "operations") return;
   if (getReadingDisposition(ref) !== "story") return;
-  const spoken = getStoryBeat(ref).dialogue[line]!;
-  const detail = consequences[ref];
-  if (entry.kind === "debrief") return { quote: debriefCopy(entry, line), detail: debriefDetail(ref) };
+  const dialogue = getStoryBeat(ref).dialogue;
+  const spoken = dialogue[line]!;
+  const detail = line === dialogue.length - 1
+    ? (entry.kind === "debrief" ? debriefDetail(ref) : consequences[ref])
+    : undefined;
+  if (entry.kind === "debrief") return { quote: debriefCopy(entry, line), detail };
   if (entry.kind === "operations") {
     const card = pack.operationsArchive[Number(ref.slice("operations/".length))]!;
     return { quote: card.flavor || spoken.text, detail };

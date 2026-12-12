@@ -8,7 +8,7 @@ import type { Topic } from "./topics.ts";
 const readingKey = Symbol("Tutorial reading");
 type Choice = { topic: Topic; anchor?: string; mention?: Mention };
 type Line = { id: string; paused: boolean } & (
-  { ref: string; line: number; voiceUrl?: string } | { topics: readonly Topic[] }
+  { ref: string; line: number; voiceUrl?: string; related?: readonly Topic[] } | { topics: readonly Topic[] }
 );
 
 export function provideReading(source: () => Line) {
@@ -19,9 +19,14 @@ export function provideReading(source: () => Line) {
     if ("topics" in line) return [];
     return (dialogue[lineKey(line.ref, line.line)] ?? []).filter(m => guide?.allows(m.topic));
   });
-  const topics = $derived.by(() => {
+  const introductions = $derived.by(() => {
     const line = source();
     return "topics" in line ? line.topics.filter(t => guide?.allows(t)) : [...new Set(entries.map(m => m.topic))];
+  });
+  const topics = $derived.by(() => {
+    const line = source();
+    if (!introductions.length || !("related" in line) || !line.related?.length) return introductions;
+    return [...new Set([...introductions, ...line.related.filter(t => guide?.allows(t))])];
   });
   let hover = $state.raw<Choice>();
   let picked = $state.raw<Choice>();
@@ -51,7 +56,7 @@ export function provideReading(source: () => Line) {
     void failed;
     automatic = untrack(() => {
       if (speaking && entries.some(m => m.at !== undefined)) return automatic;
-      const topic = topics.find(t => !guide?.seen(t));
+      const topic = introductions.find(t => !guide?.seen(t));
       if (topic) return { topic, mention: entries.find(m => m.topic === topic) };
     });
   });

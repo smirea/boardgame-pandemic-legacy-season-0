@@ -223,7 +223,7 @@
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); white-space: nowrap; }
   .mask { overflow: clip; }
   .briefing .copy { font-size: var(--font-size-sheet-title); }
-  .edited { min-height: 0; }
+  .edited { min-height: 0; max-height: min(95cqh, 43rem); }
   .result { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-paper); font-weight: 600; }
   .copy { height: 100%; column-width: 100cqw; column-gap: 0; column-fill: auto; white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--font-size-card-title); line-height: 1.4; transition: transform var(--duration-standard) var(--ease-mechanical); }
