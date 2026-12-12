@@ -360,7 +360,7 @@
 
 <style>
   section { display: flex; align-items: center; justify-content: center; gap: var(--space-5); font-variant-numeric: tabular-nums; }
-  section[inert] { display: none; }
+  section[inert] { visibility: hidden; }
   .update { position: absolute; inset: 2.6rem 0 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .update.group { bottom: 6.25rem; }
   .city-picker { width: min(72rem, 90vw); }

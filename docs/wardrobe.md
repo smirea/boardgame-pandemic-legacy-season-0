@@ -10,7 +10,7 @@ Open `/character-builder` for an in-memory signing table. Choose January, April 
 - Hover or focus a piece to see it on the portrait. Its name appears beside the tile. For earned pieces, the tooltip names the traveler, the month and the completed region or passport. A red corner marks a new reward. Click the portrait to zoom.
 - Click to wear a piece. Click a checked optional piece again to return it. Pick another haircut to change hair. Several pins can share a lapel. A pipe, cigar or bubble takes the mouth slot and leaves the other accessories in place.
 - Open **Passport** at the top right. Edit the alias beside the photograph and choose **Change occupation** on the facing page. **Wardrobe** returns to the same disguise with both choices intact. The occupation stays available to everyone until a player signs.
-- **Sign alias** fixes the face for all three affiliations. Before signing, changing faces returns incompatible pieces and keeps the rest of the disguise. A later alias starts with the same face.
+- **Sign alias** fixes the face for all three affiliations. Before signing, changing faces returns incompatible pieces and keeps the rest of the disguise. A signed seat stays read-only during signing. Once the passport is issued, its owner can change clothes again.
 
 Use Tab to move between trays, Left and Right to compare pieces, and Up and Down to move between shelves. Enter or Space fits a selection. Escape dismisses the active tooltip or returns one step. **Reset preview** or leaving the builder discards the sample table. The signed look travels with the operative in campaign saves and replays.
 
