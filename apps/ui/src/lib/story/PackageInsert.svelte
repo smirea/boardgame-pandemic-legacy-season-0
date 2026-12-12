@@ -1,0 +1,122 @@
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import type { Insert } from "./inserts.ts";
+  import StoryArt from "./StoryArt.svelte";
+
+  let { sheet, source }: { sheet: Insert; source: string } = $props();
+</script>
+
+{#snippet print(url: string)}
+  <StoryArt kind="card" load={() => url}>
+    {#snippet children(src)}<ArchivePrint {src} label="" />{/snippet}
+  </StoryArt>
+{/snippet}
+
+{#snippet copy(text: string)}
+  {#each text.split(/(Cover Occupation|cover occupation|Deep Cover)/g) as part, i (i)}
+    {#if i % 2}{part}{:else}<RulesCopy text={part} />{/if}
+  {/each}
+{/snippet}
+
+<article {@attach feedback("PackageInsert", () => ({ source, title: sheet.title }))}>
+  <header>
+    <h2>{sheet.title}</h2>
+    {#if source.toLowerCase() !== sheet.title.toLowerCase()}<small>{source}</small>{/if}
+  </header>
+  {#if sheet.quote}
+    <div class="lead">
+      {#if sheet.illustration}<div class="photo">{@render print(sheet.illustration)}</div>{/if}
+      <p>{sheet.quote}</p>
+    </div>
+  {:else if sheet.illustration}
+    <div class="plan">{@render print(sheet.illustration)}</div>
+  {/if}
+  {#if sheet.steps}
+    <h3>Right now</h3>
+    <ol>
+      {#each sheet.steps as step, index (index)}
+        <li>{@render copy(step)}</li>
+      {/each}
+    </ol>
+  {/if}
+  {#if sheet.stickers}
+    <StoryArt kind="card" load={() => sheet.stickers}>
+      {#snippet children(stickers)}
+        <div class="strip">
+          {#each stickers ?? [] as src, index (index)}<div><ArchivePrint {src} label="" /></div>{/each}
+        </div>
+      {/snippet}
+    </StoryArt>
+  {/if}
+  {#each sheet.slips ?? [] as slip, index (index)}
+    <section class:illustrated={!!slip.art}>
+      {#if slip.art}<div class="photo">{@render print(slip.art)}</div>{/if}
+      <div>
+        <div class="label">
+          <h3>{#if slip.icon}<InlineSymbol id={slip.icon} />{/if}{slip.title}</h3>
+          {#if slip.mark}<small>{slip.mark}</small>{/if}
+          {#if slip.cost !== undefined}<b>Cost {slip.cost}{slip.each ? " each" : ""}</b>{/if}
+        </div>
+        {#each slip.text.split("\n\n") as paragraph, i (i)}
+          {#if paragraph === "Discovering new areas of PEARL" || paragraph === "Hatchways"}
+            <h4>{paragraph}</h4>
+          {:else}
+            <p>{@render copy(paragraph)}</p>
+          {/if}
+        {/each}
+        {#if slip.city}<small class="city">City</small>{/if}
+        {#if slip.boxes}
+          <span class="boxes" aria-label="{slip.boxes} boxes" role="img">
+            {#each Array(slip.boxes) as _, i (i)}<i></i>{/each}
+          </span>
+        {/if}
+      </div>
+    </section>
+  {/each}
+</article>
+
+<style>
+  article {
+    width: min(96cqw, 43rem); padding: var(--space-6); font-size: var(--font-size-card-title); line-height: 1.35;
+    font-variant-numeric: tabular-nums; overflow-wrap: normal; white-space: normal;
+  }
+  header, .label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+  header { padding-bottom: var(--space-2); margin-bottom: var(--space-4); border-bottom: double var(--ink-stamp-soviet); }
+  h2, h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 700; line-height: 1.15; }
+  h2 { font-size: var(--font-size-display); }
+  h3 { display: flex; gap: var(--space-1); align-items: center; font-size: var(--font-size-sheet-title); }
+  h4 { font-weight: 700; margin-top: var(--space-2); color: var(--ink-stamp-allied); }
+  small { font-size: var(--font-size-label); font-family: var(--font-typewriter); font-weight: 700; text-transform: uppercase; }
+  header small, article > h3 { color: var(--ink-stamp-soviet); }
+  .lead, .illustrated { display: flex; align-items: center; gap: var(--space-4); }
+  .lead { font-weight: 600; font-size: var(--font-size-overlay-title); line-height: 1.25; font-family: var(--font-print); }
+  .lead p { white-space: pre-line; }
+  .photo { width: 8rem; height: 6rem; flex: none; mix-blend-mode: multiply; }
+  .lead .photo { width: 11rem; height: 9rem; }
+  .plan { height: min(14rem, 33cqh); }
+  .strip { display: flex; gap: var(--space-2); justify-content: center; mix-blend-mode: multiply; }
+  .strip div { width: 2.75rem; height: 2.75rem; }
+  ol { padding-left: var(--space-6); list-style: decimal; }
+  li { padding-left: var(--space-1); margin-top: var(--space-2); }
+  li::marker { font-weight: 700; color: var(--ink-stamp-soviet); }
+  section {
+    background: var(--surface-sticker); border-left: 0.25rem solid var(--ink-stamp-allied); box-shadow: var(--shadow-slip);
+    padding: var(--space-3) var(--space-4); margin-top: var(--space-3);
+  }
+  section small { color: var(--ink-stamp-allied); }
+  section p { white-space: pre-line; margin-top: var(--space-1); text-wrap: pretty; }
+  p + p { margin-top: var(--space-2); }
+  b { white-space: nowrap; padding: var(--space-1) var(--space-3); background: var(--ink-paper); color: var(--surface-sticker); }
+  .city { display: block; width: 10rem; margin-top: var(--space-2); border-bottom: 1px solid; }
+  .boxes { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+  i { width: 1rem; height: 1rem; border: 1px solid; }
+  @container (width < 38rem) or (height < 34rem) {
+    article { padding: var(--space-4); font-size: var(--font-size-body); line-height: 1.28; }
+    section { padding: var(--space-2) var(--space-3); }
+    h2 { font-size: var(--font-size-overlay-title); }
+    header { margin-bottom: var(--space-3); }
+  }
+</style>

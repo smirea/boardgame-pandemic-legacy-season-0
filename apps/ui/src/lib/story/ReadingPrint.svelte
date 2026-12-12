@@ -35,6 +35,8 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import StoryArt from "./StoryArt.svelte";
+  import PackageInsert from "./PackageInsert.svelte";
+  import { packagePrint } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
   import type { storyLine } from "./reading.ts";
@@ -50,6 +52,7 @@
   const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
   const ref = $derived(normalizeReadingRef(reading.ref));
   const print = $derived(printedCard(reading));
+  const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
   const sides = $derived(reading.text.split("\n\n[BACK]\n"));
   const singleSide = $derived(ref === "legacy/sealed-12-02" || (sides.length === 1 && !!legacy?.back));
@@ -76,13 +79,17 @@
     ? (reverse ? "Show setup" : "Show objective")
     : (reverse ? "Show front" : "Show back"));
   const face = $derived(reverse && sides[1] ? sides[1] : sides[0]!);
-  const text = $derived(face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n").trim());
+  const text = $derived(face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
+    .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
+    .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
+    .replace(/Open the following door(s?):\n/g, "Open door$1 ").trim());
   const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const passages = $derived(body.split(/("[^"]*"|“[^”]*”)/g));
   let ready = $state(false);
   let page = $state(0);
-  let pages = $state(1);
+  let columns = $state(1);
+  const pages = $derived(inserts?.length ?? columns);
 
   function words(value: string) {
     return value.toLowerCase().replace(/\bprojekt medusa\b/g, "project medusa").replace(/[^a-z0-9]/g, "");
@@ -99,7 +106,7 @@
   function measure(element: HTMLElement) {
     const measurePages = () => {
       if (!element.clientWidth) return;
-      pages = Math.max(1, Math.round(element.scrollWidth / element.clientWidth));
+      columns = Math.max(1, Math.round(element.scrollWidth / element.clientWidth));
       page = Math.min(page, pages - 1);
     };
     const observer = new ResizeObserver(measurePages);
@@ -114,7 +121,7 @@
   function turn() {
     flipped = !flipped;
     page = 0;
-    pages = 1;
+    columns = 1;
     soundscape.playFoley("card-flip");
   }
 
@@ -144,6 +151,12 @@
           </div>
         {/snippet}
       </StoryArt>
+    {:else if inserts}
+      <PaperSheet {palette} elevated crease>
+        {#key page}
+          <PackageInsert sheet={inserts[page]!} source={reading.title} />
+        {/key}
+      </PaperSheet>
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
         <article class:briefing={!!legacy && !!caption}>
@@ -173,7 +186,7 @@
     {#if (!print || transcript) && pages > 1}
       <button type="button" disabled={page === 0} onclick={() => move(-1)} aria-label="Previous page">←</button>
       <span aria-live="polite">{page + 1} / {pages}</span>
-      <button type="button" disabled={page + 1 === pages} onclick={() => move(1)} aria-label="Next page">→</button>
+      <button type="button" disabled={page + 1 === pages} onclick={() => move(1)} aria-label="Next page">{inserts?.[page + 1]?.title ?? ""} →</button>
     {/if}
   </nav>
 </div>

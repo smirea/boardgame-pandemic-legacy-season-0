@@ -9,6 +9,8 @@
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
   import { CAST_ROSTER } from "#lib/characters/cast.ts";
   import { voiceManifest } from "#lib/characters/voices.generated.ts";
+  import { readPalette } from "#lib/scene/palette.ts";
+  import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import { getReadingDisposition, normalizeReadingRef } from "#lib/story/dispositions.ts";
   import { storyLine } from "#lib/story/reading.ts";
@@ -25,6 +27,9 @@
   let line = $state(0);
   let revision = $state(0);
   let readOnly = $state(false);
+  let filed = $state(false);
+  const isPackage = $derived(reading.kind === "box" || reading.kind === "door");
+  const palette = readPalette();
   let autoplayVoice = $state(true);
   let complete = $state(false);
   let hold = $state(false);
@@ -189,6 +194,9 @@
       <strong>{reading.ref} · line {line}</strong>
       <label><input type="checkbox" bind:checked={autoplayVoice} /> Autoplay voice</label>
       <label><input type="checkbox" bind:checked={readOnly} /> Read only</label>
+      {#if isPackage}
+        <label><input type="checkbox" bind:checked={filed} /> Filed copy</label>
+      {/if}
       <label><input type="checkbox" bind:checked={soundscape.prefersReduced} disabled={prefersReducedMotion()} /> Reduced motion</label>
       <button type="button" onclick={() => { revision++; complete = false; requests = 0; }}>Rejoin</button>
       <label><input type="checkbox" bind:checked={hold} disabled={requests > 0} /> Hold advances</label>
@@ -200,7 +208,13 @@
       {#if complete}<strong>Advance received</strong>{/if}
     </header>
     {#key revision}
-      <StoryScene reading={readingForPlayers(reading, line)} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
+      {#if filed && isPackage}
+        {#key reading}
+          <div class="filed"><ReadingPrint reading={readingForPlayers(reading, line)} {line} {palette} /></div>
+        {/key}
+      {:else}
+        <StoryScene reading={readingForPlayers(reading, line)} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
+      {/if}
     {/key}
     {#if history.length}
       <div class="history">
@@ -231,6 +245,7 @@
 <style>
   main { display: grid; grid-template-columns: 21rem minmax(0, 1fr); height: 100%; font-size: var(--font-size-body); }
   aside, .bench { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .filed { place-self: center; width: 44rem; height: 66vh; }
   aside { border-right: 1px solid var(--border-strong); }
   .browser { overflow: auto; }
   header, footer, .links, .history, form { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
