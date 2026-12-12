@@ -6,9 +6,10 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
-  let { view, palette, oninspect }: {
+  let { view, palette, choosing, oninspect }: {
     view: PlayerView;
     palette: Palette;
+    choosing: boolean;
     oninspect: (objective: ObjectiveView) => void;
   } = $props();
 
@@ -29,7 +30,7 @@
 
 <nav aria-label="Objectives" {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
-    <InspectSlip {palette} headline={o.title} align="right" compact>
+    <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || o.status !== "active"}>
       {#snippet trigger()}
         <button type="button" class:completed={o.status === "completed"} class:failed={o.status === "failed"} onclick={() => oninspect(o)}>
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>

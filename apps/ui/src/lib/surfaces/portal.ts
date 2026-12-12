@@ -2,7 +2,7 @@ import type { Attachment } from "svelte/attachments";
 import { pxToRem, spacePx, type SpaceName } from "#lib/design/tokens.ts";
 
 export type TopLayerAlign = "left" | "right" | "center";
-export type TopLayerPlacement = "bottom" | "top";
+export type TopLayerPlacement = "bottom" | "top" | "left";
 
 const VIEWPORT_MARGIN: SpaceName = "3";
 const ANCHOR_GAP: SpaceName = "2";
@@ -66,14 +66,16 @@ export function anchoredTopLayer(
           : align === "center"
             ? a.left + a.width / 2 - box.width / 2
             : a.left;
-      left = Math.max(viewportMargin, Math.min(vw - box.width - viewportMargin, left));
-
       let top = preferred === "top" ? a.top - box.height - gap : a.bottom + gap;
-      if (preferred === "bottom" && top + box.height > vh - viewportMargin && a.top - box.height - gap >= viewportMargin) {
+      if (preferred === "left" && a.left - box.width - gap >= viewportMargin) {
+        left = a.left - box.width - gap;
+        top = a.top + (a.height - box.height) / 2;
+      } else if (preferred !== "top" && top + box.height > vh - viewportMargin && a.top - box.height - gap >= viewportMargin) {
         top = a.top - box.height - gap;
       } else if (preferred === "top" && top < viewportMargin && a.bottom + gap + box.height <= vh - viewportMargin) {
         top = a.bottom + gap;
       }
+      left = Math.max(viewportMargin, Math.min(vw - box.width - viewportMargin, left));
       top = Math.max(viewportMargin, Math.min(vh - box.height - viewportMargin, top));
 
       node.style.left = pxToRem(Math.round(left));

@@ -60,7 +60,10 @@
   let choice = $state.raw<Order | null>(null);
   let page = $state(0);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
-  const aimed = $derived(choice?.choices ?? offers.filter((o) => o.command.type === "ACTION" && o.command.action.a === "drive"));
+  const choosing = $derived(!!choice || !!detail);
+  const aimed = $derived(choice
+    ? choice.plan.kind === "groups" ? [] : choice.choices
+    : offers.filter((o) => o.command.type === "ACTION" && o.command.action.a === "drive"));
   const legal = $derived(new Set(aimed.flatMap((o) => destination(view, o.command) ?? [])));
   const selected = $derived(choice?.choices.length === 1 && game
     ? game.seats.flatMap((id) => game.players[id].hand.filter((c) => involves(choice!.choices[0]!, c.id)).map((c) => c.id))
@@ -127,7 +130,7 @@
   }
 
   function city(id: CityId) {
-    const routes = (choice?.choices ?? offers).filter((o) => destination(view, o.command) === id);
+    const routes = (choice ? aimed : offers).filter((o) => destination(view, o.command) === id);
     if (routes.length && !passive) choose(pack.cityById[id].name, routes);
     else detail = { kind: "city", id };
   }
@@ -210,8 +213,8 @@
       </div>
     </div>
     <div class="right">
-      <FieldNotes {view} {palette} oninspect={(objective) => detail = { kind: "objective", objective }} />
-      <Orders {view} {palette} {passive} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
+      <FieldNotes {view} {palette} {choosing} oninspect={(objective) => detail = { kind: "objective", objective }} />
+      <Orders {view} {palette} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
     </div>
     <div class="bottom">
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />

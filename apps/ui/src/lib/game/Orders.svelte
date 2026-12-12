@@ -8,9 +8,10 @@
   import { actionRows, decisionTitles, nameOf, readable } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
-  let { view, palette, passive, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, palette, passive, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
     passive: boolean;
+    choosing: boolean;
     firstToken: string;
     viewingTokens: boolean;
     onsecurity: () => void;
@@ -54,7 +55,7 @@
           {@const first = row.choices[0]?.command}
           {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
           <div class="order" class:blocked={!!row.reason}>
-            <InspectSlip {palette} headline={row.name} align="right" compact tone={row.reason ? "refusal" : "legal"}>
+            <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
               {#snippet trigger()}
                 <button
                   type="button" class="row" aria-disabled={!!row.reason || !mine}

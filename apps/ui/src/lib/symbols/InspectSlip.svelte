@@ -4,7 +4,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import type { PaperStock } from "#lib/surfaces/materials.ts";
-  import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
+  import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip, type TopLayerPlacement } from "#lib/surfaces/portal.ts";
 
   let {
     palette,
@@ -28,7 +28,7 @@
     tone?: "normal" | "refusal" | "classified" | "legal";
     stock?: PaperStock;
     align?: "left" | "right" | "center";
-    placement?: "top" | "bottom";
+    placement?: TopLayerPlacement;
     pinned?: boolean;
     interactive?: boolean;
     compact?: boolean;
@@ -118,28 +118,35 @@
   const visible = $derived(!disabled && (pinned || open));
 
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (visible && event.key === "Escape") {
+    if ((open || openTimer) && !interactive && !pinned && (event.key === "Enter" || event.key === " ")) {
+      dismissAll();
+      return;
+    }
+    if ((visible || openTimer) && event.key === "Escape") {
       event.preventDefault();
       dismissAll();
     }
   }
 
   function handleWindowPointerDown(event: PointerEvent) {
-    if (!visible) return;
-    const target = event.target as Node | null;
-    if (target && (anchorEl?.contains(target) || popoverEl?.contains(target))) return;
+    if (!visible && !openTimer) return;
+    const target = event.target as Element | null;
+    if (target && popoverEl?.contains(target)) return;
+    if (target && anchorEl?.contains(target) && (interactive || pinned || target.closest('[aria-disabled="true"]'))) return;
     dismissAll();
   }
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} onpointerdown={handleWindowPointerDown} />
+<svelte:window onkeydown={handleWindowKeydown} onpointerdown={handleWindowPointerDown} onblur={scheduleClose} />
 
 <span
   bind:this={anchorEl}
   class="inspect-anchor"
   onpointerenter={show}
   onpointerleave={scheduleClose}
-  onfocusin={show}
+  onfocusin={event => {
+    if (interactive || pinned || (event.target instanceof Element && event.target.matches(":focus-visible"))) show();
+  }}
   onfocusout={scheduleClose}
 >
   {@render trigger()}
