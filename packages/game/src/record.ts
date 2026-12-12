@@ -13,7 +13,7 @@ import type {
   RecordNoteKind,
   RecordedStep as EngineRecordedStep,
 } from "@stefan.inc/boardgame-engine";
-import type { Command, Save } from "./engine";
+import type { Command, EngineState, Save } from "./engine";
 import { createEngineState, gameEngine, parseSave, toSave } from "./engine";
 import { phaseOf, topDecision } from "./helpers";
 import { recoverRecordedDiscard, restoreTrialHistory } from "./historyUpgrade";
@@ -89,33 +89,42 @@ export function parseGameRecording(raw: unknown): GameRecording {
   return parseRecording<Save, Command>(raw);
 }
 
-function returnedCheckpoints({ command, patch }: RecordedStep) {
-  return command?.type === "DECIDE" && command.answer.t === "december-choice" && command.answer.choice === "a"
-    && patch.some(change => change.len === 0 && change.p.join(".") === "world.game.checkpoints");
+function returnCheckpoints(before: EngineState, after: EngineState): EngineState {
+  const choice = topDecision(before.world);
+  const game = after.world.game;
+  if (choice?.t !== "december-choice" || choice.variant !== "cia-sabik" || !game?.checkpoints.length) return after;
+  const supplies = { ...game.supplies, checkpointTokens: game.supplies.checkpointTokens + game.checkpoints.length };
+  return { ...after, world: { ...after.world, game: { ...game, supplies, checkpoints: [] } } };
 }
 
-// Earlier recordings explicitly returned every checkpoint on D144. Keep that historical effect
-// confined to playback so the next recorded move sees the same routes and supply as its author.
-export function recordedOutcome(entry: RecordedStep, before: World, after: World): World {
-  if (!returnedCheckpoints(entry) || !after.game?.checkpoints.length) return after;
-  const choice = topDecision(before);
-  if (choice?.t !== "december-choice" || choice.variant !== "cia-sabik") return after;
-  const game = after.game;
-  const supplies = { ...game.supplies, checkpointTokens: game.supplies.checkpointTokens + game.checkpoints.length };
-  return { ...after, game: { ...game, supplies, checkpoints: [] } };
+// Preserve only obsolete effects the recording actually contains. Live decisions use today's rules.
+export function recordedOverrides(steps: readonly RecordedStep[]) {
+  const changes = new Map<Command, (before: EngineState, after: EngineState) => EngineState>();
+  const restoredSabik = steps.some(({ command, patch }) => command?.type === "UNDO" &&
+    patch.some(change => change.p.join(".") === "world.campaign.helpFromSabikBoxesLeft" && change.v === 1));
+  for (const { command, patch } of steps) {
+    if (command?.type === "DECIDE" && command.answer.t === "december-choice" && command.answer.choice === "a"
+      && patch.some(change => change.len === 0 && change.p.join(".") === "world.game.checkpoints")) {
+      changes.set(command, returnCheckpoints);
+    }
+    if (restoredSabik && command?.type === "ACTION" && command.action.a === "use-help-from-sabik") {
+      changes.set(command, (before, after) => before.world.campaign.helpFromSabikBoxesLeft === 1
+        ? { ...after, undo: [...before.undo, before.world] } : after);
+    }
+  }
+  return changes;
 }
 
 function engineForRecording(steps: RecordedStep[]): typeof gameEngine {
-  const prior = steps.find(returnedCheckpoints);
-  if (!prior) return gameEngine;
+  const changes = recordedOverrides(steps);
+  if (!changes.size) return gameEngine;
   return {
     ...gameEngine,
     createSession(initial) {
       const session = gameEngine.createSession(initial);
       session.subscribe(({ command, before, after }) => {
-        if (command !== prior.command) return;
-        const world = recordedOutcome(prior, before.world, after.world);
-        if (world !== after.world) session.replaceState({ ...after, world });
+        const corrected = changes.get(command)?.(before, after);
+        if (corrected && corrected !== after) session.replaceState(corrected);
       });
       return session;
     },

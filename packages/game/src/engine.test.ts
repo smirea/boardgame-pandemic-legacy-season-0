@@ -683,6 +683,23 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(s.state.world)).toEqual([]);
   });
 
+  test("Help from Sabik can be undone until its final use destroys the card", () => {
+    const world = stagePhase(startPlayingGame(21).state.world, "playing.actions");
+    world.campaign.helpFromSabikBoxesLeft = 2;
+    world.game!.activeRestrictions = ["erratic", "evasive"];
+    const player = world.table.seats.find((s) => s.seat === world.game!.active)!.player;
+    const session = createGameSession({ world });
+    const first = { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "erratic" } } as const;
+    send(session, first);
+    send(session, { type: "UNDO", player });
+    expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBe(2);
+
+    send(session, first);
+    send(session, { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "evasive" } });
+    expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
+    expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBeNull();
+  });
+
   test("burning an alias discards the hand, returns pawn to Washington, and prompts for an unused Temporary Alias next turn", () => {
     const base = startPlayingGame(22);
     const staged = stagePhase(base.state.world, "playing.surveillance");

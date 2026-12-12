@@ -18,11 +18,13 @@
   } = $props();
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
   const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
-  const budgetMarks = $derived.by(() => {
-    if (!print || task.item !== "card" || task.ref !== "legacy/03-07") return;
+  const marks = $derived.by(() => {
+    if (!print || task.item !== "card") return;
+    if (task.ref === "operations/81") return [[99, 786], [201, 782], [305, 778]];
+    if (task.ref !== "legacy/03-07") return;
     const remaining = view.campaign.discretionaryBudgetBoxesLeft;
     const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
-    return remaining === null ? 3 : 3 - remaining + spent;
+    return [[66, 799], [146, 799], [226, 799]].slice(0, remaining === null ? 3 : 3 - remaining + spent);
   });
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
@@ -147,10 +149,10 @@
             </span>
           {:else if print}
             <ArchivePrint src={print} label={task.label} />
-            {#if budgetMarks}
+            {#if marks?.length}
               <svg class="marks" viewBox="0 0 725 1022" aria-hidden="true">
-                {#each [66, 146, 226].slice(0, budgetMarks) as x, index (x)}
-                  <path transform={`translate(${x} 799) rotate(${index * 4 - 4})`} d="M-25 -4 Q-15 9 -8 25 Q12 -10 37 -36" />
+                {#each marks as [x, y], index (x)}
+                  <path transform={`translate(${x} ${y}) rotate(${index * 4 - 4})`} d="M-25 -4 Q-15 9 -8 25 Q12 -10 37 -36" />
                 {/each}
               </svg>
             {/if}
@@ -162,7 +164,7 @@
     {/if}
   </button>
   {#if face || restrictions.length}
-    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{budgetMarks !== undefined ? ` ${budgetMarks} of 3 boxes checked.` : ""}</span>
+    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{marks ? ` ${marks.length} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}

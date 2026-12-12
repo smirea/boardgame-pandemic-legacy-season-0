@@ -1126,10 +1126,11 @@ function addActionOptions(
   pushAct("tracking-device", "Use Tracking Device: peek top 2 Threat cards (free)", {
     a: "tracking-device-peek",
   });
-  for (const res of game.activeRestrictions) {
+  const calls = world.campaign.helpFromSabikBoxesLeft;
+  for (const res of calls ? game.activeRestrictions : []) {
     pushAct(
       `help-from-sabik:${res}`,
-      `Use Help from Sabik: ignore ${pack.restrictionById[res].name} this turn (free)`,
+      `Use Help from Sabik: ignore ${pack.restrictionById[res].name} this turn (free) · ${calls === 1 ? "Last box · destroy this card" : `${calls} boxes left`}`,
       { a: "use-help-from-sabik", restriction: res },
     );
   }

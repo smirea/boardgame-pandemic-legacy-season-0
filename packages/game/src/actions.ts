@@ -123,12 +123,12 @@ export function actionReveals(world: World, action: Action): boolean {
     action.a === "enter-infiltration" ||
     action.a === "infiltrate" ||
     action.a === "tracking-device-peek" ||
+    (action.a === "use-help-from-sabik" && world.campaign.helpFromSabikBoxesLeft === 1) ||
     action.a === "complete-infiltration-objective" ||
     action.a === "disrupt-trial"
   ) {
     return true;
   }
-  void world;
   return false;
 }
 
