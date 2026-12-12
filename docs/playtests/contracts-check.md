@@ -172,3 +172,11 @@ After `79db47a` I reproduced the rejection of four built-in starts in the save r
 - I opened an older final decisions rehearsal from backup at each size. Washington's Pursuit and Atlanta's active team remained on the board. I inspected both, discarded Moscow and Warsaw for the Greenhouse hatchway and reloaded. The open tunnel, log and both objectives persisted, with no page scroll. The separate campaign recordings still verified through July.
 
 These checks use private profiles and damaged copies. They establish the listed cases. They do not exhaust every possible malformed save.
+
+### Pile counts at import
+
+The July review found a missing check on individual entries in saved deck metadata. The import contract now requires positive whole pile sizes, whole nonnegative counts of both types of special card that fit each pile, valid removed Satellite counts and positive whole Threat group sizes. Older saves can still omit these fields. Apply knowledge from a saved peek or Forecast only after checking the original groups.
+
+In the built Continue dialog at 1440×932 and 1728×1117, tried six damaged copies in succession. A null Player pile, a pile missing special counts, two specials in a one-card pile, a fractional Threat group, an empty group with a prior peek and a negative Satellite total each produced an import error. Opened a valid older November save immediately afterward. Field supplies showed 58 Player cards, 39 Threats and 20% for each next-draw risk, without document overflow. The public backup parser also rejected these shapes in current and earlier recordings.
+
+All 192 combinations of built-in scenarios, supported seat counts and seeds 1, 42 and 71 projected successfully. The isolated corpus reopened 1,780 saves and 13 standalone recordings. Known negative fixtures remained rejected. The separate earned campaign check covered all 1,699 commands through July's result.

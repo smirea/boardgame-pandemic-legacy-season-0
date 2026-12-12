@@ -1110,13 +1110,14 @@ export function toSave(source: GameSession | EngineState | World): Save {
 function normalizeSavedWorld(world: Record<string, unknown>): World {
   const result = world as unknown as World;
   const game = world.game as Record<string, unknown> | null | undefined;
+  let knownThreats = 0;
   if (game && typeof game === "object") {
     if (game.ignoredRestrictionsThisTurn === undefined) {
       const legacy = game.ignoredRestrictionThisTurn;
       game.ignoredRestrictionsThisTurn = typeof legacy === "string" ? [legacy] : [];
       delete game.ignoredRestrictionThisTurn;
     }
-    if (typeof game.removedSatellites !== "number") {
+    if (game.removedSatellites === undefined) {
       game.removedSatellites = 0;
     }
     const typedGame = game as unknown as NonNullable<World["game"]>;
@@ -1124,13 +1125,13 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     if (game.threatStrataSizes === undefined) typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
     const legacyPeek = game.peekedThreatCards;
     delete game.peekedThreatCards;
-    if (Array.isArray(typedGame.threatStrataSizes) && Array.isArray(legacyPeek) && legacyPeek.length <= 2 &&
+    if (Array.isArray(legacyPeek) && legacyPeek.length <= 2 &&
         legacyPeek.every((card, i) => card?.id === typedGame.threatDeck[i]?.id)) {
-      peekThreatTop(typedGame, legacyPeek.length);
+      knownThreats = legacyPeek.length;
     }
     const pending = topDecision(result);
-    if (pending?.t === "forecast" && Array.isArray(pending.cards) && Array.isArray(typedGame.threatStrataSizes)) {
-      peekThreatTop(typedGame, pending.cards.length);
+    if (pending?.t === "forecast" && Array.isArray(pending.cards)) {
+      knownThreats = Math.max(knownThreats, pending.cards.length);
     }
     for (const entry of typedGame.log) {
       if (entry.t === "action" && entry.action === "tracking-device-peek") {
@@ -1146,7 +1147,9 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     upgradeWardrobe(campaign.wardrobe);
     if (upgrade) recordSharedSections({ wardrobe: campaign.wardrobe, seating: campaign.seating });
   }
-  return restoreSavedWorld(result);
+  const restored = restoreSavedWorld(result);
+  if (restored.game && knownThreats) peekThreatTop(restored.game, knownThreats);
+  return restored;
 }
 
 /** Parses v2 saves natively and upgrades legacy v1 saves into the Effect Stack format. */

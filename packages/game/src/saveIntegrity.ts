@@ -168,6 +168,16 @@ function checkGame(g: Game, table: Table, prior?: Game | null) {
       g.playerDeck, g.playerDiscard, g.threatDeck, g.threatDiscard, g.gameEndArea, g.pickedEvents,
       g.aliasesChosen, g.activeRestrictions, g.ignoredRestrictionsThisTurn, g.playerDeckPiles, g.threatStrataSizes].every(Array.isArray)) invalid("incomplete game");
 
+  for (const pile of g.playerDeckPiles) {
+    if (!pile || !Number.isSafeInteger(pile.size) || pile.size <= 0 ||
+      !Number.isSafeInteger(pile.escalations) || pile.escalations < 0 ||
+      !Number.isSafeInteger(pile.satellites) || pile.satellites < 0 ||
+      pile.escalations + pile.satellites > pile.size) invalid("invalid Player deck pile");
+  }
+  if (!g.threatStrataSizes.every(n => Number.isSafeInteger(n) && n > 0)) invalid("invalid Threat deck group");
+  if (!Number.isSafeInteger(g.removedSatellites) || g.removedSatellites < 0 ||
+    g.removedSatellites > pack.supplies.satellites) invalid("invalid removed Satellite count");
+
   if (g.escalationsInPlay !== undefined && (!Array.isArray(g.escalationsInPlay) || g.firstDraw ||
     g.escalationsInPlay.length < 1 || g.escalationsInPlay.length > 2)) invalid("invalid Escalation draw");
   if (!g.players || g.seats.length < 2 || g.seats.length !== table.seats.length ||
