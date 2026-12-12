@@ -48,12 +48,8 @@ function passportFor(view: PlayerView, seat: SeatId): PassportColor | null {
   return view.campaign.seating.find((s) => s.seat === seat)?.passport ?? null;
 }
 
-function foley(ctx: CueHandlerContext, cue: Parameters<typeof soundscape.playFoley>[0]): void {
-  if (!ctx.spectator) soundscape.playFoley(cue);
-}
-
 function stinger(ctx: CueHandlerContext, kind: Parameters<typeof soundscape.playStinger>[0]): void {
-  if (!ctx.spectator) soundscape.playStinger(kind);
+  if (!ctx.spectator || soundscape.replaySpeed === 1) soundscape.playStinger(kind);
 }
 
 /**
@@ -71,14 +67,14 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
         }
       }
       if (item.to === "playing.draw") {
-        foley(ctx, "paper-slide");
+        soundscape.playFoley("paper-slide");
       }
     },
   },
   "turn-changed": {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      foley(ctx, "pawn-pickup");
+      soundscape.playFoley("pawn-pickup");
       const color = passportFor(ctx.view, item.seat);
       if (color) ctx.table?.nudgePawn(color);
     },
@@ -86,20 +82,22 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "reading-modal": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "paper-slide");
+      soundscape.playFoley("paper-slide");
       ctx.pushLine(item.title, "story");
     },
   },
   "box-opened": {
     visual: "overlay",
     run: (item, ctx) => {
+      soundscape.playFoley(item.box === "0003" ? "false-bottom-pry" : "box-lid");
+      stinger(ctx, item.box === "0003" ? "false-bottom" : "box-reveal");
       ctx.pushLine(`Opened Safe Deposit Box ${item.box}`, "story");
     },
   },
   "box-destroyed": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "weapon-shredder");
+      soundscape.playFoley("weapon-shredder");
       ctx.triggerShake(0.01, 280);
       ctx.pushLine(`Destroyed Box ${item.box} unopened`, "story");
     },
@@ -107,7 +105,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "door-opened": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "door-peel");
+      soundscape.playFoley("door-peel");
       ctx.pushLine(`Opened Door ${item.door}`, "story");
     },
   },
@@ -115,7 +113,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "stage-sequence",
     run: (item, ctx) => {
       const mode = travelMode(item);
-      foley(ctx, mode === "air" ? "vehicle-plane" : mode === "sea" ? "vehicle-boat" : "vehicle-car");
+      soundscape.playFoley(mode === "air" ? "vehicle-plane" : mode === "sea" ? "vehicle-boat" : "vehicle-car");
       ctx.table?.frameCity(item.to, mode === "air" ? 0.1 : 0.065);
       ctx.pushLine(`${cityName(item.to)} arrival`, "routine");
     },
@@ -123,20 +121,18 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "team-move": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "van-roll");
+      soundscape.playFoley("van-roll");
       ctx.table?.pulseCity(item.to, `Team deployed to ${cityName(item.to)}`);
     },
   },
   "card-drawn": {
     visual: "stage-sequence",
-    run: (_item, ctx) => {
-      foley(ctx, "card-deal");
-    },
+    run: () => soundscape.playFoley("card-deal"),
   },
   "threat-drawn": {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      foley(ctx, "card-flip");
+      soundscape.playFoley("card-flip");
       ctx.table?.frameCity(item.city, 0.075);
       ctx.table?.pulseCity(item.city, `Threat drawn: ${cityName(item.city)}`);
     },
@@ -144,14 +140,14 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "event-played": {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      foley(ctx, "card-play");
+      soundscape.playFoley("card-play");
       ctx.pushLine(`Event: ${item.detail}`, "routine");
     },
   },
   "symptom-changed": {
     visual: "hud-state",
     run: (item, ctx) => {
-      foley(ctx, item.action === "gained" ? "symptom-lock" : "card-discard");
+      soundscape.playFoley(item.action === "gained" ? "symptom-lock" : "card-discard");
       ctx.pushLine(
         item.action === "gained" ? `Symptom gained: ${item.name}` : `Symptom cleared: ${item.name}`,
         item.action === "gained" ? "crisis" : "routine",
@@ -161,7 +157,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "agents-changed": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, item.to > item.from ? "agent-add" : "agent-neutralize");
+      soundscape.playFoley(item.to > item.from ? "agent-add" : "agent-neutralize");
       ctx.table?.pulseCity(
         item.city,
         item.to > item.from ? `Agent placed in ${cityName(item.city)}` : `Agent neutralized in ${cityName(item.city)}`,
@@ -171,7 +167,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "cubes-changed": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, item.to > item.from ? "cube-add" : "cube-treat");
+      soundscape.playFoley(item.to > item.from ? "cube-add" : "cube-treat");
       ctx.table?.pulseCity(
         item.city,
         item.to > item.from ? `MEDUSA spread in ${cityName(item.city)}` : `MEDUSA treated in ${cityName(item.city)}`,
@@ -182,7 +178,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       if (item.present) {
-        foley(ctx, "safehouse-build");
+        soundscape.playFoley("safehouse-build");
         ctx.table?.pulseCity(item.city, `Safehouse built in ${cityName(item.city)}`);
         ctx.pushLine(`Safehouse in ${cityName(item.city)}`, "routine");
       }
@@ -192,7 +188,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       if (item.present) {
-        foley(ctx, "sticker-press");
+        soundscape.playFoley("sticker-press");
         ctx.table?.pulseCity(item.city, `Permanent safehouse in ${cityName(item.city)}`);
         ctx.pushLine(`Permanent safehouse in ${cityName(item.city)}`, "story");
       }
@@ -201,14 +197,14 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "surveillance-changed": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "sticker-press");
+      soundscape.playFoley("sticker-press");
       ctx.table?.pulseCity(item.city, `Surveillance shifted in ${cityName(item.city)}`);
     },
   },
   "city-exposed": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "sticker-press");
+      soundscape.playFoley("sticker-press");
       ctx.table?.pulseCity(item.city, `${cityName(item.city)} exposed`);
       ctx.pushLine(`${cityName(item.city)} exposed to MEDUSA`, "crisis");
     },
@@ -216,7 +212,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "city-quarantined": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "stamp-thump");
+      soundscape.playFoley("stamp-thump");
       ctx.table?.pulseCity(item.city, `${cityName(item.city)} quarantined`);
       ctx.pushLine(`${cityName(item.city)} quarantined`, "story");
     },
@@ -224,7 +220,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "city-contaminated": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "outbreak-surge");
+      soundscape.playFoley("outbreak-surge");
       ctx.table?.pulseCity(item.city, `${cityName(item.city)} contaminated`);
       ctx.pushLine(`${cityName(item.city)} contaminated`, "crisis");
     },
@@ -232,14 +228,14 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "control-center-changed": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "sticker-press");
+      soundscape.playFoley("sticker-press");
       ctx.table?.pulseCity(item.city, `Control center in ${cityName(item.city)}`);
     },
   },
   "control-center-bugged": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "radio-click");
+      soundscape.playFoley("radio-click");
       ctx.table?.pulseCity(item.city, `Control center bugged in ${cityName(item.city)}`);
       ctx.pushLine(`Bugged control center in ${cityName(item.city)}`, "story");
     },
@@ -248,7 +244,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       if (item.present) {
-        foley(ctx, "checkpoint-place");
+        soundscape.playFoley("checkpoint-place");
         ctx.table?.pulseCity(item.edge[0], `Checkpoint between ${cityName(item.edge[0])} and ${cityName(item.edge[1])}`);
       }
     },
@@ -257,7 +253,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       if (item.present) {
-        foley(ctx, "pursuit-step");
+        soundscape.playFoley("pursuit-step");
         ctx.table?.pulseCity(item.city, `Pursuit entered ${cityName(item.city)}`);
       }
     },
@@ -265,14 +261,14 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "pursuit-spread": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "pursuit-step");
+      soundscape.playFoley("pursuit-step");
       ctx.pushLine(item.detail, "crisis");
     },
   },
   incident: {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      foley(ctx, "incident-hit");
+      soundscape.playFoley("incident-hit");
       stinger(ctx, "incident");
       ctx.triggerExplosion(item.city, "incident");
       ctx.triggerShake(0.012, 340);
@@ -282,7 +278,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   outbreak: {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      foley(ctx, "outbreak-surge");
+      soundscape.playFoley("outbreak-surge");
       stinger(ctx, "outbreak");
       ctx.triggerExplosion(item.city, "medusa");
       ctx.triggerShake(0.015, 420);
@@ -300,20 +296,18 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   satellite: {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "radar-ping");
+      soundscape.playFoley("radar-ping");
       ctx.pushLine(`Satellite ${item.action} (${item.region})`, "crisis");
     },
   },
   "cover-scratch": {
     visual: "overlay",
-    run: (_item, ctx) => {
-      foley(ctx, "foil-scratch");
-    },
+    run: () => soundscape.playFoley("foil-scratch"),
   },
   "alias-burned": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "stamp-thump");
+      soundscape.playFoley("stamp-thump");
       stinger(ctx, "alias-burned");
       ctx.triggerShake(0.009, 240);
       ctx.pushLine(`ALIAS BURNED (${item.passport.toUpperCase()})`, "crisis");
@@ -322,99 +316,85 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "alias-created": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "stamp-thump");
+      soundscape.playFoley("stamp-thump");
       ctx.pushLine(`Forged ${item.alias} cover: ${item.name}`, "story");
     },
   },
   "alias-changed": {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      foley(ctx, "paper-slide");
+      soundscape.playFoley("paper-slide");
       const color = passportFor(ctx.view, item.seat);
       if (color) ctx.table?.nudgePawn(color);
     },
   },
   "temp-alias-picked": {
     visual: "hud-state",
-    run: (_item, ctx) => {
-      foley(ctx, "paper-slide");
-    },
+    run: () => soundscape.playFoley("paper-slide"),
   },
   "chronic-infection-added": {
     visual: "overlay",
-    run: (_item, ctx) => {
-      foley(ctx, "sticker-press");
-    },
+    run: () => soundscape.playFoley("sticker-press"),
   },
   "contact-killed": {
     visual: "overlay",
-    run: (_item, ctx) => {
-      foley(ctx, "contact-strike");
-    },
+    run: () => soundscape.playFoley("contact-strike"),
   },
   "asset-acquired": {
     visual: "hud-state",
-    run: (_item, ctx) => {
-      foley(ctx, "sticker-press");
-    },
+    run: () => soundscape.playFoley("sticker-press"),
   },
   "liability-added": {
     visual: "hud-state",
-    run: (_item, ctx) => {
-      foley(ctx, "stamp-thump");
-    },
+    run: () => soundscape.playFoley("stamp-thump"),
   },
   "restriction-changed": {
     visual: "hud-state",
     run: (item, ctx) => {
-      foley(ctx, item.action === "added" ? "stamp-thump" : "paper-rip");
+      soundscape.playFoley(item.action === "added" ? "stamp-thump" : "paper-rip");
       ctx.pushLine(`Restriction ${item.action}: ${item.restriction}`, item.action === "added" ? "crisis" : "story");
     },
   },
   "card-destroyed": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "paper-rip");
+      soundscape.playFoley("paper-rip");
       ctx.pushLine(`Destroyed ${item.title}`, "story");
     },
   },
   "intel-filed": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "folder-tuck");
+      soundscape.playFoley("folder-tuck");
       ctx.pushLine(`Filed intel: ${item.title}`, "story");
     },
   },
   "personnel-filed": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "folder-tuck");
+      soundscape.playFoley("folder-tuck");
       ctx.pushLine(`Filed personnel record: ${item.title}`, "story");
     },
   },
   "security-token-revealed": {
     visual: "overlay",
-    run: (_item, ctx) => {
-      foley(ctx, "security-token-flip");
-    },
+    run: () => soundscape.playFoley("security-token-flip"),
   },
   "pearl-door-opened": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "door-peel");
+      soundscape.playFoley("door-peel");
       ctx.pushLine(`Opened PEARL Door ${item.door}`, "story");
     },
   },
   "pearl-tunnel-unlocked": {
     visual: "overlay",
-    run: (_item, ctx) => {
-      foley(ctx, "hatchway-unlock");
-    },
+    run: () => soundscape.playFoley("hatchway-unlock"),
   },
   "pearl-door41-placed": {
     visual: "overlay",
     run: (_item, ctx) => {
-      foley(ctx, "stamp-thump");
+      soundscape.playFoley("stamp-thump");
       ctx.triggerShake(0.01, 260);
       ctx.pushLine("Records Room overlay placed (Door 41)", "story");
     },
@@ -422,7 +402,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "target-revealed": {
     visual: "board-diff",
     run: (item, ctx) => {
-      foley(ctx, "stamp-thump");
+      soundscape.playFoley("stamp-thump");
       ctx.table?.pulseCity(item.city, `Target identified: ${cityName(item.city)}`);
       ctx.pushLine(`Target confirmed: ${cityName(item.city)}`, "story");
     },
@@ -430,20 +410,18 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "funding-changed": {
     visual: "hud-state",
     run: (item, ctx) => {
-      foley(ctx, "action-token-clink");
+      soundscape.playFoley("action-token-clink");
       ctx.pushLine(`Funding ${item.from} -> ${item.to}`, "routine");
     },
   },
   "action-tokens-changed": {
     visual: "hud-state",
-    run: (_item, ctx) => {
-      foley(ctx, "action-token-clink");
-    },
+    run: () => soundscape.playFoley("action-token-clink"),
   },
   "threat-level-changed": {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      foley(ctx, "stamp-thump");
+      soundscape.playFoley("stamp-thump");
       ctx.pushLine(`Threat level ${item.from} -> ${item.to}`, "crisis");
     },
   },
@@ -457,7 +435,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "relapse-triggered": {
     visual: "stage-sequence",
     run: (_item, ctx) => {
-      foley(ctx, "symptom-lock");
+      soundscape.playFoley("symptom-lock");
       ctx.triggerShake(0.008, 240);
       ctx.pushLine("MEDUSA relapse triggered", "crisis");
     },
@@ -465,7 +443,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "infiltration-step": {
     visual: "overlay",
     run: (item, ctx) => {
-      foley(ctx, "pawn-place");
+      soundscape.playFoley("pawn-place");
       ctx.pushLine(item.detail, "routine");
     },
   },
@@ -545,7 +523,7 @@ export class LiveCueSequencer {
   syncAtmosphere(
     view: PlayerView | null,
     table: Table,
-    options: { confrontationDrop?: boolean; replaySpeed?: number; spectator?: boolean } = {},
+    options: { confrontationDrop?: boolean; spectator?: boolean } = {},
   ): void {
     const snap = deriveAudioSnapshot(view, options);
     soundscape.syncState(snap);

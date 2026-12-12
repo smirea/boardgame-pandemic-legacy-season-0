@@ -170,7 +170,6 @@ class SoundscapeEngine {
   syncState(next: AudioStateSnapshot) {
     this.snapshot = { ...next };
     this.#composer?.setState(this.snapshot);
-    if (next.replaySpeed !== this.replaySpeed) this.hushForReplay(next.replaySpeed);
     this.#autoplay = true;
     if (this.unlocked && !this.playing) this.startScore();
   }

@@ -96,7 +96,6 @@ export type AudioStateSnapshot = {
   inInfiltration: boolean;
   escalationActive: boolean;
   confrontationDrop: boolean;
-  replaySpeed: number;
 };
 
 export type AudioMixSettings = {
@@ -120,14 +119,13 @@ export const DEFAULT_AUDIO_SNAPSHOT: AudioStateSnapshot = {
   inInfiltration: false,
   escalationActive: false,
   confrontationDrop: false,
-  replaySpeed: 1,
 };
 
 export function deriveAudioSnapshot(
   view: PlayerView | null,
-  options: { confrontationDrop?: boolean; replaySpeed?: number } = {},
+  options: { confrontationDrop?: boolean } = {},
 ): AudioStateSnapshot {
-  if (!view) return { ...DEFAULT_AUDIO_SNAPSHOT, replaySpeed: options.replaySpeed ?? 1 };
+  if (!view) return { ...DEFAULT_AUDIO_SNAPSHOT };
   const c = view.campaign;
   const g = view.game;
   const month = c.month;
@@ -197,6 +195,5 @@ export function deriveAudioSnapshot(
     inInfiltration,
     escalationActive,
     confrontationDrop: options.confrontationDrop ?? false,
-    replaySpeed: options.replaySpeed ?? 1,
   };
 }

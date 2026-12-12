@@ -46,6 +46,12 @@
     if (!done) progress = 0;
   }
 
+  function disarm(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.key !== "Escape" || (!drag && !armed)) return;
+    event.preventDefault();
+    cancel();
+  }
+
   function release(event: PointerEvent) {
     if (event.pointerId !== drag?.id) return;
     move(event);
@@ -60,7 +66,8 @@
   }
 </script>
 
-<svelte:window onblur={cancel} onkeydown={(event) => { if (event.key === "Escape") cancel(); }} />
+<svelte:document onkeydown={disarm} />
+<svelte:window onblur={cancel} />
 
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
