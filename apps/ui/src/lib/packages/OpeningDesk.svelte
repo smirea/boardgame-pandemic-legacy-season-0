@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { getContext, tick } from "svelte";
   import type { BoxId, DoorId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -12,6 +12,8 @@
   import Delivery from "./Delivery.svelte";
 
   let { view, task, palette, oncomplete }: GameBoxProps = $props();
+  const motion = getContext<(() => number) | undefined>("package-motion");
+  const speed = $derived(motion?.() ?? 1);
   const campaign = $derived(view.campaign);
   const inventory = $derived(task.kind === "inventory");
   const target = $derived(task.kind === "door" || task.kind === "box" ? task : undefined);
@@ -103,6 +105,7 @@
 {/snippet}
 
 <section bind:this={desk} class:browse={!current} aria-label="Game box" {@attach feedback("DepositTray")}
+  style:--time-scale={speed ? 1 / speed : 0}
   onkeydowncapture={(event) => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}>
   <header>
     <h2 aria-live="polite">{heading}</h2>
@@ -157,7 +160,7 @@
     </div>
 
     {#if revealed}
-      <Delivery {palette} {view} item={revealed} {source} history={!!past} {done}
+      <Delivery {palette} {view} {speed} item={revealed} {source} history={!!past} {done}
         onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
     {:else if current}
       <div class="cover" aria-hidden="true">
@@ -180,7 +183,7 @@
   .browse .stock { width: 100%; }
   .lid { width: min(63%, 84cqh); margin: 0 auto; display: block; transform: rotate(-2deg); box-shadow: var(--shadow-document); }
   .cover { width: 47%; transform: rotate(3deg); box-shadow: var(--shadow-document); }
-  .tray { animation: lift 420ms var(--ease-mechanical); }
+  .tray { animation: lift calc(420ms * var(--time-scale)) var(--ease-mechanical); }
   .tray {
     display: grid;
     align-items: center;
@@ -202,16 +205,16 @@
     animation: none;
   }
   .browse .safe { width: calc((100% - 3 * var(--space-3)) / 4); }
-  button { cursor: pointer; transition: transform var(--duration-fast) var(--ease-mechanical); }
+  button { cursor: pointer; transition: transform calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical); }
   button:disabled { cursor: default; }
   button:enabled:is(:hover,:focus-visible) { transform: rotate(-2deg) translateY(-0.25rem); }
   button:enabled.active, .handle:enabled { outline: 0.2rem solid var(--signal-attention); outline-offset: 0.125rem; }
-  .safe.spent { animation: unlatch 500ms var(--ease-mechanical); }
+  .safe.spent { animation: unlatch calc(500ms * var(--time-scale)) var(--ease-mechanical); }
   .handle { height: 2.5rem; border-radius: 2rem; background: var(--surface-valise-well); box-shadow: inset 0 0.25rem 0.5rem var(--ink-paper); }
   .handle { grid-column: 2 / -1; }
   .tray:not(:has(.handle)) .safe:nth-child(7):last-child { grid-column: 2; }
   .handle:enabled { color: var(--signal-attention); }
-  .hidden-safe, .backing { grid-column: 1 / -1; align-self: stretch; animation: lift 480ms var(--ease-mechanical); }
+  .hidden-safe, .backing { grid-column: 1 / -1; align-self: stretch; animation: lift calc(480ms * var(--time-scale)) var(--ease-mechanical); }
   .hidden-safe { display: grid; place-items: center; }
   .hidden-safe .safe { width: 65%; }
   .backing {
@@ -256,7 +259,7 @@
     inset: 0;
     background: var(--surface-manila-deep);
     transform-origin: left;
-    animation: peel 480ms var(--ease-mechanical) forwards;
+    animation: peel calc(480ms * var(--time-scale)) var(--ease-mechanical) forwards;
   }
   .pocket.active:enabled { background: var(--signal-attention); }
   .entrance .pocket { width: 13rem; aspect-ratio: 5/7; border: 0.4rem solid var(--surface-sticker); background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }

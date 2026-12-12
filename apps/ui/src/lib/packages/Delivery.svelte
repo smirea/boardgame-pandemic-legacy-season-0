@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getContext, onMount } from "svelte";
+  import { onMount } from "svelte";
   import { pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
@@ -9,9 +9,10 @@
   import { BOX_METADATA, DESTINATIONS, type PackagePiece } from "./packageData.ts";
   import { contents, type Opening } from "./openings.ts";
 
-  let { palette, view, item, source, history, done, inventory, onfinish }: {
+  let { palette, view, speed, item, source, history, done, inventory, onfinish }: {
     palette: Palette;
     view: PlayerView;
+    speed: number;
     item: Opening;
     source?: HTMLElement;
     history: boolean;
@@ -23,7 +24,6 @@
   const pieces = $derived(contents(item));
   const campaign = $derived(view.campaign);
   const stage = new Stage();
-  const motion = getContext<(() => number) | undefined>("package-motion");
   const landed = $derived(history || stage.poses[pieces.length - 1]?.progress === 1);
   let pressed = $state(false);
   let sheet: HTMLElement;
@@ -87,7 +87,6 @@
     const from = source.getBoundingClientRect();
     const rows = sheet.querySelectorAll<HTMLElement>(".parcel");
     const detach = attachStageRaf(stage);
-    const speed = motion?.() ?? 1;
     stage.speed = speed || 1;
     const together = pieces.map((piece, i) => {
       const target = rows[i]!.getBoundingClientRect();
