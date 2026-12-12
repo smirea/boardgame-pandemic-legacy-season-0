@@ -357,3 +357,38 @@ test("old November saves and recordings resume on the same card with the destroy
     expect(world.game?.activeRestrictions).toEqual([]);
   }
 });
+
+test("a new shared booklet page resumes in place while a v4 cursor still opens the reading after the booklet", () => {
+  const before = toSave(createMilestoneScenario("january-play")).world;
+  const after = structuredClone(before);
+  openBox(after, "0004");
+  readDebrief(after, 149);
+  const pending = presentTransition(before, after)!;
+  const page = pending.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "box/0004") + 1;
+  pending.index = page;
+  const save = saveCampaign(after, pending);
+  const resumed = resumePresentation(parseCampaignSave(save))!;
+  expect(resumed.moments[resumed.index]).toMatchObject({ kind: "reading", reading: { ref: "box/0004" }, sheet: 1 });
+  expect(disclosedWorld(resumed).campaign.readings).toEqual(before.campaign.readings);
+  save.presentation!.version = 4;
+  const older = resumePresentation(parseCampaignSave(save))!;
+  expect(older.moments[older.index]).toMatchObject({ kind: "reading", reading: { ref: "debrief/149" } });
+});
+
+test("a Control Center and its Bug become public only after their respective presses, including after restore", () => {
+  const before = toSave(createMilestoneScenario("april-play", { seed: 42 })).world;
+  const after = structuredClone(before);
+  readDebrief(after, 165, { targetCity: "warsaw" });
+  const pending = presentTransition(before, after)!;
+  const center = pending.moments.findIndex(m => m.kind === "handling" && m.step === "filed" && m.task.kind === "mark" && m.task.sticker === "control-center");
+  const bug = pending.moments.findIndex(m => m.kind === "handling" && m.step === "filed" && m.task.kind === "mark" && m.task.sticker === "bug");
+  expect(center).toBeGreaterThan(0);
+  expect(bug).toBeGreaterThan(center);
+  pending.index = center;
+  const restored = resumePresentation(parseCampaignSave(saveCampaign(after, pending)))!;
+  for (const index of [center - 1, restored.index, bug - 1, bug]) {
+    const city = viewFor(disclosedWorld(restored, index), "p2").game!.cities.warsaw;
+    expect(city.controlCenter).toBe(index >= center);
+    expect(city.bugged).toBe(index >= bug);
+  }
+});

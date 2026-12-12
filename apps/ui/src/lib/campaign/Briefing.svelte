@@ -49,7 +49,7 @@
   {:else if moment.kind === "handling"}
     <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
   {:else if moment.kind === "reading"}
-    <StoryScene reading={moment.reading} line={moment.line} assessment={moment.assessment}
+    <StoryScene reading={moment.reading} line={moment.line} sheet={moment.sheet} assessment={moment.assessment}
       speed={session.playbackRate} onadvance={step} autoplayVoice={!session.readOnly} />
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
     {@const seat = seatForPassport(view, moment.color)}

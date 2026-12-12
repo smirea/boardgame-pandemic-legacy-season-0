@@ -27,7 +27,7 @@ export function origin(task: Opening) {
 
 const stickers = {
   "30": "Counter surveillance", "38": "Exposed cities", "42": "Tunnels",
-  "43": "Chronic infection", "44": "Control center bugs", "46": "Exposed cities",
+  "43": "Chronic infection", "46": "Exposed cities",
 };
 
 function pocket(id: DoorId): PackagePiece[] {
@@ -37,6 +37,11 @@ function pocket(id: DoorId): PackagePiece[] {
   }));
   const liabilities = pack.liabilities.filter((item) => item.unlockedBy === id);
   if (liabilities.length) return liabilities.map(({ name }) => ({ kind: "sticker", label: name, mark: id, to: "liabilities" }));
+  if (id === "44") {
+    const sheet = inserts(id);
+    if (sheet.length !== 12) throw new Error("Expected six Control Centers and six Bugs in Pocket 44");
+    return [{ kind: "sticker", label: "6 Control Centers · 6 Bugs", mark: id, to: "reserve", stickers: sheet }];
+  }
   if (id in stickers) {
     const sheet = inserts(id);
     return [{ kind: "sticker", label: `${sheet.length} × ${stickers[id as keyof typeof stickers]}`, mark: id, to: "reserve", stickers: sheet }];

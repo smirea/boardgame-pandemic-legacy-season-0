@@ -15,12 +15,22 @@
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import ReadingPrint from "./ReadingPrint.svelte";
+  import { sheetCount } from "./boxPlan.ts";
   import { storyLine } from "./reading.ts";
 
-  let { reading, line, assessment, speed = 1, onadvance, autoplayVoice = true }: StorySceneProps = $props();
+  let { reading, line, sheet, assessment, speed = 1, onadvance, autoplayVoice = true }: StorySceneProps = $props();
   const palette = sharedPalette ??= readPalette();
   const current = $derived(storyLine(reading.ref, line));
   const id = $derived(`${reading.id}/${reading.ref}/${line}`);
+  const position = $derived(`${id}/${sheet ?? 0}`);
+  const moreSheets = $derived(sheet !== undefined && sheet + 1 < sheetCount(reading));
+  let page = $state(0);
+  const reviewing = $derived(sheet !== undefined && page < sheet);
+  let previousSheet = untrack(() => sheet);
+  $effect(() => {
+    if (sheet && previousSheet !== undefined && sheet > previousSheet) soundscape.playFoley("paper-slide");
+    previousSheet = sheet;
+  });
   const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
   const recorded = $derived(!portrait && !!current?.line.voiceUrl);
   let portraitInPrint = $state(false);
@@ -46,17 +56,22 @@
   onMount(() => attachStageRaf(stage));
 
   $effect.pre(() => {
-    if (!onadvance || submitted !== id) submitted = undefined;
+    if (!onadvance || submitted !== position) submitted = undefined;
   });
 
   function advance(event: MouseEvent) {
     const origin = pressedFor;
     pressedFor = undefined;
-    if (!onadvance || (origin && origin !== id) || submitted === id) return;
+    if (!onadvance || (origin && origin !== position) || submitted === position) return;
     // The host can replace a line between the two presses of one gesture.
     if (event.timeStamp - lastAdvance < 200) return;
     lastAdvance = event.timeStamp;
-    submitted = id;
+    if (reviewing) {
+      page = sheet!;
+      soundscape.playFoley("paper-slide");
+      return;
+    }
+    submitted = position;
     onadvance();
   }
 
@@ -82,7 +97,7 @@
 
   $effect(() => {
     const moment = id;
-    if (autoplayVoice) untrack(() => { if (soundscape.unlocked) replay(); });
+    if (autoplayVoice) untrack(() => { if (!sheet && soundscape.unlocked) replay(); });
     return () => {
       if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
     };
@@ -96,7 +111,7 @@
 >
   <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
     {#key id}
-      <ReadingPrint {reading} {line} {palette} {current} bind:captionInPrint bind:portraitInPrint />
+      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} bind:captionInPrint bind:portraitInPrint />
     {/key}
   </div>
   <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>
@@ -147,15 +162,15 @@
         <AudioMixer />
       </div>
       {#if onadvance}
-        <button type="button" class="advance" aria-disabled={submitted === id}
-          onpointerdown={() => pressedFor = id}
+        <button type="button" class="advance" aria-disabled={submitted === position}
+          onpointerdown={() => pressedFor = position}
           onkeydown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
             if (event.repeat) event.preventDefault();
-            else pressedFor = id;
+            else pressedFor = position;
           }}
           onclick={advance}>
-          {current && line + 1 < current.beat.dialogue.length ? "Next line" : "Continue"} →
+          {reviewing ? "Return to shared page" : moreSheets ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : "Continue"} →
         </button>
       {/if}
     </footer>

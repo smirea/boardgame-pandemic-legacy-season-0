@@ -28,6 +28,7 @@ export type PassportDeskProps = {
 export type StorySceneProps = {
   reading: ReadingEntry;
   line: number;
+  sheet?: number;
   onadvance?: () => void;
   autoplayVoice?: boolean;
   assessment?: AssessmentScore;

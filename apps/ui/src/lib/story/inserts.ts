@@ -1,5 +1,6 @@
-import { assetStacks, BOX_GRANTS, pack, purchaseCost, type BoxId, type DoorId, type ReadingEntry, type RuleId } from "@repo/game";
+import { assetStacks, pack, purchaseCost, type BoxId, type DoorId, type ReadingEntry, type RuleId } from "@repo/game";
 import { referenceStickers } from "#lib/cards/catalog.ts";
+import { boxPlan } from "./boxPlan.ts";
 import { pages } from "#lib/files/manual.ts";
 import { contents } from "#lib/packages/openings.ts";
 import { BOX_METADATA } from "#lib/packages/packageData.ts";
@@ -84,12 +85,13 @@ function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
   const leaves: Insert[] = [first];
   if (archived) leaves.unshift({ title, quote: intro });
 
-  const affiliation = id === "0001" ? "allied" : id === "0002" ? "soviet" : id === "0007" ? "neutral" : null;
+  const plan = boxPlan(id);
+  const { affiliation } = plan;
   if (affiliation) {
     const trait = pack.specializations.find(item => item.affiliation === affiliation);
     if (!trait) throw new Error(`Missing specialization in box ${id}`);
     first.slips = [{ title: trait.name, text: trait.text, icon: affiliation, mark: `${affiliation} specialization` }];
-    if (affiliation !== "allied") {
+    if (plan.occupations) {
       leaves.push({
         title: "Cover occupations",
         slips: pack.occupations.filter(item => item.affiliation === affiliation)
@@ -101,7 +103,7 @@ function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
   const reminders: Slip[] = referenceStickers
     .filter(item => item.source.kind === "box" && item.source.id === id)
     .map(item => ({ title: item.title, text: item.text, mark: "Reference cards" }));
-  if (id === "0004") {
+  if (plan.reminders) {
     for (const part of parts) {
       if (!/^(CHECKPOINTS|AFTER RESOLVING EACH ESCALATION CARD)\n/.test(part)) continue;
       const [heading, body] = part.split("\n");
@@ -110,16 +112,12 @@ function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
     leaves.push({ title: "Action reminders", slips: reminders });
   } else if (reminders.length) first.slips = [...(first.slips ?? []), ...reminders];
 
-  // Keep complete rules together on the narrow sheet beside the speaker.
-  const breaks: RuleId[] = ["Z", "AA", "X", "Q", "W"];
-  let rules: Slip[] = [];
-  for (const letter of BOX_GRANTS[id].rules) {
-    if (!parts.some(part => part.split("\n").includes(`RULE ${letter}`))) throw new Error(`Missing rule ${letter} in box ${id}`);
-    if (!rules.length || breaks.includes(letter)) {
-      rules = [];
-      leaves.push({ title: "Field manual", slips: rules });
-    }
-    rules.push(rule(letter));
+  for (const group of plan.manual) {
+    const slips = group.map(letter => {
+      if (!parts.some(part => part.split("\n").includes(`RULE ${letter}`))) throw new Error(`Missing rule ${letter} in box ${id}`);
+      return rule(letter);
+    });
+    leaves.push({ title: "Field manual", slips });
   }
   return leaves;
 }
@@ -145,7 +143,7 @@ function doorPrint(id: DoorId, text: string): Insert {
   if (piece.to === "manual") return { title: "Field manual", slips: [rule(id as RuleId)] };
   if (piece.to === "reserve") {
     const cost = id === "30" ? purchaseCost({ t: "counter-surveillance" }) : undefined;
-    const title = id === "44" ? "6 Control centers · 6 Bugs" : piece.label;
+    const title = piece.label;
     const instruction = text.match(/Keep these stickers in the reserve\./)?.[0];
     if (!instruction || !piece.stickers?.length) throw new Error(`Missing reserve insert at door ${id}`);
     return { title: "Reserve", stickers: piece.stickers, slips: [{ title, text: instruction, cost, each: true }] };

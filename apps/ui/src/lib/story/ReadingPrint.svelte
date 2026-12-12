@@ -42,9 +42,11 @@
 
   import type { storyLine } from "./reading.ts";
 
-  let { reading, line, palette, current, portraitInPrint = $bindable(false), captionInPrint = $bindable(false) }: {
+  let { reading, line, palette, current, sheet, page = $bindable(0), portraitInPrint = $bindable(false), captionInPrint = $bindable(false) }: {
     reading: ReadingEntry;
     line: number;
+    page?: number;
+    sheet?: number;
     palette: Palette;
     current?: ReturnType<typeof storyLine>;
     portraitInPrint?: boolean;
@@ -90,7 +92,6 @@
   const fields = $derived(printedFields(ref, reverse, body));
   const passages = $derived((fields?.intro ?? body).split(/("[^"]*"|“[^”]*”)/g));
   let ready = $state(false);
-  let page = $state(0);
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
 
@@ -99,7 +100,7 @@
     localTranscript = undefined;
     flipped = false;
     ready = false;
-    page = 0;
+    page = sheet ?? 0;
     columns = 1;
   });
 
@@ -217,7 +218,9 @@
     {#if (!print || transcript) && pages > 1}
       <button type="button" disabled={page === 0} onclick={() => move(-1)} aria-label="Previous page">←</button>
       <span aria-live="polite">{page + 1} / {pages}</span>
-      <button type="button" disabled={page + 1 === pages} onclick={() => move(1)} aria-label="Next page">{inserts?.[page + 1]?.title ?? ""} →</button>
+      {#if sheet === undefined || page < sheet}
+        <button type="button" disabled={page + 1 === pages} onclick={() => move(1)} aria-label="Next page">{inserts?.[page + 1]?.title ?? ""} →</button>
+      {/if}
     {/if}
   </nav>
 </div>

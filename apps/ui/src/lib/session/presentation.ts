@@ -40,6 +40,7 @@ import {
 import { parseAssignments, type Assignment } from "./attendance.ts";
 import { handlingSteps, restrictionLoss, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
+import { sheetCount } from "#lib/story/boxPlan.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
 import { getStoryBeat } from "#lib/story/storyManifest.generated.ts";
 
@@ -53,7 +54,7 @@ export type Tally = {
 
 export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
-  | { kind: "reading"; reading: ReadingEntry; line: number; assessment?: AssessmentScore }
+  | { kind: "reading"; reading: ReadingEntry; line: number; sheet?: number; assessment?: AssessmentScore }
   | { kind: "handling"; task: PackageTask; step: HandlingStep }
   | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number; cause?: string }
   | { kind: "tally"; report: Tally }
@@ -70,7 +71,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 | 4 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 };
 export type CampaignSave = Save & { assignments?: readonly Assignment[]; record?: GameRecording; presentation?: ReadingPosition & { before: Save } };
 
 function handling(task: PackageTask): Moment[] {
@@ -216,17 +217,35 @@ export function presentTransition(
     r.ref === `debrief/${trial.debriefComplete}` || r.ref === `debrief/${trial.debriefFail}` ||
     r.ref === "legacy/02-06" || r.ref === "operations/78" || r.ref === "legacy/06-09");
 
+  function press(task: Extract<PackageTask, { kind: "expose" | "mark" }>, cue: AnimationCue) {
+    for (const moment of handling(task)) {
+      if (moment.kind === "handling" && moment.step === "filed") signal(cue);
+      moments.push(moment);
+    }
+  }
+
   function handleTrials() {
     // Use the order in which the city names were written, independent of map order.
     for (const card of added) {
       const cue = [...queue].find(c => c.cue === "city-exposed" && c.city === card.city);
       if (cue?.cue !== "city-exposed") continue;
-      for (const moment of handling({ kind: "expose", city: cue.city, intensity: cue.intensity })) {
-        if (moment.kind === "handling" && moment.step === "filed") signal(cue);
-        moments.push(moment);
-      }
+      press({ kind: "expose", city: cue.city, intensity: cue.intensity }, cue);
     }
     for (const cue of queue) if (cue.cue === "card-destroyed" && cue.blanks) destroy(cue);
+  }
+
+  function markCity(entry: ReadingEntry) {
+    for (const cue of queue) {
+      if (cue.cue !== "control-center-bugged" && !(cue.cue === "control-center-changed" && cue.present)) continue;
+      const region = pack.cityById[cue.city].region;
+      const objective = before.game?.objectives.find(o => o.kind === "unknown-city" && o.unknownRegion === region ||
+        o.kind === "bug-existing-control-center" && o.region === region);
+      const source = entries.find(r => r.ref === "door/44") ?? (objective && entries.find(r =>
+        r.ref === `debrief/${objective.debriefComplete}` || r.ref === `debrief/${objective.debriefFail}`));
+      if (entry !== source) continue;
+      const sticker = cue.cue === "control-center-bugged" ? "bug" : "control-center";
+      press({ kind: "mark", city: cue.city, sticker }, cue);
+    }
   }
 
   const assessments = after.campaign.personnelFile.slice(before.campaign.personnelFile.length);
@@ -239,6 +258,7 @@ export function presentTransition(
         continue;
       }
       const score = assessments.some(item => item.id === entry.ref) && assessmentScore(after.campaign, entry.ref);
+      const sheets = sheetCount(entry);
       for (const moment of readingMoments(entry, before.campaign.pearlDoor41Placed)) {
         if (moment.kind === "reading" && score) moment.assessment = score;
         if (moment.kind === "reading" && moment.line === 0) {
@@ -251,8 +271,11 @@ export function presentTransition(
             if (cue.cue === "door-opened" && entry.ref === `door/${cue.door}`) signal(cue);
           }
         }
-        moments.push(moment);
+        if (moment.kind === "reading" && sheets > 1) {
+          for (let sheet = 0; sheet < sheets; sheet++) moments.push({ ...moment, sheet });
+        } else moments.push(moment);
       }
+      markCity(entry);
       if (score) {
         for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
       }
@@ -347,6 +370,11 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       exposeCity(world, moment.task.city, moment.task.intensity);
     } else if (moment.kind === "handling") {
       const task = moment.task;
+      if (task.kind === "mark" && moment.step === "press") {
+        const city = campaign.cities[task.city];
+        if (task.sticker === "control-center") city.controlCenter = true;
+        else city.bugged = true;
+      }
       if (moment.step === "delivery") {
         if (task.kind === "box") issueBox(world, task.id);
         if (task.kind === "door") issueDoor(world, task.id);
@@ -364,18 +392,21 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
 }
 
 function position(index: number): ReadingPosition {
-  return { index, version: 4 };
+  return { index, version: 5 };
 }
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 4) return cursor.index;
-  if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3) throw new Error("Unknown reading format");
+  if (cursor.version === 5) return cursor.index;
+  if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3 && cursor.version !== 4) throw new Error("Unknown reading format");
 
-  // V2 added trial paperwork, V3 the Relapse tear and V4 the November restrictions.
+  // V2 added trials, V3 Relapse, V4 restrictions and V5 shared booklet turns and city marks.
   const original = moments.filter(m => {
+    if (m.kind === "reading" && m.sheet) return false;
     if (m.kind !== "handling") return true;
     const task = m.task;
+    if (task.kind === "mark") return false;
+    if (cursor.version === 4) return true;
     if (task.kind === "destroy" && task.item === "restrictions") return false;
     if (cursor.version === 3) return true;
     if (task.kind === "destroy" && task.item === "card" && task.ref === "legacy/09-11") return false;

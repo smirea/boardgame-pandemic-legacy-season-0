@@ -13,6 +13,7 @@
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import { getReadingDisposition, normalizeReadingRef } from "#lib/story/dispositions.ts";
+  import { sheetCount } from "#lib/story/boxPlan.ts";
   import { storyLine } from "#lib/story/reading.ts";
   import { catalog, extras, lines, readings } from "./readings.ts";
 
@@ -23,6 +24,8 @@
   let history = $state.raw<readonly ReadingEntry[]>([]);
   let reading = $state.raw(readings.find((entry) => entry.ref === "legacy/00-01")!);
   let line = $state(0);
+  let page = $state(0);
+  const sheets = $derived(sheetCount(reading));
   let revision = $state(0);
   let readOnly = $state(false);
   let filed = $state(false);
@@ -53,13 +56,15 @@
     history = sequence;
     reading = entry;
     line = index;
+    page = 0;
     const hint = storyLine(entry.ref, index)?.beat.moodHint;
     if (hint) soundscape.setPeriod(hint);
   }
 
   function advance() {
     requests = 0;
-    if (current && line + 1 < current.beat.dialogue.length) line++;
+    if (page + 1 < sheets) page++;
+    else if (current && line + 1 < current.beat.dialogue.length) line++;
     else if (history[position + 1]) show(history[position + 1]!, 0, history);
     else {
       soundscape.stopVoice();
@@ -189,7 +194,7 @@
 
   <div class="bench">
     <header>
-      <strong>{reading.ref} · line {line}</strong>
+      <strong>{reading.ref} · line {line}{sheets > 1 ? ` · shared page ${page + 1} of ${sheets}` : ""}</strong>
       <label><input type="checkbox" bind:checked={autoplayVoice} /> Autoplay voice</label>
       <label><input type="checkbox" bind:checked={readOnly} /> Read only</label>
       <label><input type="checkbox" bind:checked={filed} /> Filed copy</label>
@@ -210,7 +215,7 @@
       {#if filed}
         <div class="filed"><ReadingPrint reading={shown} {line} {palette} /></div>
       {:else}
-        <StoryScene reading={shown} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
+        <StoryScene reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
       {/if}
     {/key}
     {#if history.length}

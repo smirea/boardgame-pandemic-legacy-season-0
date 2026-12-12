@@ -25,7 +25,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "box", kind: "subsystem", status: "ready", title: "Box & Dossiers",
-    principles: ["Keep seals intact until handled.", "Follow each item to its destination.", "Match the city sticker to its Infection card.", "Require a deliberate gesture for a permanent loss."],
+    principles: ["Keep seals intact until handled.", "Follow each item to its destination.", "Match the city to its Infection card. Press the Control Center before its Bug.", "Require a deliberate gesture for a permanent loss."],
   },
   {
     slug: "pieces", kind: "subsystem", status: "ready", title: "Pieces & Vehicles",
@@ -53,7 +53,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",
-    principles: ["Show only the current evidence.", "Keep the voice and caption together.", "Replay locally. Advance together."],
+    principles: ["Show only the current evidence.", "Keep the voice and caption together.", "Turn booklet pages together. Revisit earlier pages privately."],
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",

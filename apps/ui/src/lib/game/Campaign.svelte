@@ -102,6 +102,7 @@
     if (moment?.kind === "ready" && moment.destination === "upkeep") return "debrief";
     if (moment?.kind === "handling") {
       if (moment.task.kind === "expose") return "exposure";
+      if (moment.task.kind === "mark") return moment.task.sticker === "bug" ? "Bug" : "Control Center";
       if (moment.task.kind === "destroy") {
         const loss = moment.task;
         if (loss.item === "card") return "card";
