@@ -9,7 +9,7 @@ const help = `./scripts/ui-playtest-cli.ts start RUN URL HOST [PEER ...]   (serv
 ./scripts/ui-playtest-cli.ts RUN SEAT [command ...]          (omit command for shell)
 ./scripts/ui-playtest-cli.ts stop RUN
 
-open [WIDTHxHEIGHT] [URL or /path]  | state | resize WIDTHxHEIGHT | reload
+open [WIDTHxHEIGHT] [URL or /path]  | state | wait | resize WIDTHxHEIGHT | reload
 click TARGET    hover TARGET    scroll x,y dy [dx]    key Shift+Tab    type TEXT
 drag FROM | TO
 fill LABEL | VALUE
@@ -95,6 +95,11 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
     throw new Error("Resume with the original URL and ordered seats, or use a fresh run.");
   }
   const browsers = new Map<string, BrowserHarness>();
+  const seen = new Map<string, string>();
+  function snapshot(seat: string, screen: Screen) {
+    const labels = screen.controls.map(({ label, text, value, disabled, selected }) => [label, text, value, disabled, selected]);
+    return JSON.stringify([screen.status, labels, ledger.images[seat]]);
+  }
   function connected(seat: string) {
     const browser = browsers.get(seat);
     if (browser?.connected) return browser;
@@ -270,13 +275,15 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
       console.error(stamp(), message(error));
       return "Could not check rotation. Ask the lead to check the runner log.";
     });
+    const screen = await browser.screen();
+    seen.set(seat, snapshot(seat, screen));
     const pic = ledger.images[seat];
     const frameId = ledger.frames[seat]?.frame ?? 0;
     return [
       `${seat} ${ledger.sizes[seat]} · frame ${frameId} · ${completed()} turns completed · next image ${receiver()} at ${(ledger.captures + 1) * 3}`,
       pic && `Latest image: ${pic}`,
       warning,
-      describe(await browser.screen()),
+      describe(screen),
     ].filter(Boolean).join("\n");
   }
 
@@ -287,6 +294,23 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
     return result;
   }
   let stopping = false;
+
+  async function waitForChange(seat: string, signal: AbortSignal) {
+    const previous = seen.get(seat);
+    const until = Date.now() + 45_000;
+    while (previous && !stopping && !signal.aborted && Date.now() < until) {
+      const changed = await enqueue(async () => {
+        const browser = connected(seat);
+        return !browser || snapshot(seat, await browser.screen()) !== previous;
+      });
+      if (changed) break;
+      // Leave other seats and rotating captures free to act between observations.
+      await Bun.sleep(1000);
+    }
+    if (stopping || signal.aborted) return new Response("Interrupted.", { status: 503 });
+    return new Response(await enqueue(() => command(seat, "state", "")));
+  }
+
   async function shutdown() {
     if (stopping) return;
     stopping = true;
@@ -308,6 +332,7 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
           setTimeout(() => void shutdown(), 10);
           return new Response("Stopping");
         }
+        if (cmd === "wait") return await waitForChange(seat!, req.signal);
         return new Response(await enqueue(() => command(seat!, cmd!, arg!)));
       } catch (error) {
         return new Response(message(error), { status: 400 });

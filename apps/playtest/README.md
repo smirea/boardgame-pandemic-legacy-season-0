@@ -30,6 +30,7 @@ The last line opens a prompt. Enter commands directly there, or append one comma
 ## Take a seat
 
 - `state` shows exposed text, focus, control labels, selection and disabled states. Check it again after a transition or another player's move. Use `shot` to see the actual board, art and any text the summary misses.
+- `wait` returns the next visible change or assigned picture since your last screen, or shows you the table again after 45 seconds. Other seats can play while yours waits.
 - `hover Drive or ferry`, `click Begin turn` and `click 720,466` use real pointer events. Labels match case-insensitively, exact before unique partial. For duplicates use current viewport coordinates. A failed or interrupted command may have moved the pointer or sent input. Check the result before trying again.
 - `drag 675,374 | 791,374` moves with the left button held. `scroll 760,660 480` wheels down at that point. Use negative values for up and an optional second delta for horizontal scrolling.
 - `key Tab`, `key Shift+Tab`, `key Enter` and `key Escape` use keyboard focus. `fill Your name | Kim` replaces a field. `type Kim` inserts into the focused field. Use disposable room passwords in the prompt. Avoid secrets in shell history, notes or captures.
