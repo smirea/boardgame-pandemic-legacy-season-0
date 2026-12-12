@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AFFILIATIONS, pack, type Affiliation } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import { leatherTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -10,19 +11,28 @@
   let { view, color, palette, initial, onclose, onfit, scratch }: PassportDeskProps = $props();
   const passport = $derived(view.campaign.passports[color]);
   const issued = $derived(AFFILIATIONS.filter((a) => passport.aliases[a].created));
-  const player = $derived(Object.values(view.game?.players ?? {}).find((p) => p.passport === color));
+  const seat = $derived(seatForPassport(view, color));
+  const player = $derived(seat && view.game?.players[seat]);
   const task = $derived(scratch && color + "-" + scratch.affiliation + "-" + scratch.index);
   let completed = $state<string>();
   const pending = $derived(scratch && task !== completed);
+  const aliases = $derived.by(() => {
+    if (!scratch) return passport.aliases;
+    const { affiliation, index } = scratch;
+    const target = passport.aliases[affiliation];
+    if (!target.created || !Number.isInteger(index) || !target.revealedCoverTrack[index]) {
+      throw new Error("Passport scratch requires a revealed cover mark on an issued booklet");
+    }
+    // A command may already have resolved several losses. The conductor presents one mark at a time.
+    const coverScratched = pending ? index : index + 1;
+    const revealedCoverTrack = target.revealedCoverTrack.slice(0, coverScratched);
+    const burned = target.burned && revealedCoverTrack.includes("burned");
+    return { ...passport.aliases, [affiliation]: { ...target, coverScratched, revealedCoverTrack, burned } };
+  });
+  const showStatus = $derived(!scratch || aliases[scratch.affiliation].burned);
   let chosen = $state<{ color: typeof color; affiliation: Affiliation | null }>();
   const selected = $derived.by(() => {
-    if (scratch && pending) {
-      const target = passport.aliases[scratch.affiliation];
-      if (!target.created || !Number.isInteger(scratch.index) || !target.revealedCoverTrack[scratch.index]) {
-        throw new Error("Passport scratch requires a revealed cover mark on an issued booklet");
-      }
-      return scratch.affiliation;
-    }
+    if (scratch && pending) return scratch.affiliation;
     if (chosen?.color === color && (!chosen.affiliation || issued.includes(chosen.affiliation))) return chosen.affiliation;
     return [initial, player?.activeAlias, ...issued].find((a) => a && issued.includes(a));
   });
@@ -43,17 +53,17 @@
   {@attach feedback("PassportDesk", () => ({ color, affiliation: selected }))}>
   <aside>
     {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
-    {#if !pending && player?.tempAlias}
+    {#if showStatus && player?.tempAlias}
       <div class="temporary">
         Temporary alias
         <strong>{pack.occupationById[player.tempAlias].name}</strong>
       </div>
-    {:else if !pending && player?.needsTempAlias}
+    {:else if showStatus && player?.needsTempAlias}
       <div class="temporary">Awaiting temporary alias</div>
     {/if}
     <div class="stack">
       {#each issued as affiliation, i (affiliation)}
-        {@const alias = passport.aliases[affiliation]}
+        {@const alias = aliases[affiliation]}
         <button type="button" class="closed" aria-pressed={affiliation === selected}
           disabled={!!pending}
           style:--delay={i * 125 + "ms"}
@@ -61,10 +71,10 @@
           onclick={() => choose(affiliation)}>
           <span class="heading"><InlineSymbol id={affiliation} /> {affiliation}</span>
           <span class="surname"><strong {@attach fitLine}>{alias.name}</strong></span>
-          <span class="type">{papers[affiliation].heading}<br />Passport</span>
-          {#if alias.burned && !(scratch?.affiliation === affiliation && pending)}
+          <span class="type">{papers[affiliation].heading} <br />Passport</span>
+          {#if alias.burned}
             <em>Burned</em>
-          {:else if player?.activeAlias === affiliation && !player.tempAlias}
+          {:else if showStatus && player?.activeAlias === affiliation && !player.tempAlias}
             <em>Active</em>
           {/if}
         </button>
@@ -75,7 +85,7 @@
     {#if selected}
       {#key color + selected}
         <div class="open">
-          <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={passport.aliases[selected]}
+          <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={aliases[selected]}
             infections={passport.chronicInfections}
             used={player && view.game?.active === player.seat ? player.usedThisTurn : []}
             onfit={pending ? undefined : onfit}

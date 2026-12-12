@@ -31,7 +31,7 @@ export function inventory() {
     if (index < 0) continue;
     const item = assets.splice(index, 1)[0]!;
     passports[color].aliases[affiliation].assets.push({
-      id: item.id, city: item.needsCity ? visits[position]!.city : null,
+      id: item.id, city: item.sovietOnly ? "moscow" : item.needsCity ? visits[position]!.city : null,
       boxesChecked: item.maxBoxes ? 2 : 0, dead: item.id === "army-doctor",
     });
   }
@@ -39,10 +39,11 @@ export function inventory() {
   return viewFor(world, "p1");
 }
 
-export const scenes = ["Field kit", "First issue", "No issue", "All entries", "Temporary", "Scratch", "Used this turn", "Read only"] as const;
+export const scenes = ["Field kit", "First issue", "No issue", "Prologue", "All entries", "Temporary", "Scratch", "Batch", "Used this turn", "Read only"] as const;
 export type Scene = (typeof scenes)[number];
 
 export function example(source: PlayerView, scene: Scene, color: PassportColor, affiliation: Affiliation, index: number) {
+  if (scene === "Prologue") return viewFor(createMilestoneScenario("prologue-play", { playerCount: 4 }).state.world, "p1");
   const view = structuredClone(source);
   const { passports, wardrobe } = view.campaign;
   const owner = passports[color];
@@ -59,15 +60,21 @@ export function example(source: PlayerView, scene: Scene, color: PassportColor, 
       booklet(wardrobe, { color, affiliation: id }).stamps = [];
     }
     if (scene === "Temporary") {
+      player.passport = null;
       player.activeAlias = null;
-      player.tempAlias = "cargo-pilot";
+      player.tempAlias = "clinic-planner";
       owner.chronicInfections = 2;
       page.burned = true;
       page.coverScratched = track.indexOf("burned") + 1;
     }
-    if (scene === "Scratch" && affiliation === id) {
+    if ((scene === "Scratch" || scene === "Batch") && affiliation === id) {
       page.coverScratched = index + 1;
       page.burned = track[index] === "burned";
+      player.activeAlias = page.burned ? null : affiliation;
+      if (page.burned) {
+        player.passport = null;
+        player.needsTempAlias = true;
+      }
     }
     page.revealedCoverTrack = track.slice(0, page.coverScratched);
   }

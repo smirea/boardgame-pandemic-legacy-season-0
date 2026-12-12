@@ -50,7 +50,7 @@
     <div class="details">
       <header>
         <img src={crown} alt="" />
-        {papers[affiliation].heading}<br />Passport
+        {papers[affiliation].heading} <br />Passport
       </header>
       <div class="name">
         <strong {@attach fitLine}>{parts.at(-1)}</strong>
@@ -58,9 +58,11 @@
       </div>
       <div class="origin"><InlineSymbol id={affiliation} />{affiliation}</div>
       {#if draft}<strong class="status">Unsigned</strong>
-      {:else if alias.burned && !scratch}<strong class="status">Burned</strong>
-      {:else if onfit}<button type="button" onclick={() => onfit?.(affiliation)}>Change outfit</button>
-      {:else}<img class="compass" src={compass} alt="" />{/if}
+      {:else if alias.burned}<strong class="status">Burned</strong>
+      {:else if !onfit}<img class="compass" src={compass} alt="" />{/if}
+      {#if onfit && !draft && !scratch}
+        <button type="button" onclick={() => onfit?.(affiliation)}>Change outfit</button>
+      {/if}
       {#if infections}<strong class="illness">Chronic infection × {infections}</strong>{/if}
     </div>
   </div>

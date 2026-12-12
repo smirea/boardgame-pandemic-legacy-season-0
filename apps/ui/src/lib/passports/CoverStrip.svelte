@@ -45,7 +45,7 @@
   <div class="rule">{scratch ? hint + " · " + (scratch.index + 1) : "Cover"}</div>
   <div class="strip">
     {#each Array(alias.coverTrackLength) as _, i (i)}
-      {@const pip = scratch && i >= scratch.index ? undefined : alias.revealedCoverTrack[i]}
+      {@const pip = alias.revealedCoverTrack[i]}
       {#if scratch && scratch.index === i}
         <button
           type="button"
@@ -64,7 +64,7 @@
           <canvas width="120" height="120" {@attach (c) => paint(c, undefined, i, drag?.travel ?? (armed ? 0.28 : 0))}></canvas>
         </button>
       {:else if pip}
-        <canvas width="120" height="120" aria-label={i + 1 + " · " + meanings[pip]}
+        <canvas width="120" height="120" role="img" aria-label={i + 1 + " · " + meanings[pip]}
           {@attach (c) => paint(c, pip, i, 1)}></canvas>
       {:else}
         <span aria-label={i + 1 + " · Foil"} role="img"></span>

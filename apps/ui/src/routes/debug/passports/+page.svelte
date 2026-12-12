@@ -14,13 +14,17 @@
   let index = $state(0);
   let revision = $state(0);
   let message = $state("");
+  let closed = $state(false);
+  let advance = $state(false);
   const track = $derived(pack.passportTracks[`${color}-${affiliation}`]);
-  const mark = $derived(Math.min(index, track.indexOf("burned")));
-  const view = $derived(example(source, scene, color, affiliation, mark));
+  const last = $derived(scene === "Batch" ? track.indexOf("burned") : Math.min(index, track.indexOf("burned")));
+  const mark = $derived(scene === "Batch" && !advance ? last - 1 : last);
+  const view = $derived(example(source, scene, color, affiliation, last));
 
   function reset() {
     revision++;
     message = "";
+    closed = advance = false;
   }
 </script>
 
@@ -32,7 +36,7 @@
     <select aria-label="Operative" bind:value={color} onchange={reset}>
       {#each PASSPORT_COLORS as option (option)}<option>{option}</option>{/each}
     </select>
-    {#if scene !== "First issue" && scene !== "No issue"}
+    {#if scene !== "First issue" && scene !== "No issue" && scene !== "Prologue"}
       <select aria-label="Open booklet" bind:value={affiliation} onchange={reset}>
         {#each AFFILIATIONS as option (option)}<option>{option}</option>{/each}
       </select>
@@ -43,15 +47,22 @@
       </select>
     {/if}
     <button type="button" onclick={reset}>Replay</button>
+    {#if scene === "Batch" && !advance && message && !closed}
+      <button type="button" onclick={() => { advance = true; message = ""; }}>Next mark</button>
+    {/if}
     <output>{message}</output>
     <a href="/character-builder">Character builder</a>
     <a href="#inventory">All booklets ↓</a>
     <a href="#visas">All visas ↓</a>
   </header>
   {#key revision}
-    <PassportDesk {view} {palette} {color} initial={affiliation}
-      onfit={scene === "Read only" ? undefined : (id) => message = "Outfit requested · " + id}
-      scratch={scene === "Scratch" ? { affiliation, index: mark, onreveal: () => message = "Revealed · " + track[mark] } : undefined} />
+    {#if closed}
+      <button type="button" onclick={reset}>Reopen desk</button>
+    {:else}
+      <PassportDesk {view} {palette} {color} initial={affiliation} onclose={() => closed = true}
+        onfit={scene === "Read only" ? undefined : (id) => message = "Outfit requested · " + id}
+        scratch={scene === "Scratch" || scene === "Batch" ? { affiliation, index: mark, onreveal: () => message = "Revealed · " + track[mark] } : undefined} />
+    {/if}
   {/key}
 </div>
 
