@@ -2,9 +2,9 @@
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { paintLayeredAppearance } from "#lib/agents/identity.svelte.ts";
-  import { makeCanvas } from "#lib/board/paint.ts";
+  import { resolveAppearanceLayers } from "#lib/agents/builderCatalog.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import { valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
   import type { Edition } from "./arrivals.svelte.ts";
 
   let { edition, seat, palette, index, total, progress }: {
@@ -20,34 +20,12 @@
   const spread = $derived(index - (total - 1) / 2);
   const turn = $derived(Math.max(0, (progress - 0.09 * index) / (1 - 0.09 * index)));
 
-  function lapel(canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Cannot expose lapel detail");
-    // The pin can switch sides with the garment. Find the changed pixels in
-    // two small proofs so the portrait painter alone owns the tailoring.
-    const { context } = makeCanvas(215, 329, 1);
-    const { width, height } = context.canvas;
-    const poster = { poster: true, background: "transparent" } as const;
-    function proof(accessory: string) {
-      context.clearRect(0, 0, width, height);
-      paintLayeredAppearance(context, palette, { ...look, accessory }, width, height, poster);
-      return new Uint32Array(context.getImageData(0, 0, width, height).data.buffer);
-    }
-    const plain = proof("none");
-    const fitted = proof(look.accessory);
-    let x = 0, y = 0, count = 0;
-    for (let i = 0; i < fitted.length; i++) {
-      if (plain[i] === fitted[i]) continue;
-      x += i % width;
-      y += Math.floor(i / width);
-      count++;
-    }
-    if (!count) throw new Error(`Pin missing from portrait: ${look.accessory}`);
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.scale(11, 11);
-    ctx.translate(-x / count, -y / count);
-    paintLayeredAppearance(ctx, palette, look, width, height, poster);
-  }
+  const pin = $derived.by(() => {
+    if (item.slot !== "accessory") return null;
+    const { brooch } = resolveAppearanceLayers(look);
+    if (!brooch || look.accessory !== item.id) throw new Error(`Missing reward pin: ${item.id}`);
+    return brooch.src;
+  });
 </script>
 
 <figure
@@ -55,8 +33,10 @@
   style:opacity={Math.min(1, turn * 4)}
   style:transform={`perspective(45rem) translate(${spread * (turn - 1) * 90}%, ${(1 - turn) * 85}%) rotateX(${(turn - 1) * 66}deg) rotate(${total === 1 ? -4 : spread * 3}deg)`}>
   <div class="exposure" aria-hidden="true" data-crop={item.slot} style:--shade={index % 2 ? "var(--surface-lagoon)" : "var(--surface-saffron)"}>
-    {#if item.slot === "accessory"}
-      <canvas width="440" height="510" aria-label={item.label} {@attach lapel}></canvas>
+    {#if pin}
+      <div class="felt" style:background-image={`url(${valiseFeltTextureUrl(palette)})`}>
+        <img src={pin} alt="" />
+      </div>
     {:else}
       <AgentPortrait {palette} {seat} appearance={look} poster fill />
     {/if}
@@ -69,6 +49,7 @@
 
 <style>
   figure {
+    container-type: inline-size;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     flex: 1;
@@ -84,6 +65,20 @@
     position: relative;
     background: var(--shade) url("../../game/art/grain.svg");
     overflow: hidden;
+  }
+  .felt {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    box-shadow: inset 0 0 1rem var(--surface-desk);
+  }
+  .felt img {
+    position: absolute;
+    inset: 10%;
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+    filter: drop-shadow(0.16rem 0.3rem 0.16rem var(--ink-paper));
   }
   .exposure :global(canvas) {
     position: absolute;
@@ -113,5 +108,11 @@
     font-weight: 600;
     font-style: italic;
     line-height: 1.05;
+  }
+  @container (width < 7rem) {
+    figcaption { font-size: var(--font-size-body); }
+  }
+  @container (width < 6.25rem) {
+    figcaption { font-size: var(--font-size-label); }
   }
 </style>
