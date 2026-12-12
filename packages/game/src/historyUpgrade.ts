@@ -1,6 +1,7 @@
 import { cityDef, counterIntelligenceMove, pearlRewardDetail, topDecision, trialBlankSummary, unusedTrialCards } from "./helpers";
 import { intensifiedCards } from "./odds";
 import type { Game, LogEntry, World } from "./state";
+import { violations } from "./invariants";
 import { validateSavedWorld } from "./saveIntegrity";
 
 type Intensify = Extract<LogEntry, { t: "escalation" }>;
@@ -85,6 +86,8 @@ function trialLog(game: Game) {
 
 export function restoreSavedWorld(world: World, previous?: World): World {
   validateSavedWorld(world, previous);
+  const [problem] = violations(world);
+  if (problem) throw new Error(`Invalid save: ${problem}`);
   if (!world.game) return world;
   const month = world.campaign.month;
   let log = [2, 6, 9].includes(month) ? trialLog(world.game) : undefined;

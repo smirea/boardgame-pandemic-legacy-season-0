@@ -457,7 +457,18 @@ test("backups reject unplayable current and archived attempts before they can re
   const initial = createMilestoneScenario("prologue-play", { seed: 42, playerCount: 2 }).state.world;
   const saved = saveCampaign(initial, null);
   const earlier = createRecording(toSave(initial), { id: "previous", startedAt: 1 });
+  const game = initial.game!;
+  const target = game.objectives.find(o => o.kind === "known-cities")!;
   for (const world of [
+    { ...initial, game: null, stack: stackForPhase("upkeep") },
+    { ...initial, stack: [...initial.stack, { t: "decide" }] },
+    { ...initial, stack: [...initial.stack, { t: "discard-escalations" }] },
+    { ...initial, game: { ...game, playerCards: {} } },
+    { ...initial, game: { ...game, ignoredRestrictionsThisTurn: null } },
+    { ...initial, game: { ...game, upkeep: {} } },
+    { ...initial, game: { ...game, objectives: [{ ...target, kind: "missing" }] } },
+    { ...initial, game: { ...game, objectives: [{ ...target, targetCities: ["missing"] }] } },
+    { ...initial, game: { ...game, players: { ...game.players, "seat-1": { ...game.players["seat-1"], passport: "missing" } } } },
     { ...initial, campaign: { ...initial.campaign, cities: {} } },
     { ...initial, game: { ...initial.game, prologueRestore: {} } },
     { ...initial, game: { ...initial.game, active: "seat-99" } },
@@ -475,6 +486,7 @@ test("backups reject unplayable current and archived attempts before they can re
     { initial: missingCampaign },
     { steps: [{ ...missingTable, patch: [{ p: ["world", "campaign", "cities"], v: {} }] }] },
     { steps: [{ ...missingTable, patch: [{ p: ["world", "game", "teams"], v: null }] }] },
+    { steps: [{ ...missingTable, patch: [{ p: ["world", "stack"], v: [{ t: "decide" }] }] }] },
     { steps: [missingTable] },
     { steps: [missingTable, { ...missingTable, index: 1, patch: [{ p: ["world", "table"], v: initial.table }] }] },
   ]) {

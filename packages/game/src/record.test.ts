@@ -92,3 +92,14 @@ test("Stopping Sabik by force keeps checkpoints while talking him down returns t
     expect(recordingFrames(recording).at(-1)).toEqual(world);
   }
 });
+
+test("An older Prologue recording and a resumed save restore the same training checkpoint and deck knowledge", () => {
+  const save = toSave(createMilestoneScenario("prologue-play", { seed: 42, playerCount: 2 }));
+  const game = save.world.game!;
+  Reflect.deleteProperty(game.prologueRestore!, "wardrobe");
+  for (const key of ["playerDeckPiles", "threatStrataSizes", "ignoredRestrictionsThisTurn"]) {
+    Reflect.deleteProperty(game, key);
+  }
+  const record = createRecording(save, { startedAt: 0 });
+  expect(recordingFrames(record)[0]).toEqual(createGameSession({ save }).state.world);
+});

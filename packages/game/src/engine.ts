@@ -1112,7 +1112,7 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
   const result = world as unknown as World;
   const game = world.game as Record<string, unknown> | null | undefined;
   if (game && typeof game === "object") {
-    if (!Array.isArray(game.ignoredRestrictionsThisTurn)) {
+    if (game.ignoredRestrictionsThisTurn === undefined) {
       const legacy = game.ignoredRestrictionThisTurn;
       game.ignoredRestrictionsThisTurn = typeof legacy === "string" ? [legacy] : [];
       delete game.ignoredRestrictionThisTurn;
@@ -1145,7 +1145,7 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     const upgrade = campaign.wardrobe.sharedSections === undefined;
     if (upgrade) campaign.wardrobe.sharedSections = [];
     upgradeWardrobe(campaign.wardrobe);
-    if (upgrade && result.game && campaign === result.campaign) recordSharedSections(campaign);
+    if (upgrade) recordSharedSections({ wardrobe: campaign.wardrobe, seating: campaign.seating });
   }
   return restoreSavedWorld(result);
 }

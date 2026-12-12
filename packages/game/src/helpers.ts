@@ -23,7 +23,7 @@ import type {
   SpecializationId,
   TeamId,
 } from "./ids";
-import { emitFrames, findFrameTopDown, hasFrame, peekFrame } from "./stack";
+import { emitFrames, hasFrame, peekFrame } from "./stack";
 import type {
   ActiveObjective,
   AliasPage,
@@ -80,66 +80,52 @@ export function hasEscalationOnStack(world: World): boolean {
   return hasFrame(world.stack, (f) => f.t === "decide" && f.decision.t === "escalation");
 }
 
-const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
-  "decide",
-  "scratch-cover",
-  "scratch-passports",
-  "grant-room-reward",
-  "check-objectives-resolved",
-  "eval-psych",
-  "read-legacy-pause",
-  "prepare-objectives",
-  "may-reports",
-  "june-trial",
-]);
+export const framePhases = {
+  lobby: "lobby",
+  "read-legacy-setup": "setup.legacy",
+  "prepare-threat-board": "setup.legacy",
+  "wait-opening-threats": "setup.threat",
+  "wait-events": "setup.events",
+  "setup-player-deck": "setup.events",
+  "wait-aliases": "setup.aliases",
+  "start-turn": "playing.surveillance",
+  "wait-begin-turn": "playing.surveillance",
+  "finish-surveillance": "playing.surveillance",
+  "wait-actions": "playing.actions",
+  "mop-up": "playing.actions",
+  "wait-draw-cards": "playing.draw",
+  "discard-escalations": "playing.draw",
+  "check-hand-limit": "playing.draw",
+  "check-hassled": "playing.draw",
+  "start-threat-step": "playing.draw",
+  "wait-draw-threat": "playing.threat",
+  "finish-turn": "playing.threat",
+  "wait-continue": "over",
+  "clear-end-area": "postgame",
+  "resolve-postgame": "postgame",
+  "route-after-postgame": "postgame",
+  "wait-upkeep": "upkeep",
+  "close-game": "upkeep",
+  finished: "finished",
+  decide: null,
+  "scratch-cover": null,
+  "scratch-passports": null,
+  "grant-room-reward": null,
+  "check-objectives-resolved": null,
+  "eval-psych": null,
+  "read-legacy-pause": null,
+  "prepare-objectives": null,
+  "may-reports": null,
+  "june-trial": null,
+} satisfies Record<EffectFrame["t"], Phase | null>;
 
-/** Derives the coarse gameplay phase from the highest base frame on `world.stack`. */
-export function phaseOf(world: World): Phase {
-  const base = findFrameTopDown(world.stack, (f) => !TRANSIENT_FRAMES.has(f.t));
-  if (!base) return "lobby";
-  switch (base.t) {
-    case "lobby":
-      return "lobby";
-    case "read-legacy-setup":
-    case "prepare-threat-board":
-      return "setup.legacy";
-    case "wait-opening-threats":
-      return "setup.threat";
-    case "wait-events":
-    case "setup-player-deck":
-      return "setup.events";
-    case "wait-aliases":
-      return "setup.aliases";
-    case "start-turn":
-    case "wait-begin-turn":
-    case "finish-surveillance":
-      return "playing.surveillance";
-    case "wait-actions":
-    case "mop-up":
-      return "playing.actions";
-    case "wait-draw-cards":
-    case "discard-escalations":
-    case "check-hand-limit":
-    case "check-hassled":
-    case "start-threat-step":
-      return "playing.draw";
-    case "wait-draw-threat":
-    case "finish-turn":
-      return "playing.threat";
-    case "wait-continue":
-      return "over";
-    case "clear-end-area":
-    case "resolve-postgame":
-    case "route-after-postgame":
-      return "postgame";
-    case "wait-upkeep":
-    case "close-game":
-      return "upkeep";
-    case "finished":
-      return "finished";
-    default:
-      return "lobby";
+/** A decision interrupts the underlying phase without replacing it. */
+export function phaseOf({ stack }: World): Phase {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const phase = framePhases[stack[i]!.t];
+    if (phase) return phase;
   }
+  return "lobby";
 }
 
 export function cityDef(id: CityId): CityDef {

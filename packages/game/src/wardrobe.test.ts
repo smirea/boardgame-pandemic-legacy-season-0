@@ -393,3 +393,24 @@ test("A late outfit change or seat claim cannot alter a completed campaign", () 
   expect(session.dispatch({ type: "FIT", player: "p1", ...black, slot: "baseId", value: "otto" }).ok).toBe(false);
   expect(session.dispatch({ type: "TAKE_SEAT", player: "new-owner", seat: "seat-1", name: "Jo" }).ok).toBe(false);
 });
+
+test("The lobby keeps shared travel receipts and their original award date when upgrading an older campaign", () => {
+  const saved = toSave(january());
+  const { campaign } = saved.world;
+  const reward = travelAwards.find(a => a.region === "asia" && a.affiliation === "allied" && a.color === "white")!;
+  for (const city of reward.cities) {
+    enterCity(saved.world, "seat-1", city, { by: "drive" });
+    enterCity(saved.world, "seat-2", city, { by: "drive" });
+  }
+  const released = unlockedBy(campaign.wardrobe, reward)!;
+  campaign.wardrobe.seen.push({ viewer: "p1", items: [reward.item.id] });
+  Reflect.deleteProperty(campaign.wardrobe, "sharedSections");
+  campaign.month++;
+  saved.world.game = null;
+  saved.world.stack = [{ t: "lobby" }];
+
+  const { wardrobe } = parseSave(saved).world.campaign;
+  expect(unlockedBy(wardrobe, reward)).toEqual(released);
+  expect(unseenGear(wardrobe, "p1")).not.toContain(reward.item.id);
+  expect(unseenGear(wardrobe, "p2")).toContain(reward.item.id);
+});

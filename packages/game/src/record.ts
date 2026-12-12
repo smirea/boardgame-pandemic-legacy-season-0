@@ -37,8 +37,12 @@ export function createRecording(
 }
 
 function needsMigration({ version, world: { campaign, game } }: Save) {
-  return version !== 2 || campaign.wardrobe?.version !== 2 ||
-    campaign.wardrobe.sharedSections === undefined || (game !== null && "peekedThreatCards" in game);
+  if (version !== 2) return true;
+  for (const state of [campaign, game?.prologueRestore]) {
+    if (state && (state.wardrobe?.version !== 2 || state.wardrobe.sharedSections === undefined)) return true;
+  }
+  return !!game && ("peekedThreatCards" in game || game.ignoredRestrictionsThisTurn === undefined ||
+    game.playerDeckPiles === undefined || game.threatStrataSizes === undefined || game.removedSatellites === undefined);
 }
 
 // Only the first append after loading can cross a migration. The lobby and the

@@ -1,7 +1,7 @@
 import { pack } from "./content/pack";
-import { phaseOf } from "./helpers";
+import { framePhases, phaseOf } from "./helpers";
 import { PASSPORT_COLORS, SEAT_IDS } from "./ids";
-import type { Campaign, Game, Table, World } from "./state";
+import type { ActiveObjective, Campaign, Decision, Game, PlayerCard, Table, ThreatCard, World } from "./state";
 import { validateWardrobe } from "./wardrobe";
 
 function invalid(detail: string): never {
@@ -40,11 +40,113 @@ function checkCampaign(c: Campaign, prior?: Campaign) {
   }
 }
 
-function checkGame(g: Game, table: Table) {
+function isCity(id: unknown) {
+  return typeof id === "string" && Object.hasOwn(pack.cityById, id);
+}
+
+function cities(ids: unknown) {
+  return Array.isArray(ids) && ids.every(isCity);
+}
+
+function validThreat(card: ThreatCard) {
+  return typeof card?.id === "string" && isCity(card.city) && (card.kind === "city" ||
+    (card.kind === "infection" && typeof card.infectionId === "string" && Number.isInteger(card.startingIntensity)));
+}
+
+function validPlayerCard(card: PlayerCard): boolean {
+  switch (card.kind) {
+    case "city": return isCity(card.city);
+    case "event": return Object.hasOwn(pack.eventById, card.event);
+    case "satellite": return pack.regions.includes(card.region);
+    case "symptom": return typeof card.name === "string";
+    case "escalation":
+    case "relapse": return true;
+  }
+}
+
+function validObjective(o: ActiveObjective): boolean {
+  if (!o || typeof o.id !== "string" || !["active", "completed", "failed"].includes(o.status) ||
+    !cities(o.eliminatedCities) || !Array.isArray(o.trialCardIds) ||
+    (o.revealedTargetCity !== undefined && !isCity(o.revealedTargetCity)) ||
+    (o.targetCities !== undefined && !cities(o.targetCities))) return false;
+  switch (o.kind) {
+    case "known-cities": return !!o.targetCities?.length;
+    case "unknown-city": return (o.unknownRegion === undefined || pack.regions.includes(o.unknownRegion)) &&
+      (o.unknownAffiliation === undefined || pack.affiliations.includes(o.unknownAffiliation));
+    case "disrupt-trial": return !!o.trialRegion && pack.regions.includes(o.trialRegion);
+    case "pursuit": return isCity(o.pursuitStartCity);
+    case "infiltration": return !!o.infiltrationRoom && !!o.infiltrationSite &&
+      pack.roomById[o.infiltrationRoom]?.site === o.infiltrationSite;
+    case "quarantine-exposed":
+    case "bug-existing-control-center": return !!o.region && pack.regions.includes(o.region);
+  }
+}
+
+function validDecision(d: Decision, game: Game): boolean {
+  if (!d || typeof d !== "object" ||
+    ("source" in d && typeof d.source !== "string")) return false;
+  switch (d.t) {
+    case "create-aliases": return pack.affiliations.includes(d.affiliation);
+    case "psych-questions": return typeof d.cardId === "string" && Array.isArray(d.questions) && d.questions.length > 0 &&
+      d.questions.every(q => Number.isInteger(q?.number) && typeof q.prompt === "string" &&
+        (q.kind === "agree-disagree" || q.kind === "scale-1-5"));
+    case "transmission-report":
+    case "deployment-report": return typeof d.cardId === "string";
+    case "file-report": return typeof d.prompt === "string" && Array.isArray(d.options) &&
+      d.options.length === 2 && d.options.every(Number.isInteger);
+    case "december-choice": return (d.variant === "cia-sabik" || d.variant === "sabik-cooper") &&
+      game.objectives.some(o => o.id === d.objectiveId);
+    case "discard-card":
+    case "remove-agents-board":
+    case "reveal-pearl-tokens": return game.seats.includes(d.seat) && Number.isInteger(d.remaining) && d.remaining > 0;
+    case "place-counter-surveillance":
+    case "distribute-action-tokens": return Number.isInteger(d.remaining) && d.remaining > 0;
+    case "place-free-checkpoint":
+    case "hand-limit":
+    case "pick-temp-alias": return game.seats.includes(d.seat);
+    case "cover-mitigation": return game.seats.includes(d.seat) && Number.isInteger(d.more);
+    case "choose-liability": return game.seats.includes(d.seat) && pack.regions.includes(d.region) &&
+      (d.targetAlias === undefined || (PASSPORT_COLORS.includes(d.targetAlias?.passport) &&
+        pack.affiliations.includes(d.targetAlias.affiliation)));
+    case "escalation": return ["increase", "add-agents", "intensify", "pursuit"].includes(d.step) &&
+      Number.isInteger(d.escalationsLeft) && (d.drawnBottomCity === undefined || isCity(d.drawnBottomCity));
+    case "remove-safehouse": return pack.regions.includes(d.region);
+    case "forecast": return game.seats.includes(d.seat) && Array.isArray(d.cards) &&
+      d.cards.length > 0 && d.cards.length <= 6 && d.cards.every((card, i) => validThreat(card) && card.id === game.threatDeck[i]?.id);
+    case "border-security": return Array.isArray(d.seatsLeft) && d.seatsLeft.length > 0 &&
+      d.seatsLeft.every(seat => game.seats.includes(seat)) && Number.isInteger(d.placedByCurrent);
+    case "room-choice": return game.seats.includes(d.seat) && Object.hasOwn(pack.roomById, d.room);
+    case "kill-contact":
+    case "choose-return-symptom":
+    case "sabik-offer":
+    case "door14-briefcase":
+    case "free-infrared-goggles": return true;
+  }
+}
+
+function checkUpkeep({ upkeep }: Game) {
+  if (upkeep === null) return;
+  if (!Number.isInteger(upkeep?.budget) || !Number.isInteger(upkeep.spent) ||
+    !cities(upkeep.safehouseCities) || !cities(upkeep.surveillanceAdded) || !cities(upkeep.contaminationAdded) ||
+    !Array.isArray(upkeep.done) || !Array.isArray(upkeep.bought)) invalid("invalid upgrade budget");
+  for (const { cost, purchase } of upkeep.bought) {
+    if (!Number.isInteger(cost) || !purchase) invalid("invalid purchase");
+    if (purchase.t === "asset") {
+      if (!PASSPORT_COLORS.includes(purchase.passport) || !pack.affiliations.includes(purchase.affiliation) ||
+        !Object.hasOwn(pack.assetById, purchase.asset) || (purchase.city !== undefined && !isCity(purchase.city))) {
+        invalid("invalid asset purchase");
+      }
+    } else if ((purchase.t !== "permanent-safehouse" && purchase.t !== "counter-surveillance") || !isCity(purchase.city)) {
+      invalid("invalid city purchase");
+    }
+  }
+}
+
+function checkGame(g: Game, table: Table, prior?: Game | null) {
   if (!g || !g.stats || !g.playerCards || !g.infiltrationSites ||
     ![g.log, g.objectives, g.seats, g.checkpoints, g.satellites, g.supplies?.symptoms,
       g.playerDeck, g.playerDiscard, g.threatDeck, g.threatDiscard, g.gameEndArea, g.pickedEvents,
-      g.aliasesChosen, g.activeRestrictions].every(Array.isArray)) invalid("incomplete game");
+      g.aliasesChosen, g.activeRestrictions, g.ignoredRestrictionsThisTurn, g.playerDeckPiles, g.threatStrataSizes].every(Array.isArray)) invalid("incomplete game");
 
   if (g.escalationsInPlay !== undefined && (!Array.isArray(g.escalationsInPlay) || g.firstDraw ||
     g.escalationsInPlay.length < 1 || g.escalationsInPlay.length > 2)) invalid("invalid Escalation draw");
@@ -53,14 +155,25 @@ function checkGame(g: Game, table: Table) {
     !g.seats.includes(g.active)) invalid("inconsistent active player or seats");
   for (const { seat } of table.seats) {
     const player = g.players[seat];
-    if (!g.seats.includes(seat) || player?.seat !== seat || !Object.hasOwn(pack.cityById, player.location) ||
+    if (!g.seats.includes(seat) || player?.seat !== seat || !isCity(player.location) ||
+      (player.passport !== null && !PASSPORT_COLORS.includes(player.passport)) ||
+      (player.activeAlias !== null && !pack.affiliations.includes(player.activeAlias)) ||
+      (player.tempAlias !== null && !Object.hasOwn(pack.occupationById, player.tempAlias)) ||
+      (player.infiltration !== null && (!player.infiltration?.room || !player.infiltration.site ||
+        pack.roomById[player.infiltration.room]?.site !== player.infiltration.site || !g.infiltrationSites[player.infiltration.site])) ||
       !Array.isArray(player.hand) || !Array.isArray(player.usedThisTurn)) invalid(`missing player ${seat}`);
   }
 
-  for (const objective of g.objectives) {
-    if (typeof objective?.kind !== "string" || !Array.isArray(objective.eliminatedCities) ||
-      !Array.isArray(objective.trialCardIds)) invalid("incomplete objective");
+  if (g.objectives !== prior?.objectives && !g.objectives.every(validObjective)) invalid("invalid objective");
+  if (g.playerCards !== prior?.playerCards) {
+    for (const [id, card] of Object.entries(g.playerCards)) {
+      if (card?.id !== id || !validPlayerCard(card)) invalid(`invalid Player card ${id}`);
+    }
   }
+  for (const pile of ["threatDeck", "threatDiscard", "gameEndArea"] as const) {
+    if (g[pile] !== prior?.[pile] && !g[pile].every(validThreat)) invalid(`invalid Threat card in ${pile}`);
+  }
+  if (g.upkeep !== prior?.upkeep) checkUpkeep(g);
   for (const [id, site] of Object.entries(g.infiltrationSites)) {
     if (site?.site !== id || !Object.hasOwn(pack.sites, id) || !Array.isArray(site.tokens) ||
       site.tokens.some(token => !pack.sites[site.site].edges.some(edge => edge.id === token?.edgeId))) {
@@ -79,21 +192,42 @@ function checkGame(g: Game, table: Table) {
 }
 
 export function validateSavedWorld({ table, stack, campaign, game }: World, previous?: World) {
-  if (!Array.isArray(stack) || stack.some(frame => typeof frame?.t !== "string")) invalid("missing world.stack");
+  if (!Array.isArray(stack) || !stack.length || stack.some(f => typeof f?.t !== "string" ||
+    !Object.hasOwn(framePhases, f.t))) invalid("invalid effect stack");
   if (!Array.isArray(table?.seats) || table.seats.some(s =>
     typeof s?.name !== "string" || typeof s.player !== "string" || !SEAT_IDS.includes(s.seat)) ||
     new Set(table.seats.map(s => s.seat)).size !== table.seats.length) invalid("invalid seats");
 
   checkCampaign(campaign, previous?.campaign);
+  if (game === null) {
+    if (stack.length !== 1 || stack[0]!.t !== "lobby") invalid("missing game");
+    return;
+  }
+  checkGame(game, table, previous?.game);
+  const phase = phaseOf({ table, stack, campaign, game });
+  if (phase === "lobby" || stack.some(f => f.t === "lobby")) invalid("missing mission phase");
+  if (phase === "upkeep" && !game.upkeep) invalid("missing upgrade budget");
+  if (["over", "postgame", "upkeep", "finished"].includes(phase) &&
+    (!game.outcome?.ended || typeof game.outcome.reason !== "string")) invalid("missing mission result");
   for (const frame of stack) {
+    if (frame.t === "decide" && !validDecision(frame.decision, game)) invalid("invalid pending decision");
+    if (frame.t === "june-trial" && !cities(frame.disrupted)) invalid("invalid trial");
+    if (frame.t === "clear-end-area" && (!cities(frame.surveillance) || !cities(frame.contamination))) {
+      invalid("invalid cleanup");
+    }
+    if (frame.t === "scratch-cover" && (!game.seats.includes(frame.seat) || !Number.isInteger(frame.more))) {
+      invalid("invalid cover loss");
+    }
+    if (frame.t === "grant-room-reward" && (!game.seats.includes(frame.seat) ||
+      !["courtyard", "directors-office", "briefing-room"].includes(frame.reward?.kind) ||
+      (frame.reward.kind === "directors-office" && (!Array.isArray(frame.reward.cards) ||
+        frame.reward.cards.some(id => !Object.hasOwn(game.playerCards, id)))) ||
+      (frame.reward.kind === "briefing-room" && !Object.hasOwn(pack.eventById, frame.reward.event)))) invalid("invalid reward");
     if (frame.t !== "scratch-passports") continue;
-    if (!game || !Array.isArray(frame.pages) || !frame.pages.length || typeof frame.source !== "string" ||
+    if (!Array.isArray(frame.pages) || !frame.pages.length || typeof frame.source !== "string" ||
       frame.pages.some(page => !PASSPORT_COLORS.includes(page?.passport) || !pack.affiliations.includes(page.affiliation) ||
         (page.holder !== null && !game.seats?.includes(page.holder)))) invalid("invalid passport loss");
   }
-  if (game === null) return;
-  checkGame(game, table);
-  if (phaseOf({ table, stack, campaign, game }) === "lobby") invalid("missing mission phase");
   if (game.prologueRestore !== null || campaign.month === 0) {
     if (!game.prologueRestore || game.prologueRestore.month !== 0) invalid("missing Prologue checkpoint");
     checkCampaign(game.prologueRestore, previous?.game?.prologueRestore ?? undefined);

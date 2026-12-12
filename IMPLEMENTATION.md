@@ -4,9 +4,9 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `9f1a3b0`, verified rewind against the published shared replay transport at both laptop sizes Six checks passed with 171 tests. July resumed from identity selection on `8434698` with the same three players. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `057db03` and checked signing separately. Reopened M00–01 and F02 for shared temporary cards, first player timing and reserve portraits. Reopened D05 for invalid saved phases and choices, older Prologue recordings and lobby receipts. The passport review also found inactive burns, stale decisions and a misleading Langley receipt. Pending reviews cover draw timing, July votes and pursuit, catalog errors and Event grants. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `71a4a7b`, retested imported saves, replay frames and older lobby and Prologue data. Six checks passed with 173 tests. July resumed from identity selection on `8434698` with the same three players. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `9f1a3b0`. Verify D05 again after the save changes. Recheck the shared production relay, first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
-**Earned campaign.** June was Adequate. After a quota interruption the original three players resumed July at identity selection. Kit chose Dr. Bennett and began the first turn. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
+**Earned campaign.** June was Adequate. After a quota interruption the original three players resumed July at identity selection. Kit chose Dr. Bennett and began the first turn. The archived identity checkpoint covers 1,482 verified commands through June's full debrief and July's first 20 commands. Later live moves are outside that count. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
 | Area | Verified in the integrated game | Still to resolve or prove |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [ ] A05 Cover Cards, Decks, Pieces & Vehicles, Wardrobe, Travel Rewards, Symbology and Renderer end to end. Check both faces, markings, piles, empty and exhausted states, every miniature and security token, every fit, reward tier, glyph, draw, move and undo.
 - [x] A06 Add broad debug surfaces only where needed. Candidate groups are Table & Turns, Passports, Story & Sound, Box & Files, Infiltration and Campaign. Extend an existing group when it already serves the interaction. No parallel component trees.
 - [x] A07 Support reproducible seeds, 2/3/4 seats, active viewer, marked fixtures, all milestones, checkpoints, import/export, interrupted transitions and playback controls through existing debug facilities. Separate staged results from naturally reached states.
-- [x] A08 Verify an unknown disposition, missing asset or pose, unsupported cue or missing catalog entry fails clearly at the earliest meaningful boundary. Keep the full printed rules inspectable in debug.
+- [ ] A08 Verify an unknown disposition, missing asset or pose, unsupported cue or missing catalog entry fails clearly at the earliest meaningful boundary. Keep the full printed rules inspectable in debug.
 
 ## B · One path from a decision to the table
 
@@ -183,7 +183,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [x] D01 Keep the poster and the standalone builder. Compose new campaign, continue, host, join and replay entry points with one clear route back. Avoid reinstating the retired form and grid designs.
 - [x] D02 Exercise solo multi-hand, local pass-and-play and networked games for two, three and four seats. Name, claim, leave, reclaim, assign a passport, invite, join a listed or protected room and handle errors. Prove identity separation across browser profiles.
 - [ ] D03 Validate who can start, repeat the Prologue or begin January, choose a starting alias and resume a later month. Preserve campaign ownership, seating changes, available identities and personal wardrobe notices.
-- [x] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
+- [ ] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
 - [ ] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
 - [ ] D06 Record setup through the final consequence of each attempt, including out-of-turn decisions and between-game events. Run replay through the same table and conductor, with pause, seek, speed, progress and inspection. Seeking cannot alter a save, confirm a choice or repeat a reward.
 - [ ] D07 Handle unavailable assets, network failure, loading, incompatible versions and interrupted recovery with a specific way forward. Do not let a blank or misleading table become the first sign of a problem.
@@ -199,7 +199,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [x] E07 Play all Event cards, including interrupt windows, order changes, chosen subsets and multiple moves. Let a person choose any legal result, including a destination outside the engine's suggested list. A mere mention in a hand does not count.
 - [x] E08 Draw each player card separately and in order. Resolve escalation, satellite and relapse effects in the correct place. Reload between draws without getting a third card. Keep older combined-draw recordings playable.
 - [x] E09 Make overflow a choice of valid discards or timely Events. Show locked cards, symptoms, hand-size changes and how to recover. Check exchanges and draws that interrupt another person's turn.
-- [x] E10 Play escalation in steps, from the threat increase to the bottom card, response window, intensification and applicable pursuit. Cover a second escalation, reordered cards, a depleted deck, interrupted draws and immediate game end.
+- [ ] E10 Play escalation in steps, from the threat increase to the bottom card, response window, intensification and applicable pursuit. Cover a second escalation, reordered cards, a depleted deck, interrupted draws and immediate game end.
 - [ ] E11 Draw threats one at a time. Exercise every incident family, exposure, infection, quarantine, contamination, chain outbreaks, symptom gain/return, pursuit propagation, team or checkpoint blocks, satellite effects and end-area cleanup. Make cause, location, quantity and exhaustion visible.
 - [ ] E12 Resolve the carrier of every decision, including deferred rewards, remote discards and consequences for inactive identities. Exercise undo when allowed, refusal after hidden information or irreversible effects, and rapid or stale inputs with two clients.
 
@@ -244,11 +244,11 @@ Each row needs the normal path and evidence for its conditional outcomes. Use [t
 
 - [ ] M00 **Prologue** · `00-01–05`. Introduce Coop, temporary aliases, two objectives, notes, the closed box and first turn cycle. Reach both success and failure readings. Repeat without permanent penalties, or proceed to January. Check the direct January entry too.
 - [ ] M01 **January** · `01-01–10`. Issue the first Allied booklets. Sign and fit, answer questions 1–3, resolve the simultaneous targets and the search, file one of Operations 60/61 when earned and destroy the other. See the first assessment record, evaluation and upgrades.
-- [x] M02 **February** · `02-01–10`. Open L and 35. Resolve African trials in a single action, including partial or no disruption, exposure or none, write-in infections and unused cards. Cover doors 46, F and 12, the Operations 77 clue and retry.
-- [x] M03 **March** · `03-01–09`. Open 0001, add the initial supply and rules, handle treatment, contamination and outbreaks or an uneventful board. Complete question 4 before evaluation 1, apply restrictions and receive the discretionary budget. Cover A and 13.
-- [x] M04 **April** · `04-01–23`. Submit the transmission report. Open 0007, issue Neutral booklets and enable switching, transport and action tokens. Introduce symptoms, trials and the first control center. Cover H, 29, J, 40, 44, 11, 16, 18 and Operations 78.
-- [x] M05 **May** · `05-01–09`. Change handler and retire the discretionary budget. Open 0004, introduce three objectives, pursuit and checkpoints. Resolve the earlier report, questions 5–7, Operations 62/63, door 15 and the new Event. Include a failed pursuit.
-- [x] M06 **June** · `06-01–14`. Let the filed or missing report affect the encounter. Open 0006, infiltrate the safehouse, handle hidden help, freight evidence and trial consequences. Resolve questions 8–9 before evaluation 2. Cover O, 36, 17, 22, 38, G, C and treatment.
+- [ ] M02 **February** · `02-01–10`. Open L and 35. Resolve African trials in a single action, including partial or no disruption, exposure or none, write-in infections and unused cards. Cover doors 46, F and 12, the Operations 77 clue and retry.
+- [ ] M03 **March** · `03-01–09`. Open 0001, add the initial supply and rules, handle treatment, contamination and outbreaks or an uneventful board. Complete question 4 before evaluation 1, apply restrictions and receive the discretionary budget. Cover A and 13.
+- [ ] M04 **April** · `04-01–23`. Submit the transmission report. Open 0007, issue Neutral booklets and enable switching, transport and action tokens. Introduce symptoms, trials and the first control center. Cover H, 29, J, 40, 44, 11, 16, 18 and Operations 78.
+- [ ] M05 **May** · `05-01–09`. Change handler and retire the discretionary budget. Open 0004, introduce three objectives, pursuit and checkpoints. Resolve the earlier report, questions 5–7, Operations 62/63, door 15 and the new Event. Include a failed pursuit.
+- [ ] M06 **June** · `06-01–14`. Let the filed or missing report affect the encounter. Open 0006, infiltrate the safehouse, handle hidden help, freight evidence and trial consequences. Resolve questions 8–9 before evaluation 2. Cover O, 36, 17, 22, 38, G, C and treatment.
 - [ ] M07 **July** · `07-01–07`. Change deck parts, retire the prior site, open 0008 and reveal satellite cards, supply, regional danger and responses. Cover questions 10–11, T, 37, 25, 30, Operations 80 and the extra supply.
 - [ ] M08 **August** · `08-01–11`. Open 0002, issue Soviet booklets and deep cover. Infiltrate headquarters, distinguish archive from live dialogue at D123, handle Operations 64/65 and 82, evaluation 3, deployment report, trial consequences and doors 20, 21, 26.
 - [ ] M09 **September** · `09-01–13`. Let the players find 0003 under the tray before naming its contents. Open 47, unfold the compound, reveal records in context, resolve the loading dock and North American trials, choose or decline sacrifice and handle 43, permanent infection, question 12, Relapse or its destruction, and 23.
@@ -414,14 +414,21 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `792afda` | M00–06 P05–06 · [first seven attempts](docs/playtests/seaside.md#integrated-replay-through-june) | Verified the three-seat earned history through July setup, 1,482 commands and 1,889 frames. Matched each completed month to its controlled alternatives. Repeated training and entered January at both laptop sizes. M00–06 checked for the walkthrough. Follow-up review pending, P05–06 open. |
 | 2026-12-12 · after `7d805e2` | D04 · [Production room](docs/playtests/network-check.md#production-room-recheck) | Both WebSocket paths worked, the room delivered chat once and guests recovered the same turn and marks. Erasing crossed strokes preserved the other player’s ink. Earlier rehearsals covered replacement tabs and version mismatch. No public deployment or internet traversal was tested. |
 | 2026-12-12 · after `9f1a3b0` | B04 D06 · [Replay hints](docs/playtests/november-check.md#rewind-past-the-offer) | Hover, rewind, forward seek and keyboard selection on boardgame-engine 0.4.3. |
+| 2026-12-12 · after `71a4a7b` | D05 E10 · [Import at the phase boundary](docs/playtests/contracts-check.md#import-at-the-phase-boundary) | Preserved two older campaigns. Rejected incomplete choices, phases, objectives and Escalation discards before storage. |
 
 ### Milestone follow-through
+
+- [ ] D05. Recheck the unified save reader, replay patches and older training and travel data after integration.
+- [ ] D04. Repeat host replacement, version mismatch, room recovery and tab replacement through the shared production relay.
+- [ ] A08, B05–07. Reject an entire invalid cue batch before playback and preserve scheduled arrivals on a quiet next page.
+- [ ] E10–11, H06. Finish Intensify before discarding Escalations. Move revealed targets and Game End cards at cleanup, including December.
+- [ ] M00–06. Retain the earned record. Check the revised deal, signing, report handling and first-player sequence separately. Include May’s 05-06 and D132.
 
 - [x] B04 D06. Clear a hovered replay marker’s description when seeking back past its first disclosure. Neon found this after verifying the November choice and all objective retirements at `8434698`.
 
 - [x] D05. Reject damaged top-level saves, malformed training snapshots and unplayable team and seat state in both recording slots before import.
-- [x] B03, E11, M07. Explain the Pursuit rules during inspection and show the next spread from current positions.
-- [x] B09, E02, F08, M07. Distinguish competing assessment votes, show the agreed answers at setup and make Event funding agreement clear.
+- [ ] B03, E11, M07. Explain the Pursuit rules during inspection and show the next spread from current positions.
+- [ ] B09, E02, F08, M07. Distinguish competing assessment votes, show the agreed answers at setup and make Event funding agreement clear.
 - [x] B04, M11. Hide later markers on replay and rewind. Keep the contact crossed out and replace the deck at the tear.
 - [x] M11S, G09. Resolve the four sealed 11-03 reveals and the 11-04 Checkpoint before drawing 11-05.
 - [x] G07, H08, M01–12. Destroy the completed month's objective cards together. On a retry destroy only the cards being replaced, in printed order.
@@ -439,11 +446,11 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] A08, V02. Reconcile the older board transcription with the scan. See the [route comparison](docs/playtests/census-check.md#reconciliation-after-the-collection-audit).
 - [x] E01, E10–11, M03. Finish the opening nine reveals before Rule B and starting intensity. Preserve resumed opening piles.
 - [x] E08, E10. Keep both Escalations faceup until resolution. Describe the forthcoming Game End transfer on the report.
-- [x] E11, H06. Show cleared Game End piles when inspecting at Debrief complete, before voting to review the budget.
+- [ ] E11, H06. Show cleared Game End piles when inspecting at Debrief complete, before voting to review the budget.
 
 - [x] M05, B09, H05. Verify named recipients, upgrade confirmations, budget pencil marks and the completed result.
 - [x] M05, C02–04, G06. Share pursuit booklet pages and handle Control Center and Bug placement.
-- [x] B05–07, G04, M00, M10. Restore Prologue judgment cues, correct D241 music, protect fast cues and keep the grade stable after tally.
+- [ ] B05–07, G04, M00, M10. Restore Prologue judgment cues, correct D241 music, protect fast cues and keep the grade stable after tally.
 - [x] E12, M03, M07, M10, M11. Offer the printed choice to decline D114, D180 and 10-06. D141 and sealed 11-04 remain mandatory.
 - [x] E07, B04. Document short Threat decks for Forecast and Tracking Device. Keep the full printed counts when available.
 - [x] B10–11, D02, D05. Save campaign before publishing a replay. Retain failed writes through reload, isolate imports and make exit single-use. Recover handovers, names and offline controls.

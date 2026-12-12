@@ -55,6 +55,11 @@ export function violations(world: World): string[] {
   const game = world.game;
   if (!game) return errs;
 
+  const discards = world.stack.filter(f => f.t === "discard-escalations").length;
+  // A loss can interrupt Escalation resolution before the discard.
+  if (discards > 1 || (discards === 1 && !game.escalationsInPlay) ||
+    (!game.outcome && game.escalationsInPlay && !discards)) errs.push("Inconsistent Escalation discard");
+
   // Piece conservation
   let agentsOnBoard = 0;
   let cubesOnBoard = 0;
@@ -143,7 +148,7 @@ export function violations(world: World): string[] {
   }
 
   // Player card uniqueness across deck, discard, hands, objective hidden/trial slots
-  if (Object.keys(game.playerCards).length > 0) {
+  {
     const seen = new Map<string, string>();
     const mark = (id: string, where: string) => {
       if (seen.has(id)) {
@@ -151,7 +156,7 @@ export function violations(world: World): string[] {
       } else {
         seen.set(id, where);
       }
-      if (!game.playerCards[id]) {
+      if (!Object.hasOwn(game.playerCards, id)) {
         errs.push(`Unknown player card ${id} in ${where}`);
       }
     };

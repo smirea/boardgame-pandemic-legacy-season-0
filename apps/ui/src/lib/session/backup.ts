@@ -1,4 +1,4 @@
-import { needsRecordedDiscard, parseGameRecording, parseSave, recordingFrames, recoverRecordedDiscard, violations, type World } from "@repo/game";
+import { needsRecordedDiscard, parseGameRecording, parseSave, recordingFrames, recoverRecordedDiscard, type World } from "@repo/game";
 import { parseAssignments } from "./attendance.ts";
 import { presentTransition, readingIndex, readingPosition, type CampaignSave } from "./presentation.ts";
 import { loadReplay } from "./replay.ts";
@@ -14,15 +14,8 @@ function recording(raw: unknown, source: string) {
   return parsed;
 }
 
-function checkedSave(raw: unknown) {
-  const save = parseSave(raw);
-  const [problem] = violations(save.world);
-  if (problem) throw new Error(`Invalid save: ${problem}`);
-  return save;
-}
-
 export function parseCampaignSave(raw: unknown): CampaignSave {
-  const save: CampaignSave = checkedSave(raw);
+  const save: CampaignSave = parseSave(raw);
   const assignments = parseAssignments((raw as CampaignSave).assignments, save.world.table.seats);
   if (assignments.length) save.assignments = assignments;
   const record = (raw as CampaignSave).record;
@@ -48,7 +41,7 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   const cursor = (raw as CampaignSave).presentation;
   if (cursor === undefined) return save;
   if (!cursor || !Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  const before = checkedSave(cursor.before);
+  const before = parseSave(cursor.before);
   const previous = history?.at(-2);
   if (previous) before.world = recoverRecordedDiscard(before.world, previous);
   const pending = presentTransition(before.world, save.world, undefined, cursor);
