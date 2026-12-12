@@ -4,12 +4,13 @@
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { draw, intensify, send, spreadScenario } from "./threat.ts";
   import DrawPile from "#lib/cards/DrawPile.svelte";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { drawPiles, inspectionCopy, stacks, type CardGroup } from "#lib/cards/catalog.ts";
-  import { loadCardStock } from "#lib/cards/print.ts";
+  import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
 
-  const assets = loadCardStock();
+  const failures = new PrintFailures();
+  const assets = loadCardStock(failures);
   let milestone = $state<MilestoneId>("october-play");
   let players = $state<2 | 3 | 4>(3);
   let seed = $state(42);
@@ -68,6 +69,7 @@
 <svelte:window onkeydown={keydown} />
 
 <main>
+  <div class="status">{@render printNotice(failures)}</div>
   <nav aria-label="Decks">
     {#each lists as list (list.title)}
       <h2>{list.title}</h2>
@@ -149,6 +151,7 @@
           {/if}
         </div>
         {#if view.game?.outcome}<p>{view.game.outcome.reason}</p>{/if}
+        {@render printNotice(failures)}
         <div class="spread">
           <ThreatSpread {view} {stock} onorder={order} onclose={() => experiment?.close()} />
         </div>
@@ -161,6 +164,7 @@
           <h2>{selected.name} <span>{count} / {selected.cards.length}</span></h2>
           <button type="button" onclick={() => dialog?.close()}>Close</button>
         </div>
+        {@render printNotice(failures)}
         <div class="stage">
           <DrawPile cards={selected.cards} {stock} bind:this={pile} bind:count bind:flipped bind:dealing />
           <div aria-live="polite">
@@ -188,7 +192,8 @@
 </main>
 
 <style>
-  main { height: 100%; display: grid; grid-template-columns: 15rem minmax(0, 1fr); font-variant-numeric: tabular-nums; }
+  .status { grid-column: 1 / -1; }
+  main { grid-template-rows: auto minmax(0, 1fr); height: 100%; display: grid; grid-template-columns: 15rem minmax(0, 1fr); font-variant-numeric: tabular-nums; }
   nav { overflow: auto; padding: var(--space-2) var(--space-3); background: var(--surface-chrome); }
   nav button { width: 100%; display: flex; justify-content: space-between; padding: var(--space-1) var(--space-2); }
   nav span, h2 span, header span, section p { color: var(--ink-muted); }

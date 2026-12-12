@@ -1,12 +1,13 @@
 <script lang="ts">
   import { createMilestoneScenario, effectiveSurveillance, pack, PASSPORT_COLORS, type CityId, type PassportColor } from "@repo/game";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { groups, infection, inspectionCopy, intensities, markReference, originalSide, referenceStickers, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS, type CardMarks } from "#lib/cards/cityCard.ts";
-  import { loadCardStock } from "#lib/cards/print.ts";
+  import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
 
-  const assets = loadCardStock();
+  const failures = new PrintFailures();
+  const assets = loadCardStock(failures);
   const marks = {
     here: "Here", shown: "Shown", counted: "Counted", ruledOut: "Ruled out",
     target: "Target", report: "Report", locked: "Locked",
@@ -102,6 +103,7 @@
 {/snippet}
 
 <main>
+  <div class="status">{@render printNotice(failures)}</div>
   <nav aria-label="Card groups">
     <input type="search" autocomplete="off" aria-label="Search cards" placeholder="Search cards" bind:value={query} oninput={() => jump("")} />
     <button type="button" aria-pressed={!active && !needle} onclick={() => { query = ""; jump(""); }}>
@@ -184,6 +186,7 @@
         <div class="closeup" class:wide={!original && item.face.kind === "reference"}>
           <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} {original} />
           <div>
+            {@render printNotice(failures)}
             {@render controls()}
             <h2>{item.title}</h2>
             {#key text}<p tabindex="0">{text}</p>{/key}
@@ -196,7 +199,8 @@
 </main>
 
 <style>
-  main { display: grid; height: 100%; grid-template-columns: 14rem minmax(0, 1fr) 22rem; }
+  .status { grid-column: 1 / -1; }
+  main { grid-template-rows: auto minmax(0, 1fr); display: grid; height: 100%; grid-template-columns: 14rem minmax(0, 1fr) 22rem; }
   nav, aside, .gallery { overflow: auto; padding: var(--space-4); scrollbar-width: thin; }
   nav, aside { background: var(--surface-chrome); }
   nav { padding: var(--space-3); }

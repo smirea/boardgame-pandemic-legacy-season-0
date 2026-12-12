@@ -1,4 +1,5 @@
 import { pack } from "@repo/game";
+import { SvelteMap } from "svelte/reactivity";
 import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
 import { loadMapBase } from "#lib/board/mapBase.ts";
 import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
@@ -15,10 +16,26 @@ import {
   paintThreatCard,
 } from "./deckCards.ts";
 
-export type CardStock = { palette: Palette; mapBase: HTMLImageElement };
+export class PrintFailures extends SvelteMap<() => void, string> {
+  retry() {
+    for (const retry of this.keys()) retry();
+  }
+}
 
-export async function loadCardStock(): Promise<CardStock> {
+export class MissingArtwork extends Error {}
+
+export type CardStock = { palette: Palette } & (
+  | { mapBase: HTMLImageElement; failures?: never }
+  | { mapBase?: never; failures: PrintFailures }
+);
+
+export async function loadCardStock(failures?: PrintFailures): Promise<CardStock> {
   const palette = readPalette();
+  // Indexes can show scans and other painted faces while the map is unavailable.
+  if (failures) {
+    await loadPaintFonts(palette);
+    return { palette, failures };
+  }
   const [mapBase] = await Promise.all([loadMapBase(), loadPaintFonts(palette)]);
   return { palette, mapBase };
 }
@@ -32,7 +49,7 @@ export function scan(card: Card, reverse: boolean) {
 }
 
 export async function printCard(
-  { palette, mapBase }: CardStock,
+  { palette, mapBase, failures }: CardStock,
   card: Card | null,
   reverse: boolean,
   marks: CardMarks,
@@ -41,33 +58,41 @@ export async function printCard(
   if (reverse) return paintCardBack(palette, resolution);
   if (!card) throw new Error("Cannot print the face of a hidden card");
   const { face, title, text } = card;
+
+  function image(request: Promise<HTMLImageElement>, name: string) {
+    if (!failures) return request;
+    return request.catch(cause => { throw new MissingArtwork(name, { cause }); });
+  }
+
+  const map = () => image(loadMapBase(), "base map");
+  const artwork = (url: string) => image(loadImageAsset(url), `${face.kind} artwork`);
   switch (face.kind) {
     case "city":
-      return paintCityCard(palette, mapBase, face.city, marks, resolution);
+      return paintCityCard(palette, mapBase ?? await map(), face.city, marks, resolution);
     case "threat": {
       const { incidentTitle, incidentText } = pack.cityById[face.city];
-      return paintThreatCard(palette, mapBase, face.city, incidentTitle, incidentText, resolution);
+      return paintThreatCard(palette, mapBase ?? await map(), face.city, incidentTitle, incidentText, resolution);
     }
     case "infection":
-      return paintInfectionCard(palette, mapBase, face.city, face.intensity, resolution);
+      return paintInfectionCard(palette, mapBase ?? await map(), face.city, face.intensity, resolution);
     case "event":
       return paintEventCard(
         palette,
-        await loadImageAsset(face.art),
+        await artwork(face.art),
         title,
         text,
         undefined,
         resolution,
       );
     case "escalation":
-      return paintEscalationCard(palette, await loadImageAsset(face.art), resolution);
+      return paintEscalationCard(palette, await artwork(face.art), resolution);
     case "satellite":
-      return paintSatelliteCard(palette, await loadImageAsset(face.art), face.region, resolution);
+      return paintSatelliteCard(palette, await artwork(face.art), face.region, resolution);
     case "symptom":
     case "relapse":
       return paintSymptomCard(
         palette,
-        await loadImageAsset(face.art),
+        await artwork(face.art),
         title,
         text,
         face.kind,

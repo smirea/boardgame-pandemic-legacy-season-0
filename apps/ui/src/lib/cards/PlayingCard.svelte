@@ -1,4 +1,7 @@
 <script lang="ts" module>
+  import type { PrintFailures } from "./print.ts";
+  export { printNotice };
+
   // Feedback copies even lazy images. Keep each gallery slot and accessible name in place
   // while keeping hundreds of offscreen bitmaps out of the screenshot.
   const galleries = new WeakMap<Element, IntersectionObserver>();
@@ -23,7 +26,7 @@
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { originalSide, type Card } from "./catalog.ts";
   import { NO_MARKS, type CardMarks } from "./cityCard.ts";
-  import { printCard, scan, type CardStock } from "./print.ts";
+  import { MissingArtwork, printCard, scan, type CardStock } from "./print.ts";
 
   let {
     stock, card, marks = NO_MARKS, reverse = false, thumbnail = false, original = false,
@@ -56,36 +59,106 @@
       report?.surveillance && `Surveillance ${report.surveillance}`].filter(Boolean).join(" · ");
   });
 
+  let attempt = $state(0);
+  const retry = () => attempt++;
+  const missing = $derived(stock.failures?.has(retry));
+
+  function watchScan(element: HTMLElement) {
+    const { failures } = stock;
+    if (!failures) return;
+    let current = true;
+    // Catch ArchivePrint's error at the image, including late events after a turn.
+    element.querySelector("img")!.addEventListener("error", event => {
+      event.stopImmediatePropagation();
+      if (current) failures.set(retry, "archive scans");
+    }, { capture: true, once: true });
+    return () => {
+      current = false;
+      failures.delete(retry);
+    };
+  }
+
   function paint(element: HTMLElement) {
     let current = true;
+    const { failures } = stock;
     const print = printCard(stock, card, reverse, marks, thumbnail ? 1 : 3);
     void print.then((canvas) => {
       if (current) element.replaceChildren(canvas);
+    }, error => {
+      if (!failures || !(error instanceof MissingArtwork)) throw error;
+      if (current) failures.set(retry, error.message);
     });
     return () => {
       current = false;
+      failures?.delete(retry);
       element.replaceChildren();
     };
   }
 </script>
 
+{#snippet printNotice(failures: PrintFailures)}
+  {#if failures.size}
+    <div class="notice">
+      <span role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
+      <button type="button" onclick={() => failures.retry()}>Retry images</button>
+    </div>
+  {/if}
+{/snippet}
+
 <span
   class="playing-card"
+  class:missing
   class:wide={card?.face.kind === "reference"}
   data-card={id}
   role="img"
-  aria-label={label}
+  aria-label={missing ? `${label} · Image unavailable` : label}
   {@attach thumbnail === "gallery" ? observeThumbnail : undefined}
   {@attach feedback("PlayingCard", () => ({ id, reverse, original, marks: reverse || original ? undefined : marks }))}
 >
-  {#if src}
-    {#key src}<ArchivePrint {src} {label} lazy={!!thumbnail} />{/key}
-  {:else}
-    <span class="print" {@attach paint}></span>
+  {#key attempt}
+    {#if src}
+      {#key src}
+        <span class="scan" {@attach watchScan}><ArchivePrint {src} {label} lazy={!!thumbnail} /></span>
+      {/key}
+    {:else}
+      <span class="print" {@attach paint}></span>
+    {/if}
+  {/key}
+  {#if missing && !thumbnail}
+    <span class="unavailable">{backing || card?.face.kind === "infection" ? label : card?.title}</span>
   {/if}
 </span>
 
 <style>
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    font-size: var(--font-size-control);
+  }
+  .notice button {
+    background: var(--surface-desk);
+    color: var(--ink-primary);
+    padding: var(--space-1) var(--space-2);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .notice button:hover { color: var(--signal-attention); }
+  .scan { display: contents; }
+  .missing .scan, .missing .print { display: none; }
+  .unavailable {
+    display: grid;
+    place-items: center;
+    min-height: 100%;
+    padding: var(--space-4);
+    text-align: center;
+    font-size: var(--font-size-body);
+    color: var(--ink-primary);
+  }
   .playing-card {
     display: block;
     width: 100%;

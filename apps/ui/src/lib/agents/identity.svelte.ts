@@ -112,6 +112,9 @@ export function loadImageAsset(url: string): Promise<HTMLImageElement> {
     };
     img.onerror = () => reject(new Error(`Failed to load image asset: ${url}`));
     img.src = url;
+  }).catch(error => {
+    if (imagePromiseCache.get(url) === promise) imagePromiseCache.delete(url);
+    throw error;
   });
   imagePromiseCache.set(url, promise);
   return promise;
