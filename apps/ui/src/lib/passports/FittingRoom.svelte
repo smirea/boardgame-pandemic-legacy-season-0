@@ -67,6 +67,10 @@
   const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
   const paper = $derived(stickerPaperTextureUrl(palette));
   const preview = $derived(hover && !disabled && (workbench || !hover.wearer) ? fittedLook(look, hover) : look);
+  function endPreview() {
+    tile = pointed = undefined;
+  }
+
   function selected(choice: Choice) {
     return choice.gear ? isWearing(look, choice.gear) : look[choice.slot] === choice.value;
   }
@@ -172,7 +176,7 @@
     </button>
   </figure>
   <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
-    <header>
+    <header onfocusin={endPreview} onclickcapture={endPreview}>
       {@render header()}
       <button type="button" class="passport" data-open-passport onclick={onpassport}>
         <svg aria-hidden="true" viewBox="0 0 22 24" width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.5">

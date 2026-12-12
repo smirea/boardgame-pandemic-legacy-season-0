@@ -117,7 +117,7 @@
       {#if closed}
         <button type="button" onclick={() => closed = false} {@attach button => { button.focus({ preventScroll: true }); }}>Reopen desk</button>
       {:else}
-        <Booklets {palette} view={turn.view} color={turn.color} onclose={() => closed = true}
+        <Booklets inline {palette} view={turn.view} color={turn.color} onclose={() => closed = true}
           controls={wardrobeControls({ player, localPlayers: away ? [] : [player], readOnly, send }, turn.view, turn.color)} />
       {/if}
     {:else if closed}
@@ -125,7 +125,7 @@
     {:else if loss || scratch}
       <PassportDesk {view} {palette} {color} initial={affiliation} onclose={() => closed = true} {scratch} />
     {:else}
-      <Booklets {view} {palette} {color} initial={affiliation} onclose={() => closed = true}
+      <Booklets inline {view} {palette} {color} initial={affiliation} onclose={() => closed = true}
         controls={scene === "Read only" ? undefined : {
           owner: view.viewer,
           viewer: view.viewer,

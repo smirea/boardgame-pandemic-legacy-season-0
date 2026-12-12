@@ -35,9 +35,10 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
-  let { controls, view, color, palette, onclose, initial, upgrade }: {
+  let { controls, view, color, palette, onclose, initial, upgrade, inline = false }: {
     controls?: Controls;
     initial?: Affiliation;
+    inline?: boolean;
     view: PlayerView;
     color: PassportColor;
     palette: Palette;
@@ -82,6 +83,7 @@
 
   function key(e: KeyboardEvent) {
     if (e.key !== "Escape" || e.defaultPrevented || e.repeat || root.closest("[inert]")) return;
+    if (inline && (!(e.target instanceof Node) || !root.contains(e.target))) return;
     if (e.target instanceof Element && e.target.closest("select, input, textarea, [contenteditable=true]")) return;
     e.preventDefault();
     close();

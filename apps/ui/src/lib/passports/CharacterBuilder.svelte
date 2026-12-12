@@ -77,8 +77,10 @@
   const player = $derived(wearer(seat)?.player);
   const key = $derived(seat + "-" + affiliation);
   let submitting = $state<{ key: string; revision: string; notice?: number }>();
-  const canEdit = $derived(!signed[seat] && submitting?.key !== key &&
+  const ownsDraft = $derived(!signed[seat] &&
     (!live || (!!player && !session?.readOnly && session?.localPlayers.includes(player))));
+  const pending = $derived(submitting?.key === key);
+  const canEdit = $derived(ownsDraft && !pending);
   const defaults = $derived(defaultAliasEntries(affiliation, signed));
   // Defaults redistribute unclaimed occupations after each signature. Only use them on first presentation.
   $effect.pre(() => {
@@ -89,11 +91,12 @@
   const occupations = $derived(pack.occupations.filter((o) => o.affiliation === affiliation));
   const taken = $derived(new Map(Object.values(signed).map((s) => [s.occupation, s.name])));
   const occupation = $derived(draft.occupation);
-  const conflict = $derived(canEdit && taken.has(occupation));
-  const canSign = $derived(canEdit && !!name.trim() && !conflict);
+  const conflict = $derived(ownsDraft && taken.has(occupation));
+  const valid = $derived(!!name.trim() && !conflict);
   const viewer = $derived(session?.localPlayers[0] ?? session?.player ?? "bench");
   let editor = $state<HTMLDialogElement>();
   let jobButton = $state<HTMLButtonElement>();
+  let signButton = $state<HTMLButtonElement>();
   let builder = $state<HTMLElement>();
   let opened = $state<string>();
   const inspecting = $derived(opened === key);
@@ -109,7 +112,12 @@
       ?? pack.passportTracks[`${seat}-${affiliation}`].length,
   });
 
+  $effect.pre(() => {
+    if (conflict && document.activeElement === signButton) jobButton?.focus({ preventScroll: true });
+  });
+
   function chooseOccupation() {
+    if (!canEdit) return;
     refused = undefined;
     jobButton?.focus();
     editor?.showModal();
@@ -140,7 +148,7 @@
   });
 
   function sign(event: MouseEvent) {
-    if (!canSign || event.detail > 1) return;
+    if (!canEdit || !valid || event.detail > 1) return;
     // The final signature closes the decision synchronously.
     const next = nextSigner();
     if (live && player) {
@@ -169,10 +177,13 @@
   }
 
   function advance(next: PassportColor | undefined) {
-    if (!next) return;
-    opened = undefined;
-    focus = next;
-    void tick().then(() => builder?.querySelector<HTMLElement>('.seat[aria-pressed="true"]')?.focus());
+    if (next || live) opened = undefined;
+    if (next) focus = next;
+    void tick().then(() => {
+      if (document.activeElement === document.body || builder?.contains(document.activeElement)) {
+        builder?.querySelector<HTMLElement>('.seat[aria-pressed="true"], [aria-current="page"]')?.focus({ preventScroll: true });
+      }
+    });
   }
 
   function dress() {
@@ -200,9 +211,9 @@
     {#if inspecting}
       <PassportEditor {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}
         infections={view?.campaign.passports[seat].chronicInfections} onfit={dress}
-        nameField={canEdit ? aliasField : undefined} signature={canEdit ? signHere : undefined}
-        action={canEdit ? changeJob : undefined} />
-      {#if canEdit}
+        nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft ? signHere : undefined}
+        action={ownsDraft ? changeJob : undefined} />
+      {#if ownsDraft}
         <dialog bind:this={editor} aria-label="Occupation" closedby="any" {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
           <form method="dialog">
             <header>
@@ -235,7 +246,7 @@
         {viewer}
         book={here}
         workbench={!!workbench}
-        disabled={!!live && !canEdit}
+        disabled={!workbench && !canEdit}
         onpassport={() => opened = key}
         {view}
         sampleWearer={({ color, affiliation: aff }) => sampleSignatures[aff][color]?.name ?? (drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff)[color].name)}
@@ -298,6 +309,7 @@
       autocomplete="off"
       placeholder="Enter alias"
       maxlength="36"
+      readonly={pending}
       class:extended={name.length > 16}
       class:long={name.length > 26}
       required
@@ -318,19 +330,20 @@
 
 {#snippet signHere()}
   <div class="sign">
-    <button type="button" class="authorize" onclick={sign} disabled={!canSign}>
+    <button type="button" class="authorize" bind:this={signButton} onclick={sign}
+      disabled={!valid} aria-disabled={pending || undefined} aria-busy={pending}>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
         <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
         <circle cx="11" cy="13" r="1.6"/>
       </svg>
-      {name.trim() ? "Sign alias" : "Enter an alias"}
+      {pending ? "Signing…" : name.trim() ? "Sign alias" : "Enter an alias"}
     </button>
     {#if refused?.key === key}<span class="reason" role="alert">{refused.reason}</span>{/if}
   </div>
 {/snippet}
 
 {#snippet changeJob()}
-  <button class="job" type="button" bind:this={jobButton} aria-haspopup="dialog" onclick={chooseOccupation}
+  <button class="job" type="button" bind:this={jobButton} aria-haspopup="dialog" aria-disabled={pending || undefined} onclick={chooseOccupation}
     aria-label={"Change occupation · " + pack.occupationById[occupation].name + (conflict ? " · Taken" : "")}>
     {#if conflict}<span role="alert">Taken by {taken.get(occupation)} · Choose another</span>
     {:else}Change occupation{/if}
@@ -443,7 +456,8 @@
   .authorize { background-color: var(--ink-stamp-soviet); }
   .job { background-color: var(--surface-passport-allied); white-space: normal; overflow-wrap: anywhere; }
   .job:has([role="alert"]) { background-color: var(--ink-stamp-soviet); }
-  .authorize:enabled:hover, .job:hover { background-color: var(--surface-coffee); }
+  .authorize:enabled:hover:not([aria-disabled]), .job:hover:not([aria-disabled]) { background-color: var(--surface-coffee); }
+  .authorize[aria-busy="true"], .job[aria-disabled] { cursor: progress; }
   .authorize:disabled { opacity: 0.6; }
   .reason, em { display: block; font-weight: 500; font-size: var(--font-size-body); font-family: var(--font-ui); overflow-wrap: anywhere; color: var(--ink-stamp-soviet); }
   header { display: flex; align-items: center; justify-content: space-between; }
