@@ -10,17 +10,12 @@ import {
   entriesSince,
   exposeCity,
   isCoverPip,
-  needsRecordedDiscard,
   issueBox,
   issueDoor,
   issueRestriction,
   pack,
-  parseGameRecording,
-  parseSave,
   phaseOf,
   readingForPlayers,
-  recordingFrames,
-  recoverRecordedDiscard,
   toSave,
   topDecision,
   type Affiliation,
@@ -38,7 +33,7 @@ import {
   type Save,
   type World,
 } from "@repo/game";
-import { parseAssignments, type Assignment } from "./attendance.ts";
+import type { Assignment } from "./attendance.ts";
 import { handlingSteps, restrictionLoss, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { sheetCount } from "#lib/story/boxPlan.ts";
@@ -127,6 +122,12 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
   const decision = topDecision(before);
   const current = before.campaign;
   const next = after.campaign;
+  if (current.helpFromSabikBoxesLeft === 1 && next.helpFromSabikBoxesLeft === null) {
+    const filed = structuredClone(before);
+    filed.campaign.helpFromSabikBoxesLeft = 0;
+    if (filed.game && after.game) filed.game.ignoredRestrictionsThisTurn = [...after.game.ignoredRestrictionsThisTurn];
+    return filed;
+  }
   if (decision?.t === "place-counter-surveillance") {
     const mark = cues.find(cue => cue.cue === "surveillance-changed" && cue.to < cue.from);
     if (mark?.cue !== "surveillance-changed") return;
@@ -403,6 +404,7 @@ function disclosedAt(pending: Presentation, index: number) {
       }
       if (entry.kind === "operations") {
         const number = Number(entry.ref.slice("operations/".length));
+        if (number === 81) campaign.helpFromSabikBoxesLeft = 3;
         for (const cue of pending.packet.signals[i + 1] ?? []) {
           if (cue.cue === "intel-filed" && cue.id === entry.ref) addIntelCard(world, number);
           if (cue.cue === "restriction-changed" && cue.action === "added" &&
@@ -430,6 +432,7 @@ function disclosedAt(pending: Presentation, index: number) {
         campaign.discretionaryBudgetBoxesLeft = null;
       }
       if (moment.step === "destroy" && task.kind === "destroy") {
+        if (task.item === "card" && task.ref === "operations/81") campaign.helpFromSabikBoxesLeft = null;
         if (task.item === "box-0005") campaign.destroyedBox0005 = true;
         if (task.item === "restrictions") clearRestrictions(world);
       }
@@ -438,7 +441,7 @@ function disclosedAt(pending: Presentation, index: number) {
   return world;
 }
 
-function position(pending: Presentation): ReadingPosition {
+export function readingPosition(pending: Presentation): ReadingPosition {
   const index = pending.packet.positions[pending.index];
   if (index === undefined) throw new Error("Missing current reading");
   return { index, version: 5 };
@@ -481,7 +484,7 @@ export function markReading(record: GameRecording, pending: Presentation | null)
     return;
   }
   const existing = record.meta.reading as { step: number } | undefined;
-  record.meta.reading = { step: existing?.step ?? record.steps.length, ...position(pending) };
+  record.meta.reading = { step: existing?.step ?? record.steps.length, ...readingPosition(pending) };
 }
 
 export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null, assignments?: readonly Assignment[]): CampaignSave {
@@ -491,46 +494,8 @@ export function saveCampaign(world: World, pending: Presentation | null, record?
     save.record = structuredClone(record);
     markReading(save.record, pending);
   }
-  if (pending) save.presentation = { before: toSave(pending.before), ...position(pending) };
+  if (pending) save.presentation = { before: toSave(pending.before), ...readingPosition(pending) };
   return save;
-}
-
-export function parseCampaignSave(raw: unknown): CampaignSave {
-  const save: CampaignSave = parseSave(raw);
-  const assignments = parseAssignments((raw as CampaignSave).assignments, save.world.table.seats);
-  if (assignments.length) save.assignments = assignments;
-  const record = (raw as CampaignSave).record;
-  let history: World[] | undefined;
-  if (record !== undefined) {
-    save.record = parseGameRecording(record);
-    if (needsRecordedDiscard(save.world)) {
-      history = recordingFrames(save.record);
-      save.world = recoverRecordedDiscard(save.world, history.at(-1)!);
-    }
-  }
-  const pendingReplays = (raw as CampaignSave).pendingReplays;
-  if (pendingReplays !== undefined) {
-    if (!Array.isArray(pendingReplays)) throw new Error("Invalid pending recordings");
-    const ids = new Set([save.record?.id]);
-    save.pendingReplays = pendingReplays.map((rawRecord) => {
-      const pending = parseGameRecording(rawRecord);
-      if (ids.has(pending.id)) throw new Error("Duplicate recording in backup");
-      ids.add(pending.id);
-      return pending;
-    });
-  }
-  const cursor = (raw as CampaignSave).presentation;
-  if (cursor === undefined) return save;
-  if (!cursor || !Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  const before = parseSave(cursor.before);
-  const previous = history?.at(-2);
-  if (previous) before.world = recoverRecordedDiscard(before.world, previous);
-  const pending = locate(before.world, save.world, cursor);
-  if (pending.index === pending.moments.length) {
-    delete save.presentation;
-    return save;
-  }
-  return { ...save, presentation: { before, ...position(pending) } };
 }
 
 function locate(before: World, after: World, cursor: ReadingPosition, cues?: readonly AnimationCue[]) {

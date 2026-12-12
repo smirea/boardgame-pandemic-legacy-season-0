@@ -2,6 +2,7 @@
   import { tick } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { getCard } from "#lib/cards/catalog.ts";
+  import PencilMarks from "#lib/cards/PencilMarks.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock } from "#lib/cards/print.ts";
   import type { Folder } from "#lib/game/surfaces.ts";
@@ -255,6 +256,7 @@
                 </div>
               {/if}
               {#if leaf.art}<img src={leaf.art} alt={leaf.title} />{/if}
+              {#if leaf.sabikChecks !== undefined}<PencilMarks count={leaf.sabikChecks} />{/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
               <div class="pane" class:caption={illustrated && !leaf.references}>
                 <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}

@@ -28,7 +28,7 @@
 {:else if moment?.kind === "annual"}
   <AnnualReview {view} {palette} score={moment.score} onadvance={advance} />
 {:else if view.phase === "over"}
-  <MissionReport {view} {palette} onadvance={close && !session.readOnly ? () => close && session.send(close.command) : undefined} />
+  <MissionReport {view} {palette} onadvance={close && canAdvance(session) ? () => close && session.send(close.command) : undefined} />
 {:else if view.phase === "upkeep"}
   <Budget {session} {view} {palette} {approvals} />
 {:else if view.phase === "finished"}

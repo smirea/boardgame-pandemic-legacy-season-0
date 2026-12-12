@@ -6,7 +6,7 @@
   import { controller, isPresent } from "#lib/session/attendance.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
 
   let { session, view, palette, onmenu, onfiles }: {
     session: SessionView;
@@ -64,12 +64,13 @@
             <div class="portrait"><AgentPortrait {palette} seat={color} transparent size="xl" /></div>
             <div class="plate">
               {#if mine}
-                <input autocomplete="off" aria-label={`Name for ${seat}`} value={person.name} maxlength="28"
+                <input autocomplete="off" disabled={!canAdvance(session)} aria-label={`Name for ${seat}`} value={person.name} maxlength="28"
                   onkeydown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                   onchange={(e) => {
                     const field = e.currentTarget;
-                    if (field.value.trim()) session.renameSeat(person.player, field.value);
-                    else field.value = person.name;
+                    const name = field.value.trim();
+                    field.value = person.name;
+                    if (name && name !== person.name) session.renameSeat(person.player, name);
                   }} />
               {:else}
                 <strong>{person.name}</strong>

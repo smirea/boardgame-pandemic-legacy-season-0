@@ -14,7 +14,7 @@
     palette: Palette;
     session: GameSession;
     onclose: () => void;
-    onexit: (force?: boolean) => void;
+    onexit: (force?: boolean) => Promise<void>;
   } = $props();
   const inspection = tableInspection(() => true);
   const guide = getGuide();
@@ -22,8 +22,26 @@
   let confirming = $state(false);
   let saving = $state(false);
 
+  let leaving = $state(false);
+
+  function back() {
+    if (!leaving) onclose();
+  }
+
+  async function leave(force = false) {
+    if (saving || leaving) return;
+    leaving = true;
+    confirming = false;
+    status = "";
+    try {
+      await onexit(force);
+    } finally {
+      leaving = false;
+    }
+  }
+
   async function save() {
-    if (saving) return;
+    if (saving || leaving) return;
     saving = true;
     confirming = false;
     status = "";
@@ -38,8 +56,8 @@
   }
 </script>
 
-<Scrim bind:element={inspection.element} label="Table menu" kind="top" {onclose} clickaway rise>
-  <article class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
+<Scrim bind:element={inspection.element} label="Table menu" kind="top" onclose={back} clickaway rise>
+  <article inert={leaving} class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
     {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
     <section>
     <h1>{session.roomTitle}</h1>
@@ -64,7 +82,7 @@
         <p>Leave this table without saving your latest progress?</p>
         <div>
           <button type="button" onclick={() => confirming = false}>Cancel</button>
-          <button type="button" onclick={() => onexit(true)}>Leave without saving</button>
+          <button type="button" disabled={saving} onclick={() => leave(true)}>Leave without saving</button>
         </div>
       {:else}
         <button type="button" onclick={() => confirming = true}>Leave without saving…</button>
@@ -73,8 +91,8 @@
       <p role="status">{status}</p>
     {/if}
     <div>
-      <button type="button" disabled={saving} onclick={() => onexit()}>{session.mode === "join" ? "Leave room" : "Save and leave"}</button>
-      <button type="button" class="resume" onclick={onclose}>Back to table →</button>
+      <button type="button" disabled={saving || leaving} onclick={() => leave()}>{leaving ? "Leaving…" : session.mode === "join" ? "Leave room" : "Save and leave"}</button>
+      <button type="button" class="resume" disabled={leaving} onclick={back}>Back to table →</button>
     </div>
     </section>
   </article>

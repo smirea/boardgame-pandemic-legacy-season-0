@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Affiliation } from "@repo/game";
-  import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
+  import { preloadAllSeatsAppearances, reportWarmupFailure } from "#lib/agents/identity.svelte.ts";
   import CharacterBuilder, { type ForgeMilestone } from "#lib/passports/CharacterBuilder.svelte";
   import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -19,7 +19,8 @@
 
   onMount(async () => {
     const read = readPalette();
-    await Promise.all([loadPaintFonts(read), preloadAllSeatsAppearances()]);
+    void preloadAllSeatsAppearances().catch(reportWarmupFailure);
+    await loadPaintFonts(read);
     palette = read;
   });
 </script>

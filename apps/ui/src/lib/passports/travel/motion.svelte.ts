@@ -71,6 +71,7 @@ export function play<T extends Channels>(
   finish: () => void,
   fast = () => false,
   reduceMotion = () => false,
+  hold = () => false,
 ) {
   const { timeline, still, close, pose } = sequence;
   let time = $state(0);
@@ -83,7 +84,7 @@ export function play<T extends Channels>(
     return () => document.removeEventListener("visibilitychange", update);
   });
   $effect(() => {
-    if (paused() || hidden) return;
+    if (paused() || hidden || hold()) return;
     if (reduce) {
       const start = Math.max(still, untrack(() => time));
       if (!marker) sound(timeline === visa.timeline ? "impact" : "deal");

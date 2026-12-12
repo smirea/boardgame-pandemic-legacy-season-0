@@ -145,12 +145,12 @@
     soundscape.playFoley("card-flip");
   }
 
-  let previous: HTMLButtonElement;
+  let previous = $state<HTMLButtonElement>();
   function move(delta: -1 | 1) {
     const next = page + delta;
     if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
     page = next;
-    if (delta > 0 && page === sheet) previous.focus({ preventScroll: true });
+    if (delta > 0 && page === sheet) previous?.focus({ preventScroll: true });
     soundscape.playFoley("paper-slide");
   }
 </script>

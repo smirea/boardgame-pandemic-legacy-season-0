@@ -2,6 +2,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { printFace } from "#lib/board/paint.ts";
   import { paintDocumentCard } from "#lib/cards/deckCards.ts";
+  import PencilMarks from "#lib/cards/PencilMarks.svelte";
   import FieldReport from "#lib/files/FieldReport.svelte";
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -25,7 +26,7 @@
     const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
     return remaining === null ? 3 : 3 - remaining + spent;
   });
-  const print = $derived(face?.card && task.item === "card" ? paintDocumentCard(palette, task.label, face.text, { budgetMarks }) : undefined);
+  const print = $derived(face?.card && task.item === "card" ? paintDocumentCard(palette, task.label, face.text, { withMarks: budgetMarks !== undefined }) : undefined);
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
     const loss = disclosedLoss(view.campaign, `operations/${number}`);
@@ -149,6 +150,7 @@
             </span>
           {:else if print}
             <canvas {@attach printFace(print)}></canvas>
+            {#if budgetMarks !== undefined}<span class="checks"><PencilMarks count={budgetMarks} /></span>{/if}
           {:else}
             <strong style:background-image={`url(${stock})`}>{task.label}</strong>
           {/if}
@@ -201,6 +203,7 @@
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   canvas { display: block; width: 100%; height: 100%; }
+  .checks { position: absolute; left: 7%; bottom: 5%; width: 38%; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
   .restrictions { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
   .restrictions > span { grid-template-rows: repeat(var(--behind), 12.5cqw) auto; }
@@ -219,6 +222,7 @@
   .metal { display: block; transform-origin: bottom; transform: scaleY(calc(1 - var(--pull) * 0.65)) skewX(calc(var(--pull) * -12deg)); }
   .done .metal { transform: scaleY(0.6) rotate(-8deg); }
   .left, .right {
+    position: relative;
     grid-area: 1 / 1;
     display: grid;
     pointer-events: none;

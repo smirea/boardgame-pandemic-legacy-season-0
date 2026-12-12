@@ -18,6 +18,7 @@ export type Leaf = {
   faceDown?: boolean;
   art?: string;
   mark?: string;
+  sabikChecks?: number;
   links?: readonly string[];
   stock?: { name: string; count: number; symbol: AnySymbolId }[];
 };
@@ -172,9 +173,24 @@ function restriction(id: RestrictionId, suspended = false): Leaf {
   return { title: suspended ? `${title} · Ignored this turn` : title, source, text: item.text, card: operation(item.opsNumber).id };
 }
 
-export function operations(view: PlayerView): Leaf[] {
-  const game = view.game;
-  return game ? game.activeRestrictions.map(id => restriction(id, !isRestrictionActive(game, id))) : [];
+type Operation = Leaf & { number: number; ignored?: boolean; usesLeft?: number };
+
+export function operations({ game, campaign }: PlayerView): Operation[] {
+  const cards = game?.activeRestrictions.map<Operation>(id => {
+    const ignored = !isRestrictionActive(game, id);
+    return { ...restriction(id, ignored), number: pack.restrictionById[id].opsNumber, ignored };
+  }) ?? [];
+  const left = campaign.helpFromSabikBoxesLeft;
+  if (left !== null) {
+    const item = operation(81);
+    cards.push({
+      id: item.id, card: item.id, number: item.number, source: "Operations 81",
+      title: `Help from Sabik · ${left} ${left === 1 ? "use" : "uses"} left`,
+      text: [item.flavor, retiredCardCopy("operations/81", item.text)].join("\n\n"), readingRefs: ["operations/81"],
+      sabikChecks: 3 - left, usesLeft: left,
+    });
+  }
+  return cards;
 }
 
 export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {

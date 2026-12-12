@@ -1,4 +1,4 @@
-import { decisionOwner, findEventCardInHand, type Command, type Decision, type PassportColor, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
+import { decisionOwner, findEventCardInHand, reject, type Command, type Decision, type PassportColor, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
 import { allReady, createTableState, setReady } from "@stefan.inc/boardgame-engine";
 import { isEqual } from "es-toolkit";
 
@@ -64,6 +64,17 @@ export function requiresAgreement(world: World, cmd: Command): boolean {
     default:
       return false;
   }
+}
+
+export function continuingSwap(before: World, after: World, ballots: Ballots): Ballots {
+  const offer = ballots[0];
+  if (offer?.type !== "PLAY" || offer.play.e !== "encoded-messages" || !before.game || !after.game ||
+    before.game.turn !== after.game.turn || before.game.active !== after.game.active) return [];
+  const source = exchangeSource(before, offer);
+  if (!source || source !== exchangeSource(after, offer)) return [];
+  const player = after.table.seats.find(s => s.seat === source)?.player;
+  if (!player || reject(after, { ...offer, player })) return [];
+  return ballots;
 }
 
 export function sameProposal(a: Proposal, b: Proposal): boolean {

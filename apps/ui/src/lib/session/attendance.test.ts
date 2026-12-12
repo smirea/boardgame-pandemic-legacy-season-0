@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { Command, TableSeat } from "@repo/game";
-import { vote } from "./agreement";
+import { createMilestoneScenario, type Command, type TableSeat } from "@repo/game";
+import { continuingSwap, vote } from "./agreement";
 import { heldSeats, permission, requestSeatChange, voterSeats, type Attendance } from "./attendance";
 
 const seats: TableSeat[] = [
@@ -85,4 +85,28 @@ test("Encoded Messages needs the holder and both hands to agree on the exact car
   const selected = cast([], pair("a"));
   expect(cast(selected.ballots, pair("c")).ballots).toEqual(selected.ballots);
   expect(cast(selected.ballots, pair("b")).agreed).toBe(true);
+});
+
+test("Encoded Messages consent survives a turn start only while the exact swap and its holder remain valid", () => {
+  const before = structuredClone(createMilestoneScenario("march-medusa", { seed: 42, playerCount: 3 }).state.world);
+  const players = before.game!.players;
+  before.stack[before.stack.length - 1] = { t: "wait-begin-turn" };
+  const cardA = players["seat-1"].hand[0]!;
+  const cardB = players["seat-2"].hand[0]!;
+  const offer: Command = {
+    type: "PLAY", player: "p3", play: { e: "encoded-messages", seatA: "seat-1", cardA, seatB: "seat-2", cardB },
+  };
+  const counter = { ...offer, player: "p1" };
+  const after = structuredClone(before);
+  after.stack[after.stack.length - 1] = { t: "wait-actions" };
+  const ballots = [counter];
+  expect(continuingSwap(before, after, ballots)).toEqual(ballots);
+  expect(vote(after.table.seats, ballots, { ...offer, player: "p2" }, "seat-3").agreed).toBe(false);
+  const changed = structuredClone(after);
+  changed.game!.players["seat-1"].hand.shift();
+  expect(continuingSwap(before, changed, ballots)).toEqual([]);
+  const hands = after.game!.players;
+  hands["seat-3"].hand = hands["seat-3"].hand.filter(c => c !== "event:encoded-messages");
+  hands["seat-2"].hand.push("event:encoded-messages");
+  expect(continuingSwap(before, after, ballots)).toEqual([]);
 });

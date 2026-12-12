@@ -100,6 +100,21 @@ export function appearanceLabel(seat: PassportColor, affiliation?: Affiliation):
 const imagePromiseCache = new Map<string, Promise<HTMLImageElement>>();
 const loadedImages = new SvelteMap<string, HTMLImageElement>();
 
+export class ImageAssetError extends Error {
+  constructor(readonly url: string) {
+    super(`Failed to load image asset: ${url}`);
+  }
+
+  get recovered() {
+    return loadedImages.has(this.url);
+  }
+}
+
+export function reportWarmupFailure(error: unknown) {
+  if (!(error instanceof ImageAssetError)) throw error;
+  console.warn(error.message);
+}
+
 export function loadImageAsset(url: string): Promise<HTMLImageElement> {
   const cached = imagePromiseCache.get(url);
   if (cached) return cached;
@@ -110,7 +125,7 @@ export function loadImageAsset(url: string): Promise<HTMLImageElement> {
       loadedImages.set(url, img);
       resolve(img);
     };
-    img.onerror = () => reject(new Error(`Failed to load image asset: ${url}`));
+    img.onerror = () => reject(new ImageAssetError(url));
     img.src = url;
   }).catch(error => {
     if (imagePromiseCache.get(url) === promise) imagePromiseCache.delete(url);
@@ -757,7 +772,7 @@ export function paintLayeredAppearance(
   const layers = resolveAppearanceLayers(appearance);
   const { face, cap, tailoring } = layers;
   if (!areAppearanceAssetsLoaded(appearance)) {
-    void preloadAppearanceAssets(appearance);
+    void preloadAppearanceAssets(appearance).catch(reportWarmupFailure);
     return;
   }
   paint.save();

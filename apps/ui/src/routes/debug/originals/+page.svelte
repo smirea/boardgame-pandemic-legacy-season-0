@@ -15,8 +15,8 @@
   let query = $state("");
   let selected = $state("");
   let input: HTMLInputElement;
-  let list: HTMLElement;
-  let detail: HTMLElement;
+  let list = $state<HTMLElement>();
+  let detail = $state<HTMLElement>();
   let zoom: HTMLDialogElement;
   let enlarged = $state<{ file: string; title: string }>();
   let natural = $state(false);

@@ -14,6 +14,7 @@ export { default as CityMarker } from "./board/CityMarker.svelte";
 export { default as DrawPile } from "./cards/DrawPile.svelte";
 export { default as ThreatSpread } from "./cards/ThreatSpread.svelte";
 export { default as GameBox } from "./packages/GameBox.svelte";
+export { default as PencilMarks } from "./cards/PencilMarks.svelte";
 export { default as PlayingCard } from "./cards/PlayingCard.svelte";
 export { default as EventTable } from "./events/EventTable.svelte";
 export { default as RegionPatternDefs } from "./design/RegionPatternDefs.svelte";

@@ -204,7 +204,7 @@ export function paintDeckBack(
 
 export function paintDocumentCard(
   palette: Palette, title: string, text: string,
-  { resolution = 3, landscape = false, budgetMarks }: { resolution?: number; landscape?: boolean; budgetMarks?: number } = {},
+  { resolution = 3, landscape = false, withMarks = false }: { resolution?: number; landscape?: boolean; withMarks?: boolean } = {},
 ) {
   const width = landscape ? CARD.height : CARD.width;
   const height = landscape ? CARD.width : CARD.height;
@@ -225,25 +225,7 @@ export function paintDocumentCard(
   paint.fillRect(9, 49, width - 18, 3);
   paint.fillStyle = palette.ink;
   paint.textBaseline = "top";
-  fitCopy(paint, text, `600 %px ${palette.font.ui}`, 19, 65, width - 38, height - (budgetMarks === undefined ? 84 : 121), 19);
-  if (budgetMarks !== undefined) {
-    for (let index = 0; index < 3; index++) {
-      const x = 20 + index * 33;
-      const y = height - 42;
-      paint.lineWidth = 1.5;
-      paint.strokeStyle = palette.ink;
-      paint.strokeRect(x, y, 22, 22);
-      if (index >= budgetMarks) continue;
-      paint.strokeStyle = palette.stampBlue;
-      paint.lineWidth = 3;
-      paint.lineCap = "round";
-      paint.beginPath();
-      paint.moveTo(x + 3, y + 10);
-      paint.lineTo(x + 8, y + 18);
-      paint.lineTo(x + 24, y - 3);
-      paint.stroke();
-    }
-  }
+  fitCopy(paint, text, `600 %px ${palette.font.ui}`, 19, 65, width - 38, height - (withMarks ? 121 : 84), 19);
   paperGrain(paint, width, height, 57, 0.2);
   return canvas;
 }

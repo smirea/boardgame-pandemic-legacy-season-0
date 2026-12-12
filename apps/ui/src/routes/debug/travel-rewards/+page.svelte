@@ -23,6 +23,7 @@
   let queue = $state.raw<Arrival[]>([]);
   let together = $state(false);
   let reduced = $state(false);
+  let paused = $state(false);
   let result = $state("");
   const current = $derived(queue[0]);
   const selected = $derived({ color, affiliation });
@@ -99,7 +100,7 @@
       <strong>{current?.name ?? name}</strong>
       {#if current}
         {#key current}
-          <TravelNotice visit={current} {palette} featured {reduced} busy={queue.length > 1} onfinish={() => queue = queue.slice(1)} />
+          <TravelNotice visit={current} {palette} featured {reduced} {paused} busy={queue.length > 1} onfinish={() => queue = queue.slice(1)} />
         {/key}
       {/if}
     </div>
@@ -113,6 +114,7 @@
       </div>
       <label><input type="checkbox" disabled={table === "Already shared"} bind:checked={together} /> Arrive together</label>
       <label><input type="checkbox" bind:checked={reduced} /> Reduced motion</label>
+      <label><input type="checkbox" bind:checked={paused} /> Pause travel</label>
       <output>{current ? queue.length + " remaining" : result}</output>
     </section>
   </div>

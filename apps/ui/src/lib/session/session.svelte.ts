@@ -6,8 +6,8 @@ import {
   optionsFor,
   phaseOf,
   recordGameStep,
-  recordingFrames,
   reject,
+  SEAT_IDS,
   topDecision,
   toSave,
   viewFor,
@@ -55,11 +55,10 @@ import {
 } from "./protocol.ts";
 import { requestMessage } from "./eventRequest.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { exchangeOffer, exchangeSource, nextPassport, participants, requiresAgreement, sameProposal, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { continuingSwap, exchangeOffer, exchangeSource, nextPassport, participants, requiresAgreement, sameProposal, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
-  parseCampaignSave,
   presentTransition,
   resumePresentation,
   saveCampaign,
@@ -71,6 +70,8 @@ import {
   currentRequest, heldSeats, permission, requestSeatChange, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
+import { parseCampaignSave } from "./backup.ts";
+import { loadReplay } from "./replay.ts";
 import { recordedResult, replayLibrary } from "./replays.ts";
 import { describePhase, saveLibrary } from "./saves.ts";
 import { saveStoredDrawings, storedDrawings, storedId, storedName } from "./stored.ts";
@@ -152,6 +153,13 @@ export interface SessionView {
   exportSave(): Save | null;
   importSave(raw: unknown): void;
   newCampaign(): void;
+}
+
+function operativeName(seat: SeatId, names: string[]) {
+  const used = new Set(names.map(name => name.trim().toLowerCase()));
+  let n = SEAT_IDS.indexOf(seat) + 1;
+  while (used.has(`player ${n}`)) n++;
+  return `Player ${n}`;
 }
 
 export function canAdvance(session: SessionView) {
@@ -242,6 +250,7 @@ export class GameSession implements SessionView {
   readonly #persist: boolean;
   readonly #temporary?: GameSessionOptions["temporary"];
   #name: string;
+  #requestedName: string | null = null;
   readonly #cursors = new CursorTracker();
   readonly #unsubCursors: () => void;
   readonly #sketch: SvelteSketch;
@@ -331,9 +340,9 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("status", (status) => {
+      this.waitingForHost = false;
       if (this.mode === "join" && status === "connected") {
         // The channel opens before the host sends the current revision and seat ownership.
-        this.waitingForHost = false;
         this.#net.send({ t: "draw-ask" });
         return;
       }
@@ -418,16 +427,15 @@ export class GameSession implements SessionView {
         this.#onPageHide = () => {
           if (this.replaced || !this.saveId) return;
           this.#saveDrawingsNow();
-          saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.exportSave()! });
+          saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.exportSave()! }, { stash: true });
         };
-        // Queue the last state before the engine library's pagehide handler makes its synchronous recovery copy.
-        window.addEventListener("pagehide", this.#onPageHide, true);
+        window.addEventListener("pagehide", this.#onPageHide);
       }
     }
   }
 
   get connectionLabel(): string {
-    if (this.waitingForHost) return "Waiting for the host to return";
+    if (this.waitingForHost) return "No host on the last check · Retrying";
     if (this.mode === "host" && this.status === "reconnecting") {
       return tableConnected(this) ? "Table connected · Restoring invites" : "Restoring room invites";
     }
@@ -621,7 +629,7 @@ export class GameSession implements SessionView {
         return this.#refuse(actor, "Add an operative from your seat in the lobby");
       }
       const player = crypto.randomUUID();
-      const name = `Player ${seats.length + 1}`;
+      const name = operativeName(intent.seat, seats.map(s => s.name));
       const command = { type: "JOIN", player, name, seat: intent.seat } as const;
       const reason = reject(world, command);
       if (reason) return this.#refuse(actor, reason);
@@ -659,12 +667,9 @@ export class GameSession implements SessionView {
     const seats = this.#engine?.state.world.table.seats ?? this.view?.table.seats ?? [];
     const seat = seats.find((s) => s.player === playerId);
     if (!seat) return;
-    this.send({ type: "TAKE_SEAT", player: playerId, name: trimmed, seat: seat.seat });
-    if (playerId === this.player) {
-      this.#name = trimmed;
-      if (this.#persist) LS.set({ name: trimmed });
-      this.#net.setName(trimmed);
-    }
+    if (playerId === this.player) this.#requestedName = trimmed;
+    const reason = this.send({ type: "TAKE_SEAT", player: playerId, name: trimmed, seat: seat.seat });
+    if (reason && playerId === this.player) this.#requestedName = null;
   }
 
   exportSave(): CampaignSave | null {
@@ -677,6 +682,7 @@ export class GameSession implements SessionView {
   }
 
   #restoreCampaign(save: CampaignSave, fork = false): void {
+    this.#pendingReplays.clear();
     this.#assignments = save.assignments ?? [];
     this.#request = null;
     this.#presentation = resumePresentation(save);
@@ -692,7 +698,7 @@ export class GameSession implements SessionView {
     this.#record = save.record ? restore(save.record) : null;
     for (const saved of save.pendingReplays ?? []) {
       const record = restore(saved);
-      if (this.#persist) this.#pendingReplays.set(record.id, { record, world: recordingFrames(record).at(-1)! });
+      if (this.#persist) this.#pendingReplays.set(record.id, { record, world: loadReplay(record).frames.at(-1)!.world });
       this.#temporary?.replays.set(record.id, record);
     }
   }
@@ -716,6 +722,7 @@ export class GameSession implements SessionView {
     this.#engine.replaceState(fresh.state);
     this.#record = null;
     this.#completed = null;
+    this.#pendingReplays.clear();
     this.#assignments = [];
     this.#request = null;
     this.#publishEngineState(this.#engine.state, []);
@@ -732,6 +739,7 @@ export class GameSession implements SessionView {
     this.#engine.replaceState(staged.state);
     this.#record = null;
     this.#completed = null;
+    this.#pendingReplays.clear();
     this.#assignments = [];
     this.#request = null;
     this.#publishEngineState(this.#engine.state, []);
@@ -792,7 +800,7 @@ export class GameSession implements SessionView {
 
   close(): void {
     if (this.#onPageHide && typeof window !== "undefined") {
-      window.removeEventListener("pagehide", this.#onPageHide, true);
+      window.removeEventListener("pagehide", this.#onPageHide);
       this.#onPageHide = null;
     }
     if (this.#drawingsTimer) {
@@ -820,28 +828,34 @@ export class GameSession implements SessionView {
       this.#pendingReplays.set(save.record.id, { record: save.record, world: save.presentation?.before.world ?? save.world });
     }
     const queued = [...this.#pendingReplays.values()];
+    const library = this.#temporary?.library ?? saveLibrary;
+    const write = () => library.put({ id, name, save });
+    const prune = () => {
+      if (!save.pendingReplays) return false;
+      const count = save.pendingReplays.length;
+      save.pendingReplays = save.pendingReplays.filter(record => this.#pendingReplays.has(record.id));
+      if (!save.pendingReplays.length) delete save.pendingReplays;
+      return count !== (save.pendingReplays?.length ?? 0);
+    };
     this.#pendingWrite = this.#pendingWrite.then(async () => {
-      const pending = queued.filter(item => this.#pendingReplays.get(item.record.id) === item);
-      const results = await Promise.allSettled(pending.map(({ record, world }) => replayLibrary.keep(record, world)));
-      let error: string | null = null;
-      for (const [i, result] of results.entries()) {
-        const item = pending[i]!;
-        if (result.status === "rejected") {
-          error = "Recording not saved. Retry or download a backup.";
-        } else if (this.#pendingReplays.get(item.record.id) === item) {
-          this.#pendingReplays.delete(item.record.id);
-        }
-      }
-      if (save.pendingReplays) {
-        save.pendingReplays = save.pendingReplays.filter(record => this.#pendingReplays.has(record.id));
-        if (!save.pendingReplays.length) delete save.pendingReplays;
-      }
+      // A replay must never publish a turn the player couldn't resume after a failed campaign write.
+      prune();
       try {
-        await (this.#temporary?.library ?? saveLibrary).put({ id, name, save });
+        await write();
+        const pending = queued.filter(item => this.#pendingReplays.get(item.record.id) === item);
+        const results = await Promise.allSettled(pending.map(({ record, world }) => replayLibrary.keep(record, world)));
+        for (const [i, result] of results.entries()) {
+          const item = pending[i]!;
+          if (result.status === "fulfilled" && this.#pendingReplays.get(item.record.id) === item) {
+            this.#pendingReplays.delete(item.record.id);
+          }
+        }
+        if (prune()) await write();
+        this.savingError = results.some(result => result.status === "rejected")
+          ? "Recording not saved. Retry or download a backup." : null;
       } catch {
-        error = "Campaign not saved. Retry or download a backup.";
+        this.savingError = "Campaign not saved. Retry or download a backup.";
       }
-      this.savingError = error;
     });
   }
 
@@ -862,7 +876,7 @@ export class GameSession implements SessionView {
     if (this.mode === "solo") {
       this.#applyHostCommand({ type: "JOIN", player: this.player, name: this.#name }, null);
       this.#applyHostCommand(
-        { type: "JOIN", player: "solo-2", name: "Player 2" },
+        { type: "JOIN", player: "solo-2", name: operativeName("seat-2", [this.#name]) },
         null,
       );
     } else if (this.mode === "host") {
@@ -936,8 +950,10 @@ export class GameSession implements SessionView {
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
+    const ballots = !this.#presentation && (cmd.type === "BEGIN_TURN" || cmd.type === "ACTION")
+      ? continuingSwap(before.world, after.world, this.ballots) : [];
     const shown = this.#presentation ? this.#presentation.cues[0] ?? [] : cues.filter(c => c.cue !== "reading-modal");
-    this.#publishEngineState(after, shown, appearance ? "appearance" : "decision");
+    this.#publishEngineState(after, shown, appearance ? "appearance" : "decision", ballots);
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
@@ -958,6 +974,13 @@ export class GameSession implements SessionView {
     this.ballots = ballots;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
+    const name = this.#requestedName;
+    if (name && view.table.seats.some(seat => seat.player === this.player && seat.name === name)) {
+      this.#requestedName = null;
+      this.#name = name;
+      if (this.#persist) LS.set({ name });
+      this.#net.setName(name);
+    }
     if (changed && cues.length) {
       this.lastCues = [...cues];
       this.cueEpoch++;
@@ -965,7 +988,12 @@ export class GameSession implements SessionView {
     }
   }
 
-  #publishEngineState(state: EngineState, cues: readonly AnimationCue[], update: "decision" | "appearance" | "room" | "exchange" = "decision"): void {
+  #publishEngineState(
+    state: EngineState,
+    cues: readonly AnimationCue[],
+    update: "decision" | "appearance" | "room" | "exchange" = "decision",
+    retained: Ballots = [],
+  ): void {
     const changed = update === "decision";
     const pending = this.#presentation;
     // A command may have resolved the whole packet. Only disclose the current page to the network.
@@ -976,7 +1004,7 @@ export class GameSession implements SessionView {
       // Decline and Withdraw must expire with their exact exchange, even if no card moved.
       revision: changed || update === "exchange" ? crypto.randomUUID() : this.revision,
       attendance: this.#attendance(state.world),
-      ballots: changed ? [] : this.ballots,
+      ballots: changed ? retained : this.ballots,
       cues,
     };
     this.#receive(this.#snapshot(envelope, this.player));

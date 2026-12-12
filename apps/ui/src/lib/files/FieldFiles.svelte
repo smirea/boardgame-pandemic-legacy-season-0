@@ -16,7 +16,8 @@
   };
   const library = ["intelligence", "personnel", "reserve", "manual"] as const;
   const piles = ["player", "threat", "end"] as const;
-  const sections = $derived(view.game?.activeRestrictions.length ? [...library, "operations" as const, ...piles] : view.game ? [...library, ...piles] : library);
+  const issued = $derived(operations(view));
+  const sections = $derived([...library, ...(issued.length ? ["operations" as const] : []), ...(view.game ? piles : [])]);
   $effect(() => {
     if (section !== "decision" && !sections.some(id => id === section)) onclose?.();
   });
@@ -27,7 +28,7 @@
       case "intelligence": return intelligence(view.campaign).reverse();
       case "personnel": return personnel(view.campaign).reverse();
       case "reserve": return reserve(view);
-      case "operations": return operations(view);
+      case "operations": return issued;
       case "manual": return manual(view);
     }
   });

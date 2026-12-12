@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { isRestrictionActive, pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { operations } from "#lib/files/documents.ts";
+  import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack, type Snippet } from "svelte";
@@ -66,6 +67,7 @@
   $effect(() => { table.stage.speed = session.playbackRate; });
   const view = $derived(session.view!);
   const game = $derived(view.game);
+  const issued = $derived(operations(view));
   const viewer = $derived(view.viewerSeat ?? game?.active);
   const readings = $derived(view.campaign.readings
     .flatMap(entry => readingMoments(entry, view.campaign.pearlDoor41Placed))
@@ -402,19 +404,23 @@
           <span>{view.campaign.monthName}</span>
           <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
         </button>
-        {#if game.activeRestrictions.length}
+        {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
             {#snippet trigger()}
               <button class="operations" onclick={() => onfiles("operations")} type="button" aria-label="Inspect Operations cards">
                 Ops
-                {#each game.activeRestrictions as id (id)}
-                  <b class:waived={!isRestrictionActive(game, id)}>{pack.restrictionById[id].opsNumber}</b>
+                {#each issued as item (item.number)}
+                  <b class:waived={item.ignored}>{item.number}</b>
+                  {#if item.usesLeft !== undefined}<span>{item.usesLeft} left</span>{/if}
                 {/each}
               </button>
             {/snippet}
-            {#each game.activeRestrictions as id (id)}
-              {@const item = pack.restrictionById[id]}
-              <p><strong>{item.opsNumber}{isRestrictionActive(game, id) ? "" : " · Ignored this turn"}</strong> · {item.text}</p>
+            {#each issued as item (item.number)}
+              {#if item.usesLeft !== undefined}
+                <p><strong>{item.number} · {item.title}</strong> · Ignore one restriction for this turn. Destroy after the last use.</p>
+              {:else}
+                <p><strong>{item.number}{item.ignored ? " · Ignored this turn" : ""}</strong> · {item.text}</p>
+              {/if}
             {/each}
           </InspectSlip>
         {/if}

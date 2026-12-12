@@ -1,6 +1,7 @@
 import { pack, phaseOf, type PlayerView } from "@repo/game";
 import { createMemorySaveBackend, createSaveLibrary } from "@stefan.inc/boardgame-engine/browser";
-import { parseCampaignSave, type CampaignSave } from "./presentation.ts";
+import { parseCampaignSave } from "./backup.ts";
+import type { CampaignSave } from "./presentation.ts";
 import { DEBUG_ID } from "#lib/storage.ts";
 
 export type CampaignSaveMeta = {
