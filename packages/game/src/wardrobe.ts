@@ -106,35 +106,49 @@ export const starterGear = [
   gear("facialHair", "goatee", "Van Dyke", 0, "male"),
 ];
 
-const hatDesigns = [
-  "mariner",
-  "bowler",
-  "panama",
-  "fur",
-  "alpine",
-  "leather",
-  "pith",
-  "ski",
-  "trilby",
-  "fedora",
-  "beret",
-  "flat",
-];
-const pinDesigns = [
-  "compass",
-  "yacht",
-  "tiger",
-  "butterfly",
-  "sun",
-  "globe",
-  "palm",
-  "wings",
-  "summit",
-  "swallow",
-  "rose",
-  "plane",
-];
-const lensDesigns = ["pilot", "cat", "round", "horn", "square", "club"];
+// Design and finish form the saved ID. Each row pairs the two regional editions of that ID.
+const hats = [
+  ["mariner", "Boston skipper", "Alexandria"],
+  ["bowler", "Cascades", "Malachite fila"],
+  ["panama", "Key Largo", "Coral twist"],
+  ["fur", "Québec fox", "Indigo kufi"],
+  ["alpine", "Smoky Ridge", "Fez"],
+  ["leather", "Motor City", "Savanna"],
+  ["pith", "Riverboat", "Tsavo"],
+  ["ski", "Aspen", "Sand dunes"],
+  ["trilby", "Blue Note", "Kente band"],
+  ["fedora", "Santa Fe", "Fulani straw"],
+  ["beret", "Maple leaf", "Wax print"],
+  ["flat", "Brooklyn", "Cowrie"],
+] as const;
+const pins = [
+  ["compass", "Toucan", "Paper crane"],
+  ["yacht", "Jangada", "Jade koi"],
+  ["tiger", "Jaguar", "Bengal tiger"],
+  ["butterfly", "Blue morpho", "Sakura"],
+  ["sun", "Inca sun", "Lacquer fan"],
+  ["globe", "Tree frog", "Pearl dragon"],
+  ["palm", "Flamingo", "Lotus"],
+  ["wings", "Condor", "Elephant"],
+  ["summit", "Patagonia", "Pagoda"],
+  ["swallow", "Hummingbird", "Bamboo"],
+  ["rose", "Orchid", "Lantern"],
+  ["plane", "Llama", "Porcelain"],
+] as const;
+const lenses = [
+  ["pilot", 1, "Le Mans", "Waikiki"],
+  ["cat", 1, "Murano", "Sea fern"],
+  ["round", 1, "Rose window", "Pearl diver"],
+  ["horn", 1, "Alabaster", "Reef break"],
+  ["square", 1, "Bauhaus", "Lava rock"],
+  ["club", 1, "Vienna", "Lagoon"],
+  ["pilot", 3, "Dolomites", "Coral bay"],
+  ["cat", 3, "Cannes", "Frangipani"],
+  ["round", 3, "Soho", "Black pearl"],
+  ["horn", 3, "Vespa", "Kelp forest"],
+  ["square", 3, "Rivoli", "Sunset surf"],
+  ["club", 3, "Stockholm", "Outrigger"],
+] as const;
 const tailoring = [
   gear("wardrobe", "dinner", "Monte Carlo"),
   gear("wardrobe", "parka", "Chamonix"),
@@ -174,17 +188,16 @@ const sectionCities = new Map(
 );
 export const travelAwards = editions.flatMap((edition, index) => {
   const [color, affiliation] = edition.split("-") as [PassportColor, Affiliation];
-  const hat = hatDesigns[index]!;
-  const pin = pinDesigns[index]!;
-  const lens = lensDesigns[index % lensDesigns.length]!;
-  const finish = index < lensDesigns.length ? 1 : 3;
+  const [hat, north, africa] = hats[index]!;
+  const [pin, south, asia] = pins[index]!;
+  const [lens, finish, europe, pacific] = lenses[index]!;
   const pieces: Record<RegionId | "world", Gear> = {
-    "north-america": gear("hat", hat, `Atlantic ${hat}`, 1),
-    "south-america": gear("accessory", pin, `Rio ${pin}`, 1),
-    europe: gear("eyewear", lens, `${finish === 1 ? "Amber" : "Jade"} ${lens}`, finish),
-    africa: gear("hat", hat, `Sahara ${hat}`, 2),
-    asia: gear("accessory", pin, `Kyoto ${pin}`, 2),
-    "pacific-rim": gear("eyewear", lens, `${finish === 1 ? "Smoke" : "Azure"} ${lens}`, finish + 1),
+    "north-america": gear("hat", hat, north, 1),
+    "south-america": gear("accessory", pin, south, 1),
+    europe: gear("eyewear", lens, europe, finish),
+    africa: gear("hat", hat, africa, 2),
+    asia: gear("accessory", pin, asia, 2),
+    "pacific-rim": gear("eyewear", lens, pacific, finish + 1),
     world: tailoring[index]!,
   };
   return destinations.map((region) => ({
