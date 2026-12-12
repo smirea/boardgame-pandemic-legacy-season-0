@@ -1,6 +1,6 @@
 import {
-  intelTransfer, isFreeAction, isRestrictionActive, pack, type RestrictionId,
-  type Action, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
+  decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, type RestrictionId,
+  type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
@@ -100,8 +100,40 @@ export function changingIdentity(view: PlayerView, cmd: Command) {
   return { alias, ...identityDetails(alias, player.usedThisTurn) };
 }
 
+export function decisionLabel(view: PlayerView, answer: Answer) {
+  const game = view.game;
+  if (!game) return;
+  switch (answer.t) {
+    case "december-choice":
+      if (game.pendingTop?.t === answer.t) return decemberChoices[game.pendingTop.variant][answer.choice].label;
+      break;
+    case "kill-contact": {
+      const alias = view.campaign.passports[answer.passport].aliases[answer.affiliation];
+      const contact = alias.assets[answer.assetIndex];
+      if (contact) return `Cross out ${pack.assetById[contact.id].name} · ${alias.name}`;
+      break;
+    }
+    case "free-infrared-goggles":
+      if (answer.skip) return "No space for Infrared Goggles";
+      if (answer.passport && answer.affiliation) return `Infrared Goggles · ${view.campaign.passports[answer.passport].aliases[answer.affiliation].name}`;
+      break;
+    case "distribute-action-tokens":
+      return `Give 1 Action token to ${nameOf(view, answer.seat)}`;
+    case "choose-return-symptom": {
+      if (answer.skip) return "Keep all Symptoms";
+      if (!answer.seat) break;
+      const card = game.players[answer.seat].hand.find(h => h.id === answer.card)?.card;
+      if (card?.kind === "symptom") return `Return ${card.name} · ${nameOf(view, answer.seat)}`;
+      break;
+    }
+    case "remove-safehouse":
+      return safehouseRemovalLabel(answer.city, game.cities[answer.city].permanentSafehouse);
+  }
+}
+
 export function orderLabel(view: PlayerView, item: OptionItem) {
   const cmd = item.command;
+  if (cmd.type === "DECIDE") return decisionLabel(view, cmd.answer) ?? readable(view, item.label);
   const changing = changingIdentity(view, cmd);
   if (changing) return [changing.alias.name, changing.occupation?.name].filter(Boolean).join(" · ");
   return cmd.type === "ACTION" && (cmd.action.a === "share-intel" || cmd.action.a === "politician-give" || cmd.action.a === "aluminum-take")

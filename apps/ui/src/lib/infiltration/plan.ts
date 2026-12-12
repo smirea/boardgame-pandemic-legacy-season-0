@@ -107,12 +107,19 @@ export function selectToken(view: PlayerView, first: string, id: string) {
   return id === first ? "" : id;
 }
 
+export function securityReveals(remaining: number, choices: OptionItem[]) {
+  const stop = choices.find(({ command }) => command.type === "DECIDE" &&
+    command.answer.t === "reveal-pearl-tokens" && command.answer.tokenId === null);
+  const count = stop ? `up to ${remaining}` : remaining;
+  return { instruction: `Turn over ${count} face-down ${remaining === 1 ? "token" : "tokens"}.`, stop };
+}
+
 export function tokenTargets(view: PlayerView) {
   const ids = new Set<string>();
   for (const { command } of view.options) {
     if (command.type !== "DECIDE") continue;
     const answer = command.answer;
-    if (answer.t === "reveal-pearl-tokens") ids.add(answer.tokenId);
+    if (answer.t === "reveal-pearl-tokens" && answer.tokenId !== null) ids.add(answer.tokenId);
     if (answer.t === "room-choice" && answer.choice.room === "pearl-access-panel" && !answer.choice.skip) {
       ids.add(answer.choice.tokenA);
       ids.add(answer.choice.tokenB);

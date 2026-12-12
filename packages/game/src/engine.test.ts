@@ -10,6 +10,7 @@ import {
   createSeatedCampaign,
   drawTwoPlayerCards,
   ensureHandLimitDecisions,
+  enterInfiltrationRoom,
   evaluatePsych1,
   evaluatePsych4,
   giveSymptomCard,
@@ -19,6 +20,7 @@ import {
   parseSave,
   pendingDecisions,
   phaseOf,
+  readDebrief,
   recordGameStep,
   recordingFrames,
   reject,
@@ -580,6 +582,30 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(pearlSession.state.world.game!.players["seat-1"].infiltration).toBeNull();
     expect(pearlSession.state.world.game!.players["seat-1"].location).toBe("novosibirsk");
     expect(violations(pearlSession.state.world)).toEqual([]);
+  });
+
+  test("A debrief allows zero or partial PEARL reveals while the Monitoring Room requires both", () => {
+    const stop = { t: "reveal-pearl-tokens", tokenId: null } as const;
+    const december = toSave(createMilestoneScenario("december-cia")).world;
+    for (const number of [101, 164]) {
+      const world = number === 101 ? toSave(createMilestoneScenario("october-play")).world : structuredClone(december);
+      const game = world.game!;
+      const player = world.table.seats.find(s => s.seat === game.active)!.player;
+      readDebrief(world, number);
+      const session = createGameSession({ world });
+      const done = { type: "DECIDE", player, answer: stop } as const;
+      expect(optionsFor(world, player).some(({ command }) => command.type === "DECIDE" &&
+        command.answer.t === stop.t && command.answer.tokenId === null)).toBe(true);
+      const token = game.infiltrationSites.pearl!.tokens.find(t => !t.revealed)!;
+      send(session, { type: "DECIDE", player, answer: { t: "reveal-pearl-tokens", tokenId: token.id } });
+      send(session, done);
+      expect(topDecision(session.state.world)).toBeNull();
+      expect(session.state.world.game!.infiltrationSites.pearl!.tokens.filter(t => t.revealed).map(t => t.id)).toEqual([token.id]);
+    }
+    const active = december.game!.active;
+    enterInfiltrationRoom(december, active, "pearl", "pearl-monitoring-room");
+    const player = december.table.seats.find(s => s.seat === active)!.player;
+    expect(reject(december, { type: "DECIDE", player, answer: stop })).not.toBeNull();
   });
 
   test("Restrictions block actions until ignored with Help from Sabik or removed with Undocumented Actions", () => {

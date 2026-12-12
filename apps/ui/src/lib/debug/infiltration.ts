@@ -1,7 +1,7 @@
 import {
   activeAliasOf, canSatisfySecurityTokens, cityOfCard, createMilestoneScenario, decisionOwner,
   enterInfiltrationRoom, giveActionTokens, openDoor, optionsFor, removePlayerDeckCard, violations,
-  isWaitFrame, pack, phaseOf, resolveOneCoverScratch, resolveStack, revealAdjacentSecurityTokens, toSave, viewFor,
+  isWaitFrame, pack, phaseOf, readDebrief, resolveOneCoverScratch, resolveStack, revealAdjacentSecurityTokens, toSave, viewFor,
   type InfiltrationEdgeDef, type InfiltrationSiteId, type MilestoneId, type RoomId, type World,
 } from "@repo/game";
 
@@ -40,7 +40,7 @@ export function project(world: World, observer = false, undo: World[] = []) {
   return { world, undo, view, corridors: view.game!.corridors };
 }
 
-export const examples = ["Rule R", "Computer", "No computer", "Two routes", "Observe", "Wrong alias"] as const;
+export const examples = ["Rule R", "Computer", "No computer", "Two routes", "Debrief 101", "Debrief 164", "Observe", "Wrong alias"] as const;
 export const missions = [
   "september-pearl", "october-play", "november-cia", "november-sabik", "december-cia", "december-sabik",
 ] as const satisfies readonly MilestoneId[];
@@ -100,7 +100,12 @@ function prepareHand(world: World, room: RoomId, edge?: InfiltrationEdgeDef) {
 export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.sites[site].entrance, scenario: Scenario = {}) {
   const def = pack.sites[site];
   const { edge, mission, revisit, seed } = scenario;
-  const world = setup(mission ?? (room === "pearl-loading-dock" && scene !== "Exhausted" ? "september-pearl" : milestones[site]), seed);
+  const world = setup(mission ?? (scene === "Debrief 101" ? "october-play" :
+    room === "pearl-loading-dock" && scene !== "Exhausted" ? "september-pearl" : milestones[site]), seed);
+  if (scene === "Debrief 101" || scene === "Debrief 164") {
+    readDebrief(world, scene === "Debrief 101" ? 101 : 164);
+    return project(world);
+  }
   const { campaign } = world;
   const game = world.game!;
   const player = game.players[game.active];

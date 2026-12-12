@@ -54,6 +54,7 @@ import { PASSPORT_COLORS } from "./ids";
 import {
   addIntelCard,
   assignFreeAsset,
+  mayStopRevealing,
   openDoor,
   readDebrief,
 } from "./legacy";
@@ -108,6 +109,18 @@ export type RoomChoiceAnswer =
   | { room: "lg-armory"; skip: true }
   | { room: "lg-armory"; skip: false; asset: AssetId; city?: CityId };
 
+const stopSabik = "Try to stop Sabik by force";
+export const decemberChoices = {
+  "cia-sabik": {
+    a: { label: stopSabik, debrief: 144 },
+    b: { label: "Try to talk Sabik down", debrief: 164 },
+  },
+  "sabik-cooper": {
+    a: { label: "Let Sabik proceed", debrief: 138 },
+    b: { label: stopSabik, debrief: 158 },
+  },
+} as const;
+
 export type Answer =
   | {
       t: "create-aliases";
@@ -134,7 +147,7 @@ export type Answer =
   | { t: "distribute-action-tokens"; seat: SeatId }
   | { t: "choose-return-symptom"; seat?: SeatId; card?: CardId; skip?: boolean }
   | { t: "remove-agents-board"; city: CityId }
-  | { t: "reveal-pearl-tokens"; tokenId: string }
+  | { t: "reveal-pearl-tokens"; tokenId: string | null }
   | { t: "place-free-checkpoint"; a: CityId; b: CityId; relocateFrom?: [CityId, CityId] }
   | { t: "pick-temp-alias"; occupation: OccupationId }
   | { t: "hand-limit"; card: CardId }
@@ -605,6 +618,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "reveal-pearl-tokens": {
       const ans = answer as Extract<Answer, { t: "reveal-pearl-tokens" }>;
+      if (ans.tokenId === null) return mayStopRevealing(top.source) ? null : "Finish revealing the required Security tokens";
       const tok = game.infiltrationSites.pearl?.tokens.find((t) => t.id === ans.tokenId);
       if (!tok) return "Unknown PEARL Security token";
       if (tok.revealed) return "That Security token is already faceup";
@@ -937,15 +951,7 @@ export function applyDecide(world: World, answer: Answer): void {
     case "december-choice": {
       const ans = answer as Extract<Answer, { t: "december-choice" }>;
       popFrame(world.stack);
-      const debriefNum =
-        top.variant === "cia-sabik"
-          ? ans.choice === "a"
-            ? 144
-            : 164
-          : ans.choice === "a"
-            ? 138
-            : 158;
-      readDebrief(world, debriefNum);
+      readDebrief(world, decemberChoices[top.variant][ans.choice].debrief);
       break;
     }
 
@@ -986,6 +992,10 @@ export function applyDecide(world: World, answer: Answer): void {
 
     case "reveal-pearl-tokens": {
       const ans = answer as Extract<Answer, { t: "reveal-pearl-tokens" }>;
+      if (ans.tokenId === null) {
+        popFrame(world.stack);
+        break;
+      }
       const tok = game.infiltrationSites.pearl!.tokens.find((t) => t.id === ans.tokenId)!;
       tok.revealed = true;
       top.remaining -= 1;

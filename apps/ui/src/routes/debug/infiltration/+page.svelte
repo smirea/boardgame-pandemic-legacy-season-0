@@ -10,7 +10,7 @@
   import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import OrderSheet from "#lib/game/OrderSheet.svelte";
   import { orderFor, type Order } from "#lib/game/orderPlan.ts";
-  import { roomLabel, roomOrders, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
+  import { roomLabel, roomOrders, securityReveals, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import { examples, fixture, missions, project, type Scenario, type Scene } from "#lib/debug/infiltration.ts";
@@ -255,7 +255,12 @@
             <button type="button" onclick={() => overlay(i)}>Place Door 41</button>
           {/if}
           {#if pending?.t === "reveal-pearl-tokens"}
-            <strong>Reveal {pending.remaining} face down</strong>
+            {@const reveal = securityReveals(pending.remaining, decisions)}
+            <strong>{reveal.instruction}</strong>
+            {#if !passive && reveal.stop}
+              {@const stop = reveal.stop}
+              <button type="button" onclick={() => dispatch(i, stop.command)}>{stop.label}</button>
+            {/if}
           {:else if pending && !passive && !order}
             {#if swap}
               {@const skip = decisions.find(o => o.key === "room:skip")}

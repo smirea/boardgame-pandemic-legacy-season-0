@@ -54,7 +54,7 @@ import { PASSPORT_COLORS } from "./ids";
 import type { Command } from "./engine";
 import { reject } from "./engine";
 import type { Answer, Play } from "./plays";
-import { decisionOwner } from "./plays";
+import { decemberChoices, decisionOwner } from "./plays";
 import type { Purchase, World } from "./state";
 
 export type OptionItem = {
@@ -223,6 +223,10 @@ function cityCardShort(world: World, cardId: CardId): string {
   return card.kind;
 }
 
+export function safehouseRemovalLabel(city: CityId, permanent: boolean) {
+  return `Remove safehouse from ${pack.cityById[city].name}${permanent ? " · Returns next setup" : ""}`;
+}
+
 function addDecisionOptions(
   out: OptionItem[],
   world: World,
@@ -383,24 +387,8 @@ function addDecisionOptions(
     }
 
     case "december-choice":
-      if (top.variant === "cia-sabik") {
-        push("december-choice:a", "Forcefully stop Sabik", {
-          t: "december-choice",
-          choice: "a",
-        });
-        push("december-choice:b", "Try to talk Sabik down", {
-          t: "december-choice",
-          choice: "b",
-        });
-      } else {
-        push("december-choice:a", "Turn Cooper in to Sabik", {
-          t: "december-choice",
-          choice: "a",
-        });
-        push("december-choice:b", "Let Cooper go", {
-          t: "december-choice",
-          choice: "b",
-        });
+      for (const choice of ["a", "b"] as const) {
+        push(`december-choice:${choice}`, decemberChoices[top.variant][choice].label, { t: top.t, choice });
       }
       break;
 
@@ -456,6 +444,7 @@ function addDecisionOptions(
           });
         }
       }
+      push("reveal-pearl:stop", "Leave the rest face down", { t: top.t, tokenId: null });
       break;
 
     case "place-free-checkpoint": {
@@ -549,8 +538,7 @@ function addDecisionOptions(
     case "remove-safehouse":
       for (const ct of pack.cities) {
         if (ct.region === top.region && game.locations[ct.id].safehouse) {
-          const returns = world.campaign.cities[ct.id].permanentSafehouse ? " · Returns next setup" : "";
-          push(`remove-safehouse:${ct.id}`, `Remove safehouse from ${ct.name}${returns}`, {
+          push(`remove-safehouse:${ct.id}`, safehouseRemovalLabel(ct.id, world.campaign.cities[ct.id].permanentSafehouse), {
             t: "remove-safehouse",
             city: ct.id,
           });

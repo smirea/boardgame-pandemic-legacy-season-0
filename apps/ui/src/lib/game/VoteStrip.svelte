@@ -14,7 +14,7 @@
   import { exchangeOffer, exchangeSource, participants, sameProposal, type Proposal } from "#lib/session/agreement.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { reports } from "#lib/files/documents.ts";
-  import { exchangeLabel, nameOf } from "./orders.ts";
+  import { decisionLabel, exchangeLabel, nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { session, view, palette, onagree, editing, onedit }: {
@@ -71,12 +71,12 @@
         const answer = choice.answer;
         if (answer.t === "door14-briefcase") return briefcase[answer.choice];
         if (answer.t === "place-counter-surveillance") return pack.cityById[answer.city].name;
-        if ("choice" in answer && typeof answer.choice === "string") return answer.choice;
+        if (answer.t === "sabik-offer") return answer.choice === "accept" ? "Accept" : "Decline";
         if (answer.t === "file-report") return `File ${answer.chosen}`;
         if (answer.t === "deployment-report") return reports[answer.t][answer.answer];
         if (answer.t === "transmission-report") return reports[answer.t][answer.method];
         if (answer.t === "psych-questions") return Object.values(answer.answers).join(" / ");
-        return view.options.find((o) => sameProposal(o.command, choice))?.label ?? "Selected";
+        return decisionLabel(view, answer) ?? view.options.find((o) => sameProposal(o.command, choice))?.label ?? "Selected";
       }
       default: return "Ready";
     }

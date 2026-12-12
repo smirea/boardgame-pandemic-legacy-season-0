@@ -757,7 +757,16 @@ export type DebriefContext = {
   targetCity?: CityId;
 };
 
-/** Reads Debrief entry `num`, logs its full verbatim text, and executes all its rules effects! */
+// The source also identifies the grant in saved decisions from before early stopping was supported.
+const optionalReveals = {
+  101: "Debrief 101 (Hunt Down the Soviet Exporter)",
+  164: "Debrief 164 (Talked Sabik Down)",
+};
+
+export function mayStopRevealing(source: string) {
+  return Object.values(optionalReveals).includes(source);
+}
+
 export function readDebrief(world: World, num: number, ctx: DebriefContext = {}): void {
   const entry = pack.debriefArchive[num];
   if (!entry) throw new Error(`Missing debrief entry ${num}`);
@@ -1320,7 +1329,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           t: "reveal-pearl-tokens",
           seat,
           remaining: Math.min(2, unrevealed),
-          source: "Debrief 101 (Hunt Down the Soviet Exporter)",
+          source: optionalReveals[101],
         });
       }
       break;
@@ -1443,7 +1452,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           t: "reveal-pearl-tokens",
           seat,
           remaining: Math.min(4, unrevealed),
-          source: "Debrief 164 (Talked Sabik Down)",
+          source: optionalReveals[164],
         });
       }
       break;

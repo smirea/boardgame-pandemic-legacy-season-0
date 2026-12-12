@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AFFILIATIONS, assetForAction, eventRefusal, isFreeAction, pack, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { securityReveals } from "#lib/infiltration/plan.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { CardStock } from "#lib/cards/print.ts";
@@ -194,8 +195,13 @@
           <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose city →</button>
         {:else if pending.t === "reveal-pearl-tokens"}
-          <p>Turn over {pending.remaining} face-down {pending.remaining === 1 ? "token" : "tokens"}.</p>
+          {@const reveal = securityReveals(pending.remaining, decisions)}
+          <p>{reveal.instruction}</p>
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
+          {#if reveal.stop}
+            {@const stop = reveal.stop}
+            <button type="button" onclick={() => oncommand(stop.command)}>{stop.label}</button>
+          {/if}
         {:else if pending.t === "room-choice" && pending.room === "pearl-access-panel"}
           {@const skip = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip)}
           <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
