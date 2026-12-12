@@ -2,8 +2,9 @@ import {
   pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
   type PlayerView, type RegionId,
 } from "@repo/game";
-import { getCard, threatCard } from "#lib/cards/catalog.ts";
+import { getCard, infection, threatCard } from "#lib/cards/catalog.ts";
 import { nameOf, readable } from "./orders.ts";
+import { seatForPassport } from "./seatHelpers.ts";
 
 const moveActions: Record<string, Action["a"]> = {
   coordinator: "coordinator-move",
@@ -23,7 +24,7 @@ export function visibleHistory(view: PlayerView) {
     if (entry.t === "action" || entry.t === "turn") event = undefined;
     if (entry.t === "move" || entry.t === "team-move") {
       // Group events can interleave several moves with symptoms and pursuit. Carried teams have their own source.
-      if (event === entry.by) return false;
+      if (event === entry.by || entry.by === "teams-compromised") return false;
       if (prior?.t !== "action" || prior.action !== (moveActions[entry.by] ?? entry.by)) return true;
       return entry.t === "move" && prior.seat !== entry.seat && entry.by !== "coordinator";
     }
@@ -74,6 +75,14 @@ function teamName(view: PlayerView, id: string) {
 
 function describe(view: PlayerView, text: string) {
   return readable(view, text
+    .replace(/\b(black|green|pink|white)(?:\/| \(| )(Allied|Neutral|Soviet)\b(?:\)| alias)?/g, (_, color: PassportColor, label: string) => {
+      const alias = view.campaign.passports[color].aliases[label.toLowerCase() as Affiliation];
+      return alias.name || `${label} alias`;
+    })
+    .replace(/\b(black|green|pink|white) passport\b/g, (_, color: PassportColor) => {
+      const seat = seatForPassport(view, color);
+      return seat ? `${nameOf(view, seat)}’s passport` : `${capitalize(color)} passport`;
+    })
     .replace(/\b(?:city|event|satellite):[a-z-]+\b/g, drawName)
     .replace(/ team \((?:allied|neutral|soviet)-\d+\)/g, " team")
     .replace(/\b(?:team )?((?:allied|neutral|soviet)-\d+)\b/g, (_, id) => teamName(view, id))
@@ -100,35 +109,40 @@ function noteText(view: PlayerView, text: string, detail: boolean) {
     .replace(/^Legacy sealed-[\d-]+ \(([^)]+)\)/, "$1")
     .replace(/^Spend Budget: (bought|refunded)/, (_, action) => capitalize(action))
     .replace("sticker surv ", "surveillance ")
-    .replace(/([+-]\d+)b, (\d+)b left/, "budget $1 · $2 left"))
-    .replace(/\b(black|green|pink|white)\/(Allied|Neutral|Soviet)\b/g, (_, color: PassportColor, label: string) => {
-      const alias = view.campaign.passports[color].aliases[label.toLowerCase() as Affiliation];
-      return alias.name || `${label} alias`;
-    });
+    .replace(/([+-]\d+)b, (\d+)b left/, "budget $1 · $2 left"));
+}
+
+function recordedInfection(id: string) {
+  const city = id.replace(/-\d+$/, "");
+  return pack.cities.find(c => city === `inf-${c.id}`)?.id;
 }
 
 export function historyCard(view: PlayerView, entry: LogEntry) {
   if (entry.t === "escalation") return getCard("player/escalation");
   if (entry.t === "event") return getCard(`event/${entry.event}`);
   if (entry.t !== "incident" && entry.t !== "threat") return;
+  if (entry.infection) return threatCard(entry.infection);
   const id = entry.t === "incident" ? entry.bottomCard : entry.card;
   const game = view.game!;
   const face = game.gameEndArea.find(c => c.id === id) ?? game.threatDiscard.find(c => c.id === id);
   if (face) return threatCard(face);
   const city = pack.cities.find(c => id === `threat-${c.id}`);
   if (city) return getCard(`threat/${city.id}`);
+  const known = recordedInfection(id);
+  if (known && game.cities[known].exposedIntensity !== null) return infection(known, game.cities[known].exposedIntensity);
 }
 
 function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident" }>, detail: boolean) {
   const trigger = (entry.cities ?? [entry.city]).map(id => pack.cityById[id].name).join(" + ");
   const bottom = historyCard(view, entry)?.face;
-  const card = bottom && "city" in bottom ? pack.cityById[bottom.city] : undefined;
+  const city = bottom && "city" in bottom ? bottom.city : recordedInfection(entry.bottomCard);
+  const card = city && pack.cityById[city];
   const title = entry.title.toLowerCase().replace(/\b\w/g, capitalize);
   if (!card) return `${trigger} incident · ${title} · ${describe(view, entry.detail)}`;
   const source = detail
     ? `Incident in ${trigger} · Bottom Threat card — ${card.name}`
     : `${trigger} incident · ${card.name} card`;
-  if (bottom?.kind === "infection") return `${source} · Infection, no incident effect`;
+  if (!bottom || bottom.kind === "infection") return `${source} · Infection, no incident effect`;
 
   // The printed rule belongs to the bottom card. Only the log records its targets at resolution time.
   const outcome = entry.detail.replace(card.incidentText, "").trim().replace(/^\((.*)\)$/, "$1");
@@ -207,7 +221,9 @@ export function entryText(view: PlayerView, entry: LogEntry, detail = false): st
     }
     case "burned": return `${who} · ${capitalize(entry.alias)} cover blown`;
     case "symptom": return `${who} ${entry.action} ${entry.name}`;
-    case "reading": return entry.title.replace(/^Legacy Card sealed-/, "Legacy Card ");
+    case "reading": return entry.title.replace(/^Legacy Card sealed-/, "Legacy Card ")
+      .replace("Legacy Card end-of-legacy-deck", "End of the Legacy deck")
+      .replace("Legacy Card end-of-part-1", "End of part one");
     case "event": {
       const title = pack.eventById[entry.event].name;
       const removal = entry.detail.match(/^Removed (.+?)\(s\) (from|in) (.+)$/);

@@ -39,7 +39,7 @@
     | { kind: "calendar"; month: number }
     | { kind: "sites" | "log" | "decks" | "history" | "known" };
 
-  let { session, assets, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false }: {
+  let { session, assets, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false }: {
     session: SessionView;
     assets: DeskAssetBundle;
     onmenu: () => void;
@@ -48,6 +48,7 @@
     seatStatus?: string | null;
     onpassport?: (id: SeatId) => void;
     passive?: boolean;
+    covered?: boolean;
   } = $props();
 
   const table = new Table();
@@ -127,6 +128,7 @@
   let lastLog: number | undefined;
   $effect(() => {
     void session.revision;
+    const hidden = covered;
     untrack(() => {
       choice = null;
       firstToken = "";
@@ -134,8 +136,9 @@
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
       lastLog = latest?.seq;
-      if (detail?.kind === "log" && game && !session.moment) {
-        page = 0;
+      if (detail?.kind === "log" && game && !hidden) {
+        const selectedPage = inspectedEntry === undefined ? -1 : spreads.findIndex(s => s.some(e => e.seq === inspectedEntry));
+        page = selectedPage >= 0 ? selectedPage : Math.max(0, Math.min(page, spreads.length - 1));
         return;
       }
       detail = peek && !passive && game?.peekedThreatCards.length ? { kind: "known" } : null;
@@ -255,7 +258,7 @@
     </div>
     <div class="right">
       <FieldNotes {view} {palette} {choosing} oninspect={(objective) => detail = { kind: "objective", objective }} />
-      <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
+      <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom">
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
@@ -433,9 +436,9 @@
 {#snippet steps(total: number)}
   {#if total > 1}
     <footer>
-      <button type="button" disabled={!page} onclick={() => page--}>← Newer</button>
+      <button type="button" disabled={!page} onclick={() => { inspectedEntry = undefined; page--; }}>← Newer</button>
       <span>{page + 1} / {total}</span>
-      <button type="button" disabled={page + 1 >= total} onclick={() => page++}>Older →</button>
+      <button type="button" disabled={page + 1 >= total} onclick={() => { inspectedEntry = undefined; page++; }}>Older →</button>
     </footer>
   {/if}
 {/snippet}

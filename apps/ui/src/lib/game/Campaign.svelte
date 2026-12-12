@@ -111,7 +111,7 @@
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   <div class="base" inert={covered || !!folder}>
-    <GameTable {session} {assets} {onmenu} {onfiles} {seatStatus} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
+    <GameTable {session} {assets} {covered} {onmenu} {onfiles} {seatStatus} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
   </div>
   {#if stage}
     <div class="cover" class:aside inert={aside || !!folder}>

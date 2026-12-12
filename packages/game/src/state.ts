@@ -459,8 +459,8 @@ export type LogEntry = { seq: number } & (
   | { t: "draw"; seat: SeatId; cards: CardId[] }
   | { t: "escalation"; step: string; detail: string }
   | { t: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
-  | { t: "threat"; card: string; city: CityId; effect: string }
-  | { t: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string }
+  | { t: "threat"; card: string; city: CityId; effect: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
+  | { t: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
   | { t: "outbreak"; city: CityId; chain: boolean }
   | { t: "cover"; seat: SeatId; result: string; source: string; passport?: PassportColor; alias?: Affiliation }
   | { t: "reserve-cover"; passport: PassportColor; alias: Affiliation; result: string; source: string }

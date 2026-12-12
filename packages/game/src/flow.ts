@@ -159,6 +159,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
     if (bottom.kind === "infection") {
       log(game, {
         ...incident,
+        infection: { ...bottom },
         title: "INFECTION CARD DRAWN",
         detail: `Bottom card was Infection (${cityDef(bottom.city).name}); placed in Game End area (no incident effect).`,
       });
@@ -1280,6 +1281,7 @@ export function drawOneThreatCard(world: World): void {
       t: "threat",
       card: card.id,
       city: card.city,
+      infection: { ...card },
       effect:
         !endedBefore && outcomeAfter
           ? outcomeAfter.reason.includes("Incident/Outbreak")

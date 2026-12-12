@@ -1,6 +1,6 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { cityOfCard, phaseOf } from "./helpers";
+import { cityOfCard, phaseOf, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -346,7 +346,7 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
         }
         break;
       case "end":
-        cues.push({ cue: "game-ended", reason: entry.reason });
+        cues.push({ cue: "game-ended", reason: visibleResult(entry).reason });
         break;
       default:
         break;

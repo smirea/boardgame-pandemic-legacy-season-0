@@ -169,6 +169,14 @@ export function pushReading(
   return id;
 }
 
+export function visibleResult<T extends { reason: string }>(result: T): T {
+  const reason = result.reason.replace(
+    /^Needed to place an (Incident|Outbreak) token in (.+) but Incident\/Outbreak supply is empty$/,
+    "No $1 token left for $2",
+  );
+  return reason === result.reason ? result : { ...result, reason };
+}
+
 export function canonicalEdge(a: CityId, b: CityId): [CityId, CityId] {
   return a < b ? [a, b] : [b, a];
 }

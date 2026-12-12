@@ -12,6 +12,7 @@ import {
   phaseOf,
   seatOfPlayer,
   topDecision,
+  visibleResult,
 } from "./helpers";
 import type {
   Affiliation,
@@ -341,14 +342,6 @@ export function pendingTopFor(world: World, viewer: PlayerId): Decision | null {
   return top?.t === "forecast" && !seatOfPlayer(world, viewer)
     ? { t: "forecast", seat: top.seat, cards: [] }
     : top;
-}
-
-function visibleResult<T extends { reason: string }>(result: T): T {
-  const reason = result.reason.replace(
-    /^Needed to place an (Incident|Outbreak) token in (.+) but Incident\/Outbreak supply is empty$/,
-    "No $1 token left for $2",
-  );
-  return reason === result.reason ? result : { ...result, reason };
 }
 
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   activeAliasOf,
   advanceEscalationStep,
+  buildAnimationCues,
   createGameSession,
   createMilestoneScenario,
   parseSave,
@@ -23,6 +24,17 @@ function table() {
   game.players["seat-1"].hand.push("event:forecast");
   return world;
 }
+
+test("The mission-ending cue discloses only the outcome shown to players and spectators", () => {
+  const before = table();
+  before.game!.supplies.incidentOutbreakTokens = 0;
+  const after = structuredClone(before);
+  resolveIncidentWave(after, ["algiers"]);
+  const ending = buildAnimationCues(before, after).find(c => c.cue === "game-ended");
+  for (const viewer of ["p1", "spectator"]) {
+    expect(ending?.reason).toBe(viewFor(after, viewer).game!.outcome!.reason);
+  }
+});
 
 function known(world: World, viewer = "p1") {
   return viewFor(world, viewer).game!.peekedThreatCards;
