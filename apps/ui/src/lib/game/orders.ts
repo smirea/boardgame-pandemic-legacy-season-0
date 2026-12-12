@@ -114,7 +114,7 @@ export function decisionLabel(view: PlayerView, answer: Answer) {
       break;
     }
     case "free-infrared-goggles":
-      if (answer.skip) return "No space for Infrared Goggles";
+      if (answer.skip) return "Decline Infrared Goggles";
       if (answer.passport && answer.affiliation) return `Infrared Goggles · ${view.campaign.passports[answer.passport].aliases[answer.affiliation].name}`;
       break;
     case "distribute-action-tokens":

@@ -207,7 +207,7 @@ export function checkpointOptions(item: OptionItem, checkpoints: [CityId, CityId
     if (command.type === "ACTION" && command.action.a === "create-checkpoint") {
       return { ...order, key, label, command: { ...command, action: { ...command.action, relocateFrom: from } } };
     }
-    if (command.type === "DECIDE" && (command.answer.t === "place-free-checkpoint" || command.answer.t === "border-security")) {
+    if (command.type === "DECIDE" && ((command.answer.t === "place-free-checkpoint" && !command.answer.skip) || command.answer.t === "border-security")) {
       return { ...order, key, label, command: { ...command, answer: { ...command.answer, relocateFrom: from } } };
     }
     throw new Error("Only checkpoint placement can relocate a checkpoint");
@@ -377,12 +377,10 @@ function addDecisionOptions(
           }
         }
       }
-      if (!any) {
-        push("free-goggles:skip", "Skip Infrared Goggles (no empty Asset slots)", {
-          t: "free-infrared-goggles",
-          skip: true,
-        });
-      }
+      push("free-goggles:skip", any ? "Decline Infrared Goggles" : "No room for Infrared Goggles", {
+        t: "free-infrared-goggles",
+        skip: true,
+      });
       break;
     }
 
@@ -429,6 +427,7 @@ function addDecisionOptions(
           );
         }
       }
+      push("remove-agent:skip", "Leave all agents in place", { t: top.t, skip: true });
       break;
 
     case "reveal-pearl-tokens":
@@ -460,6 +459,7 @@ function addDecisionOptions(
           }
         }
       }
+      push("free-checkpoint:skip", "Decline the free checkpoint", { t: top.t, skip: true });
       break;
     }
 

@@ -55,6 +55,8 @@ import {
   addIntelCard,
   assignFreeAsset,
   mayStopRevealing,
+  optionalCheckpoint,
+  optionalRemoval,
   openDoor,
   readDebrief,
 } from "./legacy";
@@ -146,9 +148,11 @@ export type Answer =
   | { t: "december-choice"; choice: "a" | "b" }
   | { t: "distribute-action-tokens"; seat: SeatId }
   | { t: "choose-return-symptom"; seat?: SeatId; card?: CardId; skip?: boolean }
-  | { t: "remove-agents-board"; city: CityId }
+  | { t: "remove-agents-board"; skip?: false; city: CityId }
+  | { t: "remove-agents-board"; skip: true; city?: never }
   | { t: "reveal-pearl-tokens"; tokenId: string | null }
-  | { t: "place-free-checkpoint"; a: CityId; b: CityId; relocateFrom?: [CityId, CityId] }
+  | { t: "place-free-checkpoint"; skip: true; a?: never; b?: never; relocateFrom?: never }
+  | { t: "place-free-checkpoint"; skip?: false; a: CityId; b: CityId; relocateFrom?: [CityId, CityId] }
   | { t: "pick-temp-alias"; occupation: OccupationId }
   | { t: "hand-limit"; card: CardId }
   | { t: "discard-card"; card: CardId }
@@ -572,13 +576,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "free-infrared-goggles": {
       const ans = answer as Extract<Answer, { t: "free-infrared-goggles" }>;
-      const hasSlot = PASSPORT_COLORS.some((color) =>
-        (["allied", "neutral", "soviet"] as const).some((aff) => {
-          const al = c.passports[color].aliases[aff];
-          return al.created && !al.burned && al.assets.length < 3;
-        }),
-      );
-      if (ans.skip) return hasSlot ? null : null;
+      if (ans.skip === true) return ans.passport || ans.affiliation ? "Choose an alias or decline the goggles" : null;
       if (!ans.passport || !ans.affiliation) return "Specify passport and affiliation";
       const al = c.passports[ans.passport].aliases[ans.affiliation];
       if (!al.created || al.burned) return "Alias is not active";
@@ -610,6 +608,10 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "remove-agents-board": {
       const ans = answer as Extract<Answer, { t: "remove-agents-board" }>;
+      if (ans.skip === true) {
+        if (ans.city !== undefined) return "Choose a city or decline removal";
+        return top.source === optionalRemoval ? null : "Finish removing the required agents";
+      }
       const cityErr = badCity(ans.city);
       if (cityErr) return cityErr;
       if (game.locations[ans.city].agents <= 0) return `No agents in ${cityDef(ans.city).name}`;
@@ -627,6 +629,10 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "place-free-checkpoint": {
       const ans = answer as Extract<Answer, { t: "place-free-checkpoint" }>;
+      if (ans.skip === true) {
+        if (ans.a !== undefined || ans.b !== undefined || ans.relocateFrom !== undefined) return "Choose a route or decline the checkpoint";
+        return top.source === optionalCheckpoint ? null : "Place the required checkpoint";
+      }
       const errA = badCity(ans.a);
       if (errA) return errA;
       const errB = badCity(ans.b);
@@ -938,7 +944,7 @@ export function applyDecide(world: World, answer: Answer): void {
     case "free-infrared-goggles": {
       const ans = answer as Extract<Answer, { t: "free-infrared-goggles" }>;
       popFrame(world.stack);
-      if (!ans.skip && ans.passport && ans.affiliation) {
+      if (ans.skip !== true && ans.passport && ans.affiliation) {
         assignFreeAsset(world, ans.passport, ans.affiliation, "infrared-goggles");
         log(game, {
           t: "note",
@@ -978,6 +984,11 @@ export function applyDecide(world: World, answer: Answer): void {
 
     case "remove-agents-board": {
       const ans = answer as Extract<Answer, { t: "remove-agents-board" }>;
+      if (ans.skip === true) {
+        popFrame(world.stack);
+        log(game, { t: "note", text: `${top.source} · Left the agents in place` });
+        break;
+      }
       game.locations[ans.city].agents -= 1;
       game.supplies.agents += 1;
       top.remaining -= 1;
@@ -1011,6 +1022,10 @@ export function applyDecide(world: World, answer: Answer): void {
     case "place-free-checkpoint": {
       const ans = answer as Extract<Answer, { t: "place-free-checkpoint" }>;
       popFrame(world.stack);
+      if (ans.skip === true) {
+        log(game, { t: "note", text: `${top.source} · Declined the free checkpoint` });
+        break;
+      }
       const detail = placeCheckpoint(game, ans.a, ans.b, ans.relocateFrom);
       log(game, {
         t: "note",

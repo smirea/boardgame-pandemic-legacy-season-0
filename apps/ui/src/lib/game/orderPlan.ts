@@ -113,7 +113,7 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
     if (cities.size < 2 || cities.has(undefined)) return;
     return { kind: "cities", cities: cities as Map<CityId, OptionItem[]>, map, prompt };
   };
-  const checkpoint = (item: OptionItem) => item.command.type === "DECIDE" && item.command.answer.t === "place-free-checkpoint"
+  const checkpoint = (item: OptionItem) => item.command.type === "DECIDE" && item.command.answer.t === "place-free-checkpoint" && !item.command.answer.skip
     ? item.command.answer : undefined;
   if (choices.every(checkpoint)) {
     const edges = new Map<CityId, OptionItem[]>();

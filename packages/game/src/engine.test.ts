@@ -20,6 +20,7 @@ import {
   parseSave,
   pendingDecisions,
   phaseOf,
+  pushDecision,
   readDebrief,
   recordGameStep,
   recordingFrames,
@@ -582,6 +583,47 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(pearlSession.state.world.game!.players["seat-1"].infiltration).toBeNull();
     expect(pearlSession.state.world.game!.players["seat-1"].location).toBe("novosibirsk");
     expect(violations(pearlSession.state.world)).toEqual([]);
+  });
+
+  test("The group can decline the free Infrared Goggles even with room for the asset", () => {
+    const world = toSave(createMilestoneScenario("january-play")).world;
+    pushDecision(world, { t: "free-infrared-goggles" });
+    const offers = optionsFor(world, "p1").flatMap(({ command }) =>
+      command.type === "DECIDE" && command.answer.t === "free-infrared-goggles" ? [command] : []);
+    expect(offers.some(c => c.answer.t === "free-infrared-goggles" && !c.answer.skip)).toBe(true);
+    const decline = offers.find(c => c.answer.t === "free-infrared-goggles" && c.answer.skip);
+    expect(decline).toBeDefined();
+    const session = createGameSession({ world });
+    send(session, decline!);
+    expect(topDecision(session.state.world)).toBeNull();
+    expect(session.state.world.campaign.passports).toEqual(world.campaign.passports);
+  });
+
+  test("The November setup checkpoint is mandatory even though the October reward can be declined", () => {
+    const world = toSave(startPlayingGame()).world;
+    pushDecision(world, { t: "place-free-checkpoint", seat: world.game!.seats[0]!, source: "Legacy sealed-11-04 (Sabik's Australian Contact)" });
+    const skip = { type: "DECIDE", player: "p1", answer: { t: "place-free-checkpoint", skip: true } } as const;
+    expect(optionsFor(world, "p1").some(o => o.command.type === "DECIDE" && o.command.answer.t === "place-free-checkpoint" && o.command.answer.skip)).toBe(false);
+    expect(reject(world, skip)).not.toBeNull();
+  });
+
+  test("The completing player may decline the March removal or October checkpoint, but must remove agents in July", () => {
+    for (const number of [114, 180, 141]) {
+      const world = toSave(createMilestoneScenario(number === 180 ? "october-play" : "march-medusa", { playerCount: 3, seed: 42 })).world;
+      readDebrief(world, number);
+      const answer = number === 180
+        ? { t: "place-free-checkpoint", skip: true } as const
+        : { t: "remove-agents-board", skip: true } as const;
+      const decline = { type: "DECIDE", player: "p1", answer } as const;
+      const offered = optionsFor(world, "p1").some(({ command }) => command.type === "DECIDE"
+        && command.answer.t === answer.t && "skip" in command.answer && command.answer.skip);
+      expect(offered).toBe(number !== 141);
+      const session = createGameSession({ world });
+      expect(session.dispatch(decline).ok).toBe(number !== 141);
+      expect(topDecision(session.state.world) !== null).toBe(number === 141);
+      expect(session.state.world.game!.checkpoints).toEqual(world.game!.checkpoints);
+      expect(session.state.world.game!.supplies).toEqual(world.game!.supplies);
+    }
   });
 
   test("A debrief allows zero or partial PEARL reveals while the Monitoring Room requires both", () => {

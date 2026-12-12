@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. May confirmation, budget marks and the completed mission headline passed both sizes after `ac23668`. All six checks passed with 149 logic tests. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `fe901ab` and found additional audio and optional reward work below. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. The March and October optional rewards work in the integrated build after `3b466b7`. All six checks passed with 154 logic tests. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `fe901ab` and flagged the audio and optional reward cases below. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** Jo, Kit and Morgan played Prologue through May. The lead verified 1,247 recorded commands through May’s result. All three are waiting before Begin debrief. Check the May findings before June. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -346,13 +346,15 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · `5d25948` | M05 P02–06 P08 · [May](docs/playtests/seaside.md#may--first-attempt) | At 1440×932 and 1728×1117, 18 turns, three objectives, seven Incident tokens spent. Five rotating images. April 215/215 and May 245/245 verified on `ccfd7f0` with the expected open debrief. | Lead confirmed three distinct upgrade approvals in the inputs. Review clarity before resuming. |
 | 2026-12-12 · through `fe901ab` | B04 B07 E12 G03–04 H04 M00 M10 M12 · Neon XHigh | Rechecked ballots, D164, D184, voice and score references, both sealed routes and crowded fixtures. | Address the missing Prologue stinger, October music, motion cancellation, grade continuity and optional rewards below. |
 | 2026-12-12 · May results after `ac23668` | B09 D04 H05 M05 G07 · copied April and May positions | At 1440×932 and 1728×1117 the three-person table showed 2 of 3 at confirmation, reverted to 1 on withdrawal and entered May together only after the third vote. All three saw Martin on the Action token vote. In Table the earned budget showed one prior check and the last-use fixture showed three checks. Enter twice tore each. The earned May result read Mission accomplished, 3 of 3. | Six checks passed with 149 tests. The token label was already corrected in `0de928c` and independently reviewed. Fresh review of the remaining changes due. |
+| 2026-12-12 · Rewards after `3b466b7` | E12 M03 M07 M10 M11 B09 D06 · optional grants | Restored a copy of March at command 289 on both laptop sizes. Declining the D114 removal reached the 2/2 result on turn 23 without changing the live campaign. Also removed an agent, completed both required July removals, declined and placed October’s free checkpoint and placed November’s mandatory one. A connected three-person table proposed, withdrew and confirmed declining 10-06. A separate selection issued the goggles to Dr. Carter. No document overflow. All 1,247 earned commands still replay. |
 
 ### Milestone follow-through
 
 - [x] M05, B09, H05. Verify named recipients, upgrade confirmations, budget pencil marks and the completed result.
 - [ ] M05, C02–04, G06. Share pursuit booklet pages and handle Control Center and Bug placement.
 - [ ] B05–07, G04, M00, M10. Restore Prologue judgment cues, correct D241 music, protect fast cues and keep the grade stable after tally.
-- [ ] E07, E12, H04. Require Forecast to resolve in full. Offer the printed choice to decline D114, D180 and 10-06 without weakening mandatory rewards.
+- [x] E12, M03, M07, M10, M11. Offer the printed choice to decline D114, D180 and 10-06. D141 and sealed 11-04 remain mandatory.
+- [ ] E07, B04. Document how 007’s “up to” rule for short Threat decks applies to Forecast and Tracking Device alongside the printed card counts.
 - [ ] M00–01, D03, B09. Check the one-seat skip, repeated training totals, replacement names, occupation and unassigned passport choices, and the exact Prologue cleanup instructions.
 - [x] H03, M12C. Respect D144’s distinct instructions and keep Door 41 visible when Area 8 opens later.
 - [ ] F01, F02, F04, F05. Resolve claimed faces, an inactive booklet’s spent powers and a fitting left open after a handover or burn.

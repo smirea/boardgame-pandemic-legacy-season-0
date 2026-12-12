@@ -191,6 +191,20 @@
           {#if decisions.length}
             <button class="go" type="button" onclick={() => onchoose(title, decisions)}>List discards →</button>
           {/if}
+        {:else if pending.t === "place-free-checkpoint" || pending.t === "remove-agents-board" || pending.t === "free-infrared-goggles"}
+          {@const decline = decisions.find(o => o.command.type === "DECIDE" && "skip" in o.command.answer && o.command.answer.skip)}
+          {@const grants = decisions.filter(o => o !== decline)}
+          {#if pending.t === "remove-agents-board" && pending.remaining > 1}
+            <p>Remove {pending.remaining} agents, one at a time.</p>
+          {/if}
+          {#if grants.length}
+            <button class="go" type="button" onclick={() => onchoose(title, grants)}>
+              {pending.t === "place-free-checkpoint" ? "Choose route" : pending.t === "remove-agents-board" ? "Choose city" : "Choose alias"} →
+            </button>
+          {/if}
+          {#if decline}
+            <button type="button" onclick={() => onchoose(title, [decline])}>{decline.label}</button>
+          {/if}
         {:else if pending.t === "place-counter-surveillance"}
           <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose city →</button>

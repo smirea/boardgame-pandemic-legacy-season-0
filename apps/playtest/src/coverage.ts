@@ -542,7 +542,7 @@ export function recordStepCoverage(
       if (cmd.answer.choice === "open") hit(cov.systems, "campaign:door14-open");
       if (cmd.answer.choice === "blow-up") hit(cov.systems, "campaign:door14-blow-up");
     }
-    if (cmd.answer.t === "place-free-checkpoint") {
+    if (cmd.answer.t === "place-free-checkpoint" && !cmd.answer.skip) {
       hit(cov.systems, "checkpoint:created");
       if (cmd.answer.relocateFrom) hit(cov.systems, "checkpoint:relocated");
     }

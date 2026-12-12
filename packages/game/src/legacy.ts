@@ -758,6 +758,8 @@ export type DebriefContext = {
 };
 
 // The source also identifies the grant in saved decisions from before early stopping was supported.
+export const optionalRemoval = "Debrief 114 (Prevent Sabik from Selling CIA Secrets)";
+export const optionalCheckpoint = "Debrief 180 (Find the Soviets' Cure for MEDUSA)";
 const optionalReveals = {
   101: "Debrief 101 (Hunt Down the Soviet Exporter)",
   164: "Debrief 164 (Talked Sabik Down)",
@@ -851,7 +853,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           t: "remove-agents-board",
           seat,
           remaining: 1,
-          source: "Debrief 114 (Prevent Sabik from Selling CIA Secrets)",
+          source: optionalRemoval,
         });
       }
       break;
@@ -1301,7 +1303,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           pushDecision(world, {
             t: "place-free-checkpoint",
             seat,
-            source: "Debrief 180 (Find the Soviets' Cure for MEDUSA)",
+            source: optionalCheckpoint,
           });
         }
       }
