@@ -24,7 +24,11 @@ export const replayLibrary = createReplayLibrary<GameRecording, World, ReplaySum
   debugId: DEBUG_ID || null,
   keyOf,
   stepCountOf: (record) => record.steps.length,
-  summarize: (record, world, previous) => {
+  summarize: describeReplay,
+  summaryStepsOf: (summary) => summary.steps,
+});
+
+export function describeReplay(record: GameRecording, world: World, previous?: ReplaySummary): ReplaySummary {
     const c = world.campaign;
     const g = world.game;
     const monthName = pack.monthNames[c.month] ?? `Month ${c.month}`;
@@ -46,6 +50,4 @@ export const replayLibrary = createReplayLibrary<GameRecording, World, ReplaySum
         null,
       players: players.length > 0 ? players : (previous?.players ?? []),
     };
-  },
-  summaryStepsOf: (summary) => summary.steps,
-});
+}

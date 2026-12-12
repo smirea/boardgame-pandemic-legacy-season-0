@@ -43,6 +43,8 @@
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
     onpawnclick?: (seat: PassportColor) => void;
     ondeckclick?: () => void;
+    onmonth?: (month: number) => void;
+    onthreat?: () => void;
     ongameboxclick?: () => void;
     clockSec?: number;
     cameraShake?: readonly [number, number, number];
@@ -71,6 +73,8 @@
     oncityhover,
     onpawnclick,
     ondeckclick,
+    onmonth,
+    onthreat,
     ongameboxclick,
     clockSec,
     cameraShake,
@@ -185,7 +189,7 @@
         {oncityclick}
         {oncityhover}
         {onpawnclick}
-        {ondeckclick}
+        {ondeckclick} {onmonth} {onthreat}
         {ongameboxclick}
         {clockSec}
         {cameraShake}

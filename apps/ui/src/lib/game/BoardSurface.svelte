@@ -11,7 +11,7 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { passportForSeat, seatForPassport } from "./seatHelpers.ts";
 
-  let { assets, session, view, legalCities, oncity, onperson, ondeck, onbox }: {
+  let { assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat }: {
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
@@ -19,6 +19,8 @@
     oncity: (city: CityId) => void;
     onperson: (seat: SeatId) => void;
     ondeck: () => void;
+    onmonth: (month: number) => void;
+    onthreat: () => void;
     onbox: () => void;
   } = $props();
   const table = new Table();
@@ -82,9 +84,10 @@
 
 <Desk
   {table} {...assets} ambient="auto" boardPieces={board.pieces} mapStickers={board.stickers}
+  showGameBox={!!game} openedBoxesCount={view.campaign.openedBoxes.length}
   visibleSeats={seats} satellites={game?.satellites.map((region) => ({ region })) ?? []}
   checkpoints={game?.checkpoints ?? []} explosions={motion.explosions} cameraShake={motion.cameraShake}
-  {legalCities} oncityclick={oncity} ondeckclick={ondeck} ongameboxclick={onbox}
+  {legalCities} {onmonth} {onthreat} oncityclick={oncity} ondeckclick={ondeck} ongameboxclick={onbox}
   onpawnclick={(color) => {
     const seat = seatForPassport(view, color);
     if (seat) onperson(seat);

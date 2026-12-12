@@ -1,0 +1,301 @@
+<script lang="ts">
+  import { normalizeRoomCode, parseLobbyRoomInfo, sanitizeLobbyPlayerName, type OpenRoomListing } from "@stefan.inc/boardgame-engine";
+  import { downloadJson, readJsonFile, type SavedGameSummary } from "@stefan.inc/boardgame-engine/browser";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { createRoomCode, createWebRtcTransport } from "@stefan.inc/game-networking";
+  import { untrack } from "svelte";
+  import { readPalette } from "#lib/scene/palette.ts";
+  import type { ReplaySummary } from "#lib/session/replays.ts";
+  import type { CampaignSaveMeta, saveLibrary } from "#lib/session/saves.ts";
+  import { storedName, type ActiveGameSession } from "#lib/session/stored.ts";
+  import { LS } from "#lib/storage.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+
+  type Page = "new" | "host" | "join" | "resume" | "replay";
+  type Summary = SavedGameSummary<CampaignSaveMeta>;
+
+  let { library, isolated = false, invitation, onopen, recordings, onreplay }: {
+    library: typeof saveLibrary;
+    isolated?: boolean;
+    invitation?: string;
+    onopen: (request: ActiveGameSession, fresh: boolean, name: string) => Promise<void>;
+    recordings: () => Promise<ReplaySummary[]>;
+    onreplay: (id: string) => void;
+  } = $props();
+
+  const palette = readPalette();
+  const headings: Record<Page, string> = {
+    new: "New campaign", host: "Host a table", join: "Join a table",
+    resume: "Saved campaigns", replay: "Recordings",
+  };
+  let page = $state<Page | null>(untrack(() => invitation ? "join" : null));
+  let name = $state(untrack(() => isolated ? "Player" : storedName()));
+  let title = $state("Operation Medusa");
+  let password = $state("");
+  let code = $state(untrack(() => invitation ?? ""));
+  let problem = $state("");
+  let busy = $state(false);
+  let selected = $state.raw<Summary>();
+  let rooms = $state.raw<OpenRoomListing[]>([]);
+  let saves = $state.raw<Summary[]>([]);
+  let records = $state.raw<ReplaySummary[]>([]);
+  let offset = $state(0);
+  const size = 5;
+  const length = $derived(page === "join" ? rooms.length : page === "replay" ? records.length : saves.length);
+
+  $effect(() => {
+    if (page !== "join") return;
+    const transport = createWebRtcTransport({ signalUrl: new URL(__SIGNAL_URL__, location.href).href });
+    return transport.watchRooms((listing) => {
+      rooms = listing.flatMap((room) => {
+        if (room.room.startsWith("LAB-") !== isolated) return [];
+        const info = parseLobbyRoomInfo(room.info);
+        return info ? [{ ...room, info }] : [];
+      });
+      if (offset >= rooms.length) offset = 0;
+    });
+  });
+
+  async function open(next: Page | null, save?: Summary) {
+    if (busy) return;
+    page = next;
+    offset = 0;
+    selected = save;
+    title = save?.name ?? "Operation Medusa";
+    problem = "";
+    password = "";
+    try {
+      if (next === "resume") saves = await library.list();
+      if (next === "replay") records = (await recordings()).toSorted((a, b) => b.endedAt - a.endedAt);
+    } catch (error) {
+      problem = String(error);
+    }
+  }
+
+  async function enter() {
+    const player = sanitizeLobbyPlayerName(name);
+    if (!player || busy) return;
+    if (!isolated) LS.set({ name: player });
+    busy = true;
+    problem = "";
+    try {
+      if (page === "join") {
+        const room = normalizeRoomCode(code);
+        if (!room || room.startsWith("LAB-") !== isolated) throw new Error("Enter a valid room code.");
+        await onopen({ mode: "join", room, password }, false, player);
+      } else {
+        const base = { title: title.trim(), saveId: selected?.id ?? crypto.randomUUID() };
+        if (!base.title) throw new Error("Enter a campaign name.");
+        const room = (isolated ? "LAB-" : "") + createRoomCode();
+        await onopen(page === "host" ? { ...base, mode: "host", room, password } : { ...base, mode: "solo" }, !selected, player);
+      }
+    } catch (error) {
+      problem = String(error);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function restore(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const entry = await library.importJson(await readJsonFile(file), file.name.replace(/\.json$/i, ""));
+      await open("new", entry.summary);
+    } catch (error) {
+      problem = `Could not read this save. ${String(error)}`;
+    } finally {
+      input.value = "";
+    }
+  }
+
+  async function backup(id: string) {
+    const saved = await library.get(id);
+    if (!saved) { problem = "This save is missing or incompatible."; return; }
+    downloadJson(saved.summary.name + ".json", saved.save);
+  }
+</script>
+
+<svelte:window onkeydown={(event) => { if (page && event.key === "Escape" && !event.defaultPrevented) void open(null); }} />
+
+<main {@attach feedback("Home")}>
+  <div class="poster" aria-hidden="true"></div>
+  <section>
+    <header>
+      <span>1962 &nbsp; / &nbsp; Cold War</span>
+      <h1>Project<br /><em>Medusa</em></h1>
+    </header>
+    <nav>
+      <button type="button" onclick={() => open("new")}>New campaign <span aria-hidden="true">→</span></button>
+      <button type="button" onclick={() => open("resume")}>Continue <span aria-hidden="true">→</span></button>
+      <button type="button" onclick={() => open("host")}>Host a table <span aria-hidden="true">→</span></button>
+      <button type="button" onclick={() => open("join")}>Join a table <span aria-hidden="true">→</span></button>
+      <div class="links">
+        <button type="button" onclick={() => open("replay")}>Replays</button>
+        <a href="/character-builder">Character builder</a>
+        <a href="/debug">Debug</a>
+      </div>
+    </nav>
+  </section>
+  {#if page}
+    {#key page}
+      <aside>
+        <PaperSheet {palette} stock="manila" crease elevated tilt={1.2}>
+          <div class="folder">
+            <div class="line">
+              <h2>{selected ? "Resume campaign" : headings[page]}</h2>
+              <button type="button" class="close" aria-label="Close" onclick={() => open(null)}>×</button>
+            </div>
+            {#if page === "resume"}
+              {#each saves.slice(offset, offset + size) as saved (saved.id)}
+                <div class="line item">
+                  <button type="button" onclick={() => open("new", saved)}>
+                    <strong>{saved.name}</strong>
+                    <small>{saved.subtitle} · {new Date(saved.updatedAt).toLocaleDateString()}</small>
+                  </button>
+                  <button type="button" aria-label={`Download ${saved.name}`} onclick={() => backup(saved.id)}>↓</button>
+                </div>
+              {:else}<p>No campaigns on this browser yet.</p>{/each}
+              {@render pages()}
+              <label class="file">Import a backup
+                <input type="file" autocomplete="off" accept="application/json,.json" onchange={(e) => restore(e.currentTarget)} />
+              </label>
+            {:else if page === "replay"}
+              {#each records.slice(offset, offset + size) as record (record.id)}
+                <button class="item" type="button" onclick={() => onreplay(record.id)}>
+                  <strong>{record.monthName} · {record.evaluation ?? "In progress"}</strong>
+                  <small>{record.turns} turns · {record.players.join(", ")} · {new Date(record.startedAt).toLocaleDateString()}</small>
+                </button>
+              {:else}<p>Recorded missions will appear here.</p>{/each}
+              {@render pages()}
+            {:else}
+              <form onsubmit={(event) => { event.preventDefault(); void enter(); }}>
+                {#if page === "join"}
+                  {#each rooms.slice(offset, offset + size) as listing (listing.room)}
+                    <button class="item" type="button" aria-pressed={code === listing.room} onclick={() => code = listing.room}>
+                      <strong>{listing.info.title} · {listing.room}</strong>
+                      <small>{listing.info.hostName} · {listing.info.status} {listing.locked ? "· Password required" : ""}</small>
+                    </button>
+                  {/each}
+                  {@render pages()}
+                  <label>Room code <input bind:value={code} required autocomplete="off" maxlength="64" /></label>
+                {:else}
+                  {#if selected}
+                    <p>{selected.subtitle}</p>
+                    <div class="line modes">
+                      <button type="button" aria-pressed={page === "new"} onclick={() => page = "new"}>One screen</button>
+                      <button type="button" aria-pressed={page === "host"} onclick={() => page = "host"}>Host online</button>
+                    </div>
+                  {/if}
+                  <label>Campaign name <input bind:value={title} required autocomplete="off" maxlength="48" /></label>
+                {/if}
+                {#if page !== "new"}
+                  <label>Your name <input bind:value={name} required autocomplete="off" maxlength="24" /></label>
+                  <label>Room password · optional <input type="password" bind:value={password} autocomplete="new-password" maxlength="64" /></label>
+                {/if}
+                <button type="submit" class="action" disabled={busy || !name.trim() || (page === "join" && !code.trim())}>
+                  {busy ? "Opening…" : page === "join" ? "Join table →" : page === "host" ? "Host online →" : selected ? "Continue →" : "Play on one screen →"}
+                </button>
+              </form>
+            {/if}
+            {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+          </div>
+        </PaperSheet>
+      </aside>
+    {/key}
+  {/if}
+</main>
+
+{#snippet pages()}
+  {#if length > size}
+    <div class="line">
+      <button type="button" disabled={offset === 0} onclick={() => offset -= size}>← Previous</button>
+      <span>{1 + offset}–{Math.min(offset + size, length)} / {length}</span>
+      <button type="button" disabled={offset + size >= length} onclick={() => offset += size}>Next →</button>
+    </div>
+  {/if}
+{/snippet}
+
+<style>
+  main {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+    font-family: var(--font-display);
+    color: var(--surface-manila);
+  }
+  .poster {
+    position: absolute;
+    inset: 0;
+    background: url("../game/art/riviera.webp") center / cover;
+    animation: establish 2.4s var(--ease-mechanical) both;
+  }
+  @keyframes establish { from { transform: scale(1.055); filter: brightness(0.62); } }
+  @media (prefers-reduced-motion: reduce) { .poster { animation: none; } }
+  section {
+    position: relative;
+    left: 6vw;
+    width: max-content;
+    display: grid;
+    gap: var(--space-10);
+  }
+  header {
+    font-weight: 800;
+    text-transform: uppercase;
+    transform: skewY(-5deg);
+    letter-spacing: 0.28em;
+    font-size: var(--font-size-card-title);
+  }
+  h1 {
+    margin: var(--space-3) 0 0;
+    font-size: 7rem; /* lint-design:allow-display-size */
+    font-style: italic;
+    letter-spacing: -0.045em;
+    line-height: 0.88;
+    text-shadow: 0.05em 0.07em var(--surface-desk);
+  }
+  em { color: var(--surface-saffron); }
+  nav { width: min(24vw, 22rem); display: grid; gap: var(--space-3); }
+  nav > button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-map-margin);
+    color: var(--ink-paper);
+    font-size: var(--font-size-overlay-title);
+    font-weight: 800;
+    font-style: italic;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-slip);
+  }
+  button:enabled, .file { cursor: pointer; }
+  button:disabled { opacity: 0.55; }
+  nav > button:first-child { background: var(--surface-saffron); }
+  nav > button:is(:hover, :focus-visible) { background: var(--signal-attention); }
+  .links { display: flex; align-items: center; justify-content: space-between; background: var(--surface-desk); padding: var(--space-2) var(--space-3); font-weight: 600; font-size: var(--font-size-card-title); }
+  .links :is(a, button):hover { color: var(--surface-saffron); }
+  aside { position: absolute; right: 8vw; width: 31rem; animation: open 380ms var(--ease-mechanical); }
+  @keyframes open { from { opacity: 0; transform: translate(4rem, 1rem) rotate(4deg); } }
+  .folder { display: grid; padding: var(--space-8); gap: var(--space-3); font-family: var(--font-ui); }
+  .line { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; }
+  h2, .close, .action { font-family: var(--font-display); font-size: var(--font-size-display); font-style: italic; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
+  .close { font-size: var(--font-size-hero); padding: 0 var(--space-1); }
+  .close:hover, .problem { color: var(--ink-stamp-soviet); }
+  form, label, .modes button { display: grid; gap: var(--space-2); font-weight: 600; }
+  form { gap: var(--space-4); padding-top: var(--space-2); }
+  input { width: 100%; background: var(--surface-sticker); padding: var(--space-2) var(--space-3); font-family: var(--font-typewriter); font-size: var(--font-size-card-title); }
+  input:focus-visible { outline-color: var(--surface-lagoon); }
+  input[type="file"] { font-size: var(--font-size-label); }
+  .action { margin-top: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface-desk); color: var(--surface-map-margin); font-size: var(--font-size-overlay-title); }
+  .action:enabled:hover { color: var(--surface-saffron); }
+  .modes button { flex: 1; padding: var(--space-1) var(--space-2); border: 1px solid var(--border-paper); }
+  .item { border-top: 1px solid var(--border-paper); padding: var(--space-1) var(--space-2); }
+  .item, .item button { text-align: left; }
+  .item:hover, [aria-pressed="true"] { background: var(--surface-manila-deep); }
+  strong, small { display: block; overflow-wrap: anywhere; }
+  small { font-size: var(--font-size-label); color: var(--ink-paper-muted); }
+  .file { margin-top: var(--space-2); font-size: var(--font-size-label); }
+</style>

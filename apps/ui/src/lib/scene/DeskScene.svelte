@@ -77,6 +77,8 @@
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
     onpawnclick?: (seat: PassportColor) => void;
     ondeckclick?: () => void;
+    onmonth?: (month: number) => void;
+    onthreat?: () => void;
     ongameboxclick?: () => void;
     clockSec?: number;
     cameraShake?: readonly [number, number, number];
@@ -105,6 +107,8 @@
     oncityhover,
     onpawnclick,
     ondeckclick,
+    onmonth,
+    onthreat,
     ongameboxclick,
     clockSec,
     cameraShake = [0, 0, 0],
@@ -747,8 +751,8 @@
   <ExplosionBurst {spec} {palette} />
 {/each}
 
-<MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => table.toggleMonth(index)} {onhot} />
-<ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => table.selectThreat(index)} {onhot} />
+<MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => onmonth ? onmonth(index + 1) : table.toggleMonth(index)} {onhot} />
+<ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => onthreat ? onthreat() : table.selectThreat(index)} {onhot} />
 
 <CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />

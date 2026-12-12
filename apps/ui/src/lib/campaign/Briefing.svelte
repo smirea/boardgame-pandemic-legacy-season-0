@@ -1,6 +1,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import GameBox from "#lib/packages/GameBox.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -38,6 +39,8 @@
       <strong>{moment.source === "legacy" ? "Legacy" : "Operations"}</strong>
       <span class="edge">{step ? "Draw card ↗" : "Waiting for draw"}</span>
     </button>
+  {:else if moment.kind === "handling"}
+    <GameBox {view} {palette} task={moment.task} oncomplete={step} />
   {:else if moment.kind === "reading"}
     {#key moment.reading.id}
       <Dispatch {assets} entry={moment.reading} onadvance={step} />

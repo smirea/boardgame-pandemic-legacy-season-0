@@ -1,5 +1,5 @@
 import { pack, phaseOf, type PlayerView } from "@repo/game";
-import { createSaveLibrary } from "@stefan.inc/boardgame-engine/browser";
+import { createMemorySaveBackend, createSaveLibrary } from "@stefan.inc/boardgame-engine/browser";
 import { parseCampaignSave, type CampaignSave } from "./presentation.ts";
 import { DEBUG_ID } from "#lib/storage.ts";
 
@@ -76,10 +76,15 @@ function describeSave(save: CampaignSave) {
   };
 }
 
-export const saveLibrary = createSaveLibrary<CampaignSave, CampaignSaveMeta>({
-  dbName: "season0-saves",
-  debugId: DEBUG_ID || null,
-  parseSave: parseCampaignSave,
-  describe: describeSave,
-  debounceMs: 400,
-});
+export function campaignLibrary(isolated = false) {
+  return createSaveLibrary<CampaignSave, CampaignSaveMeta>({
+    dbName: "season0-saves",
+    debugId: DEBUG_ID || null,
+    ...(isolated ? { backend: createMemorySaveBackend<CampaignSave, CampaignSaveMeta>(), pendingStorage: null } : {}),
+    parseSave: parseCampaignSave,
+    describe: describeSave,
+    debounceMs: 400,
+  });
+}
+
+export const saveLibrary = campaignLibrary();

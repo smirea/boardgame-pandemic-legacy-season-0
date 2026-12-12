@@ -18,7 +18,7 @@
   const start = $derived(view.options.find((o) => o.command.type === "START_GAME"));
   const january = $derived(view.options.find((o) => o.command.type === "BEGIN_JANUARY"));
   const briefcase = $derived(view.options.filter((o) => o.command.type === "RESOLVE_DOOR_14"));
-  const solo = $derived(session.canManageSeats);
+  const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
   let skipping = $state(false);

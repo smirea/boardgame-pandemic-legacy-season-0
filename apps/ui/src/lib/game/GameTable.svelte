@@ -24,6 +24,7 @@
     | { kind: "person"; seat: SeatId }
     | { kind: "city"; id: CityId }
     | { kind: "objective"; objective: ObjectiveView }
+    | { kind: "calendar"; month: number }
     | { kind: "log" | "decks" | "history" };
 
   let { session, assets, onmenu, onbox, onpassport, passive = false }: {
@@ -110,7 +111,7 @@
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onbox={() => onbox?.()} />
+  <BoardSurface {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
   {#if game && viewer}
     <div class="top">
       <button class="date" type="button" onclick={onmenu}>
@@ -192,8 +193,29 @@
                   <p>{o.remainingCandidates.map((c) => pack.cityById[c].name).join(" · ")}</p>
                 {/if}
                 {#if o.trialCities.length}<p>{o.trialCities.map((c) => pack.cityById[c].name).join(" · ")}</p>{/if}
+              {:else if detail.kind === "calendar"}
+                {@const month = detail.month}
+                <h2>{pack.monthNames[month]} 1962</h2>
+                {#each view.campaign.results.filter((r) => r.month === month) as result (result.attempt)}
+                  <h3>Attempt {result.attempt} · {result.evaluation}</h3>
+                  <p>{result.reason} · {result.turns} turns</p>
+                  <p>Funding {result.fundingBefore} → {result.fundingAfter}</p>
+                {:else}
+                  <p>{month === view.campaign.month ? "In progress" : "No missions recorded"}</p>
+                {/each}
+                <h3>Year to date</h3>
+                <p>{view.campaignStats.succeedingCount} succeeding · {view.campaignStats.adequateCount} adequate · {view.campaignStats.failingCount} failing</p>
               {:else if detail.kind === "decks"}
+                {@const insights = game.insights}
                 <h2>Field supplies</h2>
+                <p>{insights.playerDeck.turnsLeft} turns of supplies · {Math.round(insights.playerDeck.escalationNextDraw * 100)}% escalation next draw</p>
+                {#if insights.playerDeck.satellitesLeft}
+                  <p>{Math.round(insights.playerDeck.satelliteNextDraw * 100)}% satellite next draw</p>
+                {/if}
+                <h3>Threat level {insights.threat.level}</h3>
+                {#each insights.threat.atRisk.slice(0, 4) as risk (risk.kind + risk.city)}
+                  <p>{pack.cityById[risk.city].name} · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</p>
+                {/each}
                 <h3>{game.playerDeckCount} player cards · {game.threatDeckCount} threats</h3>
                 {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
                 <h3>Player discard</h3>

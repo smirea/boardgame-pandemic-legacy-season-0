@@ -43,6 +43,10 @@ export const DEBUG_ENDPOINTS = [
     slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",
     principles: ["Keep your hand and the current orders in view.", "Show the price before committing.", "Follow the result on the map and in the log."],
   },
+  {
+    slug: "campaign", kind: "subsystem", status: "in-progress", title: "Campaign",
+    principles: ["Start with a clean table.", "Saves and rooms here are isolated.", "Resume at the last shared step."],
+  },
 ] as const satisfies readonly Section[];
 
 export const sections = DEBUG_ENDPOINTS.map((entry) => ({

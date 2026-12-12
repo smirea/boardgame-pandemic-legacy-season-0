@@ -2,6 +2,7 @@ import {
   AFFILIATIONS,
   PASSPORT_COLORS,
   buildAnimationCues,
+  parseGameRecording,
   parseSave,
   phaseOf,
   toSave,
@@ -9,6 +10,7 @@ import {
   type AnimationCue,
   type BoxId,
   type DoorId,
+  type GameRecording,
   type PassportColor,
   type ReadingEntry,
   type Save,
@@ -32,7 +34,7 @@ export type Presentation = {
   cues: readonly AnimationCue[];
 };
 
-export type CampaignSave = Save & { presentation?: { before: Save; index: number } };
+export type CampaignSave = Save & { record?: GameRecording; presentation?: { before: Save; index: number } };
 
 export function readingMoments(reading: ReadingEntry): Moment[] {
   const disposition = getReadingDisposition(reading.ref);
@@ -96,14 +98,29 @@ export function presentTransition(
   return moments.length ? { before, moments, index: 0, cues } : null;
 }
 
-export function saveCampaign(world: World, pending: Presentation | null): CampaignSave {
+export function markReading(record: GameRecording, pending: Presentation | null) {
+  if (!pending) {
+    delete record.meta.reading;
+    return;
+  }
+  const existing = record.meta.reading as { step: number } | undefined;
+  record.meta.reading = { step: existing?.step ?? record.steps.length, index: pending.index };
+}
+
+export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null): CampaignSave {
   const save: CampaignSave = toSave(world);
+  if (record && world.game) {
+    save.record = structuredClone(record);
+    markReading(save.record, pending);
+  }
   if (pending) save.presentation = { before: toSave(pending.before), index: pending.index };
   return save;
 }
 
 export function parseCampaignSave(raw: unknown): CampaignSave {
-  const save = parseSave(raw);
+  const save: CampaignSave = parseSave(raw);
+  const record = (raw as CampaignSave).record;
+  if (record !== undefined) save.record = parseGameRecording(record);
   const cursor = (raw as CampaignSave).presentation;
   if (cursor === undefined) return save;
   if (!cursor || !Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");

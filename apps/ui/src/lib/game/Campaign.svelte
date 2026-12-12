@@ -5,6 +5,7 @@
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
   import Lobby from "#lib/campaign/Lobby.svelte";
+  import GameBox from "#lib/packages/GameBox.svelte";
   import CharacterBuilder from "#lib/passports/CharacterBuilder.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
   import { trackTravel } from "#lib/passports/travel/arrivals.svelte.ts";
@@ -25,8 +26,10 @@
   const palette = $derived(assets.palette);
   const moment = $derived(session.moment);
   const decision = $derived(view.game?.pendingTop);
+  let inventory = $state(false);
   const stage = $derived.by(() => {
     if (moment) return "briefing";
+    if (inventory) return "inventory";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
@@ -41,6 +44,10 @@
     void stage;
     untrack(() => { aside = false; });
   });
+  $effect(() => {
+    void session.revision;
+    untrack(() => { inventory = false; });
+  });
 
   function agree(choice: Proposal) {
     if (choice.type === "ADVANCE") session.advance(session.revision);
@@ -50,7 +57,8 @@
   function key(e: KeyboardEvent) {
     if (e.defaultPrevented || !inspect || e.repeat || e.key !== "Escape") return;
     e.preventDefault();
-    aside = !aside;
+    if (inventory) inventory = false;
+    else aside = !aside;
   }
 </script>
 
@@ -58,14 +66,16 @@
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   <div class="base" inert={covered}>
-    <GameTable {session} {assets} {onmenu} passive={stage !== null} />
+    <GameTable {session} {assets} {onmenu} onbox={() => inventory = true} passive={stage !== null || session.readOnly} />
   </div>
   {#if stage}
     <div class="cover" class:aside inert={aside}>
       {#key stage}
-        <div class="surface">
+        <div class="surface" inert={session.readOnly && !moment && !inventory}>
           {#if moment}
             <Briefing {session} {assets} {moment} />
+          {:else if inventory}
+            <GameBox {view} {palette} task={{ kind: "inventory" }} />
           {:else if stage === "lobby"}
             <Lobby {session} {view} {palette} {onmenu} />
           {:else if decision?.t === "create-aliases"}
@@ -84,7 +94,7 @@
     </div>
     {#if inspect && (stage !== "forge" || aside)}
       <div class="peek">
-        <button type="button" onclick={() => aside = !aside}>{aside ? "Return to briefing" : "Inspect board"} · Esc</button>
+        <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? "Return to briefing" : "Inspect board"} · Esc</button>
         {#if !aside}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
       </div>
     {/if}
