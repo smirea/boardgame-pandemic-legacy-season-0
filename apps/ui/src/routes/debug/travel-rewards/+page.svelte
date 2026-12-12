@@ -11,7 +11,7 @@
   import { arrivals, type Arrival } from "#lib/passports/travel/arrivals.svelte.ts";
   import { readPalette } from "#lib/scene/palette.ts";
 
-  const levels = ["Arrival", "Region", "Passport"] as const;
+  const levels = ["Arrival", "Repeat", "Region", "Passport"] as const;
   const seats = [2, 3, 4, "Already shared"] as const;
   const palette = readPalette();
   let color = $state<PassportColor>("black");
@@ -20,7 +20,11 @@
   let city = $state<CityId>("paris");
   let table = $state<(typeof seats)[number]>(2);
   let hovering = $state<string>();
-  let current = $state.raw<Arrival>();
+  let queue = $state.raw<Arrival[]>([]);
+  let together = $state(false);
+  let reduced = $state(false);
+  let result = $state("");
+  const current = $derived(queue[0]);
   const selected = $derived({ color, affiliation });
   const name = $derived(defaultAliasEntries(affiliation)[color].name);
   const region = $derived(pack.cityById[city].region);
@@ -51,20 +55,28 @@
     const stamps = pack.cities
       .filter((c) => level === "Passport" || (level === "Region" && c.region === region))
       .map((c) => ({ city: c.id, month: 12, attempt: 1 as const }));
-    for (const other of colors) booklet(before, { color: other, affiliation }).stamps = stamps;
-    booklet(before, selected).stamps = stamps.filter((s) => s.city !== city);
+    const travelers = together && table !== "Already shared" ? colors : [color];
+    for (const other of colors) booklet(before, { color: other, affiliation }).stamps = [...stamps];
+    const entry = { city, month: 12, attempt: 1 } as const;
+    for (const traveler of travelers) {
+      booklet(before, { color: traveler, affiliation }).stamps = level === "Repeat"
+        ? [entry] : stamps.filter((s) => s.city !== city);
+    }
     recordSharedSections({ wardrobe: before, seating });
     const after = structuredClone(before);
-    booklet(after, selected).stamps.push({ city, month: 12, attempt: 1 });
+    if (level !== "Repeat") {
+      for (const traveler of travelers) booklet(after, { color: traveler, affiliation }).stamps.push(entry);
+    }
     recordSharedSections({ wardrobe: after, seating });
-    const [arrival] = arrivals(before, after, [{ color, city }], () => name);
-    if (!arrival) throw new Error("Preview did not earn a visa");
-    current = arrival;
+    queue = arrivals(before, after, travelers.map((color) => ({ color, city })),
+      (book) => defaultAliasEntries(book.affiliation)[book.color].name);
+    if (level !== "Repeat" && !queue.length) throw new Error("Preview did not earn a visa");
+    result = queue.length ? "" : "Already stamped · no new entry";
   }
 </script>
 
 <main>
-  <div class="controls">
+  <div class="controls" onchange={() => { queue = []; result = ""; }}>
     <label>Booklet<select bind:value={color}>
       {#each PASSPORT_COLORS as c (c)}<option value={c}>{c}</option>{/each}
     </select></label>
@@ -83,20 +95,25 @@
   </div>
   <div class="desk">
     <div class="corner">
-      <AgentPortrait {palette} seat={color} appearance={look} fill transparent />
-      <strong>{name}</strong>
+      <AgentPortrait {palette} seat={current?.book.color ?? color} appearance={current?.look ?? look} fill transparent />
+      <strong>{current?.name ?? name}</strong>
       {#if current}
         {#key current}
-          <TravelNotice visit={current} {palette} onfinish={() => current = undefined} />
+          <TravelNotice visit={current} {palette} featured {reduced} busy={queue.length > 1} onfinish={() => queue = queue.slice(1)} />
         {/key}
       {/if}
     </div>
     <section>
       <h2>{pack.cityById[city].name}</h2>
       <p>{pack.regionNames[region]} · {affiliation}</p>
-      {#each levels as level (level)}
-        <button type="button" onclick={() => replay(level)}>Play {level}</button>
-      {/each}
+      <div class="levels">
+        {#each levels as level (level)}
+          <button type="button" onclick={() => replay(level)}>Play {level}</button>
+        {/each}
+      </div>
+      <label><input type="checkbox" disabled={table === "Already shared"} bind:checked={together} /> Arrive together</label>
+      <label><input type="checkbox" bind:checked={reduced} /> Reduced motion</label>
+      <output>{current ? queue.length + " remaining" : result}</output>
     </section>
   </div>
   <aside aria-label="Travel rewards index">
@@ -118,7 +135,7 @@
               {@const item = award.item}
               <td>
                 <button type="button" class="award"
-                  aria-label={item.label + " · " + edition.color + " " + edition.affiliation}
+                  aria-label={item.label + " · " + edition.color + " " + edition.affiliation + " · " + (award.region === "world" ? "Full passport" : pack.regionNames[award.region])}
                   onpointerenter={() => hovering = item.label} onpointerleave={() => hovering = undefined}
                   onfocus={() => hovering = item.label} onblur={() => hovering = undefined}
                   onclick={() => playAward(award)}>
@@ -152,7 +169,7 @@
     padding: var(--space-3);
   }
   .controls { display: flex; gap: var(--space-3); grid-column: 1 / -1; }
-  label { display: grid; flex: 1; gap: var(--space-1); font-size: var(--font-size-label); }
+  .controls label { display: grid; flex: 1; gap: var(--space-1); font-size: var(--font-size-label); }
   select, section button {
     background: var(--surface-map-margin);
     color: var(--ink-paper);
@@ -179,7 +196,7 @@
     position: absolute;
     top: 5%;
     right: 6%;
-    width: 55%;
+    width: 58%;
     min-width: 13rem;
     display: grid;
     gap: var(--space-3);
@@ -189,7 +206,10 @@
     text-align: center;
   }
   h2 { font-family: var(--font-print); font-size: var(--font-size-overlay-title); }
-  section button { font-size: var(--font-size-card-title); }
+  .levels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  section button { font-size: var(--font-size-button); padding-inline: var(--space-1); }
+  section label { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+  output { min-height: 1.5em; color: var(--signal-attention); }
   button:hover, button:focus-visible { background-color: var(--surface-saffron); }
   aside { overflow-y: auto; scrollbar-width: thin; }
   h3 span { float: right; color: var(--signal-attention); }

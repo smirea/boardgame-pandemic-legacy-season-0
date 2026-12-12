@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pack } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintSingleVisaStamp, type TravelStamp } from "../passportData.ts";
   import type { Arrival } from "./arrivals.svelte.ts";
@@ -25,7 +26,8 @@
 </script>
 
 <canvas aria-label={city.name + " · " + stamp.date} width="336" height="208"
-  style:rotate={stamp.tilt + "rad"} {@attach print}></canvas>
+  style:rotate={stamp.tilt + "rad"} {@attach print}
+  {@attach feedback("VisaImpression", () => ({ ...visit.entry, index: visit.index }))}></canvas>
 
 <style>
   canvas { display: block; width: 100%; mix-blend-mode: multiply; }

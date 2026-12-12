@@ -12,18 +12,19 @@
   import Reveal from "./travel/Reveal.svelte";
   import { play, visa } from "./travel/motion.svelte.ts";
 
-  let { visit, palette, featured = false, paused = false, busy = false, onfinish }: {
+  let { visit, palette, featured = false, paused = false, busy = false, reduced = false, onfinish }: {
     visit: Arrival;
     palette: Palette;
     featured?: boolean;
     paused?: boolean;
     busy?: boolean;
+    reduced?: boolean;
     onfinish: () => void;
   } = $props();
 
   const { color, affiliation } = $derived(visit.book);
   const city = $derived(pack.cityById[visit.entry.city]);
-  const reward = $derived(visit.regional.length > 0);
+  const reward = $derived(visit.regional.length > 0 || visit.outfits.length > 0);
   let ready = $state(false);
   let reveal = $state(false);
   $effect(() => {
@@ -35,13 +36,13 @@
   const motion = play(visa, () => paused || !ready || reveal, () => {
     if (reward) reveal = true;
     else onfinish();
-  }, () => busy || reward);
+  }, () => busy || reward, () => reduced);
   const frame = $derived(motion.pose);
   const handle = $derived(paintWoodenStampHandle(palette, affiliation, true).toDataURL());
 </script>
 
 {#if reveal}
-  <Reveal {visit} {palette} {paused} {onfinish} />
+  <Reveal {visit} {palette} {paused} {reduced} {onfinish} />
 {:else if !motion.hidden}
   <aside class:featured role="status" aria-label={`${visit.name} · ${affiliation} passport · ${city.name}`}
     {@attach feedback("TravelStamp", () => ({ color, affiliation, city: city.id }))}
@@ -68,8 +69,8 @@
     position: absolute;
     pointer-events: none;
     left: var(--space-5);
-    bottom: 13rem;
-    width: min(14vw, 24vh);
+    bottom: 11.75rem;
+    width: min(11.5vw, 18vh);
     aspect-ratio: 1.61;
     border-radius: 5%;
     background: var(--cover) center/100% 100%;
@@ -79,7 +80,7 @@
     color: var(--cover);
   }
   aside.featured {
-    left: 9vw;
+    left: 0;
     top: auto;
     bottom: calc(100% + 2vh);
     width: min(14.1vw, 25vh);

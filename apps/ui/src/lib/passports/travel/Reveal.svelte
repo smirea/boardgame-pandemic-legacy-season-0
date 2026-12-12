@@ -13,25 +13,41 @@
   import Poster from "./Poster.svelte";
   import Proof from "./Proof.svelte";
 
-  let { visit, palette, paused, onfinish }: {
-    visit: Arrival; palette: Palette; paused: boolean; onfinish: () => void;
+  let { visit, palette, paused, reduced, onfinish }: {
+    visit: Arrival; palette: Palette; paused: boolean; reduced: boolean; onfinish: () => void;
   } = $props();
   const world = $derived(visit.outfits[0]);
   const prints = $derived([...visit.regional, ...visit.outfits.slice(1)]);
   const city = $derived(pack.cityById[visit.entry.city]);
   const region = $derived(pack.regionNames[city.region]);
-  const motion = play(unveiling(untrack(() => !!world)), () => paused, () => onfinish());
+  let inspecting = $state(false);
+  const motion = play(unveiling(untrack(() => !!world)), () => paused || inspecting, finish, undefined, () => reduced);
   const frame = $derived(motion.pose);
   let dialog: HTMLDialogElement;
+  let origin: HTMLElement | undefined;
+  let resume = $state<HTMLButtonElement>();
+
+  function finish() {
+    dialog.close();
+    if (origin?.isConnected) origin.focus({ preventScroll: true });
+    onfinish();
+  }
+
   $effect(() => {
-    if (motion.hidden) return;
-    dialog.showModal();
-    return () => dialog.close();
+    if (motion.hidden) {
+      resume?.focus({ preventScroll: true });
+      return;
+    }
+    const surface = dialog;
+    if (!origin && document.activeElement instanceof HTMLElement) origin = document.activeElement;
+    surface.showModal();
+    return () => surface.close();
   });
 </script>
 
 <dialog bind:this={dialog} class:world={!!world} class:single={prints.length === 1 && !world} aria-labelledby="travel-title"
-  oncancel={(event) => { event.preventDefault(); onfinish(); }}
+  onkeydown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}
+  oncancel={(event) => { event.preventDefault(); finish(); }}
   {@attach feedback("TravelReward", () => ({ city: city.id, book: visit.book, outfit: world?.item.id }))}>
   {#if world}
     <div class="cinema" style:clip-path={`inset(${(1 - frame.open) * 50}% 0)`}>
@@ -71,8 +87,14 @@
       </div>
     </div>
   {/if}
-  <button type="button" onclick={onfinish}>Continue <span aria-hidden="true">→</span></button>
+  <footer>
+    <button type="button" onclick={finish}>Continue <span aria-hidden="true">→</span></button>
+    <button type="button" onclick={() => inspecting = true}>Inspect board</button>
+  </footer>
 </dialog>
+{#if inspecting && !paused}
+  <button type="button" bind:this={resume} class="resume" onclick={() => inspecting = false}>Return to reward</button>
+{/if}
 
 {#snippet traveler()}
   <div class="traveler">
@@ -240,10 +262,15 @@
     height: min(14rem, 24vh);
     --proof-width: min(11rem, 19vh);
   }
-  button {
+  footer {
     position: absolute;
     top: calc(100% + 2.75rem);
     right: 0;
+    display: flex;
+    flex-direction: row-reverse;
+    gap: var(--space-3);
+  }
+  button {
     padding: var(--space-3) var(--space-5);
     font-size: var(--font-size-button);
     background: var(--surface-map-margin) url("../../game/art/grain.svg");
@@ -252,5 +279,6 @@
     box-shadow: var(--shadow-lifted);
   }
   button:hover { background-color: var(--surface-saffron); }
-  .world button { top: auto; bottom: 4vh; right: 4.5%; }
+  .world footer { top: auto; bottom: 4vh; right: 4.5%; }
+  .resume { position: fixed; bottom: 12rem; left: 50%; translate: -50% 0; z-index: var(--z-show); }
 </style>

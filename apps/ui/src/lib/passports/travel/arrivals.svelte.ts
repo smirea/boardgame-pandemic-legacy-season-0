@@ -45,7 +45,8 @@ export function arrivals(
     const book = booklets.find((b) =>
       b.color === color &&
       booklet(after, b).stamps.some((s) => s.city === city) &&
-      !booklet(before, b).stamps.some((s) => s.city === city),
+      !booklet(before, b).stamps.some((s) => s.city === city) &&
+      !visits.some((v) => sameBook(v.book, b) && v.entry.city === city),
     );
     if (!book) continue;
     const { stamps } = booklet(after, book);
@@ -62,6 +63,7 @@ export function arrivals(
       const section = travelAwards.filter((a) => a.region === region && a.affiliation === book.affiliation);
       const personal = section.find((a) => sameBook(a, book))!;
       if (!earned(after, personal) || earned(before, personal)) return [];
+      if (booklet(after, book).stamps.findLastIndex((s) => personal.cities.includes(s.city)) !== visit.index) return [];
 
       // Weekend Rendezvous can move several travelers together. File the shared
       // releases with the last qualifying arrival, once, in engine cue order.
@@ -86,10 +88,8 @@ export function trackTravel(source: () => SessionView | null) {
   let queue = $state.raw<Arrival[]>([]);
   $effect(() => {
     const session = source();
-    if (!session || (session.mode === "join" && session.status !== "connected")) {
-      queue = [];
-      return;
-    }
+    queue = [];
+    if (!session || (session.mode === "join" && session.status !== "connected")) return;
     let current = untrack(() => session.view);
     let prior: Wardrobe | undefined;
     // Joiners receive the state patch before its cues. Hosts publish both in

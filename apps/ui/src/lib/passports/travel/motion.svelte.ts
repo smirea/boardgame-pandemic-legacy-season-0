@@ -70,11 +70,13 @@ export function play<T extends Channels>(
   paused: () => boolean,
   finish: () => void,
   fast = () => false,
+  reduceMotion = () => false,
 ) {
   const { timeline, still, close, pose } = sequence;
   let time = $state(0);
   let marker = 0;
   let hidden = $state(document.hidden);
+  const reduce = $derived(reduceMotion() || prefersReducedMotion.current);
   $effect(() => {
     const update = () => { hidden = document.hidden; };
     document.addEventListener("visibilitychange", update);
@@ -82,28 +84,33 @@ export function play<T extends Channels>(
   });
   $effect(() => {
     if (paused() || hidden) return;
-    const reduce = prefersReducedMotion.current;
-    if (reduce && untrack(() => time) < still) {
+    if (reduce) {
+      const start = Math.max(still, untrack(() => time));
       if (!marker) sound(timeline === visa.timeline ? "impact" : "deal");
-      time = still;
       marker = timeline.markers.length;
+      const from = performance.now();
+      const timer = setTimeout(finish, Math.max(0, close - start));
+      return () => {
+        clearTimeout(timer);
+        time = start + performance.now() - from;
+      };
     }
     let last = performance.now();
     function frame(now: number) {
       const elapsed = Math.min(100, now - last);
       last = now;
-      time += elapsed * (fast() && !reduce ? (time >= still ? 3 : 1.4) : 1);
+      time += elapsed * (fast() ? (time >= still ? 3 : 1.4) : 1);
       while (marker < timeline.markers.length && timeline.markers[marker]!.at <= time) {
         sound(timeline.markers[marker++]!.name);
       }
-      if (time >= (reduce ? close : timeline.duration)) finish();
+      if (time >= timeline.duration) finish();
       else id = requestAnimationFrame(frame);
     }
     let id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
   });
   return {
-    get pose() { return pose(prefersReducedMotion.current ? still : time); },
+    get pose() { return pose(reduce ? still : time); },
     get hidden() { return hidden || paused(); },
   };
 }
