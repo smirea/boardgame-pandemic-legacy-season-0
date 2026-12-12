@@ -62,10 +62,6 @@ export const extras = Object.entries(voiceManifest).flatMap(([key, clip]) => {
   }
   if (spoken.has(clip.src)) return [];
   const beat = member.beats.find((item) => item.id === key);
-  if (beat) return [{ key, clip, member, text: beat.line }];
-  const slip = catalog.operations?.find((item) => item.ref.replace("/", "-") === key);
-  if (!slip || getReadingDisposition(slip.ref) !== "auto-handled" || member.id !== "narrator") {
-    throw new Error(`Unclassified voice recording for ${key}`);
-  }
-  return [{ key, clip, member, text: `Automatic · ${slip.text}` }];
+  if (!beat) throw new Error(`Unclassified voice recording for ${key}`);
+  return [{ key, clip, member, text: beat.line }];
 });

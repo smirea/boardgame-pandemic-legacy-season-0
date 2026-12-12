@@ -2823,7 +2823,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
       {
         "speaker": "morris",
         "pose": "clinical",
-        "text": "To facilitate your continued development as junior agents, we have additional questions for you. Answer legibly, and ensure that all members agree upon your responses.",
+        "text": "To facilitate your continued development as junior agents, we have additional questions for you. Ensure that all members agree upon your responses.",
         "voiceUrl": "/voices/legacy-05-07.mp3"
       }
     ]
@@ -3111,22 +3111,8 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
       {
         "speaker": "morris",
         "pose": "stern",
-        "text": "Operation Lion's Tooth — that's the Soviet deployment plan for MEDUSA. A Soviet spy posing as a businessman in Sydney has the details. Find him. Second, infiltrate PEARL Compound and sabotage their manufacturing equipment. Finally, Sabik's allies are abandoning him — find one. One more thing.",
+        "text": "Operation Lion's Tooth — that's the Soviet deployment plan for MEDUSA. A Soviet spy posing as a businessman in Sydney has the details. Find him. Second, infiltrate PEARL Compound and sabotage their manufacturing equipment. Finally, Sabik's allies are abandoning him — find one.",
         "voiceUrl": "/voices/legacy-11-03.mp3"
-      }
-    ]
-  },
-  "legacy/11-07": {
-    "ref": "legacy/11-07",
-    "speaker": "narrator",
-    "pacing": "setpiece",
-    "moodHint": "act3-schism",
-    "locationLabel": "BOX 0005 DISPOSAL",
-    "actLabel": "ACT III · NOVEMBER",
-    "dialogue": [
-      {
-        "speaker": "narrator",
-        "text": "Open Door 28. Then destroy 0005 without opening it."
       }
     ]
   },
@@ -3179,38 +3165,6 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
         "speaker": "narrator",
         "text": "December 1962. The operation has concluded. Stand down all field teams — the campaign is over.",
         "voiceUrl": "/voices/legacy-12-06.mp3"
-      }
-    ]
-  },
-  "legacy/12-07": {
-    "ref": "legacy/12-07",
-    "speaker": "narrator",
-    "pacing": "showstopper",
-    "voiceUrl": "/voices/legacy-12-07.mp3",
-    "moodHint": "epilogue",
-    "locationLabel": "ARCHIVE · EPILOGUE",
-    "actLabel": "ACT III · DECEMBER",
-    "dialogue": [
-      {
-        "speaker": "narrator",
-        "text": "At last. Compile the final mission record and open the closing debrief.",
-        "voiceUrl": "/voices/legacy-12-07.mp3"
-      }
-    ]
-  },
-  "legacy/12-08": {
-    "ref": "legacy/12-08",
-    "speaker": "narrator",
-    "pacing": "showstopper",
-    "voiceUrl": "/voices/legacy-12-08.mp3",
-    "moodHint": "epilogue",
-    "locationLabel": "LANGLEY · ANNUAL REVIEW",
-    "actLabel": "ACT III · DECEMBER",
-    "dialogue": [
-      {
-        "speaker": "narrator",
-        "text": "Annual Review, December 1962. Tally your operational score and file the final CIA evaluation.",
-        "voiceUrl": "/voices/legacy-12-08.mp3"
       }
     ]
   },
@@ -3380,38 +3334,6 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
       }
     ]
   },
-  "legacy/sealed-12-07": {
-    "ref": "legacy/sealed-12-07",
-    "speaker": "narrator",
-    "pacing": "showstopper",
-    "voiceUrl": "/voices/legacy-sealed-12-07.mp3",
-    "moodHint": "epilogue",
-    "locationLabel": "ARCHIVE · EPILOGUE",
-    "actLabel": "ACT III · DECEMBER",
-    "dialogue": [
-      {
-        "speaker": "narrator",
-        "text": "At last. Compile the final mission record and open the closing debrief.",
-        "voiceUrl": "/voices/legacy-sealed-12-07.mp3"
-      }
-    ]
-  },
-  "legacy/sealed-12-08": {
-    "ref": "legacy/sealed-12-08",
-    "speaker": "narrator",
-    "pacing": "showstopper",
-    "voiceUrl": "/voices/legacy-sealed-12-08.mp3",
-    "moodHint": "epilogue",
-    "locationLabel": "LANGLEY · ANNUAL REVIEW",
-    "actLabel": "ACT III · DECEMBER",
-    "dialogue": [
-      {
-        "speaker": "narrator",
-        "text": "Annual Review, December 1962. Tally your operational score and file the final CIA evaluation.",
-        "voiceUrl": "/voices/legacy-sealed-12-08.mp3"
-      }
-    ]
-  },
   "operations/60": {
     "ref": "operations/60",
     "speaker": "narrator",
@@ -3530,7 +3452,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
     "dialogue": [
       {
         "speaker": "narrator",
-        "text": "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores. Cross-reference Debrief 104.",
+        "text": "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores.",
         "voiceUrl": "/voices/operations-79.mp3"
       }
     ]

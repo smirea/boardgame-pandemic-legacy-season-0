@@ -148,7 +148,7 @@ const LEGACY_DISPOSITIONS: Readonly<Record<string, ReadingDisposition>> = {
   "legacy/11-04": "auto-handled",
   "legacy/11-05": "auto-handled",
   "legacy/11-06": "auto-handled",
-  "legacy/11-07": "story",
+  "legacy/11-07": "auto-handled",
 
   // December (CIA Branch) & End Divider
   "legacy/12-01": "story",
@@ -157,8 +157,8 @@ const LEGACY_DISPOSITIONS: Readonly<Record<string, ReadingDisposition>> = {
   "legacy/12-04": "auto-handled",
   "legacy/12-05": "auto-handled",
   "legacy/12-06": "story",
-  "legacy/12-07": "story",
-  "legacy/12-08": "story",
+  "legacy/12-07": "auto-handled",
+  "legacy/12-08": "auto-handled",
   "legacy/end-of-legacy-deck": "auto-handled",
 
   // November & December (Sealed Box 0005 / Sabik Branch)
@@ -175,8 +175,8 @@ const LEGACY_DISPOSITIONS: Readonly<Record<string, ReadingDisposition>> = {
   "legacy/sealed-12-04": "auto-handled",
   "legacy/sealed-12-05": "auto-handled",
   "legacy/sealed-12-06": "story",
-  "legacy/sealed-12-07": "story",
-  "legacy/sealed-12-08": "story",
+  "legacy/sealed-12-07": "auto-handled",
+  "legacy/sealed-12-08": "auto-handled",
   "legacy/sealed-end-of-legacy-deck": "auto-handled",
 };
 
@@ -322,7 +322,7 @@ export const READING_DISPOSITIONS: Readonly<Record<string, ReadingDisposition>> 
 };
 
 const writtenOnly = new Set([
-  "legacy/11-07", "door/14", "door/19", "door/24",
+  "door/14", "door/19", "door/24",
   "box/0001", "box/0002", "box/0003", "box/0004", "box/0006", "box/0007", "box/0008",
 ]);
 

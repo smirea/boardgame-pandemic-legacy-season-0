@@ -1238,8 +1238,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/legacy-05-07.mp3",
     "speaker": "morris",
     "voiceId": "voice_bb4yqbaj8mf0",
-    "hash": "8ef488e424b7c5ea",
-    "bytes": 105165
+    "hash": "45a51b3241b71b77",
+    "bytes": 117933
   },
   "legacy-06-01": {
     "src": "/voices/legacy-06-01.mp3",
@@ -1350,8 +1350,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/legacy-11-03.mp3",
     "speaker": "morris",
     "voiceId": "voice_bb4yqbaj8mf0",
-    "hash": "e4181c2406db671d",
-    "bytes": 205101
+    "hash": "162f996d1eea6dd1",
+    "bytes": 197613
   },
   "legacy-12-01": {
     "src": "/voices/legacy-12-01.mp3",
@@ -1373,20 +1373,6 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "voiceId": "voice_kyagkjc0c0ud",
     "hash": "d15d74ffbd8eaa4b",
     "bytes": 76941
-  },
-  "legacy-12-07": {
-    "src": "/voices/legacy-12-07.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "d9c13ce7b30fe617",
-    "bytes": 44973
-  },
-  "legacy-12-08": {
-    "src": "/voices/legacy-12-08.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "51b97a2769147338",
-    "bytes": 77517
   },
   "legacy-sealed-11-01": {
     "src": "/voices/legacy-sealed-11-01.mp3",
@@ -1458,20 +1444,6 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "hash": "080395b71dd37589",
     "bytes": 46413
   },
-  "legacy-sealed-12-07": {
-    "src": "/voices/legacy-sealed-12-07.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "d9c13ce7b30fe617",
-    "bytes": 46413
-  },
-  "legacy-sealed-12-08": {
-    "src": "/voices/legacy-sealed-12-08.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "51b97a2769147338",
-    "bytes": 76365
-  },
   "morris-may": {
     "src": "/voices/morris-may.mp3",
     "speaker": "morris",
@@ -1542,33 +1514,12 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "hash": "039e5485c7b81e29",
     "bytes": 219501
   },
-  "operations-77": {
-    "src": "/voices/operations-77.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "91bb129c044062d1",
-    "bytes": 59949
-  },
-  "operations-78": {
-    "src": "/voices/operations-78.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "dc1e1ad12d6908da",
-    "bytes": 56205
-  },
   "operations-79": {
     "src": "/voices/operations-79.mp3",
     "speaker": "narrator",
     "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "7fec465dab3e7b08",
-    "bytes": 115533
-  },
-  "operations-80": {
-    "src": "/voices/operations-80.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "0674f67d65285b59",
-    "bytes": 52461
+    "hash": "88069f75a781b8a6",
+    "bytes": 91917
   },
   "operations-81": {
     "src": "/voices/operations-81.mp3",
@@ -1576,13 +1527,6 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "voiceId": "voice_rn6a4kirqcb0",
     "hash": "de8c3d844c639366",
     "bytes": 157293
-  },
-  "operations-82": {
-    "src": "/voices/operations-82.mp3",
-    "speaker": "narrator",
-    "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "37f2740665f6bcc0",
-    "bytes": 55053
   },
   "sabik-hidden": {
     "src": "/voices/sabik-hidden.mp3",
