@@ -785,15 +785,20 @@
 {#each sharedCityStands as group (group.city)}
   {@const ex = groupExpand[group.city] ?? 0}
   {@const span = group.seats.length === 4 ? 1.88 : group.seats.length === 3 ? 1.55 : 1.29}
-  <SharedStandBase
-    position={[group.pos[0], group.pos[1], group.pos[2] - ex * 0.0095]}
-    seats={group.seats}
-    city={group.city}
-    {palette}
-    scale={[span * (1 + ex * 0.42), 1, 0.62]}
-    selected={group.seats.includes(table.inHand)}
-    onhoverchange={(over) => handleSharedStandHover(group.city, over)}
-  />
+  <T.Group onclick={(event) => {
+    event.stopPropagation();
+    oncityclick(group.city);
+  }}>
+    <SharedStandBase
+      position={[group.pos[0], group.pos[1], group.pos[2] - ex * 0.0095]}
+      seats={group.seats}
+      city={group.city}
+      {palette}
+      scale={[span * (1 + ex * 0.42), 1, 0.62]}
+      selected={group.seats.includes(table.inHand)}
+      onhoverchange={(over) => handleSharedStandHover(group.city, over)}
+    />
+  </T.Group>
 {/each}
 
 {#each activeSeats as seat (seat)}

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { pack, type CityId } from "@repo/game";
   import { DEFAULT_MODAL_SELECTOR, isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
-  import { CITY_POS } from "#lib/board/mapData.ts";
+  import { untrack } from "svelte";
+  import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
   import { cityContext } from "#lib/game/orders.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { arrowCity, typedCity } from "./cityAim.ts";
-  import { MONTH_TRACK } from "./layout.ts";
   import type { Table } from "./table.svelte.ts";
 
   let { table, legalCities, cityOnly, oncity }: {
@@ -17,6 +17,7 @@
   } = $props();
 
   const help = $props.id();
+  let control = $state<HTMLButtonElement>();
   let aimed = $state<CityId>();
   let previous: HTMLElement | undefined;
   let prefix = "";
@@ -33,13 +34,18 @@
     const { x, y } = CITY_POS[city];
     return (surface.toScreen({ x: x + 26, y }).x - position.x) * 2;
   });
-  const margin = $derived(surface?.toScreen({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY / 2 }));
+  const margin = $derived(surface?.toScreen({ x: SHEET_W / 2, y: SHEET_H - 65 }));
+
+  // A new pointer hit takes over. A stationary pointer must not cancel arrow navigation.
+  $effect(() => {
+    const hover = table.hovered;
+    if (hover && hover !== untrack(() => aimed)) control?.blur();
+  });
 
   function focus(event: FocusEvent & { currentTarget: HTMLButtonElement }) {
+    if (!event.currentTarget.matches(":focus-visible")) return event.currentTarget.blur();
     previous = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : undefined;
-    if (event.currentTarget.matches(":focus-visible")) {
-      aimed = unavailable ? legalCities?.values().next().value ?? city : city;
-    }
+    aimed = unavailable ? legalCities?.values().next().value ?? city : city;
     prefix = "";
   }
 
@@ -52,7 +58,7 @@
   }
 
   function keydown(event: KeyboardEvent & { currentTarget: HTMLButtonElement }) {
-    if (!surface || event.defaultPrevented || event.isComposing || event.metaKey ||
+    if (!aimed || !surface || event.defaultPrevented || event.isComposing || event.metaKey ||
         event.ctrlKey || event.altKey || isTyping(event) || blocked()) return;
     if (event.key === "Escape") {
       if (previous?.isConnected) previous.focus({ preventScroll: true });
@@ -61,8 +67,7 @@
     }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (!aimed) aimed = city;
-      else if (!event.repeat) activate();
+      if (!event.repeat) activate();
       return;
     }
     const next = arrowCity(city, event.key, surface);
@@ -71,7 +76,13 @@
       prefix = "";
     } else {
       const match = typedCity(city, event.timeStamp - lastKey < 900 ? prefix : "", event.key);
-      if (!match) return;
+      if (!match) {
+        if (/^\p{L}$/u.test(event.key) && event.key.toLowerCase() !== "z") {
+          prefix = "";
+          event.preventDefault();
+        }
+        return;
+      }
       aimed = match.id;
       prefix = match.prefix;
       lastKey = event.timeStamp;
@@ -81,7 +92,7 @@
 </script>
 
 {#if position && margin}
-  <button type="button" class="aim" aria-label={`Map · ${label}`} aria-disabled={unavailable}
+  <button bind:this={control} type="button" class="aim" aria-label={`Map · ${label}`} aria-disabled={unavailable}
     aria-describedby={aimed ? help : undefined}
     style:width={pxToRem(diameter)} style:left={pxToRem(position.x)} style:top={pxToRem(position.y)}
     onfocus={focus} onblur={() => aimed = undefined} onkeydown={keydown} onclick={activate}></button>
@@ -112,7 +123,7 @@
     clip-path: inset(18% -6px);
   }
   .place {
-    transform: translateY(-50%);
+    transform: translate(-50%, -50%);
     display: flex;
     align-items: center;
     gap: var(--space-2);
