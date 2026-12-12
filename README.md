@@ -2,11 +2,12 @@
 
 The playable interface is being rebuilt. The rules engine, campaign archive, saves, networking, audio, art and 3D models remain available. Start with the [implementation brief](AGENTS.md). The [shared checklist](IMPLEMENTATION.md) tracks the plan, decisions and verification and contains full campaign spoilers.
 
-Open `/` for the poster home, `/character-builder` to build a sample operative or `/debug` for the component indexes. The builder and debug controls use local previews and do not change campaign saves. Run the UI and API together to load the archived card scans.
+Open `/` for the poster home, `/character-builder` to build a sample operative or `/debug` for the component indexes. The builder and debug controls use local previews and do not change campaign saves. Run the UI and API together for the Originals archive. It contains spoilers for the whole game.
 
 | Section | Contents |
 | --- | --- |
 | [Cards](apps/ui/src/routes/debug/cards/+page.svelte) | Card families, printable sides and campaign markings |
+| [Originals](apps/ui/src/routes/debug/originals/+page.svelte) | Search the complete source archive by words, description, ID, printed number or filename. Filter by collection, kind or media. Quote a phrase for an exact match. |
 | [Decks](apps/ui/src/routes/debug/decks/+page.svelte) | Physical deck orders and playable draw sequences from engine scenarios |
 | [Pieces & Vehicles](apps/ui/src/routes/debug/pieces/+page.svelte) | 3D pieces, vehicles and both boxes of security tokens |
 | [Wardrobe](apps/ui/src/routes/debug/wardrobe/+page.svelte) | Character builder with the whole collection available to try on |

@@ -274,6 +274,7 @@ Follow [008](docs/design/directives/008-tutorials.md). The tutorial branch owns 
 - [ ] T03 Audit every voiced and written dialogue line by reading and speaker. Check matched words, timing, player names and non-mechanical uses. Inspect later mentions without replaying the introduction.
 - [ ] T04 Audit each printed family, face and inspection surface. Keep later concepts behind their actual discovery. Verify on-demand terms in the game and in the archive.
 - [ ] T05 Verify persistence, local controls, reconnect, replay, interruption and presentation boundaries at both laptop sizes. Record the integrated checks and independent reviews.
+- [ ] T06 Keep all original scans and comparison controls in [Originals](docs/design/directives/009-originals.md). Check source text and description search, all records and loose media, native readings, backs, stickers, handling and loss at both sizes.
 
 ## P · Learn by playing
 

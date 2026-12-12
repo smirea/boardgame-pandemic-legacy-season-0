@@ -1,6 +1,7 @@
 import { resolve, sep } from "node:path";
 import type { StatusResponse } from "@repo/shared";
 import { config } from "./config";
+import { originals, rulebook } from "./originals";
 import { type SignalSocketData, signalWebSocket, upgradeSignalRequest } from "./signal";
 
 const uiBuildPath = new URL("../../ui/build/", import.meta.url);
@@ -12,6 +13,8 @@ const server = Bun.serve<SignalSocketData>({
   port: config.port,
   websocket: signalWebSocket,
   routes: {
+    "/api/debug/originals": originals,
+    "/api/debug/rulebook.pdf": () => new Response(Bun.file(rulebook)),
     "/api/status": () =>
       Response.json({ ok: true, now: new Date().toISOString() } satisfies StatusResponse),
   },

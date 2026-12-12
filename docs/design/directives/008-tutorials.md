@@ -14,7 +14,7 @@ A first introduction appears above the dialogue as the speaker reaches the phras
 
 ## Preserve discovery
 
-A hint can use only the current disclosed material and the viewer’s projection. An unanswered question, unexplored room, unearned rule, hidden mark or undrawn card stays unknown. Keep the same boundary for accessible text. A printed scan can have an inspectable reading or adjacent terms. Preserve the original object and never overlay the hidden side.
+A hint can use only the current disclosed material and the viewer’s projection. An unanswered question, unexplored room, unearned rule, hidden mark or undrawn card stays unknown. Keep the same boundary for accessible text. Use the typeset reading or terms adjacent to a game card. Keep [source scans](009-originals.md) in debug.
 
 The guide never dispatches, advances a reading, changes a vote or blocks the next legal action. A player can skip a tour, turn help off or revisit introductions locally. A muted game and reduced motion must remain usable. Replays and debug rehearsals leave live progress alone.
 

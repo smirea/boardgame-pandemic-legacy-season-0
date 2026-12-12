@@ -8,6 +8,10 @@ type Section = {
 
 export const DEBUG_ENDPOINTS = [
   {
+    slug: "originals", kind: "subsystem", status: "ready", title: "Originals",
+    principles: ["Full archive · spoilers.", "Search the print and its description.", "Inspect every face outside the campaign."],
+  },
+  {
     slug: "cards", kind: "subsystem", status: "ready", title: "Cards",
     principles: ["Keep every family in view together.", "Turn the same card over.", "Fit markings without covering rules."],
   },
