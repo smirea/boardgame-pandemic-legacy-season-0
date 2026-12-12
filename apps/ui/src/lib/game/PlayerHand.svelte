@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  let lastStack = $state<string>();
+</script>
+
 <script lang="ts">
   import { pack, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -7,6 +11,7 @@
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardStock } from "#lib/cards/print.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -20,12 +25,26 @@
     onportrait: (id: SeatId) => void;
     oncard: (card: Card, id: string, owner: SeatId) => void;
   } = $props();
+  const handId = $props.id();
+
+  function browse() {
+    if (small) lastStack = handId;
+  }
+
   const game = $derived(view.game!);
   const owner = $derived(game.players[seat]);
   const color = $derived(passportForSeat(view, seat));
   const operative = $derived(agentRoster[color]);
   const active = $derived(game.active === seat);
   const name = $derived(nameOf(view, seat));
+  const cityName = $derived(pack.cityById[owner.location].name);
+  const turn = $derived((game.seats.indexOf(seat) - game.seats.indexOf(game.active) + game.seats.length) % game.seats.length);
+  const duty = $derived(view.phase.startsWith("playing.") && !game.outcome
+    ? ["On duty", "Next", "3rd", "4th"][turn] : null);
+  const alias = $derived(owner.passport && owner.activeAlias
+    ? view.campaign.passports[owner.passport].aliases[owner.activeAlias] : null);
+  const status = $derived(owner.needsTempAlias || alias?.burned ? "Burned" : owner.tempAlias ? "Temporary" : null);
+  const cover = $derived(!status && alias?.created ? alias : null);
   const hand = $derived(owner.hand.map(({ id, card }) => {
     const city = card.kind === "city" ? card.city : null;
     const order = selected.indexOf(id);
@@ -39,38 +58,54 @@
       },
     };
   }));
+  const description = $derived([
+    cityName, duty && (active ? duty : `${duty} in turn order`),
+    `${hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
+    cover && `Cover: ${cover.coverScratched} of ${cover.coverTrackLength} marks scratched`,
+  ].filter(Boolean).join(". "));
 </script>
 
 <section
-  class:small class:active data-seat={seat}
+  class:small class:active class:browsing={small && lastStack === handId} data-seat={seat}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, hand.length)}
-  style:--anchor={`${position * 50}%`}
+  style:--anchor={`${Math.max(15, position * 50)}%`}
   aria-label={`${name}'s hand`}
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: hand.length }))}
 >
-  <button class="person" type="button" onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`}>
+  <span hidden id={handId}>{description}</span>
+  <button class="person" type="button" onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
     <span class="portrait"><AgentPortrait palette={stock.palette} seat={color} transparent fill /></span>
     <span class="identity">
-      <strong>{name}</strong>
-      <span>{pack.cityById[owner.location].name}</span>
-      {#if !small}<span class="role">{operative.trade}</span>{/if}
+      <strong class:long={name.length > 10}>{name}</strong>
+      <span>{cityName}</span>
+      {#if !small && !owner.needsTempAlias}<span class="role">{operative.trade}</span>{/if}
       <span class="count">
-        {#if active && !owner.needsTempAlias}<b>On duty</b>{/if}
+        {#if duty}<b class:next={turn === 1}>{duty}</b>{/if}
         {hand.length}/{owner.handLimit}
       </span>
+      {#if status}
+        <span class="role">{status}</span>
+      {:else if cover}
+        <span class="cover" aria-hidden="true">
+          <InlineSymbol id="cover" />
+          {#each Array(cover.coverTrackLength) as _, i (i)}
+            <i class:scratched={i < cover.coverScratched}></i>
+          {/each}
+        </span>
+      {/if}
     </span>
   </button>
   {#if hand.length}
-    <div class="cards">
+    <div class="cards" onpointerenter={browse} onpointermove={browse} onfocusin={browse}>
       <div class="fan">
         {#each hand as item, i (item.id)}
           {@const d = i - (hand.length - 1) / 2}
           <button
             type="button" class="card" data-hand-card={item.id} class:chosen={selected.includes(item.id)}
             aria-label={`${item.card.title} · ${name}`}
-            style:--tilt={`${Math.max(-5, Math.min(5, d * (small ? 2 : 1.4)))}deg`}
-            style:--rise={`${Math.min(0.4, d * d * 0.04)}rem`}
+            style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
+            style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
             onclick={() => oncard(item.card, item.id, seat)}
           >
             <PlayingCard {stock} card={item.card} marks={item.marks} />
@@ -101,32 +136,51 @@
   strong { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; }
   .role { font-size: var(--font-size-label); }
   .count { display: flex; gap: var(--space-1-5); align-items: baseline; font-variant-numeric: tabular-nums; font-size: var(--font-size-label); }
-  b { color: var(--signal-attention); }
+  b { font-weight: 500; }
+  .active b, b.next { font-weight: 700; }
+  .active b { color: var(--signal-attention); }
+  .cover { display: flex; align-items: center; gap: var(--space-0-5); font-size: var(--font-size-label); }
+  .cover i {
+    width: 0.375rem; aspect-ratio: 1; border-radius: 50%;
+    background: var(--ink-primary); box-shadow: 0 0 0 1px var(--signal-attention-halo);
+  }
+  .cover .scratched { background: var(--surface-chrome); position: relative; }
+  .scratched::after {
+    content: ""; position: absolute; inset: -25% 40%; background: var(--surface-cover-foil); rotate: 35deg;
+  }
   .cards { flex: 1; min-width: 0; position: relative; height: 10.625rem; }
   .fan {
-    display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); justify-content: center;
-    width: min(100%, calc(var(--count) * 7.25rem)); margin: 0 auto;
+    display: flex; justify-content: center; align-items: flex-end; gap: var(--space-1);
+    position: absolute; width: 100%; bottom: var(--space-1);
   }
   .card {
-    position: relative; justify-self: center; width: 7.25rem; cursor: pointer; transform-origin: bottom;
-    transform: translateY(var(--rise)) rotate(var(--tilt));
-    transition: transform var(--duration-standard) var(--ease-mechanical);
+    flex: 1 1 0; min-width: 0; max-width: 7.25rem; cursor: pointer;
+    transform: translateY(var(--rise)) rotate(calc(var(--tilt) * 0.2));
+    transition-property: flex-grow, max-width, transform, margin;
   }
-  .chosen { bottom: 0.6rem; }
-  .card:hover, .card:focus-visible { z-index: 1; transform: translateY(-1.2rem) scale(1.5); }
-  .small { align-items: center; gap: var(--space-1); position: relative; }
-  .small:hover, .small:focus-within { z-index: var(--z-hover); }
+  .card.chosen { translate: 0 -0.6rem; }
+  section:is(:not(.small), .browsing) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
+  .small { gap: var(--space-1); position: relative; }
+  .browsing:has(.cards:hover, .cards:focus-within) { z-index: var(--z-hover); }
   .small .portrait { width: 4.125rem; }
-  .small .identity { gap: var(--space-0-5); width: 7rem; font-size: var(--font-size-label); }
+  .identity:has(.long) { gap: var(--space-0-5); }
+  .small .identity { gap: 0; width: 7rem; font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1; }
+  .small:has(.long) .identity { width: 10rem; }
+  .small:has(.long) .cards { width: 4.25rem; }
   .small strong { font-size: var(--font-size-card-title); }
+  strong.long { font-size: var(--font-size-label); }
   .small .cards { width: 7.25rem; height: 4.5rem; flex: none; }
   .small .fan {
-    position: absolute; top: 0; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
-    width: min(6.5rem, calc(var(--count) * 1.4rem)); transition: width var(--duration-standard) var(--ease-mechanical), top var(--duration-standard) var(--ease-mechanical);
+    align-items: flex-start; gap: 0; padding-inline: var(--space-3-5);
+    top: 0; bottom: auto; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
+    width: min(100%, calc(var(--count) * 1.125rem + 1.75rem));
+    transition-property: width, top, gap, padding;
   }
-  .small .card { width: 2.875rem; transform-origin: top; transition: width var(--duration-standard) var(--ease-mechanical), transform var(--duration-standard) var(--ease-mechanical); }
-  .small .cards:is(:hover, :focus-within) .fan { top: calc(100% - var(--space-1)); width: min(41rem, calc(var(--count) * 8rem)); }
-  .small .cards:is(:hover, :focus-within) .card { width: 8rem; }
-  .small .card:hover, .small .card:focus-visible { transform: scale(1.38); }
-  .small .card:last-child { transform-origin: top right; }
+  .small .card { margin-inline: calc(-1 * var(--space-3-5)); transform: translateY(var(--rise)) rotate(var(--tilt)); }
+  .browsing .cards:is(:hover, :focus-within) .fan {
+    top: 100%; width: min(42rem, calc(var(--count) * 7.5rem + 3rem));
+    gap: var(--space-1); padding: var(--space-2) 0 0;
+  }
+  .browsing .cards:is(:hover, :focus-within) .card { margin: 0; transform: none; }
+  .fan, .card { transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical); }
 </style>
