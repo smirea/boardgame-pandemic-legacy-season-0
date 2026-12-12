@@ -56,7 +56,9 @@ import {
   closeGame,
   evaluatePsych1,
   evaluatePsych2,
+  finishGameEndSteps,
   newCampaign,
+  readLegacyPause,
   refundPurchase,
   resolveGameEndSteps,
 } from "./legacy";
@@ -156,6 +158,7 @@ const WAIT_FRAMES = new Set<EffectFrame["t"]>([
 const POST_END_FRAMES = new Set<EffectFrame["t"]>([
   "wait-continue",
   "resolve-postgame",
+  "clear-end-area",
   "route-after-postgame",
   "wait-upkeep",
   "close-game",
@@ -621,6 +624,9 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
 function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
   const world = draft.world;
   switch (frame.t) {
+    case "read-legacy-pause":
+      readLegacyPause(world, frame.start);
+      break;
     case "read-legacy-setup":
       runLegacySetupStep(world, frame.resume);
       break;
@@ -680,6 +686,9 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
       break;
     case "resolve-postgame":
       resolveGameEndSteps(world);
+      break;
+    case "clear-end-area":
+      finishGameEndSteps(world, frame.surveillance, frame.contamination);
       break;
     case "route-after-postgame":
       if (world.campaign.month === 12) {

@@ -517,6 +517,7 @@ export type Phase =
 export type EffectFrame =
   | { t: "lobby" }
   | { t: "read-legacy-setup"; resume?: true }
+  | { t: "read-legacy-pause"; start?: string }
   | { t: "prepare-threat-board" }
   | { t: "wait-opening-threats" }
   | { t: "wait-events" }
@@ -547,6 +548,7 @@ export type EffectFrame =
   | { t: "decide"; decision: Decision }
   | { t: "wait-continue" }
   | { t: "resolve-postgame" }
+  | { t: "clear-end-area"; surveillance: CityId[]; contamination: CityId[] }
   | { t: "route-after-postgame" }
   | { t: "wait-upkeep" }
   | { t: "close-game" }

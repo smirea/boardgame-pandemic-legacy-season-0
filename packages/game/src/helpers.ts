@@ -83,6 +83,7 @@ const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
   "grant-room-reward",
   "check-objectives-resolved",
   "eval-psych",
+  "read-legacy-pause",
 ]);
 
 /** Derives the coarse gameplay phase from the highest base frame on `world.stack`. */
@@ -119,6 +120,7 @@ export function phaseOf(world: World): Phase {
       return "playing.threat";
     case "wait-continue":
       return "over";
+    case "clear-end-area":
     case "resolve-postgame":
     case "route-after-postgame":
       return "postgame";

@@ -942,14 +942,14 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       openDoor(world, "38");
       openDoor(world, "G");
       openDoor(world, "C");
-      readLegacyPause(world, "legacy/06-08");
+      pushEffect(world, { t: "read-legacy-pause", start: "legacy/06-08" });
       if (obj) finalizeDisruptTrial(world, obj, ctx.disruptedCities ?? [], 1);
       break;
     case 190: // Jun Obj 1 failed
       openDoor(world, "38");
       openDoor(world, "G");
       openDoor(world, "C");
-      readLegacyPause(world, "legacy/06-08");
+      pushEffect(world, { t: "read-legacy-pause", start: "legacy/06-08" });
       if (obj) finalizeDisruptTrial(world, obj, [], 1);
       break;
     case 104: // Jun Obj 2 complete (Sabik's Safehouse): return pawn to Mexico City + Ops 79 to Intel
@@ -1314,7 +1314,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (game && activeContactsList(c).length > 0) {
         pushDecision(world, { t: "kill-contact", source: "Debrief 139 (Declined Sabik's Offer)" });
       }
-      readLegacyPause(world, "legacy/11-02");
+      pushEffect(world, { t: "read-legacy-pause", start: "legacy/11-02" });
       break;
     case 242: // Accept Sabik's offer: Open Box 0005!
       openBox(world, "0005");
@@ -1554,13 +1554,22 @@ function presentLegacyCard(world: World, cardId: string): void {
  */
 export function readLegacySetup(world: World, resume = false): void {
   if (!resume && restoreSetup(world)) return;
+  readLegacyCard(world, "setup");
+}
+
+export function readLegacyPause(world: World, expectedCardId?: string) {
+  readLegacyCard(world, "pause", expectedCardId);
+}
+
+function readLegacyCard(world: World, mode: "setup" | "pause", start?: string) {
   const c = world.campaign;
   const cardId = c.legacyOrder[c.legacyIndex];
-  if (!cardId) return;
+  if (!cardId || (start && cardId !== start)) return;
+  if (start) c.legacyPause = null;
   const divider = cardId === "legacy/end-of-part-1" || cardId === "legacy/end-of-legacy-deck" || cardId === "legacy/sealed-end-of-legacy-deck";
-  if (!divider) {
+  if (!divider && !start) {
     const card = pack.legacyArchive[cardId]!;
-    if (card.marker === "STOP" && parseCardMonth(cardId) > c.month) return;
+    if (card.marker === "STOP" && (mode === "pause" || parseCardMonth(cardId) > c.month)) return;
     if (card.marker === "PAUSE") {
       c.legacyPause = cardId;
       return;
@@ -1570,7 +1579,7 @@ export function readLegacySetup(world: World, resume = false): void {
   presentLegacyCard(world, cardId);
   if (!divider && applyLegacyCard(world, cardId)) return;
   // Queue the next card behind anything the group has to do with the current one.
-  pushEffect(world, { t: "read-legacy-setup", resume: true });
+  pushEffect(world, mode === "setup" ? { t: "read-legacy-setup", resume: true } : { t: "read-legacy-pause" });
 }
 
 function restoreSetup(world: World): boolean {
@@ -1607,38 +1616,6 @@ function restoreSetup(world: World): boolean {
   }
 
   return false;
-}
-
-/** Triggers a PAUSE card when its condition fires (trial end, game end step 3, decline Sabik offer). */
-export function readLegacyPause(world: World, expectedCardId: string): void {
-  const c = world.campaign;
-  if (c.legacyIndex >= c.legacyOrder.length) return;
-  const nextId = c.legacyOrder[c.legacyIndex]!;
-  if (nextId !== expectedCardId) return;
-
-  c.legacyPause = null;
-  while (c.legacyIndex < c.legacyOrder.length) {
-    const cardId = c.legacyOrder[c.legacyIndex]!;
-    if (
-      cardId === "legacy/end-of-part-1" ||
-      cardId === "legacy/end-of-legacy-deck" ||
-      cardId === "legacy/sealed-end-of-legacy-deck"
-    ) {
-      presentLegacyCard(world, cardId);
-      c.legacyIndex += 1;
-      continue;
-    }
-    const card = pack.legacyArchive[cardId]!;
-    // Stop when reaching the next STOP or PAUSE card (except the expectedCardId we just triggered!)
-    if (cardId !== expectedCardId && (card.marker === "STOP" || card.marker === "PAUSE")) {
-      if (card.marker === "PAUSE") c.legacyPause = cardId;
-      break;
-    }
-    c.legacyIndex += 1;
-    presentLegacyCard(world, cardId);
-    const shouldBreak = applyLegacyCard(world, cardId);
-    if (shouldBreak) break;
-  }
 }
 
 function parseCardMonth(cardId: string): number {
@@ -2897,8 +2874,8 @@ export function resolveGameEndSteps(world: World): void {
   const game = world.game!;
 
   // Step 1: Check Objectives — fail any still-active objectives and read their failure debriefs!
-  for (const obj of game.objectives) {
-    if (obj.status !== "active") continue;
+  const obj = game.objectives.find(candidate => candidate.status === "active");
+  if (obj) {
     obj.status = "failed";
     const debriefNum =
       c.attempt === 2 && obj.debriefFailAttempt2 !== undefined
@@ -2915,6 +2892,8 @@ export function resolveGameEndSteps(world: World): void {
       detail: `${obj.title} failed at game end -> Debrief ${debriefNum}`,
     });
     readDebrief(world, debriefNum, { objective: obj, targetCity });
+    pushEffect(world, { t: "resolve-postgame" });
+    return;
   }
 
   const completedCount = game.objectives.filter((o) => o.status === "completed").length;
@@ -3083,9 +3062,15 @@ export function resolveGameEndSteps(world: World): void {
       12: c.branch === "cia" ? "legacy/12-06" : "legacy/sealed-12-06",
     };
     const pauseId = endPauseByMonth[c.month];
-    if (pauseId) readLegacyPause(world, pauseId);
+    if (pauseId) pushEffect(world, { t: "read-legacy-pause", start: pauseId });
   }
+  pushEffect(world, { t: "clear-end-area", surveillance: surveillanceAdded, contamination: contaminationAdded });
+}
 
+export function finishGameEndSteps(world: World, surveillanceAdded: CityId[], contaminationAdded: CityId[]) {
+  const c = world.campaign;
+  const game = world.game!;
+  const evaluation = game.outcome!.evaluation;
   // Step 4: Check Game End Area (return Threat cards; Infection cards stay in campaign.infectionCards for future games)
   const threatBack = game.gameEndArea.filter((t) => t.kind === "city");
   const infectionCount = game.gameEndArea.length - threatBack.length;
