@@ -1,0 +1,19 @@
+# Printed collection · 2026-12-12 · c2407dd
+
+Campaign spoilers. A04–05 and V02 evidence from the built debug routes. Compared the archive index, census, pack and reading dispositions. The archive check resolved 1,134 references. All 508 distinct scan paths served identical bytes to their sources. Cards shows 313 records with 618 printed sides, 25 additional table treatments and 48 write-ins, giving 386 entries in 15 groups. Visual checks sampled both sides by family.
+
+| Family | Count and exceptions |
+| --- | --- |
+| Player and Threat | Matched all 48 city names, countries, keypad numbers and regions and all 48 incident titles and effects. Five Events and five copies of the single `player/escalation` make 58 starting player cards. Box 0008 adds six satellites, `player/1800–1805`, for 64. |
+| Later cards | Compared all 17 Events. The 12 later ones, 12 Symptoms (04-04–15) and Relapse (09-11) retain their Legacy originals. Trial Vaccine (06-14) omits the unreadable bottle placeholder in the pack. The scan preserves it. Infection uses the first matching blank for each intensity. All 17 blanks remain in Legacy, level 0 at 02-06–08 and 04-16–18, then levels 1–3 at 06-09–12, 08-05–08 and 09-06–08. |
+| Aliases and references | Four temporary aliases duplicate tile text e78749, d9d393, 8ce16f and b03c11. Four single-sided references include blue for the green seat. Eight additions come from doors 35–37 and 39 and boxes 0007, 0004 and 0006 (two). Treat in 0001 is a specialization. The four unused cells `sheet/a8716e1c/00–03` and `mod/introduction` stay outside draw piles. |
+| Legacy | 81 + 53 ordinary including end-of-part-1 and end-of-legacy-deck. Box 0005 has its own 11-01–07, 12-01–08 and sealed end divider. Across all 150 there are 14 STOP and 18 PAUSE markers, 50 story and 100 automatic dispositions. Compare both 12-02 cards for the Morris and Sabik branches. |
+| Operations | Instructions i41, 40 numbered fronts matched to 50–89, end i00. Nine story cards cover report choices 60/61, 62/63, 64/65 and 76, 79, 81. The 31 automatic cards cover restrictions 50–59, replacement objectives 66–69 and 83–89, paired sites 70+71, 72+73, 74+75 and intel 77/78/80/82 linking to D191/224/113/151. |
+| Other readings | Matched rules and flavor for D100–252. D157 is the lone decoy. The index sheet makes 154 pages. Eight boxes, 42 pockets across three folios, entrance 47 in 0003, 27 rules and 14 separate PEARL doors are outside the card count. The reading registry totals 221 story, 188 automatic and one decoy including the two engine references. |
+
+## Reproduce at 1440×932 and 1728×1117
+
+- In Cards, jump to Warsaw, combine Here, Shown, Counted, Target and Report, compare Original print, turn with F and reset. The number and pin stayed clear and the back hid the marks. Also checked locked and ruled-out Santiago, Infection levels, all eight reference stickers and removal, landscape 00-03, both branches of 12-02 and a one-sided sheet cell.
+- Decks showed nine physical lists (303 places) and six October lists (seed 42, three players, 173 places). Threat top and incident end differed. Leave one, Right, F and reset reached 39/39, turned the last card and restored 0/39. Operations handled mixed orientations. Both indexes fit without document scroll. Opened feedback on PlayingCard and DrawPile with the full collections present, without submitting.
+- Reorder Forecast, confirm, switch to spectator and check Tracking. Saw six, zero and two faces respectively. Last card went from 1/47 to 0/48, refused another draw and returned to 48/0 after Intensify with no known faces. The Bangkok Threat and Infection went from 40/22 to 38/24 with four faces still known.
+- In Table & Turns, opened Los Angeles and the Novosibirsk discard in the four-seat Prologue and read the reverse of 00-05 through Readings. Reference stickers were exercised in Cards only. Shared discovery, replay and campaign reachability remain integration checks.
