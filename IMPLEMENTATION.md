@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `78d8fa5`, verified opening site retirements and 396 save positions across six formats. Six checks passed with 162 tests. Recheck malformed recording frames and the remaining June debrief line before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `f018d81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `4492e27`, verified every recorded state on backup import. All 376 valid staged saves and 1,456 earned commands reopened. Six checks passed with 162 tests. Correct the June debrief line before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `f018d81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -16,7 +16,7 @@
 | F · People and files | [Simultaneous signing](docs/playtests/wardrobe-shared-check.md), [passport editing and upgrades](docs/playtests/passport-edit.md), issued booklets, [travel](docs/playtests/travel-check.md), [manual](docs/playtests/reference-check.md) and shared forms. | Review claimed faces. Coordinate with the separate artwork owner. |
 | G · Story and objects | [Five corrected voices](docs/playtests/sound-check.md), grade and confrontation cues, box and sticker handling, [briefcase](docs/playtests/briefcase-check.md). | Remaining live sounds, interruption timing, listening and the full story audit. |
 | H–M · Campaign | [Four sites](docs/playtests/room-check.md), [upgrades](docs/playtests/budget-check.md), both December confrontations and [annual review](docs/playtests/outcome-check.md) rehearsed. | Recheck opening corrections, May findings and earned endings. Every conditional outcome still needs evidence. |
-| P–V · Verification | Three independent player profiles, notes and rotating captures. [Recorded commands and cues](docs/playtests/transition-check.md) have a separate audit. | Finish May debrief through the last game, fork the earned November decision, reconcile omissions and obtain the full Neon XHigh audit. |
+| P–V · Verification | Three independent player profiles, notes and rotating captures. [Recorded commands and cues](docs/playtests/transition-check.md) have a separate audit. | Finish June debrief through the last game, fork the earned November decision, reconcile omissions and obtain the full Neon XHigh audit. |
 
 The owner settled Q1–Q4 on December 11. The starting revision is `a25250d` on `master`. The independent component base is `b5e23f5`. The ignored audit predating `4a42a99` describes retired screens. Use only current evidence.
 
@@ -184,7 +184,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [x] D02 Exercise solo multi-hand, local pass-and-play and networked games for two, three and four seats. Name, claim, leave, reclaim, assign a passport, invite, join a listed or protected room and handle errors. Prove identity separation across browser profiles.
 - [ ] D03 Validate who can start, repeat the Prologue or begin January, choose a starting alias and resume a later month. Preserve campaign ownership, seating changes, available identities and personal wardrobe notices.
 - [ ] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
-- [ ] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
+- [x] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
 - [ ] D06 Record setup through the final consequence of each attempt, including out-of-turn decisions and between-game events. Run replay through the same table and conductor, with pause, seek, speed, progress and inspection. Seeking cannot alter a save, confirm a choice or repeat a reward.
 - [ ] D07 Handle unavailable assets, network failure, loading, incompatible versions and interrupted recovery with a specific way forward. Do not let a blank or misleading table become the first sign of a problem.
 
@@ -389,6 +389,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `de3b21f` | B05 C09 E10–11 M06 · [Incident effects](docs/playtests/threat-check.md#incident-draws-and-pile-names-after-june) | Replayed a copy of the June fourth-agent draw at both sizes. Confirmed the drawn city, actual bottom effect, same-wave token timing and Infection exception. Checked the marker and supplies. | Escalation discard timing and cleanup remain open. |
 | 2026-12-12 · after `2c51094` | H03 M06 B01 · [June keypad feedback](docs/playtests/room-check.md#june-keypad-feedback) | At both sizes, confirmed that the inspector identifies a missing symbol before selection and that the basement accepts two matching cards without discarding them. | The route and card rules did not change. |
 | 2026-12-12 · after `78d8fa5` | G07 G09 M07 M09 M12S D05 · [retiring sites](docs/playtests/summer-check.md#site-retirement-recheck) | Retired all three site pairs before briefing. Checked both sizes, interrupted tears, 396 save and replay positions and six root checks with 162 tests. | Neon confirmed swap consent and accepted names at `f018d81`. It found an incomplete D190 correction and insufficient structural checks on replay frames. |
+| 2026-12-12 · after `4492e27` | D05 · [Backup validation](docs/playtests/contracts-check.md#current-recording-validation) | Checked intermediate frames in addition to the start and end states. Neither profile wrote any damaged backup. Both resumed the next page of a valid one on reload. Six checks and 162 tests passed. |
 
 ### Milestone follow-through
 
@@ -396,7 +397,7 @@ Use this format for results and keep the current checkpoint above short enough t
 
 - [x] M06, E12. File Help from Sabik while usable.
 - [ ] G02, M06. Correct the remaining reference to three cities in D190, including spoken delivery.
-- [ ] D05. Validate recorded worlds even when no version migration is required.
+- [x] D05. Validate recorded worlds even when no version migration is required.
 - [x] M06, B09. Preserve valid Encoded Messages proposals through Begin turn.
 - [x] M06, C09. Show the actual Incident effect and distinguish City and Infection piles.
 - [x] M06, H03. Clarify keypad refusals.

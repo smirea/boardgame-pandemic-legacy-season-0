@@ -1,4 +1,4 @@
-import { buildAnimationCues, parseGameRecording, recordingFrames, type AnimationCue, type GameRecording, type World } from "@repo/game";
+import { buildAnimationCues, parseGameRecording, recordingFrames, violations, type AnimationCue, type GameRecording, type World } from "@repo/game";
 import type { ReplayMarker } from "@stefan.inc/boardgame-engine";
 import { disclosedWorld, presentTransition, readingIndex, type Moment, type ReadingPosition } from "./presentation.ts";
 
@@ -11,6 +11,10 @@ export type LoadedReplay = {
 export function loadReplay(raw: unknown): LoadedReplay {
   const record = parseGameRecording(raw);
   const states = recordingFrames(record);
+  for (const [index, world] of states.entries()) {
+    const [problem] = violations(world);
+    if (problem) throw new Error(`Invalid recording at step ${index}: ${problem}`);
+  }
   const frames: LoadedReplay["frames"] = [{ world: states[0]!, moment: null, step: 0, cues: [] }];
   const markers: ReplayMarker[] = [];
   const limit = record.meta.reading as (ReadingPosition & { step: number }) | undefined;

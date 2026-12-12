@@ -1,6 +1,7 @@
 import { cityDef, counterIntelligenceMove, topDecision, trialBlankSummary, unusedTrialCards } from "./helpers";
 import { intensifiedCards } from "./odds";
 import type { Game, LogEntry, World } from "./state";
+import { validateWardrobe } from "./wardrobe";
 
 type Intensify = Extract<LogEntry, { t: "escalation" }>;
 
@@ -82,7 +83,26 @@ function trialLog(game: Game) {
   return updated;
 }
 
-export function restoreTrialHistory(world: World): World {
+export function restoreSavedWorld(world: World, previous?: World): World {
+  const { table, stack, campaign, game } = world;
+  if (!Array.isArray(stack) || stack.some(frame => typeof frame?.t !== "string")) {
+    throw new Error("Invalid save: missing world.stack");
+  }
+  if (!Array.isArray(table?.seats) || table.seats.some(seat =>
+    typeof seat?.name !== "string" || typeof seat.player !== "string" || typeof seat.seat !== "string")) {
+    throw new Error("Invalid save: missing seats");
+  }
+  if (!Array.isArray(campaign?.results) || !Array.isArray(campaign.readings) ||
+    !Array.isArray(campaign.seating) || !campaign.passports || !campaign.cities) {
+    throw new Error("Invalid save: incomplete campaign");
+  }
+  if (game !== null && (!game?.players || !Array.isArray(game.log) || !Array.isArray(game.objectives))) {
+    throw new Error("Invalid save: incomplete game");
+  }
+  if (!previous || campaign.wardrobe !== previous.campaign.wardrobe) validateWardrobe(campaign.wardrobe);
+  const training = game?.prologueRestore;
+  if (training && training.wardrobe !== previous?.game?.prologueRestore?.wardrobe) validateWardrobe(training.wardrobe);
+
   if (!world.game || ![2, 6, 9].includes(world.campaign.month)) return world;
   const log = trialLog(world.game);
   return log ? { ...world, game: { ...world.game, log } } : world;

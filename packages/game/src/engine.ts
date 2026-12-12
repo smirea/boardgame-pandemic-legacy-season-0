@@ -1,5 +1,5 @@
 import { upgradeWardrobe } from "./wardrobeUpgrade";
-import { restoreTrialHistory } from "./historyUpgrade";
+import { restoreSavedWorld } from "./historyUpgrade";
 import {
   applyFitting,
   defaultAliasEntries,
@@ -8,7 +8,6 @@ import {
   markSeen,
   recordSharedSections,
   unseenGear,
-  validateWardrobe,
   type Fitting,
 } from "./wardrobe";
 import { createDebugController, entriesSince } from "@stefan.inc/boardgame-engine";
@@ -1099,10 +1098,9 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     const upgrade = campaign.wardrobe.sharedSections === undefined;
     if (upgrade) campaign.wardrobe.sharedSections = [];
     upgradeWardrobe(campaign.wardrobe);
-    validateWardrobe(campaign.wardrobe);
     if (upgrade && result.game && campaign === result.campaign) recordSharedSections(campaign);
   }
-  return restoreTrialHistory(result);
+  return restoreSavedWorld(result);
 }
 
 /** Parses v2 saves natively and upgrades legacy v1 saves into the Effect Stack format. */
@@ -1113,7 +1111,6 @@ export function parseSave(raw: unknown): Save {
   if (obj.version === 2) {
     const world = obj.world as Record<string, unknown> | undefined;
     if (!world || typeof world !== "object") throw new Error("Invalid save: missing world");
-    if (!Array.isArray(world.stack)) throw new Error("Invalid save: missing world.stack");
     return { version: 2, world: normalizeSavedWorld(structuredClone(world)) };
   }
 

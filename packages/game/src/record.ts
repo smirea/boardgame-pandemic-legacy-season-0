@@ -16,7 +16,7 @@ import type {
 import type { Command, EngineState, Save } from "./engine";
 import { createEngineState, gameEngine, parseSave, toSave } from "./engine";
 import { phaseOf, topDecision } from "./helpers";
-import { recoverRecordedDiscard, restoreTrialHistory } from "./historyUpgrade";
+import { recoverRecordedDiscard, restoreSavedWorld } from "./historyUpgrade";
 import type { Phase, World } from "./state";
 import { upgradeRecordingSteps } from "./wardrobeUpgrade";
 
@@ -36,8 +36,9 @@ export function createRecording(
   });
 }
 
-function needsMigration({ world: { campaign, game } }: Save) {
-  return campaign.wardrobe?.version !== 2 || (game !== null && "peekedThreatCards" in game);
+function needsMigration({ version, world: { campaign, game } }: Save) {
+  return version !== 2 || campaign.wardrobe?.version !== 2 ||
+    campaign.wardrobe.sharedSections === undefined || (game !== null && "peekedThreatCards" in game);
 }
 
 // Only the first append after loading can cross a migration. The lobby and the
@@ -79,7 +80,7 @@ export function recordingFrames(
 ): World[] {
   let previous: World | undefined;
   return framesOf(recording, options).map(save => {
-    const world = needsMigration(save) ? parseSave(save).world : restoreTrialHistory(save.world);
+    const world = needsMigration(save) ? parseSave(save).world : restoreSavedWorld(save.world, previous);
     previous = previous ? recoverRecordedDiscard(world, previous, true) : world;
     return previous;
   });
