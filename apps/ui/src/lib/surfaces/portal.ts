@@ -99,26 +99,51 @@ export function anchoredTopLayer(
   };
 }
 
-let activeSlipDismiss: (() => void) | null = null;
+let activeSlip: {
+  dismiss: () => void;
+  popover?: HTMLElement;
+  observer?: MutationObserver;
+} | null = null;
 
 function escapeInspection(event: KeyboardEvent) {
-  if (!activeSlipDismiss || event.key !== "Escape" || event.defaultPrevented) return;
+  if (!activeSlip || event.key !== "Escape" || event.defaultPrevented) return;
+  const { popover, dismiss } = activeSlip;
+  if (popover && (popover.closest("[inert]") || !popover.checkVisibility({ visibilityProperty: true }))) {
+    dismiss();
+    return;
+  }
   event.preventDefault();
   event.stopPropagation();
-  if (!event.repeat) activeSlipDismiss();
+  if (!event.repeat) dismiss();
 }
 
-export function claimActiveSlip(dismiss: () => void) {
-  if (activeSlipDismiss && activeSlipDismiss !== dismiss) {
-    activeSlipDismiss();
+export function claimActiveSlip(dismiss: () => void, popover?: HTMLElement) {
+  if (popover?.closest("[inert]")) {
+    dismiss();
+    return;
   }
-  activeSlipDismiss = dismiss;
+  if (activeSlip) {
+    activeSlip.observer?.disconnect();
+    if (activeSlip.dismiss !== dismiss) activeSlip.dismiss();
+  }
+  activeSlip = { dismiss, popover };
+  if (popover) {
+    // A manual popover stays in the top layer when a cover makes its table inert.
+    const observer = new MutationObserver(() => {
+      if (popover.closest("[inert]")) dismiss();
+    });
+    for (let parent = popover.parentElement; parent; parent = parent.parentElement) {
+      observer.observe(parent, { attributeFilter: ["inert"] });
+    }
+    activeSlip.observer = observer;
+  }
   window.addEventListener("keydown", escapeInspection, true);
 }
 
 export function releaseActiveSlip(dismiss: () => void) {
-  if (activeSlipDismiss !== dismiss) return;
-  activeSlipDismiss = null;
+  if (activeSlip?.dismiss !== dismiss) return;
+  activeSlip.observer?.disconnect();
+  activeSlip = null;
   window.removeEventListener("keydown", escapeInspection, true);
 }
 

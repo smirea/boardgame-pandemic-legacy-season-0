@@ -41,6 +41,7 @@
   let anchorEl = $state<HTMLElement | null>(null);
   let popoverEl = $state<HTMLElement | null>(null);
   let open = $state(false);
+  let suppressHover = false;
   let openTimer: ReturnType<typeof setTimeout> | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -56,27 +57,35 @@
   }
   onDestroy(cancelTimers);
 
-  function dismissAll() {
+  function clearPreview() {
     cancelTimers();
     open = false;
+  }
+
+  function dismissAll() {
+    clearPreview();
     if (pinned) ondismiss?.();
   }
 
-  // Moving a cover can put a stationary pointer over the control below it.
+  function dismissInspection() {
+    suppressHover = true;
+    dismissAll();
+  }
+
   function show() {
-    if (disabled) return;
+    if (disabled || pinned) return;
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
     }
-    if (open || interactive || pinned) {
+    if (open || interactive) {
       open = true;
       return;
     }
     if (openTimer) return;
     openTimer = setTimeout(() => {
       openTimer = null;
-      open = true;
+      if (!anchorEl?.closest("[inert]")) open = true;
     }, 110);
   }
 
@@ -96,37 +105,55 @@
 
   $effect(() => {
     if (disabled) untrack(dismissAll);
-    if (!visible) return;
-    untrack(() => claimActiveSlip(dismissAll));
-    return () => releaseActiveSlip(dismissAll);
+    else if (pinned) {
+      suppressHover = true;
+      clearPreview();
+    }
+  });
+
+  $effect(() => {
+    const popover = popoverEl;
+    if (!popover) return;
+    untrack(() => claimActiveSlip(dismissInspection, popover));
+    return () => releaseActiveSlip(dismissInspection);
   });
 
   function handleWindowKeydown(event: KeyboardEvent) {
     if ((open || openTimer) && !interactive && !pinned && (event.key === "Enter" || event.key === " ")) {
+      if (isDisabledTrigger(event.target)) return;
       dismissAll();
       return;
     }
-    if (openTimer && event.key === "Escape") dismissAll();
+    if (openTimer && event.key === "Escape") dismissInspection();
+  }
+
+  function isDisabledTrigger(target: EventTarget | null) {
+    return target instanceof Element && anchorEl?.contains(target) && target.closest('[aria-disabled="true"]');
   }
 
   function handleWindowPointerDown(event: PointerEvent) {
     if (!visible && !openTimer) return;
     const target = event.target as Element | null;
     if (target && popoverEl?.contains(target)) return;
-    if (target && anchorEl?.contains(target) && (interactive || pinned || target.closest('[aria-disabled="true"]'))) return;
+    if (isDisabledTrigger(target) || (target && anchorEl?.contains(target) && (interactive || pinned))) return;
     dismissAll();
   }
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} onpointerdown={handleWindowPointerDown} onblur={scheduleClose} />
+<svelte:window onkeydown={handleWindowKeydown} onpointerdown={handleWindowPointerDown} onblur={dismissAll} />
 
 <span
   bind:this={anchorEl}
   class="inspect-anchor"
-  onpointermove={show}
+  onpointerenter={() => suppressHover = pinned}
+  onpointermove={event => {
+    // A moving cover can uncover a trigger under a stationary pointer.
+    if (!suppressHover && event.pointerType !== "touch") show();
+  }}
   onpointerleave={scheduleClose}
+  onclick={event => { if (isDisabledTrigger(event.target)) show(); }}
   onfocusin={event => {
-    if (interactive || pinned || (event.target instanceof Element && event.target.matches(":focus-visible"))) show();
+    if (interactive || (event.target instanceof Element && event.target.matches(":focus-visible"))) show();
   }}
   onfocusout={scheduleClose}
 >
