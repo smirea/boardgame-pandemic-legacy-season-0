@@ -6,7 +6,9 @@ Open `/` for the poster home, `/character-builder` to build a sample operative o
 
 **At the table** · Leave **Show tutorials on this device** on for a guided start in the Prologue or January. Draw normally, step ahead or skip the tour. Hover, focus or select a marked phrase to recall its illustration. Escape closes the note. The table menu lets you turn help off or reset this campaign’s tips without affecting other players.
 
-**For authors** · Rehearse in [Tutorials](apps/ui/src/routes/debug/tutorials/+page.svelte) and compare the supplied material in [Originals](apps/ui/src/routes/debug/originals/+page.svelte). Follow the [authoring guide](docs/design/directives/008-tutorials.md) and [archive policy](docs/design/directives/009-originals.md). The [coverage report](docs/playtests/tutorial-check.md) contains campaign spoilers.
+**At the first briefing** · The game handles setup instructions and lookups. In January, choose **Create aliases** after Coop speaks. Take turns choosing a look, opening **Passport**, naming the alias and signing. The last signature resumes the story for everyone.
+
+**For authors** · Rehearse in [Tutorials](apps/ui/src/routes/debug/tutorials/+page.svelte) and compare the supplied material in [Originals](apps/ui/src/routes/debug/originals/+page.svelte). Follow the [authoring guide](docs/design/directives/008-tutorials.md), [archive policy](docs/design/directives/009-originals.md) and [digital reading direction](docs/design/directives/010-digital-readings.md). The [coverage report](docs/playtests/tutorial-check.md) and [card and voice audit](docs/design/digital-readings-progress.md) contain campaign spoilers.
 
 | Section | Contents |
 | --- | --- |

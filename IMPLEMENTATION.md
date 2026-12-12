@@ -6,6 +6,8 @@
 
 **In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `4cb41d3`, integrated printed faces, Renderer and Pieces recovery, keyboard access to the debrief sheet and the refusal audit. Both sizes and all six checks passed with 158 tests. The recovery review through `23b90e1` reopened B10, B11, D02 and D05. Address the June observations, campaign writes and room handovers before resuming play. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
+**Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. Follow T01–07 for the integrated review. The shared campaign and G04 listening work remain separate.
+
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
 | Area | Verified in the integrated game | Still to resolve or prove |
@@ -111,6 +113,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Portrait, wardrobe and travel retry | A05 A08 D07 F01 F05–06 V02 | lib/agents/{AgentPortrait.svelte,identity.svelte.ts}, lib/passports/{GearSwatch.svelte,swatches.ts,TravelNotice.svelte,travel/}, debug/wardrobe and debug/travel-rewards, docs/playtests/portrait-recovery.md | existing | Assigned. Preserve selected outfits and unclaimed travel rewards through failed artwork. |
 | Upgrade city counts | H07 C03 F02 M05–06 | lib/resolution/{Budget.svelte,budget.ts}, docs/playtests/upgrade-city-check.md | existing | Assigned. Show surveillance counts and the chosen location before purchase without changing targets or costs. |
 | Tutorial framework and Originals | T01–06 B04 E02 G01 G03 | Shared topics, rule cards, table guidance, illustrated readings, debug archive and integration | Tutorials, Originals | [Built rehearsal and surface audit](docs/playtests/tutorial-check.md). Both opening paths, a shared Prologue, replay and archive recovery. |
+| Digital readings | T07 G01–03 G09 B04 F02 | lib/story, session, creator, audio and [line decisions](docs/design/digital-readings-progress.md) | Story & Sound, Table & Turns | Neon Medium reviewed both faces of 150 cards and all 223 original lines. Integrated the cuts, ordered signatures and save compatibility. |
 | Briefing annotations | T03 B04 G01–03 G09 | lib/tutorial/briefings.ts | Dialogue | Integrated [70 reviewed lines](docs/playtests/tutorial-briefings.md), including Operations and written inserts. |
 | Debrief annotations | T03 B04 G01–03 G09 | lib/tutorial/debriefs.ts | Dialogue | Integrated [153 reviewed lines](docs/playtests/tutorial-debriefs.md), including both voices in the interrupted memo. |
 | Printed references | T04 B04 G01 E01 | lib/tutorial/cards.ts and lib/tutorial/vocabulary.ts | Cards | Integrated [all 386 entries](docs/playtests/tutorial-cards.md), both sides and reference sticker combinations. |
@@ -265,7 +268,7 @@ Each row needs the normal path and evidence for its conditional outcomes. Use [t
 
 ## T · Teach at the table
 
-Follow [008](docs/design/directives/008-tutorials.md) and [009](docs/design/directives/009-originals.md). Keep the [surface audit](docs/playtests/tutorial-check.md) current when adding a reading, printed family or decision. The [Originals index](apps/ui/src/routes/debug/originals/+page.svelte) supersedes the earlier in-game scan switch and individual debug galleries.
+Follow [008](docs/design/directives/008-tutorials.md), [009](docs/design/directives/009-originals.md) and [010](docs/design/directives/010-digital-readings.md). Keep the [surface audit](docs/playtests/tutorial-check.md) current when adding a reading, printed family or decision. The [Originals index](apps/ui/src/routes/debug/originals/+page.svelte) supersedes the earlier in-game scan switch and individual debug galleries.
 
 **Integrated rehearsal, December 12.** The isolated guide preceded live play and the three annotation passes. Checked both starts from the poster, two independent seats through the Prologue result, restored introductions and January replay. The [audit](docs/playtests/tutorial-check.md) separates live evidence from staged branches and records the review fixes. G04 retains the complete human listening pass.
 
@@ -275,6 +278,7 @@ Follow [008](docs/design/directives/008-tutorials.md) and [009](docs/design/dire
 - [ ] T04 Audit each printed family, face and inspection surface. Keep later concepts behind their actual discovery. Verify on-demand terms in the game and in the archive.
 - [ ] T05 Verify persistence, local controls, reconnect, replay, interruption and presentation boundaries at both laptop sizes. Record the integrated checks and independent reviews.
 - [ ] T06 Keep all original scans and comparison controls in [Originals](docs/design/directives/009-originals.md). Check source text and description search, all records and loose media, native readings, backs, stickers, handling and loss at both sizes.
+- [ ] T07 Review [both faces and every line](docs/design/digital-readings-progress.md). Keep dialogue, meaningful rules, discoveries and decisions. Replace handling, lookups and filing with their actions. Sign passports in seat order and resume on the last signature. Verify audio, disclosure and recovery.
 
 ## P · Learn by playing
 
@@ -393,6 +397,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · `4cb41d3..e3dae16` | A04–05 A08 C07 V02 · [desk](docs/playtests/desk-recovery.md) and [print](docs/playtests/print-recovery.md) | Integrated at both sizes. Blocked the car in Renderer and Pieces. Retry restored live canvases without navigation. Ran Burst and opened Pink Roadster. Cards retried a blocked map and scan, retained focus through failure and returned it to Enlarge on success. Decks restored the Event and 267 paints. Reached the index footer via Tab and End and returned via Escape. |
 | 2026-12-12 · `e3dae16` | B01 E06 E12 V03 · [refusals](docs/playtests/refusal-check.md) | The controlled audit of 24 liabilities and ten restrictions records 17 paid refusals and legal controls. The final Sabik use is fixed in `4cb41d3`. Check reasons hidden by legal alternatives and reconcile the Hesitant payment. |
 | 2026-12-12 · June attempt 1 | M06 E12 H01–04 · [June notes](docs/playtests/seaside.md#june--first-attempt) | Two of three complete, 202 June commands verified. All three seats reported the missing Operations card. Keep the recovered result awaiting debrief. |
+| 2026-12-12 · through `d769877` | T01–07 G01–03 F02 B04 · [tutorials and Originals](docs/playtests/tutorial-check.md), [readings](docs/design/digital-readings-progress.md#4-verification) | Both laptop sizes, both starts, four-seat January and a shared Prologue. Verified all 1,524 Originals entries, six staged years, replay positions, edited recordings and all 160 tests. | Addressed silent/reload introductions, table toolbar collision and missing Decks help. Integrated review pending. G04 stays open. |
 
 ### Milestone follow-through
 

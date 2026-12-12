@@ -1,6 +1,6 @@
 # Teaching at the table · integrated audit
 
-December 12, 2026 · T01–06, with evidence for A04, A08, B04, E02 and G01–03. Campaign spoilers. Read [AGENTS.md](../../AGENTS.md) in full on entry, on handoff and immediately after every compaction before resuming.
+December 12, 2026 · T01–07, with evidence for A04, A08, B04, E02 and G01–03. Campaign spoilers. Read [AGENTS.md](../../AGENTS.md) in full on entry, on handoff and immediately after every compaction before resuming.
 
 ## Scope
 
@@ -8,11 +8,11 @@ The [framework](../design/directives/008-tutorials.md) first ran in the isolated
 
 | Material | Reviewed | Linked | Intentionally plain | Phrases |
 | --- | ---: | ---: | ---: | ---: |
-| [Briefings, Operations and inserts](tutorial-briefings.md) | 70 lines | 39 | 31 | 60 timed, 17 written |
+| [Briefings, Operations and inserts](tutorial-briefings.md) | 65 lines | 34 | 31 | 55 timed, 17 written |
 | [Debriefs](tutorial-debriefs.md) | 153 lines | 80 | 73 | 120 timed |
-| Total | 223 lines | 119 | 104 | 197 |
+| Total | 218 lines | 114 | 104 | 192 |
 
-The story manifest has 212 recorded lines and 11 written ones. We used word alignments from the supplied audio, checked anchors against every caption and sampled real playback. The two final-review recordings reach “operational score” at 3.18 and 3.00 seconds respectively. I did not listen to every recording end to end. The project’s wider listening and campaign work remains separate.
+The [digital edit](../design/digital-readings-progress.md) retained 208 recorded lines and ten written ones. Five of the original 70 briefing and insert lines gave way to their actions. The final evaluation now goes straight to the score. The tutorial data covers all 218 remaining lines. We aligned cues to words in the supplied audio, checked anchors against every caption and sampled real playback. G04 tracks the full listening pass.
 
 The [card audit](tutorial-cards.md) covers both orientations of all 386 entries in 15 families. I reloaded the integrated catalog through Vite. There are candidate notes on 318 fronts and 93 reverses before campaign filtering. All 226 generic or absent reverses yielded no topics. I also exercised every subset of eight action stickers on four reference sheets, 1,024 combinations. The [62 topics](../../apps/ui/src/lib/tutorial/topics.ts) also serve board pieces, decisions, rules and documents.
 
@@ -34,7 +34,7 @@ The [card audit](tutorial-cards.md) covers both orientations of all 386 entries 
 
 The action log, chat, player names, votes, audio controls and cosmetic choices stay literal. A hand card, sealed object, scratch, tear or drag keeps its original input. Avoid interactive terms inside an existing button or hover slip. Use the neighboring detail or filed copy. The [Originals](../design/directives/009-originals.md) tab deliberately shows the unannotated source.
 
-## Built interaction evidence
+## Built interaction evidence before the digital edit
 
 Ran the built UI and API with `bun run start` and used the project’s physical input harness at 1440×932 and 1728×1117. Document heights matched both viewports. Long indexes scrolled in their own panels.
 
@@ -49,6 +49,12 @@ Ran the built UI and API with `bun run start` and used the project’s physical 
 The milestone review found premature voice consumption, dismissal that lasted too long, lost terms in filed quotations, incorrect region badges, repeated introductions, Escape ordering and incomplete validation. The integrated guide uses the audio clock, the specific mention, the currently projected reading, and independent sequence progress. The registry rejects duplicate, missing, stale, overlapping and out-of-order entries. The parsing test also executes that contract in the normal Bun suite.
 
 The content reviews led to more specific vocabulary, corrected July timing, a neutral map symbol and named region patterns. The printed front-cover instruction stays plain. A generic card back drops both the title and links. The trial note covers the all-remaining-cities case. The objective retains its own location restriction. The March assessment can disclose Restrictions before Door A. The budget, Bug, chronic infection and Relapse explanations use their actual discovery, including the Relapse reading itself. The free asset grant no longer implies a purchase.
+
+## Follow-up in the digital edition
+
+The integrated review found four issues. The silent introduction was not being remembered on a voiced line, and returning before sound was unlocked suppressed the introduction altogether. In Tutorials, the alias note now yields to Acquire targets on the next silent reading. Reloading the live Prologue before Coop’s cue shows the first note. The guide measures the table tools to keep a left-hand note clear. In the 1440×932 rehearsal, Soviet agents began at y=236 below the toolbar ending at y=224. The Decks workbench now supplies the same guide as the live spread. Opened Incident from the six-card Forecast.
+
+The [reading verification](../design/digital-readings-progress.md#4-verification) covers the new January handoff and updated presentation order. A character now speaks directly. Shared dialogue, local suggestions, revealed documents and future objectives still have independent lifetimes. The decision to enter setup stays with the group.
 
 ## Originals
 

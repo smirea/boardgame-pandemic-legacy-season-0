@@ -20,7 +20,7 @@ Keep the cast’s complexions. Give the fair faces enough variation in age, expr
 
 ![Frank tries a boxed beard with his jacket and rose still in view](../reference/wardrobe-mirror.webp)
 
-Write the alias on the identity page, choose the occupation on the facing page and sign on the signature line. **Wardrobe** returns to the same disguise. Preserve the draft through a change of clothes. If another player signs for the chosen occupation first, identify the signer and keep the rest of the draft.
+Write the alias on the identity page, choose the occupation on the facing page and sign on the signature line. **Wardrobe** returns to the same disguise. Preserve the draft through a change of clothes. [Pass the creator in seat order](010-digital-readings.md). Show who already holds each claimed occupation.
 
 ![Frank's passport ready to sign](../reference/wardrobe-alias.webp)
 
