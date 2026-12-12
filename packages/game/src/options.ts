@@ -1,4 +1,4 @@
-import { defaultAliasEntries } from "./wardrobe";
+import { canPreparePassport, defaultAliasEntries, signingStage } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
 import { actionCost, assemblyRequirements, cardsByAffiliation, intelExchanges, neutralizeRestriction, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
@@ -254,11 +254,19 @@ function addDecisionOptions(
   switch (top.t) {
     case "create-aliases": {
       const defaults = defaultAliasEntries(top.affiliation, top.signed);
+      const ready = signingStage(c.seating, top.signed) === "ready";
       push(
         `create-aliases:${top.affiliation}`,
-        `Create ${top.affiliation} aliases (default names/occupations; or customize via JSON)`,
+        ready ? "File all four passports" : `Create ${top.affiliation} aliases (default names/occupations; or customize via JSON)`,
         { t: "create-aliases", entries: defaults },
       );
+      for (const color of PASSPORT_COLORS) {
+        if (top.signed?.[color] || !canPreparePassport(c.seating, top.signed, seat, color)) continue;
+        addIfLegal(out, world, undoDepth, {
+          key: `sign-passport:${color}`, label: `Sign ${defaults[color].name}`, category: "decision",
+          command: { type: "SIGN_PASSPORT", color, affiliation: top.affiliation, ...defaults[color], player },
+        });
+      }
       break;
     }
 

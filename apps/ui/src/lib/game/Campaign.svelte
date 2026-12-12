@@ -89,7 +89,8 @@
     return null;
   });
   const travel = trackTravel(() => session);
-  const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||
+  let reviewing = $state(false);
+  const vote = $derived(stage === "forge" ? reviewing : session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
   let back = $state<HTMLButtonElement>();
@@ -216,6 +217,7 @@
               session, decision,
               seats: view.table.seats.map((s) => passportForSeat(view, s.seat)),
               onstepaside: () => aside = true,
+              onreview: visible => reviewing = visible,
             }} />
           {:else if stage === "setup.events"}
             <Funding {session} {view} {assets} />

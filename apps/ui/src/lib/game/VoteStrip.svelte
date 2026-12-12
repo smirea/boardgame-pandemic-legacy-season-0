@@ -69,6 +69,7 @@
       case "RESOLVE_DOOR_14": return briefcase[choice.choice];
       case "DECIDE": {
         const answer = choice.answer;
+        if (answer.t === "create-aliases") return "File passports";
         if (answer.t === "door14-briefcase") return briefcase[answer.choice];
         if (answer.t === "place-counter-surveillance") return pack.cityById[answer.city].name;
         if (answer.t === "sabik-offer") return answer.choice === "accept" ? "Accept" : "Decline";

@@ -8,6 +8,7 @@ import {
   type OccupationId,
   type PlayerId,
   type RegionId,
+  type SeatId,
 } from "./ids";
 import {
   awardById, byId, destinations, fitsPerson, fittedPiece, gearById, gearSlots, legacyCut, naturalHair, peopleIds,
@@ -18,7 +19,22 @@ export {
   awardById, fitsPerson, fittedPiece, gearById, gearSlots, people, peopleIds, starterGear, travelAwards, wardrobeCatalog,
   type BodyFrame, type Booklet, type Gear, type GearSlot, type Person,
 } from "./wardrobeCatalog";
-import type { Campaign } from "./state";
+import type { Campaign, Decision } from "./state";
+
+type Signatures = Extract<Decision, { t: "create-aliases" }>["signed"];
+
+export function signingStage(seating: Campaign["seating"], signed: Signatures) {
+  if (PASSPORT_COLORS.every(color => signed?.[color])) return "ready";
+  return seating.some(s => s.passport && !signed?.[s.passport]) ? "personal" : "reserve";
+}
+
+export function canPreparePassport(
+  seating: Campaign["seating"], signed: Signatures, seat: SeatId, color: PassportColor,
+): boolean {
+  const wearer = seating.find(s => s.passport === color);
+  if (wearer) return wearer.seat === seat;
+  return signingStage(seating, signed) === "reserve";
+}
 
 export function defaultAliasEntries(
   affiliation: Affiliation,

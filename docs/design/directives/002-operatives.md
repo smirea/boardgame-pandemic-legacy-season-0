@@ -8,6 +8,12 @@ The character builder is a destination in its own right, accessible at creation 
 
 Open the real passport on demand while building. The player can return to the exact same operative, alias, clothes and unfinished choices. Looking at another booklet never changes the active alias in play. Signing an identity remains an explicit act.
 
+## Four signatures
+
+In January, April and August let each player choose a name, occupation and disguise for their own booklet before the group works on any spares. A seated person can then prepare a reserve booklet for the group. Signing fixes the chosen face across affiliations and reserves the occupation. A second signature cannot replace it. A spare has no player or pawn.
+
+Show all four signed portraits, their names, occupations and holders together. Let players open the corresponding pages for inspection. Wait for everyone to agree before filing the set and continuing the story. Older recordings retain the signatures and automatic filing that actually occurred at the table.
+
 ## Tailoring
 
 Check every base person, cut and compatible garment across the full figure, passport photo, table portrait and map standee. Look first at the join from jaw to neck to shoulders. Preserve skin tone, anatomy, cast shadow and which side of the collar sits in front. Check sideburns, ears, hat brims, eyebrows, nose bridge, facial hair and lapel pins in combination. A single attractive default pose is insufficient.

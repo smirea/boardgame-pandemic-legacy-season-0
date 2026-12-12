@@ -152,6 +152,9 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
   for (const { command, patch } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
+    if (command.type === "SIGN_PASSPORT" && patch.some(({ p, v }) =>
+      p[2] === "passports" && p.at(-1) === "created" && v === true
+    )) rules.autoFilePassports = true;
     if (command.type === "START_GAME" && patch.some(({ p, v }) =>
       p[1] === "game" && p.length === 2 && v && typeof v === "object" && "players" in v &&
       Object.values(v.players as NonNullable<World["game"]>["players"]).some(player => player.tempAlias)

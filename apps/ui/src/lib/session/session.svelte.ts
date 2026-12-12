@@ -8,6 +8,8 @@ import {
   recordGameStep,
   reject,
   SEAT_IDS,
+  signingStage,
+  topDecision,
   toSave,
   viewFor,
   type AnimationCue,
@@ -905,10 +907,12 @@ export class GameSession implements SessionView {
       cmd = { ...cmd, player: holder.player };
     }
     if (cmd.type === "TAKE_SEAT" && this.view?.phase !== "lobby") return this.#refuse(actor, "Rename an operative in the lobby");
+    const signing = topDecision(world);
     const reason = this.#presentation
       ? "Finish the current reading first"
-      : cmd.type === "DECIDE" && cmd.answer.t === "create-aliases"
-        ? "Each operative must sign their own passport"
+      : cmd.type === "DECIDE" && cmd.answer.t === "create-aliases" &&
+        (signing?.t !== "create-aliases" || signingStage(world.campaign.seating, signing.signed) !== "ready")
+        ? "Sign all four passports before filing"
         : reject(world, cmd, undo.length);
     if (reason) {
       return this.#refuse(actor, reason);

@@ -2,6 +2,7 @@ import { upgradeWardrobe } from "./wardrobeUpgrade";
 import { restoreSavedWorld } from "./historyUpgrade";
 import {
   applyFitting,
+  canPreparePassport,
   defaultAliasEntries,
   createWardrobe,
   fittingRefusal,
@@ -353,19 +354,14 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
 
   switch (cmd.type) {
     case "SIGN_PASSPORT": {
-      if (
-        !seat ||
-        !game ||
-        !PASSPORT_COLORS.includes(cmd.color) ||
-        c.seating.find((s) => s.seat === seat)?.passport !== cmd.color
-      )
-        return "This is not your passport";
+      if (!seat || !game || !PASSPORT_COLORS.includes(cmd.color)) return "A seated operative is required";
       if (
         top?.t !== "decide" ||
         top.decision.t !== "create-aliases" ||
         top.decision.affiliation !== cmd.affiliation
       )
         return "Passport office closed";
+      if (!canPreparePassport(c.seating, top.decision.signed, seat, cmd.color)) return "This is not your passport";
       if (top.decision.signed?.[cmd.color]) return "Already signed";
       if (typeof cmd.name !== "string" || !cmd.name.trim() || cmd.name.length > 36)
         return "Enter an alias name of up to 36 characters";
@@ -377,22 +373,13 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
     }
     case "FIT": {
       if (!seat || !game || c.month === 0) return "A seated operative is required";
-      if (
-        !PASSPORT_COLORS.includes(cmd.color) ||
-        c.seating.find((s) => s.seat === seat)?.passport !== cmd.color
-      )
-        return "This is not your passport";
-      const forging =
-        top?.t === "decide" &&
-        top.decision.t === "create-aliases" &&
-        top.decision.affiliation === cmd.affiliation;
-      if (
-        top?.t === "decide" &&
-        top.decision.t === "create-aliases" &&
-        forging &&
-        top.decision.signed?.[cmd.color]
-      )
-        return "Already signed";
+      if (!PASSPORT_COLORS.includes(cmd.color)) return "Invalid passport";
+      const signing = top?.t === "decide" && top.decision.t === "create-aliases" ? top.decision : null;
+      const forging = signing?.affiliation === cmd.affiliation;
+      if (forging && signing) {
+        if (!canPreparePassport(c.seating, signing.signed, seat, cmd.color)) return "This is not your passport";
+        if (signing.signed?.[cmd.color]) return "Already signed";
+      } else if (c.seating.find(s => s.seat === seat)?.passport !== cmd.color) return "This is not your passport";
       const alias = c.passports[cmd.color]?.aliases[cmd.affiliation];
       if (!forging && !alias?.created) return "Passport not issued";
       if (alias?.burned) return "That alias is burned";
@@ -646,6 +633,7 @@ export interface RecordedRules {
   originalTrainingText?: boolean;
   oneSeatJanuary?: boolean;
   assignedTemporaries?: boolean;
+  autoFilePassports?: boolean;
   discardUnspecifiedTarget?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
@@ -769,7 +757,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       const signed = (decision.signed ??= {});
       signed[cmd.color] = { name: cmd.name.trim(), occupation: cmd.occupation };
       world.campaign.wardrobe.operatives[cmd.color].fixed = true;
-      if (world.campaign.seating.every(({ passport }) => passport && signed[passport])) {
+      if (rules?.autoFilePassports && world.campaign.seating.every(({ passport }) => passport && signed[passport])) {
         applyDecide(world, {
           t: "create-aliases",
           entries: defaultAliasEntries(decision.affiliation, signed),

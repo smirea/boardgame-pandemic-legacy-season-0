@@ -15,6 +15,7 @@ import {
   fittedLook,
   gearById,
   pack,
+  optionsFor,
   parseSave,
   recordGameStep,
   recordingFrames,
@@ -298,7 +299,7 @@ test("A travel grant is shared, seen per viewer, and revoked by undo without rol
   expect(session.dispatch(fit("p1", hat)).ok).toBe(false);
 });
 
-test("An operative signs only their own passport and the signed face stays fixed across aliases", () => {
+test("Players sign their own passports before sharing the spares and filing the four fixed identities", () => {
   const session = createMilestoneScenario("january-forge", { playerCount: 2 });
   const sign = {
     type: "SIGN_PASSPORT",
@@ -308,7 +309,9 @@ test("An operative signs only their own passport and the signed face stays fixed
     name: "Taylor",
   } as const;
   const face = { type: "FIT", player: "p1", ...black, slot: "baseId", value: "otto" } as const;
+  const spare = { ...sign, color: "pink", name: "Rae", occupation: "research-assistant" } as const;
   expect(session.dispatch({ ...sign, player: "p2" }).ok).toBe(false);
+  expect(session.dispatch(spare).ok).toBe(false);
   expect(session.dispatch(face).ok).toBe(true);
   expect(session.dispatch(sign).ok).toBe(true);
   const resumed = createGameSession({ save: toSave(session) });
@@ -317,7 +320,19 @@ test("An operative signs only their own passport and the signed face stays fixed
   expect(
     resumed.dispatch({ ...sign, player: "p2", ...green, occupation: "hospital-administrator" }).ok,
   ).toBe(true);
+  expect(resumed.state.world.campaign.passports.black.aliases.allied.created).toBe(false);
+  expect(resumed.dispatch({ ...spare, player: "spectator" }).ok).toBe(false);
+  expect(resumed.dispatch(spare).ok).toBe(true);
+  expect(resumed.dispatch({ ...spare, player: "p2", name: "Lee" }).ok).toBe(false);
+  const file = () => optionsFor(resumed.state.world, "p1").find(o => o.command.type === "DECIDE");
+  expect(file()).toBeUndefined();
+  expect(resumed.dispatch({ ...spare, player: "p2", color: "white", occupation: "medical-conference-coordinator", name: "Cam" }).ok).toBe(true);
+  expect(resumed.state.world.campaign.passports.white.aliases.allied.created).toBe(false);
+  expect(resumed.dispatch(file()!.command).ok).toBe(true);
   const c = resumed.state.world.campaign;
+  expect(c.seating).toHaveLength(2);
+  expect(c.passports.pink.aliases.allied.name).toBe("Rae");
+  expect(c.passports.white.aliases.allied.name).toBe("Cam");
   expect(c.passports.black.aliases.allied.name).toBe("Taylor");
   expect(appearanceFor(c.wardrobe, { ...black, affiliation: "neutral" }).baseId).toBe("otto");
 });
