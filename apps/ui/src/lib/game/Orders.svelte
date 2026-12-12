@@ -32,7 +32,7 @@
   const palette = $derived(stock.palette);
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
-  const shared = $derived(game.pendingTop?.t === "place-counter-surveillance");
+  const shared = $derived(view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));

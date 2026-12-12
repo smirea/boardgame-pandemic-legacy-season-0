@@ -163,8 +163,9 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       p[1] === "game" && p.length === 2 && v && typeof v === "object" && "players" in v &&
       Object.values(v.players as NonNullable<World["game"]>["players"]).some(player => player.tempAlias)
     )) rules.assignedTemporaries = true;
-    if (command.type === "CONFIRM_EVENTS" && patch.some(({ p, v }) => p.at(-1) === "tempAlias" && !!v)) {
-      rules.assignedTemporaries = true;
+    if (command.type === "CONFIRM_EVENTS") {
+      rules.earlyFirstPlayer = !patch.some(({ p }) => p[2] === "firstPlayerPending");
+      if (patch.some(({ p, v }) => p.at(-1) === "tempAlias" && !!v)) rules.assignedTemporaries = true;
     }
     if (command.type === "BEGIN_JANUARY" && patch.some(({ p, v }) => p[2] === "month" && v === 1)) rules.oneSeatJanuary = true;
     if (command.type === "DRAW_PLAYER_CARDS" && patch.some(({ p }) => p[2] === "playerDiscard") &&

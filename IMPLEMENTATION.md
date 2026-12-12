@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `ef5aaa6`, verified replay motion, exchange proposals during draws, paused Events and keyboard return in four votes. Six checks passed with 179 tests. The same three players began the next attempt from the July result on `eb7323a`. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Neon XHigh cleared deck validation. Neon XHigh cleared live replacement. Recheck the replay, draft, vote and Event corrections. Recheck first-player timing, reserve signatures, passport consequences and mission cleanup. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `1c26c47`, verified returning either seat’s temporary card and drawing the starting player after the final identity choice. Six checks passed with 180 tests. The same three players began the next attempt from the July result on `eb7323a`. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Neon XHigh cleared deck validation. Neon XHigh cleared live replacement. Recheck the replay, draft, vote and Event corrections. Recheck first-player timing, reserve signatures, a three-page burn and mission cleanup. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** July attempt one ended at 2/3 on turn 19, with three Incidents and one Outbreak. All three stopped before the debrief vote. The host archived the result. All 1,699 commands through that point verified. Morgan leads the next leg on `eb7323a`. All three original seats rejoined at 122 turns. The archived July result stays separate from the new play. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -117,6 +117,12 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | July print | G01 G03 F07 M07 | Reading print, exposed clues and docs/playtests/clue-check.md | existing | Integrated through `6296893`. [Five clues and three dividers](docs/playtests/clue-check.md). |
 | Box pieces | G05–06 C08 M07 | `lib/packages/Delivery.svelte`, opening data and debug/box | existing | Integrated through `415c986`. [Opening rehearsal and retries](docs/playtests/parcel-check.md). |
 | Reading and cast continuity | G01–03 G09 V01 | docs/playtests/reading-check.md only | existing | In progress on `ef5aaa6`. Lead owns the conductor and sound changes. |
+| Integrated indexes and recovery | A04 A05 A08 D07 V02 | docs/playtests/integrated-index-check.md | existing | Rechecking the combined indexes after recovery changes. |
+| Starting and unlocked actions | B01 B03 C06 E03–05 | docs/playtests/action-check.md | existing | Rechecking the integrated action paths, except site interiors. |
+| Integrated sites | H01–04 B03 E05 E12 V03 | docs/playtests/site-check.md | existing | Rechecking room routes, rewards and restoration. |
+| Files and agreement | B09 E02 F07–09 M07 | docs/playtests/file-check.md | existing | Rechecking assessments, funding votes, reports and manual visibility. |
+| Box and pocket handling | G05–06 M09 V04 | lib/packages/OpeningDesk, DepositBox, gesture helper, debug packages principles, docs/playtests/package-gesture-check.md | existing | Direct drag, cancellation, keyboard activation and the hidden tray. |
+| Keyboard continuity in play | B02 E03 E05 V04 | lib/game/Orders, OrderSheet, GameTable, tableFocus, docs/playtests/order-focus-check.md | existing | Check keyboard handoff among actions, draws and the next turn. |
 
 Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
 
@@ -429,6 +435,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `e16d43f` | B05, D05–06 · [State replacement](docs/playtests/contracts-check.md#replacing-the-running-table) | July turn nine restored without card flights. Verified Share intel and Undo on three browser profiles on one machine, and rapid January tally at both sizes. |
 | 2026-12-12 · after `eb7323a` | E12, G07, H04, M06, M11C, D05 · [Burned pages and protection](docs/playtests/summer-check.md#burns-during-the-inquiry-and-the-june-penalty) | 13 recordings, 36 commands. The active holder stays in Bangkok until the booklet resolves. Before the deal, surviving pages remain selectable. All 1,699 earned commands through July still replay. |
 | 2026-12-12 · after `ef5aaa6` | B02, B05, B09, D04, D06, E07, M07 · [Replay and interrupted choices](docs/playtests/network-check.md#replay-steps-and-interrupted-choices) | Renderer and Replays animate adjacent steps. A three-client offer left the draw running. Two interrupted Event controls and four withdrawn votes recovered focus at laptop sizes. |
+| 2026-12-12 · after `1c26c47` | D03, E02, M00 · [Shared seats and the first player](docs/playtests/opening-check.md#shared-seats-and-the-first-player) | A remote controller released and reclaimed both cards at both sizes. Old and new November starts agreed after selection. Five recordings verified. |
 
 ### Milestone follow-through
 
@@ -448,7 +455,7 @@ Use this format for results and keep the current checkpoint above short enough t
 
 - [x] D05. Reject damaged top-level saves, malformed training snapshots and unplayable team and seat state in both recording slots before import.
 - [x] B03, E11, M07. Explain the Pursuit rules during inspection and show the next spread from current positions.
-- [ ] B09, E02, F08, M07. Distinguish competing assessment votes, show the agreed answers at setup and make Event funding agreement clear.
+- [ ] B09, E02, F08, M07. Distinguish competing assessment votes, show the agreed answers at setup and make Event funding agreement clear. Preserve focus if a peer edits the funded set after a vote.
 - [x] B04, M11. Hide later markers on replay and rewind. Keep the contact crossed out and replace the deck at the tear.
 - [x] M11S, G09. Resolve the four sealed 11-03 reveals and the 11-04 Checkpoint before drawing 11-05.
 - [x] G07, H08, M01–12. Destroy the completed month's objective cards together. On a retry destroy only the cards being replaced, in printed order.
@@ -479,11 +486,11 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] D04. Verified the [built production relay](docs/playtests/network-check.md#production-room-recheck) with one host and two WebRTC guests on loopback.
 - [x] B02–03, E09, F02, F04, G01, V04. Offer legal Undo during overflow, mark locked Symptoms and show treatment names. Retain keyboard focus after returning to a shared page and when the selected alias burns.
 - [x] E12, G07, M06. Clear Undo on tearing the last Call Sabik box.
-- [x] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases. Keep surviving pages selectable after a burn, preserve the active alias during inactive losses and show answered choices on the next scratch.
+- [ ] E12, G07, M06, M11C. Verify a single return even with three pages and two burns in a staged booklet. Check D192 and D231 discards, liability ownership and region for inactive aliases. Keep surviving pages selectable after a burn, preserve the active alias during inactive losses and show answered choices on the next scratch.
 - [x] G09, M07, M09, M12S. Retire Operations 70–75 before the new briefing.
 - [x] G09, M05, H04. Check D223 timing and cover protection on a PEARL room reward.
 - [x] M00–01, D03, B09. Require two seats to leave training, separate practice results from campaign totals, preserve distinct replacement names and follow the Prologue cleanup instructions.
-- [ ] M00, D03. Let players choose distinct temporary occupations after the deal. Verify a remote player can return a card for either of two seats. Reveal the first player after identity choices.
+- [x] M00, D03. Let players choose distinct temporary occupations after the deal. Verify a remote player can return a card for either of two seats. Reveal the first player after identity choices.
 - [ ] M01, D03, F02. Let the group sign all four passports, including unassigned booklets. Prevent stale signatures after a shared fitting. Protect issued portraits in old saves and leave every unclaimed face available.
 - [x] H03, M12C. Respect D144’s distinct instructions and keep Door 41 visible when Area 8 opens later.
 - [x] F02, F04. Keep the inactive booklet’s spent powers and close the fitting when its owner loses control or the alias burns.

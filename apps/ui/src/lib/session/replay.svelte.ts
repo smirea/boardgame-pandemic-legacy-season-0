@@ -1,10 +1,8 @@
 import {
   type AnimationCue,
   type Command,
-  type OptionItem,
   type PlayerId,
   type PlayerView,
-  type SeatId,
 } from "@repo/game";
 import type { LoadedReplay } from "./replay.ts";
 import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
@@ -57,9 +55,6 @@ export class ReplaySessionView implements SessionView {
   }
 
   selectLocalPlayer(): void {}
-  optionsForSeat(_seat: SeatId): readonly OptionItem[] {
-    return [];
-  }
   advance(): void {}
   withdraw(): void {}
   send(_command: Command): string | null {

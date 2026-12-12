@@ -634,6 +634,7 @@ export interface RecordedRules {
   originalTrainingText?: boolean;
   oneSeatJanuary?: boolean;
   assignedTemporaries?: boolean;
+  earlyFirstPlayer?: boolean;
   autoFilePassports?: boolean;
   discardUnspecifiedTarget?: boolean;
   earlyMayReports?: boolean;
@@ -662,7 +663,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       prepareThreatAndBoardSetup(world, rules.earlyInfections);
       break;
     case "setup-player-deck":
-      setupPlayerDeck(world, rules.assignedTemporaries);
+      setupPlayerDeck(world, rules);
       break;
     case "start-turn":
       pushEffect(

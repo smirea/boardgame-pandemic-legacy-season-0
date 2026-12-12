@@ -141,7 +141,6 @@ export interface SessionView {
   readonly canUndo: boolean;
   onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void;
   selectLocalPlayer(id: PlayerId): void;
-  optionsForSeat(seat: SeatId): readonly OptionItem[];
   advance(revision: string): void;
   withdraw(): void;
   send(command: Command): string | null;
@@ -201,6 +200,7 @@ function operativeFor(
     if (world.stack.some((e) => e.t === "wait-aliases")) {
       const next = seats.find((s) => !game.aliasesChosen.includes(s.seat));
       if (next) return next.player;
+      return seats.find((s) => s.player === selected)?.player ?? seats[0]!.player;
     }
     if (game.upkeep) {
       const next = seats.find((s) => !game.upkeep!.done.includes(s.player));
@@ -470,16 +470,6 @@ export class GameSession implements SessionView {
     if (this.#engine) {
       this.#publishEngineState(this.#engine.state, [], "room");
     }
-  }
-
-  optionsForSeat(seat: SeatId): readonly OptionItem[] {
-    if (this.moment || !this.view?.table.seats.some((s) => s.seat === seat && this.localPlayers.includes(s.player))) return [];
-    if (this.#engine) {
-      const world = this.#engine.state.world;
-      const player = world.table.seats.find((s) => s.seat === seat)?.player;
-      if (player) return optionsFor(world, player, this.#engine.state.undo.length);
-    }
-    return this.view?.viewerSeat === seat ? (this.view?.options ?? []) : [];
   }
 
   advance(revision: string): void {
@@ -955,8 +945,16 @@ export class GameSession implements SessionView {
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
     const { world, undoDepth, ...progress } = envelope;
     const id = operativeFor(world, viewer, envelope.attendance, viewer === this.player ? this.selectedLocalPlayer : viewer, envelope.moment);
-    const identity = heldSeats(world.table.seats, envelope.attendance, viewer)[0]?.player;
-    const view = viewFor(world, id, 60, undoDepth, identity ?? id);
+    const seats = heldSeats(world.table.seats, envelope.attendance, viewer);
+    const view = viewFor(world, id, 60, undoDepth, seats[0]?.player ?? id);
+    if (view.phase === "setup.aliases" && !envelope.moment) {
+      for (const { player, seat } of seats) {
+        if (player === id || !world.game?.players[seat]?.tempAlias) continue;
+        const release = optionsFor(world, player, undoDepth).find(({ command }) =>
+          command.type === "CHOOSE_ALIAS" && command.temporary === null);
+        if (release) view.options.push({ ...release, key: `${release.key}:${seat}` });
+      }
+    }
     return { view, ...progress };
   }
 

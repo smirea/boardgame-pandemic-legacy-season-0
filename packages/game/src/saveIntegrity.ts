@@ -236,6 +236,9 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
   checkGame(game, table, previous?.game);
   const phase = phaseOf({ table, stack, campaign, game });
   if (phase === "lobby" || stack.some(f => f.t === "lobby")) invalid("missing mission phase");
+  if (game.firstPlayerPending !== undefined && (game.firstPlayerPending !== true || phase !== "setup.aliases")) {
+    invalid("unexpected first player draw");
+  }
   if (phase === "upkeep" && !game.upkeep) invalid("missing upgrade budget");
   const completed = ["over", "postgame", "upkeep", "finished"].includes(phase);
   const result = game.outcome;

@@ -543,7 +543,7 @@ export function viewFor(
     game: g
       ? {
           seats: g.seats,
-          active: g.active,
+          active: phase === "setup.aliases" ? g.seats[0]! : g.active,
           turn: g.turn,
           actionsLeft: g.actionsLeft,
           surveillanceLoss: surveillanceAtTurnStart(world),

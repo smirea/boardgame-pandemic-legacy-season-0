@@ -83,6 +83,27 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(view.game!.players["seat-2"].tempAlias).toBe("clinic-planner");
   });
 
+  test("a campaign draws its first player only after the last starting alias, even across a save", () => {
+    const session = createMilestoneScenario("january-forge", { playerCount: 2 });
+    for (const type of ["create-aliases", "psych-questions"]) {
+      const answer = optionsFor(session.state.world, "p1").find(o => o.command.type === "DECIDE" && o.command.answer.t === type)!;
+      send(session, answer.command);
+    }
+    while (phaseOf(session.state.world) === "setup.threat") send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    const world = toSave(session).world;
+    world.campaign.passports.black.aliases.allied.burned = true;
+    world.campaign.passports.green.aliases.allied.burned = true;
+    const deal = createGameSession({ world });
+    send(deal, { type: "CONFIRM_EVENTS", player: "p1" });
+    const before = deal.state.world.campaign.rng;
+    send(deal, { type: "CHOOSE_ALIAS", player: "p2", temporary: "clinic-planner" });
+    expect(deal.state.world.campaign.rng).toEqual(before);
+    const resume = createGameSession({ world: parseSave(toSave(deal)).world });
+    send(resume, { type: "CHOOSE_ALIAS", player: "p1", temporary: "research-assistant" });
+    expect(phaseOf(resume.state.world)).toBe("playing.surveillance");
+    expect(resume.state.world.campaign.rng).not.toEqual(before);
+  });
+
   test("one seat cannot permanently skip training before the table can start", () => {
     const session = createGameSession({ seed: 42 });
     const begin = { type: "BEGIN_JANUARY", player: "p1" } as const;

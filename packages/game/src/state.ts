@@ -621,6 +621,7 @@ export type Game = {
   discretionaryCheckedThisGame: number;
   /** Seats that have chosen their starting alias during setup.aliases. */
   aliasesChosen: SeatId[];
+  firstPlayerPending?: true;
   objectives: ActiveObjective[];
   activeRestrictions: RestrictionId[];
   infiltrationSites: Partial<Record<InfiltrationSiteId, ActiveInfiltrationSite>>;

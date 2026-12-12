@@ -678,7 +678,10 @@ export function flipOpeningThreat(world: World): void {
  * - Stacks left-to-right into `playerDeck`
  * - Leaves temporary or multiple surviving identities for the players to choose
  */
-export function setupPlayerDeck(world: World, assignedTemporaries = false): void {
+export function setupPlayerDeck(world: World, { assignedTemporaries, earlyFirstPlayer }: {
+  assignedTemporaries?: boolean;
+  earlyFirstPlayer?: boolean;
+} = {}): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -845,7 +848,8 @@ export function setupPlayerDeck(world: World, assignedTemporaries = false): void
       game.aliasesChosen.push(seat);
     }
   }
-  if (c.month !== 0 || allAliasesChosen(world)) chooseFirstPlayer(world);
+  if (allAliasesChosen(world) || (earlyFirstPlayer && c.month !== 0)) chooseFirstPlayer(world);
+  else if (c.month !== 0) game.firstPlayerPending = true;
 }
 
 function chooseFirstPlayer(world: World): void {
@@ -873,7 +877,11 @@ export function chooseStartingAlias(world: World, seat: SeatId, choice: Starting
     return;
   }
   if (!game.aliasesChosen.includes(seat)) game.aliasesChosen.push(seat);
-  if (world.campaign.month === 0 && allAliasesChosen(world)) chooseFirstPlayer(world);
+  // Older mid-deal campaign saves already drew the first player. Training always draws after the last claim.
+  if ((game.firstPlayerPending || world.campaign.month === 0) && allAliasesChosen(world)) {
+    delete game.firstPlayerPending;
+    chooseFirstPlayer(world);
+  }
 }
 
 export function surveillanceAtTurnStart(world: World): number {

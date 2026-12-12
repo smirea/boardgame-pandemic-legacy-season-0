@@ -26,6 +26,10 @@
   const color = $derived(view.viewerSeat ? passportForSeat(view, view.viewerSeat) : null);
   const commands = $derived(view.options.flatMap((o) => o.command.type === "CHOOSE_ALIAS" ? [o.command] : []));
   const choices = $derived(commands.filter(c => c.affiliation !== undefined));
+  const returns = $derived(commands.flatMap(command => {
+    const owner = view.table.seats.find(s => s.player === command.player);
+    return owner && command.temporary === null ? [{ owner, command }] : [];
+  }));
 </script>
 
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
@@ -36,7 +40,7 @@
       {#each temporaryAliases as { occupation, card } (occupation)}
         {@const holder = game.seats.find(s => game.players[s].tempAlias === occupation)}
         {@const take = commands.find(c => c.temporary === occupation)}
-        {@const release = holder && session.optionsForSeat(holder).find(o => o.command.type === "CHOOSE_ALIAS" && o.command.temporary === null)}
+        {@const release = returns.find(r => r.owner.seat === holder)}
         {@const available = take && canAdvance(session)}
         {@const label = holder ? card.title + " · " + nameOf(view, holder) : "Take " + card.title}
         <article class:taken={!!holder}>
@@ -78,6 +82,13 @@
         </button>
       {/each}
     </div>
+    {#if returns.length && canAdvance(session)}
+      <div>
+        {#each returns as { owner, command } (owner.seat)}
+          <button type="button" onclick={() => session.send(command)}>Return temporary card for {owner.name}</button>
+        {/each}
+      </div>
+    {/if}
   {:else}
     <h2 tabindex="-1" data-vote-return>Awaiting identities</h2>
     <p>{waiting}</p>
