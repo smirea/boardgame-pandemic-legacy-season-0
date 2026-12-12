@@ -345,6 +345,7 @@ export class BrowserHarness {
         "--ignore-gpu-blocklist",
         "--no-first-run",
         "--no-default-browser-check",
+        "--disable-crash-reporter",
         "--hide-scrollbars",
         "--mute-audio",
         "about:blank",
@@ -356,6 +357,8 @@ export class BrowserHarness {
     let stderrLog = "";
     let wsUrl = "";
     const reader = chrome.stderr.getReader();
+    // A detached macOS crash handler can inherit stderr and keep the runner alive after Chrome exits.
+    void chrome.exited.then(() => reader.cancel()).catch(() => {});
     const deadline = setTimeout(() => chrome.kill(), DEFAULT_TIMEOUT_MS);
     try {
       while (true) {

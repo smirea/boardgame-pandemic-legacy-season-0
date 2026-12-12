@@ -161,7 +161,7 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
     if (url.origin !== origin) throw new Error("Use the run's origin for every seat.");
     let browser = connected(seat);
     const profileDir = join(root, ".profiles", seat);
-    browser ??= await BrowserHarness.reconnect(origin, { width, height }, profileDir);
+    browser ??= await BrowserHarness.reconnect(origin, parseViewportSize(ledger.sizes[seat] ?? size), profileDir);
     if (browser) {
       browsers.set(seat, browser);
       if (parts.length) throw new Error("Already open. Use the visible controls or reload.");
@@ -290,6 +290,8 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
   async function shutdown() {
     if (stopping) return;
     stopping = true;
+    process.off("SIGINT", shutdown);
+    process.off("SIGTERM", shutdown);
     clearInterval(timer);
     await queue;
     await Promise.all([...browsers.values()].map((browser) => browser.dispose()));
