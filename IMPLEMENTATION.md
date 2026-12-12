@@ -4,13 +4,13 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `64eb3e2`, verified Operations 81 from its reading through the last tear and corrected the readable June trial instructions. Six checks passed with 160 tests. Integrate portrait recovery, preserve valid exchanges and check the Incident effect, keypad refusals and July opening before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `ad1035e`, integrated and verified portrait, wardrobe and travel retry at both laptop sizes. Six checks passed with 160 tests. The recovery recheck confirmed B10 and B11. D02 and D05 reopened for refused names and invalid primary recordings. Preserve valid exchanges and check the Incident effect, keypad refusals and July opening before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
 | Area | Verified in the integrated game | Still to resolve or prove |
 | --- | --- | --- |
-| A · Workbenches | 24 milestones and 25 scenarios share the production systems. Both new [December scenarios](docs/playtests/crowded-check.md) are also available on the CLI. | Complete collection coverage and recover missing artwork. |
+| A · Workbenches | 24 milestones and 25 scenarios share the production systems. Both new [December scenarios](docs/playtests/crowded-check.md) are also available on the CLI. | Reconcile the older board transcription with the scan. |
 | B–C · Table | Group votes, seat handovers, [map controls](docs/playtests/aim-check.md) and four full hands at both laptop sizes. | Motion interruptions, campaign disclosure boundaries and remaining movement and status cues. |
 | D–E · Sessions and actions | [Recovery](docs/playtests/contracts-check.md#campaign-first-then-replay), shared payment choices, individual draws and off-turn Events exercised. | Production signaling, all interrupt paths, refusals and [effect evidence](docs/playtests/effect-check.md). |
 | F · People and files | [Simultaneous signing](docs/playtests/wardrobe-shared-check.md), [passport editing and upgrades](docs/playtests/passport-edit.md), issued booklets, [travel](docs/playtests/travel-check.md), [manual](docs/playtests/reference-check.md) and shared forms. | Review claimed faces. Coordinate with the separate artwork owner. |
@@ -108,7 +108,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Restriction and liability denials | B01 E06 E12 V03 | docs/playtests/refusal-check.md only | existing | Integrated through `e3dae16`. [Refusal audit](docs/playtests/refusal-check.md). |
 | Alternate May through July | M05–07 E12 G09 H05–08 | docs/playtests/summer-check.md only | existing | Integrated `020c449`. [May through July](docs/playtests/summer-check.md). |
 | Alternate August through October | M08–10 E12 G09 H01–08 | docs/playtests/autumn-check.md only | existing | Integrated `7973312`. [August through October](docs/playtests/autumn-check.md). |
-| Portrait, wardrobe and travel retry | A05 A08 D07 F01 F05–06 V02 | lib/agents/{AgentPortrait.svelte,identity.svelte.ts}, lib/passports/{GearSwatch.svelte,swatches.ts,TravelNotice.svelte,travel/}, debug/wardrobe, debug/travel-rewards and character-builder/+page.svelte, docs/playtests/portrait-recovery.md | existing | Assigned. Preserve selected outfits and unclaimed travel rewards through failed artwork. |
+| Portrait, wardrobe and travel retry | A05 A08 D07 F01 F05–06 V02 | lib/agents/{AgentPortrait.svelte,identity.svelte.ts}, lib/passports/{GearSwatch.svelte,swatches.ts,TravelNotice.svelte,travel/}, debug/wardrobe, debug/travel-rewards and character-builder/+page.svelte, docs/playtests/portrait-recovery.md | existing | Integrated through `8e168e2` with the roster catch. [Portrait and reward recovery](docs/playtests/portrait-recovery.md) verified on the host. |
 | Upgrade city counts | H07 C03 F02 M05–06 | lib/resolution/{Budget.svelte,budget.ts}, docs/playtests/upgrade-city-check.md | existing | Integrated `f92fa7f`. [City choices and refunds](docs/playtests/upgrade-city-check.md). |
 
 Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
@@ -178,10 +178,10 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 ## D · Start, share, resume and replay
 
 - [x] D01 Keep the poster and the standalone builder. Compose new campaign, continue, host, join and replay entry points with one clear route back. Avoid reinstating the retired form and grid designs.
-- [x] D02 Exercise solo multi-hand, local pass-and-play and networked games for two, three and four seats. Name, claim, leave, reclaim, assign a passport, invite, join a listed or protected room and handle errors. Prove identity separation across browser profiles.
+- [ ] D02 Exercise solo multi-hand, local pass-and-play and networked games for two, three and four seats. Name, claim, leave, reclaim, assign a passport, invite, join a listed or protected room and handle errors. Prove identity separation across browser profiles.
 - [ ] D03 Validate who can start, repeat the Prologue or begin January, choose a starting alias and resume a later month. Preserve campaign ownership, seating changes, available identities and personal wardrobe notices.
 - [ ] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
-- [x] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
+- [ ] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
 - [ ] D06 Record setup through the final consequence of each attempt, including out-of-turn decisions and between-game events. Run replay through the same table and conductor, with pause, seek, speed, progress and inspection. Seeking cannot alter a save, confirm a choice or repeat a reward.
 - [ ] D07 Handle unavailable assets, network failure, loading, incompatible versions and interrupted recovery with a specific way forward. Do not let a blank or misleading table become the first sign of a problem.
 
@@ -380,13 +380,17 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · `020c449`, `7973312` | M05–10 E12 G09 H01–08 · [summer](docs/playtests/summer-check.md) and [autumn](docs/playtests/autumn-check.md) | 97 and 177 controlled recordings, respectively. The 3,046 commands cover alternate results and interrupted handling. | Staged evidence. D192, D223, D108, D116, site retirement and PEARL receipts still need work. |
 | 2026-12-12 · `f92fa7f` | H07 C03 F02 M05–06 · [city counts](docs/playtests/upgrade-city-check.md#integrated-recheck) | Eligible cities showed surveillance before selection, previewed the change and restored counts and budget after refund. Verified Prague at 1440×932 and Buenos Aires at 1728×1117. | H07 also has [shared spending](docs/playtests/budget-check.md), [passport and asset evidence](docs/playtests/passport-edit.md) and five months of shared approvals. Six checks, 159 tests. |
 | 2026-12-12 · after `64eb3e2` | B04 E12 F07 G01–02 G07 M06 · [June follow-through](docs/playtests/seaside.md#june-follow-through) | The shared reading issued 81 before setup. Operations showed remaining uses, pencil marks, the final waiver and the loss of the spent card. Both trial debriefs read four. Verified keyboard focus returning to the shared booklet. | Both laptop sizes, 342 restored examples, 98 recordings and 160 passing tests. The full June row stays open. |
+| 2026-12-12 · `8e168e2` and roster handling | A05 A08 D07 F01 F05–06 V02 · [portrait and travel retry](docs/playtests/portrait-recovery.md#integrated-roster-and-travel-retry) | Blocked portraits, jacket and book assets. Both laptop sizes recovered all affected canvases and the regional reward with no unhandled rejection or document overflow. Six checks passed with 160 tests. | Neon approved the portrait corrections. Roster handling verified on the integrated host. |
 
 ### Milestone follow-through
+
+- [ ] D02, D05. Preserve identity after a refused rename and reject malformed primary recordings before importing a backup.
 
 - [x] M06, E12, G02. File Help from Sabik while usable and clarify the four trial cards.
 - [ ] M06, H03, B09. Clarify keypad refusals, preserve valid exchanges and show the actual Incident effect.
 - [x] A04–05, A08, V02. Recover missing scans, card faces, pieces and maps in the workbenches. Expose the debrief index.
-- [ ] A04–05, A08, V02. Restore portrait and travel artwork after unblocking. Reconcile the older board transcription with the scan.
+- [x] A04–05, A08, V02. Restore portrait and travel artwork after unblocking.
+- [ ] A08, V02. Reconcile the older board transcription with the scan.
 - [ ] E01, E08, E10–11, H06, M03. Finish the opening nine reveals before Rule B. Check Escalation discard timing, treatment labels, Infection pile names and when cleanup transfers occur.
 
 - [x] M05, B09, H05. Verify named recipients, upgrade confirmations, budget pencil marks and the completed result.

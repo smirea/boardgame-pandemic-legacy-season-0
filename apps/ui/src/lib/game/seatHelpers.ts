@@ -13,6 +13,7 @@ import {
   agentRoster,
   DEFAULT_AGENT_IDENTITIES,
   preloadAppearanceAssets,
+  reportWarmupFailure,
 } from "#lib/agents/identity.svelte.ts";
 
 /** Resolves the visual passport color assigned to a seat (live player, lobby seating, or canonical seat fallback). */
@@ -80,7 +81,7 @@ export function syncRosterFromView(view: PlayerView): void {
       };
       if (JSON.stringify(next) !== JSON.stringify(alias)) {
         current.aliases[aff] = next;
-        void preloadAppearanceAssets(appearance);
+        void preloadAppearanceAssets(appearance).catch(reportWarmupFailure);
       }
     }
     const active = current.aliases[affiliation];

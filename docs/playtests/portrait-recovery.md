@@ -37,3 +37,9 @@ I reproduced a lost alert after dialog removal, focus falling to the body on tra
 - At 1728 I focused a temporary feedback input in the regional reward dialog past its closing time. The reward stayed open and Continue returned to Play Region. This simulated focus only.
 
 All six root checks passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (158 passed) and `build`. No tests changed. I did not exercise a live peer, chat paging, earned saves or a full campaign. Cold table startup still requires its starting faces and read-only surfaces remain inert. The [travel sweep](travel-check.md) covers award rules separately.
+
+## Integrated roster and travel retry
+
+At `8e168e2` I reproduced the unhandled preload error on a hosted January fixture by fitting Aviator on Dr. Bennett with `female-flight` blocked. The roster now reports the known image error through the same handler as the other speculative loads. Awaited loads still reject.
+
+Rebuilt and repeated at 1440×932 and 1728×1117. Both runs showed three missing portraits, then zero after retry, with no unhandled rejection. Drove into Atlanta with the book artwork blocked. Retry restored the North America reward for Cascades and Continue returned to play. Blocking Marcel in Wardrobe marked 42 portraits per size. Retrying cleared all 42 without reloading. Both surfaces had zero document overflow. The six root checks passed with 160 tests. These checks used separate local profiles and a staged game.
