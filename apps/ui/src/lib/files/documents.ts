@@ -3,6 +3,7 @@ import { getCard, infection, playerCard, threatCard, type Card } from "#lib/card
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
+import { intelligencePrint } from "#lib/story/reading.ts";
 
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
 export type Campaign = PlayerView["campaign"];
@@ -108,8 +109,9 @@ export function intelligence(c: Campaign): Leaf[] {
       if (text.startsWith("FIELD REPORT")) return {
         order, title: text.split("\n")[1]!, source, text: text.split("\n").slice(2).join("\n").trim(),
       };
+      const face = intelligencePrint(id, text);
       return { order, title, source: from?.title ?? "Intelligence", card: item.id,
-        text: from ? text + "\n\n" + from.text : text };
+        text: from ? face + "\n\n" + from.text : face };
     }
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
       id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;

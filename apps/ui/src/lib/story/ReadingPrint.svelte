@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import { pack, type ReadingEntry } from "@repo/game";
-  import { getCard } from "#lib/cards/catalog.ts";
+  import { getCard, inspectionCopy } from "#lib/cards/catalog.ts";
   import { normalizeReadingRef } from "./dispositions.ts";
   import { loadCardStock } from "#lib/cards/print.ts";
 
@@ -40,7 +40,7 @@
   import { packagePrint, printedFields } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
-  import type { storyLine } from "./reading.ts";
+  import { intelligencePrint, type storyLine } from "./reading.ts";
 
   let { reading, line, palette, current, sheet, page = $bindable(0), portraitInPrint = $bindable(false), captionInPrint = $bindable(false) }: {
     reading: ReadingEntry;
@@ -58,7 +58,9 @@
   const print = $derived(printedCard(reading));
   const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
-  const sides = $derived(reading.text.split("\n\n[BACK]\n"));
+  const sides = $derived(reading.kind === "operations" && print
+    ? [intelligencePrint(ref, reading.text), inspectionCopy(print, true)]
+    : reading.text.split("\n\n[BACK]\n"));
   const singleSide = $derived(ref === "legacy/sealed-12-02" || (sides.length === 1 && !!legacy?.back));
   const objective = $derived(isObjective(reading));
   const startsBack = $derived.by(() => {
@@ -87,7 +89,9 @@
     .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
     .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
     .replace(/Open the following door(s?):\n/g, "Open door$1 ").trim());
-  const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
+  const divider = $derived(legacy && text.startsWith("WARNING!\nEND OF "));
+  const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+!?)\n/)?.[1]);
+  const faceId = $props.id();
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const fields = $derived(printedFields(ref, reverse, body));
   const eventNote = $derived.by(() => {
@@ -165,14 +169,14 @@
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   <div class="object">
     {#if print && !transcript}
+      {#if text}
+        <p id={faceId} class="sr-only">{text}
+          {#if fields?.boxes}{fields.boxes} empty boxes.{:else if fields?.choices}All choices unmarked.{/if}
+        </p>
+      {/if}
       <StoryArt kind="card" load={cardStock} bind:ready fallback={captionInPrint ? caption : undefined}>
         {#snippet children(assets)}
           <div class="card">
-            {#if text}
-              <p class="sr-only">{text}
-                {#if fields?.boxes}{fields.boxes} empty boxes.{:else if fields?.choices}All choices unmarked.{/if}
-              </p>
-            {/if}
             {#if singleSide}
               <PlayingCard stock={assets} card={print} {reverse} />
             {:else}
@@ -190,7 +194,7 @@
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
         <article class:briefing={!!legacy && !!caption}>
-          <h2>{heading ?? reading.title}{#if heading}<small>{reading.title}</small>{/if}</h2>
+          <h2>{heading ?? reading.title}{#if heading && !divider}<small>{reading.title}</small>{/if}</h2>
           <div class="mask">
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
@@ -222,7 +226,7 @@
       {#if !singleSide && (!transcript || sides[1])}
         <button type="button" onclick={turn} disabled={!transcript && !ready}>{turnLabel}</button>
       {/if}
-      <button type="button" onclick={togglePrint}>
+      <button type="button" onclick={togglePrint} aria-describedby={divider && !transcript ? faceId : undefined}>
         {transcript ? "Show card" : "Read print"}
       </button>
     {/if}

@@ -3,6 +3,19 @@ import { voiceManifest } from "#lib/characters/voices.generated.ts";
 import { getReadingDisposition, isWrittenReading, normalizeReadingRef } from "./dispositions.ts";
 import { getStoryBeat } from "./storyManifest.generated.ts";
 
+export function intelligencePrint(ref: string, text: string) {
+  switch (ref) {
+    case "operations/78":
+      return text + "\n\nHand-drawn sketch. From an X outside a corner, one arrow points right to a ladder shape, another down beside a boxed eye. A box with a question mark sits to the right of the eye. Above it are three short bars on a rectangle. Below the eye, three loops with wavy lines cross an edge.";
+    case "operations/79":
+      return text.replace("4. BOAT NO.\n", "4. BOAT NO.\nBlank\n").replace("\nRECEIVED\n", "\nRound stamp · RECEIVED\n");
+    case "operations/80":
+      return text + "\n\nFloor plan. A red circle with a diagonal slash marks the upper end of a U-shaped outline, open at the bottom. Two ridged roofs run across the top, one directly above the mark. To the right, a cross marks the bend of an L-shaped building. Five vehicles line up beside a long building at upper left.";
+    default:
+      return text;
+  }
+}
+
 export function storyLine(reference: string, index: number) {
   const ref = normalizeReadingRef(reference);
   const disposition = getReadingDisposition(ref);
