@@ -29,3 +29,16 @@ Full spoilers. H01–04, B03, E12, M06–12, V03. Base `a241ab2`, branch `infilt
 - In the integrated Two routes scene the door offers each legal approach. A click on a specific corridor or hatchway selects that passage directly. With Door 10 still sealed, the workbench offered two Asia cards through the corridor and seven City cards through the tunnel. The same Novosibirsk card entered the Director’s Office or the Medical Ward according to the chosen route. In Table & Turns the door and individual passage controls reached those same two rooms. Door 8 separately accepted Peking at keypad 2, revealed the Records Room and Archives together, then credited the Records Room’s one Action token. Undo was disabled after all three discoveries. Both laptop sizes stayed within the viewport. The tunnel log uses the door number before the reveal, including older saves.
 
 Neon XHigh approved integration at `b6f7e51` after checking 156 staged states and both laptop sizes. The review also noted a debug footer shortcut that lost the selection. After routing it through the room handler, Visit → Control Room → Control Room → showed the pressed room and a left-hand sheet at both sizes. Discarding Paris destroyed the Europe Satellite.
+
+## Integrated paired doors
+
+On `1c9a1ef` a sealed Door 10 spanned x918–1084 at 1440 and its route sheet occupied x916–1168. The sheet covered the door and the button reported it was unselected. Door 8 also lost its selection. The workbench held a second copy of the selected room, which hid the problem there.
+
+Now each surface derives the highlighted area from the current offers. In Two routes at 1440 and 1728, Door 10 stayed pressed and the sheet opened on the left. The same test in Table & Turns placed the sheet at x20–272 and x24–326. The sheet stayed put through payment. Door 8 kept its sheet on the right. Both doors were identified only by number until entry. I used Novosibirsk on both approaches to 10 and Peking on both approaches to 8.
+
+| Door | Through corridor | Through tunnel |
+| --- | --- | --- |
+| 10 from Laboratory | Director's Office at 1728 | Medical Ward at 1440 |
+| 8 from Monitoring Room | Records Room at 1728, gained one Action token | Archives at 1440, no cards to recover |
+
+Each arrival opened the shared sheet before exposing both names and showed Agent 3 in the chosen room on Continue. All four runs had zero document overflow.

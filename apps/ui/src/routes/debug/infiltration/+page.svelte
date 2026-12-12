@@ -10,7 +10,7 @@
   import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import OrderSheet from "#lib/game/OrderSheet.svelte";
   import { orderFor, type Order } from "#lib/game/orderPlan.ts";
-  import { roomLabel, roomOrders, selectToken } from "#lib/infiltration/plan.ts";
+  import { roomLabel, roomOrders, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import { examples, fixture, missions, project, type Scenario, type Scene } from "#lib/debug/infiltration.ts";
@@ -40,7 +40,7 @@
       : scene === "Revisit" ? `Fresh deal · seed ${scenario?.seed} · retained discoveries`
       : last && last.t !== "turn" ? entryText(state.view, last, true) : "";
     return {
-      ...state, scene, seed: scenario?.seed ?? 42, selected: undefined as RoomId | undefined, order: undefined as Order | undefined,
+      ...state, scene, seed: scenario?.seed ?? 42, order: undefined as Order | undefined,
       replay: undefined as Replay | undefined, spectator: undefined as PlayerView | undefined, token: "", output,
     };
   }
@@ -59,7 +59,7 @@
   }
 
   function cancel(i: number) {
-    change(i, { selected: undefined, order: undefined });
+    change(i, { order: undefined });
   }
 
   function escape(event: KeyboardEvent) {
@@ -84,14 +84,14 @@
   function change(i: number, changes: Partial<(typeof boards)[number]>) {
     boards = boards.map((board, j) => {
       if (j === i) return { ...board, ...changes };
-      return changes.order && board.order ? { ...board, selected: undefined, order: undefined } : board;
+      return changes.order && board.order ? { ...board, order: undefined } : board;
     });
   }
 
   function select(i: number, id: RoomId, via: "door" | "passage" = "door") {
     const { view } = boards[i]!;
     const label = roomLabel(view, id);
-    change(i, { selected: id, order: orderFor(view, label, roomOrders(view, id, via)) });
+    change(i, { order: orderFor(view, label, roomOrders(view, id, via)) });
   }
 
   function dispatch(i: number, command: Command) {
@@ -111,11 +111,11 @@
       ? fallback : entryText(next.view, line, true)).join(" · ") || fallback;
     listeners.get(i)?.(cues, next.view);
     const replay = { before: boards[i]!.world, cues };
-    change(i, { ...next, replay, selected: undefined, order: undefined, token: "", output });
+    change(i, { ...next, replay, order: undefined, token: "", output });
   }
 
   async function replayStep(i: number, replay: Replay) {
-    change(i, { spectator: viewFor(replay.before, "spectator"), selected: undefined, order: undefined, token: "" });
+    change(i, { spectator: viewFor(replay.before, "spectator"), order: undefined, token: "" });
     await tick();
     const spectator = viewFor(boards[i]!.world, "spectator");
     listeners.get(i)?.(replay.cues, spectator);
@@ -143,11 +143,12 @@
   {#await fonts then}
     {#each sites as site, i (site.id)}
       {@const board = boards[i]!}
-      {@const { selected, replay, spectator } = board}
+      {@const { replay, spectator } = board}
       {@const view = spectator ?? board.view}
       {@const corridors = view.game!.corridors}
       {@const passive = readonly || !!spectator || board.scene === "Observe"}
       {@const order = board.order}
+      {@const selected = selectedRoomFor(view, order?.choices)}
       {@const game = view.game!}
       {@const pending = game.pendingTop}
       {@const end = view.options.find(o => o.command.type === "END_ACTIONS")}
@@ -226,7 +227,7 @@
             onroom={passive ? undefined : id => select(i, id)}
             onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "passage")}
             ontoken={passive ? undefined : id => token(i, id)}
-            onclose={() => change(i, { selected: undefined, order: undefined, output: "Map requested" })}
+            onclose={() => change(i, { order: undefined, output: "Map requested" })}
           />
           {#if !passive && order}
             {#key order.choices}

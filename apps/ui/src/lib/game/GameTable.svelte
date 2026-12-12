@@ -8,7 +8,7 @@
   import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
-  import { orderRoom, roomLabel, roomOrders, selectToken } from "#lib/infiltration/plan.ts";
+  import { orderRoom, roomLabel, roomOrders, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -167,11 +167,7 @@
   const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${tokenChoice && view.decisionOwner === viewer}`);
   let override = $state.raw<{ focus: string; site?: InfiltrationSiteId }>();
   const site = $derived(override?.focus === focus && (!override.site || sites.includes(override.site)) ? override.site : follow);
-  const selectedRoom = $derived.by(() => {
-    if (!choice) return;
-    const id = orderRoom(view, choice.choices[0]!);
-    return id && choice.choices.every(item => orderRoom(view, item) === id) ? id : undefined;
-  });
+  const selectedRoom = $derived(selectedRoomFor(view, choice?.choices));
   let firstToken = $state("");
 
   function showSite(id?: InfiltrationSiteId) {

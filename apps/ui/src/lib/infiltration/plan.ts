@@ -62,12 +62,25 @@ export function orderRoom(view: PlayerView, { command }: OptionItem): RoomId | u
   }
 }
 
+function roomArea(view: PlayerView, room: RoomId | undefined) {
+  if (!room || known(view, room)) return room;
+  return pack.roomById[room].pearlDoor ?? room;
+}
+
+export function selectedRoomFor(view: PlayerView, choices?: readonly OptionItem[]) {
+  if (!choices?.length) return;
+  const first = orderRoom(view, choices[0]!);
+  if (!first) return;
+  const area = roomArea(view, first);
+  return choices.every(o => roomArea(view, orderRoom(view, o)) === area) ? first : undefined;
+}
+
 export function roomOrders(view: PlayerView, room: RoomId, via: "door" | "passage" = "door") {
   if (room === "pearl-access-panel" && view.game?.pendingTop?.t === "room-choice") return [];
-  const door = via === "door" && !known(view, room) ? pack.roomById[room].pearlDoor : undefined;
+  const area = roomArea(view, room);
   return view.options.filter(option => {
     const id = orderRoom(view, option);
-    return id === room || (id && door !== undefined && door === pack.roomById[id].pearlDoor);
+    return via === "passage" ? id === room : roomArea(view, id) === area;
   });
 }
 
