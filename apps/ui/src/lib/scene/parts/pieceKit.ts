@@ -3,6 +3,7 @@ import { onDestroy } from "svelte";
 import type { CanvasTexture } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { makeCanvas, medallion, paintTracedIcon, paperGrain, roundedRect, spaced } from "#lib/board/paint.ts";
+import { miniatures } from "#lib/pieces/inventory.ts";
 import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "../models.ts";
 import type { Palette } from "../palette.ts";
 import { printed } from "../three.ts";
@@ -10,11 +11,14 @@ import { paintSurveillanceEyeFace } from "./surveillanceEye.ts";
 
 export type PieceKit = ReturnType<typeof createPieceKit>;
 export const CUBE_BADGE_WIDTH = 0.0156;
+const cubeWidth = miniatures.cube.height * 2;
+const cubeBevel = 0.0018;
+export const CUBE_FACE_WIDTH = cubeWidth - 2 * cubeBevel;
 
 export function createPieceKit(palette: Palette, models: DeskModels, anisotropy: number) {
   const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
 
-  const medusaCubeGeo = new RoundedBoxGeometry(0.0112, 0.0112, 0.0112, 3, 0.0018);
+  const medusaCubeGeo = new RoundedBoxGeometry(cubeWidth, cubeWidth, cubeWidth, 3, cubeBevel);
 
   const cubeFaces = [0, 1, 2, 3].map((n) => {
     const { canvas, context } = makeCanvas(96, 96, 2);

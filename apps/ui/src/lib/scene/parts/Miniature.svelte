@@ -3,7 +3,7 @@
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import SurveillanceEyeToken from "./SurveillanceEyeToken.svelte";
   import ThreatMarker from "./ThreatMarker.svelte";
-  import { CUBE_BADGE_WIDTH, type PieceKit } from "./pieceKit.ts";
+  import { CUBE_BADGE_WIDTH, CUBE_FACE_WIDTH, type PieceKit } from "./pieceKit.ts";
 
   let { kit, id, cubeCount = 0, highlighted = false, onhoverchange }: {
     kit: PieceKit;
@@ -64,7 +64,7 @@
 {:else if piece.kind === "surveillance"}
   <SurveillanceEyeToken position={[0, 0, 0]} face={kit.eyeFace} {palette} scale={0.9} {highlighted} {onhoverchange} />
 {:else if piece.kind === "cube"}
-  {@const face = cubeCount ? CUBE_BADGE_WIDTH : piece.height * 2}
+  {@const face = cubeCount ? CUBE_BADGE_WIDTH : CUBE_FACE_WIDTH}
   <T.Mesh position.y={piece.height} castShadow receiveShadow>
     <T is={kit.medusaCubeGeo} dispose={false} />
     <T.MeshStandardMaterial
@@ -72,9 +72,9 @@
       roughness={0.22} metalness={0.08}
     />
   </T.Mesh>
-  <T.Mesh position.y={piece.height * 2 + (cubeCount ? 0.0007 : 0.0001)} rotation.x={-Math.PI / 2}>
+  <T.Mesh position.y={piece.height * 2 + (cubeCount ? 0.0007 : 0)} rotation.x={-Math.PI / 2}>
     <T.PlaneGeometry args={[face, face]} />
-    <T.MeshBasicMaterial map={kit.cubeFaces[cubeCount]} alphaTest={0.5} toneMapped={false} />
+    <T.MeshBasicMaterial map={kit.cubeFaces[cubeCount]} alphaTest={0.5} polygonOffset polygonOffsetUnits={-2} toneMapped={false} />
   </T.Mesh>
 {:else if piece.kind === "center" || piece.kind === "bugged"}
   <T.Mesh position.y={0.0045} castShadow receiveShadow>

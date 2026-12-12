@@ -14,6 +14,10 @@ Before the change, the cube edges disappeared against adjacent cubes and the dis
 
 Checked hover and click on the corner clusters, Johannesburg cube and disk, pawn and van. Also used Restart, Seek back, Reconnect, Burst, reduced motion and resize.
 
+## Pieces & Vehicles
+
+Review caught the unnumbered cube face extending over the rounded edges in the enlarged view. Fitted the print to the flat top and checked the built `/debug/pieces` tray and enlarged views at both sizes. Opened Disease Cube × 28, Outbreak and Agents 1, 2 and 3. Used Rotate, Highlight and Reset tray on each. The cube bevel remained visible around the print at 0° and when turned diagonally. The agent numerals and Outbreak burst stayed attached to their disks. Replayed Disease in Renderer and repeated Treat and Undo in the crowded December table at both sizes.
+
 ## Table & Turns
 
 Imported isolated, invariant-checked copies in `/debug/table`. These starts were staged. Draws, actions and undo used the table controls.
