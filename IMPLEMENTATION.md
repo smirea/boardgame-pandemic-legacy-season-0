@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `80f2803`, checked withdrawn proposals, interrupted Event plans, card swaps and chat with three connected players. Six checks passed with 174 tests. The same three players stopped on the July result. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Neon XHigh cleared the deck validation and identified old card flights when replacing an active table. Recheck first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `e16d43f`, replaced the movement heuristic with the preceding revision for live transitions and checked replacement in both directions. Six checks passed with 174 tests. The same three players stopped on the July result. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Neon XHigh cleared deck validation. Recheck replacement and the integrated July changes independently. Recheck first-player timing, reserve signatures, inactive burns and mission cleanup. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** July attempt one ended at 2/3 on turn 19, with three Incidents and one Outbreak. All three stopped before the debrief vote. The host archived the result. All 1,699 commands through that point verified. Address the July findings before resuming with Morgan leading. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -425,6 +425,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `85a25a2` | D05 · [Pile counts](docs/playtests/contracts-check.md#pile-counts-at-import) | Both built imports, the staged archive, all 192 scenario combinations and 1,699 earned commands passed. Independent recheck pending. |
 | 2026-12-12 · after `c34960f` | F04, F07, G01, G03, G05–07, M07 · [Desk checks](docs/playtests/seaside.md#july-integration-at-both-laptop-sizes) | Verified the divider, 0008, Operations 80, revisiting Debrief 198, two consecutive marks and a paused host. The reason for missing the original spoken line remains unknown. |
 | 2026-12-12 · after `80f2803` | B02, B09, D04–05, E07, M07 · [July consent](docs/playtests/network-check.md#july-consent-and-interruptions) | Both sizes and all three roles. Neon cleared deck validation through `c34960f`. Reproduced separate card motion during in-session state replacement. |
+| 2026-12-12 · after `e16d43f` | B05, D05–06 · [State replacement](docs/playtests/contracts-check.md#replacing-the-running-table) | July turn nine restored without card flights. Verified Share intel and Undo on three browser profiles on one machine, and rapid January tally at both sizes. |
 
 ### Milestone follow-through
 
@@ -432,7 +433,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] B02, B09, D04, E07, M07. Review missed consent, interrupted Events and unsent chat.
 - [x] G01, G03, F07, M07. Verify the floor plan and part divider in accessible print and the route back to a missed reading.
 
-- [ ] B05, D05. Replace a running table directly on restore. Do not play card flights from the replaced state.
+- [x] B05, D05. Replace a running table directly on restore. Do not play card flights from the replaced state.
 - [x] D05. Recheck the unified save reader, replay patches and older training and travel data after integration.
 - [x] D04. Repeat host replacement, version mismatch, room recovery and tab replacement through the shared production relay.
 - [x] A08, B05–07. Reject an entire invalid cue batch before playback and preserve scheduled arrivals on a quiet next page.

@@ -35,6 +35,7 @@ export type Presence = null | {
 export type TableSnapshot = {
   view: PlayerView;
   revision: string;
+  previousRevision?: string;
   moment: Moment | null;
   ballots: Ballots;
   attendance: Attendance | null;
@@ -76,6 +77,7 @@ export function parseSnapshot(raw: unknown): WireSnapshot {
   if (packet?.version !== tabletopVersion) throw new Error("Incompatible tabletop version");
   const snapshot = packet.snapshot;
   if (!snapshot || typeof snapshot.revision !== "string" || !Array.isArray(snapshot.ballots) ||
+    (snapshot.previousRevision !== undefined && typeof snapshot.previousRevision !== "string") ||
     !Array.isArray(snapshot.cues) || (snapshot.moment !== null && typeof snapshot.moment?.kind !== "string")) {
     throw new Error("Incompatible tabletop state");
   }

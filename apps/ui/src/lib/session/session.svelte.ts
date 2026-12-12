@@ -551,7 +551,7 @@ export class GameSession implements SessionView {
     if (!this.#engine || this.#presentation !== pending) return;
     pending.index++;
     if (pending.index === pending.moments.length) this.#presentation = null;
-    this.#publishEngineState(this.#engine.state, pending.cues[pending.index] ?? []);
+    this.#publishEngineState(this.#engine.state, pending.cues[pending.index] ?? [], "decision");
   }
 
   onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
@@ -963,7 +963,8 @@ export class GameSession implements SessionView {
   #receive(snapshot: TableSnapshot): void {
     const { view, revision, moment, ballots, cues } = snapshot;
     const changed = !!this.revision && this.revision !== revision;
-    const presenting = !!(this.moment || moment);
+    const continuous = snapshot.previousRevision === this.revision ||
+      (snapshot.previousRevision === undefined && cues.length > 0);
     this.view = view;
     this.moment = moment;
     this.revision = revision;
@@ -978,7 +979,7 @@ export class GameSession implements SessionView {
       if (this.#persist) LS.set({ name });
       this.#net.setName(name);
     }
-    if (changed && (cues.length || presenting)) {
+    if (changed && continuous) {
       this.lastCues = [...cues];
       this.cueEpoch++;
       for (const listener of this.#transitionListeners) listener(cues, view);
@@ -988,10 +989,10 @@ export class GameSession implements SessionView {
   #publishEngineState(
     state: EngineState,
     cues: readonly AnimationCue[],
-    update: "decision" | "appearance" | "room" | "exchange" = "decision",
+    update: "decision" | "appearance" | "room" | "exchange" | "restore" = "restore",
     retained: Ballots = [],
   ): void {
-    const changed = update === "decision";
+    const changed = update === "decision" || update === "restore";
     const pending = this.#presentation;
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
@@ -1000,6 +1001,7 @@ export class GameSession implements SessionView {
       moment: pending?.moments[pending.index] ?? null,
       // Decline and Withdraw must expire with their exact exchange, even if no card moved.
       revision: changed || update === "exchange" ? crypto.randomUUID() : this.revision,
+      ...(update === "decision" && { previousRevision: this.revision }),
       attendance: this.#attendance(state.world),
       ballots: changed ? retained : this.ballots,
       cues,

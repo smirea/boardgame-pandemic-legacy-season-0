@@ -97,19 +97,6 @@ export class BoardMotion {
     this.table.stage.tick(100_000);
   }
 
-  reconcile(view: PlayerView, root: HTMLElement, spectator: boolean) {
-    if (this.#last === view) return;
-    const old = this.#last?.game;
-    const next = view.game;
-    // Snapshots without a transition include replay seeks and reconnects, but also cue-less discards and undo.
-    if (!spectator && old && next && old.turn === next.turn && this.#last?.campaign.month === view.campaign.month &&
-        old.playerDeckCount === next.playerDeckCount && old.threatDeckCount === next.threatDeckCount &&
-        (old.actionsLeft !== next.actionsLeft || old.playerDiscard.length !== next.playerDiscard.length ||
-          old.seats.some((id) => old.players[id].hand.length !== next.players[id]?.hand.length))) {
-      this.accept([], view, root, spectator);
-    } else this.restore(view);
-  }
-
   accept(cues: readonly AnimationCue[], view: PlayerView, root: HTMLElement, spectator: boolean) {
     const before = this.#last;
     const { overlay, sequenced } = partitionCues(cues);

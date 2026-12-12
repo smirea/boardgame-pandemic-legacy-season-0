@@ -180,3 +180,9 @@ The July review found a missing check on individual entries in saved deck metada
 In the built Continue dialog at 1440×932 and 1728×1117, tried six damaged copies in succession. A null Player pile, a pile missing special counts, two specials in a one-card pile, a fractional Threat group, an empty group with a prior peek and a negative Satellite total each produced an import error. Opened a valid older November save immediately afterward. Field supplies showed 58 Player cards, 39 Threats and 20% for each next-draw risk, without document overflow. The public backup parser also rejected these shapes in current and earlier recordings.
 
 All 192 combinations of built-in scenarios, supported seat counts and seeds 1, 42 and 71 projected successfully. The isolated corpus reopened 1,780 saves and 13 standalone recordings. Known negative fixtures remained rejected. The separate earned campaign check covered all 1,699 commands through July's result.
+
+### Replacing the running table
+
+At both laptop sizes, loaded turn nine after the draw in Table and Turns, then replaced it with an earlier save at the fourth cover mark in Buenos Aires. Before the correction, Prague and Washington flew across the table after the scratch was already on screen. After the correction no cards flew in either direction. The next mark was immediately available. The host now identifies the previous revision for moves and shared advances. A replacement, a reconnect or a jump in replay restores directly. Older packets without that optional field still deliver their cues.
+
+In the built production client all three players saw Khartoum move once on acceptance, return on Undo and travel again on a new proposal. At 1440×932 and 1728×1117 the January failure tally still dispatched its grade and funding sounds when the next screen was a silent card back. These were isolated copies, never replacements of the earned table.

@@ -95,7 +95,7 @@
     revision = current;
     viewer = next.viewer;
     disconnected = undefined;
-    untrack(() => reconnect ? motion.restore(next) : motion.reconcile(next, element, !!session.readOnly));
+    untrack(() => motion.restore(next));
   });
 
   $effect(() => {
