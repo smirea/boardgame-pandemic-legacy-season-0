@@ -14,7 +14,7 @@ import type {
   RecordedStep as EngineRecordedStep,
 } from "@stefan.inc/boardgame-engine";
 import type { Command, EngineState, Save } from "./engine";
-import { createEngineState, gameEngine, parseSave, toSave } from "./engine";
+import { createEngineState, createSeasonEngine, gameEngine, parseSave, toSave } from "./engine";
 import { phaseOf, topDecision } from "./helpers";
 import { recoverRecordedDiscard, restoreSavedWorld } from "./historyUpgrade";
 import type { Phase, World } from "./state";
@@ -147,13 +147,27 @@ export function recordedOverrides(steps: readonly RecordedStep[]) {
   return changes;
 }
 
-function engineForRecording(steps: RecordedStep[]): typeof gameEngine {
+export function recordingEngine(steps: readonly RecordedStep[]) {
+  const simultaneousPassports = new Set<string>();
+  for (const { patch } of steps) {
+    for (const { p, v } of patch) {
+      if (p[2] !== "log" || !v || typeof v !== "object" || !("t" in v)) continue;
+      if (v.t === "reserve-cover" && !("holder" in v) && "source" in v && typeof v.source === "string") {
+        simultaneousPassports.add(v.source);
+      }
+    }
+  }
+  return simultaneousPassports.size ? createSeasonEngine({ simultaneousPassports }) : gameEngine;
+}
+
+function engineWithOverrides(steps: RecordedStep[]): typeof gameEngine {
+  const engine = recordingEngine(steps);
   const changes = recordedOverrides(steps);
-  if (!changes.size) return gameEngine;
+  if (!changes.size) return engine;
   return {
-    ...gameEngine,
+    ...engine,
     createSession(initial) {
-      const session = gameEngine.createSession(initial);
+      const session = engine.createSession(initial);
       session.subscribe(({ command, before, after }) => {
         const corrected = changes.get(command)?.(before, after);
         if (corrected && corrected !== after) session.replaceState(corrected);
@@ -169,7 +183,7 @@ export function replayRecording(recording: GameRecording): {
   stepCount: number;
 } {
   const steps = upgradeRecordingSteps(recording);
-  const replayed = engineReplayRecording(engineForRecording(steps), { ...recording, steps }, {
+  const replayed = engineReplayRecording(engineWithOverrides(steps), { ...recording, steps }, {
     toState: (save) => createEngineState({ save }),
     phaseOf: (state) => phaseOf(state.world),
   });

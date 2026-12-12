@@ -5,9 +5,9 @@ import {
   parseSave,
   phaseOf,
   recordedOverrides,
+  recordingEngine,
   recordingFrames,
   replayRecording,
-  step,
   topDecision,
   violations,
   type AnimationCue,
@@ -108,6 +108,7 @@ function normalizedFrames(record: GameRecording) {
 export function inspectRecording(record: GameRecording) {
   const frames = normalizedFrames(record);
   const overrides = recordedOverrides(record.steps);
+  const engine = recordingEngine(record.steps);
   let state = createEngineState({ save: record.initial });
   const moves: Move[] = [];
   const warnings: string[] = [];
@@ -150,7 +151,7 @@ export function inspectRecording(record: GameRecording) {
         state = { ...state, world: replay.world };
         migratedUndo = state.undo.length > 0;
       } else {
-        const result = step(state, command);
+        const result = engine.step(state, command);
         if (!result.ok) throw new Error(`replay rejected ${command.type} in ${phaseOf(before)}: ${result.error}`);
         state = overrides.get(command)?.(state, result.state) ?? result.state;
         const adjusted = state.world !== result.state.world;

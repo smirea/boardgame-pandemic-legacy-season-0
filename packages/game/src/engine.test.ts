@@ -1557,6 +1557,35 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     });
   });
 
+  test("the holder discards and chooses local liabilities for the other pages of their passport", () => {
+    const saved = createMilestoneScenario("june-infiltration", { seed: 42, playerCount: 3 });
+    const w = stagePhase(saved.state.world, "over");
+    const game = w.game!;
+    w.campaign.attempt = 2;
+    game.outcome = { ended: true, reason: "No agents", evaluation: null };
+    game.objectives[0]!.status = "completed";
+    for (const color of ["black", "green", "pink"] as const) {
+      const { allied, neutral } = w.campaign.passports[color].aliases;
+      allied.coverTrack[allied.coverScratched] = "empty";
+      neutral.coverTrack[neutral.coverScratched] = color === "green" ? "discard" : color === "pink" ? "liability" : "empty";
+    }
+    game.players["seat-3"].location = "bangkok";
+    const hand = game.players["seat-2"].hand;
+    const session = createGameSession({ world: w });
+    send(session, { type: "CONTINUE", player: "p1" });
+    expect(topDecision(session.state.world)).toMatchObject({ t: "discard-card", seat: "seat-2" });
+    const discard = { t: "discard-card", card: hand[0]! } as const;
+    expect(reject(session.state.world, { type: "DECIDE", player: "p1", answer: discard })).not.toBeNull();
+    send(session, { type: "DECIDE", player: "p2", answer: discard });
+    expect(session.state.world.game!.players["seat-2"].hand).toEqual(hand.slice(1));
+    const sticker = { t: "choose-liability", liability: "cipher-decoded" } as const;
+    expect(reject(session.state.world, { type: "DECIDE", player: "p1", answer: sticker })).not.toBeNull();
+    send(session, { type: "DECIDE", player: "p3", answer: sticker });
+    const { neutral, allied } = session.state.world.campaign.passports.pink.aliases;
+    expect(neutral.liabilities).toContainEqual({ id: "cipher-decoded", region: "asia" });
+    expect(allied.liabilities).toEqual(w.campaign.passports.pink.aliases.allied.liabilities);
+  });
+
   test("Help from Sabik can ignore multiple distinct restrictions in one turn, and direct cover scratches prompt for inactive alias liabilities", () => {
     const w = stagePhase(startPlayingGame(113, 3).state.world, "playing.actions");
     const g = w.game!;

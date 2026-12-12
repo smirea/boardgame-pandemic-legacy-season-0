@@ -73,7 +73,7 @@ export function pendingDecisions(world: World): Decision[] {
 
 export function hasPendingWork(world: World): boolean {
   const top = peekFrame(world.stack);
-  return top?.t === "decide" || top?.t === "scratch-cover";
+  return top?.t === "decide" || top?.t === "scratch-cover" || top?.t === "scratch-passports";
 }
 
 export function hasEscalationOnStack(world: World): boolean {
@@ -83,6 +83,7 @@ export function hasEscalationOnStack(world: World): boolean {
 const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
   "decide",
   "scratch-cover",
+  "scratch-passports",
   "grant-room-reward",
   "check-objectives-resolved",
   "eval-psych",
@@ -756,10 +757,14 @@ export function burnActiveAlias(world: World, seat: SeatId): void {
   const game = world.game!;
   const player = game.players[seat];
   if (!player.passport || !player.activeAlias) return;
-  const passportColor = player.passport;
-  const affiliation = player.activeAlias;
-  const alias = world.campaign.passports[passportColor].aliases[affiliation];
-  alias.burned = true;
+  burnPassportPage(world, seat, player.passport, player.activeAlias);
+}
+
+function burnPassportPage(world: World, seat: SeatId, passportColor: PassportColor, affiliation: Affiliation) {
+  const game = world.game!;
+  const player = game.players[seat];
+  world.campaign.passports[passportColor].aliases[affiliation].burned = true;
+  if (player.passport !== passportColor) return;
 
   log(game, { t: "burned", seat, passport: passportColor, alias: affiliation });
 
@@ -793,6 +798,16 @@ export function burnActiveAlias(world: World, seat: SeatId): void {
   player.activeAlias = null;
   player.tempAlias = null;
   player.needsTempAlias = true;
+}
+
+function discardForCover(world: World, seat: SeatId, source: string) {
+  const game = world.game!;
+  const discardable = discardableHandCards(game, seat);
+  if (discardable.length === 1) {
+    discardFromHand(game, seat, discardable[0]!);
+  } else if (discardable.length > 1) {
+    pushDecision(world, { t: "discard-card", seat, remaining: 1, source: `cover-pip:${source}` });
+  }
 }
 
 /** Performs 1 actual scratch on `seat`'s active alias (after any mitigation choice was declined). */
@@ -830,12 +845,7 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
 
   if (pip === "empty") return;
   if (pip === "discard") {
-    const discardable = discardableHandCards(game, seat);
-    if (discardable.length === 1) {
-      discardFromHand(game, seat, discardable[0]!);
-    } else if (discardable.length > 1) {
-      pushDecision(world, { t: "discard-card", seat, remaining: 1, source: `cover-pip:${source}` });
-    }
+    discardForCover(world, seat, source);
     return;
   }
   if (pip === "liability") {
@@ -853,44 +863,53 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
   }
 }
 
-/** Direct cover scratch on a specific passport alias (e.g. Debrief 192 / 231). */
+type PassportLoss = Extract<EffectFrame, { t: "scratch-passports" }>;
+
+export function resolvePassportLoss(world: World, frame: PassportLoss, simultaneous: boolean) {
+  // Older attempts marked every inactive page before resolving the first choice.
+  const count = simultaneous ? frame.pages.length : 1;
+  for (const page of frame.pages.slice(0, count)) {
+    scratchAliasCoverDirect(world, page.passport, page.affiliation, frame.source, simultaneous ? null : page.holder, simultaneous);
+  }
+  if (frame.pages.length > count) pushEffect(world, { ...frame, pages: frame.pages.slice(count) });
+}
+
 export function scratchAliasCoverDirect(
   world: World,
   passport: PassportColor,
   affiliation: Affiliation,
   source: string,
+  holder = world.game?.seats.find(s => world.game!.players[s].passport === passport) ?? null,
+  simultaneous = false,
 ): void {
-  const alias = world.campaign.passports[passport].aliases[affiliation];
+  const { campaign, game } = world;
+  const alias = campaign.passports[passport].aliases[affiliation];
   if (!alias.created || alias.burned) return;
-  // If this alias is currently active on a seated player, go through the normal seat cover queue!
-  if (world.game) {
-    const seated = world.game.seats.find((s) => {
-      const p = world.game!.players[s];
-      return p.passport === passport && p.activeAlias === affiliation;
-    });
-    if (seated) {
-      queueCoverLoss(world, seated, 1, source);
-      return;
-    }
+  const active = game?.seats.find(s => game.players[s].passport === passport && game.players[s].activeAlias === affiliation);
+  if (active) {
+    queueCoverLoss(world, active, 1, source);
+    return;
   }
   if (alias.coverScratched >= alias.coverTrack.length) return;
-  const pip = alias.coverTrack[alias.coverScratched]!;
-  alias.coverScratched += 1;
-  if (world.game) {
-    log(world.game, { t: "reserve-cover", passport, alias: affiliation, result: pip, source });
+  const pip = alias.coverTrack[alias.coverScratched++]!;
+  if (game) {
+    log(game, { t: "reserve-cover", passport, alias: affiliation, result: pip, source, ...(simultaneous ? {} : { holder }) });
   }
   if (pip === "burned") {
-    alias.burned = true;
-  } else if (pip === "liability" && alias.liabilities.length < 2 && world.campaign.availableLiabilities.length > 0) {
-    if (world.game) {
+    if (holder && game) burnPassportPage(world, holder, passport, affiliation);
+    else alias.burned = true;
+  } else if (pip === "discard" && holder && game) {
+    discardForCover(world, holder, `${alias.name} · ${source}`);
+  } else if (pip === "liability" && alias.liabilities.length < 2 && campaign.availableLiabilities.length > 0) {
+    if (game) {
       pushDecision(world, {
         t: "choose-liability",
-        seat: world.game.seats[0]!,
-        region: "north-america",
+        seat: holder ?? game.seats[0]!,
+        region: cityDef(holder ? game.players[holder].location : "washington").region,
         targetAlias: { passport, affiliation },
       });
     } else {
-      const lib = world.campaign.availableLiabilities.shift()!;
+      const lib = campaign.availableLiabilities.shift()!;
       const def = pack.liabilityById[lib];
       alias.liabilities.push({ id: lib, region: def.needsRegion ? "north-america" : null });
     }

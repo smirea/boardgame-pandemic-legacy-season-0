@@ -83,6 +83,12 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
     new Set(table.seats.map(s => s.seat)).size !== table.seats.length) invalid("invalid seats");
 
   checkCampaign(campaign, previous?.campaign);
+  for (const frame of stack) {
+    if (frame.t !== "scratch-passports") continue;
+    if (!game || !Array.isArray(frame.pages) || !frame.pages.length || typeof frame.source !== "string" ||
+      frame.pages.some(page => !PASSPORT_COLORS.includes(page?.passport) || !pack.affiliations.includes(page.affiliation) ||
+        (page.holder !== null && !game.seats?.includes(page.holder)))) invalid("invalid passport loss");
+  }
   if (game === null) return;
   checkGame(game, table);
   if (phaseOf({ table, stack, campaign, game }) === "lobby") invalid("missing mission phase");

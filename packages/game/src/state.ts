@@ -463,7 +463,7 @@ export type LogEntry = { seq: number } & (
   | { t: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
   | { t: "outbreak"; city: CityId; chain: boolean }
   | { t: "cover"; seat: SeatId; result: string; source: string; passport?: PassportColor; alias?: Affiliation }
-  | { t: "reserve-cover"; passport: PassportColor; alias: Affiliation; result: string; source: string }
+  | { t: "reserve-cover"; holder?: SeatId | null; passport: PassportColor; alias: Affiliation; result: string; source: string }
   | { t: "burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { t: "symptom"; seat: SeatId; action: "gained" | "returned"; name: string }
   | { t: "event"; seat: SeatId; event: EventId; detail: string }
@@ -535,6 +535,11 @@ export type EffectFrame =
   | { t: "start-threat-step" }
   | { t: "wait-draw-threat" }
   | { t: "finish-turn" }
+  | {
+      t: "scratch-passports";
+      pages: { passport: PassportColor; affiliation: Affiliation; holder: SeatId | null }[];
+      source: string;
+    }
   | { t: "scratch-cover"; seat: SeatId; source: string; more: number }
   | {
       t: "grant-room-reward";

@@ -362,7 +362,7 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
         if (!isCoverPip(entry.result)) break;
         cues.push({
           cue: "cover-scratch",
-          seat: entry.t === "cover" ? entry.seat : null,
+          seat: entry.t === "cover" ? entry.seat : entry.holder ?? null,
           result: entry.result,
           source: entry.source,
         });

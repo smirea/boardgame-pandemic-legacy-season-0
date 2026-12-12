@@ -115,10 +115,26 @@ export function changingIdentity(view: PlayerView, cmd: Command) {
   return { alias, handChange, ...identityDetails(alias, player.usedThisTurn) };
 }
 
+export function liabilityTarget(view: PlayerView) {
+  const pending = view.game?.pendingTop;
+  if (!view.game || pending?.t !== "choose-liability") return;
+  const player = view.game.players[pending.seat];
+  const color = pending.targetAlias?.passport ?? player.passport;
+  const affiliation = pending.targetAlias?.affiliation ?? player.activeAlias;
+  if (!color || !affiliation) return;
+  const alias = view.campaign.passports[color].aliases[affiliation];
+  return `${alias.name} · ${affiliation[0]!.toUpperCase() + affiliation.slice(1)}`;
+}
+
 export function decisionLabel(view: PlayerView, answer: Answer) {
   const game = view.game;
   if (!game) return;
   switch (answer.t) {
+    case "choose-liability": {
+      const def = pack.liabilityById[answer.liability];
+      const region = def.needsRegion && game.pendingTop?.t === answer.t ? ` · ${pack.regionNames[game.pendingTop.region]}` : "";
+      return `${def.name}${region} — ${def.text}`;
+    }
     case "december-choice":
       if (game.pendingTop?.t === answer.t) return decemberChoices[game.pendingTop.variant][answer.choice].label;
       break;

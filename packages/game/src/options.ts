@@ -519,11 +519,11 @@ function addDecisionOptions(
 
     case "choose-liability": {
       const targetNote = top.targetAlias
-        ? ` for ${top.targetAlias.passport}/${top.targetAlias.affiliation}`
+        ? ` for ${c.passports[top.targetAlias.passport].aliases[top.targetAlias.affiliation].name}`
         : "";
       for (const lib of c.availableLiabilities) {
         const def = pack.liabilityById[lib];
-        const regNote = def.needsRegion ? ` [stamps region: ${pack.regionNames[top.region]}]` : "";
+        const regNote = def.needsRegion ? ` · ${pack.regionNames[top.region]}` : "";
         push(`liability:${lib}`, `Take Liability${targetNote}: ${def.name}${regNote} — ${def.text}`, {
           t: "choose-liability",
           liability: lib,

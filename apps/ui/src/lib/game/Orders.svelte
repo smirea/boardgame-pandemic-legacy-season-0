@@ -8,7 +8,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import { actionHint, actionRows, decisionTitles, escalationStep, nameOf, readable, supplyWarning } from "./orders.ts";
+  import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
   let { view, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
@@ -165,6 +165,9 @@
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
       <div class="task">
         <h2>{title}</h2>
+        {#if pending.t === "choose-liability"}
+          <strong>{liabilityTarget(view)}</strong>
+        {/if}
         {#if pending.t === "discard-card" || pending.t === "hand-limit"}
           <strong>{nameOf(view, pending.seat)}’s hand</strong>
         {/if}

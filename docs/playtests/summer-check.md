@@ -84,3 +84,14 @@ Checked 396 positions from formats 1 through 6 across all three lobbies. Parsed,
 - In the built Box workbench, checked single and grouped loss, cancellation, then keyboard confirmation. At 1440×932 and 1728×1117 the June result retired three cards between report and next draw, including drag and keyboard handling. Followed 06-05 → 66 and 06-03 → 89, reading the replacements before moving on.
 - In a separate three-client room on a copy of the June report, one guest advanced the report. All three saw the original stack. A second guest refreshed and confirmed the tear. All reached the same Legacy draw. The earlier game remains untouched. Table protocol 5 carries the additional handling task.
 - The v7 cursor schedules these tears for new transitions. Verified 350 v5 and v6 positions across the earlier April, May, June, July and September retry recordings without adding a new stop on restore. Ran `./scripts/recording-coverage.ts --json` on each separately. Combining these independent fixtures as one campaign correctly reports conflicting results. All five matched individually, including the original June and September order.
+
+## Integrated recheck of the June retry
+
+After `057db03`, used the failed safehouse retry at seed 42 with three operatives and the third in Bangkok. The first liability stopped the sequence before green. Green’s Neutral discard belonged to the second seat and took Delhi from seven cards. Pink’s two liability choices belonged to the third seat. Cipher Decoded landed on the Neutral page with Asia printed, leaving the Allied choice intact. The first seat could answer neither green’s discard nor pink’s liability.
+
+- At 1440×932 and 1728×1117, chose the same discard through the list and hand respectively, scratched and confirmed both pink marks and reached the next reading. Both sheets named the alias and affiliation without document scrolling.
+- In a separate three-client room, Martin discarded Delhi while both others waited. Nina reloaded on the same Allied circle, placed a liability, scratched the Neutral page and chose Cipher Decoded for Asia. Both other clients named Nina and the target page. The host reloaded at the following reading without another discard or scratch.
+- With zero or one eligible cards, the engine left no empty prompt. With only one remaining sticker, the second affected player saw no duplicate offer. An inactive burn returned the holder to Washington with an empty hand, freed the passport and retired the marked page. At both sizes confirmed the burn and continued to the next passport.
+- Reopened and replayed all six June and twelve [November](november-check.md) scratch results. The coverage CLI verified all seven commands from two pre-change histories and all eight from the matching new histories. Historical play keeps its original choices and outcomes.
+
+These were controlled saves. June in the continuing campaign ended after the first attempt.

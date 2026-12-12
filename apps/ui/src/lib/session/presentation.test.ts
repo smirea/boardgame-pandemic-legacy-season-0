@@ -144,9 +144,11 @@ test("a mitigated loss leaves both the next scratch and its cue attributed to th
 });
 
 test("the internal inquiry is disclosed before any affected passport and each scratch exposes only one mark", () => {
-  const before = createMilestoneScenario("january-play", { playerCount: 2 }).state.world;
-  const after = structuredClone(before);
-  readDebrief(after, 231);
+  const before = structuredClone(createMilestoneScenario("november-offer", { playerCount: 2, seed: 42 }).state.world);
+  before.campaign.helpFromSabikBoxesLeft = 2;
+  const session = createGameSession(toSave(before));
+  session.dispatch({ type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice: "decline" } });
+  const after = session.state.world;
   const pending = presentTransition(before, after)!;
   const firstScratch = pending.moments.findIndex(m => m.kind === "scratch");
   const disclosed = disclosedWorld(pending, firstScratch);

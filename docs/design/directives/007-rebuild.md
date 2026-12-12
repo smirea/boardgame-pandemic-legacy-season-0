@@ -54,3 +54,9 @@ The table council considered two questions about shared information and control.
 - Use the objective to answer where, how many teams and what it costs to identify a city. Let the players pin candidate cities, with the same marks used in the dossier. Keep hidden cards indistinguishable in the data as well as in the picture.
 - Keep routine action controls steady when the last action is spent. Let keyboard focus follow the next real choice and return to the control that opened it.
 - Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Keep one shared advance available to any seated person.
+
+## When a debrief scratches several passports
+
+- Follow the scope of the reading. Debrief 192 affects the passports held in that mission. Debrief 231 also reaches the reserve. Resolve one page at a time so everyone sees the scratch before its consequence and each player chooses from the stickers still available.
+- A holder answers for every page of their passport. Use their hand for discards and their pawn’s location for regional liabilities. Put the sticker on the scratched alias even if the player was using another identity. A flame retires only the marked identity and triggers the usual loss of hand, return to Washington and temporary replacement for its holder.
+- A reserve passport has no hand or pawn. For a liability on an unassigned booklet, the first seat handles the sticker for the table and uses Washington as the starting location. This convention covers a case the printed instructions leave open.

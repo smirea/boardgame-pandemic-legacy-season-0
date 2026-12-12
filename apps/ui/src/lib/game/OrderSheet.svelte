@@ -9,7 +9,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { changingIdentity, decisionTitles, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import { changingIdentity, decisionTitles, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -80,6 +80,9 @@
         <h2>{heading}</h2>
         <button type="button" onclick={oncancel} aria-label="Cancel order">×</button>
       </header>
+      {#if first.type === "DECIDE" && first.answer.t === "choose-liability"}
+        <p class="rule">{liabilityTarget(view)}</p>
+      {/if}
       {#if issued && plan.kind !== "single"}
         <p class="rule"><RulesCopy text={issued.text} /></p>
       {/if}

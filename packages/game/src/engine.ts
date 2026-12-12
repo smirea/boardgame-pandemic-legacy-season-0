@@ -43,6 +43,7 @@ import {
   pushEffect,
   pushReading,
   resolveOneCoverScratch,
+  resolvePassportLoss,
   seatOfPlayer,
   topDecision,
   topFrame,
@@ -624,7 +625,11 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
   }
 }
 
-function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
+interface RecordedRules {
+  simultaneousPassports?: ReadonlySet<string>;
+}
+
+function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRules): void {
   const world = draft.world;
   switch (frame.t) {
     case "june-trial":
@@ -676,6 +681,9 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
       if (!world.game?.outcome) {
         pushEffect(world, { t: "start-turn" });
       }
+      break;
+    case "scratch-passports":
+      resolvePassportLoss(world, frame, rules.simultaneousPassports?.has(frame.source) ?? false);
       break;
     case "scratch-cover":
       resolveOneCoverScratch(world, frame.seat, frame.source, frame.more);
@@ -939,7 +947,7 @@ function applyCommand(draft: EngineState, cmd: Command): void {
   }
 }
 
-export const gameEngine = createStackEngine<
+export const createSeasonEngine = (rules: RecordedRules = {}) => createStackEngine<
   EngineState,
   EffectFrame,
   Command,
@@ -986,7 +994,7 @@ export const gameEngine = createStackEngine<
         return false;
     }
   },
-  runAuto: runAutoFrame,
+  runAuto: (draft, frame) => runAutoFrame(draft, frame, rules),
   check: (state, cmd) => reject(state.world, cmd, state.undo.length),
   apply: applyCommand,
   afterStep: (before, after, cmd) => {
@@ -1029,6 +1037,8 @@ export const gameEngine = createStackEngine<
   },
   deriveCues: (before, after) => buildAnimationCues(before.world, after.world),
 });
+
+export const gameEngine = createSeasonEngine();
 
 export function step(state: EngineState, cmd: Command): GameStepResult {
   return gameEngine.step(state, cmd);

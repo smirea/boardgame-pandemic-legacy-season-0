@@ -13,7 +13,6 @@ import {
   pushEffect,
   pushReading,
   queueCoverLoss,
-  scratchAliasCoverDirect,
   successBonus,
   surveillanceMarks,
   trialBlankSummary,
@@ -781,6 +780,19 @@ export function mayStopRevealing(source: string) {
   return Object.values(optionalReveals).includes(source);
 }
 
+function scratchPassports(world: World, colors: readonly PassportColor[], source: string) {
+  const game = world.game;
+  if (!game) return;
+  const pages = colors.flatMap(passport => {
+    const holder = game.seats.find(seat => game.players[seat].passport === passport) ?? null;
+    return pack.affiliations.filter(affiliation => {
+      const alias = world.campaign.passports[passport].aliases[affiliation];
+      return alias.created && !alias.burned;
+    }).map(affiliation => ({ passport, affiliation, holder }));
+  });
+  if (pages.length) pushEffect(world, { t: "scratch-passports", pages, source });
+}
+
 export function readDebrief(world: World, num: number, ctx: DebriefContext = {}): void {
   const entry = pack.debriefArchive[num];
   if (!entry) throw new Error(`Missing debrief entry ${num}`);
@@ -1021,17 +1033,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
         }
       }
       break;
-    case 192: // Jun Obj 2 failed attempt 2: all characters in current game scratch 1 cover from EACH alias
-      if (game) {
-        for (const s of game.seats) {
-          const p = game.players[s];
-          if (p.passport) {
-            for (const aff of ["allied", "neutral", "soviet"] as const) {
-              scratchAliasCoverDirect(world, p.passport, aff, "Debrief 192");
-            }
-          }
-        }
-      }
+    case 192:
+      if (game) scratchPassports(world, game.seats.flatMap(s => game.players[s].passport ?? []), "Debrief 192");
       break;
     case 229: // Jun Obj 3 complete: Control Center + Bug in Asia, card to hand
       if (ctx.targetCity) {
@@ -1328,12 +1331,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 242: // Accept Sabik's offer: Open Box 0005!
       openBox(world, "0005");
       break;
-    case 231: // Help from Sabik still in Operations Area on CIA path: scratch 1 cover from EVERY alias in EVERY passport!
-      for (const color of PASSPORT_COLORS) {
-        for (const aff of ["allied", "neutral", "soviet"] as const) {
-          scratchAliasCoverDirect(world, color, aff, "Debrief 231 (Internal Inquiry)");
-        }
-      }
+    case 231:
+      scratchPassports(world, PASSPORT_COLORS, "Debrief 231 (Internal Inquiry)");
       break;
     case 102: // Nov Obj 1 complete (PEARL Manufacturing Facility): take 2 Action tokens and distribute
       if (game && game.supplies.actionTokens > 0) {
