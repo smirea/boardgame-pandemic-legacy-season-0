@@ -89,6 +89,9 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     },
   };
 
+  // The elevated model casts a second silhouette several cities away. Its cone marks the region.
+  templates.satellite.object.traverse(part => { part.castShadow = false; });
+
   const paintTokenFace = (
     kind: "incident" | "outbreak" | "pursuit" | "checkpoint" | "tracker" | "objective" | "action",
   ): CanvasTexture => {
@@ -96,13 +99,9 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     const cx = 64;
     const cy = 64;
     const bg =
-      kind === "incident" || kind === "outbreak"
+      kind === "incident" || kind === "outbreak" || kind === "pursuit"
         ? palette.ink
-        : kind === "pursuit"
-          ? palette.stamp
-          : kind === "checkpoint"
-            ? palette.classified
-            : palette.stampBlue;
+        : kind === "checkpoint" ? palette.classified : palette.stampBlue;
     paint.fillStyle = bg;
     paint.fillRect(0, 0, 128, 128);
     paint.strokeStyle = palette.margin;
@@ -157,22 +156,11 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     } else if (kind === "outbreak") {
       paintTracedIcon(paint, "outbreak", cx, cy, 120, palette.medusa);
     } else if (kind === "pursuit") {
-      // Bold classified-orange double-chevron pursuit tracker (distinct from the crimson Surveillance Eye)
       paint.fillStyle = palette.classified;
       paint.beginPath();
-      paint.arc(cx, cy, 52, 0, Math.PI * 2);
+      paint.arc(cx, cy, 50, 0, Math.PI * 2);
       paint.fill();
-      paint.strokeStyle = palette.ink;
-      paint.lineWidth = 8;
-      paint.lineCap = "round";
-      paint.lineJoin = "round";
-      for (const ox of [-14, 10]) {
-        paint.beginPath();
-        paint.moveTo(cx + ox - 14, cy - 22);
-        paint.lineTo(cx + ox + 10, cy);
-        paint.lineTo(cx + ox - 14, cy + 22);
-        paint.stroke();
-      }
+      paintTracedIcon(paint, "pursuit", cx, cy, 110, palette.ink);
     } else if (kind === "checkpoint") {
       // Bold high-contrast Cold War barrier stripes + crisp gate bar readable at tabletop distance.
       paint.save();

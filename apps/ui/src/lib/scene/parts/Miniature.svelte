@@ -109,16 +109,17 @@
     <T.MeshStandardMaterial map={kit.discs.checkpoint} />
   </T.Mesh>
 {:else}
+  {@const size = piece.kind === "pursuit" ? 1.32 : 1}
   {@const sides = piece.kind === "outbreak" ? 8 : 28}
   {@const color = piece.kind === "incident" ? palette.stamp : piece.kind === "outbreak" ? palette.medusa : palette.foil}
   <T.Mesh position.y={0.0015} castShadow receiveShadow>
-    <T.CylinderGeometry args={[0.0076, 0.008, 0.003, sides]} />
+    <T.CylinderGeometry args={[0.0076 * size, 0.008 * size, 0.003, sides]} />
     <T.MeshStandardMaterial {color} roughness={0.3} metalness={0.22} />
   </T.Mesh>
-  <T.Mesh position.y={0.00305} rotation.x={-Math.PI / 2} rotation.z={piece.kind === "pursuit" ? -Math.PI / 2 : 0}>
-    <T.CircleGeometry args={[0.0075, sides]} />
-    {#if piece.kind === "outbreak"}
-      <T.MeshBasicMaterial map={kit.discs.outbreak} toneMapped={false} />
+  <T.Mesh position.y={0.00305} rotation.x={-Math.PI / 2}>
+    <T.CircleGeometry args={[0.0075 * size, sides]} />
+    {#if piece.kind === "outbreak" || piece.kind === "pursuit"}
+      <T.MeshBasicMaterial map={kit.discs[piece.kind]} toneMapped={false} />
     {:else}
       <T.MeshStandardMaterial map={kit.discs[piece.kind]} roughness={0.46} />
     {/if}

@@ -535,9 +535,11 @@
                 {#if o.acquireRule}<p><strong>{o.acquireRule}</strong></p>{/if}
                 {#if o.identify}<p><strong>Identify city</strong> · {o.identify}</p>{/if}
                 {#if o.hint}<p>{o.hint}</p>{/if}
-                {#if o.pursuit}
+                {#if o.kind === "pursuit" && o.status === "active"}
                   <p class="pursuit"><InlineSymbol id="pursuit" /> {SYMBOL_BY_ID.pursuit.meaning}</p>
                   <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
+                {/if}
+                {#if o.pursuit}
                   {@const warning = pursuitWarning(o.pursuit)}
                   <p class="spread"><strong>{game.pendingTop?.t === "escalation" ? "This Escalation" : "Next Escalation"}</strong> · {o.pursuit.needed} needed · {game.supplies.pursuitTokens} in supply
                     {#if warning}<strong> · {warning}</strong>{/if}

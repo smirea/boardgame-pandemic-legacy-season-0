@@ -5,6 +5,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
+  import { pursuitWarning } from "./orders.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
   let { view, palette, choosing, pinned, onpreview, oninspect }: {
@@ -20,9 +21,12 @@
     if (o.status !== "active") return o.status;
     if (o.infiltrationSite) return pack.sites[o.infiltrationSite].name;
     const count = o.positions.length;
+    if (o.kind === "pursuit") {
+      if (!count && o.pursuitStartCity) return `Starts in ${pack.cityById[o.pursuitStartCity].name}`;
+      return `${count} ${count === 1 ? "lead" : "leads"} · ${view.game!.supplies.pursuitTokens} in supply`;
+    }
     if (!count && view.phase.startsWith("setup.")) return "Awaiting the deal";
     const covered = o.positions.filter(p => p.required && p.active >= p.required);
-    if (o.kind === "pursuit") return `${count} ${count === 1 ? "lead" : "leads"}`;
     if (o.remainingCandidates) return `${count} possible ${count === 1 ? "city" : "cities"}${covered.length ? " · " + covered.length + " covered" : ""}`;
     if (o.kind === "quarantine-exposed" && count > 1) return `Any one of ${count} cities`;
     if (o.kind === "disrupt-trial") return `${covered.length} of ${count} sites covered`;
@@ -34,8 +38,10 @@
 <nav aria-label="Objectives" {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
     {@const marked = pinned?.id === o.id}
-    {@const point = marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : o.positions.length === 1 ? o.positions[0] : undefined}
-    {@const team = o.status === "active" && point?.required ? pack.cityById[point.city].affiliation : undefined}
+    {@const target = marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : undefined}
+    {@const locations = target ? [target] : o.positions}
+    {@const needsTeams = o.status === "active" && (locations.length === 1 || o.kind === "known-cities") && locations.some(p => p.required)}
+    {@const warning = o.pursuit && pursuitWarning(o.pursuit)}
     <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || marked || o.status !== "active"}>
       {#snippet trigger()}
         <button type="button" class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
@@ -45,22 +51,30 @@
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
               <strong>{o.title}</strong>
-              <span>
-                {#if team && point && point.required}
-                  <InlineSymbol id={team} />
-                  {pack.cityById[point.city].name} · {palette.affiliation[team].label}
-                  <em>{point.active >= point.required ? "✓ " : ""}{point.active}/{point.required}</em>
-                {:else}
-                  <InlineSymbol id="target" />{marked && pinned?.city ? pack.cityById[pinned.city].name : progress(o)}
-                {/if}
-                {#if marked}<b aria-label="Clear map marks">×</b>{/if}
-              </span>
+              {#if needsTeams}
+                {#each locations as point, j}
+                  {@const city = pack.cityById[point.city]}
+                  <span>
+                    <InlineSymbol id={city.affiliation} />
+                    {city.name} · {palette.affiliation[city.affiliation].label}
+                    <em>{point.required && point.active >= point.required ? "✓ " : ""}{point.active}/{point.required}</em>
+                    {#if marked && j === locations.length - 1}<b aria-label="Clear map marks">×</b>{/if}
+                  </span>
+                {/each}
+              {:else}
+                <span class:leads={o.kind === "pursuit" && o.status === "active"}>
+                  <InlineSymbol id={o.kind === "pursuit" ? "pursuit" : "target"} />{target ? pack.cityById[target.city].name : progress(o)}
+                  {#if marked}<b aria-label="Clear map marks">×</b>{/if}
+                </span>
+                {#if warning}<span class="danger">Pursuit fails on next spread</span>{/if}
+              {/if}
             </div>
           </PaperSheet>
         </button>
       {/snippet}
       <p>{o.description}</p>
-      {#if o.pursuit}<p>{SYMBOL_BY_ID.pursuit.meaning}</p>{/if}
+      {#if o.kind === "pursuit"}<p>{SYMBOL_BY_ID.pursuit.meaning}</p>{/if}
+      {#if warning}<p>{warning}</p>{/if}
       {#if o.acquireRule}<p>{o.acquireRule}</p>{/if}
       {#if o.identify}<p>Identify · {o.identify}</p>{/if}
     </InspectSlip>
@@ -77,6 +91,8 @@
   span { display: flex; gap: var(--space-1-5); align-items: center; font-size: var(--font-size-label); text-transform: capitalize; }
   .marked div { background: var(--surface-sticker); border-color: var(--ink-stamp-allied); }
   b { margin-left: auto; }
+  .danger, .leads { text-transform: none; font-variant-numeric: tabular-nums; }
+  .danger { font-weight: 700; color: var(--ink-stamp-soviet); }
   em { margin-left: auto; font-weight: 700; font-style: normal; white-space: nowrap; }
   .completed div { border-color: var(--ink-stamp-neutral); color: var(--ink-stamp-neutral); }
   .completed strong, .failed strong { text-decoration: line-through; }

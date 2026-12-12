@@ -207,3 +207,13 @@ Kit led setup and took Dr Bennett. A quota interruption paused play at identitie
 - **Planning and consent.** Multiple players misread Madrid and missed the Khartoum offer. Add the affiliation beside a named target at rest, emphasize incoming requests and keep the player's choice visible while waiting. Review temporary Event interruptions and unsent chat. Retain explicit destinations and the ability to switch teams.
 - **Consequences.** Morgan missed the two recalls under the Threat card at frame 2528. Make the bottom card's effect and the affected teams apparent before returning to play.
 - **Reading.** Check Operations 80's visual clue and the part divider with accessible reading enabled. Keep any seated player able to advance. Preserve the route back to skipped text. Check the new box pieces, the Peking label and the action log at full load.
+
+### Pursuit and the July map
+
+On a private copy of July after `d74d15c`, I opened the objective from Inspect board during 07-05 in Table & Turns. It named Los Angeles and explained how to clear a lead and how Pursuit fails. No forecast appeared before placement. At 1440×932 and 1728×1117 I then used the built app's backup importer with the following three positions.
+
+- Turn 1 showed one lead, 11 in supply and four needed. The active player could see both recent lines and open the full log. The two named targets showed Warsaw · Soviet and Madrid · Neutral, each with its own team count.
+- Turn 5 showed five leads with the same running figure on the card and on the five map tokens. The inspection listed Atlanta, Los Angeles, Mexico City, San Francisco and Sydney. With nine needed and seven in supply the objective warned of failure on the next spread. Show all on map highlighted the five sites. Switching to the paired objective showed both requirements and marked the pair.
+- On turn 6, Spread pursuit opened Debrief 112. Continuing marked the objective failed and removed the forecast.
+
+I also placed five Satellites at a time in two staged layouts covering all six regions. In the built workbench at both sizes, Peking and its neighbors stayed readable. A second shadow from the elevated model had obscured distant labels, so only the light cone and region ring now mark its reach. No document scroll. No changes to the shared room. A fresh player has yet to judge how readily they spot the new tokens.

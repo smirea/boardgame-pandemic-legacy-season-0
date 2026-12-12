@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `2bb3c26`, verified shared signaling and the July archive. Six checks passed with 173 tests. The same three players stopped on the July result. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `9f1a3b0`. Verify D05 again after the save changes. Recheck first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `d74d15c`, verified the July map and Pursuit from briefing through failure. Six checks passed with 173 tests. The same three players stopped on the July result. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. D05 remains open on four debug scenarios, partial signatures, results and invalid deck data. Recheck first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** July attempt one ended at 2/3 on turn 19, with three Incidents and one Outbreak. All three stopped before the debrief vote. The host archived the result. All 1,699 commands through that point verified. Address the July findings before resuming with Morgan leading. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -114,6 +114,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Scene feedback sources | A02 C03 C07 D04 V04 | lib/scene/{DeskScene.svelte,feedback3d.ts,parts/}, docs/playtests/scene-feedback-check.md | existing | Integrated. [Local capture and focus](docs/playtests/scene-feedback-check.md). |
 | Arrival stamps under load | F05 F06 C02 D07 V04 | lib/passports/{TravelNotice.svelte,travel/}, debug/travel-rewards, docs/playtests/arrival-check.md | existing | Integrated. [Crowded stamps and interrupted rewards](docs/playtests/arrival-check.md). |
 | Scratch motion | F04 G07 D07 V04 | `lib/passports/CoverStrip.svelte`, pip painter and debug/passports | existing | In progress. Reveal the coating under the actual stroke. |
+| July print | G01 G03 F07 M07 | Reading print, exposed clues and docs/playtests/clue-check.md | existing | In progress. Verify Operations 80, the divider and revisiting a reading. |
 | Box pieces | G05–06 C08 M07 | `lib/packages/Delivery.svelte`, opening data and debug/box | existing | In progress. Give each introduced piece a recognizable arrival. |
 
 Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
@@ -418,10 +419,11 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `9f1a3b0` | B04 D06 · [Replay hints](docs/playtests/november-check.md#rewind-past-the-offer) | Hover, rewind, forward seek and keyboard selection on boardgame-engine 0.4.3. |
 | 2026-12-12 · after `71a4a7b` | D05 E10 · [Import at the phase boundary](docs/playtests/contracts-check.md#import-at-the-phase-boundary) | Preserved two older campaigns. Rejected incomplete choices, phases, objectives and Escalation discards before storage. |
 | 2026-12-12 · after `2bb3c26` | A02 D04 M07 P05 · [Shared relay](docs/playtests/network-check.md#shared-signaling-in-production) and [July](docs/playtests/seaside.md#july-result-before-debrief) | Two version mismatches, both tab replacements and a lost host in production. Verified all 1,699 campaign commands. |
+| 2026-12-12 · after `d74d15c` | B03 C03 C08 E11 M07 · [July map](docs/playtests/seaside.md#pursuit-and-the-july-map) | Tested the pre-placement briefing, turns 1, 5 and 6, both simultaneous targets and all six Satellite positions at both sizes. |
 
 ### Milestone follow-through
 
-- [ ] M07, C03–09. Resolve [July's table findings](docs/playtests/seaside.md#decisions-from-july) on pursuit, affiliations, team recall and the Peking label.
+- [ ] M07, C03–09. Show [July's team recall](docs/playtests/seaside.md#decisions-from-july) and its effect on coverage.
 - [ ] B02, B09, D04, E07, M07. Review missed consent, interrupted Events and unsent chat.
 - [ ] G01, G03, F07, M07. Verify the floor plan and part divider in accessible print and the route back to a missed reading.
 
@@ -434,7 +436,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] B04 D06. Clear a hovered replay marker’s description when seeking back past its first disclosure. Neon found this after verifying the November choice and all objective retirements at `8434698`.
 
 - [x] D05. Reject damaged top-level saves, malformed training snapshots and unplayable team and seat state in both recording slots before import.
-- [ ] B03, E11, M07. Explain the Pursuit rules during inspection and show the next spread from current positions.
+- [x] B03, E11, M07. Explain the Pursuit rules during inspection and show the next spread from current positions.
 - [ ] B09, E02, F08, M07. Distinguish competing assessment votes, show the agreed answers at setup and make Event funding agreement clear.
 - [x] B04, M11. Hide later markers on replay and rewind. Keep the contact crossed out and replace the deck at the tear.
 - [x] M11S, G09. Resolve the four sealed 11-03 reveals and the 11-04 Checkpoint before drawing 11-05.

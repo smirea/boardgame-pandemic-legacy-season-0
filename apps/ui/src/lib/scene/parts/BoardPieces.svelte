@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type Affiliation, type CityId, type RegionId, type TeamId } from "@repo/game";
+  import type { Affiliation, CityId, RegionId, TeamId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { untrack } from "svelte";
   import { DoubleSide } from "three";
@@ -38,7 +38,6 @@
 
   export type BoardSatellite = {
     region: RegionId;
-    angle?: number;
   };
 
   export type BoardRiskSpotlight = {
@@ -123,16 +122,15 @@
   const { renderer, invalidate } = useThrelte();
   const kit = untrack(() => createPieceKit(palette, models, renderer.capabilities.getMaxAnisotropy()));
 
-  function regionCenter(region: RegionId): SheetPoint {
-    const regionCities = pack.cities.filter((c) => c.region === region);
-    let sx = 0;
-    let sy = 0;
-    for (const c of regionCities) {
-      sx += CITY_POS[c.id].x;
-      sy += CITY_POS[c.id].y;
-    }
-    return { x: sx / regionCities.length, y: sy / regionCities.length };
-  }
+  // At this altitude the camera projects each satellite north of its footprint on the folded sheet.
+  const satellitePositions: Record<RegionId, SheetPoint> = {
+    "north-america": { x: 336, y: 282 },
+    "south-america": { x: 432, y: 693 },
+    europe: { x: 745, y: 183 },
+    africa: { x: 850, y: 604 },
+    asia: { x: 1162, y: 420 },
+    "pacific-rim": { x: 1465, y: 628 },
+  };
 
   const cubeRadius = Math.ceil(CUBE_BADGE_WIDTH / (2 * SHEET_SCALE));
   const CUBE_SLOTS = [
@@ -205,32 +203,14 @@
       }
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
       for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, slot(item.city, [34, 10], 13, 13), 0, 0, i);
-      if (item.pursuit) {
-        let nearest = Infinity;
-        let bearing = 0;
-        for (const other of pack.cities) {
-          if (other.affiliation !== "soviet" || other.id === item.city) continue;
-          const { x, y } = CITY_POS[other.id];
-          const distance = Math.hypot(x - at.x, y - at.y);
-          if (distance < nearest) {
-            nearest = distance;
-            bearing = Math.atan2(x - at.x, y - at.y);
-          }
-        }
-        place("pursuit", item.city, slot(item.city, [-32, -16], 13, 13), bearing);
-      }
+      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16));
       if (item.controlCenter) place(item.bugged ? "bugged" : "center", item.city, slot(item.city, [36, -14], 16, 16));
       if (item.target) place("target", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0055);
       else if (item.trial) place("trial", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0045);
     }
 
     for (const satellite of satellites) {
-      const center = regionCenter(satellite.region);
-      const angle = satellite.angle ?? 0;
-      place("satellite", satellite.region, {
-        x: center.x + Math.cos(angle) * 46,
-        y: center.y + Math.sin(angle) * 46 * 0.72,
-      }, Math.PI / 2 - angle, 0.115);
+      place("satellite", satellite.region, satellitePositions[satellite.region], Math.PI / 2, 0.115);
     }
 
     checkpoints.forEach(([a, b]) => {

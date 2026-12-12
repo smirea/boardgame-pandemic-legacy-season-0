@@ -618,7 +618,7 @@ export function viewFor(
             const oversight = o.status === "active" && usesAcquireTargets(o) && g.activeRestrictions.includes("oversight-required")
               ? pack.restrictionById["oversight-required"] : undefined;
             const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
-            const spread = o.kind === "pursuit" && o.status === "active" && hasRule(c, "K") && hasRule(c, "X")
+            const spread = o.kind === "pursuit" && o.status === "active" && cities.length > 0 && hasRule(c, "K") && hasRule(c, "X")
               ? pursuitSpread(g) : undefined;
             const search = o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
               ? identifyRequirements(world, g.active, o.unknownRegion) : undefined;
