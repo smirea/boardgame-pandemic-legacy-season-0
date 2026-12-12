@@ -9,7 +9,8 @@
   import Impression from "./travel/Impression.svelte";
   import clip from "./art/brass.webp";
 
-  const reminders: Partial<Record<AssetId, string>> = {
+  type VisaId = Extract<AssetId, `visa-${number}`>;
+  const reminders: Record<Exclude<AssetId, VisaId>, string> = {
     "auth-715": "1 action to remove all agents in an active team’s city.",
     "auth-424": "Remove 1 agent in an adjacent city once per turn.",
     "auth-405": "Discard a City card to move a team there.",
@@ -29,7 +30,16 @@
     "shop-owner": "Here, trade 2 City cards for 1 from discards.",
     "crime-boss": "Remove 1 agent here or adjacent once per turn.",
     "politician": "Here, give a City card anywhere once per turn.",
+    "dr-robert": "Start your turn here for 2 Action tokens.",
+    "army-doctor": "Return all Symptom cards on arrival.",
+    "field-medic": "Remove 1 Disease cube here or in an adjacent city.",
+    "cobbler": "Change a local team’s affiliation with 3 City cards.",
+    "test-pilot": "Spend 1 action here to remove a Satellite.",
   };
+
+  function isVisa(id: AssetId): id is VisaId {
+    return getAsset(id).category === "visa";
+  }
 
   const id = $props.id();
   let { alias, palette, stamps, used }: {
@@ -78,7 +88,7 @@
         {@const city = item.city && pack.cityById[item.city].name}
         {@const spent = asset.maxBoxes && item.boxesChecked >= asset.maxBoxes}
         {@const status = item.dead ? "Deceased" : spent ? "Spent" : used.includes(item.id) ? "Used this turn" : ""}
-        {@const hint = asset.category === "visa" ? "Move here for 1 action." : reminders[item.id]}
+        {@const hint = isVisa(item.id) ? "Move here for 1 action." : reminders[item.id]}
         <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact>
           {#snippet trigger()}
             <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}>
@@ -91,7 +101,7 @@
                 {#if city}<em>{city}</em>{/if}
                 {#if status}
                   <em class="status">{status}</em>
-                {:else if hint && (!threeAcross || asset.category !== "contact")}
+                {:else if !threeAcross || asset.category !== "contact"}
                   <span class="hint"><RulesCopy text={hint} /></span>
                 {/if}
                 {#if asset.maxBoxes}
@@ -113,7 +123,7 @@
         <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact>
           {#snippet trigger()}
             <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}>
-              <strong>{liability.name}{#if region} <em>{region}</em>{/if}</strong>
+              <strong>{liability.name}{#if region}{wideLiability ? " · " : " "}<em>{region}</em>{/if}</strong>
               <span id={id + item.id} hidden={!wideLiability}><RulesCopy text={liability.text} /></span>
             </button>
           {/snippet}

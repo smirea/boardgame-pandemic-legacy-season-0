@@ -31,3 +31,9 @@ In a one-screen copy with pink Neutral facing the ninth mark and a last suitcase
 The UI withholds fitting on burned books. In the off-turn copy immediately after the burn, `reject(after, { type: "FIT", player: "p4", color: "white", affiliation: "allied", slot: "hat", value: "hat-fedora-0" }, 0)` returned `null` despite `after.campaign.passports.white.aliases.allied.burned === true`. The engine’s FIT handler checks issuance and fit but misses the burn. Game commands are outside this change.
 
 All six repository checks passed, including 144 logic tests. Independent review and integrated verification belong in the lead’s handoff. This rehearsal did not exercise every asset or liability, hand overflow, simultaneous losses across seats or a network reconnect.
+
+## Neon review follow-up · 2026-12-12
+
+Neon independently confirmed the off-turn, replay and permissions evidence on `28e3e9e`. I reproduced both findings on that revision. The Rome Field Medic and Moscow Dr. Robert had blank space under their cities, and the wide sticker read “RECOGNIZEDNorth America”.
+
+After the corrections I opened Regional contacts on Passports and imported a matching set of contacts on Agent 3’s three books in Table & Turns. At 1440×932 and 1728×1117, Dr. Robert, Field Medic, Cobbler, Test Pilot and Army Doctor all had visible reminders and full rules on inspection. The wide stickers separated Recognized, Cipher Decoded and Tracked from their regions with a centered dot. I tabbed through both Allied contacts to the liability. Escape dismissed the inspection and retained focus, then closed the desk. No credential overflow, document scroll or browser errors appeared. All six checks passed again.

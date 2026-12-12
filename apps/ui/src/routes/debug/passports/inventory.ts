@@ -41,7 +41,7 @@ export function inventory() {
 }
 
 export const scenes = [
-  "Crowded", "Field kit", "Visas", "Used this turn", "Spent", "Inactive", "Burned", "Awaiting replacement",
+  "Crowded", "Regional contacts", "Field kit", "Visas", "Used this turn", "Spent", "Inactive", "Burned", "Awaiting replacement",
   "Replacement", "Temporary", "Mitigation", "Scratch", "Batch", "First issue", "No issue", "Prologue", "All entries", "Read only",
 ] as const;
 export type Scene = (typeof scenes)[number];
@@ -112,6 +112,23 @@ export function example(source: PlayerView, scene: Scene, color: PassportColor, 
     if (player.tempAlias) owner.chronicInfections = 2;
   }
   const book = booklet(wardrobe, { color, affiliation });
+  if (scene === "Regional contacts") {
+    owner.aliases.allied.assets = [
+      { id: "dr-robert", city: "moscow", boxesChecked: 0, dead: false },
+      { id: "field-medic", city: "rome", boxesChecked: 0, dead: false },
+    ];
+    owner.aliases.allied.liabilities = [{ id: "recognized-region", region: "north-america" }];
+    owner.aliases.neutral.assets = [
+      { id: "cobbler", city: "johannesburg", boxesChecked: 0, dead: false },
+      { id: "test-pilot", city: "new-york", boxesChecked: 0, dead: false },
+    ];
+    owner.aliases.neutral.liabilities = [{ id: "cipher-decoded", region: "europe" }];
+    owner.aliases.soviet.assets = [
+      { id: "army-doctor", city: "san-francisco", boxesChecked: 0, dead: false },
+      { id: "shop-owner", city: "buenos-aires", boxesChecked: 0, dead: false },
+    ];
+    owner.aliases.soviet.liabilities = [{ id: "tracked", region: "south-america" }];
+  }
   if (scene === "Crowded" || scene === "Read only" || scene === "Inactive") {
     selected.assets = [
       { id: "auth-715", city: null, boxesChecked: 0, dead: false },
