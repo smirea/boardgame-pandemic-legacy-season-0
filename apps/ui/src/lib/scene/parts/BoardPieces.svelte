@@ -6,6 +6,8 @@
   import { DoubleSide } from "three";
   import { CITY_POS, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
+  import { RESERVE } from "../board.ts";
+  import type { Table } from "../table.svelte.ts";
   import { tag3D } from "../feedback3d.ts";
   import { sheetToDesk } from "../layout.ts";
   import type { DeskModels } from "../models.ts";
@@ -19,6 +21,7 @@
     cubes?: number;
     surveillance?: number;
     safehouse?: "permanent" | "temporary" | null;
+    teamIds?: readonly string[];
     vans?: readonly Affiliation[];
     incidents?: number;
     outbreaks?: number;
@@ -41,6 +44,7 @@
   };
 
   type Props = {
+    table: Table;
     pieces: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
     checkpoints?: readonly [CityId, CityId][];
@@ -52,6 +56,7 @@
     oncityclick?: (city: CityId) => void;
   };
   let {
+    table,
     pieces,
     satellites = [],
     checkpoints = [],
@@ -140,14 +145,15 @@
     id: MiniatureId;
     spot: ReturnType<typeof sheetToDesk>;
     rotation: number;
+    scale?: number;
     location: string;
   };
 
-  const placed = $derived.by(() => {
+  function placements(pieces: Props["pieces"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
     const result: Placement[] = [];
-    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0) {
+    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, key = [location, id, index].join(":")) {
       const spot = sheetToDesk(at);
-      result.push({ id, location, rotation, key: [location, id, index].join(":"), spot: { ...spot, y: spot.y + lift } });
+      result.push({ id, location, rotation, key, spot: { ...spot, y: spot.y + lift } });
     }
 
     for (const item of pieces) {
@@ -161,18 +167,19 @@
       if (item.agents) {
         const id = ("agent-" + item.agents) as MiniatureId;
         if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        place(id, item.city, offset(-45, 1));
+        place(id, item.city, offset(-53, 6), 0, 0, 0, "agents:" + item.city);
       }
       for (let i = 0; i < (item.cubes ?? 0); i++) {
         const slot = CUBE_SLOTS[i]!;
         place("cube", item.city, offset(slot.dx, slot.dy), slot.rot, 0, i);
       }
       if (item.safehouse) {
-        place(item.safehouse === "permanent" ? "safehouse" : "temporary", item.city, offset(-28, -6));
+        place(item.safehouse === "permanent" ? "safehouse" : "temporary", item.city, offset(-29, -15));
       }
       item.vans?.forEach((affiliation, i) => {
         const slot = VAN_SLOTS[i % VAN_SLOTS.length]!;
-        place(`van-${affiliation}`, item.city, offset(slot.dx, slot.dy), slot.rot, Math.floor(i / VAN_SLOTS.length) * 0.02, i);
+        place(`van-${affiliation}`, item.city, offset(slot.dx, slot.dy), slot.rot, Math.floor(i / VAN_SLOTS.length) * 0.02, i,
+          item.teamIds?.[i] ? "team:" + item.teamIds[i] : undefined);
       });
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, offset(-26, 18), 0, i * 0.0032, i);
       for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, offset(26, 18), 0, i * 0.0032, i);
@@ -204,7 +211,7 @@
       }, Math.PI / 2 - angle, 0.115);
     }
 
-    checkpoints.forEach(([a, b], i) => {
+    checkpoints.forEach(([a, b]) => {
       const pa = CITY_POS[a];
       const pb = CITY_POS[b];
       const wrap = Math.abs(pa.x - pb.x) > 900;
@@ -212,9 +219,58 @@
         ? { x: pa.x + (pa.x < 400 ? -28 : 28), y: pa.y }
         : { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
       const angle = wrap ? 0 : Math.atan2(-(pb.y - pa.y), pb.x - pa.x);
-      place("checkpoint", a + "–" + b, mid, angle + Math.PI / 2, 0, i);
+      place("checkpoint", a + "–" + b, mid, angle + Math.PI / 2);
     });
     return result;
+  }
+
+  const supply = sheetToDesk(RESERVE);
+  const placed = $derived(placements(pieces, satellites, checkpoints));
+  const paths = $derived.by(() => {
+    const previous = table.previousBoard;
+    if (!previous) return [];
+    const old = new Map(placements(previous.pieces, previous.satellites, previous.checkpoints).map((p) => [p.key, p]));
+    const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean }[] = [];
+    function travel(piece: Placement, from: Placement["spot"], to: Placement["spot"]) {
+      moves.push({ piece, from, to, returning: to === supply });
+    }
+    for (const piece of placed) {
+      const before = old.get(piece.key);
+      old.delete(piece.key);
+      if (!before) {
+        travel(piece, supply, piece.spot);
+      } else if (before.id !== piece.id && piece.key.startsWith("agents:")) {
+        const from = Number(before.id.at(-1));
+        const to = Number(piece.id.at(-1));
+        const remaining = from < to ? before : piece;
+        travel(remaining, remaining.spot, remaining.spot);
+        const delta = { ...piece, key: "moving:" + piece.key, id: ("agent-" + Math.abs(to - from)) as MiniatureId };
+        travel(delta, from < to ? supply : piece.spot, from < to ? piece.spot : supply);
+      } else {
+        travel(piece, before.spot, piece.spot);
+      }
+    }
+    for (const piece of old.values()) travel(piece, piece.spot, supply);
+    return moves;
+  });
+
+  const visible = $derived.by(() => {
+    if (!paths.length) return placed;
+    const p = table.stage.poses.transfer!.p!;
+    let stagger = 0;
+    return paths.map(({ piece, from, to, returning }) => {
+      const distance = Math.hypot(from.x - to.x, from.z - to.z);
+      if (!distance) return piece;
+      const u = Math.min(1, Math.max(0, (p - Math.min(0.24, stagger++ * 0.06)) / 0.76));
+      const t = u * u * (3 - 2 * u);
+      const height = Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
+      const scale = returning ? Math.min(1, (1 - t) * 5) : from === supply ? Math.min(1, t * 5) : 1;
+      return { ...piece, scale, spot: {
+        x: from.x + (to.x - from.x) * t,
+        y: from.y + (to.y - from.y) * t + height,
+        z: from.z + (to.z - from.z) * t,
+      } };
+    });
   });
 
   const renderedLegalRings = $derived.by(() => {
@@ -245,12 +301,12 @@
   });
 </script>
 
-{#each placed as piece (piece.key)}
+{#each visible as piece (piece.key)}
   {@const { id, spot, key } = piece}
   <T.Group
     position={[spot.x, spot.y + tokenLift(key), spot.z]}
     rotation.y={piece.rotation}
-    scale={tokenZoom(key)}
+    scale={tokenZoom(key) * (piece.scale ?? 1)}
     userData={tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
     }))}

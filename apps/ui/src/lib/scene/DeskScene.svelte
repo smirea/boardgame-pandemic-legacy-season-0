@@ -199,7 +199,7 @@
   useTask(
     (delta) => {
       if (clockSec !== undefined) return;
-      const moving = stage.tick(delta * 1000);
+      const moving = table.tick(delta * 1000);
       if (moving || wasMoving) {
         // Fire one final shadow-map refresh on the settling tick so Z Undo / closing sequences never leave stale shadows.
         moved();
@@ -225,7 +225,7 @@
       wood,
       blinds: print(paintBlinds()),
       cardBack: print(paintCardBack(palette)),
-      cardFaces: CITY_DECK.map((city) => print(paintCityCard(palette, mapBase, city, undefined, 2))),
+      cardFaces: untrack(() => ondeckclick) ? [] : CITY_DECK.map((city) => print(paintCityCard(palette, mapBase, city, undefined, 2))),
       monthFaces: CAMPAIGN_MONTHS.map((month) => print(paintMonthTile(palette, month.short, month.stars))),
       monthCross: print(paintMonthCross(palette)),
       threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
@@ -293,6 +293,7 @@
     .map((city) => ({ city: city.id, surveillance: city.startingSurveillance }));
 
   const effectiveBoardPieces = $derived.by(() => {
+    if (ondeckclick) return boardPieces;
     if (boardPieces.length === 0) return DEFAULT_SURVEILLANCE_PIECES;
     if (boardPieces.some((p) => p.surveillance !== undefined)) return boardPieces;
     const byCity = new Map<string, BoardCityPieces>(boardPieces.map((p) => [p.city, { ...p }]));
@@ -312,6 +313,8 @@
       const morph = Math.max(pose?.car ?? 0, pose?.ferry ?? 0, pose?.plane ?? 0);
       if (morph > 0.25) continue;
       const city = table.at[seat];
+      const base = sharedStandSpot(city);
+      if (pose && Math.hypot(pose.x! - base.x, pose.z! - base.z) > 0.032) continue;
       const list = byCity.get(city) ?? [];
       list.push(seat);
       byCity.set(city, list);
@@ -638,6 +641,7 @@
   onMount(() => {
     let frames = renderer.info.render.frame;
     let at = performance.now();
+    if (ondeckclick) return;
     const timer = setInterval(() => {
       const now = performance.now();
       const drawn = renderer.info.render.frame - frames;
@@ -736,6 +740,7 @@
 
 {#if effectiveBoardPieces.length > 0 || satellites.length > 0 || checkpoints.length > 0 || (legalCities && legalCities.size > 0) || riskSpotlights.length > 0}
   <BoardPieces
+    {table}
     pieces={effectiveBoardPieces}
     {satellites}
     {checkpoints}
@@ -765,8 +770,11 @@
 <MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => onmonth ? onmonth(index + 1) : table.toggleMonth(index)} {onhot} />
 <ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => onthreat ? onthreat() : table.selectThreat(index)} {onhot} />
 
+{#if !ondeckclick}
 <CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
 <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
+
+{/if}
 
 {#each sharedCityStands as group (group.city)}
   {@const ex = groupExpand[group.city] ?? 0}
@@ -812,7 +820,7 @@
     edge={palette.margin}
     glow={palette.lamp}
     feedbackTag={cardFeedbackTag(index)}
-    onpick={() => (ondeckclick ? ondeckclick() : table.clickCard(index))}
+    onpick={() => table.clickCard(index)}
     {onhot}
   />
 {/each}

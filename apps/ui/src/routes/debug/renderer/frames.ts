@@ -1,0 +1,91 @@
+import {
+  advanceEscalationStep, buildAnimationCues, drawOneThreatCard, drawTwoPlayerCards,
+  flipOpeningThreat, log, revealFirstPlayerCard, type CityId, type World,
+} from "@repo/game";
+import { tableFixture } from "#lib/debug/table.ts";
+import type { LoadedReplay } from "#lib/session/replay.ts";
+
+export const cases = ["Opening", "Split draw", "Combined draw", "Escalation", "Relapse", "Incident", "Outbreak", "Travel", "Exchange"] as const;
+export type Case = typeof cases[number];
+
+export function frames(example: Case): LoadedReplay["frames"] {
+  const { world } = tableFixture(example === "Opening" ? "prologue-play" : "december-cia", 4, 42, false);
+  const game = world.game!;
+  const seat = game.active;
+  const other = game.seats.find((s) => s !== seat)!;
+  const player = game.players[seat];
+  const steps: (() => void)[] = [];
+  const draw = () => drawTwoPlayerCards(world);
+  function top(kind: "escalation" | "satellite") {
+    const index = game.playerDeck.findIndex((id) => game.playerCards[id]!.kind === kind);
+    if (index < 0) throw new Error("Missing " + kind);
+    game.playerDeck.unshift(...game.playerDeck.splice(index, 1));
+  }
+  function move(who: typeof seat, to: CityId) {
+    const from = game.players[who].location;
+    game.players[who].location = to;
+    log(game, { t: "move", seat: who, from, to, by: "drive" });
+  }
+  switch (example) {
+    case "Opening":
+      game.openingThreatsLeft = game.threatDiscard.length;
+      game.threatDeck.unshift(...game.threatDiscard.splice(0));
+      game.threatStrataSizes = [game.threatDeck.length];
+      for (const city of Object.values(game.locations)) {
+        game.supplies.agents += city.agents;
+        city.agents = 0;
+      }
+      for (let i = 0; i < game.openingThreatsLeft; i++) steps.push(() => flipOpeningThreat(world));
+      break;
+    case "Split draw":
+      steps.push(() => revealFirstPlayerCard(world), draw);
+      break;
+    case "Combined draw":
+      steps.push(draw);
+      break;
+    case "Escalation":
+      top("satellite");
+      top("escalation");
+      steps.push(draw);
+      for (const step of ["increase", "add-agents", "intensify"] as const) {
+        steps.push(() => advanceEscalationStep(world, { t: "escalation", step, escalationsLeft: 1 }));
+      }
+      break;
+    case "Relapse":
+      game.playerCards.relapse = { id: "relapse", kind: "relapse" };
+      game.playerDeck.unshift("relapse");
+      world.campaign.passports[player.passport!].chronicInfections = 1;
+      steps.push(draw);
+      break;
+    case "Incident":
+      game.threatsLeft = 1;
+      game.locations[game.threatDeck[0]!.city].agents = 3;
+      steps.push(() => drawOneThreatCard(world));
+      break;
+    case "Outbreak":
+      game.threatsLeft = 1;
+      game.threatDeck[0] = { id: "infection-paris", kind: "infection", city: "paris", infectionId: "paris", startingIntensity: 1 };
+      game.locations.paris.diseaseCubes = game.locations.london.diseaseCubes = 3;
+      steps.push(() => drawOneThreatCard(world));
+      break;
+    case "Travel":
+      game.teams["allied-1"]!.city = "washington";
+      steps.push(() => {
+        move(seat, "toronto");
+        move(other, "atlanta");
+        game.teams["allied-1"]!.city = "atlanta";
+        log(game, { t: "team-move", team: "allied-1", from: "washington", to: "atlanta", by: "drive-team" });
+      }, () => move(seat, "tokyo"));
+      break;
+    case "Exchange":
+      steps.push(() => game.players[other].hand.push(player.hand.pop()!), () => game.playerDiscard.push(game.players[other].hand.pop()!));
+      break;
+  }
+  const result: LoadedReplay["frames"] = [{ world: structuredClone(world), moment: null, step: 0, cues: [] }];
+  for (const perform of steps) {
+    perform();
+    const after: World = structuredClone(world);
+    result.push({ world: after, moment: null, step: result.length, cues: buildAnimationCues(result.at(-1)!.world, after) });
+  }
+  return result;
+}

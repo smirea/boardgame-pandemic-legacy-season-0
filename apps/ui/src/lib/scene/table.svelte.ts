@@ -3,12 +3,12 @@ import type { CityId, PassportColor } from "@repo/game";
 import { CITY_POS, classifyTravelMode, computeSeaRoute, type SheetPoint } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
+import type { Board } from "./board.ts";
 import { CALM_DREAD, dreadChannels, type DreadState } from "./dread.ts";
 import {
   CAMERA,
   CAMPAIGN_MONTHS,
   DECK,
-  MAP_D,
   PILE,
   READING_DISTANCE,
   SEATS,
@@ -20,9 +20,7 @@ import {
 import {
   cardDiscarded,
   cardDrawn,
-  cardsDealtToHand,
   cardsRestacked,
-  cardTossedToDiscard,
   dreadShifted,
   monthToggled,
   pawnHop,
@@ -75,6 +73,27 @@ type Snapshot = {
 
 export class Table {
   stage = new Stage();
+  previousBoard = $state.raw<Board>();
+  onframe?: () => void;
+  catchUp = 1;
+
+  tick(ms: number) {
+    const moved = this.stage.tick(Math.min(85, ms) * this.catchUp);
+    this.onframe?.();
+    return moved;
+  }
+
+  resetMotion() {
+    this.stage.reset();
+    this.previousBoard = undefined;
+    Object.assign(this.stage.poses.camera!, CAMERA.home);
+    Object.assign(this.stage.poses.ring!, { drawn: 0 });
+    Object.assign(this.stage.poses["threat-marker"]!, threatSlotPose(this.threatSlot));
+    Object.assign(this.stage.poses.dread!, dreadChannels(this.dread));
+    this.crossedMonths.forEach((crossed, i) => this.stage.poses[`month-${i}`]!.crossed = Number(crossed));
+    this.hovered = null;
+    this.activeSeats = [];
+  }
   surface = $state.raw<{
     width: number;
     height: number;
@@ -151,6 +170,7 @@ export class Table {
     threatSlot?: number;
     animate?: boolean;
   }) {
+    let travelMs = 0;
     const prevPool = this.activeSeats;
     if (options.activeSeats && options.activeSeats.length > 0) {
       this.activeSeats = [...options.activeSeats];
@@ -188,7 +208,7 @@ export class Table {
           const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, destCity, CITY_POS) : null;
           const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
           if (here) {
-            this.stage.play(
+            const trip = this.stage.play(
               pawnHop(
                 actor,
                 seatName(seat),
@@ -201,6 +221,7 @@ export class Table {
               ),
               "passing",
             );
+            travelMs = Math.max(travelMs, trip.duration);
           }
         }
       } else {
@@ -259,30 +280,7 @@ export class Table {
         }
       }
     }
-  }
-
-  /** Live-play cue choreography: deals `count` face-down cards off the 3D Player Deck toward the hand dock. */
-  animateCardDraw(count = 1) {
-    // Keep bottom card (`deck[0]`) reserved for discard-pile staging so dealt cards never collide with it.
-    const maxDeal = Math.max(1, this.deck.length - 1);
-    const dealCount = Math.min(Math.max(1, count), maxDeal);
-    if (this.deck.length === 0) return;
-    const cards: { actor: string; deckRest: Channels }[] = [];
-    for (let i = 0; i < dealCount; i++) {
-      const pos = this.deck.length - 1 - i;
-      const cardIdx = this.deck[pos]!;
-      cards.push({ actor: `card-${cardIdx}`, deckRest: this.#onDeck(pos) });
-    }
-    const handTarget: Channels = { x: 0.02, y: 0.04, z: MAP_D / 2 + 0.16, rx: 12, ry: 0, rz: 180 };
-    this.stage.play(cardsDealtToHand(cards, handTarget), "passing");
-  }
-
-  /** Live-play cue choreography: tosses a face-down card from the hand dock onto the 3D discard pile. */
-  animateCardDiscard() {
-    const cardIdx = this.deck[0];
-    if (cardIdx === undefined) return;
-    const fromHand: Channels = { x: 0.02, y: 0.04, z: MAP_D / 2 + 0.14, rx: 10, ry: 0, rz: 180 };
-    this.stage.play(cardTossedToDiscard(`card-${cardIdx}`, fromHand, this.#onPile(0)), "passing");
+    return travelMs;
   }
 
   /** Live-play cue choreography: glides the 3D Threat Level marker along the track. */
@@ -317,7 +315,9 @@ export class Table {
   pulseCity(city: CityId, label?: string) {
     const at = CITY_POS[city];
     if (!at) return;
-    this.stage.play(ringTo(sheetToDesk({ x: at.x, y: at.y + 3 }), label ?? cityName(city)), "passing");
+    const pulse = ringTo(sheetToDesk({ x: at.x, y: at.y + 3 }), label ?? cityName(city));
+    pulse.steps.push({ wait: 360 }, { move: "ring", to: { drawn: 0 }, ms: 210 });
+    this.stage.play(pulse, "passing");
   }
 
   /** Live-play cue choreography: lifts and settles a pawn when its turn starts or its alias shifts. */

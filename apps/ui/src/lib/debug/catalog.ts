@@ -53,7 +53,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",
-    principles: ["Keep routes and shared cities legible.", "Track one object through its whole move.", "Reverse motion on undo."],
+    principles: ["Keep routes and shared cities legible.", "Follow each print from deck to destination.", "Show the cause before the pieces move."],
   },
   {
     slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",

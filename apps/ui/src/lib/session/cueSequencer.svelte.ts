@@ -129,16 +129,16 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   },
   "card-drawn": {
     visual: "stage-sequence",
-    run: (item, ctx) => {
+    run: (_item, ctx) => {
       foley(ctx, "card-deal");
-      if (item.cards.length > 0) ctx.table?.animateCardDraw(item.cards.length);
+
     },
   },
   "threat-drawn": {
     visual: "stage-sequence",
     run: (item, ctx) => {
       foley(ctx, "card-flip");
-      ctx.table?.frameCity(item.city);
+      ctx.table?.frameCity(item.city, 0.12);
       ctx.table?.pulseCity(item.city, `Threat drawn: ${cityName(item.city)}`);
     },
   },
@@ -146,7 +146,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "stage-sequence",
     run: (item, ctx) => {
       foley(ctx, "card-play");
-      ctx.table?.animateCardDiscard();
+
       ctx.pushLine(`Event: ${item.detail}`, "routine");
     },
   },
@@ -627,8 +627,8 @@ export class LiveCueSequencer {
     this.#stage.add(id, { p: 0.02 });
     this.#stage.play({
       name: `Explosion burst (${kind}) in ${city}`,
-      steps: [{ move: id, to: { p: 1 }, ms: 1050, ease: "linear" }],
-    });
+      steps: [{ move: id, to: { p: 1 }, ms: 860, ease: "linear" }],
+    }, "passing");
   }
 
   #triggerShake(amp: number, durationMs: number): void {
@@ -638,7 +638,15 @@ export class LiveCueSequencer {
     this.#stage.play({
       name: `Table impact shake`,
       steps: [{ move: "shake", to: { p: 1 }, ms: durationMs, ease: "linear" }],
-    });
+    }, "passing");
+  }
+
+  reset() {
+    this.#stage.reset();
+    for (const id of Object.keys(this.#burstMeta)) delete this.#stage.poses[id];
+    this.#burstMeta = {};
+    this.#shakeAmp = 0;
+    this.recentLines = [];
   }
 
   dispose(): void {

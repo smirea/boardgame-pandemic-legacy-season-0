@@ -1,0 +1,150 @@
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { CITY_POS } from "#lib/board/mapData.ts";
+  import { groups, type Card } from "#lib/cards/catalog.ts";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import type { CardStock } from "#lib/cards/print.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
+  import { PILES, type Destination, type Pile } from "./cardMoves.ts";
+
+  let { motion, assets, root, ondeck, onthreat, oninspect }: {
+    motion: BoardMotion;
+    assets: CardStock;
+    root: HTMLElement;
+    ondeck: () => void;
+    onthreat: () => void;
+    oninspect?: () => void;
+  } = $props();
+
+  const surface = $derived(motion.table.surface!);
+  const stock = $derived(motion.stock);
+  const supplies = $derived((motion.table.previousBoard ?? motion.board).supplies);
+  const flight = $derived(motion.flight);
+  const backs = {
+    player: groups.find((g) => g.id === "cities")!.cards[0]!,
+    threat: groups.find((g) => g.id === "threat")!.cards[0]!,
+  };
+  const piles = $derived([
+    { key: "player", label: "Player deck", print: backs.player, count: stock.player, click: ondeck },
+    { key: "threat", label: "Threat deck", print: backs.threat, count: stock.threat, click: onthreat },
+    { key: "playerDiscard", label: "Player discard", print: stock.playerDiscard.at(-1), count: stock.playerDiscard.length },
+    { key: "threatDiscard", label: "Threat discard", print: stock.threatDiscard.at(-1), count: stock.threatDiscard.length },
+    { key: "end", label: "Game end area", print: stock.end.at(-1), count: stock.end.length },
+    { key: "first", label: "First draw", print: stock.first.at(-1), count: stock.first.length },
+  ] as const);
+
+  type Pose = { x: number; y: number; width: number; turn: number; flip: number };
+  function pile(key: Pile): Pose {
+    const spot = PILES[key];
+    const { x, y } = surface.toScreen(spot);
+    const width = surface.toScreen({ ...spot, x: spot.x + (key === "first" ? 106 : 84) }).x - x;
+    return { x, y, turn: spot.turn, width, flip: 0 };
+  }
+  function endpoint(place: Destination, id: string, source?: DOMRect): Pose {
+    if (typeof place === "string") return pile(place);
+    const bounds = root.getBoundingClientRect();
+    const slot = handSlot(root, place, id);
+    const rect = source ?? slot?.getBoundingClientRect() ?? root.querySelector(`[data-seat="${place.seat}"]`)?.getBoundingClientRect();
+    if (!rect) return { x: surface.width * 0.41, y: surface.height * 0.94, width: 76, turn: 0, flip: 0 };
+    return { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top,
+      width: rect.width, turn: 0, flip: 0 };
+  }
+  function between(a: Pose, b: Pose, t: number): Pose {
+    const arc = Math.sin(t * Math.PI);
+    return {
+      x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - arc * 18,
+      turn: a.turn + (b.turn - a.turn) * t - arc * 4, width: a.width + (b.width - a.width) * t + arc * 9,
+      flip: a.flip + (b.flip - a.flip) * t,
+    };
+  }
+  const moving = $derived.by(() => {
+    if (!flight) return;
+    const { from, to, city, id, source, bottom } = flight;
+    const start = endpoint(from, id, source);
+    const end = endpoint(to, id);
+    const p = Math.max(0, Math.min(1, motion.table.stage.poses.flight!.p!));
+    if (to === "threat") end.flip = 180;
+    if (from !== "player" && from !== "threat" && from !== "reserve") return between(start, end, p);
+    if (from !== "reserve") start.flip = -180;
+    const target = city ? surface.toScreen(CITY_POS[city]) : null;
+    const read = {
+      x: surface.width * (target && target.x > surface.width * 0.41 ? 0.31 : 0.51),
+      y: surface.height * 0.45, turn: 0, width: Math.min(218, surface.height * 0.235), flip: 0,
+    };
+    if (p < 0.5) {
+      const pull = { ...start, x: start.x - start.width * 1.1, y: start.y - 12, turn: -10 };
+      if (!bottom) return between(start, read, p * 2);
+      return p < 0.1 ? between(start, pull, p * 10) : between(pull, read, (p - 0.1) / 0.4);
+    }
+    if (!target) return between(read, end, (p - 0.5) * 2);
+    const site = { ...target, y: target.y - 32, width: 48, turn: -4, flip: 0 };
+    return p < 0.77 ? between(read, site, (p - 0.5) / 0.27) : between(site, end, (p - 0.77) / 0.23);
+  });
+
+  function position(pose: Pose) {
+    return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) rotateY(${pose.flip}deg)`;
+  }
+  let inspecting = $state<Card>();
+</script>
+
+{#each piles as item (item.key)}
+  {@const back = item.key === "player" || item.key === "threat"}
+  {@const print = item.print}
+  {#if print && item.count}
+    <button
+      type="button" class="pile" class:stock={back} aria-label={item.label + " · " + (back ? item.count : print.title)}
+      style={position(pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+      onclick={() => back ? item.click() : inspecting = inspecting === print ? undefined : print}
+      onblur={() => inspecting = undefined} onkeydown={(event) => { if (event.key === "Escape") inspecting = undefined; }}
+      {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
+    >
+      <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
+    </button>
+  {/if}
+{/each}
+
+{#if supplies}
+  {@const reserve = pile("reserve")}
+  <button class="reserve" type="button" aria-label="Inspect supplies" onclick={oninspect}
+    style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
+    <span><InlineSymbol id="agent" />{supplies.agents}</span>
+    <span><InlineSymbol id="incident" />{supplies.incidentOutbreakTokens}</span>
+    {#if supplies.diseaseCubes || motion.board.pieces.some((p) => p.cubes)}
+      <span><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>
+    {/if}
+  </button>
+{/if}
+{#if inspecting && piles.some((p) => p.print === inspecting)}
+  <div class="inspection"><PlayingCard stock={assets} card={inspecting} /></div>
+{/if}
+{#if moving && flight}
+  <div class="flight" class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
+    <div class="side"><PlayingCard stock={assets} card={flight.print} /></div>
+    {#if flight.print.back}
+      <div class="side reverse"><PlayingCard stock={assets} card={flight.print} reverse /></div>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .pile, .flight, .inspection { position: absolute; aspect-ratio: 5 / 7; }
+  .pile {
+    cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);
+  }
+  .pile.stock { z-index: 1; }
+  .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
+  .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
+  .flight { transform-style: preserve-3d; }
+  .flight.under { z-index: 0; }
+  .side { position: absolute; inset: 0; backface-visibility: hidden; }
+  .reverse { transform: rotateY(180deg); }
+  .inspection { left: 41%; top: 45%; transform: translate(-50%, -50%); width: min(20rem, 32vh); }
+  .reserve {
+    position: absolute; transform: translate(-50%, -50%) rotate(-2deg); display: flex; gap: var(--space-2);
+    background: var(--surface-manila); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2);
+    color: var(--ink-paper); font-size: var(--font-size-body); font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); }
+</style>
