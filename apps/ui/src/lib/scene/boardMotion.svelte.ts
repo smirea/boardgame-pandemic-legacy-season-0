@@ -112,6 +112,12 @@ export class BoardMotion {
     if (before === view) return;
     const prev = before?.game;
     const game = view.game;
+    // Shared readings can open doors and boxes before there is a board to animate.
+    if (before && !document.hidden && (!prev || !game)) {
+      this.restore(view);
+      this.effects.ingest(cues, view, this.table, spectator);
+      return;
+    }
     if (!before || !prev || !game || document.hidden || missedTransition(prev, game, cues) || prev.seats.join() !== game.seats.join() ||
         before.campaign.month !== view.campaign.month || before.campaign.attempt !== view.campaign.attempt) {
       this.restore(view);

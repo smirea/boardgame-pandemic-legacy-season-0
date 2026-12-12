@@ -4,6 +4,7 @@ import {
   createRecording,
   decisionOwner,
   optionsFor,
+  phaseOf,
   recordGameStep,
   reject,
   toSave,
@@ -903,7 +904,7 @@ export class GameSession implements SessionView {
       }
       if (this.#record) {
         markReading(this.#record, pending);
-        const finished = !pending && !state.world.game;
+        const finished = !pending && (!state.world.game || phaseOf(state.world) === "finished");
         const result = recordedResult(this.#record, state.world);
         if (result) this.#record.meta.evaluation = result.evaluation;
         else delete this.#record.meta.evaluation;
