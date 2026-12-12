@@ -89,9 +89,8 @@
     .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
     .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
     .replace(/Open the following door(s?):\n/g, "Open door$1 ").trim());
-  const divider = $derived(legacy && text.startsWith("WARNING!\nEND OF "));
-  const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+!?)\n/)?.[1]);
-  const faceId = $props.id();
+  const divider = $derived(legacy && ref.includes("end-of-"));
+  const heading = $derived(divider ? text.split("\n", 1)[0] : legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const fields = $derived(printedFields(ref, reverse, body));
   const eventNote = $derived.by(() => {
@@ -170,7 +169,7 @@
   <div class="object">
     {#if print && !transcript}
       {#if text}
-        <p id={faceId} class="sr-only">{text}
+        <p class="sr-only">{text}
           {#if fields?.boxes}{fields.boxes} empty boxes.{:else if fields?.choices}All choices unmarked.{/if}
         </p>
       {/if}
@@ -226,7 +225,7 @@
       {#if !singleSide && (!transcript || sides[1])}
         <button type="button" onclick={turn} disabled={!transcript && !ready}>{turnLabel}</button>
       {/if}
-      <button type="button" onclick={togglePrint} aria-describedby={divider && !transcript ? faceId : undefined}>
+      <button type="button" onclick={togglePrint} aria-label={divider && !transcript ? `Read print · ${text}` : undefined}>
         {transcript ? "Show card" : "Read print"}
       </button>
     {/if}
