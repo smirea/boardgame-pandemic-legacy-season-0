@@ -3,11 +3,12 @@
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import SurveillanceEyeToken from "./SurveillanceEyeToken.svelte";
   import ThreatMarker from "./ThreatMarker.svelte";
-  import type { PieceKit } from "./pieceKit.ts";
+  import { CUBE_BADGE_WIDTH, type PieceKit } from "./pieceKit.ts";
 
-  let { kit, id, highlighted = false, onhoverchange }: {
+  let { kit, id, cubeCount = 0, highlighted = false, onhoverchange }: {
     kit: PieceKit;
     id: MiniatureId;
+    cubeCount?: number;
     highlighted?: boolean;
     onhoverchange?: (over: boolean) => void;
   } = $props();
@@ -27,7 +28,7 @@
 </script>
 
 {#if piece.kind === "agent"}
-  <T.Group scale={1.12} rotation.y={-0.24}>
+  <T.Group position.x={-0.0016} scale={1.12} rotation.y={-0.24}>
     <T.Mesh position.y={0.0005} castShadow receiveShadow>
       <T.CylinderGeometry args={[0.0072, 0.0076, 0.001, 24]} />
       <T.MeshStandardMaterial color={palette.stampDeep} roughness={0.42} />
@@ -38,7 +39,7 @@
     </T.Mesh>
     <T is={object!} dispose={false} />
   </T.Group>
-  <T.Group position={[0.011, 0.0042, 0.0005]}>
+  <T.Group position={[0.0126, 0.0042, 0.0005]}>
     <T.Mesh castShadow>
       <T.CylinderGeometry args={[0.0082, 0.0084, 0.0035, 28]} />
       <T.MeshStandardMaterial color={palette.ink} roughness={0.53} />
@@ -63,12 +64,17 @@
 {:else if piece.kind === "surveillance"}
   <SurveillanceEyeToken position={[0, 0, 0]} face={kit.eyeFace} {palette} scale={0.9} {highlighted} {onhoverchange} />
 {:else if piece.kind === "cube"}
+  {@const face = cubeCount ? CUBE_BADGE_WIDTH : piece.height * 2}
   <T.Mesh position.y={piece.height} castShadow receiveShadow>
     <T is={kit.medusaCubeGeo} dispose={false} />
     <T.MeshStandardMaterial
-      color={palette.medusa} emissive={palette.medusa} emissiveIntensity={highlighted ? 0.65 : 0.42}
-      roughness={0.22} metalness={0.08} transparent opacity={0.9}
+      color={palette.medusa} emissive={palette.medusa} emissiveIntensity={highlighted ? 0.65 : 0.12}
+      roughness={0.22} metalness={0.08}
     />
+  </T.Mesh>
+  <T.Mesh position.y={piece.height * 2 + (cubeCount ? 0.0007 : 0.0001)} rotation.x={-Math.PI / 2}>
+    <T.PlaneGeometry args={[face, face]} />
+    <T.MeshBasicMaterial map={kit.cubeFaces[cubeCount]} alphaTest={0.5} toneMapped={false} />
   </T.Mesh>
 {:else if piece.kind === "center" || piece.kind === "bugged"}
   <T.Mesh position.y={0.0045} castShadow receiveShadow>
@@ -111,6 +117,10 @@
   </T.Mesh>
   <T.Mesh position.y={0.00305} rotation.x={-Math.PI / 2} rotation.z={piece.kind === "pursuit" ? -Math.PI / 2 : 0}>
     <T.CircleGeometry args={[0.0075, sides]} />
-    <T.MeshStandardMaterial map={kit.discs[piece.kind]} roughness={0.46} />
+    {#if piece.kind === "outbreak"}
+      <T.MeshBasicMaterial map={kit.discs.outbreak} toneMapped={false} />
+    {:else}
+      <T.MeshStandardMaterial map={kit.discs[piece.kind]} roughness={0.46} />
+    {/if}
   </T.Mesh>
 {/if}

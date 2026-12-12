@@ -2,18 +2,38 @@ import type { Affiliation } from "@repo/game";
 import { onDestroy } from "svelte";
 import type { CanvasTexture } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { makeCanvas, medallion, paperGrain, roundedRect, spaced } from "#lib/board/paint.ts";
+import { makeCanvas, medallion, paintTracedIcon, paperGrain, roundedRect, spaced } from "#lib/board/paint.ts";
 import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "../models.ts";
 import type { Palette } from "../palette.ts";
 import { printed } from "../three.ts";
 import { paintSurveillanceEyeFace } from "./surveillanceEye.ts";
 
 export type PieceKit = ReturnType<typeof createPieceKit>;
+export const CUBE_BADGE_WIDTH = 0.0156;
 
 export function createPieceKit(palette: Palette, models: DeskModels, anisotropy: number) {
   const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
 
   const medusaCubeGeo = new RoundedBoxGeometry(0.0112, 0.0112, 0.0112, 3, 0.0018);
+
+  const cubeFaces = [0, 1, 2, 3].map((n) => {
+    const { canvas, context } = makeCanvas(96, 96, 2);
+    roundedRect(context, 0, 0, 96, 96, 12);
+    context.fillStyle = palette.ink;
+    context.fill();
+    roundedRect(context, 8, 8, 80, 80, 7);
+    context.fillStyle = palette.medusa;
+    context.fill();
+    if (n) {
+      context.fillStyle = palette.ink;
+      context.font = `800 94px ${palette.font.display}`;
+      context.textAlign = "center";
+      context.textBaseline = "alphabetic";
+      const { actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(String(n));
+      context.fillText(String(n), 48, 48 + (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2);
+    }
+    return print(canvas);
+  });
 
   const agentCounts = [1, 2, 3].map((n) => {
     const { canvas, context } = makeCanvas(96, 96, 2);
@@ -72,15 +92,13 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     const cx = 64;
     const cy = 64;
     const bg =
-      kind === "incident"
+      kind === "incident" || kind === "outbreak"
         ? palette.ink
-        : kind === "outbreak"
-          ? palette.medusa
-          : kind === "pursuit"
-            ? palette.stamp
-            : kind === "checkpoint"
-              ? palette.classified
-              : palette.stampBlue;
+        : kind === "pursuit"
+          ? palette.stamp
+          : kind === "checkpoint"
+            ? palette.classified
+            : palette.stampBlue;
     paint.fillStyle = bg;
     paint.fillRect(0, 0, 128, 128);
     paint.strokeStyle = palette.margin;
@@ -89,7 +107,7 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     paint.arc(cx, cy, 55, 0, Math.PI * 2);
     paint.stroke();
 
-    paint.fillStyle = kind === "outbreak" || kind === "checkpoint" ? palette.ink : palette.margin;
+    paint.fillStyle = kind === "checkpoint" ? palette.ink : palette.margin;
     if (kind === "tracker") {
       paint.fillStyle = palette.margin;
       paint.fillRect(0, 0, 128, 128);
@@ -133,10 +151,7 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
       paint.arc(cx, cy, 11, 0, Math.PI * 2);
       paint.fill();
     } else if (kind === "outbreak") {
-      paint.font = `800 32px ${palette.font.display}`;
-      paint.textAlign = "center";
-      paint.textBaseline = "middle";
-      paint.fillText("BIO", cx, cy + 2);
+      paintTracedIcon(paint, "outbreak", cx, cy, 120, palette.medusa);
     } else if (kind === "pursuit") {
       // Bold classified-orange double-chevron pursuit tracker (distinct from the crimson Surveillance Eye)
       paint.fillStyle = palette.classified;
@@ -217,6 +232,7 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
       object.dispose();
     for (const texture of [
       eyeFace,
+      ...cubeFaces,
       ...agentCounts,
       ...Object.values(vanBadges),
       ...Object.values(discs),
@@ -225,5 +241,5 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     medusaCubeGeo.dispose();
   });
 
-  return { palette, medusaCubeGeo, templates, agentCounts, vanBadges, eyeFace, discs };
+  return { palette, medusaCubeGeo, cubeFaces, templates, agentCounts, vanBadges, eyeFace, discs };
 }

@@ -1,13 +1,13 @@
 import {
-  advanceEscalationStep, buildAnimationCues, drawOneThreatCard, drawTwoPlayerCards,
-  flipOpeningThreat, log, revealFirstPlayerCard, violations, type CityId, type World,
+  advanceEscalationStep, applyAction, buildAnimationCues, checkAction, drawOneThreatCard, drawTwoPlayerCards,
+  flipOpeningThreat, log, pushThreatTopStratum, resolveDiseaseInfection, revealFirstPlayerCard, violations, type CityId, type World,
 } from "@repo/game";
 import { tableFixture } from "#lib/debug/table.ts";
 import type { LoadedReplay } from "#lib/session/replay.ts";
 
 export const cases = [
   "Opening", "Deal", "Split draw", "Combined draw", "Escalation", "Escalation incident", "Relapse",
-  "Incident", "Outbreak", "End area", "Travel", "East Berlin", "Exchange", "Discard", "Missed draw",
+  "Incident", "Outbreak", "Disease", "End area", "Travel", "East Berlin", "Exchange", "Discard", "Missed draw",
 ] as const;
 export type Case = typeof cases[number];
 
@@ -20,6 +20,10 @@ export function frames(example: Case): LoadedReplay["frames"] {
   const player = game.players[seat];
   const steps: (() => void)[] = [];
   const draw = () => drawTwoPlayerCards(world);
+  function check() {
+    const errors = violations(world);
+    if (errors.length) throw new Error(errors.join("\n"));
+  }
   function top(kind: "escalation" | "satellite") {
     const index = game.playerDeck.findIndex((id) => game.playerCards[id]!.kind === kind);
     if (index < 0) throw new Error("Missing " + kind);
@@ -91,6 +95,40 @@ export function frames(example: Case): LoadedReplay["frames"] {
       game.locations.paris.diseaseCubes = game.locations.london.diseaseCubes = 3;
       steps.push(() => drawOneThreatCard(world));
       break;
+    case "Disease": {
+      const { locations, supplies } = game;
+      player.location = game.players[other].location = "leopoldville";
+      locations.johannesburg.safehouse = true;
+      supplies.safehouses--;
+      game.teams["allied-1"]!.city = "johannesburg";
+      supplies.diseaseCubes += locations["los-angeles"].diseaseCubes;
+      locations["los-angeles"].diseaseCubes = 0;
+      for (const [city, cubes, agents] of [["san-francisco", 1, 2], ["sydney", 2, 1], ["johannesburg", 3, 3]] as const) {
+        supplies.agents += locations[city].agents - agents;
+        locations[city].agents = agents;
+        for (let i = 0; i < cubes; i++) resolveDiseaseInfection(world, city);
+      }
+      const infection = game.threatDiscard.findIndex((card) => card.kind === "infection" && card.city === "johannesburg");
+      if (infection < 0) throw new Error("Missing Johannesburg Infection");
+      pushThreatTopStratum(game, game.threatDiscard.splice(infection, 1));
+      game.threatsLeft = 1;
+      check();
+      steps.push(() => {
+        drawOneThreatCard(world);
+        check();
+      }, () => {
+        move(seat, "johannesburg");
+        move(other, "johannesburg");
+        check();
+      });
+      for (let i = 0; i < 3; i++) steps.push(() => {
+        const reason = checkAction(world, seat, { a: "treat" });
+        if (reason) throw new Error(reason);
+        applyAction(world, seat, { a: "treat" });
+        check();
+      });
+      break;
+    }
     case "End area":
       steps.push(() => game.gameEndArea.push(game.threatDiscard.pop()!), () => game.threatDiscard.push(game.gameEndArea.pop()!));
       break;
@@ -101,10 +139,6 @@ export function frames(example: Case): LoadedReplay["frames"] {
       game.teams["soviet-1"]!.city = "east-berlin";
       game.teams["allied-1"]!.city = "washington";
       game.teams["neutral-1"]!.city = "tokyo";
-      const check = () => {
-        const errors = violations(world);
-        if (errors.length) throw new Error(errors.join("\n"));
-      };
       check();
       steps.push(() => {
         move(seat, "prague");

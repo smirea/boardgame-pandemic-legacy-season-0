@@ -8,12 +8,12 @@
   import { RESERVE } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
   import { tag3D } from "../feedback3d.ts";
-  import { sheetToDesk } from "../layout.ts";
+  import { SHEET_SCALE, sheetToDesk } from "../layout.ts";
   import type { DeskModels } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import { tokenLayout } from "../tokenLayout.ts";
   import Miniature from "./Miniature.svelte";
-  import { createPieceKit } from "./pieceKit.ts";
+  import { createPieceKit, CUBE_BADGE_WIDTH } from "./pieceKit.ts";
 
   export type CityPick = (city: CityId, team?: TeamId) => void;
 
@@ -134,8 +134,9 @@
     return { x: sx / regionCities.length, y: sy / regionCities.length };
   }
 
+  const cubeRadius = Math.ceil(CUBE_BADGE_WIDTH / (2 * SHEET_SCALE));
   const CUBE_SLOTS = [
-    { dx: -10, dy: 0, rot: 0.22 },
+    { dx: -10, dy: 0, rot: 0 },
     { dx: 10, dy: 0, rot: 0.56 },
     { dx: 0, dy: -20, rot: -0.16 },
   ] as const;
@@ -146,6 +147,7 @@
     spot: ReturnType<typeof sheetToDesk>;
     rotation: number;
     scale?: number;
+    cubeCount?: number;
     location: string;
     city?: CityId;
     team?: TeamId;
@@ -153,11 +155,11 @@
 
   function placements(pieces: Props["pieces"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
     const result: Placement[] = [];
-    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, identity?: { key: string; team?: TeamId }) {
-      const { key, team } = identity ?? { key: [location, id, index].join(":") };
+    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
+      const key = identity?.key ?? [location, id, index].join(":");
       const spot = sheetToDesk(at);
       const city = Object.hasOwn(CITY_POS, location) ? location as CityId : undefined;
-      result.push({ id, location, city, team, rotation, key, spot: { ...spot, y: spot.y + lift } });
+      result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, y: spot.y + lift } });
     }
 
     const slot = tokenLayout(pieces);
@@ -185,18 +187,20 @@
       if (item.agents) {
         const id = ("agent-" + item.agents) as MiniatureId;
         if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        const agent = slot(item.city, [west ? 45 : -45, 2], 24, 16, 9, -4);
+        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4);
         place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
       }
       if (item.cubes) {
-        const halfW = item.cubes > 1 ? 20 : 10;
-        const halfH = item.cubes > 2 ? 20 : 11;
-        const cluster = slot(item.city, [20 + halfW, 10 - halfH], halfW, halfH);
+        const halfW = cubeRadius + (item.cubes > 1 ? 10 : 0);
+        const halfH = cubeRadius + (item.cubes > 2 ? 10 : 0);
+        // The van and Exposed sticker occupy the right edge. Keep the badge below them as the cluster shrinks.
+        const cluster = slot(item.city, item.vans?.length && item.exposedIntensity != null
+          ? [32, 66] : [20 + halfW, 10 - halfH], halfW, halfH, 0, -3);
         for (let i = 0; i < item.cubes; i++) {
           const { dx, dy, rot } = CUBE_SLOTS[i]!;
           const x = cluster.x + (item.cubes === 1 ? 0 : dx);
           const y = cluster.y + (item.cubes === 3 ? 10 : 0) + dy;
-          place("cube", item.city, { x, y }, rot, 0, i);
+          place("cube", item.city, { x, y }, rot, 0, i, i === 0 ? { cubeCount: item.cubes } : undefined);
         }
       }
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
@@ -255,7 +259,10 @@
     for (const piece of placed) {
       const before = old.get(piece.key);
       old.delete(piece.key);
-      if (!before) {
+      if (piece.cubeCount) {
+        // Only count the cubes still together while the others travel.
+        travel({ ...piece, cubeCount: Math.min(before?.cubeCount ?? 0, piece.cubeCount) }, before?.spot ?? supply, piece.spot);
+      } else if (!before) {
         travel(piece, supply, piece.spot);
       } else if (before.id !== piece.id && piece.key.startsWith("agents:")) {
         const from = Number(before.id.at(-1));
@@ -268,7 +275,7 @@
         travel(piece, before.spot, piece.spot);
       }
     }
-    for (const piece of old.values()) travel(piece, piece.spot, supply);
+    for (const piece of old.values()) travel(piece.cubeCount ? { ...piece, cubeCount: 0 } : piece, piece.spot, supply);
     return moves;
   });
 
@@ -340,7 +347,7 @@
     }}
     onpointerleave={() => setHovered(piece, false)}
   >
-    <Miniature {kit} {id} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
+    <Miniature {kit} {id} cubeCount={piece.cubeCount} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
     {#if id === "satellite"}
       <T.Mesh position.y={-0.056}>
         <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />
