@@ -58,7 +58,7 @@
     seat = "green",
     era = "august",
     activeAffiliation = $bindable("allied"),
-    coverScratched = $bindable(2),
+    coverScratched = $bindable(0),
     contactCrossedOut = $bindable(false),
     chronicInfections = 1,
     showTempAlias = $bindable(false),
@@ -235,7 +235,7 @@
         {wardrobe}
         {book}
         {viewer}
-        wearerName={({ color, affiliation }) => view?.campaign.passports[color].aliases[affiliation].name}
+        {view}
         onfit={(f) => session?.send({ type: "FIT", player: owner!, ...f })}
         onseen={(items) => session?.send({ type: "SEEN_GEAR", player: viewer!, items })}
       >
@@ -295,7 +295,7 @@
           <div class="badge">
             <strong>Field ID</strong>
             <AgentPortrait {palette} {seat} fill />
-            <h2>{roster.given} {roster.surname}</h2>
+            <h2>{view?.table.seats.find((s) => s.seat === seatId)?.name}</h2>
             <em>Temporary alias</em>
           </div>
           <div class="assignment">
@@ -320,6 +320,8 @@
                 affiliation={activeAffiliation}
                 {appearance}
                 {name}
+                specimen={sample ? { serial: alias.serial, born: roster.born } : undefined}
+                entries={stamps.length}
                 {burned}
                 authorized={draft?.authorized ?? true}
                 editable={!!draft?.onname}

@@ -25,11 +25,13 @@
     type Gear,
     type GearSlot,
     type Person,
+    type PlayerView,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -40,7 +42,7 @@
   type Choice = { slot: Slot; value: string; label: string; gear?: Gear };
   let {
     palette, wardrobe, book, viewer, forging = false, disabled = false, workbench = false,
-    onfit, onseen, header, caption, identity, wearerName,
+    onfit, onseen, header, caption, identity, view, sampleWearer,
   }: {
     palette: Palette;
     wardrobe: Wardrobe;
@@ -54,7 +56,8 @@
     header: Snippet;
     caption: Snippet;
     identity?: Snippet;
-    wearerName?: (owner: Booklet) => string | undefined;
+    view?: PlayerView | null;
+    sampleWearer?: (owner: Booklet) => string;
   } = $props();
 
   const labels: Record<Slot, string> = {
@@ -84,6 +87,19 @@
   const holder = $derived(hover && claimed(hover));
   const preview = $derived(hover && !disabled && (!refusal || workbench) ? tryOn(hover) : look);
   const isSelected = (choice: Choice) => String(look[choice.slot]) === choice.value;
+
+  function wearerName(owner: Booklet) {
+    if (!view) return sampleWearer?.(owner);
+    const { color, affiliation } = owner;
+    const page = view.campaign.passports[color].aliases[affiliation];
+    if (page.created) return page.name;
+    const decision = view.game?.pendingTop;
+    if (decision?.t === "create-aliases" && decision.affiliation === affiliation && decision.signed?.[color]) {
+      return decision.signed[color].name;
+    }
+    const seat = seatForPassport(view, color);
+    return view.table.seats.find((s) => s.seat === seat)?.name;
+  }
 
   function claimed(choice: Choice) {
     if (choice.gear) {
@@ -258,7 +274,8 @@
               <p>{people[model(hover)].frame} · {people[model(hover)].cuts.length} cuts</p>
             {:else}<p>{look.baseId} · Hair</p>{/if}
             {#if holder}
-              <p class="notice">{holder.color} {holder.affiliation} · {wearerName?.(holder) ?? agentRoster[holder.color].aliases[holder.affiliation].surname}</p>
+              {@const name = wearerName(holder)}
+              <p class="notice">{holder.color} {holder.affiliation}{name ? " · " + name : ""}</p>
             {:else if workbench && hover.gear?.frame && hover.gear.frame !== frame}<p class="notice">Try on {model(hover)}</p>
             {:else if refusal && !award}<p class="notice">{refusal}</p>
             {:else if isSelected(hover)}<p>Selected ✓</p>{/if}

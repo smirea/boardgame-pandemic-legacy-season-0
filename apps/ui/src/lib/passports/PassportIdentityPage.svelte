@@ -4,7 +4,7 @@
   import "@fontsource/mrs-saint-delafield/latin-400.css";
   import type { Affiliation, AgentAppearance, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { agentRoster, preloadAppearanceAssets, paintLayeredAppearance } from "#lib/agents/identity.svelte.ts";
+  import { preloadAppearanceAssets, paintLayeredAppearance } from "#lib/agents/identity.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { fitLine, papers } from "./prints.ts";
@@ -19,6 +19,8 @@
     affiliation,
     appearance,
     name,
+    specimen,
+    entries,
     editable = false,
     onname,
     burned = false,
@@ -29,6 +31,8 @@
     affiliation: Affiliation;
     appearance: AgentAppearance;
     name: string;
+    specimen?: { serial: string; born: string };
+    entries?: number;
     editable?: boolean;
     onname?: (name: string) => void;
     burned?: boolean;
@@ -82,8 +86,12 @@
         </div>
       {/if}
     </div>
-    <span class="serial">{agentRoster[seat].aliases[affiliation].serial}</span>
-    <em class="birth">{agentRoster[seat].born.replace(", ", " · ")}</em>
+    <span class="serial">{specimen ? specimen.serial : seat + " · " + affiliation}</span>
+    {#if specimen}
+      <em class="record">{specimen.born.replace(", ", " · ")}</em>
+    {:else if entries !== undefined}
+      <em class="record">{entries} {entries === 1 ? "city" : "cities"} visited</em>
+    {/if}
     <img class="compass" src={compass} alt="" />
   </div>
   <div class="signature" class:draft={!authorized}><span {@attach fitLine}>{name}</span></div>
@@ -232,12 +240,13 @@
   }
   input:focus { outline: 2px solid var(--ink-stamp-soviet); }
   .serial,
-  .birth {
+  .record {
     font-size: var(--font-size-overlay-title);
   }
   .serial {
     width: 92%;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
+    text-transform: capitalize;
     padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--ink-stamp-neutral);
   }
@@ -278,7 +287,7 @@
   @container photograph (height < 30rem) {
     .name, input { font-size: var(--font-size-display); padding-block: var(--space-1-5); }
     .signature { font-size: var(--font-size-hero); }
-    h2, .serial, .birth { font-size: var(--font-size-card-title); }
+    h2, .serial, .record { font-size: var(--font-size-card-title); }
     .photo { padding: var(--space-2); width: min(96%, 76cqh); }
     .compass { max-height: 17%; }
   }
@@ -293,7 +302,7 @@
     .name, input { font-size: var(--font-size-body); padding-block: var(--space-1); }
     .signature { font-size: var(--font-size-overlay-title); }
     .seal { width: 19%; }
-    .birth, .compass { display: none; }
+    .record, .compass { display: none; }
     h2, .serial { font-size: var(--font-size-label); }
     .serial { padding-bottom: 0; }
   }

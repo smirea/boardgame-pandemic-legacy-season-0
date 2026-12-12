@@ -4,6 +4,7 @@
     AFFILIATIONS,
     PASSPORT_COLORS,
     applyFitting,
+    booklets,
     createWardrobe,
     defaultAliasEntries,
     markSeen,
@@ -75,7 +76,7 @@
   const taken = $derived(Object.values(signed).map((s) => s.occupation));
   const occupation = $derived(signed[seat]?.occupation ?? drafts[key]?.occupation ?? preset.occupation);
   const viewer = $derived(session?.mode === "solo" ? session.localPlayers[0]! : (session?.player ?? "bench"));
-  const scratches = $state<Record<string, number>>({});
+  const scratches = $state(Object.fromEntries(booklets.map(({ color, affiliation }) => [color + "-" + affiliation, 0])));
   let opened = $state(false);
   const here = $derived({ color: seat, affiliation });
 
@@ -161,9 +162,8 @@
         forging
         workbench={!!workbench}
         disabled={!canEdit}
-        wearerName={({ color, affiliation: aff }) => aff === affiliation
-          ? signed[color]?.name ?? view?.table.seats.find((s) => s.seat === seatForPassport(view, color))?.name
-          : view?.campaign.passports[color].aliases[aff].name}
+        {view}
+        sampleWearer={({ color, affiliation: aff }) => sampleSignatures[aff][color]?.name ?? wardrobe.operatives[color].person}
         onfit={(f) => {
           if (live && player) live.session.send({ type: "FIT", player, ...f });
           else if (!live) applyFitting(wardrobe, f, "forge");
@@ -217,10 +217,7 @@
           <button
             type="button"
             class="authorize"
-            onclick={() => {
-              scratches[key] ??= 0;
-              opened = true;
-            }}
+            onclick={() => (opened = true)}
           >Open passport</button>
           {#if !workbench && canEdit}<span class="hint">Edit alias, choose occupation &amp; sign</span>
           {:else if !workbench}<strong>{signed[seat] ? "Signed" : "Awaiting signature"}</strong>{/if}
