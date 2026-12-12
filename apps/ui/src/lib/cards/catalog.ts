@@ -377,6 +377,19 @@ export function playerCard(piece: PlayerCard): Card {
   }
 }
 
+export function threatResult(effect: string): string {
+  switch (effect) {
+    case "INCIDENT (4th agent)": return "4th agent triggered an incident";
+    case "INFECTION -> OUTBREAK": return "Infection triggered an outbreak";
+    case "INFECTION (+1 Disease cube)": return "+1 disease cube";
+    case "FAILED (Incident supply empty)": return "No Incident tokens left";
+    case "FAILED (Incident/Outbreak supply empty)": return "Infection · no outbreak tokens left";
+    case "FAILED (Disease cube supply empty)": return "Infection · no disease cubes left";
+    case "FAILED (agent supply empty)": return "No agents left";
+    default: return effect.replace("opening setup: ", "").replace("1 agent(s)", "1 agent").replace("agent(s)", "agents");
+  }
+}
+
 export function threatCard(piece: ThreatCard): Card {
   return piece.kind === "infection"
     ? infection(piece.city, piece.startingIntensity)

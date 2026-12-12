@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { pack } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CITY_POS } from "#lib/board/mapData.ts";
-  import { groups, type Card } from "#lib/cards/catalog.ts";
+  import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -92,9 +93,10 @@
 {#each piles as item (item.key)}
   {@const back = item.key === "player" || item.key === "threat"}
   {@const print = item.print}
+  {@const kind = print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
   {#if print && item.count}
     <button
-      type="button" class="pile" class:stock={back} aria-label={item.label + " · " + (back ? item.count : print.title)}
+      type="button" class="pile" class:stock={back} aria-label={item.label + " · " + (back ? item.count : print.title + kind)}
       style={position(pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
       onclick={() => back ? item.click() : inspecting = inspecting === print ? undefined : print}
       onblur={() => inspecting = undefined} onkeydown={(event) => {
@@ -130,7 +132,30 @@
 {/each}
 {#if moving && flight}
   <div class="flight" data-in-flight={flight.id} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
-    <div class="side"><PlayingCard stock={assets} card={flight.print} /></div>
+    <div class="side">
+      <PlayingCard stock={assets} card={flight.print} />
+      {#if flight.cue?.cue === "incident"}
+        <div class="bottom-card">
+          <strong>
+            {#if flight.cue.cities}
+              {flight.cue.cities.length} simultaneous Incidents
+            {:else}
+              Incident in {pack.cityById[flight.cue.city].name}
+            {/if}
+          </strong>
+          {flight.print.face.kind === "infection" ? "Infection · No effect" : "Bottom Threat card"}
+        </div>
+      {:else if flight.print.face.kind === "threat" && flight.from === "threat"}
+        {#if flight.cue?.cue === "threat-drawn"}
+          <div class="draw-result">
+            <strong>Threat draw</strong>
+            {threatResult(flight.cue.effect)}
+          </div>
+        {:else if flight.bottom}
+          <div class="draw-result"><strong>Escalation</strong> Add agents</div>
+        {/if}
+      {/if}
+    </div>
     {#if flight.print.back}
       <div class="side reverse"><PlayingCard stock={assets} card={flight.print} reverse /></div>
     {/if}
@@ -147,7 +172,18 @@
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; }
   .flight.under { z-index: 0; }
-  .side { position: absolute; inset: 0; backface-visibility: hidden; }
+  .side { position: absolute; inset: 0; backface-visibility: hidden; container-type: inline-size; }
+  .draw-result, .bottom-card {
+    display: none; position: absolute; inset-inline: -2%; padding: var(--space-1) var(--space-2);
+    text-align: center; justify-content: center; flex-direction: column; line-height: 1.15;
+    font-size: var(--font-size-body); box-shadow: var(--shadow-slip); font-variant-numeric: tabular-nums;
+  }
+  .draw-result { bottom: -1%; height: 30%; background: var(--surface-manila); color: var(--ink-paper); }
+  .draw-result strong { text-transform: uppercase; color: var(--ink-stamp-soviet); }
+  .bottom-card { bottom: 100%; text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); }
+  @container (min-width: 11rem) {
+    .draw-result, .bottom-card { display: flex; }
+  }
   .reverse { transform: rotateY(180deg); }
   .inspection { left: 41%; top: 45%; transform: translate(-50%, -50%); width: min(20rem, 32vh); }
   .reserve {

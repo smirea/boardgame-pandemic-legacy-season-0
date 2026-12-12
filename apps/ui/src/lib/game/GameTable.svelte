@@ -567,7 +567,7 @@
               {:else if detail.kind === "decks"}
                 {@const insights = game.insights}
                 <h2>Field supplies</h2>
-                <p>{insights.playerDeck.turnsLeft} turns of supplies · {Math.round(insights.playerDeck.escalationNextDraw * 100)}% escalation next draw</p>
+                <p>{insights.playerDeck.turnsLeft} {insights.playerDeck.turnsLeft === 1 ? 'turn' : 'turns'} of supplies · {Math.round(insights.playerDeck.escalationNextDraw * 100)}% escalation next draw</p>
                 {#if insights.playerDeck.satellitesLeft}
                   <p>{Math.round(insights.playerDeck.satelliteNextDraw * 100)}% satellite next draw</p>
                 {/if}
@@ -575,7 +575,7 @@
                 {#each insights.threat.atRisk.slice(0, 4) as risk (risk.kind + risk.city)}
                   <p>{pack.cityById[risk.city].name} · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</p>
                 {/each}
-                <h3>{game.playerDeckCount} player cards · {game.threatDeckCount} threats</h3>
+                <h3>{game.playerDeckCount} player {game.playerDeckCount === 1 ? 'card' : 'cards'} · {game.threatDeckCount} {game.threatDeckCount === 1 ? 'threat' : 'threats'}</h3>
                 {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
                 <div class="piles">
                   <button type="button" onclick={() => onfiles("player")}>Player discard · {game.playerDiscard.length}</button>
