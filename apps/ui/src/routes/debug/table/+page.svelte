@@ -1,6 +1,7 @@
 <script lang="ts">
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
   import { MILESTONES, recordingFrames, toSave, violations, type MilestoneId, type World } from "@repo/game";
+  import { listScenarios, type PlaytestScenario } from "@repo/game/playtest";
   import { onMount } from "svelte";
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
@@ -14,7 +15,9 @@
   let players = $state<2 | 3 | 4>(4);
   let seed = $state(42);
   let full = $state(false);
-  let current = $state<MilestoneId>("prologue-play");
+  const scenarios = listScenarios();
+  let current = $state.raw<MilestoneId | PlaytestScenario>("prologue-play");
+  let revision = $state(0);
   let open = $state(true);
   let error = $state("");
   let checkpoint = $state.raw<ReturnType<GameSession["exportSave"]>>(null);
@@ -108,12 +111,14 @@
     }
   }
 
-  function load(id: MilestoneId) {
+  function load(start: MilestoneId | PlaytestScenario) {
     try {
-      const save = tableFixture(id, players, seed, full);
-      instance?.importSave(save);
-      current = id;
-      staged = id;
+      if (!instance) throw new Error("Wait for the table to load.");
+      const save = tableFixture(start, players, seed, full);
+      instance.importSave(save);
+      revision++;
+      current = start;
+      staged = typeof start === "string" ? start : start.id;
       open = false;
       error = "";
     } catch (cause) {
@@ -135,7 +140,9 @@
     <p>Preparing the desk…</p>
   {:then bundle}
     {#if instance?.view}
-      <Campaign session={instance} assets={bundle} onmenu={() => open = true} />
+      {#key revision}
+        <Campaign session={instance} assets={bundle} onmenu={() => open = true} />
+      {/key}
     {/if}
   {:catch problem}
     <p>{String(problem)}</p>
@@ -148,13 +155,14 @@
           <select bind:value={players}>{#each [2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}</select>
         </label>
         <label>Seed <input type="number" min="0" bind:value={seed} /></label>
-        <label><input type="checkbox" bind:checked={full} /> Fill hands</label>
+        <label><input type="checkbox" bind:checked={full} /> Fill milestone hands</label>
         <button type="button" onclick={() => { instance?.newCampaign(); staged = "New table"; open = false; }}>New table</button>
         <button type="button" onclick={() => load(current)}>Restage</button>
         <button type="button" onclick={() => checkpoint = instance?.exportSave() ?? null}>Checkpoint</button>
         <button type="button" disabled={!checkpoint} onclick={() => { instance?.importSave(checkpoint); staged = "Checkpoint"; open = false; }}>Restore</button>
         <button type="button" onclick={() => open = false}>Return to table</button>
       </header>
+      <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Scenarios keep their prepared hands.</p>
       <div class="events">
         <span>View</span>
         <button type="button" aria-pressed={!instance?.selectedLocalPlayer} onclick={() => instance?.selectLocalPlayer("")}>Follow the action</button>
@@ -196,10 +204,22 @@
         {/each}
       </div>
       {#if error}<p role="alert">{error}</p>{/if}
-      <div class="inventory">
+      <h2>Milestones · {MILESTONES.length}</h2>
+      <div class="inventory" role="group" aria-label="Milestones">
         {#each MILESTONES as item (item.id)}
           <button type="button" aria-pressed={item.id === current} onclick={() => load(item.id)}>
             <strong>{item.label}</strong><span>{item.summary}</span>
+          </button>
+        {/each}
+      </div>
+      <h2>Playtest scenarios · {scenarios.length}</h2>
+      <div class="inventory" role="group" aria-label="Playtest scenarios">
+        {#each scenarios as scenario (scenario.id)}
+          <button type="button" data-scenario={scenario.id} aria-pressed={current === scenario}
+            disabled={scenario.seats && !scenario.seats.includes(players)} onclick={() => load(scenario)}>
+            <strong>{scenario.title}</strong>
+            <span>{scenario.id}{scenario.seats ? ` · Requires ${scenario.seats.join(" or ")} people` : ""}</span>
+            <span>{scenario.description}</span>
           </button>
         {/each}
       </div>
@@ -215,12 +235,17 @@
   header, .events { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
   header, .events { flex-wrap: wrap; }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); margin-right: auto; }
+  h2 { font-size: var(--font-size-sheet-title); margin: var(--space-4) 0 var(--space-2); }
+  p { margin-bottom: var(--space-4); }
+  [role="alert"] { position: sticky; top: 0; bottom: 0; background: var(--surface-chrome); color: var(--signal-attention); padding: var(--space-3); }
   button, input, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
   button:disabled { opacity: 0.45; cursor: default; }
   input[type="number"] { width: 6rem; }
   .inventory { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
   .inventory button { padding: var(--space-3); text-align: left; display: grid; align-content: start; gap: var(--space-1); }
+  .inventory button:disabled { opacity: 1; color: var(--ink-muted); cursor: not-allowed; }
+  .inventory button:disabled span:first-of-type { color: var(--signal-attention); }
   span { color: var(--ink-muted); font-size: var(--font-size-label); }
   .show { position: absolute; bottom: 0; left: 0; z-index: var(--z-bar); font-size: var(--font-size-label); }
   :global(.shell.full) .show { display: none; }

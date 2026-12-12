@@ -34,7 +34,7 @@ export default defineConfig({
             },
             {
               name: "game-engine",
-              test: /packages\/game\/src\//,
+              test: /packages\/game\/src\/(?!playtest\.ts$)/,
               priority: 20,
             },
             {

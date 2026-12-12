@@ -11,15 +11,23 @@ import {
   type MilestoneId,
   type Save,
 } from "@repo/game";
+import type { PlaytestScenario } from "@repo/game/playtest";
 import { presentTransition, saveCampaign } from "#lib/session/presentation.ts";
 
 export function tableFixture(
-  milestone: MilestoneId,
+  start: MilestoneId | PlaytestScenario,
   playerCount: 2 | 3 | 4,
   seed: number,
   fullHands: boolean,
 ): Save {
-  const session = createMilestoneScenario(milestone, { playerCount, seed });
+  if (!Number.isSafeInteger(seed) || seed < 0) throw new Error("Enter a non-negative integer seed.");
+  if (typeof start !== "string") {
+    const players = Array.from({ length: playerCount }, (_, index) => ({
+      id: `p${index + 1}`, name: `Agent ${index + 1}`,
+    }));
+    return toSave(start.build(seed, players));
+  }
+  const session = createMilestoneScenario(start, { playerCount, seed });
   const save = toSave(session);
   const { game } = save.world;
   if (fullHands && game) {

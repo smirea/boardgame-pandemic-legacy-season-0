@@ -15,7 +15,7 @@ import {
 } from "../apps/playtest/src/harnesses";
 import { GameHost } from "../apps/playtest/src/host";
 import { GameOrchestrator } from "../apps/playtest/src/orchestrator";
-import { getScenario, listScenarios } from "../apps/playtest/src/scenarios";
+import { getScenario, listScenarios } from "@repo/game/playtest";
 
 const MONTH_ALIASES: Record<string, number> = {
   prologue: 0,

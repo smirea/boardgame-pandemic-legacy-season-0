@@ -55,7 +55,7 @@ import {
   renderReadings,
   renderSites,
 } from "./render";
-import type { PlaytestScenario } from "./scenarios";
+import type { PlaytestScenario } from "@repo/game/playtest";
 import type { CompactStatePacket } from "./serialize";
 import { renderCompactState } from "./serialize";
 

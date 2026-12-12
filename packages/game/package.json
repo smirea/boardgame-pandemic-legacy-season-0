@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./playtest": "./src/playtest.ts",
     "./package.json": "./package.json"
   },
   "dependencies": {

@@ -1,10 +1,13 @@
 import type {
   ActiveInfiltrationSite,
+  ActiveObjective,
   Affiliation,
   AssetId,
+  AutoSetupOptions,
   CardId,
   CityId,
   EventId,
+  Game,
   InfiltrationSiteId,
   LiabilityId,
   OccupationId,
@@ -16,35 +19,41 @@ import type {
   SpecializationId,
   TeamId,
   World,
-} from "@repo/game";
+} from "./index";
 import {
   advanceThroughMonth,
+  burnActiveAlias,
   createGameSession,
+  handLimit,
+  markUnknownElimination,
   optionsFor,
   pack,
   PASSPORT_COLORS,
   phaseOf,
+  removePlayerDeckCard,
   SEAT_IDS,
   topDecision,
   violations,
-} from "@repo/game";
-import type { PlayerSpec } from "./harnesses";
+} from "./index";
+
+type Players = Readonly<NonNullable<AutoSetupOptions["players"]>>;
 
 export type PlaytestScenario = {
   id: string;
   title: string;
+  seats?: readonly number[];
   description: string;
   /** Concise curiosity guide shown to agents so they actively explore and test target mechanics. */
   missionBrief: string;
   /** Target coverage IDs this scenario is designed to exercise (displayed as live checklist). */
   focusTargets: string[];
   /** Builds an invariant-clean starting World for the given players and seed. */
-  build: (seed: number, players: readonly PlayerSpec[]) => World;
+  build: (seed: number, players: Players) => World;
 };
 
 function createSeatedAtMonth(
   seed: number,
-  players: readonly PlayerSpec[],
+  players: Players,
   targetMonth: number,
   options: { sabikChoice?: "accept" | "decline" } = {},
 ): World {
@@ -70,9 +79,8 @@ function createSeatedAtMonth(
     if (++safety > 30) throw new Error(`Scenario could not advance to month ${targetMonth}`);
     advanceThroughMonth(session, { sabikChoice: options.sabikChoice ?? "decline" });
   }
-  const out = structuredClone(session.state.world);
-  if (out.game) out.game.active = "seat-1";
-  return out;
+  if (session.state.world.campaign.month !== targetMonth) throw new Error(`Failed to reach month ${targetMonth}`);
+  return structuredClone(session.state.world);
 }
 
 function attachAssetSafe(
@@ -84,7 +92,8 @@ function attachAssetSafe(
 ): void {
   const c = world.campaign;
   const al = c.passports[passport].aliases[affiliation];
-  if (!al.created || al.burned || al.assets.length >= 3) return;
+  if (!c.seating.some(s => s.passport === passport)) return;
+  if (!al.created || al.burned || al.assets.length >= 3) throw new Error(`Cannot equip ${passport}/${affiliation} with assets`);
   if (al.assets.some((a) => a.id === asset)) return;
   const idx = c.availableAssets.indexOf(asset);
   if (idx !== -1) c.availableAssets.splice(idx, 1);
@@ -100,18 +109,36 @@ function attachLiabilitySafe(
 ): void {
   const c = world.campaign;
   const al = c.passports[passport].aliases[affiliation];
-  if (!al.created || al.burned || al.liabilities.length >= 2) return;
+  if (!c.seating.some(s => s.passport === passport)) return;
+  if (!al.created || al.burned || al.liabilities.length >= 2) throw new Error(`Cannot equip ${passport}/${affiliation} with liabilities`);
   if (al.liabilities.some((l) => l.id === liability)) return;
   const idx = c.availableLiabilities.indexOf(liability);
   if (idx !== -1) c.availableLiabilities.splice(idx, 1);
   al.liabilities.push({ id: liability, region });
 }
 
-function assertClean(id: string, world: World): World {
-  const errs = violations(world);
-  if (errs.length > 0) {
-    throw new Error(`Scenario '${id}' produced invariant violations: ${errs.join("; ")}`);
+function validateStart(id: string, world: World): World {
+  const errors = violations(world);
+  const g = world.game;
+  if (g) {
+    let offset = 0;
+    for (const pile of g.playerDeckPiles) {
+      const cards = g.playerDeck.slice(offset, offset + pile.size).map(key => g.playerCards[key]);
+      if (pile.size <= 0 || cards.filter(c => c.kind === "escalation").length !== pile.escalations ||
+          cards.filter(c => c.kind === "satellite").length !== pile.satellites) {
+        errors.push(`Player deck pile at ${offset} has incorrect contents`);
+      }
+      offset += pile.size;
+    }
+    if (offset !== g.playerDeck.length) errors.push("Player deck pile sizes do not match the deck");
+    if (g.threatStrataSizes.reduce((n, size) => n + size, 0) !== g.threatDeck.length) {
+      errors.push("Threat strata do not match the deck");
+    }
+    for (const seat of g.seats) {
+      if (g.players[seat].hand.length > handLimit(world, seat)) errors.push(`${seat} exceeds the hand limit`);
+    }
   }
+  if (errors.length) throw new Error(`Scenario '${id}': ${errors.join("; ")}`);
   return world;
 }
 
@@ -129,7 +156,7 @@ function addCampaignRestriction(world: World, res: RestrictionId): void {
 
 function advanceToPlayingActions(
   world: World,
-  players: readonly PlayerSpec[],
+  players: Players,
   aliases: Partial<Record<SeatId, Affiliation>> = {},
 ): World {
   const session = createGameSession({ world });
@@ -162,7 +189,7 @@ function advanceToPlayingActions(
         const desired = aliases[seat];
         const opts = optionsFor(w, pSpec.id, 0).filter((o) => o.command.type === "CHOOSE_ALIAS");
         const pick =
-          opts.find((o) => o.command.type === "CHOOSE_ALIAS" && o.command.affiliation === desired) ?? opts[0];
+          desired ? opts.find((o) => o.command.type === "CHOOSE_ALIAS" && o.command.affiliation === desired) : opts[0];
         if (!pick) throw new Error(`Lab no CHOOSE_ALIAS option for ${seat}`);
         const r = session.dispatch(pick.command);
         if (!r.ok) throw new Error(`Lab CHOOSE_ALIAS failed: ${r.error}`);
@@ -170,64 +197,51 @@ function advanceToPlayingActions(
       }
     }
     if (ph === "playing.surveillance" && w.game) {
-      const activeIdx = SEAT_IDS.indexOf(w.game.active);
-      const r = session.dispatch({ type: "BEGIN_TURN", player: players[activeIdx]!.id });
+      if (w.game.active !== "seat-1") {
+        const start = structuredClone(w);
+        start.game!.active = "seat-1";
+        session.replaceState({ world: start, undo: [] });
+      }
+      const r = session.dispatch({ type: "BEGIN_TURN", player: lead });
       if (!r.ok) throw new Error(`Lab BEGIN_TURN failed: ${r.error}`);
       continue;
     }
-    // Resolve any setup decision with first legal option (or lead player)
-    let stepped = false;
-    for (const p of players) {
-      const opts = optionsFor(w, p.id, 0);
-      if (opts.length > 0) {
-        const r = session.dispatch(opts[0]!.command);
-        if (r.ok) {
-          stepped = true;
-          break;
-        }
-      }
-    }
-    if (!stepped) {
-      throw new Error(`Lab stalled during setup at phase ${ph} (top=${top?.t ?? "none"})`);
+    const choice = players.flatMap(p => optionsFor(w, p.id, 0)).find(o => o.category === "decision");
+    if (!choice) throw new Error(`Lab stalled during setup at phase ${ph} (top=${top?.t ?? "none"})`);
+    const result = session.dispatch(choice.command);
+    if (!result.ok) throw new Error(`Lab ${choice.key} failed: ${result.error}`);
+  }
+  const game = session.state.world.game!;
+  for (const seat of game.seats) {
+    if (aliases[seat] && game.players[seat].activeAlias !== aliases[seat]) {
+      throw new Error(`Expected ${aliases[seat]} alias for ${seat}`);
     }
   }
-  const out = structuredClone(session.state.world);
-  if (out.game) out.game.active = "seat-1";
-  return out;
+  return structuredClone(session.state.world);
 }
 
-function removeCardFromAllPiles(world: World, cardId: CardId): boolean {
-  const g = world.game!;
-  const di = g.playerDeck.indexOf(cardId);
-  if (di !== -1) {
-    g.playerDeck.splice(di, 1);
-    return true;
+function takeCard(g: Game, id: CardId): CardId {
+  if (removePlayerDeckCard(g, id)) return id;
+  for (const pile of [g.playerDiscard, ...g.seats.map(s => g.players[s].hand)]) {
+    const index = pile.indexOf(id);
+    if (index !== -1) return pile.splice(index, 1)[0]!;
   }
-  const dsi = g.playerDiscard.indexOf(cardId);
-  if (dsi !== -1) {
-    g.playerDiscard.splice(dsi, 1);
-    return true;
-  }
-  for (const s of g.seats) {
-    const hi = g.players[s].hand.indexOf(cardId);
-    if (hi !== -1) {
-      g.players[s].hand.splice(hi, 1);
-      return true;
-    }
-  }
-  return false;
+  throw new Error(`Card ${id} is unavailable or reserved by an objective`);
 }
 
-function findMovableCityCard(world: World, city: CityId): CardId | null {
-  const g = world.game!;
-  for (const [id, c] of Object.entries(g.playerCards)) {
-    if (c.kind !== "city" || c.city !== city) continue;
-    const lockedInObj = g.objectives.some(
-      (o) => o.hiddenCardId === id || o.trialCardIds.includes(id),
-    );
-    if (!lockedInObj) return id;
+function returnCard(g: Game, id: CardId): void {
+  const pile = g.playerDeckPiles.at(-1);
+  if (!pile) throw new Error("Cannot return a card to an empty player deck");
+  g.playerDeck.push(id);
+  pile.size++;
+}
+
+function releaseObjectiveCards(g: Game): void {
+  for (const obj of g.objectives) {
+    if (obj.hiddenCardId) returnCard(g, obj.hiddenCardId);
+    for (const id of obj.trialCardIds) returnCard(g, id);
   }
-  return null;
+  g.objectives = [];
 }
 
 function setSeatHand(
@@ -238,28 +252,24 @@ function setSeatHand(
   symptomCount = 0,
 ): void {
   const g = world.game!;
-  // Return current hand cards back to deck / symptom supply
   for (const id of g.players[seat].hand) {
     const card = g.playerCards[id];
     if (card?.kind === "symptom") {
       g.supplies.symptoms.push(card.name);
       delete g.playerCards[id];
     } else {
-      g.playerDeck.push(id);
+      returnCard(g, id);
     }
   }
   g.players[seat].hand = [];
 
   for (const city of cities) {
-    const id = findMovableCityCard(world, city);
-    if (!id) throw new Error(`Lab could not find movable city card for '${city}'`);
-    removeCardFromAllPiles(world, id);
-    g.players[seat].hand.push(id);
+    g.players[seat].hand.push(takeCard(g, `city:${city}`));
   }
   for (const ev of events) {
     const id = `event:${ev}`;
     if (!g.playerCards[id]) g.playerCards[id] = { id, kind: "event", event: ev };
-    removeCardFromAllPiles(world, id);
+    else takeCard(g, id);
     g.players[seat].hand.push(id);
   }
   for (let i = 0; i < symptomCount; i++) {
@@ -274,25 +284,19 @@ function setSeatHand(
 function moveCityCardsToDiscard(world: World, cities: readonly CityId[]): void {
   const g = world.game!;
   for (const city of cities) {
-    const id = findMovableCityCard(world, city);
-    if (!id) continue;
-    removeCardFromAllPiles(world, id);
-    g.playerDiscard.push(id);
+    g.playerDiscard.push(takeCard(g, `city:${city}`));
   }
 }
 
 function stackPlayerDeckTop(world: World, cardIds: readonly CardId[]): void {
   const g = world.game!;
-  const resolved: CardId[] = [];
-  for (const raw of cardIds) {
-    let id = raw;
-    if (!(id in g.playerCards)) {
-      const found = findMovableCityCard(world, raw as CityId);
-      if (found) id = found;
-    }
-    if (removeCardFromAllPiles(world, id)) resolved.push(id);
-  }
-  g.playerDeck.unshift(...resolved);
+  const cards = cardIds.map(id => takeCard(g, g.playerCards[id] ? id : `city:${id}`));
+  g.playerDeck.unshift(...cards);
+  g.playerDeckPiles.unshift({
+    size: cards.length,
+    escalations: cards.filter(id => g.playerCards[id].kind === "escalation").length,
+    satellites: cards.filter(id => g.playerCards[id].kind === "satellite").length,
+  });
 }
 
 function setBoardAgents(world: World, counts: Partial<Record<CityId, number>>): void {
@@ -389,7 +393,18 @@ function configureAlias(
   const al = world.campaign.passports[passport].aliases[affiliation];
   al.created = true;
   al.burned = false;
-  if (cfg.occupation) al.occupation = cfg.occupation;
+  if (cfg.occupation) {
+    if (pack.occupationById[cfg.occupation].affiliation !== affiliation) {
+      throw new Error(`Cannot assign ${cfg.occupation} to a ${affiliation} alias`);
+    }
+    const previous = Object.values(world.campaign.passports)
+      .map(p => p.aliases[affiliation]).find(a => a.occupation === cfg.occupation);
+    if (previous) previous.occupation = al.occupation;
+    al.occupation = cfg.occupation;
+  }
+  if (cfg.specialization && pack.specializationById[cfg.specialization].affiliation !== affiliation) {
+    throw new Error(`Cannot assign ${cfg.specialization} to a ${affiliation} alias`);
+  }
   if (cfg.specialization !== undefined) al.specialization = cfg.specialization;
   if (cfg.coverTrack) al.coverTrack = [...cfg.coverTrack];
   al.coverScratched = cfg.coverScratched ?? 0;
@@ -430,8 +445,114 @@ function buildUniformSite(siteId: InfiltrationSiteId, symbol: SecuritySymbol): A
   return { site: siteId, tokens };
 }
 
-export const SCENARIOS: Record<string, PlaytestScenario> = {
-  "prologue-sandbox": {
+function actionExercise(seed: number, players: Players, occupation: OccupationId, restrictions: RestrictionId[]) {
+  const affiliation = pack.occupationById[occupation].affiliation;
+  const base = createSeatedAtMonth(seed, players, 7);
+  base.campaign.restrictions = restrictions;
+  const w = advanceToPlayingActions(base, players, { "seat-1": affiliation });
+  w.game!.activeRestrictions = [...restrictions];
+  configureAlias(w, "black", affiliation, { occupation, assets: [], liabilities: [] });
+  return w;
+}
+
+function washingtonTarget(id = "lab-win"): ActiveObjective {
+  return {
+    id, cardCode: "01-05", title: "Acquire the Washington target",
+    description: "Acquire the target with an active Allied team in Washington.",
+    kind: "known-cities", status: "active", targetCities: ["washington"],
+    hiddenCardId: null, targetRevealed: true, trialCardIds: [], eliminatedCities: [],
+    debriefComplete: 154, debriefFail: 202,
+  };
+}
+
+function atlantaTrial(g: Game): ActiveObjective {
+  return {
+    id: "lab-trial", cardCode: "04-03", title: "Disrupt the Atlanta trial",
+    description: "Disrupt the trial with an active team in Atlanta.",
+    kind: "disrupt-trial", status: "active", targetCities: ["atlanta"],
+    hiddenCardId: null, targetRevealed: true, trialCardIds: [takeCard(g, "city:atlanta")],
+    eliminatedCities: [], debriefComplete: 154, debriefFail: 202,
+  };
+}
+
+function europeTarget(g: Game, city: CityId): ActiveObjective {
+  return {
+    id: "lab-obj-uk", cardCode: "01-06", title: "Find the European target",
+    description: "Identify the target city in Europe.",
+    kind: "unknown-city", status: "active", unknownRegion: "europe",
+    hiddenCardId: takeCard(g, `city:${city}`), targetRevealed: false,
+    trialCardIds: [], eliminatedCities: [], debriefComplete: 154, debriefFail: 202,
+  };
+}
+
+const scenarios: PlaytestScenario[] = [
+  {
+    id: "clinic-planner",
+    title: "Clinic Planner — Relocation and exchange",
+    description: "Atlanta has three agents and a Shop Owner. Choose a Gunbrella count, trade two cards or pay Passive to relocate one of eight safehouses.",
+    missionBrief: "Compare Shop Owner trades, both Neutralize counts and safehouse relocation costs. Try the Clinic Planner flight after building.",
+    focusTargets: ["build-safehouse", "passive", "shop-owner-swap", "gunbrella", "clinic-planner-flight"],
+    build: (seed, players) => {
+      const w = actionExercise(seed, players, "clinic-planner", ["passive"]);
+      w.game!.players["seat-1"].location = "atlanta";
+      attachAssetSafe(w, "black", "allied", "shop-owner", "atlanta");
+      attachAssetSafe(w, "black", "allied", "gunbrella");
+      setBoardAgents(w, { atlanta: 3, toronto: 2 });
+      setBoardSafehouses(w, ["washington", "new-york", "mexico-city", "london", "paris", "moscow", "tokyo", "sydney"]);
+      setSeatHand(w, "seat-1", ["atlanta", "toronto", "london", "tokyo", "moscow", "mexico-city"]);
+      moveCityCardsToDiscard(w, ["paris", "sydney", "washington"]);
+      return w;
+    },
+  },
+  {
+    id: "cargo-pilot",
+    title: "Cargo Pilot — Flights and passengers",
+    description: "Take any of three teams from Atlanta. Reach neutral Mexico City by Visa, safehouse, road or flight and compare the Hesitant surcharge.",
+    missionBrief: "Try different passenger lists and compare the costs of reaching Mexico City by each route. Compare other safehouse flights.",
+    focusTargets: ["commercial-flight", "unrecorded-flight", "visa-move", "cargo-pilot-flight", "transport-crew", "hesitant"],
+    build: (seed, players) => {
+      const w = actionExercise(seed, players, "cargo-pilot", ["hesitant"]);
+      w.game!.players["seat-1"].location = "atlanta";
+      configureAlias(w, "black", "neutral", {
+        specialization: "transport-crew", assets: [{ id: "visa-1", city: "mexico-city" }],
+      });
+      setBoardSafehouses(w, ["washington", "mexico-city", "tokyo", "london"]);
+      setSeatHand(w, "seat-1", ["atlanta", "mexico-city", "tokyo", "london", "toronto"]);
+      for (const team of ["allied-1", "neutral-1", "soviet-1"]) placeTeam(w, team, "atlanta");
+      return w;
+    },
+  },
+  {
+    id: "hospital-administrator",
+    title: "Hospital Administrator — Team and target",
+    description: "Seven City cards in Algiers. Relocate an Allied team under Arrogant or identify the African target with Code Book and Evasive. One Incident token remains.",
+    missionBrief: "Compare matching and extra card choices for Assemble Team and Identify Target City. Try all three Allied team relocations.",
+    focusTargets: ["assemble-team", "arrogant", "identify-target-city", "code-book", "evasive"],
+    build: (seed, players) => {
+      const w = actionExercise(seed, players, "hospital-administrator", ["arrogant", "evasive"]);
+      const g = w.game!;
+      const target = g.objectives.find(o => o.kind === "unknown-city" && o.unknownRegion === "africa");
+      if (!target?.hiddenCardId) throw new Error("Missing July target in Africa");
+      returnCard(g, target.hiddenCardId);
+      target.hiddenCardId = takeCard(g, "city:lagos");
+      g.players["seat-1"].location = "algiers";
+      attachAssetSafe(w, "black", "allied", "code-book");
+      setBoardSafehouses(w, ["washington", "algiers"]);
+      setSeatHand(w, "seat-1", ["algiers", "johannesburg", "london", "rome", "toronto", "cairo", "khartoum"]);
+      placeTeam(w, "allied-1", "washington");
+      placeTeam(w, "allied-2", "toronto");
+      placeTeam(w, "allied-3", "london");
+      placeTeam(w, "neutral-1", "tokyo");
+      placeTeam(w, "neutral-2", "mexico-city");
+      placeTeam(w, "neutral-3", "sao-paulo");
+      placeTeam(w, "soviet-1", "moscow");
+      placeTeam(w, "soviet-2", "kiev");
+      placeTeam(w, "soviet-3", "peking");
+      setBoardIncidents(w, { atlanta: 1, paris: 1, sydney: 1, bombay: 1, havana: 1, bogota: 1 });
+      return w;
+    },
+  },
+  {
     id: "prologue-sandbox",
     title: "Prologue — Training Mission & Rollback",
     description: "Month 0 Prologue with temporary aliases, 2 objectives, and non-permanent campaign rollback.",
@@ -450,10 +571,10 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       "acquire-targets",
       "campaign:undo",
     ],
-    build: (seed, players) => assertClean("prologue-sandbox", createSeatedAtMonth(seed, players, 0)),
+    build: (seed, players) => createSeatedAtMonth(seed, players, 0),
   },
 
-  "january-core": {
+  {
     id: "january-core",
     title: "January — Core Mechanics, Allied Occupations, Starting Events & Upkeep",
     description: "Full Month 1 campaign start: create Allied aliases, Psych Q1-3, core actions, starting/Jan events, incidents, undo, upkeep & refund.",
@@ -483,11 +604,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       const w = createSeatedAtMonth(seed, players, 1);
       // Unlock January events too so players can explore them right away alongside the starting 5 if funding allows
       w.campaign.funding = 6;
-      return assertClean("january-core", w);
+      return w;
     },
   },
 
-  "april-neutral-disease": {
+  {
     id: "april-neutral-disease",
     title: "April — Neutral Aliases, Transport Crew, Disease/Symptoms, Restrictions & Door 14",
     description: "Month 4 with Box 0001+0007, Disease/Outbreaks/Symptoms, Neutral Occupations, Transport Crew carry (actions + events), Discretionary Budget, Restrictions, and Door 14 ready.",
@@ -557,11 +678,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         c.infectionCards.push({ id: "inf-lagos-scenario", city: "lagos", startingIntensity: 2 });
       }
       c.cities.cairo.contaminated = true;
-      return assertClean("april-neutral-disease", w);
+      return w;
     },
   },
 
-  "june-pursuit-satellites": {
+  {
     id: "june-pursuit-satellites",
     title: "July — Pursuit, Checkpoints, Satellites, Sabik's Safehouse & Gear/Contacts",
     description: "Month 7 with Pursuit, Checkpoints, Satellites, Restrictions batch 2, and 18+ Contacts/Gear equipped across aliases.",
@@ -656,11 +777,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         c.cities.london.exposedIntensity = 2;
         c.infectionCards.push({ id: "inf-london-scen", city: "london", startingIntensity: 2 });
       }
-      return assertClean("june-pursuit-satellites", w);
+      return w;
     },
   },
 
-  "august-soviet-liabilities": {
+  {
     id: "august-soviet-liabilities",
     title: "August — Soviet Aliases, Sabik's HQ, Cover/Burn/Temp Alias & Liabilities Batch 1",
     description: "Month 8 with Box 0002 Soviet occupations, Deep Cover, Sabik's HQ, Cover Mitigation (Suitcase + Collective Manager), Burned/Temp Alias, Deployment Report, Psych Eval 3, and Liabilities batch 1.",
@@ -732,11 +853,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       attachLiabilitySafe(w, "pink", "allied", "recognized-region", "europe");
       attachLiabilitySafe(w, "pink", "neutral", "suspected-identify", null);
       attachLiabilitySafe(w, "pink", "neutral", "airports-alerted-neutral", null);
-      return assertClean("august-soviet-liabilities", w);
+      return w;
     },
   },
 
-  "september-pearl-relapse": {
+  {
     id: "september-pearl-relapse",
     title: "September — PEARL Compound Full Exploration, Chronic/Relapse & Liabilities Batch 2",
     description: "Month 9 with Box 0003 PEARL Compound, Decryption Book, Portable Computing Device, Infrared Goggles, Unapproved Supplements, Relapse, and Liabilities batch 2.",
@@ -788,6 +909,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       }
       // Equip Soviet aliases with PEARL & late-game gear
       for (const color of ["black", "green", "pink"] as PassportColor[]) {
+        c.passports[color].aliases.allied.liabilities = [];
+        c.passports[color].aliases.allied.burned = false;
+        c.passports[color].aliases.allied.coverScratched = 0;
         c.passports[color].aliases.soviet.assets = [];
         c.passports[color].aliases.soviet.liabilities = [];
         c.passports[color].aliases.soviet.burned = false;
@@ -819,11 +943,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       attachLiabilitySafe(w, "pink", "allied", "airports-alerted-soviet", null);
       attachLiabilitySafe(w, "pink", "allied", "monitored-neutral", null);
 
-      return assertClean("september-pearl-relapse", w);
+      return w;
     },
   },
 
-  "november-sabik-langley": {
+  {
     id: "november-sabik-langley",
     title: "November (Sabik Branch) — Accept Sabik's Offer, Box 0005, Langley + PEARL Hatchways/Tunnels",
     description: "Month 11 starting at Sabik's Offer -> Accept (Box 0005) -> BOTH PEARL & Langley in play simultaneously, Rule U/S Hatchways & Tunnels, Langley Briefing/Armory/Cold Storage, Prescription Pills, Door 14 ignored->resolve.",
@@ -881,11 +1005,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       c.passports.green.aliases.soviet.assets = [];
       attachAssetSafe(w, "green", "soviet", "portable-computing-device", null);
       attachAssetSafe(w, "green", "soviet", "visa-5", "novosibirsk");
-      return assertClean("november-sabik-langley", w);
+      return w;
     },
   },
 
-  "december-cia-endgame": {
+  {
     id: "december-cia-endgame",
     title: "December (CIA Branch) — Door 41 Override, PEARL Lab, December Choice & Annual Review",
     description: "Month 12 on the CIA branch with Door 41 Records Room override, PEARL Laboratory Steal Genome, Stop LION'S TOOTH, Track Down Sabik -> December Choice (a/b), CIA Ending & Annual Review.",
@@ -910,11 +1034,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         c.passports[color].aliases.soviet.burned = false;
         c.passports[color].aliases.soviet.coverScratched = 0;
       }
-      return assertClean("december-cia-endgame", w);
+      return w;
     },
   },
 
-  "december-sabik-endgame": {
+  {
     id: "december-sabik-endgame",
     title: "December (Sabik Branch) — Confront Cooper, Sabik Ending & Annual Review",
     description: "Month 12 on the Sabik branch: Steal MEDUSA Genome, Stop LION'S TOOTH, Confront Cooper -> December Choice (a/b), Sabik Ending & Annual Review.",
@@ -937,11 +1061,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         c.passports[color].aliases.soviet.burned = false;
         c.passports[color].aliases.soviet.coverScratched = 0;
       }
-      return assertClean("december-sabik-endgame", w);
+      return w;
     },
   },
 
-  "june-sabik-safehouse": {
+  {
     id: "june-sabik-safehouse",
     title: "June — Sabik's Safehouse, Psych Eval 2, Quarantine Exposed & Bug Control Center",
     description: "Month 6 with Box 0006 Sabik's Safehouse (all 3 rooms), Psych Q8-9 & Psych Eval 2, Disrupt Trial (Debrief 206 return-symptom), and replacement objectives.",
@@ -968,31 +1092,32 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       c.cities["mexico-city"].permanentSafehouse = true;
       c.cities["mexico-city"].surveillance = 0;
       c.cities.washington.surveillance = 0;
-      return assertClean("june-sabik-safehouse", w);
+      return w;
     },
   },
 
-  "lab-kit-occupations-events": {
+  {
     id: "lab-kit-occupations-events",
+    seats: [3, 4],
     title: "Lab 1 — All Remaining Actions, Occupations, Assets, Events & Callous",
     description: "Staged in playing.actions with all remaining untested Actions, Occupations, Assets, Events (scramble-teams, border-security, weekend-rendezvous+carry), Callous restriction, and Checkpoint relocation.",
     missionBrief:
       "MECHANICS LAB 1 (Kit, Occupations, Events & Callous — complete EVERY checklist item in 2–3 turns, then acquire `lab-obj-win` in Washington!):\n" +
-      "- MAYA (seat-1, Allied in Washington — Electrician + Transport Crew + Shop Owner@washington + Shortwave Radio + Forged Papers):\n" +
+      "- MAYA (seat-1, Neutral in Washington — Electrician + Transport Crew + Shop Owner@washington + Shortwave Radio + Forged Papers):\n" +
       "  1. Play `play:weekend-rendezvous:atlanta:seat-1:carry=allied-1` (carries `allied-1` during your own turn -> tests `event:weekend-rendezvous-carry`!), OR first use `shop-owner` in Washington! ORDER:\n" +
       "     a) In Washington: run `shop-owner:...` (discard 2 City cards, take 1 City card from discard) — tests `shop-owner-swap`!\n" +
       "     b) In Washington: run `identify:lab-obj-uk` (Washington is North America, target is Europe — tests BOTH `electrician` AND `shortwave-radio`!).\n" +
       "     c) Play `play:scramble-teams:allied-1=atlanta` (tests `scramble-teams`!) and `play:border-security` (all 12 checkpoints are already placed so placing 1 relocates an existing checkpoint -> tests `border-security` event+decision AND `checkpoint:relocated`!).\n" +
       "     d) Play `play:weekend-rendezvous:atlanta:seat-1:carry=neutral-1` (move Maya + `neutral-1` from Washington to Atlanta during your turn -> tests `event:weekend-rendezvous-carry`!).\n" +
       "     e) Fly to Moscow with `fly:moscow` (tests `forged-papers` Commercial Flight to Soviet city!).\n" +
-      "- DEVON (seat-2, Allied in Washington — Plastics Technician + Dr. Robert@washington + Auth 715 + Test Pilot@washington; Neutral alias has Politician@atlanta + Cobbler@atlanta + Unapproved Supplements):\n" +
-      "  1. Beginning your turn in Washington AUTOMATICALLY triggers `plastics-technician` (+1 token) and `dr-robert` (+2 tokens)!\n" +
+      "- DEVON (seat-2, Neutral in Washington — Plastics Technician + Dr. Robert@moscow + Auth 715 + Test Pilot@washington; Allied alias has Politician@atlanta + Cobbler@atlanta + Unapproved Supplements):\n" +
+      "  1. Beginning your turn in Washington AUTOMATICALLY triggers `plastics-technician` (+1 token) and starting a later turn in Moscow triggers `dr-robert` (+2 tokens)!\n" +
       "  2. In Washington (bugged Control Center, NA Satellite active): run `disable-satellite`, `test-pilot:europe` (removes Europe Satellite!), and `auth-715:atlanta` (Atlanta has active team `allied-1` + 2 agents -> clears agents!).\n" +
-      "  3. Run `change-alias:neutral`, drive to `atlanta`, then run `unapproved-supplements:washington` (Washington has 1 disease cube!), `politician:seat-3:<anyCityCard>`, and `cobbler:allied-1:<3 neutral cards>` (converts `allied-1` in Atlanta into a Neutral team!).\n" +
-      "- SORA (seat-3, Allied in Atlanta — Collective Manager + Gunbrella + Army Doctor@toronto + Auth 405; starts with 1 Symptom card; Restriction `callous` is ACTIVE!):\n" +
+      "  3. Run `change-alias:allied`, drive to `atlanta`, then run `unapproved-supplements:washington` (Washington has 1 disease cube!), `politician:seat-3:<anyCityCard>`, and `cobbler:allied-1:<3 neutral cards>` (converts `allied-1` in Atlanta into a Neutral team!).\n" +
+      "- SORA (seat-3, Soviet in Atlanta — Collective Manager + Gunbrella + Army Doctor@toronto + Auth 405; starts with 1 Symptom card; Restriction `callous` is ACTIVE!):\n" +
       "  1. First, while in Atlanta (NO safehouse, `callous` active!), ATTEMPT `drive-team:neutral-1:washington` (or `drive-team:allied-1:washington`) to prove `callous` rejects non-safehouse team driving, then run `help-from-sabik:callous` to ignore it!\n" +
       "  2. In Atlanta (surv=1, no safehouse): at the START of Sora's turn, choose `cover:collective-manager` on the cover-mitigation prompt!\n" +
-      "  3. In Atlanta (has 2+ agents): run `neutralize` (removes 2 agents via `gunbrella` without Deep Cover!).\n" +
+      "  3. In Atlanta (has 2+ agents): run `neutralize` (removes 2 agents via `gunbrella` or all with Deep Cover!).\n" +
       "  4. Run `auth-405:<team>:<cityCard>` to move a team to a City card's city!\n" +
       "  5. Drive to `toronto` (`army-doctor@toronto` automatically returns Sora's Symptom card!).\n" +
       "- FINISH: Once EVERY item above has executed, drive/move an Allied team into `washington` (or assemble/acquire) and run `acquire:lab-obj-win` to win cleanly!",
@@ -1030,9 +1155,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
     build: (seed, players) => {
       const base = createSeatedAtMonth(seed, players, 11);
       const w = advanceToPlayingActions(base, players, {
-        "seat-1": "allied",
-        "seat-2": "allied",
-        "seat-3": "allied",
+        "seat-1": "neutral",
+        "seat-2": "neutral",
+        "seat-3": "soviet",
       });
       const c = w.campaign;
       const g = w.game!;
@@ -1042,7 +1167,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       c.cities.atlanta.surveillance = 1;
       c.cities.atlanta.permanentSafehouse = false;
 
-      configureAlias(w, "black", "allied", {
+      configureAlias(w, "black", "neutral", {
         occupation: "electrician",
         specialization: "transport-crew",
         assets: [
@@ -1052,9 +1177,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         ],
         liabilities: [],
       });
-      configureAlias(w, "green", "allied", {
+      configureAlias(w, "green", "neutral", {
         occupation: "plastics-technician",
-        specialization: "treat",
+        specialization: "transport-crew",
         assets: [
           { id: "dr-robert", city: "moscow" },
           { id: "auth-715" },
@@ -1062,8 +1187,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         ],
         liabilities: [],
       });
-      configureAlias(w, "green", "neutral", {
-        occupation: "cargo-pilot",
+      configureAlias(w, "green", "allied", {
         specialization: "treat",
         assets: [
           { id: "politician", city: "atlanta" },
@@ -1072,9 +1196,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         ],
         liabilities: [],
       });
-      configureAlias(w, "pink", "allied", {
+      configureAlias(w, "pink", "soviet", {
         occupation: "collective-manager",
-        specialization: "treat",
+        specialization: "deep-cover",
         assets: [
           { id: "gunbrella" },
           { id: "army-doctor", city: "toronto" },
@@ -1117,51 +1241,10 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       placeTeam(w, "soviet-1", null);
       placeTeam(w, "soviet-2", null);
 
-      // Clear old objectives and install 2 clean lab objectives (1 Europe unknown for Electrician+Shortwave, 1 Washington acquire to win!)
-      for (const obj of g.objectives) {
-        if (obj.hiddenCardId) {
-          g.playerDeck.push(obj.hiddenCardId);
-          obj.hiddenCardId = null;
-        }
-        for (const tid of obj.trialCardIds) g.playerDeck.push(tid);
-        obj.trialCardIds = [];
-      }
-      const hiddenParis = findMovableCityCard(w, "paris")!;
-      removeCardFromAllPiles(w, hiddenParis);
-      g.objectives = [
-        {
-          id: "lab-obj-uk",
-          cardCode: "01-06",
-          title: "Identify Europe Lab Target",
-          description: "Identify target city in Europe.",
-          kind: "unknown-city",
-          status: "active",
-          unknownRegion: "europe",
-          hiddenCardId: hiddenParis,
-          targetRevealed: false,
-          trialCardIds: [],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
-        {
-          id: "lab-obj-win",
-          cardCode: "01-05",
-          title: "Acquire Washington Lab Target",
-          description: "Have an active Allied team in Washington and Acquire Targets to end the lab cleanly.",
-          kind: "known-cities",
-          status: "active",
-          targetCities: ["washington"],
-          hiddenCardId: null,
-          targetRevealed: true,
-          trialCardIds: [],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
-      ];
+      releaseObjectiveCards(g);
+      g.objectives = [europeTarget(g, "paris"), washingtonTarget("lab-obj-win")];
 
-      moveCityCardsToDiscard(w, ["san-francisco", "los-angeles"]);
+      moveCityCardsToDiscard(w, ["kiev", "prague"]);
       setSeatHand(
         w,
         "seat-1",
@@ -1171,12 +1254,13 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       setSeatHand(w, "seat-2", ["tokyo", "osaka", "manila", "jakarta", "cairo"]);
       setSeatHand(w, "seat-3", ["washington", "new-york", "toronto", "sao-paulo"], [], 1);
 
-      return assertClean("lab-kit-occupations-events", w);
+      return w;
     },
   },
 
-  "lab-rooms-and-cia-endgame": {
+  {
     id: "lab-rooms-and-cia-endgame",
+    seats: [3, 4],
     title: "Lab 2 — All Remaining Infiltration Rooms, PEARL Doors 5/9/10/12/13/14, Tunnels & CIA December Endgame",
     description: "Month 12 CIA branch with all 4 Infiltration sites active, uniform easy tokens, full tunnels, Door 41 override, Control Room satellite destruction, Mop Up scratch, December Choice & Annual Review.",
     missionBrief:
@@ -1184,7 +1268,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       "Every security token on all 4 sites is uniform (matches a single card in your hand!), so you can walk rapidly with Action tokens!\n" +
       "- MAYA (seat-1, Soviet in Novosibirsk, 3 Action tokens + Extended Time):\n" +
       "  1. Enter PEARL (`enter-infiltration:pearl`) -> `pearl-gatehouse` -> **`unlock-hatchway:p-h1:...`** -> `pearl-loading-dock` -> `pearl-barracks` -> **`unlock-hatchway:p-h2:...`** -> `pearl-control-room` (Door 5! Discard a Europe card to DESTROY the Europe Satellite!) -> `pearl-medical-ward` (Door 10!) -> **`unlock-hatchway:p-h4:...`** -> `pearl-laboratory` (Door 14!) -> **`complete-infiltration:dec-1`** (Steal MEDUSA Genome — opens Door 41 and returns you to Novosibirsk!).\n" +
-      "- DEVON (seat-2, Soviet in Novosibirsk, 3 Action tokens + Extended Time):\n" +
+      "- DEVON (seat-2, Soviet in Novosibirsk, 3 Action tokens):\n" +
       "  1. Enter PEARL (`enter-infiltration:pearl`) -> `pearl-gatehouse` -> `pearl-loading-dock` -> `pearl-records-room` (AFTER Maya completes `dec-1`, entering Records Room triggers **DOOR 41 OVERRIDE** revealing LION'S TOOTH!) -> `pearl-monitoring-room` -> `pearl-archives` (via `p-h3` tunnel — pick 1 card from discard!) -> `pearl-clinical-trial-room` (Door 12!) -> `pearl-manufacturing-facility` (+1 Action token!) -> back to `pearl-clinical-trial-room` -> `pearl-greenhouse` (Door 13!) -> **`unlock-hatchway:p-h5:...`** -> `pearl-holding-cells` (Door 9!) -> `pearl-directors-office` (Door 10! Scratch 1 cover to draw 2 cards from discard!) -> back to `pearl-greenhouse` and run **`end-actions`** while inside Greenhouse (triggers **`infiltration:mop-up-exit`** Mop Up 2-cover scratch!).\n" +
       "- SORA (seat-3, starts Allied in Washington -> Neutral Mexico City -> Soviet/Neutral Istanbul, 3 Action tokens):\n" +
       "  1. In Washington (Allied, bugged Control Center with North America Satellite active!): FIRST run **`disable-satellite`** (disables NA Satellite!), THEN `enter-infiltration:langley` -> `lg-armory` (take a free Asset!) -> `lg-entrance` -> `exit-infiltration`.\n" +
@@ -1247,7 +1331,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       });
       configureAlias(w, "pink", "allied", {
         occupation: "medical-conference-coordinator",
-        specialization: "transport-crew",
+        specialization: "treat",
         assets: [{ id: "infrared-goggles" }],
         liabilities: [],
         coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
@@ -1283,43 +1367,40 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       g.infiltrationSites["sabik-safehouse"] = buildUniformSite("sabik-safehouse", { kind: "affiliation", affiliation: "neutral" });
       g.infiltrationSites["sabik-hq"] = buildUniformSite("sabik-hq", { kind: "affiliation", affiliation: "neutral" });
 
-      // Ensure LION'S TOOTH target is in a clean reachable city (e.g. atlanta or existing hidden card)
       const lions = g.objectives.find((o) => o.cardCode === "12-05");
-      if (lions) {
-        if (lions.hiddenCardId) g.playerDeck.push(lions.hiddenCardId);
-        const atl = findMovableCityCard(w, "atlanta")!;
-        removeCardFromAllPiles(w, atl);
-        lions.hiddenCardId = atl;
-        lions.targetRevealed = false;
-      }
+      if (!lions?.hiddenCardId) throw new Error("Missing LION’S TOOTH target");
+      returnCard(g, lions.hiddenCardId);
+      lions.hiddenCardId = takeCard(g, "city:atlanta");
+      lions.targetRevealed = false;
 
       moveCityCardsToDiscard(w, ["london", "madrid", "rome", "toronto"]);
       // Give Maya & Devon high-keypad Soviet + Europe cards (keypads 7/8/9 sum >= 10 for hatchways + Europe for Control Room!)
       setSeatHand(w, "seat-1", ["moscow", "kiev", "warsaw", "peking", "shanghai", "paris"], ["extended-time"]);
-      setSeatHand(w, "seat-2", ["leningrad", "prague", "east-berlin", "havana", "pyongyang", "novosibirsk"], ["extended-time"]);
-      setSeatHand(w, "seat-3", ["washington", "new-york", "tokyo", "osaka", "istanbul", "mexico-city"], ["extended-time"]);
+      setSeatHand(w, "seat-2", ["leningrad", "prague", "east-berlin", "havana", "pyongyang", "novosibirsk"]);
+      setSeatHand(w, "seat-3", ["washington", "new-york", "tokyo", "osaka", "istanbul", "mexico-city"]);
 
-      return assertClean("lab-rooms-and-cia-endgame", w);
+      return w;
     },
   },
 
-  "lab-liabilities-passive": {
+  {
     id: "lab-liabilities-passive",
+    seats: [3],
     title: "Lab 3 — Trigger All 11 Passive/Active Liabilities & Door 14 Briefcase",
     description: "Staged with stacked player/threat decks to cleanly trigger followed (S/N/A), hassled (S/N/A), monitored (S/N/A), recognized-region, incautious, and door14-briefcase.",
     missionBrief:
       "MECHANICS LAB 3 (All 11 Passive/Active Liabilities + Door 14 — exact 6-turn script!):\n" +
       "- TURN 1 (MAYA — Soviet in Moscow, 0 agents, no safehouse, holds `followed-soviet` + `hassled-soviet`):\n" +
       "  * Run `end-actions`! Triggers `followed-soviet` (+1 agent in Moscow) and `hassled-soviet` (discard 1 card — KEEP `washington`!).\n" +
-      "- TURN 2 (DEVON — Neutral in Cairo, 0 agents, no safehouse, holds `followed-neutral` + `hassled-neutral`):\n" +
-      "  * Run `end-actions`! Triggers `followed-neutral` (+1 agent in Cairo) and `hassled-neutral` (discard 1 card — KEEP `washington`!).\n" +
+      "- TURN 2 (DEVON — Neutral in Mexico City, 0 agents, no safehouse, holds `followed-neutral` + `hassled-neutral`):\n" +
+      "  * Run `end-actions`! Triggers `followed-neutral` (+1 agent in Mexico City) and `hassled-neutral` (discard 1 card — KEEP `mexico-city`!).\n" +
       "- TURN 3 (SORA — Allied in Toronto, 0 agents, no safehouse, holds `followed-allied` + `hassled-allied`):\n" +
-      "  * Run `end-actions`! Triggers `followed-allied` (+1 agent in Toronto) and `hassled-allied` (discard 1 card — KEEP `washington`!).\n" +
+      "  * Run `end-actions`! Triggers `followed-allied` (+1 agent in Toronto) and `hassled-allied` (discard 1 card).\n" +
       "- TURN 4 (MAYA — fly to Washington via `fly:washington`, run `change-alias:allied` [`monitored-soviet` + `recognized-region@north-america`], then `end-actions`!):\n" +
       "  * Draws 2 Soviet cards -> triggers **`monitored-soviet`**! Threat Draw hits `new-york` (3 agents, North America) -> Incident -> triggers **`recognized-region`** while Maya is in Washington (North America)!\n" +
-      "- TURN 5 (DEVON — fly to Washington via `fly:washington`, run `change-alias:allied` [`monitored-neutral` + `incautious`], run **`disrupt-trial:lab-trial`** [Atlanta already has active `allied-2` -> triggers **`incautious`** +2 Symptoms! AND Debrief 154 raises funding 10+1 -> opens **Door 14** -> pick **`door14:open`**!], then `end-actions`!):\n" +
+      "- TURN 5 (DEVON — fly to Washington via `unrecorded:washington`, run `change-alias:allied` [`monitored-neutral` + `incautious`], run **`disrupt-trial:lab-trial`** [Atlanta already has active `allied-2` -> triggers **`incautious`** +2 Symptoms! AND Debrief 154 raises funding 10+1 -> opens **Door 14** -> pick **`door14:open`**!], then `end-actions`!):\n" +
       "  * Draws 2 Neutral cards -> triggers **`monitored-neutral`**!\n" +
-      "- TURN 6 (SORA — fly to Washington via `fly:washington`, run `change-alias:soviet` [`monitored-allied`], then `end-actions`!):\n" +
+      "- TURN 6 (SORA — drive to Washington via `drive:washington`, run `change-alias:soviet` [`monitored-allied`], then `end-actions`!):\n" +
       "  * Draws 2 Allied cards -> triggers **`monitored-allied`**!\n" +
       "- TURN 7 (MAYA — once ALL 11 liabilities + `door14-briefcase` have fired, run **`acquire:lab-win`** in Washington to end cleanly!):",
     focusTargets: [
@@ -1349,7 +1430,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       c.door14State = "unopened";
       c.openedDoors = c.openedDoors.filter((d) => d !== "14" && d !== "19" && d !== "24");
       c.cities.moscow.surveillance = 2;
-      c.cities.cairo.surveillance = 2;
+      c.cities["mexico-city"].surveillance = 2;
       c.cities.toronto.surveillance = 2;
       c.cities.london.surveillance = 2;
       c.cities.tokyo.surveillance = 2;
@@ -1360,7 +1441,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
 
       // Round 1 aliases:
       // seat-1 (black/soviet) at moscow (0 agents, no safehouse): followed-soviet + hassled-soviet
-      // seat-2 (green/neutral) at cairo (0 agents, no safehouse): followed-neutral + hassled-neutral
+      // seat-2 (green/neutral) at mexico-city (0 agents, no safehouse): followed-neutral + hassled-neutral
       // seat-3 (pink/allied) at toronto (0 agents, no safehouse): followed-allied + hassled-allied
       configureAlias(w, "black", "soviet", {
         liabilities: [{ id: "followed-soviet" }, { id: "hassled-soviet" }],
@@ -1403,10 +1484,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         coverTrack: ["liability", "liability", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
       });
 
-      // Actually put 2 liability pips on Round 1's NEXT surveillance check? No — easier:
       // Let players start at safehouse-adjacent cities so Round 1 triggers Followed+Hassled, then Round 2 triggers Monitored+Recognized+Incautious!
       g.players["seat-1"].location = "moscow";
-      g.players["seat-2"].location = "cairo";
+      g.players["seat-2"].location = "mexico-city";
       g.players["seat-3"].location = "toronto";
       setBoardSafehouses(w, ["washington", "novosibirsk", "istanbul"]);
       setBoardAgents(w, { "new-york": 3 });
@@ -1419,80 +1499,40 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       placeTeam(w, "neutral-1", null);
       placeTeam(w, "soviet-1", null);
 
-      // Clear objectives -> install 1 Disrupt Trial (atlanta) for `incautious` + 1 Washington acquire (`lab-win`)!
-      for (const obj of g.objectives) {
-        if (obj.hiddenCardId) {
-          g.playerDeck.push(obj.hiddenCardId);
-          obj.hiddenCardId = null;
-        }
-        for (const tid of obj.trialCardIds) g.playerDeck.push(tid);
-        obj.trialCardIds = [];
-      }
-      const atlCard = findMovableCityCard(w, "atlanta")!;
-      removeCardFromAllPiles(w, atlCard);
-      g.objectives = [
-        {
-          id: "lab-trial",
-          cardCode: "04-03",
-          title: "Disrupt Atlanta Lab Trial",
-          description: "Have an active team in Atlanta (allied-2 is ALREADY there!) and run disrupt-trial:lab-trial (with incautious attached!).",
-          kind: "disrupt-trial",
-          status: "active",
-          targetCities: ["atlanta"],
-          hiddenCardId: null,
-          targetRevealed: true,
-          trialCardIds: [atlCard],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
-        {
-          id: "lab-win",
-          cardCode: "01-05",
-          title: "Acquire Washington Lab Target",
-          description: "Acquire in Washington once all liabilities are tested.",
-          kind: "known-cities",
-          status: "active",
-          targetCities: ["washington"],
-          hiddenCardId: null,
-          targetRevealed: true,
-          trialCardIds: [],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
-      ];
+      releaseObjectiveCards(g);
+      g.objectives = [atlantaTrial(g), washingtonTarget()];
 
       // Stack Player Deck so:
       // Turn 1 (Maya), Turn 2 (Devon), Turn 3 (Sora) draw harmless singletons;
       // Turn 4 (Maya on black/allied with monitored-soviet): draws 2 SOVIET cards (warsaw, prague)!
       // Turn 5 (Devon on green/allied with monitored-neutral): draws 2 NEUTRAL cards (osaka, manila)!
-      // Turn 6 (Sora on pink/soviet with monitored-allied): draws 2 ALLIED cards (london, madrid)!
+      // Turn 6 (Sora on pink/soviet with monitored-allied): draws 2 ALLIED cards (london, paris)!
       setSeatHand(w, "seat-1", ["moscow", "novosibirsk", "washington"]);
-      setSeatHand(w, "seat-2", ["cairo", "istanbul", "washington"]);
-      setSeatHand(w, "seat-3", ["toronto", "washington", "novosibirsk"]);
+      setSeatHand(w, "seat-2", ["mexico-city", "istanbul", "rome"]);
+      setSeatHand(w, "seat-3", ["toronto", "havana", "peking"]);
       stackPlayerDeckTop(w, [
         "san-francisco", "bogota", // Turn 1 (Maya)
         "lima", "sydney", // Turn 2 (Devon)
         "bombay", "calcutta", // Turn 3 (Sora)
         "warsaw", "prague", // Turn 4 (Maya -> Monitored Soviet!)
         "osaka", "manila", // Turn 5 (Devon -> Monitored Neutral!)
-        "london", "madrid", // Turn 6 (Sora -> Monitored Allied!)
+        "london", "paris", // Turn 6 (Sora -> Monitored Allied!)
       ]);
 
       // Put `new-york` (3 agents, North America!) at position 6 of threatDeck so it triggers Incident on Turn 4 when Maya is in North America with recognized-region@north-america!
-      const nyIdx = g.threatDeck.findIndex((t) => t.kind === "city" && t.city === "new-york");
-      if (nyIdx !== -1) {
-        const [nyCard] = g.threatDeck.splice(nyIdx, 1);
-        g.threatDeck.splice(Math.min(6, g.threatDeck.length), 0, nyCard!);
-      }
+      const pile = [g.threatDeck, g.threatDiscard].find(cards => cards.some(t => t.kind === "city" && t.city === "new-york"));
+      if (!pile) throw new Error("Missing New York threat");
+      const [nyCard] = pile.splice(pile.findIndex(t => t.kind === "city" && t.city === "new-york"), 1);
+      g.threatDeck.splice(6, 0, nyCard!);
+      g.threatStrataSizes = [g.threatDeck.length];
 
-      return assertClean("lab-liabilities-passive", w);
+      return w;
     },
   },
 
-  "lab-liabilities-blocks": {
+  {
     id: "lab-liabilities-blocks",
+    seats: [3, 4],
     title: "Lab 4 — Probe All 13 Blocking Liabilities & Gain Remaining Liabilities",
     description: "Staged in playing.actions so players deliberately probe each of the 13 blocking liabilities (verifying exact rejection enforcement) and gain the remaining missing liabilities via choose-liability.",
     missionBrief:
@@ -1504,11 +1544,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       "  * Switch `change-alias:neutral` (`tracked@north-america` + `airports-alerted-allied`): probe `drive-team:allied-1:atlanta` (rejected by Tracked!), then probe `unrecorded:london` (rejected by Airports Alerted Allied!).\n" +
       "  * Switch `change-alias:soviet` (`careless` + `bad-cover-story`): probe `neutralize` (rejected by Careless in Control Center!), then probe `disable-satellite` (rejected by Bad Cover Story!).\n" +
       "  * Then drive to `atlanta` (surv=2) or end actions so Devon goes!\n" +
-      "- DEVON (seat-2, starts Allied in Washington with 2 Symptom cards + `washington`/`moscow`/`cairo` cards!):\n" +
+      "- DEVON (seat-2, starts Allied in Washington with 2 Symptom cards + `london`/`moscow`/`toronto` cards!):\n" +
       "  * On Allied (`symptomatic` + `suspected-identify`): probe `neutralize` (rejected by Symptomatic with 2 Symptoms!), then probe `identify:lab-obj-uk` (rejected by Suspected Identify!).\n" +
       "  * Switch `change-alias:neutral` (`watch-list` + `suspected-allied-team`): probe `fly:london` (rejected by Watch List in Incident city Washington!), then probe `drive-team:allied-1:atlanta` (rejected by Suspected Allied Team!).\n" +
       "  * Switch `change-alias:soviet` (`marginalized` + `airports-alerted-soviet` + `visa-1@moscow`): probe `checkpoint:atlanta` (rejected by Marginalized!), then run `visa:visa-1` to Moscow (holding `moscow` card) and probe `unrecorded:london` (rejected by Airports Alerted Soviet!).\n" +
-      "- SORA (seat-3, starts Neutral in Cairo Safehouse with `cairo` card; Neutral has `airports-alerted-neutral`, Allied has `incautious` + `monitored-allied`!):\n" +
+      "- SORA (seat-3, starts Neutral in Mexico City Safehouse with `mexico-city` card; Neutral has `airports-alerted-neutral`, Allied has `incautious` + `monitored-allied`!):\n" +
       "  * On Neutral (`airports-alerted-neutral`): FIRST probe `unrecorded:london` (rejected by Airports Alerted Neutral!).\n" +
       "  * THEN run `change-alias:allied` (`incautious` + `monitored-allied`), run **`disrupt-trial:lab-trial`** (Atlanta already has active `allied-2` -> triggers **`incautious`** +2 Symptoms!), and run `end-actions` (top 2 Player Deck cards on Turn 3 are BOTH Allied -> triggers **`monitored-allied`**!).\n" +
       "- FINISH: On Turn 4, once ALL 13 blocking probes + `incautious` + `monitored-allied` have fired, run `acquire:lab-win` in Washington!",
@@ -1580,9 +1620,9 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
 
       g.players["seat-1"].location = "washington";
       g.players["seat-2"].location = "washington";
-      g.players["seat-3"].location = "cairo";
+      g.players["seat-3"].location = "mexico-city";
       setSeatActionTokens(w, { "seat-1": 3, "seat-2": 3, "seat-3": 3 });
-      setBoardSafehouses(w, ["washington", "moscow", "cairo"]);
+      setBoardSafehouses(w, ["washington", "moscow", "mexico-city"]);
       setBoardAgents(w, { washington: 2 });
       setBoardIncidents(w, { washington: 1 });
       setBoardCubes(w, {});
@@ -1591,52 +1631,12 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       placeTeam(w, "allied-1", "washington");
       placeTeam(w, "allied-2", "atlanta");
 
-      for (const obj of g.objectives) {
-        if (obj.hiddenCardId) {
-          g.playerDeck.push(obj.hiddenCardId);
-          obj.hiddenCardId = null;
-        }
-        for (const tid of obj.trialCardIds) g.playerDeck.push(tid);
-        obj.trialCardIds = [];
-      }
-      const trialAtl = findMovableCityCard(w, "atlanta")!;
-      removeCardFromAllPiles(w, trialAtl);
-      g.objectives = [
-        {
-          id: "lab-trial",
-          cardCode: "04-03",
-          title: "Disrupt Atlanta Lab Trial",
-          description: "Active allied-2 is ALREADY in Atlanta! Sora switches to Allied (with incautious) and runs disrupt-trial:lab-trial.",
-          kind: "disrupt-trial",
-          status: "active",
-          targetCities: ["atlanta"],
-          hiddenCardId: null,
-          targetRevealed: true,
-          trialCardIds: [trialAtl],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
-        {
-          id: "lab-win",
-          cardCode: "01-05",
-          title: "Acquire Washington Lab Target",
-          description: "Acquire in Washington once all 13 blocking liabilities + incautious + monitored-allied have fired.",
-          kind: "known-cities",
-          status: "active",
-          targetCities: ["washington"],
-          hiddenCardId: null,
-          targetRevealed: true,
-          trialCardIds: [],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
-      ];
+      releaseObjectiveCards(g);
+      g.objectives = [atlantaTrial(g), europeTarget(g, "prague"), washingtonTarget()];
 
-      setSeatHand(w, "seat-1", ["washington", "london", "rome", "madrid", "new-york"]);
-      setSeatHand(w, "seat-2", ["washington", "london", "moscow", "toronto"], [], 2);
-      setSeatHand(w, "seat-3", ["cairo", "tokyo", "osaka"]);
+      setSeatHand(w, "seat-1", ["washington", "paris", "rome", "madrid", "new-york"]);
+      setSeatHand(w, "seat-2", ["london", "moscow", "toronto"], [], 2);
+      setSeatHand(w, "seat-3", ["mexico-city", "tokyo", "osaka"]);
       // Stack Player Deck so Turn 3 (Sora on Allied with monitored-allied) draws 2 ALLIED cards (san-francisco + los-angeles)!
       stackPlayerDeckTop(w, [
         "bogota", "lima", // Turn 1 (Maya)
@@ -1644,12 +1644,13 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         "san-francisco", "los-angeles", // Turn 3 (Sora -> Monitored Allied!)
       ]);
 
-      return assertClean("lab-liabilities-blocks", w);
+      return w;
     },
   },
 
-  "lab-liabilities-gain": {
+  {
     id: "lab-liabilities-gain",
+    seats: [3, 4],
     title: "Lab 4b — Gain All 17 Missing Liabilities via choose-liability",
     description: "Staged with 9 empty aliases whose first 2 cover pips are liability slots and Atlanta at surveillance=2 so 3 players gain all 17 remaining missing liabilities cleanly via choose-liability.",
     missionBrief:
@@ -1701,8 +1702,6 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       for (const color of ["black", "green", "pink"] as PassportColor[]) {
         for (const aff of ["allied", "neutral", "soviet"] as Affiliation[]) {
           configureAlias(w, color, aff, {
-            occupation: "research-assistant",
-            specialization: "treat",
             assets: [],
             liabilities: [],
             coverTrack: [
@@ -1732,42 +1731,20 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       setBoardPursuit(w, []);
       placeTeam(w, "allied-1", "washington");
 
-      for (const obj of g.objectives) {
-        if (obj.hiddenCardId) {
-          g.playerDeck.push(obj.hiddenCardId);
-          obj.hiddenCardId = null;
-        }
-        for (const tid of obj.trialCardIds) g.playerDeck.push(tid);
-        obj.trialCardIds = [];
-      }
-      g.objectives = [
-        {
-          id: "lab-win",
-          cardCode: "01-05",
-          title: "Acquire Washington Lab Target",
-          description: "Acquire in Washington once all 17 target liabilities have been gained via choose-liability.",
-          kind: "known-cities",
-          status: "active",
-          targetCities: ["washington"],
-          hiddenCardId: null,
-          targetRevealed: true,
-          trialCardIds: [],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
-      ];
+      releaseObjectiveCards(g);
+      g.objectives = [washingtonTarget()];
 
       setSeatHand(w, "seat-1", ["washington", "london", "madrid"]);
-      setSeatHand(w, "seat-2", ["washington", "tokyo", "osaka"]);
-      setSeatHand(w, "seat-3", ["washington", "cairo", "lima"]);
+      setSeatHand(w, "seat-2", ["toronto", "tokyo", "osaka"]);
+      setSeatHand(w, "seat-3", ["new-york", "cairo", "lima"]);
 
-      return assertClean("lab-liabilities-gain", w);
+      return w;
     },
   },
 
-  "lab-disasters-and-edges": {
+  {
     id: "lab-disasters-and-edges",
+    seats: [3, 4],
     title: "Lab 5 — Tunnels p-h1/p-h4/p-h5, Chain Outbreak, Contamination, Pursuit Fail, Temp Alias Discard, Remove Safehouse & Door 14",
     description: "Month 11 staged for Maya to unlock remaining PEARL hatchways (p-h1, p-h4, p-h5), then trigger deterministic Escalation Pursuit Fail + NA Safehouse Compromised (remove-safehouse) + Disease Chain Outbreak + Contamination + Temp Alias cover discard + Funding>10 Door 14 briefcase.",
     missionBrief:
@@ -1821,13 +1798,12 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       configureAlias(w, "black", "soviet", {
         occupation: "street-cleaner",
         specialization: "deep-cover",
-        assets: [{ id: "infrared-goggles" }],
+        assets: [{ id: "infrared-goggles" }, { id: "prescription-pills" }],
         liabilities: [],
         coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
       });
       // Burn seat-2 so Devon picks a Temporary Alias on Turn 2 and takes a cover scratch in Atlanta -> cover:temp-alias-discard!
-      c.passports.green.aliases.allied.burned = true;
-      g.players["seat-2"].needsTempAlias = true;
+      burnActiveAlias(w, "seat-2");
       g.players["seat-2"].location = "atlanta";
       g.players["seat-1"].location = "novosibirsk";
       g.players["seat-3"].location = "washington";
@@ -1847,20 +1823,13 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
 
       g.infiltrationSites.pearl = buildUniformSite("pearl", { kind: "affiliation", affiliation: "soviet" });
 
-      for (const obj of g.objectives) {
-        if (obj.hiddenCardId) {
-          g.playerDeck.push(obj.hiddenCardId);
-          obj.hiddenCardId = null;
-        }
-        for (const tid of obj.trialCardIds) g.playerDeck.push(tid);
-        obj.trialCardIds = [];
-      }
+      releaseObjectiveCards(g);
       g.objectives = [
         {
           id: "lab-pursuit",
           cardCode: "07-04",
-          title: "Pursuit Spread Lab",
-          description: "Observe Escalation Pursuit spread blocked by active team in London and failing at Soviet East Berlin.",
+          title: "Stop the defector in Paris",
+          description: "Remove the last Pursuit token before the defector reaches a Soviet city.",
           kind: "pursuit",
           status: "active",
           hiddenCardId: null,
@@ -1870,21 +1839,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
           debriefComplete: 141,
           debriefFail: 112,
         },
-        {
-          id: "lab-win",
-          cardCode: "01-05",
-          title: "Acquire Washington Lab Target",
-          description: "Acquire in Washington after Turn 1 & Turn 2 disasters resolve to finish ADEQUATE (1/2) -> Funding 10+1 triggers Door 14!",
-          kind: "known-cities",
-          status: "active",
-          targetCities: ["washington"],
-          hiddenCardId: null,
-          targetRevealed: true,
-          trialCardIds: [],
-          eliminatedCities: [],
-          debriefComplete: 154,
-          debriefFail: 202,
-        },
+        washingtonTarget(),
       ];
 
       // 7 Soviet cards (6 high-keypad cards for 3 hatchways >=10 each + 1 leftover Soviet card for security tokens!) + extended-time!
@@ -1899,7 +1854,8 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
 
       // Stack an Escalation card right at index 0 of playerDeck!
       const escId = g.playerDeck.find((id) => g.playerCards[id]?.kind === "escalation");
-      if (escId) stackPlayerDeckTop(w, [escId]);
+      if (!escId) throw new Error("Missing Escalation card");
+      stackPlayerDeckTop(w, [escId]);
 
       // Deterministic Threat Deck math:
       // 1. Move all threatDiscard cards back into threatDeck so Intensify ONLY shuffles the 1 bottom card drawn by add-agents!
@@ -1925,18 +1881,19 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       const infLima = extractThreat((t) => t.kind === "infection" && t.city === "lima");
       const pekingCard = extractThreat((t) => t.kind === "city" && t.city === "peking");
       const osakaCard = extractThreat((t) => t.kind === "city" && t.city === "osaka");
-      if (infLima) g.threatDeck.unshift(infLima);
-      if (pekingCard) g.threatDeck.push(pekingCard);
-      if (osakaCard) g.threatDeck.push(osakaCard);
+      if (!infLima || !pekingCard || !osakaCard) throw new Error("Missing Lima, Peking or Osaka threat");
+      g.threatDeck.unshift(infLima);
+      g.threatDeck.push(pekingCard, osakaCard);
+      g.threatStrataSizes = [g.threatDeck.length];
       // Result: add-agents draws osaka (+3 agents, into discard) -> Intensify puts osaka on top ->
       // Threat draw 1 draws osaka (4th agent -> Incident -> bottom card peking -> remove-safehouse!) ->
       // Threat draw 2 draws inf-lima (Lima 3 + Bogota 3 -> chain outbreak!)
 
-      return assertClean("lab-disasters-and-edges", w);
+      return w;
     },
   },
 
-  "lab-march-psych1": {
+  {
     id: "lab-march-psych1",
     title: "Lab 6 — March Psych Eval 1 & Remove Agents Decision",
     description: "Month 3 lobby start to trigger Psych Q4 -> Psych Eval 1, plus fast March Obj 2 completion (Debrief 114 -> remove-agents-board).",
@@ -1950,11 +1907,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       w.campaign.funding = 8;
       w.campaign.cities.washington.surveillance = 0;
       w.campaign.cities.london.permanentSafehouse = true;
-      return assertClean("lab-march-psych1", w);
+      return w;
     },
   },
 
-  "lab-october-psych4": {
+  {
     id: "lab-october-psych4",
     title: "Lab 7 — October Psych Eval 4 & Free Infrared Goggles",
     description: "Month 10 lobby start to trigger Psych Eval 4 + Door 27 free-infrared-goggles decision right in setup.",
@@ -1969,11 +1926,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       w.campaign.cities.novosibirsk.permanentSafehouse = true;
       w.campaign.cities.novosibirsk.surveillance = 0;
       w.campaign.cities.washington.surveillance = 0;
-      return assertClean("lab-october-psych4", w);
+      return w;
     },
   },
 
-  "lab-november-cia-decline": {
+  {
     id: "lab-november-cia-decline",
     title: "Lab 8 — November Decline Sabik's Offer -> Kill Contact (Debrief 139)",
     description: "Month 11 lobby start at Sabik's Offer -> Decline -> Debrief 139 triggers kill-contact decision.",
@@ -1992,11 +1949,11 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       // Ensure at least 2 live contacts exist on passports so Debrief 139 pushes kill-contact!
       attachAssetSafe(w, "black", "allied", "shop-owner", "washington");
       attachAssetSafe(w, "green", "allied", "politician", "atlanta");
-      return assertClean("lab-november-cia-decline", w);
+      return w;
     },
   },
 
-  "lab-final-decisions": {
+  {
     id: "lab-final-decisions",
     title: "Lab 9 — Final Hatchway p-h5, Return Symptom (Debrief 206) & Remove Agents (Debrief 141)",
     description: "Ultra-fast 2-turn lab starting Maya inside PEARL Greenhouse for p-h5, plus Debrief 206 (choose-return-symptom) and Debrief 141 (remove-agents-board).",
@@ -2025,7 +1982,7 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       g.players["seat-1"].location = "novosibirsk";
       g.players["seat-1"].infiltration = { site: "pearl", room: "pearl-greenhouse" };
       g.players["seat-2"].location = "washington";
-      g.players["seat-3"].location = "washington";
+      if (players.length >= 3) g.players["seat-3"].location = "washington";
       setBoardSafehouses(w, ["washington", "novosibirsk"]);
       setBoardAgents(w, { toronto: 2, london: 1 });
       setBoardCubes(w, {});
@@ -2037,22 +1994,14 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
       placeTeam(w, "neutral-1", null);
       placeTeam(w, "soviet-1", null);
 
-      for (const obj of g.objectives) {
-        if (obj.hiddenCardId) {
-          g.playerDeck.push(obj.hiddenCardId);
-          obj.hiddenCardId = null;
-        }
-        for (const tid of obj.trialCardIds) g.playerDeck.push(tid);
-        obj.trialCardIds = [];
-      }
-      const atlCard = findMovableCityCard(w, "atlanta")!;
-      removeCardFromAllPiles(w, atlCard);
+      releaseObjectiveCards(g);
+      const atlCard = takeCard(g, "city:atlanta");
       g.objectives = [
         {
           id: "lab-jun-trial",
           cardCode: "06-02",
-          title: "Disrupt Atlanta Trial (Debrief 206)",
-          description: "Disrupt with active allied-2 in Atlanta -> triggers Debrief 206 choose-return-symptom.",
+          title: "Disrupt the Atlanta trial",
+          description: "Disrupt the trial with an active team in Atlanta.",
           kind: "disrupt-trial",
           status: "active",
           targetCities: ["atlanta"],
@@ -2066,8 +2015,8 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
         {
           id: "lab-jul-pursuit",
           cardCode: "07-04",
-          title: "Stop Defector in Washington (Debrief 141)",
-          description: "Drive allied-1 from New York into Washington to remove the last Pursuit token -> Debrief 141 remove-agents-board.",
+          title: "Stop the defector in Washington",
+          description: "Move an active team into Washington to remove the last Pursuit token.",
           kind: "pursuit",
           status: "active",
           hiddenCardId: null,
@@ -2081,23 +2030,42 @@ export const SCENARIOS: Record<string, PlaytestScenario> = {
 
       setSeatHand(w, "seat-1", ["moscow", "warsaw", "peking"]);
       setSeatHand(w, "seat-2", ["washington", "london", "paris"], [], 1);
-      setSeatHand(w, "seat-3", ["new-york", "tokyo", "cairo"]);
+      if (players.length >= 3) setSeatHand(w, "seat-3", ["new-york", "tokyo", "cairo"]);
 
-      return assertClean("lab-final-decisions", w);
+      return w;
     },
   },
-};
+];
 
-export function listScenarios(): PlaytestScenario[] {
-  return Object.values(SCENARIOS);
+const registry = scenarios.map(scenario => ({
+  ...scenario,
+  build(seed: number, players: Players) {
+    const seats = scenario.seats ?? [2, 3, 4];
+    if (!seats.includes(players.length)) {
+      throw new Error(`${scenario.title} requires ${seats.join(" or ")} players`);
+    }
+    if (!Number.isSafeInteger(seed) || seed < 0) throw new Error("Enter a non-negative integer seed.");
+    const world = scenario.build(seed, players);
+    const g = world.game;
+    if (g) {
+      // The staged board and hands replace the deal, so its log and deductions would be misleading.
+      g.log = g.log.filter(entry => entry.t === "turn");
+      for (const obj of g.objectives) obj.eliminatedCities = [];
+      for (const id of [...g.playerDiscard, ...g.seats.flatMap(s => g.players[s].hand)]) {
+        const card = g.playerCards[id];
+        if (card.kind === "city") markUnknownElimination(world, card.city);
+      }
+    }
+    return validateStart(scenario.id, world);
+  },
+}));
+
+export function listScenarios(): readonly PlaytestScenario[] {
+  return registry;
 }
 
 export function getScenario(id: string): PlaytestScenario {
-  const scen = SCENARIOS[id];
-  if (!scen) {
-    throw new Error(
-      `Unknown scenario '${id}'. Available: ${Object.keys(SCENARIOS).join(", ")}`,
-    );
-  }
-  return scen;
+  const scenario = registry.find(s => s.id === id);
+  if (!scenario) throw new Error(`Unknown scenario '${id}'. Available: ${registry.map(s => s.id).join(", ")}`);
+  return scenario;
 }
