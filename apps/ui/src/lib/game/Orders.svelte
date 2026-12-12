@@ -1,32 +1,57 @@
 <script lang="ts">
-  import { isFreeAction, roomTitle, type Command, type OptionItem, type PlayerView } from "@repo/game";
+  import { eventRefusal, isFreeAction, pack, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import type { Palette } from "#lib/scene/palette.ts";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
+  import type { CardStock } from "#lib/cards/print.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import { actionRows, decisionTitles, nameOf, readable } from "./orders.ts";
+  import { actionRows, decisionTitles, escalationStep, nameOf, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
-  let { view, palette, passive, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, stock, oncard, oninspect, passive, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
     passive: boolean;
     choosing: boolean;
     firstToken: string;
     viewingTokens: boolean;
     onsecurity: () => void;
-    palette: Palette;
+    stock: CardStock;
+    oncard: (card: Card, id: string, seat: SeatId) => void;
+    oninspect: (card: Card) => void;
     onchoose: (label: string, options: OptionItem[]) => void;
     oncommand: (command: Command) => void;
     onforecast: () => void;
     onlog: () => void;
   } = $props();
+  const palette = $derived(stock.palette);
   const game = $derived(view.game!);
+  const active = $derived(game.players[game.active]);
+  const alert = $derived(supplyWarning(view));
+  const escalation = getCard("player/escalation");
+  const counter = $derived.by(() => {
+    if (game.pendingTop?.t !== "escalation" || game.pendingTop.step !== "intensify") return;
+    for (const seat of game.seats) {
+      const item = game.players[seat].hand.find(h => h.card.kind === "event" && h.card.event === "counter-intelligence");
+      if (item && !eventRefusal(view, seat, item.id)) return { seat, id: item.id, card: playerCard(item.card) };
+    }
+  });
   const rows = $derived(actionRows(view));
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
-  const log = $derived(visibleHistory(view).slice(0, 3));
+  const log = $derived.by(() => {
+    const entries = visibleHistory(view);
+    if (game.pendingTop || view.phase !== "playing.actions") return entries.slice(0, 3);
+    const count = rows.length + (alert ? 1 : 0);
+    const lines = count > 15 ? 3 : count > 12 ? 5 : 8;
+    let remaining = lines;
+    return entries.slice(0, 3).filter((item, index) => {
+      remaining -= Math.ceil(entryText(view, item).length / 29);
+      return !index || remaining >= 0;
+    });
+  });
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
   const drawLabel = $derived.by(() => {
     switch (view.phase) {
@@ -45,6 +70,11 @@
       <h2>{nameOf(view, game.active)}</h2>
       <span>Turn {game.turn}</span>
     </header>
+    {#if alert}
+      {#key alert}
+        <p class="alert" role="status">{alert}</p>
+      {/key}
+    {/if}
     {#if view.phase === "playing.actions" && !game.pendingTop}
       <div class="tally">
         <strong>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>
@@ -82,9 +112,31 @@
       {#if mine}
         <footer>
           <button type="button" disabled={!view.canUndo} onclick={() => oncommand({ type: "UNDO", player: view.viewer })}>↶ Undo</button>
-          {#if end}<button class="go" type="button" onclick={() => onchoose("End actions", [end])}>End actions →</button>{/if}
+          {#if end}<button class="go" type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>End actions →</button>{/if}
         </footer>
       {/if}
+    {:else if game.pendingTop?.t === "escalation"}
+      {@const effect = escalationStep(game, game.pendingTop)}
+      {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
+      <div class="task">
+        <h2>Escalation</h2>
+        <button class="print" type="button" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
+          <PlayingCard {stock} card={escalation} thumbnail />
+        </button>
+        <p>{effect.detail}</p>
+        {#if counter}
+          {@const hold = counter}
+          <button type="button" class="intercept" onclick={() => oncard(hold.card, hold.id, hold.seat)}>
+            {nameOf(view, hold.seat)} can play {hold.card.title} now ↗
+          </button>
+        {/if}
+        {#if resolve && !passive}
+          <button class="go" type="button" onclick={() => oncommand(resolve.command)}>{effect.action} →</button>
+        {:else}
+          <strong>{effect.action}</strong>
+          {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
+        {/if}
+      </div>
     {:else if passive && game.pendingTop}
       <div class="task"><h2>{decisionTitles[game.pendingTop.t]}</h2></div>
     {:else if game.pendingTop}
@@ -92,10 +144,24 @@
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
       <div class="task">
         <h2>{title}</h2>
+        {#if pending.t === "discard-card"}
+          <p>{readable(view, pending.source)}</p>
+        {:else if pending.t === "hand-limit"}
+          {@const holder = game.players[pending.seat]}
+          <p>{holder.hand.length} cards · limit {holder.handLimit}</p>
+        {/if}
         {#if view.decisionOwner && view.decisionOwner !== view.viewerSeat}
           <p>Waiting for {nameOf(view, view.decisionOwner)}</p>
           {#if game.pendingTop.t === "forecast" && game.pendingTop.cards.length}
             <button type="button" class="go" onclick={onforecast}>Inspect Forecast</button>
+          {/if}
+        {:else if pending.t === "hand-limit" || pending.t === "discard-card"}
+          {@const hand = game.players[pending.seat].hand}
+          {@const canPlay = hand.some(h => h.card.kind === "event" && !eventRefusal(view, pending.seat, h.id))}
+          <p>Choose a card in your hand{canPlay ? " or play an Event" : ""}.</p>
+          {#if hand.some(h => h.card.kind === "symptom")}<p>Symptoms must stay.</p>{/if}
+          {#if decisions.length}
+            <button class="go" type="button" onclick={() => onchoose(title, decisions)}>List discards →</button>
           {/if}
         {:else if pending.t === "reveal-pearl-tokens"}
           <p>Turn over {pending.remaining} face-down {pending.remaining === 1 ? "token" : "tokens"}.</p>
@@ -110,6 +176,17 @@
         {/if}
       </div>
     {:else if drawLabel}
+      {#if view.phase === "playing.surveillance" && game.surveillanceLoss}
+        <div class="task">
+          <strong><InlineSymbol id="surveillance" /> {pack.cityById[active.location].name} · Surveillance {game.surveillanceLoss}</strong>
+          {#if active.tempAlias}
+            {@const count = Math.min(game.surveillanceLoss, active.hand.filter(card => card.card.kind !== "symptom").length)}
+            <p>Temporary alias · {count ? `discard ${count} ${count === 1 ? "card" : "cards"}` : "no cards to discard"}.</p>
+          {:else}
+            <p>{game.surveillanceLoss} cover at risk.</p>
+          {/if}
+        </div>
+      {/if}
       <footer>
         {#if next && !passive}
           <button type="button" class="go" onclick={() => oncommand(next.command)}>{drawLabel} →</button>
@@ -151,6 +228,10 @@
   .row small { font-size: var(--font-size-label); }
   .blocked .row { color: var(--ink-paper-muted); cursor: help; }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
+  .alert { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); animation: enter var(--duration-standard) var(--ease-mechanical); }
+  .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
+  .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
+  .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
   .go:hover { background: var(--ink-paper); }

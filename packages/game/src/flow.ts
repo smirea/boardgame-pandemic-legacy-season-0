@@ -846,6 +846,13 @@ export function chooseStartingAlias(world: World, seat: SeatId, affiliation: Aff
   if (!game.aliasesChosen.includes(seat)) game.aliasesChosen.push(seat);
 }
 
+export function surveillanceAtTurnStart(world: World): number {
+  const game = world.game!;
+  const player = game.players[game.active];
+  if (player.infiltration || game.locations[player.location].safehouse) return 0;
+  return effectiveSurveillance(world, player.location);
+}
+
 /** Step 1 of Player Turn: Check Surveillance (+ start-of-turn Plastics Technician / Dr. Robert / burned Temp Alias). */
 export function runCheckSurveillance(world: World): void {
   const game = world.game!;
@@ -871,13 +878,8 @@ export function runCheckSurveillance(world: World): void {
     if (got > 0) log(game, { t: "note", text: `Dr. Robert granted ${got} Action token(s)` });
   }
 
-  // Check Surveillance (ignored if in safehouse or in infiltration site)
-  if (!player.infiltration && !game.locations[player.location].safehouse) {
-    const surv = effectiveSurveillance(world, player.location);
-    if (surv > 0) {
-      queueCoverLoss(world, seat, surv, `Surveillance in ${cityDef(player.location).name}`);
-    }
-  }
+  const loss = surveillanceAtTurnStart(world);
+  if (loss > 0) queueCoverLoss(world, seat, loss, `Surveillance in ${cityDef(player.location).name}`);
 }
 
 /** Step 3 of Player Turn: Mop Up! */

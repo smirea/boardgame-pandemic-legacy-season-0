@@ -2,7 +2,7 @@ import { infiltrationReachability, type CorridorReachability } from "./ui";
 import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
-import { eligibleCitiesForUnknownObjective, escalationIncludesPursuit, reserveCards } from "./flow";
+import { eligibleCitiesForUnknownObjective, escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
 import {
   cityOfCard,
   effectiveSurveillance,
@@ -159,6 +159,7 @@ export type PlayerView = {
     active: SeatId;
     turn: number;
     actionsLeft: number;
+    surveillanceLoss: number;
     escalationIncludesPursuit: boolean;
     threatLevel: number;
     threatLevelIndex: number;
@@ -461,6 +462,7 @@ export function viewFor(
           active: g.active,
           turn: g.turn,
           actionsLeft: g.actionsLeft,
+          surveillanceLoss: surveillanceAtTurnStart(world),
           escalationIncludesPursuit: escalationIncludesPursuit(world),
           threatLevel: pack.threatTrack[g.threatLevelIndex]!,
           threatLevelIndex: g.threatLevelIndex,

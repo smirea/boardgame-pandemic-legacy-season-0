@@ -11,6 +11,7 @@ import {
   citiesWithin,
   cityDef,
   cityOfCard,
+  cityEntrySymptomEffect,
   createdUnburnedAliases,
   currentOccupation,
   currentSpecialization,
@@ -51,6 +52,7 @@ export type OptionItem = {
   label: string;
   category: "setup" | "turn" | "action" | "event" | "decision" | "upkeep" | "lobby";
   command: Command;
+  symptomsOnArrival?: number;
 };
 
 function addIfLegal(
@@ -967,6 +969,7 @@ function addActionOptions(
       label,
       category: "action",
       command: { type: "ACTION", player, action },
+      ...(action.a === "drive" && { symptomsOnArrival: cityEntrySymptomEffect(world, seat, action.to).symptomsGained }),
     });
 
   // Free actions

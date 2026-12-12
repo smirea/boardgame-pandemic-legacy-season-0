@@ -94,6 +94,9 @@
 {#snippet confirm(item: OptionItem)}
   {@const gear = asset(item)}
   <p>{readable(view, item.label)}</p>
+  {#if item.symptomsOnArrival}
+    <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
+  {/if}
   {#if gear}<RulesCopy text={gear.text} />{/if}
   <button type="button" class="commit" onclick={() => oncommit(item.command)}>{verb(item.command)} →</button>
 {/snippet}

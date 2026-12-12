@@ -1,6 +1,6 @@
 import {
   isFreeAction, pack,
-  type Action, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId,
+  type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId,
 } from "@repo/game";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 
@@ -60,7 +60,7 @@ export function readable(view: PlayerView, text: string) {
     .replace(/\s*\(or\s+['"][^)]*\)?/gi, "")
     .replace(/;\s*or\s+['"][^'"]*['"]/gi, "")
     .replaceAll(" <-> ", " ↔ ").replaceAll(" -> ", " → ")
-    .replace(/\b(?:city:)?([a-z]+(?:-[a-z]+)*)\b/g, (word, key) => pack.cityById[key as CityId]?.name ?? word)
+    .replace(/\b(?:city:|event:)?([a-z]+(?:-[a-z]+)*)\b/g, (word, key) => pack.cityById[key as CityId]?.name ?? pack.eventById[key as EventId]?.name ?? word)
     .replace(/\b(?:seat-|Agent )([1-4])\b/g, (_, num) => nameOf(view, `seat-${num}` as SeatId));
 }
 
@@ -116,6 +116,13 @@ export function involves(option: OptionItem, card: string) {
   return inputs && Object.values(inputs).some((v) => v === card || (Array.isArray(v) && v.includes(card)));
 }
 
+export function immediate(item: OptionItem, aimed: boolean): boolean {
+  const cmd = item.command;
+  if (cmd.type !== "ACTION") return false;
+  if (cmd.action.a === "neutralize-agent") return true;
+  return aimed && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
+}
+
 export function verb(cmd: Command) {
   switch (cmd.type) {
     case "ACTION": return isFreeAction(cmd.action) ? "Use free action" : "Spend 1 action";
@@ -126,6 +133,47 @@ export function verb(cmd: Command) {
     case "UNDO": return "Undo";
     default: return "Confirm";
   }
+}
+
+type Escalation = Extract<Decision, { t: "escalation" }>;
+
+export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
+  switch (pending.step) {
+    case "increase": {
+      const next = pack.threatTrack[game.threatLevelIndex + 1] ?? game.threatLevel;
+      return {
+        action: "Advance threat marker",
+        detail: next === game.threatLevel ? `Threat level stays at ${next}.` : `Threat level ${game.threatLevel} → ${next}.`,
+      };
+    }
+    case "add-agents": return game.threatDeckCount ? {
+      action: "Draw bottom Threat",
+      detail: "Draw from the bottom. Add three agents for a City card.",
+    } : { action: "Continue", detail: "No Threat card to draw." };
+    case "intensify": return {
+      action: "Intensify",
+      detail: `Shuffle ${game.threatDiscard.length} discarded ${game.threatDiscard.length === 1 ? "card" : "cards"} onto the Threat deck.`,
+    };
+    case "pursuit": return {
+      action: "Spread pursuit",
+      detail: "Follow each lead to the cities next to it.",
+    };
+  }
+}
+
+export function supplyWarning(view: PlayerView) {
+  const game = view.game;
+  if (!game || game.outcome || !view.phase.startsWith("playing.")) return;
+  const supply = game.supplies;
+  const outbreak = view.campaign.rules.includes("Y");
+  if (!supply.incidentOutbreakTokens) return outbreak
+    ? "Next Incident or Outbreak ends the mission"
+    : "Next Incident ends the mission";
+  if (!supply.agents) return "No agents left. Placing one ends the mission.";
+  if (outbreak && !supply.diseaseCubes) return "No cubes left. Placing one ends the mission.";
+  if (game.playerDeckCount < 2 && !game.firstDraw) return "Too few cards for another turn’s draw";
+  if (supply.incidentOutbreakTokens === 1) return outbreak ? "Last Incident or Outbreak token" : "Last Incident token";
+  if (supply.agents < 4) return `Only ${supply.agents} ${supply.agents === 1 ? "agent" : "agents"} left`;
 }
 
 export const decisionTitles: Record<Decision["t"], string> = {

@@ -25,13 +25,14 @@
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
-  import { destination, involves, nameOf } from "./orders.ts";
+  import { destination, immediate, involves, nameOf } from "./orders.ts";
   import { entryText, historyCard, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
     | { kind: "card"; card: Card; id: string; seat: SeatId }
+    | { kind: "print"; card: Card }
     | { kind: "person"; seat: SeatId }
     | { kind: "city"; id: CityId }
     | { kind: "objective"; objective: ObjectiveView }
@@ -145,6 +146,10 @@
   function choose(label: string, options: OptionItem[]) {
     if (!options.length || passive) return;
     detail = null;
+    if (options.length === 1 && immediate(options[0]!, choice?.plan.kind === "cities")) {
+      commit(options[0]!.command);
+      return;
+    }
     choice = orderFor(view, label, options);
     const target = orderRoom(view, options[0]!);
     if (target) showSite(pack.roomById[target].site);
@@ -168,6 +173,13 @@
       if (changed) choice = changed;
       else detail = { kind: "card", card: item, id, seat };
       return;
+    }
+    if (item.face.kind !== "event" && (pending?.t === "hand-limit" || pending?.t === "discard-card")) {
+      const discard = uses(id, seat).find(o => o.command.type === "DECIDE");
+      if (discard) {
+        choose(item.title, [discard]);
+        return;
+      }
     }
     const choices = choice?.choices.filter((o) => involves(o, id));
     if (choices?.length) choose(item.title, choices);
@@ -241,7 +253,7 @@
     </div>
     <div class="right">
       <FieldNotes {view} {palette} {choosing} oninspect={(objective) => detail = { kind: "objective", objective }} />
-      <Orders {view} {palette} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
+      <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
     </div>
     <div class="bottom">
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
@@ -302,6 +314,9 @@
                     {/if}
                   </div>
                 </div>
+              {:else if detail.kind === "print"}
+                <h2>{detail.card.title}</h2>
+                <div class="public-print"><PlayingCard stock={assets} card={detail.card} /></div>
               {:else if detail.kind === "person"}
                 {@const player = game.players[detail.seat]}
                 <div class="pair">
@@ -457,6 +472,7 @@
   .event { width: min(95vw, 106rem); height: min(90vh, 62rem); }
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .stored { height: 66vh; }
+  .public-print { margin: 0 auto; width: 37vh; }
   .print { width: 19rem; flex: none; }
   article.wide { width: min(72rem, 92vw); }
   .entries { flex: 1; }
