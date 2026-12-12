@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
@@ -18,6 +17,8 @@
     type MapStickerState,
   } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
+  import { rootFontSizePx } from "#lib/design/tokens.ts";
+  import { frameBoard } from "./framing.ts";
   import { paintBlinds, paintWood } from "./art.ts";
   import { projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
   import {
@@ -451,7 +452,7 @@
 
   useTask(
     (delta) => {
-      const step = prefersReducedMotion() ? 1 : Math.min(1, delta * 17);
+      const step = table.reduced ? 1 : Math.min(1, delta * 17);
       let dirty = false;
       const nextSeats: Record<PassportColor, HoverAnim> = { ...seatHoverAnim };
       const groupByCity = new Map(sharedCityStands.map((g) => [g.city, g]));
@@ -520,6 +521,11 @@
     { autoInvalidate: false },
   );
 
+  const rem = $derived.by(() => {
+    void $size;
+    return rootFontSizePx();
+  });
+
   $effect(() => {
     const pose = poses.camera!;
     if (!lens) return;
@@ -527,11 +533,8 @@
     lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
     lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
     const { width, height } = $size;
-    if (ondeckclick && width && height) {
-      lens.zoom = Math.min(width / height * 0.59, 1.018);
-      lens.setViewOffset(width, height, 0.09 * width, 0.048 * height, width, height);
-    }
     lens.updateMatrixWorld();
+    if (ondeckclick && width && height) frameBoard(lens, width, height, rem);
     const camera = lens;
     table.surface = width && height ? {
       width, height,

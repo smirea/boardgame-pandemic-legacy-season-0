@@ -3,6 +3,7 @@
   import { onDestroy } from "svelte";
   import {TextureLoader, SRGBColorSpace} from "three";
   import lidArt from "#lib/game/art/riviera.webp";
+  import { GAME_BOX } from "../layout.ts";
   import { tag3D } from "../feedback3d.ts";
   import type { Palette } from "../palette.ts";
 
@@ -27,12 +28,10 @@
   lidTex.offset.set(0.18,0);
 
   onDestroy(() => lidTex.dispose());
-
-  const BOX_POS: [number, number, number] = [-0.427, 0.021, 0.053];
 </script>
 
 <T.Group
-  position={[BOX_POS[0], BOX_POS[1] + (hovered ? 0.006 : 0), BOX_POS[2]]}
+  position={[GAME_BOX.x, GAME_BOX.y + (hovered ? 0.006 : 0), GAME_BOX.z]}
   rotation.y={0.205}
   scale={0.81}
   userData={tag3D("GameBox3D", "src/lib/scene/parts/GameBox3D.svelte:55", () => ({

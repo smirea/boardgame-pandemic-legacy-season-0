@@ -47,7 +47,7 @@ export function boardOf(game: Game | null): Board {
         pawns: game.seats.filter((s) => game.players[s].location === id).length,
         city: id, agents: c.agents, cubes: c.diseaseCubes, incidents: c.incidents, outbreaks: c.outbreaks,
         pursuit: c.pursuit, surveillance: c.surveillance,
-        safehouse: c.permanentSafehouse ? "permanent" : c.safehouse ? "temporary" : null,
+        safehouse: c.safehouse ? (c.permanentSafehouse ? "permanent" : "temporary") : null,
         vans: teams.map((team) => team.affiliation), teamIds: teams.map((team) => team.id),
         controlCenter: c.controlCenter, bugged: c.bugged, trial, target,
       });

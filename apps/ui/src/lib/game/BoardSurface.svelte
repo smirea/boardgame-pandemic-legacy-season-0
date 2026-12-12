@@ -107,6 +107,12 @@
 </div>
 
 <style>
-  .board { position: absolute; inset: 0; }
+  .board {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
   :global(button[data-arriving]) { visibility: hidden; }
 </style>

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { T } from "@threlte/core";
-  import { DoubleSide } from "three";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import SurveillanceEyeToken from "./SurveillanceEyeToken.svelte";
   import ThreatMarker from "./ThreatMarker.svelte";
@@ -50,17 +49,15 @@
     </T.Mesh>
   </T.Group>
 {:else if piece.kind === "van"}
-  <T.Group scale={0.9}>
+  <T.Group scale={1.06}>
     <T is={object!} dispose={false} />
-    {#each [-1, 1] as side (side)}
-      <T.Mesh position={[-0.002, 0.0095, 0.0079 * side]} rotation.y={side === 1 ? 0 : Math.PI}>
-        <T.CircleGeometry args={[0.0038, 20]} />
-        <T.MeshStandardMaterial map={kit.vanBadges[piece.affiliation]} roughness={0.4} side={DoubleSide} />
-      </T.Mesh>
-    {/each}
+    <T.Mesh position={[-0.002, 0.0199, 0]} rotation.x={-Math.PI / 2}>
+      <T.CircleGeometry args={[0.0075, 28]} />
+      <T.MeshBasicMaterial map={kit.vanBadges[piece.affiliation]} toneMapped={false} />
+    </T.Mesh>
   </T.Group>
 {:else if piece.kind === "safehouse" || piece.kind === "temporary"}
-  <T.Group rotation.y={-0.3} scale={0.92}><T is={object!} dispose={false} /></T.Group>
+  <T.Group rotation.y={-0.45} scale={1.07}><T is={object!} dispose={false} /></T.Group>
 {:else if piece.kind === "satellite"}
   <T.Group rotation={[0.24, 0, -0.18]} scale={1.15}><T is={object!} dispose={false} /></T.Group>
 {:else if piece.kind === "surveillance"}

@@ -56,12 +56,12 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
   const templates = {
     agent: cloneEnemyAgentModel(models.pieces.agent, palette),
     safePerm: cloneTintedModel(models.pieces.safehouse, palette.margin),
-    safeTemp: cloneTintedModel(models.pieces.safehouse, palette.blueprint, { opacity: 0.68 }),
+    safeTemp: cloneTintedModel(models.pieces.safehouse, palette.blueprint, { roof: palette.stampBlue, opacity: 0.87 }),
     satellite: cloneTintedModel(models.pieces.satellite, palette.blueprint),
     van: {
-      allied: cloneTintedModel(models.pieces.van, palette.affiliation.allied.color),
-      neutral: cloneTintedModel(models.pieces.van, palette.affiliation.neutral.color),
-      soviet: cloneTintedModel(models.pieces.van, palette.affiliation.soviet.color),
+      allied: cloneTintedModel(models.pieces.van, palette.affiliation.allied.color, { roof: palette.stampInk.allied }),
+      neutral: cloneTintedModel(models.pieces.van, palette.affiliation.neutral.color, { roof: palette.stampInk.neutral }),
+      soviet: cloneTintedModel(models.pieces.van, palette.affiliation.soviet.color, { roof: palette.stampInk.soviet }),
     },
   };
 

@@ -1,4 +1,4 @@
-import { pack, type CityId, type PassportColor } from "@repo/game";
+import type { CityId, PassportColor } from "@repo/game";
 import { CITY_POS, labelOffset, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
@@ -118,9 +118,9 @@ const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: n
   ],
 ];
 
-function standOffset(city: CityId): number {
+export function standOffset(city: CityId): number {
   if (labelOffset(city) < 0) return 15;
-  return pack.cityById[city].startingSurveillance > 0 ? -8 : 0;
+  return city === "washington" ? -5 : -14;
 }
 
 export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
@@ -148,6 +148,8 @@ export const CAMERA = {
 
 /** A held card or open document is read at this distance from the lens, square to it. */
 export const READING_DISTANCE = 0.42;
+
+export const GAME_BOX = { x: -0.427, y: 0.021, z: 0.053 };
 
 export const DESK = { width: 3.2, depth: 2.2 };
 

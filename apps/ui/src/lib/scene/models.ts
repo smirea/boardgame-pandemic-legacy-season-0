@@ -88,7 +88,7 @@ function normalizePiece(root: Object3D, spanMetres: number, axis: "x" | "y" | "m
 export function cloneTintedModel(
   template: Group,
   primaryColor?: string,
-  options: { emissive?: string; emissiveIntensity?: number; opacity?: number } = {},
+  options: { roof?: string; emissive?: string; emissiveIntensity?: number; opacity?: number } = {},
 ): { object: Group; dispose: () => void } {
   const object = template.clone(true);
   const clonedMaterials: Material[] = [];
@@ -103,6 +103,9 @@ export function cloneTintedModel(
       if (copy instanceof MeshStandardMaterial) {
         if (primary && copy.name.startsWith("PrimaryBody")) {
           copy.color.copy(primary);
+        }
+        if (options.roof && (copy.name === "RoofCream" || copy.name === "RoofSlate")) {
+          copy.color.set(options.roof);
         }
         if (emissive && options.emissiveIntensity !== undefined) {
           copy.emissive.copy(emissive);

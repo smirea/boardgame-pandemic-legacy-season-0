@@ -1,18 +1,19 @@
 import {
   advanceEscalationStep, buildAnimationCues, drawOneThreatCard, drawTwoPlayerCards,
-  flipOpeningThreat, log, revealFirstPlayerCard, type CityId, type World,
+  flipOpeningThreat, log, revealFirstPlayerCard, violations, type CityId, type World,
 } from "@repo/game";
 import { tableFixture } from "#lib/debug/table.ts";
 import type { LoadedReplay } from "#lib/session/replay.ts";
 
 export const cases = [
   "Opening", "Deal", "Split draw", "Combined draw", "Escalation", "Escalation incident", "Relapse",
-  "Incident", "Outbreak", "End area", "Travel", "Exchange", "Discard", "Missed draw",
+  "Incident", "Outbreak", "End area", "Travel", "East Berlin", "Exchange", "Discard", "Missed draw",
 ] as const;
 export type Case = typeof cases[number];
 
 export function frames(example: Case): LoadedReplay["frames"] {
-  const { world } = tableFixture(example === "Opening" || example === "Deal" ? "prologue-play" : "december-cia", 4, 42, false);
+  const prologue = example === "Opening" || example === "Deal" || example === "East Berlin";
+  const { world } = tableFixture(prologue ? "prologue-play" : "december-cia", 4, 42, false);
   const game = world.game!;
   const seat = game.active;
   const other = game.seats.find((s) => s !== seat)!;
@@ -93,6 +94,31 @@ export function frames(example: Case): LoadedReplay["frames"] {
     case "End area":
       steps.push(() => game.gameEndArea.push(game.threatDiscard.pop()!), () => game.threatDiscard.push(game.gameEndArea.pop()!));
       break;
+    case "East Berlin": {
+      player.location = game.players[other].location = "east-berlin";
+      game.locations["east-berlin"].safehouse = true;
+      game.supplies.safehouses--;
+      game.teams["soviet-1"]!.city = "east-berlin";
+      game.teams["allied-1"]!.city = "washington";
+      game.teams["neutral-1"]!.city = "tokyo";
+      const check = () => {
+        const errors = violations(world);
+        if (errors.length) throw new Error(errors.join("\n"));
+      };
+      check();
+      steps.push(() => {
+        move(seat, "prague");
+        game.teams["soviet-1"]!.city = "prague";
+        log(game, { t: "team-move", team: "soviet-1", from: "east-berlin", to: "prague", by: "drive-team" });
+        check();
+      }, () => {
+        move(seat, "east-berlin");
+        game.locations.washington.safehouse = false;
+        game.supplies.safehouses++;
+        check();
+      });
+      break;
+    }
     case "Travel":
       game.teams["allied-1"]!.city = "washington";
       steps.push(() => {

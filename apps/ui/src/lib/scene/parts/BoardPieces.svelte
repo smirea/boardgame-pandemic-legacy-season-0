@@ -1,6 +1,5 @@
 <script lang="ts">
   import { pack, type Affiliation, type CityId, type RegionId } from "@repo/game";
-  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { untrack } from "svelte";
   import { DoubleSide } from "three";
@@ -12,6 +11,7 @@
   import { sheetToDesk } from "../layout.ts";
   import type { DeskModels } from "../models.ts";
   import type { Palette } from "../palette.ts";
+  import { tokenLayout } from "../tokenLayout.ts";
   import Miniature from "./Miniature.svelte";
   import { createPieceKit } from "./pieceKit.ts";
 
@@ -97,7 +97,7 @@
     (delta) => {
       const keys = Object.keys(hoverZoom);
       if (keys.length === 0) return;
-      const step = prefersReducedMotion() ? 1 : Math.min(1, delta * 18);
+      const step = table.reduced ? 1 : Math.min(1, delta * 18);
       let changed = false;
       const next: Record<string, number> = {};
       for (const k of keys) {
@@ -130,15 +130,9 @@
   }
 
   const CUBE_SLOTS = [
-    { dx: 28, dy: 1, rot: 0.22 },
-    { dx: 48, dy: -2, rot: 0.56 },
-    { dx: 36, dy: -20, rot: -0.16 },
-  ] as const;
-
-  const VAN_SLOTS = [
-    { dx: 26, dy: -26, rot: -0.42 },
-    { dx: -28, dy: -26, rot: 0.48 },
-    { dx: 0, dy: -33, rot: 0.08 },
+    { dx: -10, dy: 0, rot: 0.22 },
+    { dx: 10, dy: 0, rot: 0.56 },
+    { dx: 0, dy: -20, rot: -0.16 },
   ] as const;
 
   type Placement = {
@@ -148,44 +142,57 @@
     rotation: number;
     scale?: number;
     location: string;
+    city?: CityId;
   };
 
   function placements(pieces: Props["pieces"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
     const result: Placement[] = [];
     function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, key = [location, id, index].join(":")) {
       const spot = sheetToDesk(at);
-      result.push({ id, location, rotation, key, spot: { ...spot, y: spot.y + lift } });
+      const city = Object.hasOwn(CITY_POS, location) ? location as CityId : undefined;
+      result.push({ id, location, city, rotation, key, spot: { ...spot, y: spot.y + lift } });
     }
 
+    const slot = tokenLayout(pieces);
+    for (const { city, safehouse, vans, teamIds } of pieces) {
+      if (safehouse) {
+        place(safehouse === "permanent" ? "safehouse" : "temporary", city, slot(city, [-38, 2], 17, 17, 0, -5));
+      }
+      vans?.forEach((affiliation, i) => {
+        const spot = slot(city, [51, -8], 29, 18, 0, -5);
+        place(`van-${affiliation}`, city, spot, -0.16, 0, i, teamIds?.[i] ? "team:" + teamIds[i] : undefined);
+      });
+    }
     for (const item of pieces) {
       const at = CITY_POS[item.city];
-      const offset = (x: number, y: number) => ({ x: at.x + x, y: at.y + y });
-      const crowded = (item.pawns ?? 0) > 1;
       const west = at.x < 120;
       const eyes = item.surveillance ?? 0;
-      for (let i = 0; i < eyes; i++) {
-        const dx = i - (eyes - 1) / 2;
-        place("surveillance", item.city, offset((crowded ? 72 : 0) + dx * 19, -Math.sign(labelOffset(item.city)) * (28 - 3 * Math.abs(dx))), 0, 0, i);
+      if (eyes) {
+        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * 29], eyes * 10, 10);
+        for (let i = 0; i < eyes; i++) {
+          const dx = i - (eyes - 1) / 2;
+          place("surveillance", item.city, { x: row.x + dx * 20, y: row.y }, 0, 0, i);
+        }
       }
       if (item.agents) {
         const id = ("agent-" + item.agents) as MiniatureId;
         if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        place(id, item.city, offset(west ? 36 : crowded ? -92 : -53, west && item.cubes ? 28 : 6), 0, 0, 0, "agents:" + item.city);
+        const agent = slot(item.city, [west ? 45 : -45, 2], 24, 16, 9, -4);
+        place(id, item.city, agent, 0, 0, 0, "agents:" + item.city);
       }
-      for (let i = 0; i < (item.cubes ?? 0); i++) {
-        const slot = CUBE_SLOTS[i]!;
-        place("cube", item.city, offset(slot.dx, slot.dy), slot.rot, 0, i);
+      if (item.cubes) {
+        const halfW = item.cubes > 1 ? 20 : 10;
+        const halfH = item.cubes > 2 ? 20 : 11;
+        const cluster = slot(item.city, [20 + halfW, 10 - halfH], halfW, halfH);
+        for (let i = 0; i < item.cubes; i++) {
+          const { dx, dy, rot } = CUBE_SLOTS[i]!;
+          const x = cluster.x + (item.cubes === 1 ? 0 : dx);
+          const y = cluster.y + (item.cubes === 3 ? 10 : 0) + dy;
+          place("cube", item.city, { x, y }, rot, 0, i);
+        }
       }
-      if (item.safehouse) {
-        place(item.safehouse === "permanent" ? "safehouse" : "temporary", item.city, offset(crowded ? -73 : -29, -18));
-      }
-      item.vans?.forEach((affiliation, i) => {
-        const slot = VAN_SLOTS[i % VAN_SLOTS.length]!;
-        place(`van-${affiliation}`, item.city, offset(slot.dx, slot.dy), slot.rot, Math.floor(i / VAN_SLOTS.length) * 0.02, i,
-          item.teamIds?.[i] ? "team:" + item.teamIds[i] : undefined);
-      });
-      for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, offset(-26, 18), 0, i * 0.0032, i);
-      for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, offset(26, 18), 0, i * 0.0032, i);
+      for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
+      for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, slot(item.city, [34, 10], 13, 13), 0, 0, i);
       if (item.pursuit) {
         let nearest = Infinity;
         let bearing = 0;
@@ -198,11 +205,11 @@
             bearing = Math.atan2(x - at.x, y - at.y);
           }
         }
-        place("pursuit", item.city, offset(-24, -16), bearing);
+        place("pursuit", item.city, slot(item.city, [-32, -16], 13, 13), bearing);
       }
-      if (item.controlCenter) place(item.bugged ? "bugged" : "center", item.city, offset(28, -14));
-      if (item.target) place("target", item.city, offset(0, -26), 0, 0.0055);
-      else if (item.trial) place("trial", item.city, offset(0, -24), 0, 0.0045);
+      if (item.controlCenter) place(item.bugged ? "bugged" : "center", item.city, slot(item.city, [36, -14], 16, 16));
+      if (item.target) place("target", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0055);
+      else if (item.trial) place("trial", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0045);
     }
 
     for (const satellite of satellites) {
@@ -222,7 +229,7 @@
         ? { x: pa.x + (pa.x < 400 ? -28 : 28), y: pa.y }
         : { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
       const angle = wrap ? 0 : Math.atan2(-(pb.y - pa.y), pb.x - pa.x);
-      place("checkpoint", a + "–" + b, mid, angle + Math.PI / 2);
+      place("checkpoint", `${a}–${b}`, mid, angle + Math.PI / 2);
     });
     return result;
   }
@@ -246,9 +253,9 @@
         const from = Number(before.id.at(-1));
         const to = Number(piece.id.at(-1));
         const remaining = from < to ? before : piece;
-        travel(remaining, remaining.spot, remaining.spot);
+        travel(remaining, before.spot, piece.spot);
         const delta = { ...piece, key: "moving:" + piece.key, id: ("agent-" + Math.abs(to - from)) as MiniatureId };
-        travel(delta, from < to ? supply : piece.spot, from < to ? piece.spot : supply);
+        travel(delta, from < to ? supply : before.spot, from < to ? piece.spot : supply);
       } else {
         travel(piece, before.spot, piece.spot);
       }
@@ -314,11 +321,24 @@
     userData={tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
     }))}
+    onclick={(event) => {
+      if (!piece.city || !oncityclick || piece.scale !== undefined) return;
+      event.stopPropagation();
+      oncityclick(piece.city);
+    }}
     onpointerenter={(event) => {
       event.stopPropagation();
       setHovered(key, true);
     }}
-    onpointerleave={() => setHovered(key, false)}
+    onpointermove={(event) => {
+      if (!piece.city || !oncityclick || piece.scale !== undefined) return;
+      event.stopPropagation();
+      table.hover(piece.city);
+    }}
+    onpointerleave={() => {
+      if (piece.city && table.hovered === piece.city) table.hover(null);
+      setHovered(key, false);
+    }}
   >
     <Miniature {kit} {id} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(key, over)} />
     {#if id === "satellite"}
