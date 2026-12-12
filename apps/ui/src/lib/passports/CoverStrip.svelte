@@ -25,7 +25,7 @@
   const threshold = 70;
   let wear = $state.raw(clean);
   let armed = $state(false);
-  let submitted = $state(false);
+  const submitted = $derived(!!scratch?.submitted);
   let drag: { pointer: number; bounds: DOMRect; last: Point; moved: boolean } | undefined;
   let tap = false;
   let known = untrack(() => alias.revealedCoverTrack.length);
@@ -49,7 +49,6 @@
       finish = undefined;
     }
     if (index !== active || length !== known) {
-      submitted = false;
       reset();
     }
     known = length;
@@ -68,7 +67,7 @@
 
   function reveal() {
     if (!scratch || submitted) return;
-    submitted = true;
+    tap = armed = false;
     scratch.onreveal();
   }
 

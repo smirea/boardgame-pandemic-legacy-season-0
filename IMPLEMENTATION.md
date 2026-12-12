@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `85a25a2`, checked every pile before restoring saved knowledge and opened an older November game after six failed imports. Six checks passed with 174 tests. The same three players stopped on the July result. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Recheck D05 after the deck element fix. Recheck first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `c34960f`, integrated the cover, box and illustrated print changes and matched pending scratch status across three clients. Six checks passed with 174 tests. The same three players stopped on the July result. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Recheck D05 after the deck element fix. Recheck first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** July attempt one ended at 2/3 on turn 19, with three Incidents and one Outbreak. All three stopped before the debrief vote. The host archived the result. All 1,699 commands through that point verified. Address the July findings before resuming with Morgan leading. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -113,9 +113,9 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | November fork rehearsal | M11 M11C M11S H08 G09 B04 | docs/playtests/november-check.md only | existing | Integrated. [Branch rehearsal](docs/playtests/november-check.md) reached December both ways. See open November findings below. |
 | Scene feedback sources | A02 C03 C07 D04 V04 | lib/scene/{DeskScene.svelte,feedback3d.ts,parts/}, docs/playtests/scene-feedback-check.md | existing | Integrated. [Local capture and focus](docs/playtests/scene-feedback-check.md). |
 | Arrival stamps under load | F05 F06 C02 D07 V04 | lib/passports/{TravelNotice.svelte,travel/}, debug/travel-rewards, docs/playtests/arrival-check.md | existing | Integrated. [Crowded stamps and interrupted rewards](docs/playtests/arrival-check.md). |
-| Scratch motion | F04 G07 D07 V04 | `lib/passports/CoverStrip.svelte`, pip painter and debug/passports | existing | In progress. Reveal the coating under the actual stroke. |
-| July print | G01 G03 F07 M07 | Reading print, exposed clues and docs/playtests/clue-check.md | existing | In progress. Verify Operations 80, the divider and revisiting a reading. |
-| Box pieces | G05–06 C08 M07 | `lib/packages/Delivery.svelte`, opening data and debug/box | existing | In progress. Give each introduced piece a recognizable arrival. |
+| Scratch motion | F04 G07 D07 V04 | `lib/passports/CoverStrip.svelte`, pip painter and debug/passports | existing | Integrated `0220ca3` and the [pending status correction](docs/playtests/scratch-check.md#integrated-july-check). |
+| July print | G01 G03 F07 M07 | Reading print, exposed clues and docs/playtests/clue-check.md | existing | Integrated through `6296893`. [Five clues and three dividers](docs/playtests/clue-check.md). |
+| Box pieces | G05–06 C08 M07 | `lib/packages/Delivery.svelte`, opening data and debug/box | existing | Integrated through `415c986`. [Opening rehearsal and retries](docs/playtests/parcel-check.md). |
 
 Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
 
@@ -423,12 +423,13 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `79db47a` | D05 A08 V01 · [Before setup and after the deal](docs/playtests/contracts-check.md#before-setup-and-after-the-deal) | 192 scenario projections, 1,780 staged saves, four live starts and five refusal cases at both sizes. Reload retained a hatchway unlock on an older rehearsal. |
 | 2026-12-12 · after `6463038` | M07, C03, E11, B05–07 · [Paris](docs/playtests/seaside.md#paris-and-the-recalled-teams) and [fast advances](docs/playtests/sound-check.md#fast-advances-and-complete-cue-batches) | Expose both recalled teams and lost coverage after the Incident. Preserve motion and sound on rapid page turns and reject invalid cue batches before delivery. |
 | 2026-12-12 · after `85a25a2` | D05 · [Pile counts](docs/playtests/contracts-check.md#pile-counts-at-import) | Both built imports, the staged archive, all 192 scenario combinations and 1,699 earned commands passed. Independent recheck pending. |
+| 2026-12-12 · after `c34960f` | F04, F07, G01, G03, G05–07, M07 · [Desk checks](docs/playtests/seaside.md#july-integration-at-both-laptop-sizes) | Verified the divider, 0008, Operations 80, revisiting Debrief 198, two consecutive marks and a paused host. The reason for missing the original spoken line remains unknown. |
 
 ### Milestone follow-through
 
 - [x] M07, C03–09. Show [July's team recall](docs/playtests/seaside.md#decisions-from-july) and its effect on coverage.
 - [ ] B02, B09, D04, E07, M07. Review missed consent, interrupted Events and unsent chat.
-- [ ] G01, G03, F07, M07. Verify the floor plan and part divider in accessible print and the route back to a missed reading.
+- [x] G01, G03, F07, M07. Verify the floor plan and part divider in accessible print and the route back to a missed reading.
 
 - [ ] D05. Recheck the unified save reader, replay patches and older training and travel data after integration.
 - [x] D04. Repeat host replacement, version mismatch, room recovery and tab replacement through the shared production relay.

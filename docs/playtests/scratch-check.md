@@ -15,3 +15,9 @@ Table & Turns, June — Sabik’s Safehouse, seed 42, four seats. Scratch cover 
 I hosted copies of these pending saves and joined as Agent 2. The host saw intact foil during the guest’s partial rub. Reload during a partial rub returned the guest to a clean, actionable pip. After a disconnect Agent 1 covered Agent 2, armed the scratch and approved the returning guest’s seat request. Agent 1 lost the button and Agent 2 had to begin again.
 
 I paused the host while the guest completed the rub, then clicked again and pressed Enter. The guest stayed on “Revealing…” with the button disabled and no outcome. The surrounding instruction still asked the holder to scratch during that delay. Once the host resumed I saw the silver clear over the flame on the watching screen. Both screens stopped at Burned and reloading kept that result. With the viewport sizes exchanged, a delayed keyboard confirmation of mark three showed Clear on both screens, including the reduced-motion watcher, and survived guest reload.
+
+## Integrated July check
+
+In the built Table and Turns, restored a private copy at Buenos Aires. A vertical rub exposed the fourth mark after release. On the fifth mark, a click and Escape returned to the covered state. A second click and Enter showed Clear. No document scroll at 1440×932 or 1728×1117.
+
+On a three-client copy of the Paris scratch, paused the host between arming and confirming the mark. Before integration the guest was asked to scratch an already disabled mark. The briefing and foil now both show that the reveal is in progress. Resuming the host produced the same Liability result on all three screens. This corrected the status discrepancy above. The guest's action is tied to the current advance callback so a replaced request can be made again.

@@ -27,8 +27,15 @@
   const voted = $derived(session.ballots.some((b) => b.player === session.player));
   const step = $derived(canAdvance(session) ? next(session.revision) : undefined);
 
+  let requested = $state.raw<() => void>();
+  const revealing = $derived(!!step && step === requested);
+
   function next(revision: string) {
-    return () => {
+    return function advance() {
+      if (moment.kind === "scratch") {
+        if (requested === advance) return;
+        requested = advance;
+      }
       if (moment.kind === "draw") soundscape.playFoley("card-deal");
       session.advance(revision);
     };
@@ -56,16 +63,17 @@
     {@const mine = session.mode === "solo" || !seat || view.viewerSeat === seat}
     {#key moment.color + moment.affiliation}
       <PassportDesk {view} {palette} color={moment.color} initial={moment.affiliation}
-        scratch={moment.kind === "scratch" && step && mine ? { ...moment, onreveal: step } : undefined} />
+        scratch={moment.kind === "scratch" && step && mine ? { ...moment, submitted: revealing, onreveal: step } : undefined} />
     {/key}
     {#if moment.kind === "mark"}
       {@const pip = view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index]}
       <button type="button" class="go stamp" disabled={!step} onclick={step}>{coverMeanings[pip!]} · Continue →</button>
     {:else}
       {@const owner = voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat)}
-      <p class="go stamp" class:needed={mine && !!step} role="status">
+      <p class="go stamp" class:needed={mine && !!step && !revealing} role="status">
         {#if moment.cause}<span>{describe(view, moment.cause)}</span>{/if}
-        {#if mine && step}{session.mode === "solo" ? "Scratch the marked circle" : "Waiting on you · Scratch the marked circle"}
+        {#if mine && revealing}Revealing the marked circle…
+        {:else if mine && step}{session.mode === "solo" ? "Scratch the marked circle" : "Waiting on you · Scratch the marked circle"}
         {:else if owner}Waiting for {owner.name} to scratch
         {:else}Passport scratch{/if}
       </p>

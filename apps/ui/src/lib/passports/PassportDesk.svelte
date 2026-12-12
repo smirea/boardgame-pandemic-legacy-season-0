@@ -60,7 +60,7 @@
     target?.focus({ preventScroll: true });
   }
   function reveal() {
-    if (!scratch || completed === task) return;
+    if (!scratch || scratch.submitted) return;
     completed = task;
     chosen = { color, affiliation: scratch.affiliation };
     scratch.onreveal();
