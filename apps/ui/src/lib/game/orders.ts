@@ -1,5 +1,5 @@
 import {
-  isFreeAction, isRestrictionActive, pack, type RestrictionId,
+  intelTransfer, isFreeAction, isRestrictionActive, pack, type RestrictionId,
   type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { cityContext } from "#lib/board/cityInfo.ts";
@@ -62,15 +62,17 @@ export function teamLabel(id: string) {
 
 export function exchangeLabel(view: PlayerView, offer: Extract<Action, { a: "share-intel" }>, selecting = false) {
   const { active, players } = view.game!;
-  const giver = offer.direction === "give" ? active : offer.target;
-  const recipient = offer.direction === "give" ? offer.target : active;
+  const { from: giver, to: recipient, netGain } = intelTransfer(active, offer);
   const city = (seat: SeatId, id: string) => {
     const card = players[seat].hand.find(c => c.id === id)?.card;
     if (card?.kind !== "city") throw new Error("A proposed exchange requires a held City card");
     return pack.cityById[card.city];
   };
   const card = city(giver, offer.card);
-  const exchange = `${nameOf(view, giver)} → ${nameOf(view, recipient)} · ${card.name} · ${cityContext(card.id)}`;
+  const { hand, handLimit } = players[recipient];
+  const count = hand.length + netGain;
+  const over = count > handLimit ? ` · Over hand limit · ${count}/${handLimit}` : "";
+  const exchange = `${nameOf(view, giver)} → ${nameOf(view, recipient)} · ${card.name} · ${cityContext(card.id)}${over}`;
   if (!offer.extraDiscard) return exchange;
   const cost = selecting ? "discard one City card" : `${nameOf(view, active)} discards ${city(active, offer.extraDiscard).name}`;
   return `${exchange} · Soft · ${cost}`;
@@ -249,7 +251,7 @@ export const decisionTitles: Record<Decision["t"], string> = {
   "reveal-pearl-tokens": "Reveal security",
   "place-free-checkpoint": "Place a checkpoint",
   "pick-temp-alias": "Choose a temporary alias",
-  "hand-limit": "Discard down to your limit",
+  "hand-limit": "Over hand limit",
   "discard-card": "Discard a card",
   "cover-mitigation": "Protect your cover",
   "choose-liability": "Choose a liability",

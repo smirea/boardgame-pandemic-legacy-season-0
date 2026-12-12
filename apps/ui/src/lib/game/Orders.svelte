@@ -163,6 +163,9 @@
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
       <div class="task">
         <h2>{title}</h2>
+        {#if pending.t === "discard-card" || pending.t === "hand-limit"}
+          <strong>{nameOf(view, pending.seat)}’s hand</strong>
+        {/if}
         {#if pending.t === "discard-card"}
           <p>{readable(view, pending.source)}</p>
         {:else if pending.t === "hand-limit"}

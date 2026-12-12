@@ -212,6 +212,13 @@ export function actionLimit(world: World, seat: SeatId, free = false) {
   return !free && game.actionsLeft <= 0 ? "No actions left this turn" : null;
 }
 
+export function intelTransfer(active: SeatId, offer: Pick<Extract<Action, { a: "share-intel" }>, "direction" | "target" | "extraDiscard">) {
+  const giving = offer.direction === "give";
+  const from = giving ? active : offer.target;
+  const to = giving ? offer.target : active;
+  return { from, to, netGain: to === active && offer.extraDiscard ? 0 : 1 };
+}
+
 export function intelRestriction(world: World, seat: SeatId) {
   const game = world.game!;
   const city = game.players[seat].location;
@@ -234,7 +241,7 @@ export function* intelExchanges(world: World, seat: SeatId) {
   for (const target of game.seats) {
     if (target === seat || game.players[target].infiltration || game.players[target].location !== loc) continue;
     for (const direction of ["give", "take"] as const) {
-      const giver = direction === "give" ? seat : target;
+      const { from: giver } = intelTransfer(seat, { direction, target });
       for (const card of game.players[giver].hand) {
         const city = cityOfCard(game, card);
         if (city && canGiveCity(world, giver, city)) {
@@ -390,7 +397,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (other.infiltration || other.location !== loc) return "Other player must be in your city";
       const restriction = intelRestriction(world, seat);
       if (restriction) return restriction;
-      const giver = action.direction === "give" ? seat : action.target;
+      const { from: giver } = intelTransfer(seat, action);
       const giverHand = game.players[giver].hand;
       if (!giverHand.includes(action.card)) return "Giver does not hold that card";
       const cardCity = cityOfCard(game, action.card);
@@ -1049,8 +1056,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
     }
 
     case "share-intel": {
-      const from = action.direction === "give" ? seat : action.target;
-      const to = action.direction === "give" ? action.target : seat;
+      const { from, to } = intelTransfer(seat, action);
       const fromHand = game.players[from].hand;
       fromHand.splice(fromHand.indexOf(action.card), 1);
       game.players[to].hand.push(action.card);
