@@ -2,11 +2,14 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
   import { handlingSteps, settled } from "./handling.ts";
+  import { packageRate } from "./motion.svelte.ts";
   import OpeningDesk from "./OpeningDesk.svelte";
   import Destroy from "./Destroy.svelte";
   import Exposure from "./Exposure.svelte";
 
   let { view, task, palette, step, oncomplete }: GameBoxProps = $props();
+  const rate = packageRate();
+  const speed = $derived(rate());
   const key = $derived.by(() => {
     switch (task.kind) {
       case "inventory": return task.kind;
@@ -32,7 +35,7 @@
   }
 </script>
 
-<div class="vault" {@attach feedback("GameBox")}>
+<div class="vault" class:still={!speed} style:--time-scale={speed ? 1 / speed : 0} {@attach feedback("GameBox")}>
   {#key key}
     {#if task.kind === "destroy"}
       <Destroy {view} {palette} {task} done={complete} oncomplete={advance} />
@@ -56,4 +59,5 @@
     isolation: isolate;
     container-type: size;
   }
+  .still :global(*) { transition: none; }
 </style>

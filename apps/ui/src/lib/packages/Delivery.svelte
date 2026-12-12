@@ -1,18 +1,21 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
+  import { packageStage } from "./motion.svelte.ts";
+  import { labelsFor } from "./pocketPrints.ts";
+  import ReferenceCards from "./ReferenceCards.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { BOX_METADATA, DESTINATIONS, type PackagePiece } from "./packageData.ts";
   import { contents, type Opening } from "./openings.ts";
 
-  let { palette, view, speed, item, history, done, inventory, onfinish }: {
+  let { palette, view, restored, item, history, done, inventory, onfinish }: {
     palette: Palette;
     view: PlayerView;
-    speed: number;
+    restored: boolean;
     item: Opening;
     history: boolean;
     done: boolean;
@@ -22,8 +25,10 @@
 
   const pieces = $derived(contents(item));
   const campaign = $derived(view.campaign);
-  const stage = new Stage();
-  const landed = $derived(history || done || stage.poses[pieces.length - 1]?.progress === 1);
+  const labels = $derived(labelsFor(item));
+  const filedOnEntry = untrack(() => done);
+  const { stage, play } = packageStage();
+  const landed = $derived(restored || history || done || stage.poses[pieces.length - 1]?.progress === 1);
   let sheet: HTMLElement;
 
   const note = $derived.by(() => {
@@ -73,18 +78,23 @@
   }
 
   const needsPress = $derived(!history && !done && pieces.some(permanent));
+  let submitted = $state(false);
+  let finish: HTMLButtonElement;
+  $effect.pre(() => {
+    if (!onfinish || done) submitted = false;
+  });
+
   function file() {
-    if (!landed || done || !onfinish) return;
+    if (!landed || done || !onfinish || submitted) return;
+    if (!inventory) submitted = true;
     onfinish();
   }
 
   onMount(() => {
-    if (history || done) return;
+    if (restored || history || done) return;
     const from = sheet.closest("[data-tray]")?.querySelector<HTMLElement>("[data-opening]")?.getBoundingClientRect();
     if (!from) throw new Error("Opening has no physical source");
     const rows = sheet.querySelectorAll<HTMLElement>(".parcel");
-    const detach = attachStageRaf(stage);
-    stage.speed = speed || 1;
     const together = pieces.map((piece, i) => {
       const target = rows[i]!.getBoundingClientRect();
       const move = String(i);
@@ -98,53 +108,115 @@
         { move, to: { x: 0, y: 0, progress: 1 }, ms: 640, arc: -48, place: destination(piece) },
       ] };
     });
-    stage.play({ name: "Unpack", steps: [{ together }] }, "passing");
-    if (!speed) stage.tick(100_000);
-    return detach;
+    play({ name: "Unpack", steps: [{ together }] });
   });
 
   function pose(i: number) {
-    if (history || done) return "";
+    if (restored || history || done) return "";
     const p = stage.poses[i];
     if (!p?.progress) return "visibility: hidden";
     return `transform: translate(${p.x}px, ${p.y}px) rotate(${(p.progress - 1) * 12}deg) scale(${0.36 + p.progress * 0.64})`;
   }
+
+  function arrived(copy: number, label: number) {
+    return history || (done && (filedOnEntry || stage.poses[label + "-" + copy]?.progress === 1));
+  }
+
+  function flight(move: string) {
+    const p = stage.poses[move];
+    return p ? `translate(${p.x}px, ${p.y}px) scale(${p.sx}, ${p.sy})` : undefined;
+  }
+
+  function press() {
+    if (!labels.length) return;
+    stage.reset();
+    const desk = sheet.closest("[data-tray]")!;
+    const together = labels.flatMap(({ copies }, label) => copies.map((_, copy) => {
+      const move = label + "-" + copy;
+      const from = sheet.querySelector(`[data-copy="${move}"]`)!.getBoundingClientRect();
+      const to = desk.querySelector(`[data-slot="${move}"]`)!.getBoundingClientRect();
+      stage.add(move, { x: 0, y: 0, sx: 1, sy: 1, progress: 0 });
+      return { inOrder: [
+        { wait: label * 210 + copy * 60 },
+        { move, to: { x: to.left - from.left, y: to.top - from.top, sx: to.width / from.width,
+          sy: to.height / from.height, progress: 1 }, ms: 440, arc: -38, place: "Field manual" },
+      ] };
+    }));
+    play({ name: "Press action stickers", steps: [{ together }] });
+  }
+
+  // A peer can press while this desk is still unpacking. Measure only after the rows settle.
+  $effect(() => {
+    if (done && !filedOnEntry) untrack(press);
+  });
 </script>
 
-<div class="delivery" bind:this={sheet} {@attach feedback("PackageContents", () => ({ source: item.id }))}>
+<div class="delivery" class:transfer={labels.length > 0} bind:this={sheet} {@attach feedback("PackageContents", () => ({ source: item.id }))}>
   <PaperSheet {palette} stock="security" elevated crease>
     <div class="record">
       <h3>{item.kind === "box" ? BOX_METADATA[item.id].title : item.id === "47" ? "Entrance" : history ? "Filed" : "From the dossier"}</h3>
       <ul>
         {#each pieces as piece, i (i)}
-          <li class:fixed-mark={(done || history) && permanent(piece)}>
-            <span class="parcel" class:illustrated={piece.art || piece.stickers} style={pose(i)}>
-              {#if piece.art}
-                <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"}>
-                  <ArchivePrint src={piece.art} label={piece.label} />
-                </span>
-              {:else if piece.stickers}
-                <span class="stickers">
-                  {#each piece.stickers as src, index (index)}
-                    <span><ArchivePrint {src} label="" /></span>
-                  {/each}
-                </span>
-              {/if}
-              <span class="caption"><b class={piece.kind}>{piece.mark}</b>{piece.label}</span>
-            </span>
-            <strong>{destination(piece)}</strong>
-          </li>
+          {#if piece.to === "reference"}
+            {@const label = i - (pieces.length - labels.length)}
+            {@const batch = labels[label]!}
+            <li class="batch">
+              <InspectSlip {palette} headline={batch.title} placement="top" disabled={!landed || (done && !arrived(batch.copies.length - 1, label))}>
+                {#snippet trigger()}
+                  <button type="button" class="parcel" style={pose(i)} onclick={() => { if (!inventory) file(); }}
+                    aria-label={piece.label} aria-describedby={"action-copy-" + label} aria-disabled={!landed || !onfinish || done || submitted || inventory}>
+                    {#each batch.copies.toReversed() as copy, index (copy.id)}
+                      {@const n = batch.copies.length - 1 - index}
+                      {@const move = label + "-" + n}
+                      {#if !arrived(n, label)}
+                        <span data-copy={move} style:--offset={n} style:transform={flight(move)} aria-hidden="true">
+                          <ArchivePrint src={copy.src} label="" />
+                        </span>
+                      {/if}
+                    {/each}
+                    {#if arrived(batch.copies.length - 1, label)}<strong>✓ Field manual</strong>{/if}
+                    <b>{piece.label}</b>
+                  </button>
+                {/snippet}
+                {batch.text}
+              </InspectSlip>
+              <span hidden id={"action-copy-" + label}>{batch.text}</span>
+            </li>
+          {:else}
+            <li class:fixed-mark={(done || history) && permanent(piece)}>
+              <span class="parcel" class:illustrated={piece.art || piece.stickers} style={pose(i)}>
+                {#if piece.art}
+                  <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"}>
+                    <ArchivePrint src={piece.art} label={piece.label} />
+                  </span>
+                {:else if piece.stickers}
+                  <span class="stickers">
+                    {#each piece.stickers as src, index (index)}
+                      <span><ArchivePrint {src} label="" /></span>
+                    {/each}
+                  </span>
+                {/if}
+                <span class="caption"><b class={piece.kind}>{piece.mark}</b>{piece.label}</span>
+              </span>
+              <strong>{destination(piece)}</strong>
+            </li>
+          {/if}
         {/each}
       </ul>
       {#if note}<p>{note}</p>{/if}
-      {#if onfinish || done}
-        <button type="button" data-finish aria-disabled={!landed || done} onclick={file}>
-          {done ? "Filed" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
-        </button>
+      {#if submitted}
+        <button type="button" data-finish onclick={async () => { submitted = false; await tick(); finish.focus(); }}>Reset gesture</button>
       {/if}
+      <button type="button" bind:this={finish} data-finish class:concealed={submitted || (!onfinish && !done)}
+        aria-disabled={!landed || done || !onfinish || submitted} onclick={file}>
+          {done ? "Filed" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
+      </button>
     </div>
   </PaperSheet>
 </div>
+{#if labels.length}
+  <ReferenceCards {item} {palette} {view} {arrived} />
+{/if}
 
 <style>
   .delivery { width: 48%; }
@@ -168,7 +240,8 @@
   strong, p { font-family: var(--font-typewriter); font-size: var(--font-size-label); }
   strong { text-align: right; color: var(--ink-stamp-allied); }
   p { font-weight: 700; }
-  button {
+  [data-finish] {
+    grid-area: 4 / 1;
     justify-self: end;
     border: 0.16rem solid currentColor;
     color: var(--ink-stamp-soviet);
@@ -178,6 +251,32 @@
     text-transform: uppercase;
   }
   button[aria-disabled="false"] { cursor: pointer; }
-  button[aria-disabled="true"] { opacity: 0.6; }
+  [data-finish][aria-disabled="true"] { opacity: 0.6; }
+  .concealed { visibility: hidden; }
   button:focus-visible { outline-color: var(--ink-paper); }
+  .transfer { width: 100%; align-self: start; z-index: 1; }
+  .transfer .record { padding: var(--space-3); gap: var(--space-2); }
+  .transfer li { padding-block: var(--space-1); font-size: var(--font-size-label); }
+  .transfer .parcel { padding: 0; box-shadow: none; background: transparent; }
+  .transfer b { height: auto; padding: var(--space-1); }
+  .transfer .batch { display: grid; justify-content: stretch; gap: var(--space-1); }
+  .batch .parcel { display: grid; position: relative; width: 100%; gap: var(--space-1); }
+  .batch .parcel::before { content: ""; grid-area: 1 / 1; width: 100%; aspect-ratio: 5.5; }
+  .transfer li:not(.batch) strong { white-space: nowrap; border-bottom: 0.125rem solid transparent; }
+  .transfer li:not(.batch) strong::before { content: "✓ "; visibility: hidden; }
+  .transfer li.fixed-mark strong::before { visibility: visible; }
+  .transfer li.fixed-mark strong { border-color: currentColor; }
+  .batch b { background: transparent; color: var(--ink-paper); }
+  .batch strong { grid-area: 1 / 1; text-align: center; }
+  [data-copy] {
+    position: absolute;
+    left: calc(var(--offset) * 0.25rem);
+    top: calc(var(--offset) * 0.2rem);
+    width: calc(100% - 0.75rem);
+    aspect-ratio: 6.6;
+    transform-origin: top left;
+    box-shadow: var(--shadow-slip);
+    background: var(--ink-paper);
+  }
+  [data-copy] :global(img) { object-fit: fill; }
 </style>

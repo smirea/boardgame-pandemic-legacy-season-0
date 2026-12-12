@@ -70,7 +70,6 @@ export const BOX_METADATA = {
       { kind: "barrier", mark: "X", label: `${supply.checkpointTokens} checkpoints`, to: "supply" },
       { kind: "sticker", mark: "X", label: "Pursuit after escalation", to: "board" },
       { kind: "sticker", mark: "X", label: "Checkpoints", to: "board" },
-      { kind: "sticker", mark: "N", label: "Create checkpoint", to: "reference" },
     ],
   },
   "0005": {
@@ -82,8 +81,6 @@ export const BOX_METADATA = {
     contents: [
       { kind: "plan", mark: "70", label: "Safehouse · Operations 70–71", to: "mexico-city" },
       { kind: "chit", mark: "?", label: `${pack.box0006Tokens.length} security tokens`, to: "supply" },
-      { kind: "sticker", mark: "P", label: "Enter / exit site", to: "reference" },
-      { kind: "sticker", mark: "Q", label: "Infiltrate", to: "reference" },
     ],
   },
   "0007": {
@@ -92,7 +89,6 @@ export const BOX_METADATA = {
       { kind: "pass", mark: "II", label: "Neutral cover occupations", to: "passports" },
       { kind: "sticker", mark: "II", label: "Transport Crew", to: "passports" },
       { kind: "chit", mark: "+", label: `${supply.actionTokens} action tokens`, to: "supply" },
-      { kind: "sticker", mark: "M", label: "Change alias", to: "reference" },
     ],
   },
   "0008": {

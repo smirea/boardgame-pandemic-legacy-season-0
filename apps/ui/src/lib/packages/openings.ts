@@ -1,6 +1,6 @@
 import { pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
-import { entranceFace, inserts } from "./pocketPrints.ts";
+import { entranceFace, inserts, labelsFor } from "./pocketPrints.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import {
   BOX_METADATA, contentsOf, DOSSIER_FOLIOS, rulePiece, TRAY_BOX_IDS,
@@ -25,7 +25,6 @@ export function origin(task: Opening) {
   return task.id === "47" ? "Entrance card 47" : `Pocket ${task.id}`;
 }
 
-const reference = { "35": "Disrupt trial", "36": "Get treatment", "37": "Disable satellite", "39": "Unlock hatchway" };
 const stickers = {
   "30": "Counter surveillance", "38": "Exposed cities", "42": "Tunnels",
   "43": "Chronic infection", "44": "Control center bugs", "46": "Exposed cities",
@@ -38,10 +37,6 @@ function pocket(id: DoorId): PackagePiece[] {
   }));
   const liabilities = pack.liabilities.filter((item) => item.unlockedBy === id);
   if (liabilities.length) return liabilities.map(({ name }) => ({ kind: "sticker", label: name, mark: id, to: "liabilities" }));
-  if (id in reference) {
-    const copies = inserts(id);
-    return [{ kind: "sticker", label: `${copies.length} × ${reference[id as keyof typeof reference]}`, mark: id, to: "reference", art: copies[0] }];
-  }
   if (id in stickers) {
     const sheet = inserts(id);
     return [{ kind: "sticker", label: `${sheet.length} × ${stickers[id as keyof typeof stickers]}`, mark: id, to: "reserve", stickers: sheet }];
@@ -70,7 +65,11 @@ function pocket(id: DoorId): PackagePiece[] {
 }
 
 export function contents(task: Opening) {
-  return task.kind === "box" ? contentsOf(task.id) : pocket(task.id);
+  const labels = labelsFor(task).map(({ title, copies }): PackagePiece => ({
+    kind: "sticker", label: `${copies.length} × ${title}`, mark: task.id, to: "reference",
+  }));
+  if (task.kind === "door") return labels.length ? labels : pocket(task.id);
+  return contentsOf(task.id).concat(labels);
 }
 
 export const boxes: BoxId[] = [...TRAY_BOX_IDS, "0003"];
@@ -80,5 +79,5 @@ for (const id of Object.keys(BOX_METADATA) as BoxId[]) {
   if (!boxes.includes(id) || !pack.boxArchive[id]?.length) throw new Error(`Missing compartment ${id}`);
 }
 for (const id of Object.keys(pack.doorArchive) as DoorId[]) {
-  if (!doors.includes(id) || !pocket(id).length) throw new Error(`Missing pocket ${id}`);
+  if (!doors.includes(id) || !contents({ kind: "door", id }).length) throw new Error(`Missing pocket ${id}`);
 }

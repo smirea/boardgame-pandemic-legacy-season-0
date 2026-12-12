@@ -1,8 +1,10 @@
-import { pack, type DoorId } from "@repo/game";
+import { pack, PASSPORT_COLORS, type DoorId } from "@repo/game";
+import { referenceStickers } from "#lib/cards/catalog.ts";
+import type { Opening } from "./openings.ts";
 import { printedSide, type PrintRecord } from "#lib/archive.ts";
 
 const records = Object.values(import.meta.glob<PrintRecord>(
-  "../../../../../docs/game/records/{door,tile,pearl}/*.json",
+  "../../../../../docs/game/records/{box,door,tile,pearl}/*.json",
   { eager: true, import: "default" },
 ));
 const byId = new Map(records.map((entry) => [entry.id, entry]));
@@ -22,4 +24,21 @@ export function inserts(id: DoorId) {
     .filter(({ text }) => !text.includes(`DOOR ${id}`));
   if (!labels.length) throw new Error(`No stickers in pocket ${id}`);
   return labels.map(({ url }) => url);
+}
+
+const actionLabels = referenceStickers.map(({ title, text, source }) => {
+  const copies = record(`${source.kind}/${source.id}`).edges
+    .filter(({ targetId }) => targetId.startsWith("tile/"))
+    .map(({ targetId }) => record(targetId))
+    .filter(tile => tile.faces.some(face => face.id === "front" &&
+      face.transcription.startsWith(title) && !face.transcription.includes("\nRULE ")))
+    .map(tile => ({ id: tile.id, src: printedSide(tile, "front").url }));
+  if (copies.length !== PASSPORT_COLORS.length || new Set(copies.map(copy => copy.id)).size !== copies.length) {
+    throw new Error(`Expected one ${title} sticker per action reference in ${source.id}`);
+  }
+  return { source, title, text, copies };
+});
+
+export function labelsFor(item: Opening) {
+  return actionLabels.filter(({ source }) => source.kind === item.kind && source.id === item.id);
 }

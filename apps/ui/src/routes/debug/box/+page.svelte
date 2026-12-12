@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { setContext } from "svelte";
+  import { setPackageRate } from "#lib/packages/motion.svelte.ts";
+  import { labelsFor } from "#lib/packages/pocketPrints.ts";
   import { createMilestoneScenario, pack, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import type { PackageTask } from "#lib/game/surfaces.ts";
   import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
@@ -51,16 +52,16 @@
   let speed = $state(1);
   let intensity = $state(0);
   let step = $state<HandlingStep>();
-  const trials = $derived(task.kind === "expose" || (task.kind === "destroy" && task.item === "blanks"));
+  const opening = $derived(task.kind === "box" || task.kind === "door" ? task : undefined);
   const steps = $derived(handlingSteps(task));
-  setContext("package-motion", () => speed);
+  setPackageRate(() => speed);
 
   function replay(next: PackageTask = task, staged: PlayerView = view, restore?: HandlingStep) {
     completions = 0;
     dropNext = false;
     task = next;
     view = staged;
-    step = restore;
+    step = restore ?? (next.kind === "box" || next.kind === "door" ? handlingSteps(next)[0] : undefined);
     revision++;
   }
 
@@ -93,6 +94,13 @@
     replay(next, projected);
   }
 
+  function last(item: Opening) {
+    const projected = projection("december-sabik");
+    projected.campaign.openedBoxes = projected.campaign.openedBoxes.filter(id => id !== item.id);
+    projected.campaign.openedDoors = projected.campaign.openedDoors.filter(id => id !== item.id);
+    replay(item, projected);
+  }
+
   function fixture(next: PackageTask, at: MilestoneId, changes: Partial<PlayerView["campaign"]> = {}) {
     const projected = projection(at);
     Object.assign(projected.campaign, changes);
@@ -105,16 +113,17 @@
     <header>
       <button type="button" onclick={() => replay()}>Replay</button>
       <label><input type="checkbox" bind:checked={readonly} /> Read only</label>
-      {#if (task.kind === "destroy" || task.kind === "expose") && !readonly && !completions && !settled(step ?? steps[0]!)}
+      {#if (task.kind === "destroy" || task.kind === "expose" || step === "delivery") && !readonly && !completions && !settled(step ?? steps[0]!)}
         <label><input type="checkbox" bind:checked={dropNext} /> Drop next confirmation</label>
       {/if}
-      <select aria-label="Motion" bind:value={speed} onchange={() => replay()}>
+      <select aria-label="Motion" bind:value={speed}>
+        <option value={8}>8× replay</option>
         <option value={1}>Normal motion</option>
         <option value={0.25}>Quarter speed</option>
         <option value={0}>Reduced motion</option>
       </select>
       <output>Completions · {completions}</output>
-      {#if trials}
+      {#if opening || task.kind === "expose" || task.kind === "destroy"}
         <div class="cases">
           Restore
           {#each steps as position (position)}
@@ -133,6 +142,12 @@
     </div>
   </div>
   <aside aria-label="Package registry">
+    <h2>Last addition · issued cards</h2>
+    <div class="cases">
+      {#each openings.filter(item => labelsFor(item).length) as item (item.id)}
+        <button type="button" onclick={() => last(item)}>{origin(item)} last</button>
+      {/each}
+    </div>
     <h2>Inventory · staged views</h2>
     <div class="cases">
       <button type="button" onclick={() => stage(inventory)}>New box</button>

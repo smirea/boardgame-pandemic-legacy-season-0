@@ -1,6 +1,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
@@ -20,6 +21,7 @@
     moment: Moment;
   } = $props();
 
+  setPackageRate(() => session.playbackRate);
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
   const voted = $derived(session.ballots.some((b) => b.player === session.player));

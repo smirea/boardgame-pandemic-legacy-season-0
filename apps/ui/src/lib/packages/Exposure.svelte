@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { getContext, onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pack } from "@repo/game";
   import { loadMapBase } from "#lib/board/mapBase.ts";
   import { printFace } from "#lib/board/paint.ts";
   import type { GameBoxProps, PackageTask } from "#lib/game/surfaces.ts";
-  import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
+  import { packageStage } from "./motion.svelte.ts";
   import { exposurePrint } from "./exposure.ts";
   import InfectionSlip from "./InfectionSlip.svelte";
 
@@ -14,11 +14,11 @@
     done: boolean;
   } = $props();
 
-  const motion = getContext<(() => number) | undefined>("package-motion");
+  let failed = $state(false);
   const city = $derived(pack.cityById[task.city]);
   let base = $state.raw<HTMLImageElement>();
   const print = $derived(base && exposurePrint(palette, base, task.city, task.intensity));
-  const stage = new Stage();
+  const { stage, play } = packageStage();
   const source = { x: 144, y: 37, scale: 1.8 };
   let map = $state<HTMLElement>()!;
   let handle = $state<HTMLButtonElement>()!;
@@ -28,10 +28,20 @@
   const active = $derived(!!oncomplete && !done && !submitted);
   const placed = $derived(done && stage.poses.sticker?.scale === 1);
 
-  onMount(() => {
-    void loadMapBase().then(image => base = image);
-    return attachStageRaf(stage);
-  });
+  async function load(retry = false) {
+    failed = false;
+    try {
+      base = await loadMapBase();
+    } catch {
+      failed = true;
+    }
+    if (retry) {
+      await tick();
+      handle?.focus({ preventScroll: true });
+    }
+  }
+
+  onMount(() => { void load(); });
 
   function cancel() {
     if (!drag) return;
@@ -91,7 +101,10 @@
       submitted = false;
       if (!done) pose = source;
     }
-    if (!print) return;
+    if (!print) {
+      previous = done;
+      return;
+    }
     const target = { x: print.left, y: print.top, scale: 1 };
     if (previous === done) {
       if (done) stage.add("sticker", target);
@@ -104,13 +117,10 @@
       pose = source;
       return;
     }
-    const speed = motion?.() ?? 1;
-    stage.speed = speed || 1;
     stage.add("sticker", untrack(() => pose));
-    stage.play({ name: "Press exposure sticker", steps: [
+    play({ name: "Press exposure sticker", steps: [
       { move: "sticker", to: target, ms: 320, ease: "snap", place: city.name },
-    ] }, "passing");
-    if (!speed) stage.tick(100_000);
+    ] });
   });
 </script>
 
@@ -151,6 +161,10 @@
         Press the sticker or drag it to {city.name}
       {/if}
     </p>
+  {:else if failed}
+    <p role="alert">Couldn’t load the map for {city.name}. <button type="button" onclick={() => load(true)}>Retry map</button></p>
+  {:else}
+    <p role="status">Loading map for {city.name}…</p>
   {/if}
 </section>
 

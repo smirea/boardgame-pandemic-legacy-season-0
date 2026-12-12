@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { getContext } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { originalSide } from "#lib/cards/catalog.ts";
@@ -18,8 +17,6 @@
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
   const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
   const crush = $derived(task.item === "box-0005");
-  const motion = getContext<(() => number) | undefined>("package-motion");
-  const speed = $derived(motion?.() ?? 1);
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
   const warning = {
@@ -101,7 +98,7 @@
 <svelte:document onkeydown={disarm} />
 <svelte:window onblur={cancel} />
 
-<section aria-label="Permanent loss" style:--time-scale={speed ? 1 / speed : 0} {@attach feedback("Destruction", () => ({ item: task.item }))}>
+<section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
   <button type="button" bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
@@ -206,7 +203,4 @@
     transform: translateY(calc(var(--pull) * 4%)) rotate(calc(var(--pull) * 24deg));
   }
   .done > span { filter: saturate(0.5); transition: filter calc(360ms * var(--time-scale)) ease-out, transform calc(420ms * var(--time-scale)) var(--ease-mechanical); }
-  @media (prefers-reduced-motion: reduce) {
-    .done > span { transition: none; }
-  }
 </style>

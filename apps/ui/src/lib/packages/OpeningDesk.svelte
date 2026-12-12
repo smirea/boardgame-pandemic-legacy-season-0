@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getContext, tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import type { BoxId, DoorId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -7,13 +7,12 @@
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
   import { disclosed, origin, slotState, type Opening } from "./openings.ts";
-  import { entranceCover } from "./pocketPrints.ts";
+  import { entranceCover, labelsFor } from "./pocketPrints.ts";
   import DepositBox from "./DepositBox.svelte";
   import Delivery from "./Delivery.svelte";
 
   let { view, task, palette, step, oncomplete }: Required<Pick<GameBoxProps, "step">> & GameBoxProps = $props();
-  const motion = getContext<(() => number) | undefined>("package-motion");
-  const speed = $derived(motion?.() ?? 1);
+  const restored = untrack(() => step === "delivery" || step === "filed");
   const campaign = $derived(view.campaign);
   const inventory = $derived(task.kind === "inventory");
   const target = $derived(task.kind === "door" || task.kind === "box" ? task : undefined);
@@ -26,6 +25,7 @@
   const current = $derived(inventory && inspection && disclosed(campaign, inspection) ? inspection : target);
   const past = $derived(current && disclosed(campaign, current));
   const revealed = $derived(current && (past || opened) ? current : undefined);
+  const transfer = $derived(revealed && labelsFor(revealed).length > 0);
   const closed = $derived(target?.kind === "box" && !past && layer === "lid");
   const concealed = $derived(target?.kind === "box" && target.id === "0003" && !past && layer !== "bottom");
   const showTray = $derived(!current || current.kind === "box");
@@ -106,7 +106,7 @@
 {/snippet}
 
 <section bind:this={desk} class:browse={!current} aria-label="Game box" {@attach feedback("DepositTray")}
-  style:--time-scale={speed ? 1 / speed : 0}
+  class:transfer class:restored
   onkeydowncapture={(event) => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}>
   <header>
     <h2 aria-live="polite">{heading}</h2>
@@ -161,7 +161,7 @@
     </div>
 
     {#if revealed}
-      <Delivery {palette} {view} {speed} item={revealed} history={!!past} {done}
+      <Delivery {palette} {view} {restored} item={revealed} history={!!past && !opened} {done}
         onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
     {:else if current}
       <div class="cover" aria-hidden="true">
@@ -181,6 +181,21 @@
   h3 { font-size: var(--font-size-card-title); text-align: center; }
   .spread { justify-content: center; min-height: min(38rem, 76cqh); }
   .stock { width: 49%; display: grid; justify-items: center; gap: var(--space-4); position: relative; }
+  .transfer { width: min(96%, 82rem); }
+  .transfer .spread {
+    display: grid;
+    grid-template-columns: 37% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: var(--space-4);
+    align-content: center;
+  }
+  .transfer .stock { width: 100%; align-self: end; }
+  .transfer .tray { width: min(60%, 26cqh); padding: var(--space-2); gap: var(--space-1); }
+  .transfer .folio { width: min(90%, 20rem); }
+  .transfer .pocket { min-height: min(3rem, 5cqh); }
+  .transfer .pocket strong { font-size: var(--font-size-card-title); }
+  .restored .safe.spent, .restored .tray, .restored .hidden-safe, .restored .pocket.empty.active::before { animation: none; }
+  .restored .pocket.empty.active::before { display: none; }
   .browse .stock { width: 100%; }
   .lid { width: min(63%, 84cqh); margin: 0 auto; display: block; transform: rotate(-2deg); box-shadow: var(--shadow-document); }
   .cover { width: 47%; transform: rotate(3deg); box-shadow: var(--shadow-document); }
