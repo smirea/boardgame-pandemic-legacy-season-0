@@ -196,6 +196,10 @@ export function unseenGear(w: Wardrobe, viewer: PlayerId) {
 export function isWearing(look: Disguise, item: Gear) {
   return item.slot === "accessory" ? look.accessory.includes(item.id) : look[item.slot] === item.id;
 }
+export function portraitOwner(wardrobe: Wardrobe, person: string) {
+  return PASSPORT_COLORS.find(color => wardrobe.operatives[color].person === person);
+}
+
 export function wornBy(w: Wardrobe, item: Gear) {
   if (item.slot === "hair" && !awardById.has(item.id)) return;
   return booklets.find((b) => isWearing(booklet(w, b).look, item));
@@ -218,8 +222,8 @@ export function fittingRefusal(w: Wardrobe, change: Fitting, access: Access = "p
     if (!peopleIds.includes(value as Person)) return "Unknown operative";
     if (access === "preview") return null;
     if (agent.fixed) return "This operative has signed their identity";
-    if (PASSPORT_COLORS.some((c) => c !== color && w.operatives[c].person === value))
-      return "Already assigned";
+    const holder = portraitOwner(w, value);
+    if (holder && holder !== color) return "Already assigned";
     return null;
   }
   if (!gearSlots.includes(slot)) return "Invalid wardrobe slot";

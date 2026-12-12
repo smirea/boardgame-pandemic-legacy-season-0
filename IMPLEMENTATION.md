@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `379ccd1`, verified individual signatures, shared reserve booklets and group filing in January, April and August. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `b48bf4e`, verified portrait claims, release and keyboard selection across two shared reserve booklets. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -13,7 +13,7 @@
 | A · Workbenches | 24 milestones and 25 scenarios share the production systems. Both new [December scenarios](docs/playtests/crowded-check.md) are also available on the CLI. | Reconcile the older board transcription with the scan. |
 | B–C · Table | Group votes, seat handovers, [map controls](docs/playtests/aim-check.md) and four full hands at both laptop sizes. | Motion interruptions, campaign disclosure boundaries and remaining movement and status cues. |
 | D–E · Sessions and actions | [Recovery](docs/playtests/contracts-check.md#campaign-first-then-replay), shared payment choices, individual draws and off-turn Events exercised. | Production signaling, all interrupt paths, refusals and [effect evidence](docs/playtests/effect-check.md). |
-| F · People and files | [Simultaneous signing](docs/playtests/wardrobe-shared-check.md), [passport editing and upgrades](docs/playtests/passport-edit.md), issued booklets, [travel](docs/playtests/travel-check.md), [manual](docs/playtests/reference-check.md) and shared forms. | Review claimed faces. Coordinate with the separate artwork owner. |
+| F · People and files | [Simultaneous signing](docs/playtests/wardrobe-shared-check.md), [passport editing and upgrades](docs/playtests/passport-edit.md), issued booklets, [travel](docs/playtests/travel-check.md), [manual](docs/playtests/reference-check.md) and shared forms. | Verify the remaining outfit and portrait combinations at all scales with the artwork owner. |
 | G · Story and objects | [Six corrected recordings](docs/playtests/sound-check.md), grade and confrontation cues, box and sticker handling, [briefcase](docs/playtests/briefcase-check.md). | Remaining live sounds, interruption timing, listening and the full story audit. |
 | H–M · Campaign | [Four sites](docs/playtests/room-check.md), [upgrades](docs/playtests/budget-check.md), both December confrontations and [annual review](docs/playtests/outcome-check.md) rehearsed. | Recheck opening corrections, May findings and earned endings. Every conditional outcome still needs evidence. |
 | P–V · Verification | Three independent player profiles, notes and rotating captures. [Recorded commands and cues](docs/playtests/transition-check.md) have a separate audit. | Continue July through the last game, fork the earned November decision, reconcile omissions and obtain the full Neon XHigh audit. |
@@ -206,7 +206,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 ## F · Operatives, paperwork and lasting changes
 
 - [ ] F01 Use [one portrait painter](apps/ui/src/lib/agents/identity.svelte.ts) across builder, seat, map, identity, vote and rewards. Verify every compatible base, cut, collar, hat, glasses, hair, facial hair, pin, contrast, crop and frame combination at the relevant sizes.
-- [ ] F02 Keep the [builder and passport direction](docs/design/directives/002-operatives.md). Choose, preview, change, remove, inspect a real booklet and return without losing a draft. Sign explicitly, handle occupation conflicts and give each player control of their own identity.
+- [x] F02 Keep the [builder and passport direction](docs/design/directives/002-operatives.md). Choose, preview, change, remove, inspect a real booklet and return without losing a draft. Sign explicitly, handle occupation conflicts and give each player control of their own identity.
 - [x] F03 Land each issued passport separately. Pull any issued booklet from the stack, open it, turn pages and return it. Fit the identity, signature, seals, occupation, specialization, gear, uses, liabilities, status and actual visits on a fully equipped spread. Never hint at a future booklet.
 - [ ] F04 Scratch cover, mitigate, discover a liability, choose among valid marks, burn, replace with a temporary identity and apply effects to the correct person or booklet. Handle simultaneous losses, a dead contact and permanent marks shared across aliases. Make keyboard handling equally deliberate.
 - [ ] F05 Follow the [travel house rule](docs/wardrobe.md) across four colors and three affiliations. A first arrival marks only the correct register. Keep temporary aliases, repeated cities, sharing, reserve, fit restrictions, per-viewer New flags, changing groups, undo and reconnect correct.
@@ -405,6 +405,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `9946e73` | B04 D03 M00–01 M02 M03 M04 M11–12 · [opening alternatives](docs/playtests/opening-check.md) | Both laptop sizes, 29 recordings including historical misses, and three seats plus a spectator checked across seven failure debriefs. Two practice games left January totals at zero. |
 | 2026-12-12 · after `d92442a` | M00 D03 E01 F04 · [temporary cards](docs/playtests/opening-check.md) | Ran the deal and card choices on one screen and in a three-person room. Verified 81 setup commands in six new and historical recordings, then all 1,482 earned commands. |
 | 2026-12-12 · after `379ccd1` | M01 M04 M08 B09 D03 F02 · [spare booklets](docs/playtests/opening-check.md#signing-the-spares-after-379ccd1) | 18 saved histories and 180 authority checks, plus shared review, withdrawal, reload, spectator restrictions and signing conflicts. Table protocol 7. |
+| 2026-12-12 · after `b48bf4e` | F01 F02 F05 · [shared wardrobe](docs/playtests/wardrobe-shared-check.md) | Twelve editable portraits held position on both laptops. A taken tile named the holder, remained focused through release and accepted the next Enter. Two players signed and filed the four with an observer present. |
 
 ### Milestone follow-through
 
@@ -448,7 +449,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] M01, D03, F02. Let the group sign all four passports, including unassigned booklets.
 - [x] H03, M12C. Respect D144’s distinct instructions and keep Door 41 visible when Area 8 opens later.
 - [x] F02, F04. Keep the inactive booklet’s spent powers and close the fitting when its owner loses control or the alias burns.
-- [ ] F01, F05. Resolve claimed faces in the builder.
+- [x] F01, F05. Keep claimed portraits in place and show the holder on hover and focus. Recheck remote release and keyboard selection.
 - [ ] B04, B05, B08, G04, G07. Scope scores and peeks, disclose finished readings, make scratches follow their cause, read box 0005 before destroying the deck, bind handling cues at the gesture and pause for January signing at 01-02.
 - [x] B02, C02, C04, C10. Keep passive orders readable, close the spread on map entry and return to the selected card by keyboard.
 - [x] F05. Check arrival stamps clear of other people and objectives at maximum load.

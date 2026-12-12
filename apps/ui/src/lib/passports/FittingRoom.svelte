@@ -2,7 +2,7 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, fittedLook, fittingRefusal, isWearing, people, unseenGear,
+    appearanceFor, fittedLook, fittingRefusal, isWearing, PASSPORT_COLORS, unseenGear,
     type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -12,7 +12,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import GearTag from "./GearTag.svelte";
-  import { cabinet, type Choice } from "./cabinet.ts";
+  import { assignmentLabel, cabinet, type Choice } from "./cabinet.ts";
   import GearSwatch from "./GearSwatch.svelte";
 
   let {
@@ -88,7 +88,10 @@
       return decision.signed[color].name;
     }
     const seat = seatForPassport(view, color);
-    return view.table.seats.find((s) => s.seat === seat)?.name ?? people[wardrobe.operatives[color].person].name;
+    const assigned = view.table.seats.find(s => s.seat === seat);
+    if (assigned) return assigned.name;
+    const reserve = PASSPORT_COLORS.filter(c => !seatForPassport(view, c));
+    return `Reserve ${reserve.indexOf(color) + 1}`;
   }
 
   function fit(choice: Choice) {
@@ -210,7 +213,7 @@
                   aria-disabled={taken || disabled ? true : undefined}
                   data-piece={value}
                   aria-pressed={active}
-                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · Worn by " + wearerName(taken) : "")}
+                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · " + assignmentLabel(choice) + " " + wearerName(taken) : "")}
                   aria-describedby={inspecting ? hintId : undefined}
                   tabindex={choice === anchor ? 0 : -1}
                   onpointermove={(e) => {

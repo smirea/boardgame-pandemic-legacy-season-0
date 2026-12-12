@@ -1,5 +1,5 @@
 import {
-  availableGear, fitsPerson, fittingRefusal, gearSlots, people, peopleIds, sameBook, unlockedGear, wornBy,
+  availableGear, fitsPerson, gearSlots, people, peopleIds, portraitOwner, sameBook, unlockedGear, wornBy,
   type Booklet, type Fitting, type Gear, type Wardrobe,
 } from "@repo/game";
 
@@ -11,14 +11,21 @@ const labels: Record<Slot, string> = {
   earrings: "Earrings", mouth: "Props", mark: "Details",
 };
 
+export function assignmentLabel(item: Choice) {
+  return item.slot === "baseId" ? "Assigned to" : "Worn by";
+}
+
 export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean, offered?: ReadonlySet<string>) {
   const access = workbench ? "preview" : "play";
   const person = wardrobe.operatives[book.color].person;
   const catalog = workbench ? availableGear(wardrobe, book, access) : unlockedGear(wardrobe).filter((item) => fitsPerson(person, item));
   const choices = new Map<Slot, Choice[]>();
-  choices.set("baseId", peopleIds
-    .filter((value) => !fittingRefusal(wardrobe, { ...book, slot: "baseId", value }, access))
-    .map((value) => ({ value, slot: "baseId", label: people[value].name })));
+  const portraits = workbench || !wardrobe.operatives[book.color].fixed ? peopleIds : [];
+  choices.set("baseId", portraits.map(value => {
+    const color = workbench ? undefined : portraitOwner(wardrobe, value);
+    const wearer = color && color !== book.color ? { color, affiliation: book.affiliation } : undefined;
+    return { value, slot: "baseId", label: people[value].name, wearer };
+  }));
   for (const slot of gearSlots) {
     const items: Choice[] = catalog.filter((g) => g.slot === slot)
       .map((gear) => {
