@@ -1,15 +1,37 @@
 <script lang="ts">
-  import { pack, type AliasView, type EntryStamp } from "@repo/game";
+  import { pack, type AliasView, type AssetId, type EntryStamp } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { contactPhoto, fitLine, occupationPrint } from "./prints.ts";
-  import { paintContactStrike } from "./passportData.ts";
+  import { getAsset, getLiability, paintContactStrike } from "./passportData.ts";
   import Impression from "./travel/Impression.svelte";
   import clip from "./art/brass.webp";
 
-  const brass = $props.id();
+  const reminders: Partial<Record<AssetId, string>> = {
+    "auth-715": "1 action to remove all agents in an active team’s city.",
+    "auth-424": "Remove 1 agent in an adjacent city once per turn.",
+    "auth-405": "Discard a City card to move a team there.",
+    "spy-camera": "Recover this city’s card from the discard pile.",
+    "tracking-device": "Peek at 2 Threat cards for free during actions.",
+    "gunbrella": "Neutralize 1 or 2 agents here.",
+    "black-book": "Discard a City card to build a safehouse there.",
+    "code-book": "Identify with 1 fewer card.",
+    "forged-papers": "Fly commercial to a Soviet city with its card.",
+    "experimental-medicine": "Remove all Disease cubes here.",
+    "portable-computing-device": "Infiltrate with keypad numbers off by 1.",
+    "suitcase-full-of-money": "Prevent 1 cover loss per box.",
+    "shortwave-radio": "Identify from any safehouse.",
+    "unapproved-supplements": "Remove 1 Disease cube in an adjacent city.",
+    "infrared-goggles": "Gain 2 Action tokens on entry or exit once per turn.",
+    "prescription-pills": "Hand limit +1 while active.",
+    "shop-owner": "Here, trade 2 City cards for 1 from discards.",
+    "crime-boss": "Remove 1 agent here or adjacent once per turn.",
+    "politician": "Here, give a City card anywhere once per turn.",
+  };
+
+  const id = $props.id();
   let { alias, palette, stamps, used }: {
     alias: AliasView;
     palette: Palette;
@@ -19,6 +41,8 @@
   const job = $derived(alias.occupation && pack.occupationById[alias.occupation]);
   const special = $derived(alias.specialization && pack.specializationById[alias.specialization]);
   const crowded = $derived(alias.assets.length + alias.liabilities.length >= 3);
+  const threeAcross = $derived(alias.assets.length === 3);
+  const wideLiability = $derived(crowded && alias.liabilities.length === 1);
   function strike(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot cross out contact");
@@ -26,7 +50,7 @@
   }
 </script>
 
-<section class:crowded aria-label="Credentials" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
+<section class:threeAcross aria-label="Credentials" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
   {#if job}
     <article>
       <h2><span {@attach fitLine}>{job.name}</span></h2>
@@ -37,11 +61,11 @@
         {/if}
       </p>
       <svg width="0" height="0" aria-hidden="true">
-        <filter id={brass} color-interpolation-filters="sRGB">
+        <filter id={id} color-interpolation-filters="sRGB">
           <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -5 5 0" />
         </filter>
       </svg>
-      <img class="clip" src={clip} alt="" style:filter={'url(#' + brass + ') drop-shadow(0.12rem 0.2rem 0.11rem var(--surface-coffee))'} />
+      <img class="clip" src={clip} alt="" style:filter={'url(#' + id + ') drop-shadow(0.12rem 0.2rem 0.11rem var(--surface-coffee))'} />
     </article>
   {/if}
   {#if special}
@@ -50,18 +74,26 @@
   {#if alias.assets.length || alias.liabilities.length || stamps.length}
     <div class="records">
       {#each alias.assets as item (item.id)}
-        {@const asset = pack.assetById[item.id]}
-        <InspectSlip {palette} headline={asset.name} align="right" placement="top" compact>
+        {@const asset = getAsset(item.id)}
+        {@const city = item.city && pack.cityById[item.city].name}
+        {@const spent = asset.maxBoxes && item.boxesChecked >= asset.maxBoxes}
+        {@const status = item.dead ? "Deceased" : spent ? "Spent" : used.includes(item.id) ? "Used this turn" : ""}
+        {@const hint = asset.category === "visa" ? "Move here for 1 action." : reminders[item.id]}
+        <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact>
           {#snippet trigger()}
-            <button type="button" class:dead={item.dead} class:photo={asset.category === "contact"}>
+            <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}>
               {#if asset.category === "contact"}
                 <img src={contactPhoto(item.id)} alt="" />
               {/if}
               <span>
+                <span hidden id={id + item.id}>{asset.text}</span>
                 <strong>{asset.name}</strong>
-                {#if item.city}<em>{pack.cityById[item.city].name}</em>{/if}
-                {#if item.dead}<em>Deceased</em>{/if}
-                {#if used.includes(item.id)}<em>Used this turn</em>{/if}
+                {#if city}<em>{city}</em>{/if}
+                {#if status}
+                  <em class="status">{status}</em>
+                {:else if hint && (!threeAcross || asset.category !== "contact")}
+                  <span class="hint"><RulesCopy text={hint} /></span>
+                {/if}
                 {#if asset.maxBoxes}
                   <span class="uses" aria-label={item.boxesChecked + " of " + asset.maxBoxes + " used"}>
                     {#each Array(asset.maxBoxes) as _, n (n)}<i>{n < item.boxesChecked ? "×" : ""}</i>{/each}
@@ -71,18 +103,18 @@
               {#if item.dead}<canvas width="280" height="176" aria-hidden="true" {@attach strike}></canvas>{/if}
             </button>
           {/snippet}
-          {#if item.dead}<b>Deceased</b>{/if}
           <RulesCopy text={asset.text} />
           {#if asset.maxBoxes}<p>{item.boxesChecked} of {asset.maxBoxes} used</p>{/if}
         </InspectSlip>
       {/each}
       {#each alias.liabilities as item (item.id)}
-        {@const liability = pack.liabilityById[item.id]}
-        <InspectSlip {palette} headline={liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact>
+        {@const liability = getLiability(item.id)}
+        {@const region = item.region && pack.regionNames[item.region]}
+        <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact>
           {#snippet trigger()}
-            <button type="button" class="liability">
-              <strong>{liability.name}</strong>
-              {#if item.region}<em>{pack.regionNames[item.region]}</em>{/if}
+            <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}>
+              <strong>{liability.name}{#if region} <em>{region}</em>{/if}</strong>
+              <span id={id + item.id} hidden={!wideLiability}><RulesCopy text={liability.text} /></span>
             </button>
           {/snippet}
           <RulesCopy text={liability.text} />
@@ -167,8 +199,10 @@
     align-items: stretch;
   }
   .records > :global(*) { grid-column: span 3; justify-content: center; min-width: 0; min-height: 0; }
-  .crowded .records > :global(.inspect-anchor:has(button:not(.liability))) { grid-column: span 2; }
-  .records:has(> :nth-child(3)) { grid-auto-rows: 1fr; }
+  .threeAcross .records > :global(.inspect-anchor:has(button:not(.liability))) { grid-column: span 2; }
+  .records > :global(.inspect-anchor:has(.wide)) { grid-column: span 6; }
+  .records:has(> :nth-child(3)) { grid-auto-rows: minmax(0, 1fr); }
+  .records:has(> :nth-child(3)):has(:global(.liability)) { grid-template-rows: 3fr 2fr; }
   .records > :global(.inspect-anchor:nth-child(odd)) { rotate: -2deg; }
   .records > :global(.inspect-anchor:nth-child(even)) { rotate: 1.6deg; }
   .imprint { display: flex; align-items: center; }
@@ -192,9 +226,19 @@
     line-height: 1.02;
   }
   button:hover, button:focus-visible { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
+  .hint {
+    display: block;
+    font-size: var(--font-size-label);
+    line-height: 1.08;
+    text-wrap: balance;
+    margin-top: var(--space-1);
+  }
+  .status { color: var(--ink-stamp-soviet); }
   .photo { flex-direction: row; }
   .photo > span { min-width: 0; overflow-wrap: anywhere; }
   .photo img { width: 40%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 32%; }
+  .threeAcross .photo img { width: 31%; }
+  .threeAcross .photo em { font-size: var(--font-size-label); }
   .dead canvas { position: absolute; inset: 0 auto 0 0; height: 100%; width: 49%; }
   .dead strong { text-decoration: line-through; }
   em { display: block; color: var(--ink-stamp-allied); }
@@ -206,6 +250,8 @@
     letter-spacing: 0.025em;
   }
   .liability em { color: inherit; text-transform: none; }
-  .uses { display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-1); }
+  .wide em { display: inline; }
+  .wide span { font-size: var(--font-size-label); text-transform: none; letter-spacing: normal; text-wrap: balance; }
+  .uses { font-variant-numeric: tabular-nums; display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-1); }
   i { width: 1em; height: 1em; border: 1px solid; }
 </style>

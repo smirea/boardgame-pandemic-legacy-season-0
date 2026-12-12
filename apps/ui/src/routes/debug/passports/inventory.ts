@@ -1,5 +1,6 @@
 import {
-  AFFILIATIONS, PASSPORT_COLORS, booklets, booklet, createMilestoneScenario, pack, viewFor,
+  AFFILIATIONS, PASSPORT_COLORS, booklets, booklet, createGameSession, createMilestoneScenario,
+  pack, resolveOneCoverScratch, toSave, viewFor,
   type Affiliation, type EntryStamp, type PassportColor, type PlayerView,
 } from "@repo/game";
 
@@ -39,8 +40,38 @@ export function inventory() {
   return viewFor(world, "p1");
 }
 
-export const scenes = ["Field kit", "First issue", "No issue", "Prologue", "All entries", "Temporary", "Scratch", "Batch", "Used this turn", "Read only"] as const;
+export const scenes = [
+  "Crowded", "Field kit", "Visas", "Used this turn", "Spent", "Inactive", "Burned", "Awaiting replacement",
+  "Replacement", "Temporary", "Mitigation", "Scratch", "Batch", "First issue", "No issue", "Prologue", "All entries", "Read only",
+] as const;
 export type Scene = (typeof scenes)[number];
+
+export function mitigation(color: PassportColor, affiliation: Affiliation) {
+  const { world } = toSave(createMilestoneScenario("december-cia", { playerCount: 4, seed: 42 }));
+  const game = world.game!;
+  const { seat, player } = world.table.seats.find(s => game.players[s.seat].passport === color)!;
+  game.active = seat;
+  game.players[seat].activeAlias = affiliation;
+  const page = world.campaign.passports[color].aliases[affiliation];
+  if (affiliation === "soviet") page.occupation = "collective-manager";
+  page.assets = [{ id: "suitcase-full-of-money", city: null, dead: false, boxesChecked: 2 }];
+  resolveOneCoverScratch(world, seat, "Surveillance", 0);
+  const view = viewFor(world, player);
+  const choices = view.options.flatMap(({ key, label, command }) => {
+    if (command.type !== "DECIDE" || command.answer.t !== "cover-mitigation") return [];
+    return [{
+      key, label, choice: command.answer.choice,
+      resolve() {
+        const session = createGameSession({ world });
+        session.dispatch(command);
+        return viewFor(session.state.world, player);
+      },
+    }];
+  });
+  const scratch = choices.find(o => o.choice === "scratch");
+  if (!scratch) throw new Error("Missing cover choice");
+  return { view, index: page.coverScratched, scratch, prevent: choices.filter(o => o !== scratch) };
+}
 
 export function example(source: PlayerView, scene: Scene, color: PassportColor, affiliation: Affiliation, index: number) {
   if (scene === "Prologue") return viewFor(createMilestoneScenario("prologue-play", { playerCount: 4 }).state.world, "p1");
@@ -48,6 +79,10 @@ export function example(source: PlayerView, scene: Scene, color: PassportColor, 
   const { passports, wardrobe } = view.campaign;
   const owner = passports[color];
   const player = Object.values(view.game!.players).find((p) => p.passport === color)!;
+  const selected = owner.aliases[affiliation];
+  const other = AFFILIATIONS.find(a => a !== affiliation)!;
+  if (scene === "Inactive" || scene === "Burned") player.activeAlias = other;
+  else if (scene !== "First issue" && scene !== "No issue") player.activeAlias = affiliation;
   for (const id of AFFILIATIONS) {
     const page = owner.aliases[id];
     page.created = scene !== "No issue" && (scene !== "First issue" || id === "allied");
@@ -59,39 +94,53 @@ export function example(source: PlayerView, scene: Scene, color: PassportColor, 
       page.coverScratched = 0;
       booklet(wardrobe, { color, affiliation: id }).stamps = [];
     }
-    if (scene === "Temporary") {
-      player.passport = null;
-      player.activeAlias = null;
-      player.tempAlias = "clinic-planner";
-      owner.chronicInfections = 2;
+    if (scene === "Temporary" || (id === affiliation && (scene === "Burned" || scene === "Awaiting replacement" || scene === "Replacement"))) {
       page.burned = true;
       page.coverScratched = track.indexOf("burned") + 1;
     }
     if ((scene === "Scratch" || scene === "Batch") && affiliation === id) {
       page.coverScratched = index + 1;
       page.burned = track[index] === "burned";
-      player.activeAlias = page.burned ? null : affiliation;
-      if (page.burned) {
-        player.passport = null;
-        player.needsTempAlias = true;
-      }
     }
     page.revealedCoverTrack = track.slice(0, page.coverScratched);
   }
+  if (selected.burned && scene !== "Burned") {
+    player.passport = null;
+    player.activeAlias = null;
+    player.tempAlias = scene === "Temporary" || scene === "Replacement" ? "clinic-planner" : null;
+    player.needsTempAlias = !player.tempAlias;
+    if (player.tempAlias) owner.chronicInfections = 2;
+  }
   const book = booklet(wardrobe, { color, affiliation });
+  if (scene === "Crowded" || scene === "Read only" || scene === "Inactive") {
+    selected.assets = [
+      { id: "auth-715", city: null, boxesChecked: 0, dead: false },
+      { id: "visa-1", city: "san-francisco", boxesChecked: 0, dead: false },
+      { id: "shop-owner", city: "buenos-aires", boxesChecked: 0, dead: false },
+    ];
+  }
+  if (scene === "Visas") {
+    selected.assets = [
+      { id: "visa-1", city: "mexico-city", boxesChecked: 0, dead: false },
+      { id: "visa-2", city: "istanbul", boxesChecked: 0, dead: false },
+      { id: "visa-7", city: "johannesburg", boxesChecked: 0, dead: false },
+    ];
+  }
   if (scene === "Used this turn") {
     view.game!.active = player.seat;
-    player.activeAlias = affiliation;
-    player.usedThisTurn = ["tracking-device"];
-    owner.aliases[affiliation].assets = [{ id: "tracking-device", city: null, boxesChecked: 0, dead: false }];
+    player.usedThisTurn = ["tracking-device", "politician", "auth-424"];
+    selected.assets = [
+      { id: "tracking-device", city: null, boxesChecked: 0, dead: false },
+      { id: "politician", city: "johannesburg", boxesChecked: 0, dead: false },
+      { id: "auth-424", city: null, boxesChecked: 0, dead: false },
+    ];
   }
   if (scene === "All entries") book.stamps = visits;
-  if (scene === "Field kit") {
-    const page = owner.aliases[affiliation];
-    page.assets = [
+  if (scene === "Field kit" || scene === "Spent") {
+    selected.assets = [
       { id: "shop-owner", city: "paris", boxesChecked: 0, dead: true },
       { id: "visa-2", city: "istanbul", boxesChecked: 0, dead: false },
-      { id: "suitcase-full-of-money", city: null, boxesChecked: 2, dead: false },
+      { id: "suitcase-full-of-money", city: null, boxesChecked: scene === "Spent" ? pack.assetById["suitcase-full-of-money"].maxBoxes! : 2, dead: false },
     ];
     owner.chronicInfections = 1;
   }

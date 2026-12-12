@@ -4,11 +4,11 @@
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import Impression from "#lib/passports/travel/Impression.svelte";
   import { readPalette } from "#lib/scene/palette.ts";
-  import { example, inventory, scenes, visits, type Scene } from "./inventory.ts";
+  import { example, inventory, mitigation, scenes, visits, type Scene } from "./inventory.ts";
 
   const palette = readPalette();
   const source = inventory();
-  let scene = $state<Scene>("Field kit");
+  let scene = $state<Scene>("Crowded");
   let color = $state<PassportColor>("green");
   let affiliation = $state<Affiliation>("allied");
   let index = $state(0);
@@ -19,10 +19,22 @@
   const track = $derived(pack.passportTracks[`${color}-${affiliation}`]);
   const last = $derived(scene === "Batch" ? track.indexOf("burned") : Math.min(index, track.indexOf("burned")));
   const mark = $derived(scene === "Batch" && !advance ? last - 1 : last);
-  const view = $derived(example(source, scene, color, affiliation, last));
+  const loss = $derived(scene === "Mitigation" ? mitigation(color, affiliation) : undefined);
+  let result = $state.raw<typeof source>();
+  const view = $derived(loss ? result ?? loss.view : example(source, scene, color, affiliation, last));
+  const scratch = $derived.by(() => {
+    const pending = loss;
+    if (pending && !result) {
+      return { affiliation, index: pending.index, onreveal: () => { result = pending.scratch.resolve(); } };
+    }
+    if (scene === "Scratch" || scene === "Batch") {
+      return { affiliation, index: mark, onreveal: () => message = "Revealed · " + track[mark] };
+    }
+  });
 
   function reset() {
     revision++;
+    result = undefined;
     message = "";
     closed = advance = false;
   }
@@ -47,21 +59,31 @@
       </select>
     {/if}
     <button type="button" onclick={reset}>Replay</button>
+    {#if loss && !result && !closed}
+      {#each loss.prevent as option (option.key)}
+        <button type="button" onclick={() => {
+          result = option.resolve();
+          message = option.label;
+        }}>{option.label}</button>
+      {/each}
+    {/if}
     {#if scene === "Batch" && !advance && message && !closed}
       <button type="button" onclick={() => { advance = true; message = ""; }}>Next mark</button>
     {/if}
     <output>{message}</output>
-    <a href="/character-builder">Character builder</a>
-    <a href="#inventory">All booklets ↓</a>
-    <a href="#visas">All visas ↓</a>
+    {#if !loss}
+      <a href="/character-builder">Character builder</a>
+      <a href="#inventory">All booklets ↓</a>
+      <a href="#visas">All visas ↓</a>
+    {/if}
   </header>
   {#key revision}
     {#if closed}
       <button type="button" onclick={reset}>Reopen desk</button>
     {:else}
       <PassportDesk {view} {palette} {color} initial={affiliation} onclose={() => closed = true}
-        onfit={scene === "Read only" ? undefined : (id) => message = "Outfit requested · " + id}
-        scratch={scene === "Scratch" || scene === "Batch" ? { affiliation, index: mark, onreveal: () => message = "Revealed · " + track[mark] } : undefined} />
+        onfit={scene === "Read only" || loss ? undefined : (id) => message = "Outfit requested · " + id}
+        {scratch} />
     {/if}
   {/key}
 </div>

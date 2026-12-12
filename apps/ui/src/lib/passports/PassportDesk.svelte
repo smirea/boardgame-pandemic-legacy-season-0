@@ -5,10 +5,13 @@
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import { leatherTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import PassportBook from "./PassportBook.svelte";
   import { fitLine, papers } from "./prints.ts";
 
   let { view, color, palette, initial, onclose, onfit, scratch }: PassportDeskProps = $props();
+  const temporaryRule = $props.id();
   const passport = $derived(view.campaign.passports[color]);
   const issued = $derived(AFFILIATIONS.filter((a) => passport.aliases[a].created));
   const seat = $derived(seatForPassport(view, color));
@@ -30,6 +33,8 @@
     return { ...passport.aliases, [affiliation]: { ...target, coverScratched, revealedCoverTrack, burned } };
   });
   const showStatus = $derived(!scratch || aliases[scratch.affiliation].burned);
+  const active = $derived(showStatus && player?.passport === color && player.activeAlias && !aliases[player.activeAlias].burned
+    ? player.activeAlias : undefined);
   let chosen = $state<{ color: typeof color; affiliation: Affiliation | null }>();
   const selected = $derived.by(() => {
     if (scratch && pending) return scratch.affiliation;
@@ -54,12 +59,20 @@
   <aside>
     {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
     {#if showStatus && player?.tempAlias}
-      <div class="temporary">
-        Temporary alias
-        <strong>{pack.occupationById[player.tempAlias].name}</strong>
-      </div>
+      {@const job = pack.occupationById[player.tempAlias]}
+      <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact>
+        {#snippet trigger()}
+          <button type="button" class="temporary" aria-describedby={temporaryRule}>
+            Temporary alias
+            <strong>{job.name}</strong>
+            <span hidden id={temporaryRule}>{job.text}</span>
+          </button>
+        {/snippet}
+        <RulesCopy text={job.text} />
+        <p>For this game only. Discard a Player card instead of losing cover.</p>
+      </InspectSlip>
     {:else if showStatus && player?.needsTempAlias}
-      <div class="temporary">Awaiting temporary alias</div>
+      <div class="temporary">Temporary alias due at turn start.</div>
     {/if}
     <div class="stack">
       {#each issued as affiliation, i (affiliation)}
@@ -74,7 +87,7 @@
           <span class="type">{papers[affiliation].heading} <br />Passport</span>
           {#if alias.burned}
             <em>Burned</em>
-          {:else if showStatus && player?.activeAlias === affiliation && !player.tempAlias}
+          {:else if active === affiliation}
             <em>Active</em>
           {/if}
         </button>
@@ -87,13 +100,13 @@
         <div class="open">
           <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={aliases[selected]}
             infections={passport.chronicInfections}
-            used={player && view.game?.active === player.seat ? player.usedThisTurn : []}
-            onfit={pending || aliases[selected].burned ? undefined : onfit}
+            used={player && active === selected && view.game?.active === player.seat ? player.usedThisTurn : []}
+            onfit={scratch || aliases[selected].burned ? undefined : onfit}
             scratch={scratch && pending ? { ...scratch, onreveal: reveal } : undefined} />
         </div>
       {/key}
     {:else}
-      <p>{issued.length ? "Choose a passport" : "No passport issued"}</p>
+      <p class="empty">{issued.length ? "Choose a passport" : "No passport issued"}</p>
     {/if}
   </div>
 </section>
@@ -158,7 +171,7 @@
   strong { width: max-content; white-space: nowrap; }
   .type { font-size: var(--font-size-body); text-transform: uppercase; line-height: 1; margin-top: var(--space-3); }
   em { color: var(--surface-manila); font-size: var(--font-size-body); }
-  .temporary, .close, p {
+  .temporary, .close, .empty {
     background: var(--surface-manila) url("../game/art/grain.svg");
     padding: var(--space-2) var(--space-4);
     color: var(--surface-coffee);
@@ -167,6 +180,10 @@
     text-align: center;
   }
   .temporary { rotate: -3deg; width: 84%; font-size: var(--font-size-card-title); line-height: 1.12; }
+  aside :global(.inspect-anchor) { width: 100%; justify-content: center; }
+  button.temporary { cursor: help; }
+  button.temporary:hover, button.temporary:focus-visible { outline: 0.15rem solid var(--ink-passport-foil); }
+  p { margin-top: var(--space-2); }
   .temporary strong { display: block; width: auto; white-space: normal; }
   .place { display: grid; place-items: center; height: 100%; }
   .open {
