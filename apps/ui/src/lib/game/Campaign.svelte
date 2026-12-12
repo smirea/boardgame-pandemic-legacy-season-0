@@ -5,6 +5,7 @@
   import { untrack } from "svelte";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
+  import { canRequest, isPresent } from "#lib/session/attendance.ts";
   import Booklets from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
@@ -35,6 +36,14 @@
   const palette = $derived(assets.palette);
   const moment = $derived(session.moment);
   const decision = $derived(view.game?.pendingTop);
+  const seatStatus = $derived.by(() => {
+    const room = session.attendance;
+    if (!room) return null;
+    if (room.request) return "Seat request";
+    if (view.table.seats.some((s) => s.player === session.player && canRequest(room, s, session.player))) return "Return to seat";
+    const away = view.table.seats.filter((s) => !isPresent(room, s.player));
+    return away.length ? `${away.length} away · Seats` : null;
+  });
   let inventory = $state(false);
   let folder = $state<Folder>();
   function onfiles(section: Folder) {
@@ -102,7 +111,7 @@
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   <div class="base" inert={covered || !!folder}>
-    <GameTable {session} {assets} {onmenu} {onfiles} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
+    <GameTable {session} {assets} {onmenu} {onfiles} {seatStatus} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
   </div>
   {#if stage}
     <div class="cover" class:aside inert={aside || !!folder}>
@@ -161,6 +170,9 @@
   {#if vote && !aside && !folder && session.mode !== "solo"}
     <div class="votes"><VoteStrip {session} {view} {palette} onagree={agree} /></div>
   {/if}
+  {#if seatStatus && covered && !folder}
+    <button type="button" class="attendance" onclick={onmenu}>{seatStatus}</button>
+  {/if}
   {#if travel.current}
     {#key travel.current}
       <TravelNotice visit={travel.current} {palette} paused={covered} busy={travel.busy} onfinish={travel.advance} />
@@ -187,6 +199,8 @@
   button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
   button:hover { color: var(--signal-attention); }
   .votes { position: absolute; bottom: var(--space-4); left: 50%; width: max-content; max-width: 95%; transform: translateX(-50%); z-index: var(--z-menu); }
+  .attendance { position: absolute; left: var(--space-4); top: 4.5rem; z-index: var(--z-menu); color: var(--ink-paper); background: var(--surface-saffron); box-shadow: var(--shadow-slip); }
+  .attendance:hover { color: var(--ink-paper); background: var(--surface-manila); }
   .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
   @keyframes uncover { from { opacity: 0; } }
 </style>

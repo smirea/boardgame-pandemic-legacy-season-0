@@ -23,6 +23,7 @@ import {
   type Save,
   type World,
 } from "@repo/game";
+import { parseAssignments, type Assignment } from "./attendance.ts";
 import { handlingSteps, settled, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
@@ -53,7 +54,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type CampaignSave = Save & { record?: GameRecording; presentation?: { before: Save; index: number } };
+export type CampaignSave = Save & { assignments?: readonly Assignment[]; record?: GameRecording; presentation?: { before: Save; index: number } };
 
 function handling(task: PackageTask): Moment[] {
   return handlingSteps(task).map(step => ({ kind: "handling", task, step }));
@@ -241,8 +242,9 @@ export function markReading(record: GameRecording, pending: Presentation | null)
   record.meta.reading = { step: existing?.step ?? record.steps.length, index: pending.index };
 }
 
-export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null): CampaignSave {
+export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null, assignments?: readonly Assignment[]): CampaignSave {
   const save: CampaignSave = toSave(world);
+  if (assignments?.length) save.assignments = structuredClone(assignments);
   if (record && (world.game || pending)) {
     save.record = structuredClone(record);
     markReading(save.record, pending);
@@ -253,6 +255,8 @@ export function saveCampaign(world: World, pending: Presentation | null, record?
 
 export function parseCampaignSave(raw: unknown): CampaignSave {
   const save: CampaignSave = parseSave(raw);
+  const assignments = parseAssignments((raw as CampaignSave).assignments, save.world.table.seats);
+  if (assignments.length) save.assignments = assignments;
   const record = (raw as CampaignSave).record;
   if (record !== undefined) save.record = parseGameRecording(record);
   const cursor = (raw as CampaignSave).presentation;

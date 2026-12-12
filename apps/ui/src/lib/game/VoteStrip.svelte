@@ -4,6 +4,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
+  import { voterSeats } from "#lib/session/attendance.ts";
   import { sameProposal, type Proposal } from "#lib/session/agreement.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { reports } from "#lib/files/documents.ts";
@@ -16,8 +17,9 @@
     onagree?: (choice: Proposal) => void;
   } = $props();
 
-  const mine = $derived(session.ballots.find((b) => b.player === view.viewer));
-  const people = $derived(tableVoters(view.table, {
+  const mine = $derived(session.ballots.find((b) => b.player === session.player));
+  const seats = $derived(voterSeats(view.table.seats, session.attendance));
+  const people = $derived(tableVoters({ seats }, {
     colorOfSeat: (s) => palette.seat[passportForSeat(view, s)].color,
     hasVoted: (id) => session.ballots.some((b) => b.player === id),
   }));
@@ -48,14 +50,15 @@
 {#if session.mode !== "solo"}
   <section aria-label="Table votes" aria-live="polite" {@attach feedback("VoteStrip", () => ({ voters: people.length }))}>
     {#each people as person (person.player)}
-      {@const seat = view.table.seats.find((s) => s.player === person.player)!.seat}
+      {@const seat = seats.find((s) => s.player === person.player)!.seat}
+      {@const away = session.attendance && !session.attendance.present.some((p) => p.id === person.player)}
       {@const ballot = session.ballots.find((b) => b.player === person.player)}
       <div class:voted={person.voted} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={person.color}>
         <span><AgentPortrait {palette} seat={passportForSeat(view, seat)} size="xs" transparent /></span>
-        <p><strong>{person.name}</strong><br />{ballot ? `✓ ${summary(ballot)}` : "Waiting"}</p>
-        {#if ballot && person.player === view.viewer}
+        <p><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${summary(ballot)}` : "Waiting"}</p>
+        {#if ballot && person.player === session.player}
           <button type="button" onclick={() => session.withdraw()}>Withdraw</button>
-        {:else if ballot && onagree && (!mine || !sameProposal(mine, ballot)) && view.viewerSeat}
+        {:else if ballot && onagree && (!mine || !sameProposal(mine, ballot)) && view.viewerSeat && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
           <button type="button" onclick={() => onagree?.(ballot)}>Agree</button>
         {/if}
       </div>

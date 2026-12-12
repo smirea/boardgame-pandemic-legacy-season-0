@@ -17,7 +17,7 @@
 
   const owner = $derived(view.table.seats.find((s) => s.seat === seatForPassport(view, color)));
   const editable = $derived(owner && !session.readOnly && session.localPlayers.includes(owner.player));
-  const viewer = $derived(session.mode === "solo" ? session.localPlayers[0]! : session.player);
+  const viewer = $derived(session.localPlayers[0] ?? session.player);
   let fitting = $state<Affiliation>();
   let selected = $state<Affiliation>();
   function close() {

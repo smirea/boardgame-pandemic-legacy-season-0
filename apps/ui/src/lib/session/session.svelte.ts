@@ -63,6 +63,10 @@ import {
   type Moment,
   type Presentation,
 } from "./presentation.ts";
+import {
+  controller, currentRequest, heldSeats, permission, requestSeatChange, voterSeats,
+  type Assignment, type Attendance, type SeatIntent,
+} from "./attendance.ts";
 import { replayLibrary } from "./replays.ts";
 import { describePhase, saveLibrary } from "./saves.ts";
 import { saveStoredDrawings, storedDrawings, storedId, storedName } from "./stored.ts";
@@ -119,6 +123,7 @@ export interface SessionView {
   readonly cursors: Record<string, { x: number; z: number; tool?: CursorTool }>;
   readonly sketch: SvelteSketch;
   readonly chat: readonly ChatEntry[];
+  readonly attendance: Attendance | null;
   readonly ballots: Ballots;
   readonly revision: string;
   readonly moment: Moment | null;
@@ -137,43 +142,39 @@ export interface SessionView {
   dismissNotice(): void;
   sendChat(text: string): void;
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void;
-  addSoloSeat(): void;
-  removeSoloSeat(playerId: PlayerId): void;
+  seatAction(intent: SeatIntent): void;
   renameSeat(playerId: PlayerId, name: string): void;
   exportSave(): Save | null;
   importSave(raw: unknown): void;
   newCampaign(): void;
 }
 
-function effectiveSoloViewer(
-  world: World,
-  fallback: PlayerId,
-  selected?: PlayerId,
+function operativeFor(
+  world: World, person: PlayerId, attendance: Attendance | null,
+  selected?: PlayerId, moment?: Moment | null,
 ): PlayerId {
-  const ownerSeat = decisionOwner(world);
-  if (ownerSeat) {
-    const owner = world.table.seats.find((s) => s.seat === ownerSeat)?.player;
-    if (owner) return owner;
+  const seats = heldSeats(world.table.seats, attendance, person);
+  if (!seats.length) {
+    // A returning owner is a spectator until their approved cover hands control back.
+    return world.table.seats.some((s) => s.player === person) ? `observer-${person}` : person;
   }
-  const g = world.game;
-  if (g) {
-    // Auto-advance through unconfirmed solo seats during setup.aliases and upkeep consensus.
+  const scratch = moment?.kind === "scratch" && world.campaign.seating.find((s) => s.passport === moment.color);
+  const owner = seats.find((s) => s.seat === (scratch ? scratch.seat : decisionOwner(world)));
+  if (owner) return owner.player;
+  const game = world.game;
+  if (game) {
     if (world.stack.some((e) => e.t === "wait-aliases")) {
-      const nextUnchosen = g.seats.find((s) => !g.aliasesChosen.includes(s));
-      const p = nextUnchosen ? world.table.seats.find((ts) => ts.seat === nextUnchosen)?.player : undefined;
-      if (p) return p;
+      const next = seats.find((s) => !game.aliasesChosen.includes(s.seat));
+      if (next) return next.player;
     }
-    if (g.upkeep) {
-      const nextPending = world.table.seats.find((ts) => !g.upkeep!.done.includes(ts.player));
-      if (nextPending) return nextPending.player;
+    if (game.upkeep) {
+      const next = seats.find((s) => !game.upkeep!.done.includes(s.player));
+      if (next) return next.player;
     }
-    const active = world.table.seats.find((s) => s.seat === g.active)?.player;
-    if (active) return active;
+    const active = seats.find((s) => s.seat === game.active);
+    if (active) return active.player;
   }
-  if (selected && world.table.seats.some((s) => s.player === selected)) {
-    return selected;
-  }
-  return world.table.seats[0]?.player ?? fallback;
+  return seats.find((s) => s.player === selected)?.player ?? seats[0]!.player;
 }
 
 export class GameSession implements SessionView {
@@ -183,6 +184,9 @@ export class GameSession implements SessionView {
   cursors = $state.raw<Record<string, { x: number; z: number; tool?: CursorTool }>>({});
   chat = $state.raw<ChatEntry[]>([]);
   ballots = $state.raw<Ballots>([]);
+  attendance = $state.raw<Attendance | null>(null);
+  #assignments: readonly Assignment[] = [];
+  #request: Attendance["request"] = null;
   revision = $state("");
   moment = $state.raw<Moment | null>(null);
   #presentation: Presentation | null = null;
@@ -325,6 +329,7 @@ export class GameSession implements SessionView {
             );
           }
         }
+        if (this.#engine && this.mode === "host") this.#publishEngineState(this.#engine.state, [], "room");
         this.#publishRoom();
       }
     });
@@ -358,6 +363,7 @@ export class GameSession implements SessionView {
     if (options.mode !== "join") {
       const save = options.save ? parseCampaignSave(options.save) : null;
       if (save) {
+        this.#assignments = save.assignments ?? [];
         this.#presentation = resumePresentation(save);
         this.#record = save.record ?? null;
         if (this.#record && this.#record.meta.saveId !== this.saveId) {
@@ -396,7 +402,7 @@ export class GameSession implements SessionView {
   }
 
   get canManageSeats(): boolean {
-    return this.mode === "solo";
+    return this.mode !== "join";
   }
 
   get canUndo(): boolean {
@@ -404,45 +410,22 @@ export class GameSession implements SessionView {
   }
 
   get localPlayers(): readonly PlayerId[] {
-    if (!this.view) return [this.player];
-    if (this.mode === "solo") {
-      const seated = this.view.table.seats.map((s) => s.player);
-      return seated.length > 0 ? seated : [this.player];
-    }
-    return [this.player];
+    return heldSeats(this.view?.table.seats ?? [], this.attendance, this.player).map((s) => s.player);
   }
 
   get activeLocalPlayer(): PlayerId {
-    const view = this.view;
-    if (!view) return this.player;
-    if (this.mode !== "solo") return this.player;
-    if (this.#engine) {
-      return effectiveSoloViewer(this.#engine.state.world, this.player, this.selectedLocalPlayer);
-    }
-    const ownerSeat = view.decisionOwner;
-    if (ownerSeat) {
-      const owner = view.table.seats.find((s) => s.seat === ownerSeat)?.player;
-      if (owner) return owner;
-    }
-    if (view.game) {
-      const activePlayer = view.table.seats.find((s) => s.seat === view.game!.active)?.player;
-      if (activePlayer) return activePlayer;
-    }
-    if (view.table.seats.some((s) => s.player === this.selectedLocalPlayer)) {
-      return this.selectedLocalPlayer;
-    }
-    return view.table.seats[0]?.player ?? this.player;
+    return this.view?.viewer ?? this.player;
   }
 
   selectLocalPlayer(id: PlayerId): void {
     this.selectedLocalPlayer = id;
     if (this.#engine) {
-      this.#publishEngineState(this.#engine.state, [], false);
+      this.#publishEngineState(this.#engine.state, [], "room");
     }
   }
 
   optionsForSeat(seat: SeatId): readonly OptionItem[] {
-    if (this.moment || (this.mode !== "solo" && seat !== this.view?.viewerSeat)) return [];
+    if (this.moment || !this.view?.table.seats.some((s) => s.seat === seat && this.localPlayers.includes(s.player))) return [];
     if (this.#engine) {
       const world = this.#engine.state.world;
       const player = world.table.seats.find((s) => s.seat === seat)?.player;
@@ -453,7 +436,7 @@ export class GameSession implements SessionView {
 
   advance(revision: string): void {
     if (this.#engine) {
-      this.#advance(this.activeLocalPlayer, revision);
+      this.#advance(this.player, revision);
     } else if (this.status === "connected") {
       this.#net.send({ t: "advance", revision });
     }
@@ -461,7 +444,7 @@ export class GameSession implements SessionView {
 
   withdraw(): void {
     if (this.#engine) {
-      this.#withdraw(this.activeLocalPlayer);
+      this.#withdraw(this.player);
     } else if (this.status === "connected") {
       this.#net.send({ t: "withdraw", revision: this.revision });
     }
@@ -470,25 +453,27 @@ export class GameSession implements SessionView {
   #withdraw(player: PlayerId): void {
     if (!this.#engine || !this.ballots.some((b) => b.player === player)) return;
     this.ballots = this.ballots.filter((b) => b.player !== player);
-    this.#publishEngineState(this.#engine.state, [], false);
+    this.#publishEngineState(this.#engine.state, [], "room");
   }
 
   #agreed(choice: Proposal): boolean {
     if (!this.#engine) return false;
     if (this.mode === "solo") return true;
-    const { ballots, agreed } = vote(this.#engine.state.world.table.seats, this.ballots, choice);
+    const seats = voterSeats(this.#engine.state.world.table.seats, this.attendance);
+    const { ballots, agreed } = vote(seats, this.ballots, choice);
     this.ballots = ballots;
-    if (!agreed) this.#publishEngineState(this.#engine.state, [], false);
+    if (!agreed) this.#publishEngineState(this.#engine.state, [], "room");
     return agreed;
   }
 
   #advance(player: PlayerId, revision: string): void {
     const pending = this.#presentation;
     if (!this.#engine || !pending || revision !== this.revision) return;
-    if (!this.#engine.state.world.table.seats.some((s) => s.player === player)) return;
-    if (this.mode !== "solo" && this.moment?.kind === "scratch") {
+    const seats = heldSeats(pending.before.table.seats, this.attendance, player);
+    if (!seats.length) return;
+    if (this.moment?.kind === "scratch") {
       const seat = seatForPassport(this.view, this.moment.color);
-      if (seat && pending.before.table.seats.find((s) => s.seat === seat)?.player !== player) return;
+      if (seat && !seats.some((s) => s.seat === seat)) return;
     }
     if (this.moment?.kind === "ready" && !this.#agreed({ type: "ADVANCE", player })) return;
     this.#showNext(pending);
@@ -507,7 +492,7 @@ export class GameSession implements SessionView {
   }
 
   send(command: Command): string | null {
-    if (this.mode !== "solo" && command.player !== this.player) return "Player identity mismatch";
+    if (this.mode !== "solo" && command.type !== "JOIN" && !this.localPlayers.includes(command.player)) return "Not your seat";
     if (this.#engine) {
       return this.#applyHostCommand(command, null);
     }
@@ -553,21 +538,58 @@ export class GameSession implements SessionView {
     this.#net.sendPresence(point);
   }
 
-  addSoloSeat(): void {
-    if (this.mode !== "solo" || !this.#engine) return;
-    const seats = this.#engine.state.world.table.seats;
-    if (seats.length >= 4) return;
-    const taken = new Set(seats.map((s) => s.player));
-    let nextIdx = 2;
-    while (taken.has(`solo-${nextIdx}` as PlayerId)) nextIdx += 1;
-    const id = `solo-${nextIdx}` as PlayerId;
-    this.send({ type: "JOIN", player: id, name: `Player ${nextIdx}` });
+  seatAction(intent: SeatIntent): void {
+    if (this.#engine) this.#seatAction(this.player, intent);
+    else if (this.status === "connected") this.#net.send({ t: "seat", revision: this.revision, intent });
+    else this.#notify("Reconnect before changing seats");
   }
 
-  removeSoloSeat(playerId: PlayerId): void {
-    if (this.mode !== "solo" || !this.#engine) return;
-    if (this.#engine.state.world.table.seats.length <= 2) return;
-    this.send({ type: "LEAVE", player: playerId });
+  #refuse(actor: PlayerId, reason: string) {
+    if (actor === this.player) this.#notify(reason);
+    else this.#host?.send({ t: "rejected", reason }, actor as PeerId);
+    return reason;
+  }
+
+  #seatAction(actor: PlayerId, intent: SeatIntent) {
+    if (!this.#engine) return;
+    const { world } = this.#engine.state;
+    const seats = world.table.seats;
+    const room = this.attendance;
+    if (intent.kind === "add") {
+      if (this.#presentation || this.view?.phase !== "lobby" || !heldSeats(seats, room, actor).length) {
+        return this.#refuse(actor, "Add an operative from your seat in the lobby");
+      }
+      const player = crypto.randomUUID();
+      const name = `Player ${seats.length + 1}`;
+      const command = { type: "JOIN", player, name, seat: intent.seat } as const;
+      const reason = reject(world, command);
+      if (reason) return this.#refuse(actor, reason);
+      if (room) {
+        const person = room.present.find((p) => p.id === actor);
+        if (!person) return this.#refuse(actor, "Rejoin the table to add an operative");
+        this.#assignments = [...this.#assignments, { player, by: actor, name: person.name }];
+      }
+      this.#engine.dispatch(command);
+      return;
+    }
+    if (!room) return;
+    const result = requestSeatChange(seats, room, actor, intent, () => crypto.randomUUID());
+    if (typeof result === "string") return this.#refuse(actor, result);
+    const changed = result.assignments !== this.#assignments;
+    this.#assignments = result.assignments;
+    this.#request = result.request;
+    this.#publishEngineState(this.#engine.state, [], changed ? "decision" : "room");
+  }
+
+  #attendance(world: World): Attendance | null {
+    if (this.mode === "solo") return null;
+    const present = [
+      { id: this.player, name: this.#name },
+      ...this.peers.filter((p) => p.connected && p.id !== this.selfId).map((p) => ({ id: p.id, name: p.name })),
+    ];
+    const room = { host: this.player, present, assignments: this.#assignments, request: this.#request };
+    this.#request = room.request = currentRequest(world.table.seats, room);
+    return room;
   }
 
   renameSeat(playerId: PlayerId, name: string): void {
@@ -585,12 +607,14 @@ export class GameSession implements SessionView {
   }
 
   exportSave(): CampaignSave | null {
-    return this.#engine ? saveCampaign(this.#engine.state.world, this.#presentation, this.#record) : null;
+    return this.#engine ? saveCampaign(this.#engine.state.world, this.#presentation, this.#record, this.#assignments) : null;
   }
 
   importSave(raw: unknown): void {
     if (!this.#engine) return;
     const parsed = parseCampaignSave(raw);
+    this.#assignments = parsed.assignments ?? [];
+    this.#request = null;
     this.#presentation = resumePresentation(parsed);
     this.#engine.replaceState({ world: parsed.world, undo: [] });
     this.#record = parsed.record ?? null;
@@ -603,6 +627,8 @@ export class GameSession implements SessionView {
     this.#presentation = null;
     this.#engine.replaceState(fresh.state);
     this.#record = null;
+    this.#assignments = [];
+    this.#request = null;
     this.#publishEngineState(this.#engine.state, []);
     this.#ensureInitialSeats();
   }
@@ -616,6 +642,8 @@ export class GameSession implements SessionView {
     this.#presentation = null;
     this.#engine.replaceState(staged.state);
     this.#record = null;
+    this.#assignments = [];
+    this.#request = null;
     this.#publishEngineState(this.#engine.state, []);
   }
 
@@ -734,7 +762,7 @@ export class GameSession implements SessionView {
   #autoSitPeer(view: PlayerView): void {
     if (this.mode !== "join" || this.#offeredSeat || this.status !== "connected") return;
     this.#offeredSeat = true;
-    if (view.table.seats.some((s) => s.player === this.player)) return;
+    if (this.localPlayers.length || view.table.seats.some((s) => s.player === this.player)) return;
     if (!this.moment && view.phase === "lobby" && view.table.seats.length < 4) {
       this.send({ type: "JOIN", player: this.player, name: this.#name });
     }
@@ -743,20 +771,19 @@ export class GameSession implements SessionView {
   #applyHostCommand(cmd: Command, fromPeer: PeerId | string | null): string | null {
     if (!this.#engine) return "Not host";
     const { world, undo } = this.#engine.state;
-    const reason = this.#presentation && cmd.type !== "TAKE_SEAT"
+    const actor = fromPeer ?? this.player;
+    const denied = this.attendance && permission(world.table.seats, this.attendance, actor, cmd);
+    if (denied) return this.#refuse(actor, denied);
+    if (cmd.type === "TAKE_SEAT" && this.view?.phase !== "lobby") return this.#refuse(actor, "Rename an operative in the lobby");
+    const reason = this.#presentation
       ? "Finish the current reading first"
       : cmd.type === "DECIDE" && cmd.answer.t === "create-aliases"
         ? "Each operative must sign their own passport"
         : reject(world, cmd, undo.length);
     if (reason) {
-      if (fromPeer && this.#host && fromPeer !== this.selfId) {
-        this.#host.send({ t: "rejected", reason }, fromPeer as PeerId);
-      } else {
-        this.#notify(reason);
-      }
-      return reason;
+      return this.#refuse(actor, reason);
     }
-    if (requiresAgreement(world, cmd) && !this.#agreed(cmd)) return null;
+    if (requiresAgreement(world, cmd) && !this.#agreed({ ...cmd, player: controller(this.attendance, cmd.player) })) return null;
     if (cmd.type === "FINISH_UPKEEP") {
       for (const player of new Set(world.table.seats.map((s) => s.player))) {
         if (!this.#engine.state.world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
@@ -781,20 +808,18 @@ export class GameSession implements SessionView {
       recordGameStep(this.#record, before.world, after.world, cmd);
     }
 
-    if (this.#presentation && cmd.type === "TAKE_SEAT") {
-      this.#presentation.before = { ...this.#presentation.before, table: after.world.table };
-      this.#publishEngineState(after, []);
-      return;
-    }
+    if (cmd.type === "LEAVE") this.#assignments = this.#assignments.filter((a) => a.player !== cmd.player);
+    if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
-    this.#publishEngineState(after, this.#presentation ? this.#presentation.cues[0] ?? [] : cues);
+    const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
+    this.#publishEngineState(after, this.#presentation ? this.#presentation.cues[0] ?? [] : cues, appearance ? "appearance" : "decision");
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
     const { world, undoDepth, ...progress } = envelope;
-    const solo = this.mode === "solo";
-    const id = solo ? effectiveSoloViewer(world, viewer, this.selectedLocalPlayer) : viewer;
-    const view = viewFor(world, id, 60, undoDepth, solo ? world.table.seats[0]?.player : id);
+    const id = operativeFor(world, viewer, envelope.attendance, viewer === this.player ? this.selectedLocalPlayer : viewer, envelope.moment);
+    const identity = heldSeats(world.table.seats, envelope.attendance, viewer)[0]?.player;
+    const view = viewFor(world, id, 60, undoDepth, identity ?? id);
     return { view, ...progress };
   }
 
@@ -805,6 +830,7 @@ export class GameSession implements SessionView {
     this.moment = moment;
     this.revision = revision;
     this.ballots = ballots;
+    this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
     if (changed && cues.length) {
       this.lastCues = [...cues];
@@ -813,7 +839,8 @@ export class GameSession implements SessionView {
     }
   }
 
-  #publishEngineState(state: EngineState, cues: readonly AnimationCue[], changed = true): void {
+  #publishEngineState(state: EngineState, cues: readonly AnimationCue[], update: "decision" | "appearance" | "room" = "decision"): void {
+    const changed = update === "decision";
     const pending = this.#presentation;
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
@@ -821,13 +848,14 @@ export class GameSession implements SessionView {
       undoDepth: pending ? 0 : state.undo.length,
       moment: pending?.moments[pending.index] ?? null,
       revision: changed ? crypto.randomUUID() : this.revision,
+      attendance: this.#attendance(state.world),
       ballots: changed ? [] : this.ballots,
       cues,
     };
     this.#receive(this.#snapshot(envelope, this.player));
     this.#host?.setState(envelope);
-    if (changed && this.mode === "host") this.#publishRoom();
-    if (changed) {
+    if (update !== "room" && this.mode === "host") this.#publishRoom();
+    if (update !== "room") {
       clearTimeout(this.#settling);
       if (pending && envelope.moment?.kind === "handling" && settled(envelope.moment.step)) {
         this.#settling = setTimeout(() => this.#showNext(pending), 1050);
@@ -871,29 +899,17 @@ export class GameSession implements SessionView {
 
   #onMessage(msg: Msg, from: PeerId): void {
     switch (msg.t) {
+      case "seat":
+        if (this.#host && msg.revision === this.revision) this.#seatAction(from, msg.intent);
+        else if (this.#host) this.#refuse(from, "The table has changed. Check seats again.");
+        break;
       case "command":
         if (this.#host) {
           if (msg.revision !== this.revision && msg.command.type !== "JOIN") {
             this.#host.send({ t: "rejected", reason: "The table has moved on. Choose again." }, from);
             break;
           }
-          if (msg.command.player !== (from as string)) {
-            this.#host.send({ t: "rejected", reason: "Player identity mismatch" }, from);
-            break;
-          }
           const cmd = msg.command;
-          if (cmd.type === "TAKE_SEAT") {
-            const occupant = this.view?.table.seats.find(s => s.seat === cmd.seat)?.player;
-            const present = occupant === this.player || this.peers.some(p => p.id === occupant && p.connected);
-            if (occupant && occupant !== from && present) {
-              this.#host.send({ t: "rejected", reason: "That seat is occupied" }, from);
-              break;
-            }
-          }
-          if (cmd.type === "ASSIGN_PASSPORT" || (cmd.type === "DECIDE" && cmd.answer?.t === "create-aliases")) {
-            this.#host.send({ t: "rejected", reason: "Only the host can reassign passports. Sign your own booklet." }, from);
-            break;
-          }
           this.#applyHostCommand(cmd, from);
         }
         break;
@@ -969,6 +985,6 @@ export class GameSession implements SessionView {
 }
 
 export function createReplayPlayerView(world: World): PlayerView {
-  const viewer = effectiveSoloViewer(world, "spectator");
+  const viewer = operativeFor(world, "spectator", null);
   return viewFor(world, viewer, 40, 0);
 }

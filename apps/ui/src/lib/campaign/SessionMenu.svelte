@@ -2,11 +2,14 @@
   import { downloadJson } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import Seats from "./Seats.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { describePhase } from "#lib/session/saves.ts";
   import type { GameSession } from "#lib/session/session.svelte.ts";
 
-  let { session, onclose, onexit }: {
+  let { session, palette, onclose, onexit }: {
+    palette: Palette;
     session: GameSession;
     onclose: () => void;
     onexit: () => void;
@@ -24,7 +27,9 @@
 </script>
 
 <Scrim label="Table menu" kind="top" {onclose} clickaway rise>
-  <article {@attach feedback("SessionMenu")}>
+  <article class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
+    {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
+    <section>
     <h1>{session.roomTitle}</h1>
     {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.status}</p>{/if}
     {#if session.view}<p>{describePhase(session.view)}</p>{/if}
@@ -40,11 +45,13 @@
       <button type="button" onclick={onexit}>{session.mode === "join" ? "Leave room" : "Save and leave"}</button>
       <button type="button" class="resume" onclick={onclose}>Back to table →</button>
     </div>
+    </section>
   </article>
 </Scrim>
 
 <style>
-  article { width: 29rem; padding: var(--space-8); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
+  article { width: 32rem; padding: var(--space-8); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
+  .shared { display: grid; width: 62rem; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: center; }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
   p { margin-bottom: var(--space-1); }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); border-top: 1px solid var(--border-strong); padding-top: var(--space-5); }

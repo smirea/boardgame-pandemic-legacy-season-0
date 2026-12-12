@@ -165,7 +165,7 @@
       <Campaign {session} {assets} onmenu={() => menu = true} />
     </div>
     {#if menu}
-      <SessionMenu {session} onclose={() => menu = false} onexit={() => leave()} />
+      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={() => leave()} />
     {/if}
     {#if session.savingError || (session.mode !== "solo" && session.status !== "connected")}
       <button class="warning" type="button" onclick={() => menu = true}>

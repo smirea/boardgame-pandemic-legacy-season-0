@@ -1,0 +1,78 @@
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { passportForSeat } from "#lib/game/seatHelpers.ts";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import { canRequest, isPresent, voterSeats } from "#lib/session/attendance.ts";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
+
+  let { session, palette }: { session: SessionView; palette: Palette } = $props();
+  const view = $derived(session.view!);
+  const room = $derived(session.attendance!);
+  const seats = $derived(view.table.seats);
+  const people = $derived(voterSeats(seats, room));
+  const request = $derived(room.request);
+  const me = $derived(session.player);
+</script>
+
+<section aria-label="Players" {@attach feedback("Seats")}>
+  {#each seats as entry, i (entry.seat)}
+    {@const color = passportForSeat(view, entry.seat)}
+    {@const person = people[i]!}
+    {@const away = !isPresent(room, entry.player)}
+    <div class="seat" class:away style:--color={palette.seat[color].color}>
+      <span><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
+      <p>
+        <strong>{entry.name}</strong>
+        {#if away} · Away
+        {:else if person.player !== entry.player} · Played by {person.player === me ? "you" : person.name}
+        {:else if person.player === me} · You
+        {/if}
+      </p>
+      {#if !request && canRequest(room, entry, me)}
+        <button type="button" onclick={() => session.seatAction({ kind: "request", seat: entry.seat })}>
+          {entry.player === me ? "Return to seat" : view.viewerSeat ? "Cover seat" : "Request seat"}
+        </button>
+      {/if}
+    </div>
+  {/each}
+  {#if request}
+    {@const id = request.vote.id}
+    {@const target = seats.find((s) => s.seat === request.seat)!}
+    {@const approved = request.vote.votes[me] === "yes"}
+    <div class="approval" aria-live="polite">
+      <strong>{request.candidate.id === target.player ? `Return ${target.name}’s seat?` : `Let ${request.candidate.name} cover ${target.name}?`}</strong>
+      <p>Current game votes will reset.</p>
+      <div class="voters">
+        {#each request.voters as voter (voter)}
+          {@const person = people.find((p) => p.player === voter)}
+          {@const color = person && passportForSeat(view, person.seat)}
+          <span style:--color={color && palette.seat[color].color}>
+            {#if color}<AgentPortrait {palette} seat={color} size="xs" transparent />{/if}
+            {person?.name ?? room.present.find((p) => p.id === voter)?.name}
+            {request.vote.votes[voter] === "yes" ? "✓" : "…"}
+          </span>
+        {/each}
+      </div>
+      {#if request.candidate.id === me}
+        <button type="button" onclick={() => session.seatAction({ kind: "withdraw", id })}>Cancel request</button>
+      {:else if request.voters.includes(me)}
+        <button type="button" onclick={() => session.seatAction({ kind: approved ? "withdraw" : "approve", id })}>{approved ? "Withdraw" : "Approve"}</button>
+        <button type="button" onclick={() => session.seatAction({ kind: "decline", id })}>Decline</button>
+      {/if}
+    </div>
+  {/if}
+</section>
+
+<style>
+  section { margin: var(--space-3) 0; }
+  .seat, .voters, span { display: flex; align-items: center; gap: var(--space-2); }
+  .seat { min-height: 3rem; border-bottom: 1px solid var(--border-strong); }
+  span { border-left: 0.25rem solid var(--color); }
+  p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .away span { opacity: 0.55; }
+  .voters { flex-wrap: wrap; padding: var(--space-2) 0; }
+  .approval { padding: var(--space-3); margin-top: var(--space-2); background: var(--surface-manila); color: var(--ink-paper); }
+  button { cursor: pointer; padding: var(--space-1-5) var(--space-2); background: var(--surface-chrome); color: var(--ink-primary); }
+  button:hover { background: var(--surface-saffron); color: var(--ink-paper); }
+</style>

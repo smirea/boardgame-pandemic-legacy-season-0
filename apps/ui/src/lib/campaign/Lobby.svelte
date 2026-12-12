@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { PASSPORT_COLORS, SEAT_IDS, type PlayerId, type PlayerView } from "@repo/game";
+  import { PASSPORT_COLORS, SEAT_IDS, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import Briefcase from "#lib/resolution/Briefcase.svelte";
+  import { controller, isPresent } from "#lib/session/attendance.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -23,10 +24,6 @@
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
   let skipping = $state(false);
   let copied = $state("");
-
-  function connected(id: PlayerId) {
-    return solo || id === session.player || session.peers.some((p) => p.id === id && p.connected);
-  }
 
   async function invite() {
     if (!session.room) return;
@@ -61,7 +58,8 @@
         {@const person = seats.find((s) => s.seat === seat)}
         {@const color = passportForSeat(view, seat)}
         {#if person}
-          {@const mine = solo || person.player === session.player}
+          {@const mine = session.localPlayers.includes(person.player)}
+          {@const holder = controller(session.attendance, person.player)}
           <article style:--color={palette.seat[color].color}>
             <div class="portrait"><AgentPortrait {palette} seat={color} transparent size="xl" /></div>
             <div class="plate">
@@ -77,7 +75,7 @@
                 <strong>{person.name}</strong>
               {/if}
               {#if solo && seats.length > 2}
-                <button type="button" class="remove" aria-label={`Remove ${person.name}`} onclick={() => session.removeSoloSeat(person.player)}>×</button>
+                <button type="button" class="remove" aria-label={`Remove ${person.name}`} onclick={() => session.send({ type: "LEAVE", player: person.player })}>×</button>
               {/if}
             </div>
             {#if session.mode !== "join" && seated}
@@ -91,22 +89,27 @@
                 {/each}
               </div>
             {/if}
-            {#if !connected(person.player)}
-              {#if seated}<p>Offline</p>
-              {:else}
-                <button type="button" onclick={() => session.send({ type: "TAKE_SEAT", player: session.player, name: session.playerName, seat })}>Reclaim seat</button>
-              {/if}
+            {#if !isPresent(session.attendance, person.player)}
+              <button type="button" onclick={onmenu}>Away · Manage seats</button>
             {:else if !solo && mine}
-              <button type="button" onclick={() => session.send({ type: "LEAVE", player: session.player })}>Leave seat</button>
+              <button type="button" onclick={() => session.send({ type: "LEAVE", player: person.player })}>{holder === person.player ? "Leave seat" : "Remove seat"}</button>
+            {:else if holder !== person.player}
+              <p>Played by {session.attendance?.present.find((p) => p.id === holder)?.name}</p>
             {/if}
           </article>
         {:else if !solo || seat === SEAT_IDS.find((s) => !seats.some((person) => person.seat === s))}
-          <button type="button" class="empty"
-            onclick={() => solo ? session.addSoloSeat() : session.send(seated
-              ? { type: "SEAT", seat, player: session.player }
-              : { type: "JOIN", seat, player: session.player, name: session.playerName })}>
-            <span aria-hidden="true">+</span>{solo ? "Add player" : seated ? "Move here" : "Take seat"}
-          </button>
+          <div class="empty">
+            {#if seated}
+              <button type="button" onclick={() => session.seatAction({ kind: "add", seat })}>
+                <span aria-hidden="true">+</span>{solo ? "Add player" : "Add operative"}
+              </button>
+              {#if !solo}
+                <button type="button" onclick={() => session.send({ type: "SEAT", seat, player: view.viewer })}>Move here</button>
+              {/if}
+            {:else}
+              <button type="button" onclick={() => session.send({ type: "JOIN", seat, player: session.player, name: session.playerName })}>Take seat</button>
+            {/if}
+          </div>
         {/if}
       {/each}
     </div>
@@ -151,6 +154,8 @@
   .colors button { width: 1.65rem; height: 1.65rem; padding: 0; border-radius: 50%; background: var(--chip); color: var(--surface-sticker); text-shadow: 1px 1px 2px var(--ink-paper); font-weight: 800; }
   .colors button:hover, .colors [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface-desk), 0 0 0 3px var(--surface-manila); }
   .empty { align-self: center; transform: translateY(5.75rem); display: grid; place-content: center; height: 6.5rem; font-size: var(--font-size-card-title); border: 1px solid var(--border-strong); }
+  .empty button { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+  .empty button:hover { color: var(--signal-attention); }
   .empty span { font-family: var(--font-display); font-size: var(--font-size-hero); font-weight: 600; line-height: 1; }
   footer { display: flex; justify-content: center; align-items: center; gap: var(--space-6); min-height: 3.5rem; }
   footer button { font-size: var(--font-size-card-title); }

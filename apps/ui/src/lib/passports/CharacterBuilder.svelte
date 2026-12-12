@@ -72,7 +72,10 @@
   let focus = $state<PassportColor>();
   const mine = $derived(view?.campaign.seating.find((s) => s.seat === view?.viewerSeat)?.passport);
   const seat = $derived(focus && seats.some((s) => s === focus) ? focus : (mine ?? seats[0]!));
-  const player = $derived(view?.table.seats.find((s) => s.seat === seatForPassport(view, seat))?.player);
+  function wearer(color: PassportColor) {
+    return view?.table.seats.find((s) => s.seat === seatForPassport(view, color));
+  }
+  const player = $derived(wearer(seat)?.player);
   const canEdit = $derived(!signed[seat] && (!live || (!!player && session?.localPlayers.includes(player))));
   const key = $derived(seat + "-" + affiliation);
   const defaults = $derived(defaultAliasEntries(affiliation, signed));
@@ -81,7 +84,7 @@
   const occupations = $derived(pack.occupations.filter((o) => o.affiliation === affiliation));
   const taken = $derived(Object.values(signed).map((s) => s.occupation));
   const occupation = $derived(signed[seat]?.occupation ?? drafts[key]?.occupation ?? preset.occupation);
-  const viewer = $derived(session?.mode === "solo" ? session.localPlayers[0]! : (session?.player ?? "bench"));
+  const viewer = $derived(session?.localPlayers[0] ?? session?.player ?? "bench");
   let editor = $state<HTMLDialogElement>();
   let preview = $state<HTMLDialogElement>();
   let inspecting = $state(false);
@@ -97,9 +100,8 @@
   function sign() {
     if (!canEdit) return;
     // The final signature closes the decision synchronously.
-    const next = seats.find((s) => s !== seat && !signed[s]);
+    const next = seats.find((s) => s !== seat && !signed[s] && (!live || live.session.localPlayers.includes(wearer(s)?.player ?? "")));
     if (live && player) {
-      const solo = live.session.mode === "solo";
       const reason = live.session.send({
         type: "SIGN_PASSPORT",
         player,
@@ -113,7 +115,6 @@
         return;
       }
       soundscape.playFoley("stamp-thump");
-      if (!solo) return;
     } else if (!live) {
       sampleSignatures[affiliation][seat] = { name: name.trim(), occupation };
       wardrobe.operatives[seat].fixed = true;
@@ -145,7 +146,7 @@
       {#snippet header()}
         <div class="seats" class:roster={!workbench} role="group" aria-label="Operatives">
           {#each seats as color (color)}
-            {@const owner = view?.table.seats.find((s) => s.seat === seatForPassport(view, color))}
+            {@const owner = wearer(color)}
             {@const alias = signed[color]?.name ?? drafts[color + "-" + affiliation]?.name}
             {@const label = owner?.name || alias || defaults[color].name}
             <button

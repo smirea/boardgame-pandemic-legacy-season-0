@@ -29,6 +29,7 @@ export class ReplaySessionView implements SessionView {
   readonly cursors: Record<string, { x: number; z: number; tool?: CursorTool }> = {};
   readonly sketch = new SvelteSketch({ self: "spectator", send: () => {} });
   readonly chat: readonly ChatEntry[] = [];
+  readonly attendance = null;
   readonly ballots = [];
   revision = $state("replay");
   moment = $state.raw<Moment | null>(null);
@@ -69,8 +70,7 @@ export class ReplaySessionView implements SessionView {
   dismissNotice(): void {}
   sendChat(): void {}
   pointer(): void {}
-  addSoloSeat(): void {}
-  removeSoloSeat(): void {}
+  seatAction(): void {}
   renameSeat(): void {}
   exportSave() {
     return null;

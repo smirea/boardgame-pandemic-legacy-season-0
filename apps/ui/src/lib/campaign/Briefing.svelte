@@ -19,7 +19,7 @@
 
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
-  const voted = $derived(session.ballots.some((b) => b.player === view.viewer));
+  const voted = $derived(session.ballots.some((b) => b.player === session.player));
   const step = $derived(view.viewerSeat && !session.readOnly ? next(session.revision) : undefined);
 
   function next(revision: string) {

@@ -1,4 +1,5 @@
-import type { AnimationCue, Command, PlayerView } from "@repo/game";
+import { SEAT_IDS, type AnimationCue, type Command, type PlayerView, type SeatId } from "@repo/game";
+import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
 import type { Moment } from "./presentation.ts";
 import type { CursorTool, Point2D, SketchMsg } from "@stefan.inc/boardgame-engine";
@@ -25,10 +26,12 @@ export type TableSnapshot = {
   revision: string;
   moment: Moment | null;
   ballots: Ballots;
+  attendance: Attendance | null;
   cues: readonly AnimationCue[];
 };
 
 export type Msg =
+  | { t: "seat"; revision: string; intent: SeatIntent }
   | { t: "command"; revision: string; command: Command }
   | { t: "advance" | "withdraw"; revision: string }
   | { t: "rejected"; reason: string }
@@ -49,7 +52,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 2;
+const tabletopVersion = 3;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -90,6 +93,16 @@ export function parseMsg(raw: unknown): Msg {
   if (!raw || typeof raw !== "object") throw new Error("Invalid message");
   const obj = raw as Record<string, unknown>;
   switch (obj.t) {
+    case "seat": {
+      const intent = obj.intent as SeatIntent;
+      if (typeof obj.revision !== "string" || !intent || typeof intent !== "object") throw new Error("Missing seat request");
+      if (intent.kind === "add" || intent.kind === "request") {
+        if (!SEAT_IDS.includes(intent.seat as SeatId)) throw new Error("Invalid requested seat");
+      } else if (!["approve", "withdraw", "decline"].includes(intent.kind) || typeof intent.id !== "string") {
+        throw new Error("Invalid seat request");
+      }
+      return { t: "seat", revision: obj.revision, intent };
+    }
     case "command":
       if (!obj.command || typeof obj.command !== "object") throw new Error("Missing command");
       if (typeof obj.revision !== "string") throw new Error("Missing command revision");

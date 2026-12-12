@@ -32,12 +32,13 @@
     | { kind: "calendar"; month: number }
     | { kind: "log" | "decks" | "history" | "known" };
 
-  let { session, assets, onmenu, onfiles, onbox, onpassport, passive = false }: {
+  let { session, assets, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false }: {
     session: SessionView;
     assets: DeskAssetBundle;
     onmenu: () => void;
     onfiles: (section: Folder) => void;
     onbox?: () => void;
+    seatStatus?: string | null;
     onpassport?: (id: SeatId) => void;
     passive?: boolean;
   } = $props();
@@ -141,7 +142,7 @@
     <div class="top">
       <button class="date" type="button" onclick={onmenu}>
         <span>{view.campaign.monthName}</span>
-        <small>{view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training"}  ☰</small>
+        <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
       </button>
       <div class="team">
         {#each team as seat, i (seat)}
@@ -305,6 +306,7 @@
   .date span, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   .date span { font-size: var(--font-size-display); }
   .date small { font-size: var(--font-size-label); }
+  .date .attention { padding-inline: var(--space-2); background: var(--surface-saffron); color: var(--ink-paper); text-shadow: none; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
   nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }

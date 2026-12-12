@@ -1,6 +1,7 @@
 <script lang="ts">
   import { inkOn, type Point2D } from "@stefan.inc/boardgame-engine";
   import { SketchOverlay2D } from "@stefan.inc/boardgame-engine/svelte";
+  import { voterSeats } from "#lib/session/attendance.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Table } from "#lib/scene/table.svelte.ts";
@@ -16,7 +17,7 @@
 
   function author(id: string) {
     const view = session.view!;
-    const seat = view.table.seats.find((s) => s.player === id);
+    const seat = voterSeats(view.table.seats, session.attendance).find((s) => s.player === id);
     return {
       name: seat?.name ?? session.peers.find((p) => p.id === id)?.name ?? "Guest",
       color: seat ? palette.seat[passportForSeat(view, seat.seat)].color : palette.attention,
