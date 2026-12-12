@@ -58,6 +58,14 @@
     releaseActiveSlip(dismissAll);
   }
 
+  // Moving a cover can put a stationary pointer over the control below it.
+  let hovering = false;
+  function hover() {
+    if (hovering) return;
+    hovering = true;
+    show();
+  }
+
   function show() {
     if (disabled) return;
     if (closeTimer) {
@@ -139,8 +147,8 @@
 <span
   bind:this={anchorEl}
   class="inspect-anchor"
-  onpointerenter={show}
-  onpointerleave={scheduleClose}
+  onpointermove={hover}
+  onpointerleave={() => { hovering = false; scheduleClose(); }}
   onfocusin={event => {
     if (interactive || pinned || (event.target instanceof Element && event.target.matches(":focus-visible"))) show();
   }}

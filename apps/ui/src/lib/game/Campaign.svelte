@@ -81,7 +81,11 @@
   const inspect = $derived(stage !== null && stage !== "lobby");
   const returnTo = $derived.by(() => {
     if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
-    if (moment?.kind === "handling") return "box";
+    if (moment?.kind === "handling") {
+      if (moment.task.kind === "expose") return "exposure";
+      if (moment.task.kind === "destroy" && (moment.task.item === "card" || moment.task.item === "blanks")) return "cards";
+      return moment.task.kind === "door" ? "dossier" : "box";
+    }
     switch (stage) {
       case "upkeep": return "budget";
       case "finished": case "annual": return "review";
@@ -139,7 +143,7 @@
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" inert={covered || !!folder}>
-        <GameTable bind:this={desk} {marks} {session} {assets} {covered} {onmenu} {onfiles} {seatStatus} onbox={() => { if (!stage) inventory = true; }} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
+        <GameTable bind:this={desk} {marks} {session} {assets} {covered} {onmenu} {onfiles} {seatStatus} onbox={stage ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>

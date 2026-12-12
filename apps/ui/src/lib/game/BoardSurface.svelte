@@ -22,7 +22,7 @@
     ondeck: () => void;
     onmonth: (month: number) => void;
     onthreat: () => void;
-    onbox: () => void;
+    onbox?: () => void;
     oninspect?: () => void;
   } = $props();
 
@@ -108,7 +108,7 @@
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
     {cityOnly} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
-    oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? ignore : onbox}
+    oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
       if (seat && cityOnly && view.game) selectCity(view.game.players[seat].location);
