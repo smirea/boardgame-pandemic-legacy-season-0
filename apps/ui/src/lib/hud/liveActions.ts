@@ -1,4 +1,4 @@
-import { pack, type CityId, type Command, type OptionItem, type PlayerView, type SeatId } from "@repo/game";
+import { keepsFlightCard, pack, type CityId, type Command, type OptionItem, type PlayerView, type SeatId } from "@repo/game";
 import { agentRoster } from "#lib/agents/identity.svelte.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { SymbolId } from "#lib/symbols/symbols.ts";
@@ -18,8 +18,45 @@ export function cleanOptionLabel(view: PlayerView, raw: string): string {
     .trim();
 }
 
+function travelStop(view: PlayerView, command: Command) {
+  const game = view.game;
+  if (!game || command.type !== "ACTION") return;
+  const action = command.action;
+  const player = game.players[game.active];
+  const cardCity = (id: string) => {
+    const card = player.hand.find((h) => h.id === id)?.card;
+    if (card?.kind !== "city") throw new Error("Travel order requires a city card");
+    return card.city;
+  };
+  if (action.a === "commercial-flight") {
+    const targetCity = cardCity(action.card);
+    const detail = keepsFlightCard(game, targetCity) ? "Reveal & keep" : "Discard";
+    return {
+      targetCity,
+      detail: action.extraCard ? detail + " + " + pack.cityById[cardCity(action.extraCard)].name : detail,
+    };
+  }
+  if (action.a === "drive") return { targetCity: action.to, detail: "" };
+  if (action.a === "visa-move" && player.passport && player.activeAlias) {
+    const alias = view.campaign.passports[player.passport].aliases[player.activeAlias];
+    const targetCity = alias.assets.find((a) => a.id === action.asset)?.city;
+    if (!targetCity) throw new Error("Visa order requires an assigned city");
+    return { targetCity, detail: "Use visa" };
+  }
+}
+
 function orderText(view: PlayerView, option: OptionItem) {
   const label = cleanOptionLabel(view, option.label);
+  const stop = travelStop(view, option.command);
+  if (stop) {
+    const action = option.command.type === "ACTION" ? option.command.action : undefined;
+    const carry = action && "carryTeams" in action && action.carryTeams?.length;
+    return {
+      ...stop,
+      label: label.replace(/\s*\([^)]*\)$/, ""),
+      detail: carry ? [stop.detail, "With teams"].filter(Boolean).join(" · ") : stop.detail,
+    };
+  }
   const cost = label.match(/\s*\(discard ([^)]+)\)$/i);
   if (cost) {
     return { label: label.slice(0, cost.index), detail: "Discard " + cost[1] };
@@ -435,26 +472,10 @@ export function buildDirectMapCommands(
   // 3. Direct Commercial Flight, Visa Move, and Cargo Pilot Flight targets
   for (const opt of options) {
     if (opt.command.type !== "ACTION") continue;
-    if (opt.command.action.a === "commercial-flight") {
-      const cardId = opt.command.action.card;
-      const cardEntry = pl.hand.find((h) => h.id === cardId);
-      const destCity = cardEntry?.card.kind === "city" ? cardEntry.card.city : null;
-      if (destCity && !map.has(destCity)) {
-        map.set(destCity, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
-      }
-    } else if (opt.command.action.a === "cargo-pilot-flight") {
-      const destCity = opt.command.action.to;
-      if (!map.has(destCity)) {
-        map.set(destCity, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
-      }
-    } else if (opt.command.action.a === "visa-move" && pl.passport && pl.activeAlias) {
-      const assetId = opt.command.action.asset;
-      const passport = view.campaign.passports[pl.passport];
-      const alias = passport?.aliases[pl.activeAlias];
-      const visaCity = alias?.assets.find((a) => a.id === assetId)?.city;
-      if (visaCity && !map.has(visaCity)) {
-        map.set(visaCity, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
-      }
+    const a = opt.command.action;
+    const destCity = a.a === "cargo-pilot-flight" ? a.to : travelStop(view, opt.command)?.targetCity;
+    if (destCity && !map.has(destCity)) {
+      map.set(destCity, { command: opt.command, label: cleanOptionLabel(view, opt.label) });
     }
   }
 

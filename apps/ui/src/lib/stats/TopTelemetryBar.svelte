@@ -356,7 +356,6 @@
             </InspectSlip>
           {/if}
 
-          <span class="strip-sep" aria-hidden="true">|</span>
           {#if onopensite && activeSites.length > 0}
             {#each activeSites as sId (sId)}
               <button
@@ -381,6 +380,13 @@
               SABIK ({campaign.helpFromSabikBoxesLeft})
             </button>
           {/if}
+        </div>
+      </div>
+    </PaperSheet>
+  </div>
+  <div class="tools-slip">
+    <PaperSheet {palette} stock="manila" tilt={0.7} seed={51}>
+      <nav aria-label="Table tools">
           {#if onopenbox}
             <button type="button" class="ledger-link" onclick={onopenbox} data-receive="legacyDeck" data-testid="hud-box-btn">BOX</button>
           {/if}
@@ -399,8 +405,7 @@
           {#if onleave}
             <button type="button" class="ledger-link" onclick={onleave}>LOBBY</button>
           {/if}
-        </div>
-      </div>
+      </nav>
     </PaperSheet>
   </div>
 </header>
@@ -408,18 +413,31 @@
 <style>
   .top-center-band {
     position: fixed;
-    left: 55%;
-    top: 0.25rem;
-    transform: translateX(-50%);
+    left: 0.6vw;
+    right: 7.6vw;
+    top: 0.6vh;
     z-index: var(--z-bar);
     pointer-events: none;
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
+    align-items: flex-start;
   }
 
   .mission-slip-wrap {
     pointer-events: auto;
-    width: fit-content; max-width:82vw;
+    width: fit-content;
+    max-width: 52vw;
+  }
+
+  .tools-slip {
+    pointer-events: auto;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
   }
 
   .mission-strip {
@@ -427,7 +445,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-0-5);
-    padding: var(--space-1) var(--space-5);
+    padding: var(--space-1) var(--space-3);
     color: var(--ink-paper);
   }
 
@@ -436,10 +454,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2-5);
+    gap: var(--space-2);
   }
 
   .strip-row-ledger {
+    flex-wrap: wrap;
+    row-gap: 0;
     padding-top: var(--space-0-5);
     border-top: 1px solid color-mix(in srgb, var(--ink-paper) 20%, transparent);
   }

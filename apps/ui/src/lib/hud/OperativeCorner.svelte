@@ -368,12 +368,16 @@
         <span
           class="inline-pips"
           role="img"
-          aria-label={`${actionsLeft} of 4 actions left`}
+          aria-label={`${actionsLeft} ${actionsLeft === 1 ? "action" : "actions"} left`}
           {@attach feedback("ActiveTurnPips", () => ({ seat, actionsLeft, steps: turnSteps.length }))}
         >
-          {#each [0, 1, 2, 3] as idx (idx)}
-            <i class:on={idx < actionsLeft} aria-hidden="true"></i>
-          {/each}
+          {#if actionsLeft > 4}
+            <strong>{actionsLeft} actions</strong>
+          {:else}
+            {#each [0, 1, 2, 3] as idx (idx)}
+              <i class:on={idx < actionsLeft} aria-hidden="true"></i>
+            {/each}
+          {/if}
         </span>
 
       {/if}
@@ -416,14 +420,14 @@
 <style>
   .corner {
     position: relative;
-    width: 12vw;
-    height: 19.5vh;
+    width: 8.85vw;
+    height: 16.8vh;
     pointer-events: auto;
     --photo: var(--surface-lagoon);
     filter: drop-shadow(0.2rem 0.36rem 0.24rem color-mix(in srgb, var(--surface-desk) 55%, transparent));
   }
   .corner.active { --photo: var(--surface-saffron); }
-  .corner.featured { width: 18vw; height: 21.8vh; }
+  .corner.featured { width: 15.5vw; height: 20.1vh; }
   .seat-wrap, .slip, .slip-hit { position:absolute; inset:0; }
   .slip { transition: transform var(--duration-standard) var(--ease-mechanical); }
   .corner:hover .slip, .corner.selected .slip { transform: rotate(-2deg) translateY(-0.2rem); }
@@ -452,8 +456,8 @@
     bottom:0;
     left:0;
     width: max-content;
-    max-width: 14.4vw;
-    padding: var(--space-1) var(--space-3);
+    max-width: 9.25vw;
+    padding: var(--space-1) var(--space-1-5);
     color:var(--ink-paper);
     background: var(--surface-manila) url("../game/art/grain.svg");
     border-left: 0.45rem solid var(--seat-col);
@@ -469,10 +473,11 @@
     font-weight:800; text-transform:uppercase; white-space: nowrap;
   }
   .surname {min-width:0;white-space:normal;overflow-wrap:anywhere;}
-  .name-row { font-size:var(--font-size-sheet-title); }
+  .name-row { font-size:var(--font-size-card-title); }
   .featured .name-row { font-size:var(--font-size-overlay-title); }
-  .loc-row { margin-top:var(--space-0-5); font-size:var(--font-size-label); letter-spacing:0.025em; }
-  .cover-badge { padding-left: var(--space-1); border-left:1px solid var(--border-paper); }
+  .loc-row { margin-top:var(--space-0-5); font-size:var(--font-size-label); }
+  .city-chip { white-space: normal; }
+  .cover-badge { gap: 0; }
   .cover-badge.low, .trait-chip { color:var(--signal-danger-deep); }
   .trait-chip { font-size:var(--font-size-label); }
   .inline-pips {
@@ -488,12 +493,20 @@
     pointer-events:none;
   }
   .inline-pips i {
-    width:1.1rem; height:1.1rem;
+    width:1rem; height:1rem;
     border-radius:50%;
     border:1px solid var(--surface-manila-deep);
     box-shadow: inset -0.12rem -0.2rem 0.22rem var(--surface-desk),inset 0.1rem 0.12rem 0.12rem var(--surface-map-margin);
   }
   .inline-pips .on { background:var(--signal-positive); }
+  .inline-pips strong {
+    color: var(--surface-map-margin);
+    font-family: var(--font-display);
+    font-size: var(--font-size-button);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
   .mini-booklet {
     position:absolute;
     right:0;
@@ -530,7 +543,7 @@
   }
   .mini-booklet:hover,.mini-booklet:focus-visible{transform:rotate(-4deg) translateY(-0.5rem) scale(1.13);}
   .mini-hand {
-    position:absolute; left:78%; bottom:37%;
+    position:absolute; left:60%; bottom:38%;
     display:flex;
     align-items:center;
     padding:0; border:0; background:transparent;
@@ -538,7 +551,7 @@
     z-index:1;
   }
   .mini-hand img {
-    width:2.35rem;
+    width:2rem;
     border-radius:0.15rem; border:1px solid var(--ink-paper);
     box-shadow: var(--shadow-slip);
     transform:rotate(calc((var(--i) - (var(--count) - 1)/2) * 24deg / var(--count)));

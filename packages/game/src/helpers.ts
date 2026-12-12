@@ -262,8 +262,14 @@ export function liabilityRegion(world: World, seat: SeatId, id: LiabilityId): Re
   return alias.liabilities.find((l) => l.id === id)?.region ?? null;
 }
 
-export function isRestrictionActive(game: Game, id: RestrictionId): boolean {
+type Restrictions = Pick<Game, "activeRestrictions" | "ignoredRestrictionsThisTurn">;
+
+export function isRestrictionActive(game: Restrictions, id: RestrictionId): boolean {
   return game.activeRestrictions.includes(id) && !game.ignoredRestrictionsThisTurn.includes(id);
+}
+
+export function keepsFlightCard(game: Restrictions, destination: CityId): boolean {
+  return cityDef(destination).affiliation === "allied" && !isRestrictionActive(game, "unpredictable");
 }
 
 export function isTeamActive(team: TeamPiece): boolean {

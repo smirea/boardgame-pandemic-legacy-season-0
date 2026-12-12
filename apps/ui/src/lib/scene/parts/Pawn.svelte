@@ -73,9 +73,9 @@
     baseRadiusTop: 0.0074,
     baseRadiusBottom: 0.0084,
     baseHeight: 0.0034,
-    cutoutW: 0.0255,
-    cutoutH: 0.0308,
-    cutoutTilt: -0.72,
+    cutoutW: 0.032,
+    cutoutH: 0.0386,
+    cutoutTilt: -0.87,
     calloutW: 0.068,
     calloutH: 0.0196,
   };

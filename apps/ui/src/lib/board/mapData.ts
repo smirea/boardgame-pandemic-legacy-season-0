@@ -151,7 +151,7 @@ export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
     "san-francisco|tokyo": { at: { x: leftAnchor - 1, y: 268.5 }, angle: 0, align: "left" },
     "san-francisco|saigon": { at: { x: leftAnchor, y: 312.2 }, angle: 0, align: "left" },
     "los-angeles|sydney": { at: { x: leftAnchor + 3, y: 441.0 }, angle: 0, align: "left" },
-    "tokyo|san-francisco": { at: { x: rightAnchor - 4, y: 241.5 }, angle: 0, align: "right" },
+    "tokyo|san-francisco": { at: { x: rightAnchor - 4, y: 252 }, angle: 0, align: "right" },
     "saigon|san-francisco": { at: point([stub.label.x, stub.label.y]), angle: stub.label.angle, align: "center" },
     "sydney|los-angeles": { at: { x: rightAnchor - 22, y: 729.0 }, angle: 0, align: "right" },
   };
@@ -201,9 +201,19 @@ export const REGION_BORDERS: readonly (readonly SheetPoint[])[] = board.regionBo
 
 export function labelOffset(id: CityId) {
   switch (id) {
-    case "new-york": case "san-francisco": case "pyongyang": case "tokyo": case "delhi": case "baghdad": return -30;
+    case "new-york":
+    case "san-francisco":
+    case "pyongyang":
+    case "tokyo":
+    case "baghdad": return -56;
+    case "delhi": return -33;
     default: return 30;
   }
+}
+
+export function cityLabel(id: CityId): SheetPoint {
+  const { x, y } = CITY_POS[id];
+  return { x: id === "delhi" ? x - 58 : x, y: y + labelOffset(id) };
 }
 
 /** The city whose tile is under a point on the sheet, with a little slack round the tile so its edge is not a miss. */
@@ -214,9 +224,9 @@ export function cityAt(at: SheetPoint, slack: number): CityId | null {
     const tile = CITY_TILES[city.id].box;
     const dx = Math.max(tile.x - at.x, 0, at.x - (tile.x + tile.width));
     const dy = Math.max(tile.y - at.y, 0, at.y - (tile.y + tile.height));
-    const {x,y} = CITY_POS[city.id];
-    const label = Math.hypot(Math.max(0, Math.abs(at.x-x) - city.name.length*5.1), Math.max(0,Math.abs(at.y-y-labelOffset(city.id))-11));
-    const distance = Math.min(label,Math.hypot(dx, dy));
+    const { x, y } = cityLabel(city.id);
+    const label = Math.hypot(Math.max(0, Math.abs(at.x - x) - city.name.length * 5.1), Math.max(0, Math.abs(at.y - y) - 11));
+    const distance = Math.min(label, Math.hypot(dx, dy));
     if (distance <= slack && distance < bestDistance) {
       best = city.id;
       bestDistance = distance;

@@ -28,13 +28,13 @@
 
   onDestroy(() => lidTex.dispose());
 
-  // Resting cleanly in the open left Pacific/walnut pocket below `< SYDNEY` and above the ashtray, 100% inside both 1440x900 and 1280x720.
-  const BOX_POS: [number, number, number] = [-0.466, 0.019, 0.065];
+  const BOX_POS: [number, number, number] = [-0.437, 0.021, 0.053];
 </script>
 
 <T.Group
   position={[BOX_POS[0], BOX_POS[1] + (hovered ? 0.006 : 0), BOX_POS[2]]}
-  rotation.y={0.145}
+  rotation.y={0.205}
+  scale={0.81}
   userData={tag3D("GameBox3D", "src/lib/scene/parts/GameBox3D.svelte:55", () => ({
     openedCount,
     alert,

@@ -6,6 +6,10 @@ The player is at a table in 1962 running a global spy operation. Use the Mediter
 
 ## An ordinary turn
 
+Revised 2026-12-11 after playing the first Riviera table. The playable map takes priority over showing all four paper edges and the surrounding desk. Let the interface overlap empty ocean and margins. Make city medallions, names and each operative on a shared stand large enough to distinguish without zooming. Keep the box and decks within reach, clear of destinations.
+
+During the action phase, lay out illustrated choices with short descriptions in the resting shot. A player in Washington should be able to see how to move, fly or exchange a card before opening a menu. Show exact targets and costs before committing. Preserve a quick path to less common orders and explanations for blocked actions.
+
 - Keep the full map and all operatives in the resting shot. Keep the acting player's cards legible and face up. Give teammates a portrait, location, meaningful status and a small hand they can expand.
 - Preserve legible city cards and map geography. Use city symbols, recognizable standees and physical pieces with readable quantities. Show what matters to the next move. Put details behind inspection.
 - Move the camera closer for a particular destination or consequence, then return to the whole table. The coffee and ashtray belong casually on the desk and participate in destruction scenes.
