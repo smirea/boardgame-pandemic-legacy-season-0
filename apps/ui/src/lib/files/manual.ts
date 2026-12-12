@@ -1,5 +1,6 @@
-import { isRoomDiscovered, pack, SEAT_IDS, type PlayerView, type RuleId } from "@repo/game";
+import { isRoomDiscovered, pack, type PlayerView, type RuleId } from "@repo/game";
 import { referenceForSeat } from "#lib/cards/catalog.ts";
+import { referenceOwner } from "#lib/game/orders.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import rulebook from "../../../../../docs/game/rules/rulebook.md?raw";
 import type { Campaign, Leaf } from "./documents.ts";
@@ -157,7 +158,7 @@ export function manual(view: PlayerView): Leaf[] {
   const references = view.table.seats.map(({ seat }) => ({
     seat,
     card: referenceForSeat(passportForSeat(view, seat), c),
-    owner: seat === view.viewerSeat ? "You" : `Seat ${SEAT_IDS.indexOf(seat) + 1}`,
+    owner: referenceOwner(view, seat),
   }));
   const primary = references.find(item => item.seat === view.viewerSeat) ?? references[0];
   if (primary) leaves.push({

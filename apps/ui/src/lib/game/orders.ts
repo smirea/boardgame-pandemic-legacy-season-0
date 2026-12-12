@@ -57,6 +57,10 @@ export function nameOf(view: PlayerView, seat: SeatId) {
   return view.table.seats.find((p) => p.seat === seat)?.name ?? seat;
 }
 
+export function referenceOwner(view: PlayerView, seat: SeatId | null) {
+  return seat === null ? "Reserve" : seat === view.viewerSeat ? "You" : nameOf(view, seat);
+}
+
 export function teamLabel(id: string) {
   return id.replace("-", " ").replace(/^./, c => c.toUpperCase());
 }

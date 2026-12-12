@@ -50,7 +50,7 @@
   h3 { grid-column: 1 / -1; font-size: var(--font-size-overlay-title); font-family: var(--font-display); font-weight: 700; }
   figure { width: min(100%, 20cqh * var(--ratio)); }
   .main { grid-row: 2 / 5; width: min(100%, 74cqh * var(--ratio)); }
-  figcaption { text-align: center; font-size: var(--font-size-label); margin-bottom: var(--space-1); }
+  figcaption { text-align: center; text-wrap: balance; overflow-wrap: anywhere; line-height: 1.15; font-size: var(--font-size-label); margin-bottom: var(--space-1); }
   .print { position: relative; box-shadow: var(--shadow-document); border-radius: 3%; overflow: hidden; }
   canvas { width: 100%; display: block; }
   [data-slot] {

@@ -337,9 +337,9 @@
   .print { container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
   .print :global(.playing-card) { width: min(100cqw, 70cqh); }
   .reference { padding: var(--space-3); gap: var(--space-2); }
-  .issued { display: flex; gap: var(--space-1); }
-  .issued button { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); font-weight: 600; }
-  .issued i { width: 0.8em; height: 0.8em; border: 1px solid currentColor; border-radius: 50%; }
+  .issued { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .issued button { display: flex; max-width: 100%; overflow-wrap: anywhere; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); font-weight: 600; }
+  .issued i { flex: none; width: 0.8em; height: 0.8em; border: 1px solid currentColor; border-radius: 50%; }
   .issued button[aria-pressed=true] { background: var(--ink-stamp-allied); color: var(--surface-sticker); }
   .reference :global(.playing-card) { width: fit-content; }
   .reference :global(canvas) { width: auto; max-width: 98cqw; max-height: 98cqh; }

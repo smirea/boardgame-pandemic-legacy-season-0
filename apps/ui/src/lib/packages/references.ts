@@ -1,6 +1,7 @@
-import { PASSPORT_COLORS, SEAT_IDS, type PlayerView } from "@repo/game";
+import { PASSPORT_COLORS, type PlayerView } from "@repo/game";
 import { referenceForSeat } from "#lib/cards/catalog.ts";
 import { paintReferenceCard } from "#lib/cards/deckCards.ts";
+import { referenceOwner } from "#lib/game/orders.ts";
 import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 import type { Opening } from "./openings.ts";
@@ -19,7 +20,7 @@ export function issuedPrints(view: PlayerView, item: Opening, palette: Palette) 
   const colors = first ? [first, ...PASSPORT_COLORS.filter(color => color !== first)] : PASSPORT_COLORS;
   return colors.map((color, index) => {
     const seat = seatForPassport(view, color);
-    const owner = !seat ? "Reserve" : seat === view.viewerSeat ? "You" : `Seat ${SEAT_IDS.indexOf(seat) + 1}`;
+    const owner = referenceOwner(view, seat);
     const current = referenceForSeat(color, before);
     const earned = referenceForSeat(color, after);
     const face = earned.face;
