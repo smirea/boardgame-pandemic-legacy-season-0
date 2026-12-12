@@ -21,10 +21,8 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import FittingRoom from "./FittingRoom.svelte";
-  import OccupationSlip from "./OccupationSlip.svelte";
-  import PassportIdentityPage from "./PassportIdentityPage.svelte";
-  import { getCoverTrack } from "./passportData.ts";
-  import Foil from "./Foil.svelte";
+  import PassportBooklet from "./PassportBooklet.svelte";
+  import { fitLine } from "./prints.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
   type Signing = Extract<Decision, { t: "create-aliases" }>;
@@ -78,7 +76,8 @@
   const occupation = $derived(signed[seat]?.occupation ?? drafts[key]?.occupation ?? preset.occupation);
   const viewer = $derived(session?.mode === "solo" ? session.localPlayers[0]! : (session?.player ?? "bench"));
   const scratches = $state<Record<string, number>>({});
-  const track = $derived(getCoverTrack(seat, affiliation));
+  let opened = $state(false);
+  const here = $derived({ color: seat, affiliation });
 
   function sign() {
     if (!canEdit) return;
@@ -101,165 +100,151 @@
       sampleSignatures[affiliation][seat] = { name, occupation };
       wardrobe.operatives[seat].fixed = true;
     }
-    if (next) focus = next;
+    if (next) { focus = next; opened = false; }
   }
 </script>
 
+{#snippet controls()}
+  {#if workbench}
+    <strong class="status">Preview only</strong>
+  {:else if signed[seat]}
+    <strong class="status">Signed · Waiting for the table</strong>
+  {:else if canEdit}
+    <button type="button" class="authorize" onclick={sign} disabled={!name.trim() || taken.includes(occupation)}>
+      Sign &amp; seal passport
+    </button>
+  {:else}<strong class="status">Awaiting signature</strong>{/if}
+  {#if live}<button type="button" onclick={live.onstepaside}>Inspect board</button>{/if}
+{/snippet}
+
+{#snippet choices()}
+  <section class="occupations" aria-label="Occupation">
+    {#each occupations as job (job.id)}
+      <button
+        type="button"
+        aria-pressed={job.id === occupation}
+        disabled={!canEdit || taken.includes(job.id)}
+        onclick={() => (drafts[key] = { name, occupation: job.id })}
+      >
+        {job.name}
+        {#if taken.includes(job.id) && signed[seat]?.occupation !== job.id}<em>Taken</em>{/if}
+      </button>
+    {/each}
+  </section>
+{/snippet}
+
 <main
-  class:live={!!live}
-  class:workbench={!!workbench}
+  class:live={!!live || !!workbench}
   {@attach feedback("PassportForge", () => ({ seat, affiliation }))}
 >
   {#key key}
-    <FittingRoom
-      {palette}
-      {wardrobe}
-      {viewer}
-      book={{ color: seat, affiliation }}
-      forging
-      disabled={!canEdit}
-      onfit={(f) => {
-        if (live && player) live.session.send({ type: "FIT", player, ...f });
-        else if (!live) applyFitting(wardrobe, f, "forge");
-      }}
-      onseen={(items) => {
-        if (live) live.session.send({ type: "SEEN_GEAR", items, player: viewer });
-        else markSeen(wardrobe, viewer, items);
-      }}
-    >
-      {#snippet header()}
-        {#if workbench}
-          <a href="/debug" aria-label="Back to workbenches">←</a>
-          {#each AFFILIATIONS as aff (aff)}
-            <button type="button" aria-pressed={aff === affiliation} onclick={() => (sampleAff = aff)}>
-              <InlineSymbol id={aff} />
-              {aff}
-            </button>
-          {/each}
-        {:else}
-          {#each seats as color (color)}
-            {@const owner = view?.table.seats.find((s) => s.seat === seatForPassport(view, color))}
-            <button type="button" aria-pressed={seat === color} onclick={() => (focus = color)}>
-              <i style:background={`var(--seat-${color})`}></i>
-              {owner?.name ?? agentRoster[color].aliases[affiliation].surname}
-              {signed[color] ? "✓" : ""}
-            </button>
-          {/each}
-          {#if live}<button type="button" class="aside" onclick={live.onstepaside}>Inspect board</button>{/if}
-        {/if}
-      {/snippet}
-      {#snippet caption()}
-        {#if workbench}
-          {#each PASSPORT_COLORS as color (color)}
-            <button
-              type="button"
-              class="seat"
-              aria-label={`Select ${color} operative`}
-              aria-pressed={seat === color}
-              onclick={() => (focus = color)}
-            >
-              <i style:background={`var(--seat-${color})`}></i>
-            </button>
-          {/each}
-        {:else if signed[seat]}
-          <strong>Signed · Waiting for the table</strong>
-        {:else if canEdit}
+    {#if opened}
+      <PassportBooklet
+        {palette}
+        {seat}
+        activeAffiliation={affiliation}
+        bind:coverScratched={scratches[key]}
+        draft={{
+          wardrobe, name, occupation, choices, controls,
+          authorized: !!signed[seat] || !!workbench,
+          onname: canEdit ? (value) => (drafts[key] = { ...drafts[key], name: value }) : undefined,
+          onreturn: () => (opened = false),
+          scratchable: !!workbench,
+        }}
+      />
+    {:else}
+      <FittingRoom
+        {palette}
+        {wardrobe}
+        {viewer}
+        book={here}
+        forging
+        workbench={!!workbench}
+        disabled={!canEdit}
+        wearerName={({ color, affiliation: aff }) => aff === affiliation
+          ? signed[color]?.name ?? view?.table.seats.find((s) => s.seat === seatForPassport(view, color))?.name
+          : view?.campaign.passports[color].aliases[aff].name}
+        onfit={(f) => {
+          if (live && player) live.session.send({ type: "FIT", player, ...f });
+          else if (!live) applyFitting(wardrobe, f, "forge");
+        }}
+        onseen={(items) => {
+          if (live) live.session.send({ type: "SEEN_GEAR", items, player: viewer });
+          else markSeen(wardrobe, viewer, items);
+        }}
+      >
+        {#snippet header()}
+          {#if workbench}
+            <a href="/debug" aria-label="Back to workbenches">←</a>
+            {#each PASSPORT_COLORS as color (color)}
+              <button type="button" class="seat" aria-label={`Select ${color} operative`} aria-pressed={seat === color} onclick={() => (focus = color)}>
+                <i style:background={`var(--seat-${color})`}></i>
+              </button>
+            {/each}
+            {#each AFFILIATIONS as aff (aff)}
+              <button type="button" aria-pressed={aff === affiliation} onclick={() => (sampleAff = aff)}>
+                <InlineSymbol id={aff} /> {aff}
+              </button>
+            {/each}
+          {:else}
+            {#each seats as color (color)}
+              {@const owner = view?.table.seats.find((s) => s.seat === seatForPassport(view, color))}
+              <button type="button" class="operative" aria-pressed={seat === color} onclick={() => (focus = color)}>
+                <i style:background={`var(--seat-${color})`}></i>
+                <span class="label"><span {@attach fitLine}>{owner?.name ?? agentRoster[color].aliases[affiliation].surname}</span></span>
+                {signed[color] ? "✓" : ""}
+              </button>
+            {/each}
+            {#if live}<button type="button" onclick={live.onstepaside}>Inspect board</button>{/if}
+          {/if}
+        {/snippet}
+        {#snippet identity()}
+          {#if workbench}
+            <div class="sample-heading">{wardrobe.operatives[seat].person} · {seat} {affiliation}</div>
+            <span>Starting pieces · ★ Earned ·
+              <svg width="12" height="14" viewBox="0 0 16 18" aria-hidden="true" style="display:inline">
+                <path d="M4 9V6a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" fill="none" />
+                <rect x="1" y="8" width="14" height="9" rx="2" fill="currentColor" />
+              </svg>
+              Locked awards</span>
+            <small>Try any piece here. Changes stay in this preview.</small>
+          {:else}
+            <span class="label name"><span {@attach fitLine}>{name || "Enter alias"}</span></span>
+            <span class="role"><InlineSymbol id={affiliation} /> {pack.occupationById[occupation].name}</span>
+          {/if}
+        {/snippet}
+        {#snippet caption()}
           <button
             type="button"
             class="authorize"
-            onclick={sign}
-            disabled={!name.trim() || taken.includes(occupation)}
-          >
-            Sign &amp; seal passport
-          </button>
-        {:else}<strong>Awaiting signature</strong>{/if}
-      {/snippet}
-      {#snippet content(appearance)}
-        <div class="book">
-          <div class="left">
-            <PassportIdentityPage
-              {palette}
-              {seat}
-              {affiliation}
-              {appearance}
-              {name}
-              authorized={!!signed[seat] || !!workbench}
-              editable={canEdit}
-              onname={(value) => (drafts[key] = { ...drafts[key], name: value })}
-            />
-            <Foil
-              {palette}
-              {affiliation}
-              {track}
-              scratched={scratches[key] ?? 0}
-              onscratch={workbench ? () => (scratches[key] = (scratches[key] ?? 0) + 1) : undefined}
-              onreset={workbench ? () => (scratches[key] = 0) : undefined}
-            />
-          </div>
-          <div class="right">
-            <OccupationSlip id={occupation} />
-            <div class="occupations" aria-label="Occupation">
-              {#each occupations as job (job.id)}
-                <button
-                  type="button"
-                  aria-pressed={job.id === occupation}
-                  disabled={!canEdit || taken.includes(job.id)}
-                  onclick={() => (drafts[key] = { name, occupation: job.id })}
-                >
-                  {job.name}
-                </button>
-              {/each}
-            </div>
-          </div>
-        </div>
-      {/snippet}
-    </FittingRoom>
+            onclick={() => {
+              scratches[key] ??= 0;
+              opened = true;
+            }}
+          >Open passport</button>
+          {#if !workbench && canEdit}<span class="hint">Edit alias, choose occupation &amp; sign</span>
+          {:else if !workbench}<strong>{signed[seat] ? "Signed" : "Awaiting signature"}</strong>{/if}
+        {/snippet}
+      </FittingRoom>
+    {/if}
   {/key}
 </main>
 
 <style>
-  main {
-    width: 100%;
-    height: calc(100dvh - 9rem);
-    min-height: 0;
-  }
-  main.live {
-    height: min(92dvh, 51rem);
-    width: min(96vw, 86rem);
-    flex: none;
-  }
-  main.workbench {
-    height: 100dvh;
-  }
-  .book {
-    background: url("./art/book.webp") center/100% 100%;
-    height: 100%;
-    width: 100%;
-    max-width: 83dvh;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-12);
-    padding: var(--space-8) var(--space-10);
-    filter: drop-shadow(0.2rem 0.4rem 0.4rem var(--surface-coffee));
-  }
-  .left,
-  .right {
-    display: grid;
-    min-height: 0;
-    gap: var(--space-3);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
+  main { width: 100%; height: 100%; min-height: 0; }
+  main.live { width: 100vw; height: 100dvh; flex: none; }
   .occupations {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-1);
+    gap: var(--space-2);
+    rotate: 1deg;
   }
-  button,
-  a {
-    background: var(--surface-sticker);
-    color: var(--ink-paper);
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--font-size-button);
+  button, a, .status {
+    background: var(--surface-manila) var(--paper);
+    background-blend-mode: multiply;
+    color: var(--surface-coffee);
+    padding: var(--space-1-5) var(--space-3);
+    font-size: var(--font-size-card-title);
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -267,36 +252,49 @@
     box-shadow: var(--shadow-document);
     text-transform: capitalize;
     justify-content: center;
-    border-radius: 0.15rem;
+    border-radius: 0.2rem;
   }
-  i {
-    width: 1rem;
-    aspect-ratio: 1;
-    border: 1px solid var(--border-paper);
-    border-radius: 50%;
+  .operative { min-width: 0; }
+  .seat { padding-inline: var(--space-2); }
+  .label {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
   }
-  button:enabled {
-    cursor: pointer;
-  }
-  button:disabled {
-    opacity: 0.55;
-  }
+  .label span { width: max-content; white-space: nowrap; }
+  i { width: 1.15rem; flex: none; aspect-ratio: 1; border: 1px solid var(--border-paper); border-radius: 50%; }
+  button:enabled { cursor: pointer; }
+  button:disabled { opacity: 0.68; }
   .occupations button {
-    padding: var(--space-1);
-    font-size: var(--font-size-label);
+    padding: var(--space-3);
+    font-size: var(--font-size-sheet-title);
+    outline: 1px solid var(--surface-ashtray);
+    outline-offset: -0.23rem;
   }
   .authorize {
-    padding: var(--space-2) var(--space-5);
     background: var(--ink-stamp-soviet);
     color: var(--surface-sticker);
-    font-size: var(--font-size-card-title);
+    text-transform: none;
+    font-size: var(--font-size-sheet-title);
+    white-space: nowrap;
   }
-  button:hover:enabled,
-  button[aria-pressed="true"] {
+  button:hover:enabled, button[aria-pressed="true"] {
     background: var(--surface-passport-allied);
     color: var(--surface-sticker);
+    outline: 1px solid var(--ink-passport-foil);
   }
-  .aside {
-    margin-left: auto;
+  .name, .sample-heading {
+    width: 100%;
+    color: var(--surface-passport-allied);
+    font-size: var(--font-size-display);
+    font-style: italic;
+  }
+  .name { text-transform: none; }
+  .hint { font-size: var(--font-size-body); font-style: italic; }
+  small { font-size: var(--font-size-body); text-transform: none; }
+  .role { display: flex; gap: var(--space-2); }
+  @container room (height < 49rem) {
+    .sample-heading { font-size: var(--font-size-overlay-title); }
   }
 </style>

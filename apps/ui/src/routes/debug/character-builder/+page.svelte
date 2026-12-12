@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
-  import BenchHeader from "#lib/debug/BenchHeader.svelte";
   import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
   import PassportForge, { type ForgeMilestone } from "#lib/passports/PassportForge.svelte";
   import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
@@ -30,9 +29,9 @@
 </svelte:head>
 
 <div class="page">
-  <BenchHeader slug="character-builder" lede={entry.summary} compact />
 
   <div class="bench-controls">
+    <a href="/debug">← Debug</a>
     <div class="btn-group" role="group" aria-label="Passport forge milestone">
       {#each MILESTONES as item (item.id)}
         <button
@@ -72,14 +71,11 @@
 </div>
 
 <style>
-  .page {
-    display: grid;
-    gap: var(--space-1-5);
-    padding: var(--space-1-5) var(--space-5) var(--space-2);
-  }
+  .page { display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
 
   .bench-controls {
     display: flex;
+    padding: var(--space-1) var(--space-2);
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
