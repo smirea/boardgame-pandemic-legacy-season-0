@@ -11,10 +11,18 @@ Built rehearsal of `0ee33d7` from `0e18bc6` for A04–05, B02–03, C01–03, C0
 
 ## Table & Turns
 
-In `/debug/table`, use four people, seed 42 and F8.
+In `/debug/table`, use four people and seed 42. Use F8 for the full table. The review pass below also covers the default debug view.
 
 - Prologue, Agent 2. Canceled Atlanta with four actions left. Typed `tor`, pressed Space, chose Drive or ferry over Coordinate and confirmed Spend 1 action. Toronto appeared in the log with three actions remaining. Undo returned to Washington and four actions at both sizes. From Agent 1, Atlanta opened inspection without spending an action.
-- A Holdover from the War → Choose on map → Shift+Tab from Back to card. Washington showed Unavailable and neither keyboard nor pointer selected it. Escape returned to the city list. Tokyo by keyboard and Sydney by pointer each returned a safehouse preview with Play Event still pending. Arrow keys in the open dialog left the selection alone.
+- A Holdover from the War → Choose on map → Shift+Tab from Back to card. Focus landed on Atlanta, a marked destination. Typing `was` reached Washington, which showed Unavailable. Neither keyboard nor pointer selected it. Escape returned to the city list. Tokyo by keyboard and Sydney by pointer each returned a safehouse preview with Play Event still pending. Arrow keys in the open dialog left the selection alone.
 - Fill milestone hands → December CIA and Sabik finales. Four hands showed 7/7. Delhi reported three surveillance markers. Toronto offered Drive or ferry and Place checkpoint. The drive warned of two symptoms and cost one action. Canceled without paying. During Scratch cover → Inspect board, Toronto and Delhi opened inspection only. Returning to the passport made the board inert.
+
+## Review follow-up · `3607d3c`
+
+Neon reproduced three defects on `1b460b9`. Rebuilt and repeated the affected interactions after correcting them. All six checks passed again.
+
+- With and without F8 at both sizes, the readout cleared Table Talk and the Event prompt. In the default view it ended 8 and 9 CSS pixels above the hand area respectively. At 1440×860 full view it still cleared the hand.
+- In Renderer, select Tokyo, hover Washington until the stand opens, then click either wing. Both picked Washington at the smaller size. Repeated on the left wing after resizing. The first and fourth portraits still picked separate seats. On the Table the left wing opened Washington inspection.
+- Aim at Tokyo, then point at Cairo. The pointer took over and the readout identified Cairo. A stray G during typeahead kept focus on the map. After aiming at Atlanta and clicking Cancel, Right no longer moved the cursor and D opened Draw. Z remains available for Free play Undo.
 
 The lead owns focus transfer into the returning Event and inspection dialogs, disabling the table beneath the debug staging menu and the Event prompt cue. Reported those integration points separately. This rehearsal used local perspectives, not a connected second client or a screen reader.
