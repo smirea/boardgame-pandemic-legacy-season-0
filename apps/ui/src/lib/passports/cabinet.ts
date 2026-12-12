@@ -11,7 +11,7 @@ const labels: Record<Slot, string> = {
   earrings: "Earrings", mouth: "Props", mark: "Details",
 };
 
-export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean, offered: ReadonlySet<string>) {
+export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean, offered?: ReadonlySet<string>) {
   const access = workbench ? "preview" : "play";
   const person = wardrobe.operatives[book.color].person;
   const catalog = workbench ? availableGear(wardrobe, book, access) : unlockedGear(wardrobe).filter((item) => fitsPerson(person, item));
@@ -26,7 +26,7 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean, o
         const wearer = owner && !sameBook(owner, book) ? owner : undefined;
         return { slot, value: gear.id, label: gear.label, gear, wearer };
       })
-      .filter((choice) => workbench || !choice.wearer || offered.has(choice.value));
+      .filter((choice) => workbench || !choice.wearer || offered?.has(choice.value));
     if (slot === "wardrobe") items.unshift({ slot, value: "none", label: "Day suit" });
     choices.set(slot, items);
   }

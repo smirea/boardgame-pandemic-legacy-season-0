@@ -211,7 +211,7 @@ export function fittingRefusal(w: Wardrobe, change: Fitting, access: Access = "p
   if (slot === "hair" && legacyCut(agent.person, value)) return null;
   const item = byId.get(value);
   if (!item || item.slot !== slot) return "That piece does not fit this slot";
-  if (!fitsPerson(agent.person, item)) return "Incompatible frame";
+  if (!fitsPerson(agent.person, item)) return "That piece doesn't fit this operative";
   if (remove && !isWearing(booklet(w, change).look, item)) return "Not worn by this passport";
   if (access === "preview") return null;
   const award = awardById.get(value);

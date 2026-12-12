@@ -2,12 +2,12 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, availableGear, awardById, fittedLook, fittingRefusal, isWearing, pack, people,
+    appearanceFor, awardById, fittedLook, fittingRefusal, isWearing, pack, people,
     unlockedBy, unseenGear,
     type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onMount, untrack, type Snippet } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -40,9 +40,21 @@
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
   const access = $derived(workbench ? "preview" : "play");
-  // A teammate can claim the tile under the pointer. Keep that position until the fitting room closes.
-  const offered = untrack(() => new Set(availableGear(wardrobe, book).map((item) => item.id)));
-  const shelves = $derived(cabinet(wardrobe, book, workbench, offered));
+  const visit = $derived(`${book.color}/${book.affiliation}/${look.baseId}`);
+  const previous = { visit: "", tiles: new Set<string>() };
+  const shelves = $derived(cabinet(wardrobe, book, workbench, visit === previous.visit ? previous.tiles : undefined));
+  // Keep a claim from moving another tile under the pointer. Only remember the
+  // last display, so switching face or booklet starts with an available collection.
+  $effect(() => {
+    if (workbench) return;
+    previous.visit = visit;
+    previous.tiles.clear();
+    for (const { sections } of shelves) {
+      for (const { items } of sections) {
+        for (const { value } of items) previous.tiles.add(value);
+      }
+    }
+  });
   const hover = $derived.by(() => {
     if (!tile) return;
     for (const shelf of shelves) {
