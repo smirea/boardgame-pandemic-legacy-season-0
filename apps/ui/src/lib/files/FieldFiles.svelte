@@ -17,6 +17,9 @@
   const library = ["intelligence", "personnel", "reserve", "manual"] as const;
   const piles = ["player", "threat", "end"] as const;
   const sections = $derived(view.game?.activeRestrictions.length ? [...library, "operations" as const, ...piles] : view.game ? [...library, ...piles] : library);
+  $effect(() => {
+    if (section !== "decision" && !sections.some(id => id === section)) onclose?.();
+  });
   const leaves = $derived.by(() => {
     switch (files) {
       case "decision": return [];

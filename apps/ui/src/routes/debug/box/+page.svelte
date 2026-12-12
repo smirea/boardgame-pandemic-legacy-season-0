@@ -5,7 +5,7 @@
   import type { PackageTask } from "#lib/game/surfaces.ts";
   import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
-  import { handlingSteps, settled, type HandlingStep } from "#lib/packages/handling.ts";
+  import { handlingSteps, restrictionLoss, settled, type HandlingStep } from "#lib/packages/handling.ts";
   import { boxes, contents, disclosed, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
   import { BOX_METADATA, DESTINATIONS } from "#lib/packages/packageData.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
@@ -21,8 +21,11 @@
     ...doors.map((id) => ({ kind: "door" as const, id })),
   ];
   const archive = structuredClone(createMilestoneScenario("december-sabik", { seed: 42 }).state.world);
+  const november = projection("november-offer");
   const losses: Destruction[] = [
     { kind: "destroy", item: "box-0005", label: "Box 0005" },
+    restrictionLoss(november.campaign.restrictions.slice(0, 1)),
+    restrictionLoss(november.campaign.restrictions),
     { kind: "destroy", item: "legacy-deck", label: "Remaining Legacy deck" },
     { kind: "destroy", item: "card", ref: "door/19", label: "Cash and opals" },
     { kind: "destroy", item: "card", ref: "legacy/03-07", label: "Discretionary Budget" },
@@ -267,7 +270,7 @@
     <h2>Destruction</h2>
     <div class="cases">
       {#each losses as item (item.label)}
-        <button type="button" onclick={() => replay(item, item.item === "card" ? revealed : projection())}>{item.label}</button>
+        <button type="button" onclick={() => replay(item, item.item === "restrictions" ? november : item.item === "card" ? revealed : projection())}>{item.label}</button>
       {/each}
       <button type="button" onclick={() => stage({ kind: "destroy", item: "card", ref: "legacy/09-11", label: "Sealed card" })}>Unread Relapse</button>
       <button type="button" onclick={() => stage({ kind: "destroy", item: "card", ref: "operations/70", label: "Operations 70" })}>Unread Operations 70</button>

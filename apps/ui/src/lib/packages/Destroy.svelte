@@ -19,6 +19,11 @@
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
   const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
+  const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
+    const loss = disclosedLoss(view.campaign, `operations/${number}`);
+    if (!loss?.card) throw new Error(`No issued restriction at Operations ${number}`);
+    return { number, text: loss.text, src: originalSide(loss.card, false).url };
+  }) : []);
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
@@ -26,6 +31,7 @@
     "box-0005": "The box will be crushed unopened.",
     "legacy-deck": "All remaining cards will be destroyed unread.",
     blanks: "Only the unused Infection cards will be destroyed.",
+    restrictions: "The restrictions will be permanently lifted.",
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
   };
@@ -103,12 +109,12 @@
 
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
-  <p>{warning[face?.report ? "report" : task.item]}</p>
+  <p>{restrictions.length === 1 ? "The restriction will be permanently lifted." : warning[face?.report ? "report" : task.item]}</p>
   <button type="button" bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
-    class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
+    class:restrictions={!!restrictions.length} style:--behind={restrictions.length - 1} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
     aria-label={`${verb} ${task.label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
-    aria-describedby={face ? "handling loss-text" : "handling"}
+    aria-describedby={face || restrictions.length ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
     onclick={activate} onkeydown={(event) => { if (event.repeat) event.preventDefault(); }} onblur={cancel}>
@@ -120,6 +126,12 @@
           {#if task.item === "blanks"}
             {#each Array(task.count) as _, i (i)}
               <span class="blank" style:--depth={task.count - i - 1}><InfectionSlip {task} /></span>
+            {/each}
+          {:else if restrictions.length}
+            {#each restrictions as card, i (card.number)}
+              <span class="order" style:--tilt={i % 2 === 0 ? -1 : 1}>
+                <ArchivePrint src={card.src} label={`Operations ${card.number}`} />
+              </span>
             {/each}
           {:else if face?.report}
             <FieldReport {palette} number={face.report} stamp="Destroy" />
@@ -136,7 +148,9 @@
       {/each}
     {/if}
   </button>
-  {#if face}<span hidden id="loss-text">{face.text}</span>{/if}
+  {#if face || restrictions.length}
+    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}</span>
+  {/if}
   <p id="handling" aria-live="polite">
     {#if done}
       {crush ? "Crushed unopened" : "Destroyed"}
@@ -179,6 +193,15 @@
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
+  .restrictions { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
+  .restrictions > span { grid-template-rows: repeat(var(--behind), 12.5cqw) auto; }
+  .order {
+    width: 96%;
+    aspect-ratio: 1022 / 725;
+    place-self: start center;
+    transform: rotate(calc(var(--tilt) * 0.65deg));
+    box-shadow: 0 -0.125rem 0.55rem var(--surface-valise-well);
+  }
   .blank {
     grid-area: 1 / 1; width: 88%; align-self: end;
     transform: translate(calc(var(--depth) * 3%), calc(var(--depth) * -4%));

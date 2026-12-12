@@ -26,6 +26,7 @@ export type CueVisualChannel =
 
 export type CueHandlerContext = {
   view: PlayerView;
+  cues: readonly AnimationCue[];
   table: Table | null;
   spectator: boolean;
   pushLine: (text: string, kind: LiveLogLine["kind"]) => void;
@@ -348,8 +349,13 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "restriction-changed": {
     visual: "hud-state",
     run: (item, ctx) => {
-      soundscape.playFoley(item.action === "added" ? "stamp-thump" : "paper-rip");
-      ctx.pushLine(`Restriction ${item.action}: ${item.restriction}`, item.action === "added" ? "crisis" : "story");
+      if (item.action === "added") {
+        soundscape.playFoley("stamp-thump");
+        ctx.pushLine(pack.restrictionById[item.restriction].name, "crisis");
+      } else if (item === ctx.cues.find(cue => cue.cue === "restriction-changed" && cue.action === "removed")) {
+        soundscape.playFoley("paper-rip");
+        ctx.pushLine("Restrictions lifted", "story");
+      }
     },
   },
   "card-destroyed": {
@@ -561,7 +567,7 @@ export class LiveCueSequencer {
   ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false): void {
     const reduced = table?.reduced;
     const ctx: CueHandlerContext = {
-      view,
+      view, cues,
       table: reduced ? null : table,
       spectator,
       pushLine: (text, kind) => this.#pushLine(text, kind),

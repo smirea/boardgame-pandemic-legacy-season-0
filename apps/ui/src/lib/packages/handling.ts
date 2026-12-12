@@ -1,6 +1,14 @@
+import { pack, type RestrictionId } from "@repo/game";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 
 export type HandlingStep = "inventory" | "lid" | "tray" | "backing" | "bottom" | "pocket" | "delivery" | "press" | "filed" | "destroy" | "destroyed";
+
+export function restrictionLoss(ids: readonly RestrictionId[]) {
+  const cards = ids.map(id => pack.restrictionById[id].opsNumber);
+  if (!cards.length || new Set(cards).size !== cards.length) throw new Error("Expected distinct issued restrictions");
+  const label = cards.length === 1 ? "1 restriction" : `${cards.length} restrictions`;
+  return { kind: "destroy", item: "restrictions", cards, label } satisfies PackageTask;
+}
 
 export function handlingSteps(task: PackageTask): HandlingStep[] {
   switch (task.kind) {

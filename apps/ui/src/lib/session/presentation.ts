@@ -5,6 +5,7 @@ import {
   applyDecide,
   assessmentScore,
   buildAnimationCues,
+  clearRestrictions,
   computeFinalScoreBreakdown,
   entriesSince,
   exposeCity,
@@ -37,7 +38,7 @@ import {
   type World,
 } from "@repo/game";
 import { parseAssignments, type Assignment } from "./attendance.ts";
-import { handlingSteps, type HandlingStep } from "#lib/packages/handling.ts";
+import { handlingSteps, restrictionLoss, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
 import { getStoryBeat } from "#lib/story/storyManifest.generated.ts";
@@ -69,7 +70,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 };
 export type CampaignSave = Save & { assignments?: readonly Assignment[]; record?: GameRecording; presentation?: ReadingPosition & { before: Save } };
 
 function handling(task: PackageTask): Moment[] {
@@ -194,8 +195,12 @@ export function presentTransition(
       ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
       : cue.blanks ? { kind: "destroy", item: "blanks", ...cue.blanks, label: cue.title }
       : { kind: "destroy", item: "card", ref: cue.ref, label: cue.title };
+    tear(task, [cue]);
+  }
+
+  function tear(task: Extract<PackageTask, { kind: "destroy" }>, removed: AnimationCue[]) {
     for (const stage of handling(task)) {
-      if (stage.kind === "handling" && stage.step === "destroyed") signal(cue);
+      if (stage.kind === "handling" && stage.step === "destroyed") removed.forEach(signal);
       moments.push(stage);
     }
   }
@@ -254,6 +259,10 @@ export function presentTransition(
         }
       }
       if (entry === trialInstructions) handleTrials();
+      if (entry.ref === "legacy/11-02" || entry.ref === "legacy/sealed-11-01") {
+        const removed = [...queue].filter(cue => cue.cue === "restriction-changed").filter(cue => cue.action === "removed");
+        if (removed.length) tear(restrictionLoss(removed.map(cue => cue.restriction)), removed);
+      }
       if (entry.ref === "legacy/09-10") {
         for (const cue of queue) if (cue.cue === "card-destroyed" && cue.ref === "legacy/09-11") destroy(cue);
       }
@@ -340,29 +349,34 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         if (task.kind === "box") issueBox(world, task.id);
         if (task.kind === "door") issueDoor(world, task.id);
       }
-      if (moment.step === "destroy" && task.kind === "destroy" && task.item === "box-0005") campaign.destroyedBox0005 = true;
+      if (moment.step === "destroy" && task.kind === "destroy") {
+        if (task.item === "box-0005") campaign.destroyedBox0005 = true;
+        if (task.item === "restrictions") clearRestrictions(world);
+      }
     }
   }
   return world;
 }
 
 function position(index: number): ReadingPosition {
-  return { index, version: 3 };
+  return { index, version: 4 };
 }
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 3) return cursor.index;
-  if (cursor.version !== undefined && cursor.version !== 2) throw new Error("Unknown reading format");
+  if (cursor.version === 4) return cursor.index;
+  if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3) throw new Error("Unknown reading format");
 
-  // Version 2 added trial paperwork. Version 3 added the separate Relapse tear.
+  // V2 added trial paperwork, V3 the Relapse tear and V4 the November restrictions.
   const original = moments.filter(m => {
     if (m.kind !== "handling") return true;
     const task = m.task;
+    if (task.kind === "destroy" && task.item === "restrictions") return false;
+    if (cursor.version === 3) return true;
     if (task.kind === "destroy" && task.item === "card" && task.ref === "legacy/09-11") return false;
     return cursor.version === 2 || (task.kind !== "expose" && !(task.kind === "destroy" && task.item === "blanks"));
   });
-  if (cursor.version === 2) return moments.indexOf(original[cursor.index]!);
+  if (cursor.version !== undefined) return moments.indexOf(original[cursor.index]!);
   const evaluation = original.findIndex(m => m.kind === "tally");
   if (evaluation >= 0) {
     const report = original.splice(evaluation, 1)[0]!;

@@ -325,3 +325,25 @@ test("a placed counter-surveillance sticker stays on the map during the followin
   expect(disclosedWorld(restored).campaign.cities.paris.surveillance).toBe(0);
   expect(disclosedWorld(restored).campaign.readings).toEqual(before.campaign.readings);
 });
+
+test("old November saves and recordings resume on the same card with the destroyed restrictions gone on either path", () => {
+  for (const [choice, index, next] of [["decline", 4, "legacy/11-03"], ["accept", 11, "legacy/sealed-11-02"]] as const) {
+    const session = createMilestoneScenario("november-offer", { playerCount: 2, seed: 42 });
+    const before = session.state.world;
+    const command = { type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice } } as const;
+    session.dispatch(command);
+    const after = session.state.world;
+    const record = createRecording(toSave(before));
+    recordGameStep(record, before, after, command);
+    const cursor = { version: 3, index };
+    record.meta.reading = { step: 1, ...cursor };
+    const save = parseCampaignSave({ ...toSave(after), presentation: { before: toSave(before), ...cursor }, record });
+    const sequence = resumePresentation(save)!;
+    const moment = sequence.moments[sequence.index]!;
+    expect(moment.kind === "reading" && moment.reading.ref).toBe(next);
+    expect(loadReplay(save.record).frames.at(-1)?.moment).toEqual(moment);
+    const world = disclosedWorld(sequence);
+    expect(world.campaign.restrictions).toEqual([]);
+    expect(world.game?.activeRestrictions).toEqual([]);
+  }
+});

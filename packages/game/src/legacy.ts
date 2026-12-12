@@ -414,6 +414,14 @@ export function issueRestriction(world: World, opsNumber: number): void {
   }
 }
 
+export function clearRestrictions(world: World): void {
+  world.campaign.restrictions = [];
+  if (world.game) {
+    world.game.activeRestrictions = [];
+    world.game.ignoredRestrictionsThisTurn = [];
+  }
+}
+
 export function addIntelCard(world: World, opsNumber: number): void {
   const card = pack.operationsArchive[opsNumber];
   if (!card) throw new Error(`Missing operations card ${opsNumber}`);
@@ -2588,8 +2596,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       // Pause reading legacy deck until players choose accept or decline!
       return true;
     case "legacy/11-02":
-      c.restrictions = [];
-      if (game) game.activeRestrictions = [];
+      clearRestrictions(world);
       adjustFunding(world, 2, "Legacy 11-02 (Full Agent Status)");
       return false;
     case "legacy/11-03":
@@ -2613,8 +2620,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
 
     // --- November (Sealed / Sabik Branch) ---
     case "legacy/sealed-11-01":
-      c.restrictions = [];
-      if (game) game.activeRestrictions = [];
+      clearRestrictions(world);
       return false;
     case "legacy/sealed-11-02":
       openDoor(world, "U");

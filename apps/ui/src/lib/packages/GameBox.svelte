@@ -16,6 +16,7 @@
       case "box": case "door": return task.kind + task.id;
       case "expose": return `expose/${task.city}/${task.intensity}`;
       case "destroy":
+        if (task.item === "restrictions") return `restrictions/${task.cards.join("-")}`;
         if (task.item === "blanks") return `blanks/${task.count}/${task.intensity}`;
         return task.item === "card" ? task.ref : task.item;
     }
