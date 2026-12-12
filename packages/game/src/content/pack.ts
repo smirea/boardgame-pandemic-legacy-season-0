@@ -1221,6 +1221,15 @@ export const BOX_0006_SECURITY_TOKENS: readonly SecuritySymbol[] = BOX_0006_ARCH
 /** 21 region/affiliation security tokens from Box 0003 (parsed from docs/game/). */
 export const BOX_0003_SECURITY_TOKENS: readonly SecuritySymbol[] = BOX_0003_ARCHIVE_TOKENS;
 
+// Apply the June errata equally to the original archive, spoken lines and readings in older saves.
+export function debriefErrata(ref: string, text: string): string {
+  if (ref === "debrief/190") text = text.replace("active in three new cities", "active in four new cities");
+  if (ref === "debrief/190" || ref === "debrief/206") {
+    return text.replace("Move all three City cards", "Move all four City cards");
+  }
+  return text;
+}
+
 export const pack = {
   cities: CITIES,
   cityById: CITY_BY_ID,

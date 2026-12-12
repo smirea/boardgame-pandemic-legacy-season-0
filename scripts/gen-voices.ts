@@ -43,7 +43,7 @@ import type {
 } from "../apps/ui/src/lib/characters/voices.generated.ts";
 import type { BeatPacing, StoryBeatMeta } from "../apps/ui/src/lib/story/contract.ts";
 import { isWrittenReading, READING_DISPOSITIONS } from "../apps/ui/src/lib/story/dispositions.ts";
-import { pack } from "../packages/game/src/content/pack.ts";
+import { debriefErrata, pack } from "../packages/game/src/content/pack.ts";
 
 const ROOT = resolve(dirname(import.meta.path), "..");
 const OUT_DIR = resolve(ROOT, "apps/ui/static/voices");
@@ -633,6 +633,7 @@ const DEBRIEF_OVERRIDES: Record<number, BeatOverride> = {
   },
   188: { speaker: "narrator", pacing: "setpiece", moodHint: "act3-schism", locationLabel: "INTEL · LION'S TOOTH" },
   226: { speaker: "narrator", pacing: "showstopper", moodHint: "infiltration", locationLabel: "LANGLEY · COLD STORAGE" },
+  241: { speaker: "narrator", moodHint: "act3-schism" },
   236: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · EXEMPLARY" },
   237: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · EXCEEDED" },
   238: { speaker: "narrator", pacing: "showstopper", moodHint: "epilogue", locationLabel: "ANNUAL REVIEW · ADEQUATE" },
@@ -881,7 +882,7 @@ function buildCampaignPlan(): {
         override?.moodHint ??
         (num >= 236 && num <= 252 ? "epilogue" : num >= 180 && num <= 184 ? "confrontation" : "act2-paranoia");
       const locationLabel = override?.locationLabel ?? `DEBRIEF BOOK · D${num}`;
-      const line = cleanSpokenText(override?.line ?? entry.flavor);
+      const line = cleanSpokenText(debriefErrata(ref, override?.line ?? entry.flavor));
       if (!line) throw new Error(`Story debrief ref "${ref}" has empty dialogue`);
 
       const voiceUrl = scheduleReading(ref, speakerPose, line, override);

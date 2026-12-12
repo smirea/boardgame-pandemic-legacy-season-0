@@ -165,8 +165,8 @@ export const debriefs: Dialogue = {
   "debrief/188": [],
   "debrief/189": [],
   "debrief/190": [
-    { phrase: "trials were disrupted", topic: "trial", at: 0.14 },
-    { phrase: "now active", topic: "exposure", at: 2.26 },
+    { phrase: "trials were disrupted", topic: "trial", at: 0.2 },
+    { phrase: "now active", topic: "exposure", at: 2.56 },
   ],
   "debrief/191": [],
   "debrief/192": [{ phrase: "infiltrate", topic: "infiltration", at: 1.06 }],

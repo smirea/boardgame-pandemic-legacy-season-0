@@ -1,6 +1,7 @@
 import {
   AFFILIATIONS,
   PASSPORT_COLORS,
+  activeContactsList,
   addIntelCard,
   applyDecide,
   assessmentScore,
@@ -16,6 +17,7 @@ import {
   pack,
   phaseOf,
   readingForPlayers,
+  replaceLegacyDeck,
   toSave,
   topDecision,
   type Affiliation,
@@ -61,6 +63,7 @@ export type Moment =
 type Step = Moment | { kind: "draw"; source: "legacy" | "operations" };
 
 export type Presentation = {
+  version: 5 | 6;
   packet: { steps: Step[]; signals: AnimationCue[][]; positions: number[] };
   before: World;
   filed?: World;
@@ -71,7 +74,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 };
 export type CampaignSave = Save & {
   assignments?: readonly Assignment[];
   record?: GameRecording;
@@ -128,6 +131,16 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     if (filed.game && after.game) filed.game.ignoredRestrictionsThisTurn = [...after.game.ignoredRestrictionsThisTurn];
     return filed;
   }
+  if (decision?.t === "kill-contact") {
+    const killed = activeContactsList(current).find(({ passport, affiliation, assetIndex }) =>
+      next.passports[passport].aliases[affiliation].assets[assetIndex]?.dead);
+    if (!killed) return;
+    const { passport, affiliation, assetIndex } = killed;
+    const filed = structuredClone(before);
+    applyDecide(filed, { t: decision.t, passport, affiliation, assetIndex });
+    for (const cue of cues) if (cue.cue === "contact-killed") signal(cue);
+    return filed;
+  }
   if (decision?.t === "place-counter-surveillance") {
     const mark = cues.find(cue => cue.cue === "surveillance-changed" && cue.to < cue.from);
     if (mark?.cue !== "surveillance-changed") return;
@@ -163,7 +176,9 @@ function preparePacket(
   before: World,
   after: World,
   cues: readonly AnimationCue[] = buildAnimationCues(before, after),
+  resume?: ReadingPosition,
 ): Presentation | null {
+  const version = resume && resume.version !== 6 ? 5 : 6;
   const moments: Step[] = [];
   const queue = new Set(cues);
   const scheduled: AnimationCue[][] = [];
@@ -231,6 +246,13 @@ function preparePacket(
     }
   }
 
+  // An interrupted pre-v6 briefing still owes the table its tears at the end.
+  if (version === 6) {
+    for (const cue of queue) {
+      if (cue.cue === "card-destroyed" && /^operations\/7[0-5]$/.test(cue.ref)) destroy(cue);
+    }
+  }
+
   const trial = before.game?.objectives.find(o => o.kind === "disrupt-trial" && o.trialCardIds.length);
   const trialInstructions = trial && entries.findLast(r =>
     r.ref === `debrief/${trial.debriefComplete}` || r.ref === `debrief/${trial.debriefFail}` ||
@@ -284,6 +306,9 @@ function preparePacket(
           for (const cue of queue) {
             if (cue.cue === "reading-modal" && cue.readingId === entry.id && visible(moment)) signal(cue);
           }
+        } else if (moment.kind === "handling" && moment.step === "destroyed" &&
+          moment.task.kind === "destroy" && moment.task.item === "legacy-deck") {
+          for (const cue of queue) if (cue.cue === "branch-chosen") signal(cue);
         } else if (moment.kind === "handling" && moment.step === "delivery") {
           for (const cue of queue) {
             if (cue.cue === "box-opened" && entry.ref === `box/${cue.box}`) signal(cue);
@@ -367,7 +392,7 @@ function preparePacket(
   }
   if (scheduled[moments.length]) (batches[shown.length] ??= []).push(...scheduled[moments.length]!);
   return {
-    before, filed, assessments, readings: entries, moments: shown, index: 0, cues: batches,
+    version, before, filed, assessments, readings: entries, moments: shown, index: 0, cues: batches,
     packet: { steps: moments, signals: scheduled, positions },
   };
 }
@@ -397,6 +422,7 @@ function disclosedAt(pending: Presentation, index: number) {
       if (isEventGrant(entry.ref)) continue;
       campaign.readings.push(entry);
       campaign.nextReadingId = entry.id + 1;
+      if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
       if (moment.assessment) {
         const sheet = pending.assessments?.find(item => item.id === entry.ref);
         if (!sheet) throw new Error(`Missing assessment ${entry.ref}`);
@@ -432,7 +458,12 @@ function disclosedAt(pending: Presentation, index: number) {
         campaign.discretionaryBudgetBoxesLeft = null;
       }
       if (moment.step === "destroy" && task.kind === "destroy") {
-        if (task.item === "card" && task.ref === "operations/81") campaign.helpFromSabikBoxesLeft = null;
+        if (task.item === "card" && task.ref.startsWith("operations/")) {
+          const number = Number(task.ref.slice("operations/".length));
+          if (number === 81) campaign.helpFromSabikBoxesLeft = null;
+          else if (!campaign.destroyedOpsCards.includes(number)) campaign.destroyedOpsCards.push(number);
+        }
+        if (task.item === "legacy-deck") replaceLegacyDeck(campaign);
         if (task.item === "box-0005") campaign.destroyedBox0005 = true;
         if (task.item === "restrictions") clearRestrictions(world);
       }
@@ -444,12 +475,12 @@ function disclosedAt(pending: Presentation, index: number) {
 export function readingPosition(pending: Presentation): ReadingPosition {
   const index = pending.packet.positions[pending.index];
   if (index === undefined) throw new Error("Missing current reading");
-  return { index, version: 5 };
+  return { index, version: pending.version };
 }
 
 function readingIndex(moments: readonly Step[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 5) return cursor.index;
+  if (cursor.version === 6 || cursor.version === 5) return cursor.index;
   if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3 && cursor.version !== 4) throw new Error("Unknown reading format");
 
   // V2 added trials, V3 Relapse, V4 restrictions and V5 shared booklet turns and city marks.
@@ -499,7 +530,7 @@ export function saveCampaign(world: World, pending: Presentation | null, record?
 }
 
 function locate(before: World, after: World, cursor: ReadingPosition, cues?: readonly AnimationCue[]) {
-  const pending = preparePacket(before, after, cues);
+  const pending = preparePacket(before, after, cues, cursor);
   const ordinal = readingIndex(pending?.packet.steps ?? [], cursor);
   if (!pending?.packet.steps[ordinal]) throw new Error("This reading is missing from the saved transition");
   const next = pending.packet.positions.findIndex(p => p >= ordinal);

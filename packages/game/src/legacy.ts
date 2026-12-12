@@ -334,15 +334,18 @@ export function openBox(world: World, box: BoxId): void {
       openDoor(world, "47");
       break;
     case "0005": {
-      c.branch = "sabik";
-      c.legacyOrder = [...pack.sealedLegacyOrder];
-      c.legacyIndex = 0;
-      c.legacyPause = null;
-      // Immediately read sealed-11-01 onward for November setup
+      replaceLegacyDeck(c);
       readLegacySetup(world);
       break;
     }
   }
+}
+
+export function replaceLegacyDeck(campaign: Campaign) {
+  campaign.branch = "sabik";
+  campaign.legacyOrder = [...pack.sealedLegacyOrder];
+  campaign.legacyIndex = 0;
+  campaign.legacyPause = null;
 }
 
 export function issueBox(world: World, box: BoxId): void {

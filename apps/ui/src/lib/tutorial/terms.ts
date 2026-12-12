@@ -71,13 +71,15 @@ function flavorParts(ref: string, reverse: boolean) {
     reverse ? legacy?.backFlavor : legacy?.frontFlavor;
   if (!flavor) return [];
   const beat = STORY_BEAT_MANIFEST[ref];
-  if (beat && beat.dialogue.length > 1) {
-    if (legacy) return [{ text: flavor, line: reverse ? 1 : 0 }];
-    if (kind !== "debrief") throw new Error(`Missing speaker boundary for ${ref}`);
+  if (beat && kind === "debrief") {
     return beat.dialogue.map((_, line) => {
       const entry = readingForPlayers({ ref, kind, text: flavor, title: "", month: 0, gameIndex: 0, id: 0 }, line);
       return { text: entry.text, line };
     });
+  }
+  if (beat && beat.dialogue.length > 1) {
+    if (!legacy) throw new Error(`Missing speaker boundary for ${ref}`);
+    return [{ text: flavor, line: reverse ? 1 : 0 }];
   }
   return [{ text: flavor, line: 0 }];
 }
