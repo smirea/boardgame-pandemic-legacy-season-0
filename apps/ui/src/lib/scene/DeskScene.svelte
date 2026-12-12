@@ -186,7 +186,11 @@
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
       if (!uv) return hits;
       const city = cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
-      return city ? hits.filter(({ object }) => !object.userData.standeeCity || object.userData.standeeCity === city) : hits;
+      if (!city) return hits;
+      return hits.filter(({ object, uv }) => {
+        const { standeeCity, coversMap } = object.userData;
+        return !standeeCity || standeeCity === city || coversMap(uv);
+      });
     },
   });
 

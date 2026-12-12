@@ -10,6 +10,7 @@
     paintStandeeCutout,
     appearanceLabel,
   } from "#lib/agents/identity.svelte.ts";
+  import { makeCanvas } from "#lib/board/paint.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
   import { cloneTintedModel, type DeskModels, type VehicleKey } from "../models.ts";
@@ -81,6 +82,20 @@
   };
 
   let standeeTex = $state.raw<CanvasTexture>();
+  // Sample at tabletop resolution only when a shared portrait overlaps a neighboring target.
+  const sharedMask = $derived.by(() => {
+    if (!hideBase || !standeeTex) return;
+    const { context } = makeCanvas(32, 40, 1);
+    context.drawImage(standeeTex.image, 0, 0, 32, 40);
+    return context.getImageData(0, 0, 32, 40);
+  });
+  function coversMap(uv?: { x: number; y: number }) {
+    if (!uv || !sharedMask) return false;
+    const { width, height, data } = sharedMask;
+    const x = Math.min(width - 1, Math.floor(uv.x * width));
+    const y = Math.min(height - 1, Math.floor((1 - uv.y) * height));
+    return data[(y * width + x) * 4 + 3]! >= 0.12 * 255;
+  }
   const depthMat = new MeshDepthMaterial({
     depthPacking: RGBADepthPacking,
     alphaTest: 0.42,
@@ -241,7 +256,7 @@
       >
         {#if standeeTex}
           <T.Mesh
-            userData={{ standeeCity: city }}
+            userData={{ standeeCity: city, coversMap }}
             position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
             renderOrder={5}
             castShadow
