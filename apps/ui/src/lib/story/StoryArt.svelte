@@ -1,10 +1,11 @@
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
 
-  let { kind, load, ready = $bindable(false), children }: {
+  let { kind, load, ready = $bindable(false), fallback, children }: {
     kind: "portrait" | "card";
     load: () => T | Promise<T>;
     ready?: boolean;
+    fallback?: string;
     children: Snippet<[T]>;
   } = $props();
 
@@ -17,6 +18,11 @@
     attempt++;
   }
 
+  function delayNotice() {
+    const timer = setTimeout(() => delayed = true, 400);
+    return () => clearTimeout(timer);
+  }
+
   function watch(element: HTMLElement) {
     let current = true;
     const images = Array.from(element.querySelectorAll("img"));
@@ -24,15 +30,13 @@
     for (const image of images) {
       image.addEventListener("error", event => event.stopImmediatePropagation(), { capture: true, once: true });
     }
-    const timer = setTimeout(() => delayed = true, 400);
     void Promise.all(images.map(image => image.decode())).then(
       () => { if (current) ready = true; },
       () => { if (current) failed = true; },
-    ).finally(() => clearTimeout(timer));
+    );
     return () => {
       current = false;
       ready = false;
-      clearTimeout(timer);
     };
   }
 </script>
@@ -40,6 +44,7 @@
 {#snippet unavailable()}
   <div class="notice">
     <span role="alert">{kind === "portrait" ? "Portrait unavailable" : "Card unavailable"}</span>
+    {#if fallback}<p>{fallback}</p>{/if}
     <button type="button" onclick={retry}>Retry {kind}</button>
   </div>
 {/snippet}
@@ -48,9 +53,9 @@
   {#if failed}
     {@render unavailable()}
   {:else}
-    <div class="art">
+    <div class="art" {@attach delayNotice}>
       {#await load()}
-        <span class="notice" role="status">Loading {kind}…</span>
+        {#if delayed}<span class="notice" role="status">Loading {kind}…</span>{/if}
       {:then value}
         <div class="image" class:waiting={!ready} {@attach watch}>{@render children(value)}</div>
         {#if !ready && delayed}<span class="notice" role="status">Loading {kind}…</span>{/if}
@@ -64,9 +69,11 @@
 <style>
   .art, .image { display: grid; width: 100%; height: 100%; min-height: 0; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .image, .notice { grid-area: 1 / 1; }
-  .waiting { visibility: hidden; }
+  .image { transition: opacity var(--duration-fast) var(--ease-mechanical); }
+  .waiting { visibility: hidden; opacity: 0; }
   .notice { background: var(--surface-desk); color: var(--ink-primary); text-align: center;
     padding: var(--space-2); font-size: var(--font-size-body); display: grid; gap: var(--space-2); }
+  p { max-width: 36rem; text-align: left; }
   button { background: var(--surface-chrome); padding: var(--space-2); cursor: pointer; }
   button:hover { color: var(--signal-attention); }
 </style>

@@ -12,14 +12,21 @@
   import type { StorySceneProps } from "#lib/game/surfaces.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
-  import ReadingPrint from "./ReadingPrint.svelte";
+  import ReadingPrint, { isObjective } from "./ReadingPrint.svelte";
   import { storyLine } from "./reading.ts";
 
   let { reading, line, onadvance, autoplayVoice = true }: StorySceneProps = $props();
   const palette = sharedPalette ??= readPalette();
   const current = $derived(storyLine(reading.ref, line));
-  const solo = $derived(!current || (!current.pose && !current.line.voiceUrl));
   const id = $derived(`${reading.id}/${reading.ref}/${line}`);
+  const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
+  const recorded = $derived(!portrait && !!current?.line.voiceUrl);
+  const spokenCard = $derived(!!portrait && reading.kind === "legacy" && !isObjective(reading));
+  let mode = $state<{ id: string; transcript: boolean }>();
+  let captionInPrint = $state(false);
+  const transcript = $derived(mode?.id === id ? mode.transcript : spokenCard);
+  const inspecting = $derived(spokenCard && !transcript);
+  const solo = $derived(!portrait || inspecting);
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
   const stage = new Stage();
@@ -33,6 +40,7 @@
   onMount(() => attachStageRaf(stage));
 
   $effect.pre(() => {
+    if (mode?.id !== id) mode = undefined;
     if (!onadvance || submitted !== id) submitted = undefined;
   });
 
@@ -82,31 +90,35 @@
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}
 >
   <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
-    {#key id}<ReadingPrint {reading} {line} {palette} />{/key}
+    {#key id}
+      <ReadingPrint {reading} {line} {palette} caption={current?.line.voiceUrl ? current.line.text : undefined} bind:captionInPrint
+        bind:transcript={() => transcript, value => mode = { id, transcript: value }} />
+    {/key}
   </div>
   <div class="stage">
-    {#if current && !solo}
+    {#if current && portrait && !inspecting}
       <div class="picture" class:written={current.medium !== null} style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
         {#key id}
-          {#if current.pose && !current.memo}
-            <CastPortrait pose={current.pose} name={current.actor.name} />
-          {:else}
-            <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
-              {#each [0, 1] as reel (reel)}
-                <div class="reel" data-ambient-animation>
-                  {#each [0, 120, 240] as angle (angle)}<i style:transform={`rotate(${angle}deg)`}></i>{/each}
-                </div>
-              {/each}
-            </div>
-          {/if}
+          <CastPortrait pose={portrait} name={current.actor.name} />
         {/key}
       </div>
+    {/if}
+    {#if current && (portrait || recorded)}
       <article aria-live="polite" aria-atomic="true">
+        {#if recorded}
+          <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
+            {#each [0, 1] as reel (reel)}
+              <div class="reel" data-ambient-animation>
+                {#each [0, 120, 240] as angle (angle)}<i style:transform={`rotate(${angle}deg)`}></i>{/each}
+              </div>
+            {/each}
+          </div>
+        {/if}
         <h2>
           {current.actor.name}
           {#if current.medium}<small>{current.medium}</small>{/if}
         </h2>
-        <p class:long={current.line.text.length > 350}>{current.line.text}</p>
+        <p class:sr-only={captionInPrint} class:long={current.line.text.length > 350}>{current.line.text}</p>
       </article>
     {/if}
     <footer>
@@ -154,24 +166,24 @@
   }
   .print, .picture { min-height: 0; min-width: 0; }
   .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
-  .picture { display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
+  .picture { margin-top: var(--space-8); display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
   .picture::before { content: ""; position: absolute; width: min(86cqw, 93cqh); aspect-ratio: 1;
     border-radius: 50%; background: var(--accent); z-index: -1; }
   .written :global(img) { filter: sepia(0.75) contrast(1.15); }
   .tape {
-    width: min(80cqw, 128cqh); aspect-ratio: 1.9; display: flex; align-items: center; justify-content: space-evenly;
-    background: var(--surface-reference-card); border: 0.4rem solid var(--surface-cover-foil); box-shadow: var(--shadow-document);
-    border-radius: var(--space-2); transform: rotate(3deg);
+    float: left; width: 4.75rem; margin: 0 var(--space-4) var(--space-1) 0; aspect-ratio: 1.9; display: flex; align-items: center; justify-content: space-evenly;
+    background: var(--surface-reference-card); border: 0.15rem solid var(--surface-cover-foil); box-shadow: var(--shadow-document);
+    border-radius: var(--space-2);
   }
   .reel { position: relative; width: 42%; aspect-ratio: 1; background: var(--surface-cover-foil); border-radius: 50%;
-    border: 0.3rem solid var(--ink-paper); box-shadow: var(--shadow-slip); }
+    border: 0.1rem solid var(--ink-paper); box-shadow: var(--shadow-slip); }
   .reel::before { content: ""; position: absolute; inset: 42%; border-radius: 50%; background: var(--surface-reference-card); }
   i { position: absolute; inset: 8% 37% 65%; background: var(--surface-coffee); border-radius: 50%; transform-origin: 50% 155%; }
   .rolling .reel { animation: roll 4s linear infinite; }
   @keyframes roll { to { transform: rotate(360deg); } }
   .reduced :global(*) { animation: none; transition: none; }
   article, footer { background: var(--surface-desk); padding: var(--space-4) var(--space-6); position: relative; }
-  article { border-top: 0.35rem solid var(--accent); }
+  article { display: flow-root; border-top: 0.35rem solid var(--accent); }
   h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-3);
     font-size: var(--font-size-overlay-title); font-family: var(--font-display); text-transform: uppercase; line-height: 1.1; }
   small { font-size: var(--font-size-body); color: var(--light-window); }
@@ -185,7 +197,8 @@
   button.advance:hover { background: var(--signal-attention); color: var(--ink-paper); }
   button.advance[aria-disabled=true] { cursor: progress; background: var(--surface-manila-deep); }
   [popover] { margin: auto; width: 21rem; box-shadow: var(--shadow-document); }
-  .solo { grid-template-columns: minmax(0, 40rem); justify-content: center; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
-  .solo .stage { display: block; }
+  .solo { grid-template-columns: minmax(0, 65rem); justify-content: center; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
+  .solo .stage { display: block; width: min(100%, 46rem); justify-self: center; }
+  .solo .stage:has(p:not(.sr-only)) { width: 100%; }
   .solo footer { padding: var(--space-3); }
 </style>
