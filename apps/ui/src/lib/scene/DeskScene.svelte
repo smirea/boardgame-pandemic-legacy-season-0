@@ -775,9 +775,6 @@
     affiliation={agentRoster[seat].affiliation}
     {palette}
     {models}
-    portrait={models.portraits[seat]}
-    cutout={models.cutouts[seat]}
-    disguise={agentRoster[seat].disguise}
     label={agentRoster[seat].surname}
     city={table.at[seat]}
     selected={table.inHand === seat}

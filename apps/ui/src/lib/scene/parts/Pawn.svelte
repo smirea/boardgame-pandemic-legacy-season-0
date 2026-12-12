@@ -8,7 +8,7 @@
     paintHoverCallout,
     paintPilotMedallion,
     paintStandeeCutout,
-    type DisguiseId,
+    appearanceLabel,
   } from "#lib/agents/identity.svelte.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
@@ -22,9 +22,6 @@
     affiliation: Affiliation;
     palette: Palette;
     models: DeskModels;
-    portrait?: HTMLImageElement | null;
-    cutout?: HTMLImageElement | null;
-    disguise: DisguiseId;
     label: string;
     city?: string;
     selected?: boolean;
@@ -43,9 +40,6 @@
     affiliation,
     palette,
     models,
-    portrait = null,
-    cutout = null,
-    disguise,
     label,
     city,
     selected = false,
@@ -99,7 +93,7 @@
   $effect(() => {
     const appearance = { ...agentRoster[seat].appearance };
     const nextStandee = printed(
-      paintStandeeCutout(palette, seat, cutout ?? portrait, disguise, { hovered: isHovered, selected, appearance }),
+      paintStandeeCutout(palette, seat, { hovered: isHovered, selected, appearance }),
       anisotropy,
     );
     depthMat.map = nextStandee;
@@ -110,7 +104,7 @@
 
   $effect(() => {
     const appearance = { ...agentRoster[seat].appearance };
-    const nextPilot = printed(paintPilotMedallion(palette, seat, portrait, disguise, appearance), anisotropy);
+    const nextPilot = printed(paintPilotMedallion(palette, seat, appearance), anisotropy);
     pilotTex = nextPilot;
     invalidate();
     return () => nextPilot.dispose();
@@ -181,7 +175,7 @@
     seat,
     surname: label,
     affiliation,
-    disguise,
+    disguise: appearanceLabel(seat),
     city: city ?? null,
     selected,
     hovered: isHovered,

@@ -83,9 +83,6 @@
           pose={piece.kind === "vehicle" ? { [piece.vehicle]: 1, vehRy: -25 } : {}}
           {seat} {palette} {models}
           affiliation={agentRoster[seat].affiliation}
-          portrait={models.portraits[seat]}
-          cutout={models.cutouts[seat]}
-          disguise={agentRoster[seat].disguise}
           label={agentRoster[seat].surname}
           show3dCallout={false} selected={highlighted}
           onpick={() => {}} onhot={() => {}}

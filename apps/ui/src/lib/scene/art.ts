@@ -1,5 +1,5 @@
 import type { Affiliation, PassportColor } from "@repo/game";
-import { agentRoster, paintLayeredAppearance, type DisguiseId, type BookSummary } from "#lib/agents/identity.svelte.ts";
+import { agentRoster, paintLayeredAppearance, type BookSummary } from "#lib/agents/identity.svelte.ts";
 import { affiliationGlyph, makeCanvas, paintGuilloche, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "./palette.ts";
@@ -326,46 +326,9 @@ function pageHeader(paint: Paint, palette: Palette, identity: CoverIdentity, lef
   paint.fillText(right, PAGE.width - 12, HEADER / 2 + 1.5);
 }
 
-/** A stand-in until the portraits are painted: nobody in particular, in a hat. */
-function silhouette(paint: Paint, palette: Palette, width: number, height: number) {
-  const cx = width / 2;
-  const light = paint.createLinearGradient(0, 0, width, height);
-  light.addColorStop(0, palette.manila);
-  light.addColorStop(1, palette.manilaDeep);
-  paint.fillStyle = light;
-  paint.fillRect(0, 0, width, height);
-  paint.fillStyle = palette.inkMuted;
-  paint.beginPath();
-  paint.ellipse(cx, height + 22, width * 0.5, height * 0.4, 0, 0, Math.PI * 2);
-  paint.fill();
-  paint.beginPath();
-  paint.arc(cx, height * 0.5, width * 0.19, 0, Math.PI * 2);
-  paint.fill();
-  paint.fillStyle = palette.ink;
-  paint.beginPath();
-  paint.ellipse(cx, height * 0.4, width * 0.36, height * 0.05, -0.06, 0, Math.PI * 2);
-  paint.fill();
-  paint.beginPath();
-  paint.moveTo(cx - width * 0.21, height * 0.4);
-  paint.quadraticCurveTo(cx - width * 0.2, height * 0.17, cx - width * 0.06, height * 0.19);
-  paint.quadraticCurveTo(cx, height * 0.23, cx + width * 0.07, height * 0.18);
-  paint.quadraticCurveTo(cx + width * 0.2, height * 0.17, cx + width * 0.21, height * 0.4);
-  paint.closePath();
-  paint.fill();
-  paint.fillStyle = palette.manilaDeep;
-  paint.beginPath();
-  paint.moveTo(cx, height * 0.78);
-  paint.lineTo(cx - 9, height);
-  paint.lineTo(cx + 9, height);
-  paint.closePath();
-  paint.fill();
-}
-
 export function paintPassportBearer(
   palette: Palette,
   seat: PassportColor,
-  portrait?: HTMLImageElement | null,
-  _disguise: DisguiseId = "none",
   identity: CoverIdentity = TRIAL_IDENTITIES[seat],
   appearance: Parameters<typeof paintLayeredAppearance>[2] = agentRoster[seat].appearance,
 ): HTMLCanvasElement {
@@ -389,13 +352,7 @@ export function paintPassportBearer(
   paint.beginPath();
   paint.rect(0, 0, photo.width, photo.height);
   paint.clip();
-  if (portrait) {
-    paintLayeredAppearance(paint, palette, appearance, photo.width, photo.height, {
-      background: "studio",
-    });
-  } else {
-    silhouette(paint, palette, photo.width, photo.height);
-  }
+  paintLayeredAppearance(paint, palette, appearance, photo.width, photo.height, { background: "studio" });
   paint.restore();
   paint.lineWidth = 1.2;
   paint.strokeStyle = palette.ink;

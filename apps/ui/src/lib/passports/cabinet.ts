@@ -38,7 +38,7 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
     if (visible.length) rows.push(visible);
   }
   function fits(...slots: Slot[]) {
-    return slots.reduce((n, slot) => n + choices.get(slot)!.length, 0) <= 10;
+    return slots.reduce((n, slot) => n + choices.get(slot)!.length, 0) <= 11;
   }
 
   row(tray("baseId"));
@@ -47,9 +47,9 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
     row(tray("hair", "female"));
     row(tray("wardrobe"));
     row(tray("hat", "male"), tray("hat", "female"));
-    row(tray("eyewear"), tray("facialHair"));
-    row(tray("earrings"), tray("mouth"));
-    row(tray("accessory"), tray("mark"));
+    row(tray("eyewear"), tray("mark"));
+    row(tray("facialHair"), tray("mouth"));
+    row(tray("earrings"), tray("accessory"));
   } else {
     const grooming = people[wardrobe.operatives[book.color].person].frame === "male" ? "facialHair" : "earrings";
     const short = fits("hair", grooming);
@@ -72,6 +72,6 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
   return rows.map((sections) => ({
     sections,
     lines: Math.max(...sections.map((s) => s.lines)),
-    labeled: !workbench && sections[0]!.slot !== "baseId" && sections.reduce((n, s) => n + s.cols, 0) <= 10,
+    labeled: !workbench && sections[0]!.slot !== "baseId" && sections.reduce((n, s) => n + s.cols, 0) <= 11,
   }));
 }

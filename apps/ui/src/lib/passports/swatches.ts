@@ -25,9 +25,10 @@ function trim(image: ImageData, face: Person) {
   return cut.canvas;
 }
 
-async function print(palette: Palette, face: Person, slot: Slot, value: string) {
+async function print(palette: Palette, face: Person, slot: Slot, value: string, loose: boolean) {
   const look = fittedLook({ ...bareLook(face), baseId: face }, { slot, value }, true);
   const layers = resolveAppearanceLayers(look);
+  if (loose && slot === "hair" && layers.hair) return loadImageAsset(layers.hair.src);
   switch (slot) {
     case "accessory": return loadImageAsset(layers.pins[0]!.src);
     case "hat": return loadImageAsset(layers.cap!.src);
@@ -50,10 +51,10 @@ async function print(palette: Palette, face: Person, slot: Slot, value: string) 
   }
 }
 
-export function swatch(palette: Palette, face: Person, slot: Slot, value: string) {
+export function swatch(palette: Palette, face: Person, slot: Slot, value: string, loose: boolean) {
   return (canvas: HTMLCanvasElement) => {
-    const key = [face, slot, value].join("/");
-    if (!swatches.has(key)) swatches.set(key, print(palette, face, slot, value));
+    const key = [face, slot, value, loose].join("/");
+    if (!swatches.has(key)) swatches.set(key, print(palette, face, slot, value, loose));
     let mounted = true;
     void swatches.get(key)!.then((item) => {
       if (!mounted) return;

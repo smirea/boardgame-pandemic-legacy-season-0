@@ -87,7 +87,7 @@
               aria-pressed={active}
               aria-label={cut.label + " · " + hat.label}
               tabindex={active ? 0 : -1}
-              onpointerenter={() => (sample = pair)}
+              onpointermove={() => (sample = pair)}
               onfocus={() => (sample = pair)}
               onkeydown={(e) => move(e, row * hats.length + col)}
               onclick={() => wear(cut.id, hat.id)}
@@ -170,8 +170,8 @@
   }
   .matrix strong :global(canvas) { min-width: 0; }
   .matrix button { background: var(--surface-manila-deep); overflow: hidden; }
+  .matrix button:is(:hover, :focus-visible) { background: var(--surface-manila); outline-offset: -2px; }
   .matrix button[aria-pressed="true"] { background: var(--surface-saffron); }
-  .matrix button:is(:hover, :focus-visible) { background: var(--surface-sticker); outline-offset: -2px; }
   aside { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
   header { display: flex; align-items: center; justify-content: space-between; }
   .models { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1); }

@@ -1,5 +1,4 @@
 import {
-  people,
   appearanceFor,
   createWardrobe,
   wardrobeCatalog,
@@ -20,63 +19,6 @@ import {
   type AgentAppearance,
 } from "./builderCatalog.ts";
 
-export type DisguiseId =
-  | "none"
-  | "glasses"
-  | "fedora"
-  | "ushanka"
-  | "scarf"
-  | "mustache"
-  | "shades";
-
-export type DisguiseSpec = {
-  id: DisguiseId;
-  label: string;
-  eraNote: string;
-};
-
-export const DISGUISES: readonly DisguiseSpec[] = [
-  {
-    id: "none",
-    label: "Unadorned",
-    eraNote: "Clean passport photograph before field alterations.",
-  },
-  {
-    id: "glasses",
-    label: "Horn-Rimmed",
-    eraNote: "1962 tortoiseshell academic frames — dulls sharp cheekbones.",
-  },
-  {
-    id: "shades",
-    label: "Dark Shades",
-    eraNote: "Heavy Continental sunglasses for bright Mediterranean crossings.",
-  },
-  {
-    id: "fedora",
-    label: "Trilby Fedora",
-    eraNote: "Tilted felt brim casting shadow across the hairline.",
-  },
-  {
-    id: "ushanka",
-    label: "Fur Ushanka",
-    eraNote: "Siberian winter ear-flap cap for Soviet bloc cover.",
-  },
-  {
-    id: "scarf",
-    label: "Riviera Beret",
-    eraNote: "Shaded wool beret angled across the temple for Continental crossings.",
-  },
-  {
-    id: "mustache",
-    label: "Mustache",
-    eraNote: "Trimmed mid-century diplomat mustache applied with spirit gum.",
-  },
-] as const;
-
-export function disguiseLabel(id: DisguiseId): string {
-  return DISGUISES.find((d) => d.id === id)?.label ?? id;
-}
-
 export type BookSummary = { cover: string; cities: number };
 
 export type AliasRecord = {
@@ -85,23 +27,13 @@ export type AliasRecord = {
   visas: readonly [string, string][];
   surname: string;
   occupationId: OccupationId;
-  disguise: DisguiseId;
   appearance: AgentAppearance;
   serial: string;
-};
-
-export type PortraitLandmarks = {
-  eyeY: number;
-  lipY: number;
-  crownY: number;
-  faceW: number;
 };
 
 export type AgentIdentity = {
   summary?: BookSummary;
   seat: PassportColor;
-  landmarks: PortraitLandmarks;
-  disguise: DisguiseId;
   appearance: AgentAppearance;
   surname: string;
   given: string;
@@ -123,8 +55,6 @@ const initial = createWardrobe();
 export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   black: {
     seat: "black",
-    landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
-    disguise: "fedora",
     appearance: appearanceFor(initial, { color: "black", affiliation: "allied" }),
     surname: "VOSS",
     given: "Anton Emil",
@@ -138,7 +68,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       allied: {
         surname: "VOSS",
         occupationId: "hospital-administrator",
-        disguise: "fedora",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "black", affiliation: "allied" }),
@@ -147,7 +76,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       neutral: {
         surname: "RICHTER",
         occupationId: "electrician",
-        disguise: "glasses",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "black", affiliation: "neutral" }),
@@ -156,7 +84,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       soviet: {
         surname: "VOLKOV",
         occupationId: "street-cleaner",
-        disguise: "ushanka",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "black", affiliation: "soviet" }),
@@ -166,8 +93,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   },
   green: {
     seat: "green",
-    landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
-    disguise: "glasses",
     appearance: appearanceFor(initial, { color: "green", affiliation: "allied" }),
     surname: "HARGREAVE",
     given: "Simone Ruth",
@@ -181,7 +106,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       allied: {
         surname: "HARGREAVE",
         occupationId: "clinic-planner",
-        disguise: "glasses",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "green", affiliation: "allied" }),
@@ -190,7 +114,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       neutral: {
         surname: "VERMEER",
         occupationId: "cargo-pilot",
-        disguise: "scarf",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "green", affiliation: "neutral" }),
@@ -199,7 +122,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       soviet: {
         surname: "KOVALEVA",
         occupationId: "collective-manager",
-        disguise: "ushanka",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "green", affiliation: "soviet" }),
@@ -209,8 +131,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   },
   pink: {
     seat: "pink",
-    landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
-    disguise: "shades",
     appearance: appearanceFor(initial, { color: "pink", affiliation: "allied" }),
     surname: "DELACROIX",
     given: "Odette",
@@ -224,7 +144,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       allied: {
         surname: "DELACROIX",
         occupationId: "research-assistant",
-        disguise: "glasses",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "pink", affiliation: "allied" }),
@@ -233,7 +152,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       neutral: {
         surname: "MARCHAND",
         occupationId: "plastics-technician",
-        disguise: "shades",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "pink", affiliation: "neutral" }),
@@ -242,7 +160,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       soviet: {
         surname: "SOKOLOVA",
         occupationId: "first-assistant",
-        disguise: "scarf",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "pink", affiliation: "soviet" }),
@@ -252,8 +169,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
   },
   white: {
     seat: "white",
-    landmarks: { eyeY: 0.365, lipY: 0.48, crownY: 0.165, faceW: 0.38 },
-    disguise: "mustache",
     appearance: appearanceFor(initial, { color: "white", affiliation: "allied" }),
     surname: "LINDQVIST",
     given: "Per Olof",
@@ -267,7 +182,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       allied: {
         surname: "LINDQVIST",
         occupationId: "medical-conference-coordinator",
-        disguise: "mustache",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "white", affiliation: "allied" }),
@@ -276,7 +190,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       neutral: {
         surname: "EKSTRÖM",
         occupationId: "aluminum-salesperson",
-        disguise: "glasses",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "white", affiliation: "neutral" }),
@@ -285,7 +198,6 @@ export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
       soviet: {
         surname: "MOROZOV",
         occupationId: "red-army-doctor",
-        disguise: "ushanka",
         given: "",
         visas: [],
         appearance: appearanceFor(initial, { color: "white", affiliation: "soviet" }),
@@ -317,24 +229,6 @@ export const agentRoster = $state<Record<PassportColor, AgentIdentity>>({
   pink: cloneIdentity(DEFAULT_AGENT_IDENTITIES.pink),
   white: cloneIdentity(DEFAULT_AGENT_IDENTITIES.white),
 });
-
-export function applyQuickDisguise(seat: PassportColor, disguise: DisguiseId) {
-  const entry = agentRoster[seat];
-  const look = appearanceFor(initial, { color: seat, affiliation: entry.affiliation });
-  if (disguise === "fedora") look.hat = "hat-fedora-0";
-  if (disguise === "scarf") look.hat = "hat-beret-0";
-  if (disguise === "ushanka") look.hat = "hat-fur-1";
-  if (disguise === "glasses") look.eyewear = "eyewear-horn-0";
-  if (disguise === "shades") look.eyewear = "eyewear-pilot-0";
-  if (disguise === "mustache") {
-    if (people[look.baseId].frame !== "male") throw new Error("Select a male operative first");
-    look.facialHair = "facialHair-handlebar-0";
-  }
-  entry.disguise = disguise;
-  entry.appearance = look;
-  entry.aliases[entry.affiliation].appearance = look;
-  void preloadAppearanceAssets(look);
-}
 
 export function appearanceLabel(seat: PassportColor, affiliation?: Affiliation): string {
   const entry = agentRoster[seat];
@@ -389,25 +283,6 @@ export function preloadAllSeatsAppearances(): Promise<unknown> {
   return Promise.all([...urls].map((src) => loadImageAsset(src)));
 }
 
-export async function loadAgentPortraits(): Promise<Record<PassportColor, HTMLImageElement>> {
-  const seats: PassportColor[] = ["black", "green", "pink", "white"];
-  await Promise.all(seats.map((seat) => preloadAppearanceAssets(agentRoster[seat].appearance)));
-  const entries = await Promise.all(
-    seats.map(
-      async (seat) =>
-        [
-          seat,
-          await loadImageAsset(resolveAppearanceLayers(agentRoster[seat].appearance).head.src),
-        ] as const,
-    ),
-  );
-  return Object.fromEntries(entries) as Record<PassportColor, HTMLImageElement>;
-}
-
-export async function loadAgentCutouts(): Promise<Record<PassportColor, HTMLImageElement>> {
-  return loadAgentPortraits();
-}
-
 type Layers = ReturnType<typeof resolveAppearanceLayers>;
 
 type Face = Layers["face"];
@@ -447,29 +322,38 @@ function grain() {
   return pigment;
 }
 
-const shaded = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+const shaded = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
 
 export function garmentImage({ body, tailoring }: Layers, person: Person) {
   const image = stock(body);
-  const { skin } = tailoring;
-  if (!skin || (person !== "ellis" && person !== "june")) return image;
-  const cached = shaded.get(image);
+  const { skin, open } = tailoring;
+  if (!skin) return image;
+  const tone = complexions[person];
+  const tint = person === "ellis" ? "#a88b85" : person === "june" ? "#b28d84"
+    : tone === peach ? "#ff94a834" : tone === honey ? "#f382961e" : "#e3898314";
+  const lighten = person !== "ellis" && person !== "june";
+  if (lighten && !open) return image;
+  const variants = shaded.get(image) ?? new Map<string, HTMLCanvasElement>();
+  const cached = variants.get(tint);
   if (cached) return cached;
   const { canvas, context } = makeCanvas(image.width, image.height, 1);
   context.drawImage(image, 0, 0);
-  context.globalCompositeOperation = "multiply";
-  context.fillStyle = "#b88778";
+  context.globalCompositeOperation = lighten ? "screen" : "multiply";
+  context.fillStyle = tint;
+  context.filter = "blur(4px)";
   context.fill(new Path2D(skin));
+  context.filter = "none";
   context.globalCompositeOperation = "destination-in";
   context.drawImage(image, 0, 0);
-  shaded.set(image, canvas);
+  variants.set(tint, canvas);
+  shaded.set(image, variants);
   return canvas;
 }
 
+let neckline: ReturnType<typeof makeCanvas> | undefined;
 function jacket(p: Paint, layers: Layers, person: Person, eyeX: number) {
   const { tailoring, face } = layers;
-  const { fit: [cx, cy, half], scale, clearance, lip, open } = tailoring;
-  const [rim, light, mid, shade, deep] = complexions[person];
+  const { cx, cy, half, scale, clearance, lip, open } = tailoring;
   const width = half * scale;
   const eyeY = -face.chin - clearance;
   const back = eyeX + face.lobe[0] - 3;
@@ -483,26 +367,54 @@ function jacket(p: Paint, layers: Layers, person: Person, eyeX: number) {
   const neck = new Path2D();
   neck.moveTo(back, eyeY + 25);
   neck.bezierCurveTo(back, eyeY + 54, -width + 4, -12, -width - 1, 1);
-  neck.lineTo(-width - 3, 70);
-  neck.lineTo(width + 4, 70);
-  neck.lineTo(width + 1, 3);
+  if (open) {
+    neck.quadraticCurveTo(-width - 11, 13, -66, 21);
+    neck.lineTo(-66, 40);
+    neck.lineTo(66, 40);
+    neck.quadraticCurveTo(width - 3, 19, width, 3);
+  } else {
+    neck.lineTo(-width - 3, 70);
+    neck.lineTo(width + 4, 70);
+    neck.lineTo(width + 1, 3);
+  }
   neck.quadraticCurveTo(width - 2, -15, eyeX + 23, eyeY + 38);
   neck.closePath();
   p.clip(neck);
+  if (open) {
+    // Fade the wash, grain and shadows together without erasing the painted clavicle below.
+    const { canvas, context } = neckline ??= makeCanvas(132, 140, 3);
+    context.clearRect(0, 0, 132, 140);
+    context.save();
+    context.translate(66, 100);
+    paintNeck(context, complexions[person], back, width, clearance);
+    const fade = context.createLinearGradient(0, 4, 0, 32);
+    fade.addColorStop(0, "#000");
+    fade.addColorStop(.6, "#0005");
+    fade.addColorStop(1, "#0000");
+    context.globalCompositeOperation = "destination-in";
+    context.fillStyle = fade;
+    context.fillRect(-66, -100, 132, 140);
+    context.restore();
+    p.drawImage(canvas, -66, -100, 132, 140);
+  } else {
+    paintNeck(p, complexions[person], back, width, clearance);
+    p.scale(scale, scale);
+    p.translate(-cx, -cy);
+    p.strokeStyle = "#35150773";
+    p.lineWidth = 3;
+    p.stroke(new Path2D(lip));
+  }
+  p.restore();
+}
+
+function paintNeck(p: Paint, [rim, light, mid, shade, deep]: Complexion, back: number, width: number, clearance: number) {
+  p.save();
   const wash = p.createLinearGradient(back, -10, width, -10);
   for (const [pos, tone] of [[0, rim], [0.08, light], [0.44, mid], [0.87, shade], [1, mid]] as const) {
     wash.addColorStop(pos, tone);
   }
   p.fillStyle = wash;
-  p.fillRect(-65, -100, 130, open ? 96 : 101);
-  if (open) {
-    for (let i = -4; i < 24; i++) {
-      p.globalAlpha = (24 - i) / 28;
-      p.fillRect(-65, i, 130, 1.2);
-    }
-  } else {
-    p.fillRect(-65, 0, 130, 70);
-  }
+  p.fillRect(-66, -100, 132, 170);
   const slant = p.createLinearGradient(back + 6, -18, 12, -46);
   slant.addColorStop(0, light);
   slant.addColorStop(1, mid + "00");
@@ -526,14 +438,6 @@ function jacket(p: Paint, layers: Layers, person: Person, eyeX: number) {
   p.globalAlpha = 0.85;
   p.globalCompositeOperation = "multiply";
   p.drawImage(grain(), -50, -70, 100, 155);
-  if (!open) {
-    p.translate(0, clearance);
-    p.scale(scale, scale);
-    p.translate(-cx, -cy);
-    p.strokeStyle = "#35150773";
-    p.lineWidth = 3;
-    p.stroke(new Path2D(lip));
-  }
   p.restore();
 }
 
@@ -561,8 +465,8 @@ function coiffure(p: Paint, face: Face, hair: NonNullable<Layers["hair"]>, front
   if (front) {
     // Keep the far locks behind the cheek, including when the headwear tucks in the crown.
     p.clip(new Path2D(hair.swept
-      ? "M-122 -132 H120 V-63 C50 -62 24 -54 17 -47 L8 131 H-122Z"
-      : "M-122 -132 H120 V-9 L52 -6 Q37 -14 12 5 L4 131 H-122Z"));
+      ? "M-122 -132 H120 V-63 C50 -62 24 -54 17 -47 L8 180 H-122Z"
+      : "M-122 -132 H120 V-9 L52 -6 Q37 -14 12 5 L4 180 H-122Z"));
     shadow(p, "72", 1.2, .9);
   } else {
     if (hair.temple) {
@@ -575,7 +479,7 @@ function coiffure(p: Paint, face: Face, hair: NonNullable<Layers["hair"]>, front
       p.fillRect(-12, -70, 70, 109);
       p.restore();
     }
-    p.clip(new Path2D("M0 -65 H120 V132 H0Z"));
+    p.clip(new Path2D("M0 -65 H120 V180 H0Z"));
   }
   if (hair.lift) p.transform(1, -hair.lift, 0, 1, 0, earX * hair.lift);
   p.drawImage(plate, x, y, w, h);
@@ -589,7 +493,11 @@ function head(p: Paint, layers: Layers) {
   if (cap?.opening) drawHat(p, cap, false);
   p.save();
   if (cap) {
-    p.clip(new Path2D("M-125 150 V-3 C-91 -12 -89 -28 -66 -39 Q-8 -57 50 -43 C63 -38 75 -12 106 -5 V150Z"));
+    if (cap.raised) p.translate(0, cap.drop);
+    p.clip(new Path2D(cap.raised
+      ? "M-125 180 V-27 C-96 -43 -86 -60 -67 -75 Q-11 -96 39 -75 Q54 -65 58 -43 L104 -15 V180Z"
+      : "M-125 180 V-3 C-91 -12 -89 -28 -66 -39 Q-11 -55 26 -45 C52 -41 52 -23 67 -9 Q82 -3 106 -1 V180Z"));
+    if (cap.raised) p.translate(0, -cap.drop);
   }
   if (hair) coiffure(p, face, hair, false);
   p.save();
@@ -729,17 +637,18 @@ const whiskers: Record<string, Whiskers> = {
   braid: { part: .705, lip: .175, jaw: .44 },
 };
 
-function facialHair(p: Paint, face: Face, beard: NonNullable<Layers["beard"]>, tone?: string) {
+function facialHair(p: Paint, face: Face, beard: NonNullable<Layers["beard"]>) {
   const { mouth } = face;
   const plate = stock(beard);
   p.save();
-  if (tone) p.filter = tone;
-  shadow(p, "73", .9, .8);
   const fit = whiskers[beard.design]!;
+  if (beard.filter) p.filter = beard.filter;
+  shadow(p, "73", .9, .8);
   if (fit === "sideburns") {
-    p.translate(face.lobe[0] + 5, face.ear[1] - 9);
-    p.rotate(-.07);
-    p.drawImage(plate, -3, -3, 24, face.lobe[1] - face.ear[1] + 22);
+    const length = face.lobe[1] - face.ear[1] + 32;
+    p.translate(face.lobe[0] + 2, face.lobe[1] + 7);
+    p.rotate(-.115);
+    p.drawImage(plate, -1, -length, 24, length);
   } else {
     const chin = face.chin - mouth.y;
     p.translate(mouth.x, mouth.y);
@@ -825,7 +734,7 @@ function accessories(p: Paint, layers: Layers) {
     mark(p, layers.mark);
     p.restore();
   }
-  if (beard) facialHair(p, face, beard, layers.hair?.beardTone);
+  if (beard) facialHair(p, face, beard);
   if (glasses) spectacles(p, face, glasses);
   if (earrings) prop(p, earrings, ...face.lobe);
   if (mouth) {
@@ -836,18 +745,23 @@ function accessories(p: Paint, layers: Layers) {
 }
 
 function brooches(p: Paint, { pins, tailoring }: Layers) {
-  const { fit: [cx, rim, , , px, py], scale } = tailoring;
-  const size = pins.length > 4 ? 21 : pins.length > 1 ? 26 : 33;
+  if (!pins.length) return;
+  const { cx, cy, lapel, scale } = tailoring;
+  const [px, py] = lapel[0]!;
+  const size = lapel.length > 1
+    ? pins.length === 1 ? 27 : pins.length < 4 ? 21 : 17
+    : pins.length > 4 ? 21 : pins.length > 1 ? 26 : 33;
   p.save();
-  p.translate((px - cx) * scale, (py - rim) * scale);
+  p.translate((px - cx) * scale, (py - cy) * scale);
   shadow(p, "d4", 1.6, 1.7);
   for (const [i, pin] of pins.entries()) {
     const img = stock(pin);
     const ratio = size / Math.max(img.width, img.height);
     const w = img.width * ratio;
     const h = img.height * ratio;
-    const x = (px < cx ? 1 : -1) * (i % 2) * size * .88;
-    const y = (Math.floor(i / 2) * 1.15 + i % 2 * .64) * size;
+    const point = lapel[i];
+    const x = point ? (point[0] - px) * scale : (px < cx ? 1 : -1) * (i % 2) * size * .88;
+    const y = point ? (point[1] - py) * scale : (Math.floor(i / 2) * 1.15 + i % 2 * .64) * size;
     p.drawImage(img, x - w / 2, y - h / 2, w, h);
   }
   p.restore();
@@ -884,9 +798,11 @@ export function paintLayeredAppearance(
   const eyeX = layers.frame === "male" ? 14 : 10;
   const eyeY = face.chin + tailoring.clearance;
   const top = headOnly ? (cap ? 138 : Math.max(88, -(layers.hair?.box[1] ?? 0) + 4)) : 134;
+  const hairEnd = layers.hair ? layers.hair.box[1] + layers.hair.box[3] : 0;
+  const bottom = Math.max(97, hairEnd + 4, layers.beard?.design === "braid" ? 132 : 0);
   const collarY = eyeY + top;
   const scale = options.crop === "cheek" ? width / 57 : headOnly
-    ? Math.min(width / 232, height / (top + 97))
+    ? Math.min(width / 232, height / (top + bottom))
     : options.poster
       ? height / 658
       : options.background === "transparent"
@@ -906,34 +822,9 @@ export function paintLayeredAppearance(
   paint.restore();
 }
 
-/** Paints an agent's live modular passport portrait (passports, polaroids, character builder, voting). */
-export function paintAgentPortrait(
-  paint: Paint,
-  palette: Palette,
-  _image: HTMLImageElement | null | undefined,
-  _disguise: DisguiseId,
-  width: number,
-  height: number,
-  _landmarks?: PortraitLandmarks,
-  appearance?: AgentAppearance,
-  transparent = false,
-) {
-  if (!appearance) throw new Error("A fitted portrait requires an operative");
-  paintLayeredAppearance(paint, palette, appearance, width, height, {
-    background: transparent ? "transparent" : "studio",
-  });
-}
-
-/**
- * Paints a background-free modular character silhouette cutout texture for 3D board standees.
- * No rectangular photo card or tiny nameplate — when hovered, paints a crisp alpha-dilated
- * silhouette outline in the player's seat color around the operative's exact contour.
- */
 export function paintStandeeCutout(
   palette: Palette,
   seat: PassportColor,
-  _cutout: HTMLImageElement | null | undefined,
-  _disguise: DisguiseId,
   options: { hovered?: boolean; selected?: boolean; appearance?: AgentAppearance } = {},
 ): HTMLCanvasElement {
   const width = 256;
@@ -1047,8 +938,6 @@ export function paintHoverCallout(
 export function paintPilotMedallion(
   palette: Palette,
   seat: PassportColor,
-  _image: HTMLImageElement | null | undefined,
-  _disguise: DisguiseId,
   appearance?: AgentAppearance,
 ): HTMLCanvasElement {
   const size = 160;

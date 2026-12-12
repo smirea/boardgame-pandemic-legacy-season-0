@@ -35,11 +35,13 @@
     sampleWearer: (owner: Booklet) => string;
   } = $props();
 
-  let hover = $state.raw<Choice>();
+  let inspected = $state.raw<Choice>();
   let tile = $state<HTMLButtonElement>();
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
   const shelves = $derived(cabinet(wardrobe, book, workbench));
+  const hover = $derived(inspected && !workbench && fittingRefusal(wardrobe, { ...book, ...inspected })
+    ? undefined : inspected);
   const dense = $derived(shelves.reduce((sum, row) => sum + row.lines, 0) > 6);
   const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
   const paper = $derived(stickerPaperTextureUrl(palette));
@@ -66,7 +68,7 @@
   }
 
   function inspect(choice?: Choice, button?: HTMLButtonElement) {
-    hover = choice;
+    inspected = choice;
     tile = button;
   }
 
@@ -150,15 +152,16 @@
           </div>
           <div>
             <strong>{hover.label}</strong>
+            {#if fresh.includes(hover.value)}<b class="new">New</b>{/if}
             {#if award}
               <p>
                 {#if source}
-                  {source.books.map(wearerName).join(" & ")} · {pack.monthNames[source.date.month]} 1962{source.date.attempt === 2 ? " (retry)" : ""}
+                  {source.books.map(wearerName).join(" & ")} · <span class="date">{pack.monthNames[source.date.month]} 1962{source.date.attempt === 2 ? " (retry)" : ""}</span>
                 {:else}
                   <span class="book">Locked · <InlineSymbol id={award.affiliation} /> {award.color} {award.affiliation}</span>
                 {/if}
-                · {award.region === "world" ? "Full passport" : pack.regionNames[award.region]}
               </p>
+              <p>{award.region === "world" ? "Full passport" : `All ${award.cities.length} ${pack.regionNames[award.region]} stamps`}</p>
             {:else if hover.gear || hover.slot === "wardrobe"}
               <p>Starting collection</p>
             {/if}
@@ -175,12 +178,13 @@
       <div class="shelf" style:flex-grow={shelf.lines}>
         {#each shelf.sections as { slot, items, cols, lines, label } (label)}
           {@const anchor = items.find(selected) ?? items[0]}
-          <section class="tray" aria-label={label} style:flex-grow={Math.max(1.5, cols)}>
+          <section class="tray" aria-label={label} style:flex-grow={slot === "mouth" ? cols : Math.max(1.5, cols)}>
             <h3>{label}</h3>
             <div class="rail" style:--cols={cols} style:--lines={lines}>
               {#each items as choice (choice.value)}
                 {@const value = choice.value}
                 {@const active = selected(choice)}
+                {@const isNew = fresh.includes(value)}
                 {@const removable = active && slot !== "baseId" && slot !== "hair" && value !== "none"}
                 {@const inspecting = hover?.value === value}
                 <button
@@ -191,7 +195,7 @@
                   {disabled}
                   data-piece={value}
                   aria-pressed={active}
-                  aria-label={removable ? "Remove " + choice.label : choice.label}
+                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "")}
                   aria-describedby={inspecting ? "provenance" : undefined}
                   tabindex={choice === anchor ? 0 : -1}
                   onpointerenter={(e) => inspect(choice, e.currentTarget)}
@@ -205,8 +209,8 @@
                   {#if shelf.labeled}<span class="label"><span {@attach fitLine}>{choice.label}</span></span>{/if}
                   {#if active}
                     <b class="check" aria-hidden="true"><span>✓</span></b>
-                  {:else if fresh.includes(value)}
-                    <b class="new">New</b>
+                  {:else if isNew}
+                    <span class="corner" aria-hidden="true"></span>
                   {/if}
                 </button>
               {/each}
@@ -243,7 +247,6 @@
     inset: 0;
     height: 107% !important;
     object-position: center top;
-
     filter: drop-shadow(-0.45rem 0.55rem 0.55rem var(--border-paper));
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -309,8 +312,9 @@
   }
   .sample { width: 4rem; height: 3.25rem; flex-shrink: 0; }
   .tag strong { font-size: var(--font-size-overlay-title); color: var(--surface-passport-allied); font-style: italic; }
-  .tag p { font-family: var(--font-ui); font-weight: 500; font-size: var(--font-size-body); }
+  .tag p { font-family: var(--font-ui); font-weight: 500; font-size: var(--font-size-body); text-wrap: balance; }
   .book { text-transform: capitalize; }
+  .date { white-space: nowrap; }
   .case {
     position: absolute;
     inset: 4.6% 2.85% 4.6% 39.1%;
@@ -380,7 +384,23 @@
     outline-offset: 1px;
     transform: translateY(-2px);
   }
-  .check, .new {
+  .new {
+    margin-left: var(--space-1);
+    font-family: var(--font-ui);
+    font-size: var(--font-size-label);
+    color: var(--ink-stamp-soviet);
+  }
+  .corner {
+    position: absolute;
+    top: -0.0625rem;
+    right: -0.0625rem;
+    width: 0.875rem;
+    aspect-ratio: 1;
+    border-top-right-radius: 0.18rem;
+    background-color: var(--ink-stamp-soviet);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+  .check {
     display: grid;
     place-items: center;
     position: absolute;
@@ -395,7 +415,6 @@
     color: var(--surface-sticker);
     border-radius: 0 0.18rem 0 0.28rem;
   }
-  .new { padding-inline: var(--space-1); }
   .removable:enabled:is(:hover, :focus-visible) .check span { display: none; }
   .removable:enabled:is(:hover, :focus-visible) .check::before { content: "×"; font-size: var(--font-size-card-title); }
   .dense .piece { padding: var(--space-0-5); }

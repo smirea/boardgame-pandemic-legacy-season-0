@@ -24,7 +24,7 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import FittingRoom from "./FittingRoom.svelte";
-  import { fitLine, occupationPrint } from "./prints.ts";
+  import { occupationPrint } from "./prints.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
   type Signing = Extract<Decision, { t: "create-aliases" }>;
@@ -133,6 +133,7 @@
           {#each seats as color (color)}
             {@const owner = view?.table.seats.find((s) => s.seat === seatForPassport(view, color))}
             {@const alias = signed[color]?.name ?? drafts[color + "-" + affiliation]?.name}
+            {@const label = owner?.name || alias || defaults[color].name}
             <button
               class="seat"
               type="button"
@@ -142,7 +143,7 @@
             >
               <i style:background={`var(--seat-${color})`}></i>
               {#if !workbench}
-                <span class="label"><span {@attach fitLine}>{owner?.name || alias || defaults[color].name}</span></span>
+                <span class="label" class:long={label.length > 15}>{label}</span>
                 {#if signed[color]}<span aria-label="Signed">✓</span>{/if}
               {/if}
             </button>
@@ -176,6 +177,8 @@
                 autocomplete="off"
                 placeholder="Enter alias"
                 maxlength="36"
+                class:extended={name.length > 16}
+                class:long={name.length > 26}
                 required
                 readonly={!canEdit}
                 value={name}
@@ -270,12 +273,13 @@
   }
   .label {
     min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
-  .label span { width: max-content; white-space: nowrap; }
+  .label.long { font-size: var(--font-size-body); }
   i { width: 1.12rem; flex: none; aspect-ratio: 1; border: 1px solid var(--border-strong); border-radius: 50%; }
+  .seat:is(:hover, [aria-pressed="true"]) i { border-color: var(--surface-manila); }
   .identity {
     display: grid;
     align-items: center;
@@ -284,6 +288,7 @@
     row-gap: var(--space-2);
   }
   .alias {
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -300,6 +305,8 @@
     font-weight: 600;
     font-style: italic;
   }
+  .alias input.extended { font-size: var(--font-size-sheet-title); }
+  .alias input.long { font-size: var(--font-size-card-title); }
   .alias input:focus { outline: none; }
   .alias:focus-within { border-color: var(--ink-stamp-soviet); box-shadow: 0 2px var(--ink-stamp-soviet); }
   .authorize, .stamp {
@@ -321,14 +328,18 @@
     padding: var(--space-1) var(--space-2);
   }
   .job {
-    grid-column: 1 / -1;
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
     display: flex;
     gap: var(--space-2);
     align-items: center;
     font-size: var(--font-size-sheet-title);
     text-align: left;
+    max-width: 100%;
     width: fit-content;
   }
+  .job svg { flex: none; }
   .job:hover, em { color: var(--ink-stamp-soviet); }
   .workbench, header { display: flex; align-items: center; justify-content: space-between; }
   .workbench strong, h2 {
