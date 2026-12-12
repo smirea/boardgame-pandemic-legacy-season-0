@@ -43,9 +43,13 @@
     return [initial, player?.activeAlias, ...issued].find((a) => a && issued.includes(a));
   });
 
+  const fit = $derived(selected && !scratch && !aliases[selected].burned ? onfit : undefined);
+  $effect.pre(() => {
+    if (!fit && !scratch && desk?.querySelector("[data-change-outfit]:focus")) focusAfterFit();
+  });
   $effect(() => { if (!task) completed = undefined; });
   export function focusAfterFit() {
-    const target = desk.querySelector<HTMLElement>("[data-change-outfit]") ??
+    const target = (fit && desk.querySelector<HTMLElement>("[data-change-outfit]")) ??
       desk.querySelector<HTMLElement>('.closed[aria-pressed="true"]') ??
       desk.querySelector<HTMLElement>(".close");
     target?.focus({ preventScroll: true });
@@ -108,7 +112,7 @@
           <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={aliases[selected]}
             infections={passport.chronicInfections}
             used={showStatus && player?.passport === color && view.game?.active === player.seat ? player.usedThisTurn : []}
-            onfit={scratch || aliases[selected].burned ? undefined : onfit}
+            onfit={fit}
             scratch={scratch && pending ? { ...scratch, onreveal: reveal } : undefined} />
         </div>
       {/key}

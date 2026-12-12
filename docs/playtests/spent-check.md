@@ -28,3 +28,9 @@ All six repository checks passed, including 148 logic tests. A preview without t
 ## Lead follow-up
 
 Undoing either occupation immediately after a Tracking Device peek restored four actions and left the device spent, as expected. It also reopened Known threats and focused it, despite there being no new peek. Escape returned to play. In `GameTable.svelte`, the latest log check accepts a sequence moving backwards as a new peek. This is outside the passport assignment.
+
+## Neon review follow-up · December 12
+
+Neon independently confirmed the gameplay and fitting cases on `c998648` and found one focus loss on the desk. I reproduced it at both sizes. After Escape returned to Change outfit, passing control or burning that alias removed the focused button and left focus on the document body.
+
+With the correction, I repeated both operations on Alex at 1440×932 and Elena at 1728×1117 in the built Passports workbench. Focus moved to the selected booklet, including after its burn. Reclaiming control left focus on the booklet. Passing control while Inspect outfit had focus left it there. Passing control inside the fitting room still returned to the booklet, then one Escape closed the desk. At 1440 I also disarmed the first scratch with Escape and revealed it once with two Enter presses. No document scroll or browser errors appeared. All six checks passed again, including 148 tests.
