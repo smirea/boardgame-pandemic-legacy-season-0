@@ -896,7 +896,7 @@ export class GameSession implements SessionView {
         }
         break;
       case "rejected":
-        this.#notify(msg.reason);
+        if (!this.#host) this.#notify(msg.reason);
         break;
       case "advance":
         if (this.#host) this.#advance(from as string, msg.revision);
@@ -905,17 +905,20 @@ export class GameSession implements SessionView {
         if (this.#host && msg.revision === this.revision) this.#withdraw(from as string);
         break;
       case "save-meta":
+        if (this.#host) break;
         this.saveId = msg.saveId;
         this.roomTitle = msg.title;
         break;
-      case "chat":
-        if (!this.chat.some((e) => e.id === msg.entry.id)) {
-          this.chat = [...this.chat.slice(-80), msg.entry];
-          if (this.#host) {
-            this.#host.send(msg, { except: from });
-          }
-        }
+      case "chat": {
+        if (this.#host && msg.entry.from !== from) break;
+        if (this.chat.some((e) => e.id === msg.entry.id)) break;
+        const name = this.#host && (this.view?.table.seats.find(s => s.player === from)?.name ??
+          this.peers.find(p => p.id === from)?.name);
+        const entry = name ? { ...msg.entry, name } : msg.entry;
+        this.chat = [...this.chat.slice(-80), entry];
+        this.#host?.send({ t: "chat", entry }, { except: from });
         break;
+      }
       case "draw-ask":
         if (this.#host) {
           this.#host.send({ t: "sketch", message: { t: "draw-clear" } }, from);
@@ -925,6 +928,7 @@ export class GameSession implements SessionView {
         }
         break;
       case "sketch":
+        if (this.#host && (!("player" in msg.message) || msg.message.player !== from)) break;
         this.#sketch.receive(msg.message);
         if (this.#host) {
           this.#host.send(msg, { except: from });
