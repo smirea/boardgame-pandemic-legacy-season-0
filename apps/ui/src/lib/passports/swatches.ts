@@ -1,4 +1,5 @@
 import { bareLook, fittedLook, gearById, type Fitting, type Person } from "@repo/game";
+import { loadDrawing } from "#lib/agents/AgentPortrait.svelte";
 import { loosePiece, resolveAppearanceLayers } from "#lib/agents/builderCatalog.ts";
 import { garmentImage, loadImageAsset, paintLayeredAppearance, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
 import { makeCanvas } from "#lib/board/paint.ts";
@@ -54,10 +55,17 @@ async function print(palette: Palette, face: Person, slot: Slot, value: string, 
 export function swatch(palette: Palette, face: Person, slot: Slot, value: string, loose: boolean) {
   return (canvas: HTMLCanvasElement) => {
     const key = [face, slot, value, loose].join("/");
-    if (!swatches.has(key)) swatches.set(key, print(palette, face, slot, value, loose));
-    let mounted = true;
-    void swatches.get(key)!.then((item) => {
-      if (!mounted) return;
+    function load() {
+      const cached = swatches.get(key);
+      if (cached) return cached;
+      const request = print(palette, face, slot, value, loose).catch(error => {
+        swatches.delete(key);
+        throw error;
+      });
+      swatches.set(key, request);
+      return request;
+    }
+    return loadDrawing(canvas, palette, load, item => {
       const scale = Math.min(1, 320 / Math.max(item.width, item.height));
       canvas.width = Math.round(item.width * scale);
       canvas.height = Math.round(item.height * scale);
@@ -65,6 +73,5 @@ export function swatch(palette: Palette, face: Person, slot: Slot, value: string
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(item, 0, 0, canvas.width, canvas.height);
     });
-    return () => { mounted = false; };
   };
 }

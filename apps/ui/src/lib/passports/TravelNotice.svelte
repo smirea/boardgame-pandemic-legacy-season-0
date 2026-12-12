@@ -1,9 +1,9 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import AgentPortrait, { retryDrawings } from "#lib/agents/AgentPortrait.svelte";
   import { loosePiece } from "#lib/agents/builderCatalog.ts";
-  import { loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
+  import { ImageAssetError, loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintWoodenStampHandle } from "./passportData.ts";
   import book from "./art/book.webp";
@@ -26,26 +26,76 @@
   const { color, affiliation } = $derived(visit.book);
   const city = $derived(pack.cityById[visit.entry.city]);
   const reward = $derived(visit.regional.length > 0 || visit.outfits.length > 0);
-  let ready = $state(false);
+  let status = $state<"loading" | "failed" | "retrying" | "ready">("loading");
+  let attempt = $state(0);
   let reveal = $state(false);
+  let finished = false;
+  let recovery = $state<HTMLDivElement>();
+  let origin: HTMLElement | undefined;
+  let active = $state<Element | null>(null);
+  const writing = $derived(active instanceof HTMLElement &&
+    (active.isContentEditable || active.matches("textarea, input:not([type=checkbox], [type=radio], [type=range]), [data-feedback-engine]")));
+
+  function restoreFocus() {
+    if (recovery?.contains(document.activeElement) && origin?.isConnected && !origin.closest("[inert]")) {
+      origin.focus({ preventScroll: true });
+    }
+  }
+
+  function finish() {
+    if (finished || paused) return;
+    finished = true;
+    restoreFocus();
+    onfinish();
+  }
+
+  function retry() {
+    if (status !== "failed") return;
+    status = "retrying";
+    retryDrawings();
+    attempt++;
+  }
+
   $effect(() => {
+    void attempt;
+    let current = true;
+    if (!origin && document.activeElement instanceof HTMLElement) origin = document.activeElement;
     const assets = [loadImageAsset(book), loadImageAsset(seal), preloadAppearanceAssets(visit.look)];
     const fittings = [...visit.regional, ...visit.outfits].map((e) =>
       e.loose ? loadImageAsset(loosePiece(e.item).src) : preloadAppearanceAssets(e.look),
     );
-    void Promise.all([...assets, ...fittings, document.fonts.ready]).then(() => { ready = true; });
+    void Promise.all([...assets, ...fittings, document.fonts.ready]).then(() => {
+      if (!current || finished) return;
+      restoreFocus();
+      status = "ready";
+    }, error => {
+      if (!current || finished) return;
+      if (!(error instanceof ImageAssetError)) throw error;
+      status = "failed";
+    });
+    return () => { current = false; };
   });
 
-  const motion = play(visa, () => paused || !ready || reveal, () => {
+  const motion = play(visa, () => paused || writing || status !== "ready" || reveal, () => {
     if (reward) reveal = true;
-    else onfinish();
+    else finish();
   }, () => busy || reward, () => reduced);
   const frame = $derived(motion.pose);
   const handle = $derived(paintWoodenStampHandle(palette, affiliation, true).toDataURL());
 </script>
 
+<svelte:document bind:activeElement={active} />
+
 {#if reveal}
-  <Reveal {visit} {palette} {paused} {reduced} {onfinish} />
+  <Reveal {visit} {palette} paused={paused || writing} {reduced} onfinish={finish} />
+{:else if !paused && !writing && (status === "failed" || status === "retrying")}
+  <div class="recovery" class:featured bind:this={recovery}>
+    <span role="alert">{city.name} · {reward ? "Reward" : "Passport"} art unavailable</span>
+    <button type="button" aria-disabled={status === "retrying"} onclick={retry}>
+      {status === "retrying" ? "Retrying…" : "Retry travel art"}
+    </button>
+    <button type="button" onclick={finish}>Skip animation</button>
+  </div>
 {:else if !motion.hidden}
   <aside class:featured role="status" aria-label={`${visit.name} · ${affiliation} passport · ${city.name}`}
     {@attach feedback("TravelStamp", () => ({ color, affiliation, city: city.id }))}
@@ -68,6 +118,31 @@
 {/if}
 
 <style>
+  .recovery {
+    position: absolute;
+    left: var(--space-5);
+    bottom: 11.75rem;
+    z-index: var(--z-show);
+    width: 12rem;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    color: var(--ink-paper);
+    background: var(--surface-manila);
+    box-shadow: var(--shadow-document);
+    font-family: var(--font-ui);
+    font-size: var(--font-size-label);
+    text-align: center;
+  }
+  .recovery.featured { left: 0; bottom: calc(100% + 2vh); width: 100%; }
+  :global(body):has(.recovery) > :global(.portrait-recovery) { display: none; }
+  .recovery button {
+    background: var(--surface-desk);
+    color: var(--ink-primary);
+    padding: var(--space-1) var(--space-2);
+    cursor: pointer;
+  }
+  .recovery button:hover { color: var(--signal-attention); }
   aside {
     position: absolute;
     pointer-events: none;
