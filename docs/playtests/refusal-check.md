@@ -61,7 +61,7 @@ For assembly use `assemble-team:washington,paris,rome,new-york,london` after mov
 
 ## Eleven triggered liabilities
 
-I followed [lab-liabilities-passive](../../packages/game/src/playtest.ts#L1500) through six turns, counting commands from one. Use the starting sheet for Soviet, [11](../game/records/door/11.md) for neutral and [21](../game/records/door/21.md) for Allied variants. The [turn effects](../../packages/game/src/flow.ts) produced these changes.
+I followed [lab-liabilities-passive](../../packages/game/src/playtest.ts#L1500) through six turns, counting commands from one. Use the starting sheet for Soviet, [11](../game/records/door/11.md) for neutral and [21](../game/records/door/21.md) for Allied variants. Ten liabilities triggered during [turn resolution](../../packages/game/src/flow.ts). Incautious triggered during [Disrupt Trial](../../packages/game/src/actions.ts#L1261).
 
 | IDs | Observed result |
 | --- | --- |
