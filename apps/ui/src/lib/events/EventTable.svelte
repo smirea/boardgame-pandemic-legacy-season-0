@@ -33,6 +33,7 @@
   const tokenSymbols = { diseaseCubes: "medusa", incidents: "incident", agents: "agent" } as const;
   const prefix = $props.id();
   let targets = $state<HTMLDivElement>();
+  let status = $state<HTMLDivElement>();
   const palette = $derived(stock.palette);
   const proposing = $derived(shared && aim.event === "encoded-messages");
   const owner = $derived(view.game?.players[seat]);
@@ -49,13 +50,16 @@
   });
 
   $effect.pre(() => {
-    const paused = selection.paused;
+    const unavailable = !aim.groups.length && !!aim.reason;
     const focus = document.activeElement;
-    if (!targets || !focus || !(targets.contains(focus) || focus === targets.closest("section")?.querySelector(".play"))) return;
+    const play = targets?.closest("section")?.querySelector<HTMLButtonElement>(".play");
+    if (!targets || !focus || !(targets.contains(focus) || focus === play || focus === status)) return;
     void tick().then(() => {
-      if (!targets?.isConnected || (document.activeElement !== document.body && !focus.matches(":disabled:focus"))) return;
-      const next = paused ? targets.querySelector<HTMLElement>(".held")
-        : targets.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? targets.querySelector<HTMLElement>("button");
+      if (!targets?.isConnected || (document.activeElement !== document.body &&
+        !(document.activeElement === focus && (focus === status || focus.matches(":disabled"))))) return;
+      const next = unavailable ? targets.querySelector<HTMLElement>(".held") ?? status
+        : targets.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
+          targets.querySelector<HTMLElement>("button") ?? (play?.disabled ? status : play);
       next?.focus({ preventScroll: true });
     });
   });
@@ -198,7 +202,7 @@
     {/if}
   </div>
   <footer>
-    <div aria-live="polite">
+    <div bind:this={status} tabindex="-1" aria-live="polite">
       {#if onplay && card}<small>{proposing ? "Each player can change their card before agreeing." : "Discard Event · No action"}</small>{/if}
       {#if !onplay}
         {#if requested}Asked in room chat. The card stays with {nameOf(view, seat)}.

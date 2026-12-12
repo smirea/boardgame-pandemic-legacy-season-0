@@ -159,8 +159,8 @@
     void tick().then(() => {
       const focus = document.activeElement;
       if (!root || (focus !== document.body && !(focus === origin && origin.matches(":disabled")))) return;
-      const next = root.querySelector<HTMLElement>("[data-withdraw]") ??
-        root.querySelector<HTMLElement>("[data-vote]:checked:enabled, button[data-vote]:enabled") ??
+      const next = root.querySelector<HTMLElement>("[data-withdraw]:not([inert] *)") ??
+        root.querySelector<HTMLElement>(":is([data-vote]:checked, button[data-vote]):enabled:not([inert] *)") ??
         root.querySelector<HTMLElement>("[data-vote-return]:not([inert] *)");
       next?.focus({ preventScroll: true });
     });

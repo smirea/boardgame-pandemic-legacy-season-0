@@ -93,3 +93,14 @@ Three connected clients on the local production relay, using isolated copies. Re
 - Nina picked Neutral 1 in Khartoum and Madrid in Scramble Teams. Martin drew the first card. Before this change the choices vanished temporarily and focus went to the document. The held route now remained visible with the reason play was blocked. On drawing the second card the same team and destination returned, including keyboard focus. Repeated with only the team selected at the other size. Playing the Event updated the Madrid objective for everyone and moved the Event to discard.
 - Offered Hanoi for Toronto through Encoded Messages. Clare agreed. Martin substituted Tokyo. Both other players had to agree to the new terms. Only then did the card leave Nina’s hand. All three clients showed Tokyo with Clare and Hanoi and Toronto with Martin.
 - Both sizes kept a 361-character draft visibly unsent on Enter and labeled the closed chat button. Reopening and deleting one character allowed sending. A peer read the message. A peer withdrawing a July assessment while Agree had focus returned focus to the unanswered questionnaire. Withdrawing a finish vote in upgrades returned focus to Budget.
+
+
+## Replay steps and interrupted choices
+
+After `ef5aaa6`, exercised the rebuilt client at 1440×932 and 1728×1117 with isolated saves. In Renderer the first two Opening steps now flew Moscow and Khartoum across a busy board. Reconnect at the same index and seeking back both removed the flight immediately. Through Continue, Save and leave and Replays, the staged October recording showed its first draw in flight. Step back restored the starting hand immediately. Play went from 0/2 to 2/2 and the deck went from 60 to 58 cards at both sizes.
+
+Three profiles shared the local Bun room. Martin ended actions. Nina kept Hanoi and Madrid selected for an Encoded Messages exchange with Clare through the first draw and proposed during the second. Before the change the board stopped moving on all three clients as soon as the ballot appeared. On the repeat all three boards stayed busy past the proposal and settled after the flight. Nina withdrew. Both parties returned to turn 13.
+
+On a separate draw Nina had focused the untouched Neutral team in Khartoum for Scramble Teams. Clare had focused Play Event for One Quiet Night. Before the change both lost focus to the document body on the first card. Both now got “Finish revealing the pair first” and recovered their original controls after the second card. The unsent badge now uses dark ink (16, 29, 38) on saffron (247, 179, 69) at both sizes.
+
+Clare proposed, Nina focused Agree and Clare withdrew. Both returned to Start Prologue in the lobby, Begin debrief at the June result, File four passports after Soviet signing and The briefcase heading after Set aside. None of those proposals advanced the game. Sampled pages had no document overflow. These are controlled interactions over loopback.

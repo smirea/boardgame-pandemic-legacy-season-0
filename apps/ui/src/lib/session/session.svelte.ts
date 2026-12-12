@@ -1001,7 +1001,7 @@ export class GameSession implements SessionView {
       moment: pending?.moments[pending.index] ?? null,
       // Decline and Withdraw must expire with their exact exchange, even if no card moved.
       revision: changed || update === "exchange" ? crypto.randomUUID() : this.revision,
-      ...(update === "decision" && { previousRevision: this.revision }),
+      ...((update === "decision" || update === "exchange") && { previousRevision: this.revision }),
       attendance: this.#attendance(state.world),
       ballots: changed ? retained : this.ballots,
       cues,

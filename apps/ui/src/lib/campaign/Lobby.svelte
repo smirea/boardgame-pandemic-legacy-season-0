@@ -50,7 +50,7 @@
   <main>
     <div class="slate">
       <p>{view.campaign.month ? `1962 · Attempt ${view.campaign.attempt}` : "Training exercise"}</p>
-      <h1>{month}</h1>
+      <h1 data-vote-return tabindex="-1">{month}</h1>
       <p>{solo ? "One screen" : "Shared table"} · {seats.length} / 4</p>
     </div>
     <div class="lineup">
@@ -118,14 +118,14 @@
       {#if skipping === session.revision && january}
         <p>Begin the permanent campaign? You can repeat training until you leave it.</p>
         <button type="button" onclick={() => skipping = undefined}>Stay here</button>
-        <button type="button" class="primary" onclick={() => session.send(january!.command)}>Begin January →</button>
+        <button type="button" data-vote class="primary" onclick={() => session.send(january!.command)}>Begin January →</button>
       {:else}
         <Briefcase {view} oncommand={(cmd) => session.send(cmd)} />
         {#if january}
-          <button type="button" class:primary={played} onclick={() => skipping = session.revision}>{played ? "Continue to January" : "Skip training"}</button>
+          <button type="button" data-vote={played ? "" : undefined} class:primary={played} onclick={() => skipping = session.revision}>{played ? "Continue to January" : "Skip training"}</button>
         {/if}
         {#if start}
-          <button type="button" class:primary={!played || !january} onclick={() => session.send(start!.command)}>{played ? "Replay" : "Start"} {month} →</button>
+          <button type="button" data-vote class:primary={!played || !january} onclick={() => session.send(start!.command)}>{played ? "Replay" : "Start"} {month} →</button>
         {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
       {/if}
     </footer>

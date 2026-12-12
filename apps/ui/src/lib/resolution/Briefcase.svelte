@@ -86,13 +86,13 @@
     <div class="slip">
       <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
         <div class="sheet">
-          <h1>The briefcase</h1>
+          <h1 data-vote-return tabindex="-1">The briefcase</h1>
           {#if choices.length}
             <fieldset disabled={!oncommand}>
               <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>
               {#each choices as option (option.key)}
                 <label>
-                  <input type="radio" name={id} value={option.key} bind:group={mark} />
+                  <input type="radio" data-vote name={id} value={option.key} bind:group={mark} />
                   <span>{option.label}</span>
                 </label>
               {/each}
@@ -100,7 +100,7 @@
             <div class="review" aria-live="polite">
               {#if selected}
                 <p>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>
-                <button type="button" class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} disabled={!oncommand}>
+                <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} disabled={!oncommand}>
                   {selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
                 </button>
               {/if}

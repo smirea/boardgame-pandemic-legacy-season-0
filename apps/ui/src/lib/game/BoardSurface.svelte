@@ -37,7 +37,7 @@
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
   let revision: string | undefined;
-  let viewer: PlayerView["viewer"] | undefined;
+  let applied: PlayerView | undefined;
   let disconnected: PlayerView | undefined;
 
   $effect.pre(() => {
@@ -72,7 +72,7 @@
     const element = root;
     return session.onTransition((cues, next) => {
       revision = session.revision;
-      viewer = next.viewer;
+      applied = next;
       if (disconnected) {
         disconnected = undefined;
         motion.restore(next);
@@ -91,9 +91,10 @@
       return;
     }
     const reconnect = disconnected && disconnected !== next;
-    if (!reconnect && revision === current && viewer === next.viewer && !session.readOnly) return;
+    const sameView = session.readOnly ? applied === next : applied?.viewer === next.viewer;
+    if (!reconnect && revision === current && sameView) return;
     revision = current;
-    viewer = next.viewer;
+    applied = next;
     disconnected = undefined;
     untrack(() => motion.restore(next));
   });

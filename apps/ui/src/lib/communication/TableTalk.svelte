@@ -327,7 +327,7 @@
   button:enabled:not([aria-pressed="true"], [aria-expanded="true"]):is(:hover, :focus-visible) { color: var(--signal-attention); }
   button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
   button[aria-pressed="true"] svg { stroke-width: 2.5; }
-  .draft { display: block; font-weight: 700; background: var(--surface-saffron); padding: var(--space-1) var(--space-2); }
+  .draft { display: block; font-weight: 700; color: var(--ink-paper); background: var(--surface-saffron); padding: var(--space-1) var(--space-2); }
   .unread::after { content: ""; position: absolute; top: var(--space-1); right: var(--space-1); width: 0.5rem; height: 0.5rem; background: var(--signal-attention); border-radius: 50%; }
   svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   span { display: none; position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); background: var(--ink-paper); color: var(--surface-manila); pointer-events: none; }

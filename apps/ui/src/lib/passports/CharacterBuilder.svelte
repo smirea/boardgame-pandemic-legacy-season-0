@@ -282,7 +282,7 @@
       {/if}
     {:else if review && live && session}
       <section class="review" aria-label="Signed passports" {@attach feedback("SignedPassports", () => ({ affiliation }))}>
-        <h2><InlineSymbol id={affiliation} /> Four aliases signed</h2>
+        <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Four aliases signed</h2>
         <div class="passports">
           {#each seats as color (color)}
             {@const entry = signed[color]!}
@@ -298,7 +298,7 @@
         <div class="review-actions">
           <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {#if file}
-            <button type="button" class="authorize" data-file disabled={!canAdvance(session) || voted}
+            <button type="button" class="authorize" data-file data-vote disabled={!canAdvance(session) || voted}
               onclick={() => session?.send(file!.command)}>{voted ? "Waiting for the table" : "File four passports →"}</button>
           {/if}
         </div>

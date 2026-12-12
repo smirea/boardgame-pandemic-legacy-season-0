@@ -76,7 +76,7 @@
       <footer>
         <span><InlineSymbol id="incident" /> {stats.incidents} incident{stats.incidents === 1 ? "" : "s"}</span>
         {#if stats.outbreaks}<span><InlineSymbol id="medusa" /> {stats.outbreaks} outbreak{stats.outbreaks === 1 ? "" : "s"}</span>{/if}
-        <button type="button" disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
+        <button type="button" data-vote disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
       </footer>
     </article>
   </PaperSheet>
