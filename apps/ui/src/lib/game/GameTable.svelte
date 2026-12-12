@@ -179,8 +179,8 @@
     override = { focus, site: id };
   }
 
-  function room(id: RoomId) {
-    choose(roomLabel(view, id), roomOrders(view, id));
+  function room(id: RoomId, via: "door" | "passage" = "door") {
+    choose(roomLabel(view, id), roomOrders(view, id, via));
   }
 
   export function communication() {
@@ -387,7 +387,7 @@
             ontransition={listener => session.onTransition(listener)} speed={session.playbackRate}
             onclose={() => showSite()}
             onroom={passive ? undefined : room}
-            onedge={passive ? undefined : id => room(game.corridors.find(r => r.edgeId === id)!.toRoom)}
+            onedge={passive ? undefined : id => room(game.corridors.find(r => r.edgeId === id)!.toRoom, "passage")}
             ontoken={passive ? undefined : token}
           />
         </div>

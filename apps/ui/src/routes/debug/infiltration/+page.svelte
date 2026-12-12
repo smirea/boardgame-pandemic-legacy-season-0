@@ -88,10 +88,10 @@
     });
   }
 
-  function select(i: number, id: RoomId) {
+  function select(i: number, id: RoomId, via: "door" | "passage" = "door") {
     const { view } = boards[i]!;
     const label = roomLabel(view, id);
-    change(i, { selected: id, order: orderFor(view, label, roomOrders(view, id)) });
+    change(i, { selected: id, order: orderFor(view, label, roomOrders(view, id, via)) });
   }
 
   function dispatch(i: number, command: Command) {
@@ -224,7 +224,7 @@
               return () => listeners.delete(i);
             }}
             onroom={passive ? undefined : id => select(i, id)}
-            onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom)}
+            onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "passage")}
             ontoken={passive ? undefined : id => token(i, id)}
             onclose={() => change(i, { selected: undefined, order: undefined, output: "Map requested" })}
           />

@@ -62,9 +62,24 @@ export function orderRoom(view: PlayerView, { command }: OptionItem): RoomId | u
   }
 }
 
-export function roomOrders(view: PlayerView, room: RoomId) {
+export function roomOrders(view: PlayerView, room: RoomId, via: "door" | "passage" = "door") {
   if (room === "pearl-access-panel" && view.game?.pendingTop?.t === "room-choice") return [];
-  return view.options.filter(option => orderRoom(view, option) === room);
+  const door = via === "door" && !known(view, room) ? pack.roomById[room].pearlDoor : undefined;
+  return view.options.filter(option => {
+    const id = orderRoom(view, option);
+    return id === room || (id && door !== undefined && door === pack.roomById[id].pearlDoor);
+  });
+}
+
+export function approachLabel(view: PlayerView, room: RoomId) {
+  const name = roomLabel(view, room);
+  if (known(view, room)) return name;
+  const route = view.game?.corridors.find(r => r.toRoom === room);
+  if (!route) return name;
+  if (route.kind === "hatchway") return `${name} · ${route.tunnelOpen ? "Tunnel" : "Hatchway"}`;
+  const tokens = view.game?.infiltrationSites.pearl?.tokens.filter(t => t.edgeId === route.edgeId);
+  const marks = tokens?.flatMap(t => t.revealed && t.symbol ? [formatSecuritySymbol(t.symbol)] : []);
+  return `${name} · Corridor${marks?.length ? " · " + marks.join(" + ") : ""}`;
 }
 
 export function selectToken(view: PlayerView, first: string, id: string) {

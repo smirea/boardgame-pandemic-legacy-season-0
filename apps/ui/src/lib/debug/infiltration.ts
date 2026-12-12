@@ -139,6 +139,7 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
   if (scene === "Two routes") {
     room = "pearl-laboratory";
     campaign.pearlOpenedDoors = [1, 6, 11, 12, 13, 14];
+    prepareHand(world, room, def.edges.find(e => e.id === "p-e14")!);
     campaign.pearlTunnels = ["p-h4", "p-h5"];
     campaign.availableTunnels -= campaign.pearlTunnels.length;
   }

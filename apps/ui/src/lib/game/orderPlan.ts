@@ -1,5 +1,5 @@
 import { checkpointOptions, pack, paymentOptions, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
-import { orderRoom, roomLabel } from "#lib/infiltration/plan.ts";
+import { approachLabel, orderRoom } from "#lib/infiltration/plan.ts";
 import { destination, flightPrompt, nameOf, orderLabel, orders, readable, teamLabel } from "./orders.ts";
 
 type Group = { label: string; choices: OptionItem[] };
@@ -81,7 +81,7 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   if (action) return action;
   const rooms = by(item => {
     const room = orderRoom(view, item);
-    return room && roomLabel(view, room);
+    return room && approachLabel(view, room);
   });
   if (rooms) return rooms;
   const subject = ({ command: c }: OptionItem) => {
