@@ -3,7 +3,7 @@ import {
   type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { cityContext } from "#lib/board/cityInfo.ts";
-import type { AnySymbolId } from "#lib/symbols/symbols.ts";
+import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
 
 type Kind = Action["a"];
 export const orders: Record<Kind, [string, AnySymbolId]> = {
@@ -58,6 +58,13 @@ export function nameOf(view: PlayerView, seat: SeatId) {
 
 export function teamLabel(id: string) {
   return id.replace("-", " ").replace(/^./, c => c.toUpperCase());
+}
+
+export function flightPrompt(view: PlayerView) {
+  const game = view.game!;
+  const labels = game.players[game.active].commercialDestinations.map(id => SYMBOL_BY_ID[id].label);
+  const allowed = new Intl.ListFormat("en", { type: "disjunction" }).format(labels);
+  return `Choose a destination in your hand · ${allowed}`;
 }
 
 export function exchangeLabel(view: PlayerView, offer: Extract<Action, { a: "share-intel" }>, selecting = false) {

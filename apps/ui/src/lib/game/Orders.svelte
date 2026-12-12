@@ -7,7 +7,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import { actionRows, decisionTitles, escalationStep, nameOf, orderLabel, readable, supplyWarning } from "./orders.ts";
+  import { actionRows, decisionTitles, escalationStep, flightPrompt, nameOf, orderLabel, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
   let { view, stock, oncard, oninspect, passive, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
@@ -107,7 +107,7 @@
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
                 {@const item = row.choices[0]!}
-                <p>{orderLabel(view, item)}</p>
+                <p>{row.kind === "commercial-flight" ? flightPrompt(view) : orderLabel(view, item)}</p>
                 {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
                 {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
               {/if}

@@ -189,6 +189,10 @@ function affiliationLabel(team: Affiliation) {
   return team[0]!.toUpperCase() + team.slice(1);
 }
 
+export function commercialDestinations(world: World, seat: SeatId): readonly Affiliation[] {
+  return hasAsset(world, seat, "forged-papers") ? ["allied", "neutral", "soviet"] : ["allied", "neutral"];
+}
+
 export function cardsByAffiliation(game: Game, seat: SeatId) {
   const cards: Record<Affiliation, CardId[]> = { allied: [], neutral: [], soviet: [] };
   for (const id of game.players[seat].hand) {
@@ -334,8 +338,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (!targetCity) return "Must use a City card for Commercial Flight";
       if (targetCity === loc) return "Already in that city";
       const targetDef = cityDef(targetCity);
-      if (targetDef.affiliation === "soviet" && !hasAsset(world, seat, "forged-papers")) {
-        return "Cannot take a Commercial Flight to a Soviet city without Forged Papers";
+      if (!commercialDestinations(world, seat).includes(targetDef.affiliation)) {
+        return "Commercial flights require an Allied or Neutral destination card";
       }
       if (hasLiability(world, seat, "watch-list")) {
         if (gameLoc.incidents > 0 || game.locations[targetCity].incidents > 0) {

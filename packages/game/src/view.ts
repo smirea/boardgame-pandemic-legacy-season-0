@@ -1,10 +1,12 @@
 import { infiltrationReachability, type CorridorReachability } from "./ui";
-import { actionCost, actionLimit, cardsByAffiliation, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
+import { actionCost, actionLimit, cardsByAffiliation, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
 import { escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
 import {
+  activeAssets,
   activeTeamsInCity,
+  currentOccupation,
   cityOfCard,
   effectiveSurveillance,
   objectiveCities,
@@ -21,6 +23,8 @@ import {
 } from "./helpers";
 import type {
   Affiliation,
+  AssetId,
+  OccupationId,
   CityId,
   InfiltrationSiteId,
   PassportColor,
@@ -219,6 +223,7 @@ export type PlayerView = {
         actionTokens: number;
         usedThisTurn: string[];
         handLimit: number;
+        commercialDestinations: readonly Affiliation[];
         assembly: { cards: ReturnType<typeof cardsByAffiliation>; matching: number; extra: boolean };
         hand: { id: string; card: PlayerCard }[];
       }
@@ -235,6 +240,28 @@ export type PlayerView = {
     totalLogCount: number;
     recentLog: LogEntry[];
   } | null;
+};
+
+const occupationOrders: Partial<Record<OccupationId, CoreActionKind>> = {
+  "medical-conference-coordinator": "coordinator-move",
+  "clinic-planner": "clinic-planner-flight",
+  "aluminum-salesperson": "aluminum-take",
+  "cargo-pilot": "cargo-pilot-flight",
+  "first-assistant": "first-assistant-draw",
+};
+
+const assetOrders: Partial<Record<AssetId, CoreActionKind>> = {
+  "shop-owner": "shop-owner-swap",
+  "crime-boss": "crime-boss-remove",
+  politician: "politician-give",
+  "field-medic": "field-medic-treat",
+  cobbler: "cobbler-convert",
+  "test-pilot": "test-pilot-remove-satellite",
+  "auth-424": "auth-424-remove",
+  "auth-715": "auth-715-clear",
+  "auth-405": "auth-405-move-team",
+  "black-book": "black-book-safehouse",
+  "unapproved-supplements": "unapproved-supplements-treat",
 };
 
 function computeUnavailableReasons(
@@ -266,6 +293,13 @@ function computeUnavailableReasons(
     const reason = reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
     if (reason) out[action.a] = reason;
   }
+  const assets = activeAssets(world, seat);
+  if (assets.some(a => a.id === "tracking-device")) refusal({ a: "tracking-device-peek" });
+  if (hasRule(world.campaign, "E")) refusal({ a: "spend-action-token" });
+  if (world.campaign.helpFromSabikBoxesLeft !== null && !hasLegal("use-help-from-sabik")) {
+    out["use-help-from-sabik"] = actionLimit(world, seat, true) ??
+      (world.campaign.helpFromSabikBoxesLeft ? "No active restrictions left to ignore this turn" : "No uses left");
+  }
   if (pl.infiltration) {
     refusal({ a: "exit-infiltration" });
     const choices = corridors.filter(c => c.kind === "security" || c.tunnelOpen);
@@ -287,6 +321,25 @@ function computeUnavailableReasons(
   const missing = (kind: CoreActionKind, reason: string) => {
     if (!hasLegal(kind) && !out[kind]) out[kind] = limit ?? reason;
   };
+  const occupation = currentOccupation(world, seat);
+  const power = occupation && occupationOrders[occupation];
+  if (power && occupation) {
+    const role = pack.occupationById[occupation];
+    const used = pl.usedThisTurn.includes(power === "aluminum-take" ? power : occupation);
+    missing(power, used ? `Already used ${role.name} this turn` : role.text);
+  }
+  for (const { id, city } of assets) {
+    if (id === "tracking-device") continue;
+    if (id === "spy-camera") refusal({ a: "spy-camera-draw" });
+    else if (id === "experimental-medicine") refusal({ a: "experimental-medicine-treat" });
+    else {
+      const asset = pack.assetById[id];
+      const kind = asset.category === "visa" ? "visa-move" : assetOrders[id];
+      if (!kind) continue;
+      const location = city ? `${pack.cityById[city].name} · ` : "";
+      missing(kind, pl.usedThisTurn.includes(id) ? `Already used ${asset.name} this turn` : location + asset.text);
+    }
+  }
   refusal({ a: "drive", to: here.connections[0]! });
   refusal({ a: "neutralize-agent" });
   if (world.campaign.openedBoxes.includes("0001")) refusal({ a: "treat" });
@@ -295,7 +348,7 @@ function computeUnavailableReasons(
     const reasons = fly.map(card => reject(world, { type: "ACTION", player: viewer, action: { a: "commercial-flight", card } }, undoDepth));
     missing("commercial-flight", [...new Set(reasons.filter(Boolean))].join(" · "));
   }
-  missing("commercial-flight", "You need a usable destination card.");
+  missing("commercial-flight", "Use a City card in your hand for a different destination.");
   if (local) refusal({ a: "unrecorded-flight", card: local, to: here.connections[0]! });
   missing("unrecorded-flight", `Discard the ${here.name} card to fly from here.`);
 
@@ -525,6 +578,7 @@ export function viewFor(
                   actionTokens: p.actionTokens,
                   usedThisTurn: p.usedThisTurn,
                   handLimit: handLimit(world, s),
+                  commercialDestinations: commercialDestinations(world, s),
                   assembly: { cards: cardsByAffiliation(g, s), matching, extra },
                   // In Pandemic Legacy, player hands are open information on the table!
                   hand: p.hand.map((id) => ({ id, card: g.playerCards[id]! })),
