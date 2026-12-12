@@ -1,51 +1,48 @@
 # Passports and the shared wardrobe
 
-**Original digital house rule.** Travel stamps and the cosmetic wardrobe are additions to this app. The physical game’s printed rules still govern occupations, specializations, assets, liabilities, cover, infection and alias changes. Dressing an alias costs no actions, gives no abilities and uses no asset slots.
+Travel stamps and the wardrobe are a digital house rule. A disguise costs no actions, gives no abilities and takes no asset slots. The printed game rules still govern cover, occupations, specializations, assets, liabilities, infection and alias changes.
 
-## Character builder
+## Dress and sign an alias
 
-Open `/character-builder` to try a signing milestone. Choose an operative, then hover or focus a piece for details and a preview on the portrait. Click to wear it. A check marks your current choice. Choose **Edit identity**, enter an alias and select an available occupation. **Done** keeps the draft. **Sign alias** fixes the operative’s face for all three affiliations. Each alias has its own hair, clothing and accessories.
+Open `/character-builder` for an in-memory signing table. Choose January, April or August, then choose a seat. Each operative has one face and three aliases. Each alias can wear its own disguise.
 
-The builder uses an in-memory table. Resetting it or leaving the page discards those choices. The former campaign and passport screens have been retired. The engine still tracks the following rules for saved campaigns.
+- Choose a face to see the hair, hats and accessories that fit. Men have their own haircuts, hats and facial hair. Women have their own hairstyles, hats and earrings. The cabinet leaves out locked pieces and pieces worn by another booklet.
+- Hover or focus a piece to see it on the portrait. Click the portrait to zoom. The slip identifies the starting collection or names the traveler, the month and the completed region or passport. A red corner marks a new reward.
+- Click to wear a piece. Click a checked optional piece again to return it. Pick another haircut to change hair. Several pins can share a lapel. A pipe, cigar or bubble takes the mouth slot and leaves the other accessories in place.
+- Edit the name on the slip and choose the occupation beneath it. **Sign alias** fixes the face for all three affiliations. Before signing, changing faces returns incompatible pieces and keeps the rest of the disguise. A later alias starts with the same face.
 
-## Campaign rules
+Use Tab to move between trays, Left and Right to compare pieces, and Up and Down to move between shelves. Enter or Space fits a selection. Escape dismisses the preview. **Reset preview** or leaving the builder discards the sample table. The [UI reset](design/directives/005-reset.md) retired the campaign screens. The engine still handles fittings, saves and unlocks in a running game.
 
-1. **Visit a city.** On arrival, the traveling pawn’s active booklet gets one dated entry for that city. Another player can move you. Setup placement, passing over a city, returning to an already stamped city, switching aliases in place and traveling without a passport earn nothing. A Visa asset retains its printed movement effect. Holding that asset gives no stamp.
-2. **Collect entries.** There are 48 cities. Each color and affiliation has a separate register. For example, eight North American entries in Black Allied count as zero in Black Neutral.
-3. **Finish a region.** Each of six completed regions releases one small piece into the shared wardrobe. The last of 48 cities also releases a tailored outfit. Twelve booklets can release 72 small pieces and 12 outfits, each exactly once. Every travel award fits both frames. Travel is the main source of additional cosmetics beyond the starting collection.
-4. **Dress an alias.** Equipment belongs to one booklet while worn. Anyone with a compatible operative can take an available piece, including another player’s travel reward. Both cuts of the aviator jacket share one copy. A colored badge shows which booklet holds a piece. Inspect it to see the wearer’s name. Swapping pieces or choosing **Remove** or **Day suit** returns the previous piece immediately. Changing seats, changing active aliases and burning a cover leave fittings in place. Removing a piece makes it available to the group again.
-5. **Find new gear.** Each player sees **New** until they choose a piece or inspect it with the pointer or keyboard for three quarters of a second in the active window. Opening the cabinet leaves unseen badges intact. Returning an item never reissues it. Solo play uses one viewer across all hands.
+## Travel and ownership
 
-The host orders simultaneous requests. If two people click the same available piece, the first valid request gets it. Only a player who controls the operative can change its fittings. Undoing an arrival also unwinds any awards that needed that stamp.
+1. **Arrive in a city.** The traveling pawn’s active booklet gets a dated entry on its first visit, including when another player moves that pawn. Passing over a city, setup placement, a repeat visit, switching aliases in place and traveling without a passport give no stamp. A Visa asset keeps its printed movement effect.
+2. **Fill a register.** Each color and affiliation tracks 48 cities separately. Black Allied and Black Neutral can each earn a Paris stamp.
+3. **Release a reward.** Completing a region releases one piece. Finishing the last of 48 cities also releases a full outfit. The 12 booklets yield 72 regional pieces, including 28 hairstyles, and 12 outfits. The Black Neutral and Black Soviet passports unlock Cabaret and Bordeaux respectively.
+4. **Borrow and return.** The day suit and starting haircuts are always available. Everything else has one copy for the table. Both cuts of a jacket use that same copy. Fittings stay with their booklet across seat changes, alias changes and burned covers. Replacing or removing a piece immediately returns it to the collection. Removing one pin leaves the others in place.
+5. **See what’s new.** Each viewer keeps a separate list. Wearing a new piece, or inspecting it for three quarters of a second with the window active, marks that piece seen. Opening the cabinet and watching an unlock animation leave the list alone. Solo play uses one viewer across all hands.
+
+Only the player who controls a seat can dress it. The host accepts the first valid request for a contested piece. Undoing a qualifying arrival reverses the awards that depended on that stamp.
 
 ## Two or three operatives
 
-You can earn all 84 pieces with any supported player count. Each booklet unlocks its own piece as soon as it qualifies. When every operative playing that month finishes the same region on the same affiliation, the remaining editions join the wardrobe too.
+All 84 rewards are available at every table size. Each booklet releases its own reward as soon as it qualifies. Once every seated operative completes the same region on the same affiliation, the other editions of that reward join the collection too. The same rule applies to a full passport.
 
-For example, at a two-seat table Black finishes Allied Asia and earns one piece. Green finishes Allied Asia and releases Green’s piece plus Pink’s and White’s. Pink and White still have empty registers. If both complete all 48 Allied cities, all four Allied outfits become available. Neutral and Soviet travel counts separately.
+For example, Black finishes Allied Asia and releases the paper crane. Green finishes Allied Asia and releases the jade drops, the topknot and the chignon. Pink and White keep their own stamp counts. The shared awards credit Black and Green and retain that date even if Pink or White later completes Asia.
 
-The seated operatives at the start of play determine the group, including in hotseat play. Disconnects and lobby changes cannot release pieces. At the start of a new game the new group also gets credit for regions already completed together. Once released, pieces stay available across changes of roster.
+The seated operatives at the start of play determine the group. Changing the lobby or disconnecting cannot release gear. When a new roster begins play, the group gets credit for sections it has already completed together. Released gear survives future changes of roster.
+
+## Inspect the collection
+
+- `/debug/wardrobe` shows every piece on every operative. Black Allied has 48 example entries. White Soviet wears the aviator jacket. Inspect any piece for its source or wearer. The workbench allows locked pieces, duplicates and any combination of cuts, hats and accessories without modifying the campaign.
+- **Compare hats** shows all 40 cuts against 18 hats and a bare head, using the other pieces currently fitted. Choose a face, hover or use arrows for a larger view, then select a pair to wear it. Close or press Escape to leave the selection unchanged.
+- `/debug/travel-rewards` lists every award and visa. Select a reward for its reveal or choose the traveler, city and final arrival. When the current traveler cannot wear a reward, the case shows the piece on felt.
 
 ## Campaign data
 
-[The catalog and fitting rules](../packages/game/src/wardrobe.ts) live in `@repo/game`. Each campaign stores one operative per color, three booklets per operative, and separate seen receipts by player ID. Each booklet stores its fitted IDs and the first arrival month and attempt for each canonical city ID. The engine checks personal progress with `earned` and collection access with `awardUnlocked`. Each shared section records the qualifying colors once, up to 21 entries across the campaign. On load, each entry must match the actual stamps for those colors.
+The [catalog](../packages/game/src/wardrobeCatalog.ts) maps each reward to a booklet and destination. The [fitting rules](../packages/game/src/wardrobe.ts) determine ownership and eligibility. [Movement](../packages/game/src/helpers.ts) records arrivals in `enterCity`. [The engine](../packages/game/src/engine.ts) validates fitting commands, signatures and receipts.
 
-[Movement](../packages/game/src/helpers.ts) records the traveler in `enterCity`. [The engine](../packages/game/src/engine.ts) validates signatures, ownership of the seat, frame restrictions, availability and receipts before applying a command. Changes travel with normal game state through reconnects, saves, JSON export and recordings. Solo uses the first seated player as the campaign viewer even when the active hand changes. The receipt list in a player view includes only that viewer.
+Wardrobe version 2 stores a haircut ID and an ordered pin list on each booklet. A shared section records the qualifying colors, released editions and date. A player view includes only that viewer’s receipts. [The upgrade](../packages/game/src/wardrobeUpgrade.ts) carries forward stamps, compatible gear and receipts. The default cut follows the face. Old alternate cuts map to starting hairstyles, and retired or incompatible pieces come off. A retired reward’s receipt follows its original booklet and destination. Older shared sections derive their date from the qualifying entries.
 
-Saves with travel registers retain their stamps, fittings and receipts. Saves from before group unlocks get credit for the saved roster on resuming a game, or when the next roster begins play between months. Saves from before travel registers retain gameplay progress and start with empty registers and the basic wardrobe. In the wardrobe of an already issued passport, selecting a face fixes it across all three aliases. You can try hair and gear first without committing to a face. The old browser-only illustrations and sample stamp histories cannot establish campaign travel or exclusive possession. The app leaves those local records unused. Previously recorded cities are only recoverable from actual moves in a recording.
+Saves from before travel registers start with the basic collection. On an issued passport with no fixed face, the first face selection fixes the operative. You can try gear before choosing. Sample data never grants campaign stamps.
 
-See the [travel directive](design/directives/003-travel.md) for the visual direction and group reward examples.
-
-## Previewing the collection
-
-- `/debug/wardrobe` puts every piece in the production cabinet. Black Allied has 48 sample entries and White Soviet starts with a borrowed item. A star marks an earned award and a padlock marks a locked award. Inspect a piece for its source, including the exact passport and region or full register. Selecting a claimed piece transfers it in the preview. Selecting a frame-specific piece can switch the model. These changes stay in the workbench.
-- `/character-builder` lets you try the three signing milestones with a four-seat table or solo hands.
-- `/debug/travel-rewards` lists every unlock and visa. Choose an item or stamp to play its sequence, or choose the model, city and last traveler to try a specific arrival.
-
-## Adding a fitted piece
-
-1. Give it a stable design name and slot in the [catalog](../packages/game/src/wardrobe.ts). The ID combines slot, design and finish. Frame limits are metadata on that one entry. Use a male restriction for facial hair. Keep the edition order and existing assignments stable across releases, since old saves derive unlocks from them. Keep cosmetic unlocks independent of printed story rewards.
-2. Draw on transparent stock in the same three-quarter pose and lighting. For a coat named `linen`, place `male-linen.webp` and `female-linen.webp` in [riviera](../apps/ui/src/lib/agents/riviera/). Leave the head and neck open. Supply every eligible fit. There is no composite bitmap for a complete disguise.
-3. Register both cuts in [builderCatalog.ts](../apps/ui/src/lib/agents/builderCatalog.ts). Each tailoring tuple gives collar center X, rim Y, half-width of the neck, depth of the opening, then lapel X and Y in garment pixels. The aviator design is `flight`. Hats use width, height and offsets in the same collar space. Pins use `pin-<design>.webp`. Glasses and facial hair use paths in [the portrait painter](../apps/ui/src/lib/agents/identity.svelte.ts).
-4. For a new person, append a profile and cut labels, one transparent head per cut named by person and zero-based index, and a skin palette. Mark the two pupils and upper lip in the head image’s pixel coordinates. Preserve the order of existing cuts. The painter aligns those anchors, applies the collar fit and places glasses, facial hair, hat and pin. The passport, character poster, HUD, pilot and map standee share this painter.
-5. Check the startup validations for unique IDs, complete awards, artwork and fit metadata. Inspect the full collection at `/debug/wardrobe` on both frames, including short and tall hair, hats with glasses and open collars with pins. This workbench supplies sample progress to the production forge. Check the live forge, a signed passport and the transparent map cutout at 1440×900 and 1280×720. Verify campaign behavior through actual play and reload in the production build.
+See the [illustration and fit guide](design/operative-art.md) for new art and the [travel directive](design/directives/003-travel.md) for reward sequences.

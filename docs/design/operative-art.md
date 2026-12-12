@@ -1,31 +1,55 @@
 # Fitting the Riviera wardrobe
 
-Use the [operative](directives/002-operatives.md) and [travel](directives/003-travel.md) directives for art direction. The [game catalog](../../packages/game/src/wardrobe.ts) owns the identity and availability of each piece. A saved ID such as `accessory-compass-2` now depicts a paper crane. Keep its ID and its position in the award table when revising the illustration.
+Follow [the fitting room directive](directives/006-fitting-room.md) and [travel rules](../wardrobe.md). The [game catalog](../../packages/game/src/wardrobeCatalog.ts) owns the pieces, compatible wearers and award assignments. The [fit catalog](../../apps/ui/src/lib/agents/builderCatalog.ts) places the art. [One painter](../../apps/ui/src/lib/agents/identity.svelte.ts) supplies the mirror, comparison chart, reward photos, standees and vehicle portraits.
 
-## Draw the collection
+## Illustration sources
 
-The 23 existing illustrated head plates establish the light and pose. The new clothes, hats and pins came from ten transparent image-generation sheets. The painter draws the spectacles and facial hair directly against the face landmarks.
+Use the original [Riviera plates](../../apps/ui/src/lib/agents/riviera/) as the reference for the three-quarter pose, deep ink contours, amber rim light and reflected sky. Separate the silhouette on transparent stock. Keep a clear edge around individual curls, hat feathers, open hoops and the mouth end of a pipe. The 1962 office cast wears restrained day clothes. Regional rewards can be theatrical.
 
-Use this brief for matching additions.
+The [prompt set](reference/wardrobe-prompts.json) records the built-in image generation requests for the [new plates](../../apps/ui/src/lib/agents/riviera/atelier/). Inputs are relative to the Riviera directory. An input beginning with `sheet/` refers to an earlier generation in the same set, optionally followed by the name of an extracted piece before a later redraw. Trim each illustration separately, preserve alpha, then measure the final WebP. Use the checked-in artwork for the game. A fresh generation needs a fresh fit.
 
-> Hand-painted 1962 Riviera spy thriller poster. Precise gouache, deep ink contours, amber rim light from the upper left, warm reflected light, subtle print grain. Separate each object on transparent stock with space around its silhouette. Keep the scale and camera angle consistent across the sheet. Leave out text, figures, hangers, scenery and ground shadows.
+## Register a face
 
-Generate a square two-by-two garment sheet for each affiliation and body frame. Read across each row in Black, Green, Pink, White order. Show an upright torso turned slightly toward the viewer’s right, near shoulder on the left, from the empty collar to mid-thigh. Keep the hands gloved or in pockets. Let the shoulders, fabric and neckline identify the reward even in a tight passport crop.
+Keep one clean head for each person, including the scalp and visible ear. Register it as `atelier/face-<id>.webp` on 627 × 627 stock. Give the person a starting cut and a complexion. Keep saved IDs stable when changing a display name.
+
+Mark the near ear edge, far cheek, chin, both pupils, top of the ear and lobe on the face plate. Mark both mouth corners, the center of the lips, the seam and its tilt. The painter normalizes the ear-to-cheek span to 116 units, with the near eye at height zero. This keeps the pose steady when a player goes from shaved to a pompadour.
+
+| Piece | Anchor and fit |
+| --- | --- |
+| Glasses | Scale to the distance between the pupils and rotate with the eye line. End the near arm at the ear. |
+| Earrings | Set the hook at the lobe. Use a tucked illustration when a curl would hide the ear. |
+| Moustaches | Fit width and angle to the mouth. Leave the lip seam open. |
+| Beards | Measure the lip opening and the drop to the chin independently. Seat the Van Dyke tuft separately. |
+| Sideburns | Connect the temple to the lobe. Choose a matching dark, fair, auburn or silver plate. |
+| Mouth props | Put the stem at the corner of the lips. Bubblegum begins at the center. |
+| Marks | Place the impression on the cheek relative to the near eye. |
+
+## Fit hair and hats
+
+Each cut belongs to one collection. Record the cut’s box in face units and align its near ear notch and far temple. Shaved uses the actual scalp. A cut can supply separate shapes for tucking behind an ear, wearing a close hat and pinning a small hat above an updo.
+
+Each hat has its own box and angle. Trace a brim opening in a 100 × 100 local square wherever the back edge needs to pass behind the head. The painter draws the back first, then rear hair, face and front locks, followed by the front of the hat. Choose the fit from the cut and hat together.
+
+- A shaved head or paratrooper crest takes the band closer to the skull. Supply a snug box for a tight cuff or cap.
+- A close hat tucks the crown. Use alternate art to bind a topknot lower or remove a kerchief, headband or tiara that would show through.
+- A pillbox, beret, picture hat, Key Largo or emerald veil can perch on an updo. The hat’s raised box and the cut’s vertical offset move the clipping boundary together. Keep the bangs, twist and temple rolls visible.
+- Removing the hat reveals the original cut. The saved hair ID never changes when a hat moves.
+
+## Tailor an outfit
+
+Enter both cuts under one inventory ID. Trace the inner front lip of each collar in garment pixels. Record the collar center, rim height, neck half-width and first lapel point. Set scale and chin clearance separately. The back rim goes behind the neck. The front rim covers its base. For an open neckline, trace exposed skin, tint it for the wearer and fade the neck into the chest.
+
+A plain lapel uses a staggered group from one anchor. Supply a point for each of the seven pins when the tailoring includes medals, fur, a bow, a zipper or a narrow strap. Check each cut at one, three and seven pins.
 
 | Booklet | Black | Green | Pink | White |
 | --- | --- | --- | --- | --- |
-| Allied | Monte Carlo · satin and one ermine shoulder | Chamonix · quilted emerald chevrons and fur | Admiralty · gold fringe and scarlet sash | Highlands · tartan cape and silk jabot |
-| Neutral | Cabaret · gold sequins and ostrich plumes | Savile Row · chalk stripes and a paisley ascot | Speedway · red leather, checks and a racing helmet | Night flight · shearling and a windblown scarf |
-| Soviet | Bordeaux · oxblood patent leather and umbrella | Glacier · silver ruff, rope and climbing harness | Baltic · cable knit, saffron scarf and binoculars | Opera · raised purple velvet collar and embroidered peacock train |
+| Allied | Monte Carlo · formalwear and ermine | Chamonix · quilted chevrons | Admiralty · gold fringe and sash | Highlands · tartan and silk |
+| Neutral | Cabaret · leather vest or strapless black dress | Savile Row · stripes and ascot | Speedway · racing leathers | Night flight · shearling and scarf |
+| Soviet | Bordeaux · open shirt or low red halter | Glacier · silver ruff and climbing harness | Baltic · cable knit and saffron scarf | Opera · velvet and embroidery |
 
-Use a four-column, three-row sheet per region for the hats and pins. Rows follow the same booklet order as the table. Draw hats at eye level, showing the near side and very little underside. Use woven straw, felt, leather and stitched bands for North America, and include sculpted wraps, patterned textiles and beadwork for Africa. Draw South American and Asian pins straight on, with a bright gold contour around the enamel silhouette. Keep the spaces between wings, stems and folded paper open. Trim every plate to its own alpha bounds before measuring it.
+## Inspect a change
 
-For Europe and the Pacific Rim, draw each pair of spectacles at its worn size. Change the lens outline, brow, hinges, inlay and bridge to evoke the individual edition. The painter foreshortens the far lens and angles the temples with the face. Check both translucent and dark lenses against every complexion.
-
-## Fit a new plate
-
-1. Store the trimmed WebP in [riviera](../../apps/ui/src/lib/agents/riviera/). Garments use `<frame>-<design>.webp` for finish zero and `<frame>-<design>-<finish>.webp` otherwise. Regional hats and pins use the complete gear ID. Starter hats use the design and starter pins use `pin-<design>`.
-2. Measure each cut independently in [builderCatalog.ts](../../apps/ui/src/lib/agents/builderCatalog.ts). Record the collar center, rim, half-width, opening depth and pin center in source pixels. Trace the inner front edge from left to right. The neck covers the back rim and ends inside the front lip. Choose the scale and chin clearance with the lapel and jaw visible. Trace any exposed arm or wrist separately for skin shading.
-3. Mark both pupils and the upper lip in head pixels. In the [portrait painter](../../apps/ui/src/lib/agents/identity.svelte.ts), the near pupil is the origin and horizontal pupil separation is 37 units. Use this space for the jaw mask, nape and brim. Match the cast shadow to the jaw, feather the lower crop and keep existing hair around the ears. Fit each hat by width, height, horizontal offset, bottom and tilt.
-4. Take previews from `resolveAppearanceLayers` or the live painter. The edition chooses its own source plate or drawing. The two frame cuts share a single inventory entry.
-5. Inspect all cuts with each compatible outfit at poster, passport, HUD and standee sizes. Look at the underside of the jaw, tight collars, curls under brims, lens bridges, whiskers and pins over patterned cloth. Check the real wardrobe and a signed passport at both laptop sizes. Reload a previously fitted save to verify the same IDs still dress the same booklets.
+1. Open `/debug/wardrobe` and choose **Compare hats**. Each face shows all 40 cuts across 18 hats and one bare column. Inspect the 12 faces, including the combinations reserved for debug. Hover or focus a cell to enlarge it. Click to fit that pair with the other gear in place.
+2. Inspect the mirror at normal size and in close-up. Look for daylight under a rim, hair emerging through the crown, a severed curl, an earring attached to hair, a blocked lip or a neck seam. Include both low and tall hair, glasses, props and facial hair. Check the actual hover preview against the selected result.
+3. Inspect `/debug/travel-rewards` with two travelers to see up to five photos in a full-passport reveal. Check the end of the longest prop, the far lens, the ear and the brim. Try both cuts of every changed outfit.
+4. Check the four standees and change the driver in `/debug/pieces`. Check the regular builder at 1280 × 720 and 1440 × 900. Confirm the signed seat retains its selections and the next wearer only sees available pieces.

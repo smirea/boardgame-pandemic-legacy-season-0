@@ -8,13 +8,15 @@ Keep the full-screen dressing room. The cast should evoke a Washington intellige
 
 Show distinct choices together. A silhouette should identify a piece at cabinet size. Thin out similar hats, keep about a quarter of the spectacles and remove most pins. Add expressive hair as a travel reward alongside the clothes. Some full booklets should unlock daring cuts such as a plunging evening dress or a leather vest open over bare muscle.
 
-Choose the operative to change the selection. Offer earrings to women and facial hair to men. Remove locked pieces and other wearers' choices from the regular cabinet. Keep the current look visible and removable. Hover or focus to see the actual fit, who earned it, when and how. Allow any wearer and combination in the debug collection, including borrowed and unearned gear. Keep those changes local.
+Design separate collections of hairstyles and hats for men and women. Give each its own silhouettes. Choose the operative to change the selection without adding gender badges. Offer earrings to women and facial hair to men. Remove locked pieces and other wearers' choices from the regular cabinet. Keep the current look visible and removable. Hover or focus to see the actual fit, who earned it, when and how. Allow any wearer and combination in the debug collection, including borrowed and unearned gear. Keep those changes local.
+
+![The running builder at 1280 × 720, previewing bubblegum in close-up with a picture hat, Marcel waves, gold hoops and cat eyes](../reference/character-builder-1280x720.png)
 
 ## Fit first
 
 One face stays in place under every cut. Register the hat to the skull, tame the hair under its brim and preserve visible locks below it. Check the lips and corners of the mouth, ears, nose bridge, jaw and collar. Inspect the entire matrix of hats and hair on the production painter when changing a fit.
 
-For example, changing from a pompadour to a close crop under a captain's cap should leave the brim, spectacles and pipe in place. Removing the cap should restore the entire hairstyle. Two lapel pins should stay on the cloth through the change.
+A pillbox can perch on a beehive. A close-fitting cloche calls for a lower arrangement. Preserve the bangs and temple rolls in both. Seat a cap closer to the ear on a shaved head. Removing it restores the entire cut. Spectacles, a pipe and two lapel pins should stay in place through those changes.
 
 ## Implementation choices
 
