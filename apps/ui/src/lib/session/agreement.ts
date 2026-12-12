@@ -7,10 +7,9 @@ export type Proposal = Command | Advance;
 export type Ballots = readonly Proposal[];
 
 export function signingOrder(source: World | PlayerView) {
-  return source.table.seats.map(({ seat }) => {
-    const color = source.campaign.seating.find((s) => s.seat === seat)?.passport;
-    if (!color) throw new Error(`Missing passport for seat ${seat} during alias creation`);
-    return color;
+  return source.campaign.seating.map(({ seat, passport }) => {
+    if (!passport) throw new Error(`Missing passport for seat ${seat} during alias creation`);
+    return passport;
   });
 }
 

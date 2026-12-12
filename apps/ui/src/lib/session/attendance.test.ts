@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { createMilestoneScenario, type Command, type TableSeat } from "@repo/game";
-import { continuingSwap, vote } from "./agreement";
+import { createGameSession, createMilestoneScenario, viewFor, type Command, type TableSeat } from "@repo/game";
+import { continuingSwap, signingOrder, vote } from "./agreement";
 import { heldSeats, permission, requestSeatChange, voterSeats, type Attendance } from "./attendance";
 
 const seats: TableSeat[] = [
@@ -15,6 +15,20 @@ const room: Attendance = {
   request: null,
 };
 const action: Command = { type: "DRAW_THREAT", player: "c" };
+
+test("After a lobby seat change the host and guest use the occupied seats in order for passport signatures", () => {
+  const session = createGameSession({ seed: 20 });
+  session.dispatch({ type: "JOIN", player: "a", name: "Anna" });
+  session.dispatch({ type: "SEAT", player: "a", seat: "seat-3" });
+  session.dispatch({ type: "JOIN", player: "b", name: "Bruno", seat: "seat-1" });
+  session.dispatch({ type: "ASSIGN_PASSPORT", player: "b", seat: "seat-1", passport: "white" });
+  session.dispatch({ type: "ASSIGN_PASSPORT", player: "a", seat: "seat-3", passport: "green" });
+  session.dispatch({ type: "BEGIN_JANUARY", player: "a" });
+  session.dispatch({ type: "START_GAME", player: "a" });
+  const { world } = session.state;
+  expect(signingOrder(world)).toEqual(["white", "green"]);
+  expect(signingOrder(viewFor(world, "b"))).toEqual(["white", "green"]);
+});
 
 test("A spectator cannot take an absent player's turn until every connected player agrees", () => {
   expect(permission(seats, room, "d", { type: "TAKE_SEAT", player: "d", name: "Dara", seat: "seat-3" })).toBeTruthy();
