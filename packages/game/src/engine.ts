@@ -61,6 +61,7 @@ import {
   newCampaign,
   readLegacyPause,
   resolveJuneTrial,
+  resolveMayReports,
   refundPurchase,
   resolveGameEndSteps,
 } from "./legacy";
@@ -627,11 +628,15 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
 
 interface RecordedRules {
   simultaneousPassports?: ReadonlySet<string>;
+  earlyMayReports?: boolean;
 }
 
 function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRules): void {
   const world = draft.world;
   switch (frame.t) {
+    case "may-reports":
+      resolveMayReports(world, !!frame.afterGrant, !!rules.earlyMayReports);
+      break;
     case "june-trial":
       resolveJuneTrial(world, frame);
       break;

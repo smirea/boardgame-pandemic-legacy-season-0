@@ -95,3 +95,9 @@ After `057db03`, used the failed safehouse retry at seed 42 with three operative
 - Reopened and replayed all six June and twelve [November](november-check.md) scratch results. The coverage CLI verified all seven commands from two pre-change histories and all eight from the matching new histories. Historical play keeps its original choices and outcomes.
 
 These were controlled saves. June in the continuing campaign ended after the first attempt.
+
+## Integrated recheck of May’s field reports
+
+After `6d83f8f`, used a three-seat May with Istanbul and Peking covered at seed 42. At 1440×932 and 1728×1117, Agent 3 acquired both cities. Debrief 223 led to the recipient choice. Neither report was visible in the history. Assigned the last Action token to Agent 1, drew 62 then 63, filed 62, tabbed to the tear and pressed Enter twice. The game returned to actions without scrolling. With no tokens in supply, Continue on 223 went directly to the Operations deck at both sizes.
+
+Resumed the two new saves and the two older saves immediately after Acquire. Each kept the correct token count, drew each report once, filed 62 and destroyed 63. All fourteen presentation stops on the two new paths matched reload and replay. The coverage CLI verified five old and five new commands separately, plus the 1,482 recorded commands through the ongoing July setup.

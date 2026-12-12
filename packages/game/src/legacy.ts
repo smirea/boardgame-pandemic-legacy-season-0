@@ -780,6 +780,33 @@ export function mayStopRevealing(source: string) {
   return Object.values(optionalReveals).includes(source);
 }
 
+export function resolveMayReports(world: World, afterGrant: boolean, earlyReports: boolean) {
+  if (!afterGrant && world.game && world.game.supplies.actionTokens > 0) {
+    pushDecision(world, {
+      t: "distribute-action-tokens",
+      remaining: 1,
+      source: "Debrief 223 (Find Sabik's Operatives)",
+    });
+    if (!earlyReports) {
+      pushEffect(world, { t: "may-reports", afterGrant: true });
+      return;
+    }
+  }
+  readMayReports(world);
+}
+
+function readMayReports(world: World) {
+  readOperationsCard(world, 62);
+  readOperationsCard(world, 63);
+  if (world.game) {
+    pushDecision(world, {
+      t: "file-report",
+      options: [62, 63],
+      prompt: "Decide which May Sabik Field Report (Operations 62 or 63) to file with the CIA; the other is destroyed.",
+    });
+  }
+}
+
 function scratchPassports(world: World, colors: readonly PassportColor[], source: string) {
   const game = world.game;
   if (!game) return;
@@ -952,23 +979,9 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 148:
       clearPursuitAndCheckpoints(world, true);
       break;
-    case 223: // May Obj 2 complete: give 1 Action token + file Ops 62 or 63
-      if (game && game.supplies.actionTokens > 0) {
-        pushDecision(world, {
-          t: "distribute-action-tokens",
-          remaining: 1,
-          source: "Debrief 223 (Find Sabik's Operatives)",
-        });
-      }
-      readOperationsCard(world, 62);
-      readOperationsCard(world, 63);
-      if (game) {
-        pushDecision(world, {
-          t: "file-report",
-          options: [62, 63],
-          prompt: "Decide which May Sabik Field Report (Operations 62 or 63) to file with the CIA; the other is destroyed.",
-        });
-      }
+    case 223:
+      if (game) pushEffect(world, { t: "may-reports" });
+      else readMayReports(world);
       break;
     case 159:
       break;

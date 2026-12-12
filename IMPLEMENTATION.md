@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `057db03`, corrected who resolves each scratched page in June and November. Verified both laptop sizes, a three-client handoff and older recordings. Six checks passed with 164 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `6d83f8f`, verified May’s report order with the last token and none left, plus both protected PEARL rewards. Six checks passed with 164 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -397,6 +397,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `b42ec14` | D05 · [Whole backup validation](docs/playtests/contracts-check.md#whole-backup-validation) | All 40 damaged variants blocked before persistence. Standing save and replay counts held on both laptops. Valid May backup advanced and resumed after refresh. |
 | 2026-12-12 · after `f20b707` | F05–06 C02 D07 V04 · [Crowded arrivals](docs/playtests/arrival-check.md#integrated-spectator-recovery) | Both December starts at both sizes. Remote Undo from a reward or art retry returned to Send, Field files or the table menu with a draft preserved. |
 | 2026-12-12 · Passport consequences after `057db03` | E12 G07 M06 M11C · [June](docs/playtests/summer-check.md#integrated-recheck-of-the-june-retry) and [November](docs/playtests/november-check.md#integrated-recheck-of-the-internal-inquiry) | At both sizes and in a three-client handoff, the holder answered for the marked alias. Verified discard, regional liability, a burn and reloading during a scratch. Eighteen mark positions restored, seven historical and eight new commands replayed. Controlled cases only. |
+| 2026-12-12 · Grants after `6d83f8f` | G09 M05 H04 · [reports](docs/playtests/summer-check.md#integrated-recheck-of-mays-field-reports) and [protected rewards](docs/playtests/autumn-check.md#integrated-recheck-of-protected-room-rewards) | At both sizes the last Action token preceded 62 and 63. Empty supply went straight to the draw. Collective Manager prevented the scratch in both rooms. Verified 24 controlled commands plus all 1,482 recorded campaign commands. |
 
 ### Milestone follow-through
 
@@ -431,7 +432,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] E12, G07, M06. Clear Undo on tearing the last Call Sabik box.
 - [x] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases.
 - [x] G09, M07, M09, M12S. Retire Operations 70–75 before the new briefing.
-- [ ] G09, M05, H04. Check D223 timing and cover protection on a PEARL room reward.
+- [x] G09, M05, H04. Check D223 timing and cover protection on a PEARL room reward.
 - [ ] M00–01, D03, B09. Check the one-seat skip, repeated training totals, replacement names, occupation and unassigned passport choices, and the exact Prologue cleanup instructions.
 - [x] H03, M12C. Respect D144’s distinct instructions and keep Door 41 visible when Area 8 opens later.
 - [x] F02, F04. Keep the inactive booklet’s spent powers and close the fitting when its owner loses control or the alias burns.

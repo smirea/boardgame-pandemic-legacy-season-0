@@ -1,4 +1,4 @@
-import { cityDef, counterIntelligenceMove, topDecision, trialBlankSummary, unusedTrialCards } from "./helpers";
+import { cityDef, counterIntelligenceMove, pearlRewardDetail, topDecision, trialBlankSummary, unusedTrialCards } from "./helpers";
 import { intensifiedCards } from "./odds";
 import type { Game, LogEntry, World } from "./state";
 import { validateSavedWorld } from "./saveIntegrity";
@@ -85,7 +85,18 @@ function trialLog(game: Game) {
 
 export function restoreSavedWorld(world: World, previous?: World): World {
   validateSavedWorld(world, previous);
-  if (!world.game || ![2, 6, 9].includes(world.campaign.month)) return world;
-  const log = trialLog(world.game);
+  if (!world.game) return world;
+  const month = world.campaign.month;
+  let log = [2, 6, 9].includes(month) ? trialLog(world.game) : undefined;
+  if (month >= 9) {
+    const entries = log ?? world.game.log;
+    for (const [i, entry] of entries.entries()) {
+      if (entry.t !== "infiltration" || (entry.room !== "pearl-courtyard" && entry.room !== "pearl-directors-office")) continue;
+      const obsolete = /^Scratched 1 cover to take (\d+) (?:Action token\(s\)|City card\(s\) from discard)$/.exec(entry.detail);
+      if (!obsolete) continue;
+      log ??= entries.slice();
+      log[i] = { ...entry, detail: pearlRewardDetail(entry.room, Number(obsolete[1])) };
+    }
+  }
   return log ? { ...world, game: { ...world.game, log } } : world;
 }

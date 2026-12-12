@@ -88,6 +88,7 @@ const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
   "check-objectives-resolved",
   "eval-psych",
   "read-legacy-pause",
+  "may-reports",
   "june-trial",
 ]);
 
@@ -479,6 +480,13 @@ export function returnAllSymptoms(game: Game, seat: SeatId): number {
     discardFromHand(game, seat, id);
   }
   return symptoms.length;
+}
+
+export function pearlRewardDetail(room: "pearl-courtyard" | "pearl-directors-office", count: number): string {
+  const plural = count === 1 ? "" : "s";
+  return room === "pearl-courtyard"
+    ? `Took ${count} Action token${plural}`
+    : `Took ${count} City card${plural} from discard`;
 }
 
 export function giveActionTokens(game: Game, seat: SeatId, count: number): number {

@@ -149,15 +149,21 @@ export function recordedOverrides(steps: readonly RecordedStep[]) {
 
 export function recordingEngine(steps: readonly RecordedStep[]) {
   const simultaneousPassports = new Set<string>();
+  let earlyMayReports = false;
   for (const { patch } of steps) {
+    let grant = false;
     for (const { p, v } of patch) {
       if (p[2] !== "log" || !v || typeof v !== "object" || !("t" in v)) continue;
+      if (v.t === "reading" && "ref" in v) {
+        if (v.ref === "debrief/223") grant = true;
+        if (grant && v.ref === "operations/62") earlyMayReports = true;
+      }
       if (v.t === "reserve-cover" && !("holder" in v) && "source" in v && typeof v.source === "string") {
         simultaneousPassports.add(v.source);
       }
     }
   }
-  return simultaneousPassports.size ? createSeasonEngine({ simultaneousPassports }) : gameEngine;
+  return simultaneousPassports.size || earlyMayReports ? createSeasonEngine({ simultaneousPassports, earlyMayReports }) : gameEngine;
 }
 
 function engineWithOverrides(steps: RecordedStep[]): typeof gameEngine {

@@ -24,6 +24,7 @@ import {
   findAsset,
   formatSecuritySymbol,
   giveActionTokens,
+  pearlRewardDetail,
   handLimit,
   hasCheckpoint,
   isSymptomCard,
@@ -1345,7 +1346,7 @@ export function resolveRoomReward(
         seat,
         site: "pearl",
         room: "pearl-courtyard",
-        detail: `Scratched 1 cover to take ${got} Action token(s)`,
+        detail: pearlRewardDetail("pearl-courtyard", got),
       });
       break;
     }
@@ -1364,7 +1365,7 @@ export function resolveRoomReward(
         seat,
         site: "pearl",
         room: "pearl-directors-office",
-        detail: `Scratched 1 cover to take ${drawn} City card(s) from discard`,
+        detail: pearlRewardDetail("pearl-directors-office", drawn),
       });
       ensureHandLimitDecisions(world);
       break;
