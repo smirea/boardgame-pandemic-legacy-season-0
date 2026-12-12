@@ -25,8 +25,26 @@
   const paper = $derived(stage.poses.paper?.p ?? 0);
   const entrance = $derived(stage.poses.actor?.p ?? 0);
   const mixer = $props.id();
+  let submitted = $state<string>();
+  let pressedFor: string | undefined;
+  let lastAdvance = -Infinity;
 
   onMount(() => attachStageRaf(stage));
+
+  $effect.pre(() => {
+    if (!onadvance || submitted !== id) submitted = undefined;
+  });
+
+  function advance(event: MouseEvent) {
+    const origin = pressedFor;
+    pressedFor = undefined;
+    if (!onadvance || (origin && origin !== id) || submitted === id) return;
+    // The host can replace a line between the two presses of one gesture.
+    if (event.timeStamp - lastAdvance < 200) return;
+    lastAdvance = event.timeStamp;
+    submitted = id;
+    onadvance();
+  }
 
   function replay() {
     if (current?.line.voiceUrl) soundscape.playStoryVoice(current.actor.id, id, current.line.voiceUrl);
@@ -102,9 +120,14 @@
       <button type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
       <div popover="auto" id={mixer}><AudioMixer /></div>
       {#if onadvance}
-        <button type="button" class="advance"
-          onkeydown={(event) => { if (event.repeat) event.preventDefault(); }}
-          onclick={(event) => { if (event.detail < 2) onadvance?.(); }}>
+        <button type="button" class="advance" aria-disabled={submitted === id}
+          onpointerdown={() => pressedFor = id}
+          onkeydown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            if (event.repeat) event.preventDefault();
+            else pressedFor = id;
+          }}
+          onclick={advance}>
           {current && line + 1 < current.beat.dialogue.length ? "Next line" : "Continue"} →
         </button>
       {/if}
@@ -156,6 +179,7 @@
   button:disabled { color: var(--ink-muted); cursor: default; }
   button.advance { margin-left: auto; background: var(--surface-saffron); color: var(--ink-paper); font-weight: 600; }
   button.advance:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  button.advance[aria-disabled=true] { cursor: progress; background: var(--surface-manila-deep); }
   [popover] { margin: auto; width: 21rem; box-shadow: var(--shadow-document); }
   .solo { grid-template-columns: minmax(0, 40rem); justify-content: center; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
   .solo .stage { display: block; }

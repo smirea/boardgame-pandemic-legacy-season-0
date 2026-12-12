@@ -27,6 +27,8 @@
   let readOnly = $state(false);
   let autoplayVoice = $state(true);
   let complete = $state(false);
+  let hold = $state(false);
+  let requests = $state(0);
   const current = $derived(storyLine(reading.ref, line));
   const position = $derived(history.indexOf(reading));
   const matches = $derived(readings.filter((entry) => {
@@ -41,6 +43,7 @@
 
   function show(entry: ReadingEntry, index = 0, sequence: readonly ReadingEntry[] = []) {
     soundscape.stopVoice();
+    requests = 0;
     complete = false;
     if (reading === entry && line === index) revision++;
     history = sequence;
@@ -51,12 +54,18 @@
   }
 
   function advance() {
+    requests = 0;
     if (current && line + 1 < current.beat.dialogue.length) line++;
     else if (history[position + 1]) show(history[position + 1]!, 0, history);
     else {
       soundscape.stopVoice();
       complete = true;
     }
+  }
+
+  function requestAdvance() {
+    if (hold) requests++;
+    else advance();
   }
 
   function finale(branch: "finished-cia" | "finished-sabik") {
@@ -76,7 +85,6 @@
       soundscape.stopScore();
       soundscape.updateSnapshot(DEFAULT_AUDIO_SNAPSHOT);
       soundscape.hushForReplay(1);
-      soundscape.setVoiceRate(1);
       soundscape.prefersReduced = prefersReducedMotion();
     };
   });
@@ -181,13 +189,17 @@
       <label><input type="checkbox" bind:checked={autoplayVoice} /> Autoplay voice</label>
       <label><input type="checkbox" bind:checked={readOnly} /> Read only</label>
       <label><input type="checkbox" bind:checked={soundscape.prefersReduced} disabled={prefersReducedMotion()} /> Reduced motion</label>
-      <button type="button" onclick={() => { revision++; complete = false; }}>Rejoin</button>
+      <button type="button" onclick={() => { revision++; complete = false; requests = 0; }}>Rejoin</button>
+      <label><input type="checkbox" bind:checked={hold} disabled={requests > 0} /> Hold advances</label>
+      {#if hold}
+        <button type="button" disabled={!requests} onclick={advance}>Deliver ({requests})</button>
+      {/if}
       <button type="button" onclick={() => finale("finished-cia")}>CIA ending</button>
       <button type="button" onclick={() => finale("finished-sabik")}>Sealed ending</button>
       {#if complete}<strong>Advance received</strong>{/if}
     </header>
     {#key revision}
-      <StoryScene {reading} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : advance} />
+      <StoryScene {reading} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
     {/key}
     {#if history.length}
       <div class="history">

@@ -35,7 +35,8 @@
   const legacy = $derived(pack.legacyArchive[ref]);
   const startsBack = $derived(sealed ? line === 1 : !!legacy?.back &&
     (legacy.marker !== "continue" || (!legacy.frontFlavor && !!legacy.backFlavor) || ref === "legacy/00-01"));
-  let flipped = $state(false);
+  let turns = $state(0);
+  const flipped = $derived(turns % 2 === 1);
   let transcript = $state(false);
   let page = $state(0);
   let pages = $state(1);
@@ -56,7 +57,7 @@
   }
 
   function turn() {
-    flipped = !flipped;
+    turns++;
     soundscape.playFoley("card-flip");
   }
 
@@ -70,8 +71,8 @@
   <div class="object">
     {#if print && !transcript}
       {#await print.stock then assets}
-        {#key flipped}
-          <div class="card" class:turned={flipped}>
+        {#key turns}
+          <div class="card" class:turned={turns > 0} style:--angle={flipped ? "68deg" : "-68deg"}>
             <PlayingCard stock={assets} card={print.card} reverse={startsBack !== flipped} />
           </div>
         {/key}
@@ -109,7 +110,7 @@
   .object { display: grid; place-items: center; container-type: size; }
   .card { width: min(97cqw, 68cqh); transform: rotate(-2deg); }
   .turned { animation: turn var(--duration-standard) var(--ease-mechanical); }
-  @keyframes turn { from { transform: perspective(40rem) rotateY(68deg) rotate(-5deg); } }
+  @keyframes turn { from { transform: perspective(40rem) rotateY(var(--angle)) rotate(-5deg); } }
   article { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-6); width: 96cqw; height: min(96cqh, 44rem); }
   h2 { font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title);
     border-bottom: double var(--ink-stamp-soviet); padding-bottom: var(--space-2); margin-bottom: var(--space-4); }
