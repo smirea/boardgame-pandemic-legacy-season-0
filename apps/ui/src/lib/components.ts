@@ -21,4 +21,7 @@ export { default as PaperSheet } from "./surfaces/PaperSheet.svelte";
 export { default as InlineSymbol } from "./symbols/InlineSymbol.svelte";
 export { default as InspectSlip } from "./symbols/InspectSlip.svelte";
 export { default as RulesCopy } from "./symbols/RulesCopy.svelte";
+export { default as StoryScene } from "./story/StoryScene.svelte";
+export { default as CastPortrait } from "./characters/CastPortrait.svelte";
+export { default as AudioMixer } from "./audio/AudioMixer.svelte";
 export { default as TracedIcon } from "./symbols/TracedIcon.svelte";

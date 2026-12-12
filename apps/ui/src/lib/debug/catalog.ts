@@ -40,6 +40,10 @@ export const DEBUG_ENDPOINTS = [
     principles: ["Give each symbol one meaning.", "Pair color with shape.", "Keep a readable name for every mark."],
   },
   {
+    slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",
+    principles: ["Show only the current evidence.", "Keep the voice and caption together.", "Replay locally. Advance together."],
+  },
+  {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",
     principles: ["Keep routes and shared cities legible.", "Track one object through its whole move.", "Reverse motion on undo."],
   },

@@ -62,22 +62,40 @@ class SoundscapeEngine {
   #autoplay = false;
   #voice: HTMLAudioElement | null = null;
   #voiceSource: MediaElementAudioSourceNode | null = null;
-  #voiceTimer: ReturnType<typeof setTimeout> | null = null;
-  #voiceDuck = 1;
-  #stingerDip = 1;
+  voiceError = $state<string | null>(null);
+  voiceRate = $state(1);
+  #voiceDuck = $state(1);
+  #stingerDip = $state(1);
   #stingerTimer: ReturnType<typeof setTimeout> | null = null;
   #meterTimer: ReturnType<typeof setInterval> | null = null;
-  #meterBump = 0;
+  #meterUntil = 0;
   #lastFoleyClock = 0;
   #beforeDecember: AudioPeriod = "act1-espionage";
   #guardsBound = false;
 
   constructor() {
     if (typeof window === "undefined") return;
+    audioSettings.subscribe(() => {
+      if (!this.canSpeak) {
+        this.stopVoice();
+      } else if (this.#voice && !this.#voiceSource) {
+        this.#voice.volume = audioSettings.master * audioSettings.voice;
+      }
+      if (audioSettings.muted) this.#stopMeter();
+      else if (this.playing) this.#runMeter();
+    });
     this.prefersReduced = prefersReducedMotion();
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.addEventListener?.("change", (ev) => {
       this.prefersReduced = ev.matches;
     });
+  }
+
+  get canSpeak() {
+    return audioSettings.voiceEnabled && !audioSettings.muted && audioSettings.master > 0 && audioSettings.voice > 0;
+  }
+
+  get musicDuck() {
+    return Math.min(this.ducked ? VOICE_DUCK : 1, this.#voiceDuck, this.#stingerDip);
   }
 
   get muted(): boolean {
@@ -223,7 +241,6 @@ class SoundscapeEngine {
 
   toggleVoice() {
     audioSettings.toggleVoice();
-    if (!audioSettings.voiceEnabled) this.stopVoice();
   }
 
   setDucked(next: boolean) {
@@ -232,8 +249,7 @@ class SoundscapeEngine {
   }
 
   #applyDuck() {
-    const manual = this.ducked ? VOICE_DUCK : 1;
-    setMusicDuck(Math.min(manual, this.#voiceDuck, this.#stingerDip));
+    setMusicDuck(this.musicDuck);
   }
 
   // ── Score ─────────────────────────────────────────────────────────────────
@@ -272,7 +288,6 @@ class SoundscapeEngine {
   playFoley(cue: FoleyCue, opts: { intensity?: number; pan?: number } = {}) {
     this.lastFoley = cue;
     this.lastFoleyAt = Date.now();
-    this.#bump(cue === "briefcase-blast" || cue === "stamp-thump" || cue === "incident-hit" ? 0.95 : 0.6);
     const rig = this.unlocked && isAudible() ? liveRig() : null;
     if (!rig) return;
     const now = rig.ctx.currentTime;
@@ -281,15 +296,16 @@ class SoundscapeEngine {
     this.#lastFoleyClock = now;
     const { gain, rate } = this.#fatigue.again(cue, now);
     playCue(rig, cue, { ...opts, gain, rate, key: this.#key() });
+    this.#meterUntil = Math.max(this.#meterUntil, performance.now() + 1500);
     this.#runMeter();
   }
 
   playStinger(kind: StingerKind) {
     this.lastStinger = kind;
-    this.#bump(1);
     const rig = this.unlocked && isAudible() ? liveRig() : null;
     if (!rig) return;
     playStingerCue(rig, kind, { key: this.#key() });
+    this.#meterUntil = Math.max(this.#meterUntil, performance.now() + STINGER_SECONDS[kind] * 1000);
     // The band steps back for the stinger; Alias Burned opens on a near-silent held breath.
     this.#stingerDip = kind === "alias-burned" ? 0.12 : 0.5;
     this.#applyDuck();
@@ -318,7 +334,8 @@ class SoundscapeEngine {
   playVoiceUrl(url: string, opts: VoiceOptions = {}) {
     this.#stopVoiceElement();
     if (typeof window === "undefined") return;
-    if (!audioSettings.voiceEnabled) {
+    this.voiceError = null;
+    if (!this.canSpeak || document.hidden || !document.hasFocus()) {
       queueMicrotask(() => opts.onEnd?.());
       return;
     }
@@ -327,6 +344,7 @@ class SoundscapeEngine {
     this.unlocked = true;
     const audio = new Audio(url);
     audio.preload = "auto";
+    audio.playbackRate = this.voiceRate;
     const ctx = liveContext();
     const rig = liveRig();
     if (ctx && rig) {
@@ -349,8 +367,13 @@ class SoundscapeEngine {
       opts.onEnd?.();
     };
     audio.onended = done;
-    audio.onerror = done;
-    void audio.play().catch(done);
+    const failed = () => {
+      if (this.#voice !== audio) return;
+      this.voiceError = url;
+      done();
+    };
+    audio.onerror = failed;
+    void audio.play().catch(failed);
   }
 
   #stopVoiceElement() {
@@ -360,6 +383,8 @@ class SoundscapeEngine {
       audio.onerror = null;
       try {
         audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
       } catch {
         // Already stopped.
       }
@@ -376,99 +401,47 @@ class SoundscapeEngine {
     this.#stopVoiceElement();
     this.auditioningCast = null;
     this.auditioningBeatId = null;
-    if (this.#voiceTimer) {
-      clearTimeout(this.#voiceTimer);
-      this.#voiceTimer = null;
-    }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Nothing queued.
-      }
-    }
+    this.voiceError = null;
+  }
+
+  setVoiceRate(rate: number) {
+    if (!Number.isFinite(rate) || rate < 0.5 || rate > 2) throw new Error("Invalid voice speed");
+    this.voiceRate = rate;
+    if (this.#voice) this.#voice.playbackRate = rate;
   }
 
   auditionVoice(memberId: CharacterId, beatId?: string) {
-    const member = CAST_ROSTER.find((c) => c.id === memberId);
-    if (!member) return;
-    const target = (beatId ? member.beats.find((b) => b.id === beatId) : undefined) ?? member.beats[0]!;
-    if (this.auditioningCast === memberId && this.auditioningBeatId === target.id) {
-      this.stopVoice();
-      return;
-    }
-    this.playBeatVoice(memberId, target.id);
+    const id = beatId ?? CAST_ROSTER.find((actor) => actor.id === memberId)?.beats[0]?.id;
+    if (!id) throw new Error(`Missing voice for ${memberId}`);
+    if (this.auditioningCast === memberId && this.auditioningBeatId === id) this.stopVoice();
+    else this.playBeatVoice(memberId, id);
   }
 
-  /** Plays a campaign story beat MP3 clip through the voice bus, ducking the score until finished. */
   playStoryVoice(memberId: CharacterId, beatId: string, voiceUrl: string, onEnd?: () => void) {
     this.stopVoice();
+    if (!this.canSpeak || typeof document === "undefined" || document.hidden || !document.hasFocus()) {
+      onEnd?.();
+      return;
+    }
     this.auditioningCast = memberId;
     this.auditioningBeatId = beatId;
-    this.playFoley("radio-click");
-    const finish = () => {
-      if (this.auditioningBeatId !== beatId) return;
-      this.stopVoice();
-      onEnd?.();
-    };
-    this.playVoiceUrl(voiceUrl, { onEnd: finish });
-    if (this.voicePlaying) {
-      this.#voiceTimer = setTimeout(finish, 60000);
-    } else {
-      finish();
-    }
+    if (memberId === "narrator") this.playFoley("radio-click", { intensity: 0.4 });
+    this.playVoiceUrl(voiceUrl, {
+      onEnd: () => {
+        this.auditioningCast = null;
+        this.auditioningBeatId = null;
+        onEnd?.();
+      },
+    });
   }
 
-  /** Plays a cast member's designed clip, falling back to speech synthesis when the clip is missing. */
   playBeatVoice(memberId: CharacterId, beatId: string, onEnd?: () => void) {
-    this.stopVoice();
-    const member = CAST_ROSTER.find((c) => c.id === memberId);
-    if (!member) return;
-    const beat = member.beats.find((b) => b.id === beatId) ?? member.beats[0]!;
-    const clip = voiceManifest[beat.id];
-    this.auditioningCast = memberId;
-    this.auditioningBeatId = beat.id;
-    this.playFoley("radio-click");
-
-    const finish = () => {
-      if (this.auditioningBeatId !== beat.id) return;
-      this.stopVoice();
-      onEnd?.();
-    };
-    const fallbackMs = Math.max(3200, Math.min(18000, Math.round(beat.line.length * 60)));
-
-    if (clip?.src) {
-      this.playVoiceUrl(clip.src, { onEnd: finish });
-      if (this.voicePlaying) {
-        this.#voiceTimer = setTimeout(finish, Math.max(30000, fallbackMs + 10000));
-        return;
-      }
-    }
-
-    if (typeof window !== "undefined" && "speechSynthesis" in window && audioSettings.voiceEnabled) {
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(beat.line);
-        utter.rate = member.speechRate;
-        utter.pitch = member.speechPitch;
-        utter.volume = audioSettings.muted ? 0 : audioSettings.master * audioSettings.voice;
-        utter.onend = finish;
-        window.speechSynthesis.speak(utter);
-        this.#voiceDuck = VOICE_DUCK;
-        this.#applyDuck();
-      } catch {
-        // The cadence timer below still completes the beat.
-      }
-    }
-    this.#voiceTimer = setTimeout(finish, fallbackMs);
+    const clip = voiceManifest[beatId];
+    if (!clip || clip.speaker !== memberId) throw new Error(`Missing recording for ${memberId}/${beatId}`);
+    this.playStoryVoice(memberId, beatId, clip.src, onEnd);
   }
 
   // ── Meter ─────────────────────────────────────────────────────────────────
-
-  #bump(peak: number) {
-    this.#meterBump = Math.max(this.#meterBump, Math.min(1, peak));
-    this.#runMeter();
-  }
 
   #stopMeter() {
     if (this.#meterTimer) {
@@ -487,15 +460,13 @@ class SoundscapeEngine {
         this.#stopMeter();
         return;
       }
-      this.#meterBump = Math.max(0, this.#meterBump * 0.78 - 0.02);
-      const live = readMeter();
-      this.meterLevel = Math.max(live, this.#meterBump * (live > 0 ? 0.4 : 1));
+      this.meterLevel = readMeter();
       if (this.#composer?.running) {
         const pos = this.#composer.position();
         this.stepIndex = pos.bar * 4 + pos.beat;
       }
       const active = this.playing || this.voicePlaying || this.auditioningCast !== null;
-      if (!active && this.meterLevel < 0.01 && this.#meterBump <= 0) {
+      if (!active && this.meterLevel < 0.01 && performance.now() >= this.#meterUntil) {
         this.#stopMeter();
       }
     }, 66);

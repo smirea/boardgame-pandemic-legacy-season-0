@@ -1,0 +1,50 @@
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { audioSettings } from "./settings.svelte.ts";
+  import { soundscape } from "./soundscape.svelte.ts";
+
+  const channels = [
+    ["master", "Master"], ["voice", "Speech"], ["music", "Score"], ["sfx", "Effects"],
+  ] as const;
+</script>
+
+<fieldset {@attach feedback("AudioMixer")}>
+  <legend>Local sound</legend>
+  {#each channels as [key, label] (key)}
+    <label>
+      {label}
+      <input type="range" min="0" max="100" value={Math.round(audioSettings[key] * 100)}
+        oninput={(e) => audioSettings.update({ [key]: e.currentTarget.valueAsNumber / 100 })} />
+      <span>{Math.round(audioSettings[key] * 100)}%</span>
+    </label>
+  {/each}
+  <label>
+    Speed
+    <input type="range" min="0.5" max="2" step="0.05" value={soundscape.voiceRate}
+      aria-label="Speech speed" oninput={(e) => soundscape.setVoiceRate(e.currentTarget.valueAsNumber)} />
+    <span>{soundscape.voiceRate}×</span>
+  </label>
+  <div>
+    <button type="button" aria-pressed={audioSettings.muted} onclick={() => soundscape.toggleMute()}>
+      {audioSettings.muted ? "Unmute" : "Mute all"}
+    </button>
+    <button type="button" aria-pressed={audioSettings.voiceEnabled} onclick={() => soundscape.toggleVoice()}>
+      Voices {audioSettings.voiceEnabled ? "on" : "off"}
+    </button>
+    <button type="button" onclick={() => { audioSettings.reset(); soundscape.setVoiceRate(1); }}>Defaults</button>
+  </div>
+</fieldset>
+
+<style>
+  fieldset {
+    background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-4);
+    font-size: var(--font-size-body); font-variant-numeric: tabular-nums;
+  }
+  legend { float: left; width: 100%; font-weight: 600; margin-bottom: var(--space-2); }
+  label { clear: both; display: grid; grid-template-columns: 4rem 1fr 3rem; gap: var(--space-2); align-items: center; }
+  span { text-align: right; }
+  input { width: 100%; accent-color: var(--surface-saffron); cursor: pointer; }
+  div { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+  button { cursor: pointer; background: var(--surface-desk); padding: var(--space-1) var(--space-2); }
+  button:hover, button[aria-pressed=true] { color: var(--signal-attention); }
+</style>
