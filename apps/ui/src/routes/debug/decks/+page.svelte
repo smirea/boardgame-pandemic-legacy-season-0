@@ -138,6 +138,7 @@
             {/each}
             <option value="spectator">Spectator</option>
           </select>
+          <button type="button" onclick={() => world = structuredClone(world!)}>Refresh view</button>
           <button type="button" disabled={!!view.game?.pendingTop || !view.game?.threatDiscard.length} onclick={() => world = intensify(world!)}>Intensify</button>
           <button type="button" disabled={!!view.game?.pendingTop || !view.game?.threatDeckCount} onclick={() => world = draw(world!)}>Draw threat</button>
         </div>

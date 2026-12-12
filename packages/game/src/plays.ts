@@ -977,7 +977,9 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
 
     case "forecast": {
       const ans = answer as Extract<Answer, { t: "forecast" }>;
-      if (ans.order.length !== top.cards.length) return `Must order all ${top.cards.length} Threat cards`;
+      if (!Array.isArray(ans.order) || ans.order.length !== top.cards.length) {
+        return `Must order all ${top.cards.length} Threat cards`;
+      }
       const expected = new Set(top.cards.map((x) => x.id));
       const given = new Set(ans.order);
       if (given.size !== expected.size || ![...expected].every((id) => given.has(id))) {

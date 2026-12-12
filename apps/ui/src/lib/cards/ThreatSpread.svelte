@@ -18,10 +18,10 @@
   const source = $derived(forecast?.cards ?? view.game?.peekedThreatCards ?? []);
   const editable = $derived(!!onorder && !!forecast && forecast.seat === view.viewerSeat && source.length > 0);
   const owner = $derived(view.table.seats.find(s => s.seat === forecast?.seat));
-  let draft = $derived(editable ? source : []);
-  const cards = $derived(editable ? draft : source);
-  let selected = $state.raw<ThreatCard>();
-  const picked = $derived(selected && cards.includes(selected) ? selected : undefined);
+  const decisionKey = $derived(editable ? JSON.stringify([view.viewer, view.viewerSeat, source.map(c => c.id)]) : null);
+  let draft = $derived<{ order?: string[]; picked?: string } | undefined>(decisionKey ? {} : undefined);
+  const cards = $derived(draft?.order?.map(id => source.find(c => c.id === id)!) ?? source);
+  const unchanged = $derived(cards.every((card, i) => card.id === source[i]?.id));
   let dragging = $state<string>();
   let destination = $state<number>();
   const rows = $derived(Math.ceil(cards.length / 6));
@@ -31,14 +31,14 @@
   }
 
   function move(id: string, to: number) {
-    selected = undefined;
+    draft = { order: draft?.order };
     dragging = undefined;
     destination = undefined;
     const from = cards.findIndex(c => c.id === id);
     if (!editable || from < 0 || from === to || to < 0 || to >= cards.length) return;
-    const next = [...cards];
+    const next = cards.map(card => card.id);
     next.splice(to, 0, ...next.splice(from, 1));
-    draft = next;
+    draft = { order: next };
   }
 
   async function key(event: KeyboardEvent & { currentTarget: HTMLButtonElement }, id: string, i: number) {
@@ -70,11 +70,11 @@
                 type="button"
                 draggable="true"
                 aria-label={`${name(card)}, ${i + 1} of ${cards.length}${i === 0 ? ", top" : ""}`}
-                aria-pressed={picked === card}
-                onclick={() => picked ? move(picked.id, i) : selected = card}
+                aria-pressed={draft?.picked === card.id}
+                onclick={() => draft?.picked ? move(draft.picked, i) : draft = { ...draft, picked: card.id }}
                 onkeydown={e => key(e, card.id, i)}
                 ondragstart={e => {
-                  selected = undefined;
+                  draft = { order: draft?.order };
                   dragging = card.id;
                   e.dataTransfer?.setData("text/plain", String(i + 1));
                 }}
@@ -83,7 +83,7 @@
                   e.preventDefault();
                   destination = i;
                 }}
-                ondragleave={() => destination = undefined}
+                ondragleave={() => { if (destination === i) destination = undefined; }}
                 ondragend={() => { dragging = undefined; destination = undefined; }}
                 ondrop={e => {
                   e.preventDefault();
@@ -105,8 +105,8 @@
   <footer>
     {#if editable}
       {#if cards.length > 1}
-        <p>{picked ? "Choose a position or use ← and → to move the card." : "Drag a card or use ← and → to move it."}</p>
-        <button type="button" disabled={cards === source} onclick={() => { draft = source; selected = undefined; }}>Reset</button>
+        <p>{draft?.picked ? "Choose a position or use ← and → to move the card." : "Drag a card or use ← and → to move it."}</p>
+        <button type="button" disabled={unchanged} onclick={() => draft = {}}>Reset</button>
       {/if}
       <button type="button" class="commit" onclick={() => onorder?.(cards.map(c => c.id))}>Confirm order</button>
     {:else if forecast && owner}

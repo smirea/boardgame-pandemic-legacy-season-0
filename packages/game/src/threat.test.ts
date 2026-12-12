@@ -92,3 +92,15 @@ test("Legacy saves retain matching peeks without publishing private information 
   game.threatDeck.reverse();
   expect(known(parseSave(toSave(world)).world)).toEqual([]);
 });
+
+test("Malformed Forecast orders from the wire are refused without consuming the decision", () => {
+  const session = createGameSession({ world: table() });
+  const result = session.dispatch({ type: "PLAY", player: "p1", play: { e: "forecast" } });
+  if (!result.ok) throw new Error(result.error);
+  for (const order of [undefined, null, {}, "123456"]) {
+    const answer = JSON.parse(JSON.stringify({ t: "forecast", order }));
+    expect(session.dispatch({ type: "DECIDE", player: "p1", answer }).ok).toBe(false);
+  }
+  const order = known(session.state.world).map(card => card.id);
+  expect(session.dispatch({ type: "DECIDE", player: "p1", answer: { t: "forecast", order } }).ok).toBe(true);
+});
