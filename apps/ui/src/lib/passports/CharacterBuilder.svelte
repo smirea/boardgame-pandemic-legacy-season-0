@@ -84,6 +84,7 @@
   const occupations = $derived(pack.occupations.filter((o) => o.affiliation === affiliation));
   const taken = $derived(Object.values(signed).map((s) => s.occupation));
   const occupation = $derived(signed[seat]?.occupation ?? drafts[key]?.occupation ?? preset.occupation);
+  const conflict = $derived(canEdit && taken.includes(occupation));
   const viewer = $derived(session?.localPlayers[0] ?? session?.player ?? "bench");
   let editor = $state<HTMLDialogElement>();
   let preview = $state<HTMLDialogElement>();
@@ -123,7 +124,13 @@
   }
 </script>
 
-<main {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}>
+<main {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}
+  onkeydown={(event) => {
+    if (event.key !== "Escape") return;
+    if (preview?.open || editor?.open || (event.target instanceof HTMLElement && event.target.matches('[aria-describedby="provenance"]'))) {
+      event.stopPropagation();
+    }
+  }}>
   {#key key}
     <FittingRoom
       {palette}
@@ -217,7 +224,7 @@
               {/if}
             </label>
             {#if canEdit}
-              <button type="button" class="authorize" onclick={sign} disabled={!name.trim() || taken.includes(occupation)}>Sign alias</button>
+              <button type="button" class="authorize" onclick={sign} disabled={!name.trim() || conflict}>Sign alias</button>
             {:else}
               <strong class="stamp">{signed[seat] ? "Signed" : "Awaiting signature"}</strong>
             {/if}
@@ -226,11 +233,11 @@
               type="button"
               aria-haspopup="dialog"
               onclick={() => { refused = undefined; editor?.showModal(); }}
-              aria-label={"Occupation · " + pack.occupationById[occupation].name}
+              aria-label={"Occupation · " + pack.occupationById[occupation].name + (conflict ? " · Taken" : "")}
             >
               <InlineSymbol id={affiliation} />
               {pack.occupationById[occupation].name}
-              {#if canEdit && taken.includes(occupation)}<em>Taken</em>{/if}
+              {#if conflict}<em>Taken</em>{/if}
               <svg aria-hidden="true" width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="m1 2 6 6 6-6" />
               </svg>
@@ -240,7 +247,8 @@
       {/snippet}
     </FittingRoom>
     {#if !workbench}
-      <dialog class="preview" bind:this={preview} aria-label="Passport preview" onclose={() => inspecting = false}>
+      <dialog class="preview" bind:this={preview} aria-label="Passport preview" onclose={() => inspecting = false}
+        {@attach feedback("PassportPreview", () => ({ seat, affiliation, occupation }))}>
         {#if inspecting}
           <div class="proof">
             <PassportBook {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}

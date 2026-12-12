@@ -25,6 +25,7 @@
     appearance?: AgentAppearance;
     size?: PortraitSize;
     poster?: boolean;
+    thumbnail?: boolean;
     headOnly?: boolean;
     fill?: boolean;
     transparent?: boolean;
@@ -39,6 +40,7 @@
     size = "xl",
     fill = false,
     poster = false,
+    thumbnail = false,
     headOnly = false,
     transparent = false,
     class: className = "",
@@ -57,7 +59,7 @@
     const canvas = canvasEl;
     if (!canvas) return;
     const look = { ...activeAppearance };
-    const dpr = headOnly ? 0.5 : Math.min(3, Math.max(poster ? 2 : 1, window.devicePixelRatio));
+    const dpr = headOnly || thumbnail ? 0.5 : Math.min(3, Math.max(poster ? 2 : 1, window.devicePixelRatio));
     const width = headOnly ? 232 : poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
     const height = headOnly ? 235 : poster ? 658 : Math.round(width / PORTRAIT_ASPECT_RATIO);
     const crop = headOnly ? "face" : undefined;
@@ -106,8 +108,7 @@
     size,
     affiliation: activeAffiliation,
     base: activeAppearance.baseId,
-    hat: activeAppearance.hat,
-    wardrobe: activeAppearance.wardrobe,
+    ...activeAppearance,
   }))}
 ></canvas>
 

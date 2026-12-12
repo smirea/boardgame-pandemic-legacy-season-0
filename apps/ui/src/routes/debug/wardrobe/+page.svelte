@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     appearanceFor, applyFitting, booklets, booklet, createWardrobe, fittedLook, gearById,
-    pack, people, peopleIds, wardrobeCatalog, type Booklet, type Person,
+    pack, people, peopleIds, wardrobeCatalog, type AgentAppearance, type Booklet, type Person,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { tick } from "svelte";
@@ -20,10 +20,10 @@
   let model = $state<Person>(workbench.operatives[first.color].person);
   const look = $derived(fittedLook(appearanceFor(workbench, book), { slot: "baseId", value: model }, true));
 
-  function wear(hair: string, hat: string) {
-    applyFitting(workbench, { ...book, slot: "baseId", value: model }, "preview");
-    applyFitting(workbench, { ...book, slot: "hair", value: hair }, "preview");
-    applyFitting(workbench, { ...book, slot: "hat", value: hat }, "preview");
+  function wear(fit: AgentAppearance) {
+    for (const slot of ["baseId", "hair", "hat", "wardrobe"] as const) {
+      applyFitting(workbench, { ...book, slot, value: fit[slot] }, "preview");
+    }
     dialog.close();
   }
 
@@ -34,22 +34,24 @@
   }
   const cuts = $derived(collection("hair"));
   const hats = $derived([{ id: "none", label: "No hat" }, ...collection("hat")]);
+  const outfits = [{ id: "none", label: "Day suit" }, ...wardrobeCatalog.filter((item) => item.slot === "wardrobe")];
   let dialog: HTMLDialogElement;
-  let open = $state(false);
-  let sample = $state.raw<{ hair: string; hat: string }>();
-  const preview = $derived({ ...look, ...sample });
+  let mode = $state<"hats" | "outfits">();
+  let sample = $state.raw<AgentAppearance>();
+  const preview = $derived(sample ?? look);
+  const columns = $derived(mode === "outfits" ? peopleIds.length : hats.length);
 
-  async function compare(selected: Booklet) {
+  async function compare(selected: Booklet, group: "hats" | "outfits") {
     book = selected;
     model = workbench.operatives[selected.color].person;
-    open = true;
+    mode = group;
     await tick();
     dialog.showModal();
     dialog.querySelector<HTMLButtonElement>('.matrix [aria-pressed="true"]')?.focus();
   }
 
   function move(e: KeyboardEvent & { currentTarget: HTMLButtonElement }, index: number) {
-    const by: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -hats.length, ArrowDown: hats.length };
+    const by: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
     const step = by[e.key];
     if (!step) return;
     e.preventDefault();
@@ -59,67 +61,80 @@
 
 <CharacterBuilder {palette} {workbench}>
   {#snippet workbenchTools(selected)}
-    <button type="button" class="compare" aria-haspopup="dialog" onclick={() => compare(selected)}>Compare hats</button>
+    <button type="button" class="compare" aria-haspopup="dialog" onclick={() => compare(selected, "hats")}>Compare hats</button>
+    <button type="button" class="compare" aria-haspopup="dialog" onclick={() => compare(selected, "outfits")}>Compare outfits</button>
   {/snippet}
 </CharacterBuilder>
 
 <dialog
   bind:this={dialog}
-  aria-label="Hair and hats"
-  onclose={() => { open = false; sample = undefined; }}
-  {@attach feedback("HatComparison", () => ({ ...book, ...preview }))}
+  aria-label={mode === "outfits" ? "Outfits and operatives" : "Hair and hats"}
+  onclose={() => { mode = undefined; sample = undefined; }}
+  {@attach feedback("FitComparison", () => ({ ...book, ...preview, mode }))}
 >
-  {#if open}
+  {#if mode}
     <div class="sheet">
-      <div class="matrix" style:--cols={hats.length}>
-        {#each hats as hat (hat.id)}
-          <strong aria-label={hat.label}>
-            {#if hat.id === "none"}No hat
-            {:else}<GearSwatch {palette} face={look.baseId} slot="hat" value={hat.id} />{/if}
-          </strong>
-        {/each}
-        {#each cuts as cut, row (cut.id)}
-          {#each hats as hat, col (hat.id)}
-            {@const pair = { hair: cut.id, hat: hat.id }}
-            {@const active = look.hair === cut.id && look.hat === hat.id}
-            <button
-              type="button"
-              aria-pressed={active}
-              aria-label={cut.label + " · " + hat.label}
-              tabindex={active ? 0 : -1}
-              onpointermove={() => (sample = pair)}
-              onfocus={() => (sample = pair)}
-              onkeydown={(e) => move(e, row * hats.length + col)}
-              onclick={() => wear(cut.id, hat.id)}
-            >
-              <AgentPortrait {palette} seat={book.color} appearance={{ ...look, ...pair }} headOnly />
-            </button>
+      <div class="matrix" style:--cols={columns}>
+        {#if mode === "outfits"}
+          {#each peopleIds as id (id)}
+            <strong>{people[id].name}</strong>
           {/each}
-        {/each}
+          {#each outfits as outfit, row (outfit.id)}
+            {#each peopleIds as id, col (id)}
+              {@const fit = fittedLook({ ...look, wardrobe: outfit.id }, { slot: "baseId", value: id }, true)}
+              {@render cell(fit, people[id].name + " · " + outfit.label, row * columns + col)}
+            {/each}
+          {/each}
+        {:else}
+          {#each hats as hat (hat.id)}
+            <strong aria-label={hat.label}>
+              {#if hat.id === "none"}No hat
+              {:else}<GearSwatch {palette} face={look.baseId} slot="hat" value={hat.id} />{/if}
+            </strong>
+          {/each}
+          {#each cuts as cut, row (cut.id)}
+            {#each hats as hat, col (hat.id)}
+              {@const fit = { ...look, hair: cut.id, hat: hat.id }}
+              {@render cell(fit, cut.label + " · " + hat.label, row * columns + col)}
+            {/each}
+          {/each}
+        {/if}
       </div>
       <aside>
         <header>
-          <strong>{people[model].name}</strong>
+          <strong>{people[preview.baseId].name}</strong>
           <button type="button" aria-label="Close" onclick={() => dialog.close()}>×</button>
         </header>
-        <div class="models" role="group" aria-label="Operatives">
-          {#each peopleIds as id (id)}
-            <button
-              type="button"
-              aria-pressed={id === model}
-              aria-label={people[id].name}
-              onclick={() => { model = id; sample = undefined; }}
-            >
-              <GearSwatch {palette} face={id} slot="baseId" value={id} />
-            </button>
-          {/each}
-        </div>
-        <div class="photo"><AgentPortrait {palette} seat={book.color} appearance={preview} poster fill /></div>
+        {#if mode === "hats"}
+          <div class="models" role="group" aria-label="Operatives">
+            {#each peopleIds as id (id)}
+              <button
+                type="button"
+                aria-pressed={id === model}
+                aria-label={people[id].name}
+                onclick={() => { model = id; sample = undefined; }}
+              >
+                <GearSwatch {palette} face={id} slot="baseId" value={id} />
+              </button>
+            {/each}
+          </div>
+        {/if}
+        <div class="photo" class:closeup={mode === "hats"}><AgentPortrait {palette} seat={book.color} appearance={preview} poster fill /></div>
+        <p>{preview.wardrobe === "none" ? "Day suit" : gearById(preview.wardrobe).label}</p>
         <p>{gearById(preview.hair).label} · {preview.hat === "none" ? "No hat" : gearById(preview.hat).label}</p>
       </aside>
     </div>
   {/if}
 </dialog>
+
+{#snippet cell(fit: AgentAppearance, label: string, index: number)}
+  {@const active = look.baseId === fit.baseId && look.wardrobe === fit.wardrobe && look.hair === fit.hair && look.hat === fit.hat}
+  <button type="button" aria-pressed={active} aria-label={label} tabindex={active ? 0 : -1}
+    onpointermove={() => sample = fit} onfocus={() => sample = fit}
+    onkeydown={(e) => move(e, index)} onclick={() => wear(fit)}>
+    <AgentPortrait {palette} seat={book.color} appearance={fit} headOnly={mode === "hats"} poster={mode === "outfits"} fill thumbnail />
+  </button>
+{/snippet}
 
 <style>
   button { cursor: pointer; }
@@ -127,7 +142,7 @@
     padding: var(--space-2);
     color: var(--surface-passport-allied);
     border: 1px solid currentColor;
-    font-size: var(--font-size-card-title);
+    font-size: var(--font-size-button);
   }
   .compare:hover { background-color: var(--surface-sticker); }
   dialog {
@@ -179,7 +194,8 @@
   .models button[aria-pressed="true"] { background: var(--surface-saffron); }
   .models button:hover { background: var(--surface-sticker); }
   header button { width: 2.5rem; font-size: var(--font-size-overlay-title); }
-  .photo { position: relative; aspect-ratio: 4 / 5; background: var(--surface-manila-deep); overflow: hidden; }
-  .photo :global(canvas) { position: absolute; inset: 0; height: 198% !important; object-position: 53% top; }
+  .photo { position: relative; aspect-ratio: 430 / 658; background: var(--surface-manila-deep); overflow: hidden; }
+  .closeup { aspect-ratio: 4 / 5; }
+  .closeup :global(canvas) { position: absolute; inset: 0; height: 198% !important; object-position: 53% top; }
   p { text-align: center; font-size: var(--font-size-card-title); }
 </style>

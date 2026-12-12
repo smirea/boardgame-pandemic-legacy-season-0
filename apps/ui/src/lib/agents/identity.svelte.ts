@@ -663,7 +663,7 @@ export function paintLayeredAppearance(
   const bottom = Math.max(97, hairEnd + 4, layers.beard?.design === "braid" ? 132 : 0);
   const collarY = eyeY + top;
   const scale = options.crop === "cheek" ? width / 57 : headOnly
-    ? Math.min(width / 232, height / (top + bottom))
+    ? Math.min(width / (cap ? 252 : 232), height / (top + bottom))
     : options.poster
       ? height / 658
       : options.background === "transparent"
