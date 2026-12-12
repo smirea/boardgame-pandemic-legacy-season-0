@@ -1,4 +1,5 @@
 export { default as ArchivePrint } from "./ArchivePrint.svelte";
+export { default as FieldFiles } from "./files/FieldFiles.svelte";
 export { default as AgentPortrait } from "./agents/AgentPortrait.svelte";
 export { default as CitySpread } from "./game/CitySpread.svelte";
 export { default as CityMarker } from "./board/CityMarker.svelte";

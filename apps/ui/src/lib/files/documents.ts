@@ -1,0 +1,181 @@
+import { pack, type Decision, type PlayerView } from "@repo/game";
+import type { FileAnswer } from "#lib/game/surfaces.ts";
+import type { AnySymbolId } from "#lib/symbols/symbols.ts";
+import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
+
+export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
+export type Campaign = PlayerView["campaign"];
+export type Leaf = {
+  title: string;
+  source: string;
+  text: string;
+  card?: string;
+  landscape?: boolean;
+  art?: string;
+  mark?: string;
+  links?: readonly string[];
+  stock?: { name: string; count: number; symbol: AnySymbolId }[];
+};
+
+export function pendingFile(view: PlayerView): FileDecision | null {
+  const next = view.game?.pendingTop;
+  switch (next?.t) {
+    case "psych-questions": case "transmission-report": case "deployment-report": case "file-report":
+      return next;
+    default: return null;
+  }
+}
+
+export const reports = {
+  "transmission-report": {
+    airborne: "Airborne", "animal-contact": "Animal Contact", saliva: "Saliva", waterborne: "Waterborne",
+  },
+  "deployment-report": {
+    jellyfish: "Jellyfish", "agent-sabik": "Agent Sabik", pollen: "Pollen", unknown: "We don’t know",
+  },
+} satisfies {
+  "transmission-report": Record<NonNullable<Campaign["transmissionMethod"]>, string>;
+  "deployment-report": Record<NonNullable<Campaign["deploymentReport"]>, string>;
+};
+
+export function operation(number: number) {
+  const item = pack.operationsArchive[number];
+  if (!item) throw new Error(`Missing Operations ${number}`);
+  return item;
+}
+
+export function legacy(id: string) {
+  const item = pack.legacyArchive[id];
+  if (!item) throw new Error(`Missing Legacy document ${id}`);
+  return item;
+}
+
+function debrief(c: Campaign, ref: string) {
+  const entry = c.readings.find((r) => r.kind === "debrief" && r.ref === ref);
+  if (!entry) return "";
+  const effects = c.restrictions.filter((id) => {
+    const item = operation(pack.restrictionById[id].opsNumber);
+    return pack.debriefArchive[Number(ref.split("/")[1])]!.edges.some(edge => edge.targetId === item.id);
+  }).map((id) => {
+    const item = pack.restrictionById[id];
+    return `${item.name}\n${item.text}`;
+  });
+  return [entry.title, entry.text, ...effects].join("\n\n");
+}
+
+export function intelligence(c: Campaign): Leaf[] {
+  const refs = new Map(c.readings.map(r => [r.ref, r.id]));
+  const leaves = c.intelFile.map(({ id, title, text }): Leaf & { order: number } => {
+    const order = refs.get(id) ?? 0;
+    if (id.startsWith("operations/")) {
+      const item = operation(Number(id.split("/")[1]));
+      const from = c.readings.find(r => r.kind === "debrief" &&
+        pack.debriefArchive[Number(r.ref.split("/")[1])]?.edges.some(e => e.targetId === item.id));
+      const source = from ? `${title} · ${from.title}` : title;
+      if (text.startsWith("FIELD REPORT")) return {
+        order, title: text.split("\n")[1]!, source, text: text.split("\n").slice(2).join("\n").trim(),
+      };
+      return { order, title, source: from?.title ?? "Intelligence", card: item.id, landscape: true,
+        text: from ? text + "\n\n" + from.text : text };
+    }
+    const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
+      id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;
+    const card = legacy(id);
+    return { order, title, source: `Legacy ${card.code}`, text: mark ? card.backFlavor : text, mark };
+  });
+  for (const r of c.readings) {
+    if (!["legacy/05-06", "legacy/06-01", "legacy/12-01", "legacy/sealed-12-01"].includes(r.ref)) continue;
+    const card = legacy(r.ref);
+    const found = card.edges.find(e => e.type === "reads" && c.readings.some(d => d.ref === e.targetId));
+    if (!found) continue;
+    const may = c.intelFile.find(item => ["operations/62", "operations/63"].includes(item.id));
+    const title = r.ref === "legacy/06-01" ? `May · ${may?.title ?? "No report"}`
+      : r.ref === "legacy/05-06" ? "Transmission · Follow-up" : "Deployment · Follow-up";
+    leaves.push({ order: r.id, title, source: `Legacy ${card.code}`, text: debrief(c, found.targetId) });
+  }
+  return leaves.sort((a, b) => a.order - b.order);
+}
+
+export function personnel(c: Campaign): Leaf[] {
+  return c.personnelFile.map(({ id, title, text }) => {
+    const source = `Legacy ${legacy(id).code}`;
+    const questions = [...text.matchAll(/^Q(\d+): (.+?) -> (.+)$/gm)];
+    if (questions.length) {
+      title = `Assessment · ${questions.map(m => m[1]).join(", ")}`;
+      text = questions.map(([, num, prompt, value]) => `${num}. ${prompt}\n✕  ${value}`).join("\n\n");
+    } else {
+      const result = text.match(/ -> Debrief (\d+)/);
+      if (result) {
+        const note = debrief(c, `debrief/${result[1]}`);
+        text = text.replace(result[0], "").replace(/, Ops61 bonus=0| \+ Ops65 bonus 0/g, "")
+          .replace(/Q12=(\d) = \1/, "Question 12 · $1")
+          .replace(/Q(\d+)=/g, "Question $1 · ").replace(/, (?=Question|Ops)/g, "\n")
+          .replace(/Ops(\d+) bonus[= ](\d)/g, "Operations $1 · +$2")
+          .replaceAll(" -> ", "\n").replaceAll("undefined", "—");
+        if (note) text += `\n\n${note}`;
+      }
+    }
+    return { title, source, text };
+  });
+}
+
+export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
+  const stock: NonNullable<Leaf["stock"]> = [
+    { name: "Permanent safehouses", count: c.availablePermanentSafehouses, symbol: "safehouse" },
+    { name: "Counter surveillance", count: c.availableCounterSurveillance, symbol: "surveillance" },
+  ];
+  if (c.rules.includes("BB")) stock.push({ name: "Contamination", count: c.availableContaminationStickers, symbol: "contaminated" });
+  if (c.openedDoors.includes("42")) stock.push({ name: "Tunnels", count: c.availableTunnels, symbol: "tunnel" });
+  if (c.openedDoors.includes("43")) stock.push({ name: "Chronic infection", count: c.availableChronicInfections, symbol: "chronic-infection" });
+  const leaves: Leaf[] = [{ title: "Sticker sheets", source: "Reserve", text: "", stock }];
+  if (game) {
+    const s = game.supplies;
+    const tokens: typeof stock = [
+      { name: "Agents", count: s.agents, symbol: "agent" },
+      { name: "Safehouses", count: s.safehouses, symbol: "safehouse" },
+      { name: c.rules.includes("Y") ? "Incidents & outbreaks" : "Incidents", count: s.incidentOutbreakTokens, symbol: "incident" },
+    ];
+    if (c.rules.includes("Y")) tokens.push({ name: "Disease cubes", count: s.diseaseCubes, symbol: "medusa" });
+    if (c.rules.includes("E")) tokens.push({ name: "Action tokens", count: s.actionTokens, symbol: "action" });
+    if (c.rules.includes("K")) tokens.push({ name: "Pursuit", count: s.pursuitTokens, symbol: "pursuit" });
+    if (c.rules.includes("N")) tokens.push({ name: "Checkpoints", count: s.checkpointTokens, symbol: "checkpoint" });
+    if (c.rules.includes("W")) tokens.push({ name: "Satellites", count: s.satellites, symbol: "satellite" });
+    leaves.push({ title: "Pieces", source: "Supply", text: "", stock: tokens });
+  }
+
+  if ((phase === "lobby" && c.attempt === 2) || (phase === "upkeep" && c.attempt === 1)) {
+    for (const r of c.readings) {
+      if (r.kind !== "operations" || r.month !== c.month || !/OBJECTIVE \dA/.test(r.text)) continue;
+      const item = operation(Number(r.ref.split("/")[1]));
+      leaves.unshift({ title: r.title, source: "Replacement objective", text: r.text, card: item.id });
+    }
+  }
+  const inPlay = new Set(game?.pickedEvents);
+  if (game) for (const { card } of [...game.playerDiscard, ...game.seats.flatMap(s => game.players[s].hand)]) {
+    if (card.kind === "event") inPlay.add(card.event);
+  }
+  for (const id of c.unlockedEvents) {
+    if (inPlay.has(id)) continue;
+    const { name, text } = pack.eventById[id];
+    leaves.push({ title: name, source: "Event", text, card: `event/${id}` });
+  }
+  for (const id of c.restrictions) {
+    if (game?.activeRestrictions.includes(id)) continue;
+    const item = pack.restrictionById[id];
+    leaves.push({ title: item.name, source: `Operations ${item.opsNumber}`, text: item.text, card: operation(item.opsNumber).id });
+  }
+  for (const id of c.availableAssets) {
+    const item = pack.assetById[id];
+    leaves.push({ title: item.name, source: `Asset · ${item.cost} budget`, text: item.text, art: getCardArtUrl("asset", id) });
+  }
+  for (const id of c.availableLiabilities) {
+    const item = pack.liabilityById[id];
+    leaves.push({ title: item.name, source: "Liability", text: item.text });
+  }
+  if (c.rules.includes("H")) for (const name of game ? game.supplies.symptoms : pack.symptomNames) {
+    const item = Object.values(pack.legacyArchive).find(x => x.front.startsWith(`SYMPTOM\n${name}\n`));
+    if (!item) throw new Error(`Missing symptom ${name}`);
+    leaves.push({ title: name, source: "Symptom", text: item.front.split("\n").slice(2).join("\n"), card: "symptom/" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") });
+  }
+  return leaves;
+}

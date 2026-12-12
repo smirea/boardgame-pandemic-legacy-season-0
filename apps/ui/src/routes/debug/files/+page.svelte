@@ -1,0 +1,217 @@
+<script lang="ts">
+  import { MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import FieldFiles from "#lib/files/FieldFiles.svelte";
+  import GameBox from "#lib/packages/GameBox.svelte";
+  import { pages } from "#lib/files/manual.ts";
+  import { legacy, reports, reserve } from "#lib/files/documents.ts";
+  import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
+  import { readPalette } from "#lib/scene/palette.ts";
+  import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
+  import { fresh, milestone, stage, submit, timeline, type Step } from "./fixtures.ts";
+
+  type Section = FieldFilesProps["section"];
+  const palette = readPalette();
+  const desk = deskBackdropUrl(palette);
+  const modes: Section[] = ["decision", "intelligence", "personnel", "manual", "reserve"];
+  const full = milestone("finished-cia");
+  full.campaign.unlockedEvents = pack.events.map(i => i.id);
+  full.campaign.availableAssets = pack.assets.map(i => i.id);
+  full.campaign.availableLiabilities = pack.liabilities.map(i => i.id);
+  full.campaign.restrictions = pack.restrictions.map(i => i.id);
+  full.campaign.openedDoors.push("43");
+  if (full.game) {
+    full.game.pickedEvents = [];
+    full.game.activeRestrictions = [];
+    full.game.supplies.symptoms = [...pack.symptomNames];
+    full.game.playerDiscard = [];
+    for (const seat of full.game.seats) full.game.players[seat].hand = [];
+  }
+  const collection = reserve(full);
+  const substitutions = Object.values(pack.operationsArchive).filter(item => /OBJECTIVE \dA/.test(item.text));
+  const notes = [
+    ...pack.rulebookClarifications.map(n => ({ ...n, ref: n.id })),
+    ...Object.entries(pack.recordClarifications).flatMap(([ref, entries]) => entries.map(n => ({ ...n, ref }))),
+  ];
+
+  let history = $state(fresh());
+  let step = $state<Step>("01-05");
+  let section = $state<Section>("decision");
+  let view = $state.raw<PlayerView>(viewFor(stage(fresh(), "01-05", true), "p1"));
+  let readonly = $state(false);
+  let closed = $state(false);
+  let status = $state("Legacy 01-05");
+  let epoch = $state(0);
+  let rejected = $state<number>();
+
+  function present(next: PlayerView, mode: Section, label: string) {
+    view = next;
+    section = mode;
+    status = label;
+    rejected = undefined;
+    closed = false;
+    epoch++;
+  }
+
+  function show(target: Step, pending = false) {
+    step = target;
+    const prepared = stage(history, target, pending);
+    const mode = pending ? "decision" : prepared.campaign.personnelFile.at(-1)?.id === "legacy/" + target ? "personnel" : "intelligence";
+    const number = target === 113 && history.alternate ? 198 : target;
+    present(viewFor(prepared, "p1"), mode, typeof target === "number" ? "Debrief " + number : "Legacy " + target);
+  }
+
+  function answer(value: FileAnswer) {
+    const world = stage(history, step, true);
+    submit(world, value);
+    history.choices[step] = value;
+    history.omit = history.omit.filter(i => i !== step);
+    const receipt = value.t === "psych-questions" ? Object.values(value.answers).join(", ") :
+      value.t === "file-report" ? "Operations " + value.chosen :
+      value.t === "deployment-report" ? reports[value.t][value.answer] : reports[value.t][value.method];
+    present(viewFor(world, "p1"), value.t === "psych-questions" ? "personnel" : "intelligence", "Filed · " + receipt);
+    if (value.t === "file-report") rejected = world.campaign.destroyedOpsCards.at(-1);
+  }
+
+  function replacement(number: number) {
+    const r = full.campaign.readings.find(entry => entry.ref === "operations/" + number);
+    if (!r) throw new Error("Missing replacement reading " + number);
+    const next = milestone("lobby");
+    Object.assign(next.campaign, { readings: [r], readingsCount: 1, month: r.month, attempt: 2 });
+    present(next, "reserve", r.title);
+  }
+
+  function at(id: MilestoneId, mode: Section = section === "decision" ? "manual" : section) {
+    present(milestone(id), mode, id);
+  }
+
+  function empty() {
+    const projected = milestone("december-cia");
+    Object.assign(projected.campaign, {
+      availableAssets: [], availableLiabilities: [], availablePermanentSafehouses: 0, availableCounterSurveillance: 0,
+      availableTunnels: 0, availableContaminationStickers: 0, availableChronicInfections: 0, unlockedEvents: [],
+    });
+    projected.game!.supplies.symptoms = [];
+    present(projected, "reserve", "Spent reserve");
+  }
+</script>
+
+<main>
+  <div class="work">
+    <header>
+      {#each modes as mode (mode)}
+        <button type="button" aria-pressed={section === mode} onclick={() => { section = mode; closed = false; rejected = undefined; }}>{mode}</button>
+      {/each}
+      <label><input type="checkbox" bind:checked={readonly} onchange={() => epoch++} /> Read only</label>
+      <output>{status}</output>
+    </header>
+    <div class="desk" style:background-image={`url(${desk})`}>
+      {#if rejected}
+        <GameBox {palette} {view} task={{ kind: "destroy", item: "report", label: "Operations " + rejected }}
+          oncomplete={() => rejected = undefined} />
+      {:else if closed}
+        <button type="button" onclick={() => closed = false}>Reopen {section}</button>
+      {:else}
+        {#key epoch}
+          <FieldFiles {palette} {view} {section} onanswer={readonly ? undefined : answer} onclose={() => closed = true} />
+        {/key}
+      {/if}
+    </div>
+  </div>
+  <aside aria-label="Archive and staged histories">
+    <h2>Staged history · seed 42</h2>
+    <p>Choose a form, then open a later entry. Unplayed forms use Agree, 3, the first copy, Airborne and We don’t know.</p>
+    <div class="controls">
+      <button type="button" onclick={() => at("lobby", "intelligence")}>Empty files</button>
+      <button type="button" onclick={() => empty()}>Spent reserve</button>
+      <button type="button" onclick={() => present(full, "reserve", "All reserve items")}>Full reserve</button>
+      <button type="button" onclick={() => { history.omit = [223]; show("06-01"); }}>No May report</button>
+      <button type="button" onclick={() => { history.omit = [210, 223, 123]; show("10-05"); }}>No field reports</button>
+      <button type="button" onclick={() => { history.omit = ["04-01"]; show("05-06"); }}>Missing transmission</button>
+      <button type="button" onclick={() => { history.omit = ["08-10"]; show("12-01"); }}>Missing deployment</button>
+      <button type="button" onclick={() => { history.omit = ["05-07", "06-06"]; show("06-07"); }}>Missing Q5–9</button>
+      <button type="button" onclick={() => { history.alternate = !history.alternate; show(113); }}>80 via {history.alternate ? "113" : "198"}</button>
+      <button type="button" onclick={() => { history.sabik = !history.sabik; show("12-01"); }}>December · {history.sabik ? "CIA" : "Sabik"}</button>
+    </div>
+    {#each timeline as entry (entry.step)}
+      <article>
+        <button type="button" onclick={() => show(entry.step, entry.decision)}>{entry.step} · {entry.label}</button>
+        <details>
+          <summary>Source</summary>
+          <p>{entry.source}</p>
+          {#each entry.supplements as item (item.id)}<p>{item.number} · {item.text}</p>{/each}
+          {#if entry.step === "12-01"}<p>{legacy("legacy/sealed-12-01").back}</p>{/if}
+          {#if entry.step === 113}<p>198 · {pack.debriefArchive[198]!.fullText}</p>{/if}
+        </details>
+      </article>
+    {/each}
+    <h2>Milestones · current file</h2>
+    <div class="controls">
+      {#each MILESTONES as item (item.id)}
+        <button type="button" onclick={() => at(item.id)}>{item.id}</button>
+      {/each}
+    </div>
+    <h2>Evaluation and report outcomes</h2>
+    {#each ["03-06", "05-06", "06-01", "06-07", "08-09", "10-05", "12-01", "sealed-12-01", "12-08", "sealed-12-08"] as code (code)}
+      {@const item = legacy("legacy/" + code)}
+      <details>
+        <summary>Legacy {code}</summary>
+        <p>{item.front}{"\n"}{item.back}</p>
+        {#each item.edges.filter(e => e.targetId.startsWith("debrief/")) as edge (edge.targetId)}
+          <p>{edge.targetId} · {pack.debriefArchive[Number(edge.targetId.split("/")[1])]!.fullText}</p>
+        {/each}
+      </details>
+    {/each}
+    <h2>Substitute objectives</h2>
+    {#each substitutions as item (item.number)}
+      <article>
+        <button type="button" onclick={() => replacement(item.number)}>Operations {item.number}</button>
+        <details><summary>Source</summary><p>{item.text}</p></details>
+      </article>
+    {/each}
+    <h2>Reserve</h2>
+    {#each collection as item, i (i)}
+      <details>
+        <summary>{item.source} · {item.title}</summary>
+        <p>{item.text}</p>
+        {#each item.stock ?? [] as row (row.name)}<p>{row.name} × {row.count}</p>{/each}
+      </details>
+    {/each}
+    <h2>Field manual · printed order</h2>
+    {#each pages as item, i (i)}
+      <details>
+        <summary>{item.source} · {item.title}</summary>
+        {#if item.rule}<p>{pack.ruleByLetter[item.rule].unlockedBy}</p>{/if}
+        <p>{item.text}</p>
+      </details>
+    {/each}
+    <h2>Clarifications</h2>
+    {#each notes as note, i (i)}
+      <details>
+        <summary>{note.ref}</summary>
+        <p>{note.text}</p>
+        <a href={note.source} target="_blank" rel="noreferrer">{note.authority} · {note.attribution} ↗</a>
+      </details>
+    {/each}
+  </aside>
+</main>
+
+<style>
+  main { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 22rem; height: 100%; }
+  .work { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; }
+  .desk { background-size: cover; display: grid; place-items: center; grid-template: minmax(0, 1fr) / 1fr; }
+  header, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+  header, aside { padding: var(--space-3); background: var(--surface-chrome); font-size: var(--font-size-label); }
+  header button { text-transform: capitalize; }
+  output { margin-left: auto; color: var(--signal-positive); }
+  button, summary { cursor: pointer; padding: var(--space-1) var(--space-2); background: var(--surface-desk); text-align: left; }
+  button:hover, button[aria-pressed=true], summary:hover, a { color: var(--signal-attention); }
+  aside { overflow-y: auto; }
+  h2 { margin: var(--space-3) 0; font-size: var(--font-size-sheet-title); }
+  .controls { margin-bottom: var(--space-4); }
+  article { display: grid; grid-template-columns: 1fr auto; }
+  article button { font-weight: 600; }
+  article:has([open]) { display: block; }
+  article button, details { margin-bottom: var(--space-1); }
+  p { margin: var(--space-2) 0; white-space: pre-line; }
+  summary { overflow-wrap: anywhere; color: var(--ink-muted); }
+</style>
