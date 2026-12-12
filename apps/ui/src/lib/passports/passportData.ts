@@ -29,131 +29,33 @@ export type TravelStamp = {
   tilt: number;
 };
 
-/**
- * Paints one metallic silver scratch-off cover pip with progressive `scratch` fraction [0..1].
- * Fully scratched non-empty pips show only the bare revealed icon directly on the passport paper;
- * only blank ("empty") scratched pips draw a dashed circular outline.
- */
 export function paintCoverPipCanvas(
   ctx: CanvasRenderingContext2D,
   palette: Palette,
-  outcome: CoverPip | undefined,
-  scratch: number,
-  seed: number,
+  outcome: CoverPip,
   size: number,
 ) {
   ctx.clearRect(0, 0, size, size);
   const cx = size / 2;
   const cy = size / 2;
   const r = size * 0.44;
-  const rand = seeded(seed * 31 + 7);
-  const clamped = Math.max(0, Math.min(1, scratch));
-  const fullyScratched = clamped >= 0.99;
-
-  if (outcome && clamped > 0.05) {
-    ctx.save();
-    if (!fullyScratched) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.clip();
-    }
-
-    if (outcome === "empty") {
-      ctx.beginPath();
-      ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
-      ctx.strokeStyle = palette.ashtray;
-      ctx.globalAlpha = 0.85;
-      ctx.lineWidth = size * 0.036;
-      ctx.setLineDash([size * 0.07, size * 0.05]);
-      ctx.stroke();
-    } else if (outcome === "liability") {
-      paintTracedIcon(ctx, "cover-liability", cx, cy, size * 0.94, palette.liability);
-    } else if (outcome === "discard") {
-      paintTracedIcon(ctx, "cover-discard", cx, cy, size * 0.92, palette.stampDeep);
-    } else if (outcome === "burned") {
-      paintTracedIcon(ctx, "cover-burned", cx, cy, size * 0.94, palette.stamp);
-    }
-    ctx.restore();
-  }
-
-  // Remaining brushed metallic silver foil layer peeling back with a ragged coin-rub edge
-  if (!fullyScratched) {
-    ctx.save();
+  ctx.save();
+  if (outcome === "empty") {
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.clip();
-
-    ctx.save();
-    ctx.beginPath();
-    if (clamped <= 0.01) {
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    } else {
-      const cutBase = size * (clamped * 1.12);
-      const segments = 10;
-      ctx.moveTo(size + 2, -2);
-      ctx.lineTo(size + 2, size + 2);
-      for (let i = segments; i >= 0; i--) {
-        const y = (i / segments) * size;
-        const jitter = (seeded(seed * 31 + i * 17)() - 0.5) * size * 0.16;
-        const slant = (i / segments) * size * 0.14;
-        ctx.lineTo(Math.max(-2, cutBase - slant + jitter), y);
-      }
-      ctx.closePath();
-    }
-    ctx.clip();
-
-    const foilGrad = ctx.createLinearGradient(0, 0, size, size);
-    foilGrad.addColorStop(0, palette.inkMuted);
-    foilGrad.addColorStop(0.24, palette.steel);
-    foilGrad.addColorStop(0.46, palette.margin);
-    foilGrad.addColorStop(0.58, palette.steel);
-    foilGrad.addColorStop(0.84, palette.inkMuted);
-    foilGrad.addColorStop(1, palette.steel);
-    ctx.fillStyle = foilGrad;
-    ctx.fillRect(0, 0, size, size);
-
-    ctx.strokeStyle = palette.margin;
-    ctx.lineWidth = 0.85;
-    for (let i = 0; i < 18; i++) {
-      const y = rand() * size;
-      ctx.globalAlpha = 0.12 + rand() * 0.22;
-      ctx.beginPath();
-      ctx.moveTo(0, y - 3);
-      ctx.lineTo(size, y + 4 + (rand() - 0.5) * 4);
-      ctx.stroke();
-    }
-
-    ctx.globalAlpha = 0.5;
-    ctx.strokeStyle = palette.margin;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r - 2.2, Math.PI * 1.05, Math.PI * 1.85);
+    ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
+    ctx.strokeStyle = palette.ashtray;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = size * 0.036;
+    ctx.setLineDash([size * 0.07, size * 0.05]);
     ctx.stroke();
-    ctx.restore();
-
-    // Active flaking metallic silver crumbs during mid-rub only
-    if (clamped > 0.05) {
-      const crumbAlpha = 1 - clamped * 0.7;
-      for (let f = 0; f < 10; f++) {
-        const angle = rand() * Math.PI * 2;
-        const dist = r * (0.76 + rand() * 0.22);
-        ctx.fillStyle = f % 3 === 0 ? palette.margin : palette.steel;
-        ctx.globalAlpha = (0.55 + rand() * 0.3) * crumbAlpha;
-        ctx.fillRect(cx + Math.cos(angle) * dist - 1.5, cy + Math.sin(angle) * dist - 1, 2.4 + rand() * 1.5, 1.5);
-      }
-    }
-    ctx.restore();
-
-    // Crisp metallic outer coin rim on unscratched / mid-rub foil
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = palette.ink;
-    ctx.globalAlpha = 0.48 * (1 - clamped * 0.75);
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
+  } else if (outcome === "liability") {
+    paintTracedIcon(ctx, "cover-liability", cx, cy, size * 0.94, palette.liability);
+  } else if (outcome === "discard") {
+    paintTracedIcon(ctx, "cover-discard", cx, cy, size * 0.92, palette.stampDeep);
+  } else if (outcome === "burned") {
+    paintTracedIcon(ctx, "cover-burned", cx, cy, size * 0.94, palette.stamp);
   }
+  ctx.restore();
 }
 
 /** Paints a rough hand-drawn black fountain-pen strike-through using shared `pencilLine` from `board/paint.ts`. */

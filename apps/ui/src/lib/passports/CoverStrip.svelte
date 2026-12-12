@@ -6,6 +6,7 @@
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { coverMeanings, paintCoverPipCanvas, type CoverPip } from "./passportData.ts";
+  import silver from "./art/silver.webp";
 
   let { alias, palette, scratch }: {
     alias: AliasView;
@@ -13,75 +14,190 @@
     scratch?: PassportDeskProps["scratch"];
   } = $props();
 
-  let armed = $state(false);
-  let drag = $state<{ pointer: number; x: number; travel: number }>();
+  const prefix = $props.id();
   const stage = new Stage();
-  let known = untrack(() => alias.revealedCoverTrack.length);
   onMount(() => attachStageRaf(stage));
+
+  type Point = { x: number; y: number };
+  type Wear = { path: string; travel: number };
+  const clean: Wear = { path: "", travel: 0 };
+  const nick: Wear = { path: "M22 37 L39 26", travel: 0 };
+  const threshold = 70;
+  let wear = $state.raw(clean);
+  let armed = $state(false);
+  let submitted = $state(false);
+  let drag: { pointer: number; bounds: DOMRect; last: Point; moved: boolean } | undefined;
+  let tap = false;
+  let known = untrack(() => alias.revealedCoverTrack.length);
+  let active = untrack(() => scratch?.index);
+  let finish = $state.raw<{ index: number; wear: Wear }>();
 
   $effect.pre(() => {
     const length = alias.revealedCoverTrack.length;
+    const index = scratch?.index;
     if (length > known) {
-      const mark = String(length - 1);
-      const rubbed = untrack(() => drag?.travel ?? (armed ? 0.28 : 0));
-      stage.add(mark, { progress: Math.min(0.92, rubbed) });
-      stage.play({ name: "Scratch cover", steps: [{ move: mark, to: { progress: 1 }, ms: rubbed ? 230 : 520 }] }, "passing");
-      drag = undefined;
-      armed = false;
+      const mark = length - 1;
+      const rubbed = active === mark ? untrack(() => wear) : clean;
+      finish = { index: mark, wear: rubbed };
+      stage.reset();
+      stage.add("foil", { progress: 0 });
+      stage.play({ name: "Scratch cover", steps: [
+        { move: "foil", to: { progress: 1 }, ms: rubbed.travel ? 280 : 520 },
+      ] }, "passing");
+    } else if (length < known) {
+      stage.reset();
+      finish = undefined;
+    }
+    if (index !== active || length !== known) {
+      submitted = false;
+      reset();
     }
     known = length;
+    active = index;
   });
 
-  const hint = $derived(armed ? "Confirm scratch" : "Rub or select");
-  function rub(event: PointerEvent) {
-    const button = event.currentTarget as HTMLButtonElement;
-    if (!event.isPrimary || event.button !== 0) return;
-    button.setPointerCapture(event.pointerId);
-    drag = { pointer: event.pointerId, x: event.clientX, travel: 0 };
+  const ready = $derived(wear.travel >= threshold);
+  const hint = $derived(submitted ? "Revealing…" : ready ? "Release to reveal" :
+    armed ? "Confirm scratch" : wear.travel ? "Keep rubbing" : "Rub or select");
+
+  function reset() {
+    drag = undefined;
+    tap = armed = false;
+    wear = clean;
   }
+
+  function reveal() {
+    if (!scratch || submitted) return;
+    submitted = true;
+    scratch.onreveal();
+  }
+
+  function point(event: PointerEvent, rect: DOMRect): Point {
+    return {
+      x: (event.clientX - rect.left) * 100 / rect.width,
+      y: (event.clientY - rect.top) * 100 / rect.height,
+    };
+  }
+
+  function rub(event: PointerEvent) {
+    if (submitted || drag || !event.isPrimary || event.button !== 0) return;
+    const button = event.currentTarget as HTMLButtonElement;
+    button.setPointerCapture(event.pointerId);
+    const bounds = button.getBoundingClientRect();
+    tap = false;
+    drag = { pointer: event.pointerId, bounds, last: point(event, bounds), moved: false };
+  }
+
   function move(event: PointerEvent) {
     if (event.pointerId !== drag?.pointer) return;
-    const button = event.currentTarget as HTMLButtonElement;
-    drag.travel += Math.abs(drag.x - event.clientX) / button.clientWidth;
-    drag.x = event.clientX;
-    if (drag.travel >= 1) scratch?.onreveal();
+    for (const sample of event.getCoalescedEvents?.() ?? []) trace(sample);
+    trace(event);
   }
-  function select() {
-    if (armed) scratch?.onreveal();
-    else armed = true;
+
+  function trace(event: PointerEvent) {
+    if (!drag || ready) return;
+    const from = drag.last;
+    const to = point(event, drag.bounds);
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    if (distance < (drag.moved ? 2 : 6)) return;
+    drag.moved = true;
+    drag.last = to;
+    armed = false;
+    // Capture can take the pointer far beyond the stamp. Count only the stroke across the foil.
+    const dx = (to.x - from.x) / distance;
+    const dy = (to.y - from.y) / distance;
+    const along = (50 - from.x) * dx + (50 - from.y) * dy;
+    const across = (50 - from.x) * dy - (50 - from.y) * dx;
+    const half = Math.sqrt(Math.max(0, 50 ** 2 - across ** 2));
+    const start = Math.max(0, along - half);
+    const end = Math.min(distance, along + half);
+    if (end - start < 1) return;
+    const at = (d: number) => Math.round(from.x + dx * d) + " " + Math.round(from.y + dy * d);
+    wear = { path: wear.path + "M" + at(start) + "L" + at(end), travel: wear.travel + end - start };
   }
-  function paint(canvas: HTMLCanvasElement, pip: CoverPip | undefined, index: number, progress: number) {
+
+  function release(event: PointerEvent) {
+    if (event.pointerId !== drag?.pointer) return;
+    move(event);
+    tap = !drag.moved;
+    drag = undefined;
+    if (ready) reveal();
+  }
+
+  function cancel(event: PointerEvent) {
+    if (event.pointerId === drag?.pointer) reset();
+  }
+
+  function select(event: MouseEvent) {
+    if (submitted || drag || (event.detail > 0 && !tap)) return;
+    tap = false;
+    if (armed) reveal();
+    else {
+      armed = true;
+      if (!wear.travel) wear = nick;
+    }
+  }
+
+  function paint(canvas: HTMLCanvasElement, pip: CoverPip) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot print the cover strip");
-    paintCoverPipCanvas(ctx, palette, pip, progress, index, canvas.width);
+    paintCoverPipCanvas(ctx, palette, pip, canvas.width);
   }
 </script>
 
+{#snippet foil(index: number, marks: Wear, progress: number)}
+  {@const id = prefix + "-" + index}
+  {@const path = marks.path || "M12 52 L77 19 L23 80 L89 47"}
+  {@const width = marks.path ? 16 + 24 * Math.min(1, marks.travel / threshold) + progress * 180 : progress * 88}
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <mask {id} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <circle cx="50" cy="50" r="45.5" fill="white" />
+      {#if width}
+        <g stroke="black" stroke-linecap="round" fill="none">
+          <path d={path} stroke-width={width} />
+          <path d={path} stroke-width={width + 11} stroke-linecap="butt" stroke-dasharray="2 5 4 3" opacity="0.75" />
+        </g>
+      {/if}
+    </mask>
+    <g mask={'url(#' + id + ')'}>
+      <image href={silver} x="4.5" y="4.5" width="91" height="91"
+        transform={'rotate(' + (index % 3 === 0 ? -13 : index % 3 === 2 ? 14 : 0) + ' 50 50)'} />
+    </g>
+  </svg>
+{/snippet}
+
 <div class="cover" {@attach feedback("PassportCover", () => ({ affiliation: alias.affiliation }))}>
-  <div class="rule">{scratch ? hint + " · " + (scratch.index + 1) : "Cover"}</div>
+  <div class="rule" role="status">{scratch ? hint + " · " + (scratch.index + 1) : "Cover"}</div>
   <div class="strip">
     {#each Array(alias.coverTrackLength) as _, i (i)}
       {@const pip = alias.revealedCoverTrack[i]}
       {#if scratch && scratch.index === i}
         <button
           type="button"
-          aria-label={armed ? "Confirm scratch" : "Scratch cover mark " + (i + 1)}
+          aria-label={submitted ? "Revealing cover mark " + (i + 1) : armed ? "Confirm scratch" : "Scratch cover mark " + (i + 1)}
+          disabled={submitted}
           class:armed
           onpointerdown={rub}
           onpointermove={move}
-          onlostpointercapture={() => drag = undefined}
-          onblur={() => armed = false}
+          onpointerup={release}
+          onpointercancel={cancel}
+          onlostpointercapture={cancel}
+          onblur={() => { if (!submitted) reset(); }}
           onkeydown={(e) => {
             if (e.repeat) e.preventDefault();
-            if (e.key === "Escape" && armed) { e.stopPropagation(); armed = false; }
+            if (e.key === "Escape" && (drag || armed || wear.travel)) { e.stopPropagation(); reset(); }
           }}
           onclick={select}
         >
-          <canvas width="120" height="120" {@attach (c) => paint(c, undefined, i, drag?.travel ?? (armed ? 0.28 : 0))}></canvas>
+          {@render foil(i, wear, 0)}
         </button>
       {:else if pip}
-        <canvas width="120" height="120" role="img" aria-label={i + 1 + " · " + coverMeanings[pip]}
-          {@attach (c) => paint(c, pip, i, stage.poses[i]?.progress ?? 1)}></canvas>
+        <div class="revealed" class:latest={!scratch && finish?.index === i} role="img" aria-label={i + 1 + " · " + coverMeanings[pip]}>
+          <canvas width="120" height="120" {@attach (c) => paint(c, pip)}></canvas>
+          {#if finish?.index === i && stage.poses.foil!.progress! < 1}
+            {@render foil(i, finish.wear, stage.poses.foil!.progress!)}
+          {/if}
+        </div>
       {:else}
         <span aria-label={i + 1 + " · Foil"} role="img"></span>
       {/if}
@@ -117,5 +233,9 @@
     box-shadow: 0 0 0 0.16rem var(--ink-stamp-soviet);
   }
   button.armed, button:focus-visible { outline: 0.2rem solid var(--ink-paper); outline-offset: 0.22rem; }
-  button canvas { width: 100%; }
+  button:active { cursor: grabbing; }
+  button, .revealed { position: relative; }
+  .latest { border-radius: 50%; outline: 0.1rem solid var(--ink-stamp-soviet); }
+  canvas, svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  svg { filter: drop-shadow(0 0.08rem 0.05rem var(--surface-coffee)); }
 </style>

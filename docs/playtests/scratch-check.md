@@ -1,0 +1,17 @@
+# Cover foil · December 12, 2026
+
+F04, G07, D07 and V04. Built UI on an isolated local server, fresh browser profiles, 1440×932 and 1728×1117. No document scroll at either size. These were staged checks.
+
+## Passports
+
+On the original green Allied Scratch example a 29 px vertical rub on mark one left all the silver in place and armed confirmation on release. The same stroke now wears a vertical channel down to blank paper. Short separate passes kept their tracks and a diagonal pass cleared only the area under the pointer. Backtracking widened the channel. The prompt changed to “Release to reveal” before the result appeared.
+
+In Batch, I canceled a completed stroke on nine with touch cancellation and again by releasing pointer capture. Both restored intact foil. Escape disarmed a click. Holding Enter left confirmation pending. Separate Enter presses and separate Space presses revealed nine in different runs. Next mark presented ten intact. It took two clicks to expose the burn. With reduced motion the outline and flame appeared immediately.
+
+## June table
+
+Table & Turns, June — Sabik’s Safehouse, seed 42, four seats. Scratch cover staged Dr. Bennett’s third mark under Surveillance. Burn identity staged the tenth. I rubbed vertically, back and forth and diagonally. Rapid clicks after release left the table at Clear or Burned with Continue still required. Both sizes showed the single new mark. The reduced-motion run skipped the moving foil.
+
+I hosted copies of these pending saves and joined as Agent 2. The host saw intact foil during the guest’s partial rub. Reload during a partial rub returned the guest to a clean, actionable pip. After a disconnect Agent 1 covered Agent 2, armed the scratch and approved the returning guest’s seat request. Agent 1 lost the button and Agent 2 had to begin again.
+
+I paused the host while the guest completed the rub, then clicked again and pressed Enter. The guest stayed on “Revealing…” with the button disabled and no outcome. The surrounding instruction still asked the holder to scratch during that delay. Once the host resumed I saw the silver clear over the flame on the watching screen. Both screens stopped at Burned and reloading kept that result. With the viewport sizes exchanged, a delayed keyboard confirmation of mark three showed Clear on both screens, including the reduced-motion watcher, and survived guest reload.
