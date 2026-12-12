@@ -17,11 +17,12 @@
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, stock, requests, small = false, position = 0, selected = [], offers, onportrait, oncard }: {
+  let { view, seat, stock, requests, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
     view: PlayerView;
     seat: SeatId;
     stock: CardStock;
     small?: boolean;
+    spreadUp?: boolean;
     requests?: ReadonlyMap<string, ChatEntry>;
     position?: number;
     selected?: readonly string[];
@@ -76,11 +77,13 @@
   const browsing = $derived(small && lastStack === handId && hand.length > 0);
   let keyboard = $state(false);
   let departureY: number | undefined;
+  const towardFan = (y: number) => spreadUp ? -y : y;
 
   function browse(event: FocusEvent | PointerEvent) {
     if (!small) return;
     if (event instanceof PointerEvent && (!browsing || event.target === event.currentTarget)) {
-      departureY = browsing && departureY !== undefined ? Math.min(departureY, event.clientY) : event.clientY;
+      const y = towardFan(event.clientY);
+      departureY = browsing && departureY !== undefined ? Math.min(departureY, y) : y;
     } else {
       departureY = undefined;
     }
@@ -106,9 +109,10 @@
     function followPointer(event: PointerEvent) {
       if (event.target instanceof Node && cards.contains(event.target)) return;
       // Allow diagonal travel to the spread without intercepting clicks on the portraits in between.
-      if (event.type === "pointermove" && departureY !== undefined && event.clientY > departureY) {
+      if (event.type === "pointermove" && departureY !== undefined && towardFan(event.clientY) > departureY) {
         const row = fan.getBoundingClientRect();
-        if (event.clientY < row.top && event.clientX >= row.left && event.clientX <= row.right) return;
+        const between = spreadUp ? event.clientY > row.bottom : event.clientY < row.top;
+        if (between && event.clientX >= row.left && event.clientX <= row.right) return;
       }
       leave();
     }
@@ -127,7 +131,7 @@
 </script>
 
 <section bind:this={handRoot}
-  class:small class:active class:browsing class:keyboard data-seat={seat}
+  class:small class:spreadUp class:active class:browsing class:keyboard data-seat={seat}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, hand.length)}
   style:--anchor={`${Math.max(15, position * 50)}%`}
@@ -333,11 +337,12 @@
     top: 100%; width: min(38rem, calc(var(--count) * 4.375rem - var(--space-1)));
     gap: var(--space-1); padding: 0;
   }
+  .browsing.spreadUp .fan { top: auto; bottom: 100%; --entry-shift: 0.5rem; }
   .browsing .card {
     margin: 0; transform: none;
     @media (prefers-reduced-motion: no-preference) {
       animation: spread var(--duration-standard) var(--ease-mechanical);
     }
   }
-  @keyframes spread { from { transform: translateY(-0.5rem) rotate(var(--tilt)); } }
+  @keyframes spread { from { transform: translateY(var(--entry-shift, -0.5rem)) rotate(var(--tilt)); } }
 </style>

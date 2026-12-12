@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AFFILIATIONS, assetForAction, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { AFFILIATIONS, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { securityReveals } from "#lib/infiltration/plan.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -8,7 +8,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import { actionRows, decisionTitles, escalationStep, flightPrompt, nameOf, orderLabel, readable, supplyWarning } from "./orders.ts";
+  import { actionHint, actionRows, decisionTitles, escalationStep, nameOf, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
   let { view, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
@@ -104,7 +104,7 @@
                   {/if}
                   {#if row.reason}<span aria-label="Unavailable">—</span>
                   {:else if free}<small>Free</small>
-                  {:else}<span aria-hidden="true">›</span>{/if}
+                  {:else if mine}<span aria-hidden="true">›</span>{/if}
                 </button>
               {/snippet}
               {#if row.reason}
@@ -112,8 +112,7 @@
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
                 {@const item = row.choices[0]!}
-                {@const issued = assetForAction(row.kind)}
-                <p>{row.kind === "commercial-flight" ? flightPrompt(view) : issued?.text ?? orderLabel(view, item)}</p>
+                <p>{actionHint(view, row.kind, row.choices)}</p>
                 {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
                 {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
               {/if}
@@ -136,7 +135,7 @@
       </div>
       {#if mine}
         <footer>
-          <button type="button" disabled={!view.canUndo} onclick={() => oncommand({ type: "UNDO", player: view.viewer })}>↶ Undo</button>
+          <button type="button" aria-disabled={!view.canUndo} onclick={() => { if (view.canUndo) oncommand({ type: "UNDO", player: view.viewer }); }}>↶ Undo</button>
           {#if end}<button class="go" type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>End actions →</button>{/if}
         </footer>
       {/if}
@@ -285,7 +284,8 @@
   .assembly .local { font-weight: 700; }
   .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
   .row small { font-size: var(--font-size-label); }
-  .blocked .row { color: var(--ink-paper-muted); cursor: help; }
+  .row[aria-disabled="true"] { cursor: help; }
+  .blocked .row { color: var(--ink-paper-muted); }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
   .alert { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); animation: enter var(--duration-standard) var(--ease-mechanical); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
@@ -294,7 +294,7 @@
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
   .go:hover { background: var(--ink-paper); }
-  button:disabled { opacity: 0.45; cursor: default; }
+  footer button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
   .history {
     display: grid; gap: var(--space-1); background: var(--surface-panel); color: var(--ink-primary); text-align: left;
     padding: var(--space-3); box-shadow: var(--shadow-slip); line-height: 1.22; overflow-wrap: anywhere;

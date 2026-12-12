@@ -1,5 +1,5 @@
 import {
-  decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, type RestrictionId,
+  aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, type RestrictionId,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { identityDetails } from "#lib/passports/identityDetails.ts";
@@ -72,6 +72,17 @@ export function flightPrompt(view: PlayerView) {
   return `Choose a destination in your hand · ${allowed}`;
 }
 
+export function actionHint(view: PlayerView, kind: Kind, choices: OptionItem[]) {
+  if (kind === "commercial-flight") return flightPrompt(view);
+  if (kind === "drive-team") return "Move a team to a connected city. You can be elsewhere.";
+  if (kind === "drive") return "Move your pawn to a connected city.";
+  if (kind === "coordinator-move") return pack.occupationById["medical-conference-coordinator"].text;
+  const issued = assetForAction(kind);
+  if (issued) return issued.text;
+  const label = orderLabel(view, choices[0]!);
+  return choices.length > 1 ? `Example · ${label}` : label;
+}
+
 export function exchangeLabel(view: PlayerView, offer: IntelAction, selecting = false) {
   const { active, players } = view.game!;
   const { from: giver, to: recipient, netGain } = intelTransfer(active, offer);
@@ -97,7 +108,11 @@ export function changingIdentity(view: PlayerView, cmd: Command) {
   const player = view.game.players[view.game.active];
   if (!player.passport) return;
   const alias = view.campaign.passports[player.passport].aliases[cmd.action.affiliation];
-  return { alias, ...identityDetails(alias, player.usedThisTurn) };
+  const limit = aliasHandLimit(alias);
+  const handChange = limit === player.handLimit ? "" : player.hand.length > limit
+    ? `Over hand limit · ${player.hand.length}/${limit}`
+    : `Hand limit ${player.handLimit} → ${limit}`;
+  return { alias, handChange, ...identityDetails(alias, player.usedThisTurn) };
 }
 
 export function decisionLabel(view: PlayerView, answer: Answer) {

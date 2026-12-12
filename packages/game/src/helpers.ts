@@ -389,8 +389,12 @@ export function effectiveSurveillance(world: World, city: CityId): number {
   return Math.min(3, base + sat);
 }
 
+export function aliasHandLimit(alias: Pick<AliasPage, "assets"> | null): number {
+  return alias?.assets.some(item => item.id === "prescription-pills" && !item.dead) ? 8 : 7;
+}
+
 export function handLimit(world: World, seat: SeatId): number {
-  return 7 + (hasAsset(world, seat, "prescription-pills") ? 1 : 0);
+  return aliasHandLimit(activeAliasOf(world, seat));
 }
 
 export function isSymptomCard(game: Game, cardId: CardId): boolean {

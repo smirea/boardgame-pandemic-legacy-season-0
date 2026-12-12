@@ -212,7 +212,7 @@
       lastAttempt = attempt;
       const latest = game?.recentLog.at(-1);
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
-        && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
+        && sameAttempt && latest.seat === viewer && lastLog !== undefined && latest.seq > lastLog;
       lastLog = latest?.seq;
       if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
           (detail?.kind === "known" && game.peekedThreatCards.length))) return;

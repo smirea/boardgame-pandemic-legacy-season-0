@@ -158,6 +158,7 @@
   {#if identity}
     <strong><InlineSymbol id={identity.alias.affiliation} /> {[label, identity.occupationStatus].filter(Boolean).join(" · ")}</strong>
     <span class="identity">{identity.specialty ? identity.specialty.name + " · " : ""}Cover {identity.cover}</span>
+    {#if identity.handChange}<strong class="identity">{identity.handChange}</strong>{/if}
     {#if identity.assets.length}<span class="identity">{identity.assets.join(" / ")}</span>{/if}
     {#if identity.liabilities.length}<strong class="identity">{identity.liabilities.length === 1 ? "Liability" : "Liabilities"} · {identity.liabilities.join(" / ")}</strong>{/if}
   {:else}

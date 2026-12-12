@@ -78,7 +78,7 @@
           onmonth={(month) => show(pack.monthNames[month]!)} onbox={() => show("Box")} oninspect={() => show("Supplies")} />
         <div class="hands">
           {#each view.game!.seats as seat, i (seat)}
-            <PlayerHand {view} {seat} stock={bundle} small position={Math.min(i, 2)} onportrait={person} oncard={(card) => show(card.title)} />
+            <PlayerHand {view} {seat} stock={bundle} small spreadUp position={Math.min(i, 2)} onportrait={person} oncard={(card) => show(card.title)} />
           {/each}
         </div>
       {/if}
