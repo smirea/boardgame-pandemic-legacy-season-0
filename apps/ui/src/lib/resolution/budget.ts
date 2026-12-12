@@ -25,8 +25,13 @@ export function priceList(view: PlayerView) {
     stock.push({ ...item, cost: purchaseCost({ t: item.id }), orders: matches,
       cities: matches.flatMap((o) => o.city ?? []) });
   }
-  for (const { id, count } of assetStacks(availableAssets)) {
-    const { name, text, cost } = pack.assetById[id];
+  const bought = view.game!.upkeep!.bought.flatMap(({ purchase }) => purchase.t === "asset" ? [purchase.asset] : []);
+  const available = new Map(assetStacks(availableAssets).map(stack => [pack.assetById[stack.id].name, stack]));
+  // Keep this round's sold stacks in print order. The top visa can change after any purchase or refund.
+  const visible = pack.assets.filter(a => availableAssets.includes(a.id) || bought.includes(a.id));
+  for (const stack of assetStacks(visible.map(a => a.id))) {
+    const { name, text, cost } = pack.assetById[stack.id];
+    const { id, count } = available.get(name) ?? { id: stack.id, count: 0 };
     stock.push({ id, name, text, cost, count, cities: placementCities(id),
       orders: orders.filter((o) => o.t === "asset" && o.asset === id) });
   }
@@ -35,8 +40,13 @@ export function priceList(view: PlayerView) {
 
 export function destinationLabel(view: PlayerView, order: Purchase) {
   if (order.t === "asset") {
-    const name = view.campaign.passports[order.passport].aliases[order.affiliation].name;
-    return [name, order.city && pack.cityById[order.city].name].filter(Boolean).join(" · ");
+    const passports = view.campaign.passports;
+    const alias = passports[order.passport].aliases[order.affiliation];
+    const ambiguous = Object.values(passports).some(p => Object.values(p.aliases).some(
+      other => other !== alias && other.created && other.name === alias.name,
+    ));
+    const occupation = ambiguous && alias.occupation && pack.occupationById[alias.occupation].name;
+    return [alias.name, occupation, order.city && pack.cityById[order.city].name].filter(Boolean).join(" · ");
   }
   return pack.cityById[order.city].name;
 }

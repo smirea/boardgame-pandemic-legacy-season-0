@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pack, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import CitySpread from "#lib/game/CitySpread.svelte";
@@ -17,69 +17,143 @@
   const ledger = $derived(view.game!.upkeep!);
   const balance = $derived(ledger.budget - ledger.spent);
   const stock = $derived(priceList(view));
-  let wanted = $state<Article["id"]>();
+  const available = $derived(stock.find(item => item.orders.length));
+  const latest = $derived(ledger.bought.at(-1)?.purchase);
+  const finish = $derived(view.options.find(o => o.command.type === "FINISH_UPKEEP"));
+  let sheet: HTMLElement;
+  let receiptPage = $state(0);
+  let aliasPage = $state(0);
+  let wanted = $state<string>();
   let recipient = $state<string>();
   let location = $state<CityId>();
   let confirm = $state(false);
   let placing = $state(false);
-  const selected = $derived(stock.find((a) => a.id === wanted) ?? stock.find((a) => a.orders.length) ?? stock[0]!);
-  const asset = $derived(selected.id !== "permanent-safehouse" && selected.id !== "counter-surveillance" ? pack.assetById[selected.id] : null);
-  const finish = $derived(view.options.find((o) => o.command.type === "FINISH_UPKEEP"));
-  const recipients = $derived(selected.orders.filter((o) => o.t === "asset"));
-  const city = $derived(location && selected.cities.includes(location) ? location : undefined);
+  const placed = $derived(wanted ? undefined : latest);
+  const title = $derived(wanted ?? (placed && itemLabel(placed)));
+  const selected = $derived(stock.find(item => item.name === title) ?? available);
+  const asset = $derived(selected && selected.id !== "permanent-safehouse" && selected.id !== "counter-surveillance" ? pack.assetById[selected.id] : null);
+  const recipients = $derived(selected?.orders.filter(o => o.t === "asset") ?? []);
+  const aliasSize = $derived(recipients.some(o => view.campaign.passports[o.passport].aliases[o.affiliation].name.length > 16) ? 6 : 12);
+  const recipientIndex = $derived(recipients.findIndex(order => key(order) === recipient));
+  const entries = $derived(ledger.bought.map(({ purchase, cost }, index) => ({
+    index, purchase, cost, name: itemLabel(purchase), destination: destinationLabel(view, purchase),
+    refund: view.options.find(o => o.command.type === "REFUND" && o.command.index === index)?.command,
+  })));
+  const pageSize = $derived(entries.some(entry => entry.destination.length > 32) ? 3 : 5);
+  const lastPage = $derived(Math.max(0, Math.ceil(entries.length / pageSize) - 1));
+  const city = $derived(location && selected?.cities.includes(location) ? location : undefined);
   const candidate = $derived.by((): Purchase | undefined => {
-    if (!asset) return selected.orders.find((o) => o.city === city);
-    const order = recipients.find((o) => key(o) === recipient);
+    if (!asset) return selected?.orders.find(o => o.city === city);
+    const order = recipients[recipientIndex];
     if (!order || (asset.needsCity && !city)) return;
     return asset.needsCity ? { ...order, city } : order;
   });
 
-  $effect(() => {
-    void ledger.bought;
-    untrack(() => { confirm = false; });
+  // A ballot can deliver a fresh view of the same receipt. Only invalidate drafts on an actual change.
+  const revision = $derived(JSON.stringify([view.viewer, ledger.budget, ledger.bought]));
+  let viewer: string | undefined;
+  let submitted = false;
+  $effect.pre(() => {
+    void revision;
+    untrack(() => {
+      const focused = submitted || sheet?.contains(document.activeElement);
+      confirm = false;
+      receiptPage = lastPage;
+      if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
+      else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
+      const invalidTarget = (recipient && recipientIndex < 0) || (location && !city);
+      if (submitted || viewer !== view.viewer || invalidTarget || !selected?.orders.length) reset();
+      viewer = view.viewer;
+      if (focused) void focusAfterChange(available ? 'nav [aria-pressed="true"]' : ".finish");
+    });
   });
+
+  async function focusAfterChange(selector: string) {
+    await tick();
+    if (document.activeElement === document.body || document.activeElement?.matches(":disabled")) {
+      sheet?.querySelector<HTMLButtonElement>(selector)?.focus();
+    }
+  }
 
   function key(order: Extract<Purchase, { t: "asset" }>) {
     return order.passport + "/" + order.affiliation;
   }
 
-  function choose(id: Article["id"]) {
+  function reset() {
+    submitted = false;
+    aliasPage = 0;
     placing = false;
-    wanted = id;
+    wanted = undefined;
     recipient = undefined;
     location = undefined;
+  }
+
+  function choose(item: Article, keyboard: boolean) {
+    reset();
+    wanted = item.name;
     confirm = false;
+    if (keyboard) void tick().then(() => sheet.querySelector<HTMLButtonElement>(".place button:enabled")?.focus());
     soundscape.playFoley("paper-slide");
   }
 
-  function buy(order: Purchase) {
-    oncommand({ type: "PURCHASE", player: view.viewer, purchase: order });
-    recipient = undefined;
-    location = undefined;
-    placing = false;
-    wanted = undefined;
+  function showCities(open: boolean) {
+    placing = open;
+    const target = city ? '.place button[aria-pressed="true"]' : ".back";
+    void focusAfterChange(open ? target : ".locate");
   }
 
-  function unavailable() {
-    if (!selected.count) return "Supply exhausted";
-    if (selected.cost > balance) return `Costs ${selected.cost} · ${balance} remaining`;
-    if (selected.id === "permanent-safehouse") return "No temporary safehouse to keep";
-    if (selected.id === "counter-surveillance") return "No surveillance to remove";
+  function review(open: boolean) {
+    confirm = open;
+    void focusAfterChange(open ? ".buttons button" : ".finish");
+  }
+
+  function escape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || event.defaultPrevented || event.repeat || sheet.closest("[inert]")) return;
+    if (placing) showCities(false);
+    else if (confirm) review(false);
+    else if (event.target instanceof Element && event.target.closest(".order")) {
+      sheet.querySelector<HTMLButtonElement>('nav [aria-pressed="true"]')?.focus();
+    } else return;
+    event.preventDefault();
+  }
+
+  function buy(order: Purchase) {
+    submitted = true;
+    recipient = undefined;
+    location = undefined;
+    oncommand({ type: "PURCHASE", player: view.viewer, purchase: order });
+  }
+
+  function unavailable(item: Article) {
+    if (!item.count) return "Sold out";
+    if (item.cost > balance) return `Costs ${item.cost} · ${balance} remaining`;
+    if (item.id === "permanent-safehouse") return "No temporary safehouse to keep";
+    if (item.id === "counter-surveillance") return "No surveillance to remove";
     return "No eligible passport with space";
   }
 </script>
 
-<section class:dense={stock.length > 14} class:packed={ledger.bought.length > 6} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
+{#snippet pages(label: string, page: number, last: number, turn: (page: number) => void)}
+  {#if last > 0}
+    <div class="pages">
+      <button type="button" aria-label={`Previous ${label} page`} aria-disabled={page === 0} onclick={() => page > 0 && turn(page - 1)}>←</button>
+      <small>{label} · {page + 1} / {last + 1}</small>
+      <button type="button" aria-label={`Next ${label} page`} aria-disabled={page === last} onclick={() => page < last && turn(page + 1)}>→</button>
+    </div>
+  {/if}
+{/snippet}
+
+<section bind:this={sheet} onkeydown={escape} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
   <div class="catalog">
     <PaperSheet {palette} tilt={-1.3} stock="manila" elevated seed={6}>
       <div class="sheet">
         <header><h1>Upgrades</h1><span>Cost</span></header>
         <nav aria-label="Available upgrades">
-          {#each stock as item (item.id)}
-            <button type="button" aria-pressed={selected.id === item.id} class:unavailable={!item.orders.length}
-              onclick={() => choose(item.id)}>
+          {#each stock as item (item.name)}
+            <button type="button" aria-pressed={selected?.name === item.name} class:unavailable={!item.count || (view.viewerSeat && !item.orders.length)}
+              onclick={event => choose(item, !event.detail)}>
               <span>{item.name}</span>
-              {#if item.count > 1}<small>×{item.count}</small>{/if}
+              {#if !item.count}<small>Sold out</small>{:else if item.count > 1}<small>×{item.count}</small>{/if}
               <b>{item.cost}</b>
             </button>
           {/each}
@@ -88,56 +162,74 @@
     </PaperSheet>
   </div>
   <div class="order">
-    {#key selected.id}
+    {#key selected?.name}
       <PaperSheet {palette} stock="security" crease elevated>
         <div class="sheet place">
-          {#if placing && selected.cities.length > 0}
+          {#if !selected}
+            <h2>{view.viewerSeat ? "No upgrades available" : "Shared budget"}</h2>
+            <p>{view.viewerSeat ? "Finish upgrades to continue." : "Inspect the upgrades while the seated players decide."}</p>
+          {:else if placing && selected.orders.length && selected.cities.length}
             <header>
               <h2>{selected.name}</h2>
-              <button type="button" class="back" onclick={() => placing = false}>← Cancel</button>
+              <button type="button" class="back" onclick={() => showCities(false)}>← Back</button>
             </header>
-            <CitySpread cities={selected.cities} selected={city} onpick={(id) => { location = id; placing = false; }} />
+            <CitySpread cities={selected.cities} selected={city} onpick={(id) => { location = id; showCities(false); }} />
           {:else}
-          <div class="product">
-            {#if asset?.category === "contact"}
-              <img alt="" src={contactPhoto(asset.id)} />
-            {:else if !asset}
-              <span class="symbol"><InlineSymbol id={selected.id === "permanent-safehouse" ? "safehouse" : "surveillance"} /></span>
-            {/if}
-            <div><h2>{selected.name}</h2><p><RulesCopy text={selected.text} /></p></div>
-          </div>
-          {#if selected.orders.length}
-            {#if recipients.length}
-              <div class="recipients">
-                {#each recipients as order (key(order))}
-                  {@const alias = view.campaign.passports[order.passport].aliases[order.affiliation]}
-                  <button type="button" aria-pressed={recipient === key(order)} onclick={() => recipient = key(order)}
-                    style:--seat={palette.seat[order.passport].color}>
-                    <AgentPortrait {palette} seat={order.passport} affiliation={order.affiliation} size="xs" transparent />
-                    <span>{alias.name}<small><InlineSymbol id={order.affiliation} /> {alias.occupation && pack.occupationById[alias.occupation].name}</small></span>
-                  </button>
-                {/each}
-              </div>
-            {/if}
-            {#if selected.cities.length}
-              <button class="locate" type="button" onclick={() => placing = true}>
-                {#if city}<span><InlineSymbol id={pack.cityById[city].affiliation} /> {pack.cityById[city].name}</span> Change
-                {:else}Choose a city <span>→</span>{/if}
-              </button>
-            {/if}
-            <div class="preview">
-              {#if candidate}
-                {#if candidate.t === "asset"}<strong>{destinationLabel(view, candidate)}</strong>{/if}
-                {#if candidate.t === "counter-surveillance"}
-                  {@const amount = view.game!.cities[candidate.city].surveillance}
-                  <span><InlineSymbol id="surveillance" /> {amount} → {amount - 1}</span>
-                {/if}
+            <div class="product">
+              {#if asset?.category === "contact"}
+                <img alt="" src={contactPhoto(asset.id)} />
+              {:else if !asset}
+                <span class="symbol"><InlineSymbol id={selected.id === "permanent-safehouse" ? "safehouse" : "surveillance"} /></span>
               {/if}
-              <button class="commit" type="button" disabled={!candidate} onclick={() => candidate && buy(candidate)}>Place · {selected.cost}</button>
+              <div><h2>{selected.name}</h2><p><RulesCopy text={selected.text} /></p></div>
             </div>
-          {:else}
-            <p class="refusal">{view.viewerSeat ? unavailable() : "Only seated players can spend"}</p>
-          {/if}
+            {#if placed}
+              <div class="placed" role="status">
+                <h3>Placed</h3>
+                <strong>{destinationLabel(view, placed)}</strong>
+                {#if view.viewerSeat}
+                  <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
+                  {#if selected.orders.length}
+                    <button type="button" class="another" onclick={event => choose(selected, !event.detail)}>Preview another →</button>
+                  {/if}
+                {/if}
+              </div>
+            {:else if selected.orders.length}
+              {#if recipients.length}
+                <div class="recipients">
+                  {#each recipients.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as order (key(order))}
+                    {@const alias = view.campaign.passports[order.passport].aliases[order.affiliation]}
+                    <button type="button" aria-pressed={recipient === key(order)} onclick={() => { wanted = selected.name; recipient = key(order); }}
+                      style:--seat={palette.seat[order.passport].color}>
+                      <AgentPortrait {palette} seat={order.passport} affiliation={order.affiliation} size="xs" transparent />
+                      <span>{alias.name}<small><InlineSymbol id={order.affiliation} labeled /> {alias.occupation && pack.occupationById[alias.occupation].name}</small></span>
+                    </button>
+                  {/each}
+                </div>
+                {@render pages("Passports", aliasPage, Math.ceil(recipients.length / aliasSize) - 1, page => {
+                  aliasPage = page;
+                  recipient = undefined;
+                })}
+              {/if}
+              {#if selected.cities.length}
+                <button class="locate" type="button" onclick={() => { wanted = selected.name; showCities(true); }}>
+                  {#if city}<span><InlineSymbol id={pack.cityById[city].affiliation} /> {pack.cityById[city].name}</span> Change
+                  {:else}Choose a city <span>→</span>{/if}
+                </button>
+              {/if}
+              <div class="preview">
+                {#if candidate}
+                  {#if candidate.t === "asset"}<strong>{destinationLabel(view, candidate)}</strong>{/if}
+                  {#if candidate.t === "counter-surveillance"}
+                    {@const amount = view.game!.cities[candidate.city].surveillance}
+                    <span><InlineSymbol id="surveillance" /> {amount} → {amount - 1}</span>
+                  {/if}
+                {/if}
+                <button class="commit" type="button" disabled={!candidate} onclick={() => candidate && buy(candidate)}>Place · {selected.cost}</button>
+              </div>
+            {:else}
+              <p class="reason">{view.viewerSeat ? unavailable(selected) : "Only seated players can spend"}</p>
+            {/if}
           {/if}
         </div>
       </PaperSheet>
@@ -148,26 +240,31 @@
       <div class="sheet">
         <header><h2>Budget</h2><b>{ledger.budget}</b></header>
         <div class="bought" aria-live="polite">
-          {#each ledger.bought as item, i (i)}
-            {@const refund = view.options.find((o) => o.command.type === "REFUND" && o.command.index === i)}
-            {@const name = itemLabel(item.purchase)}
+          {#each entries.slice(receiptPage * pageSize, (receiptPage + 1) * pageSize) as item (JSON.stringify([item.index, item.purchase]))}
             <div class="entry">
-              <p>{name}<small>{destinationLabel(view, item.purchase)}</small></p>
-              <b>−{item.cost}</b>
-              <button type="button" aria-label={`Refund ${name}`} disabled={!refund} onclick={() => refund && oncommand(refund.command)}>↶</button>
+              <p>{item.name}<small>{item.destination}</small></p>
+              <b>{item.cost ? `−${item.cost}` : "Free"}</b>
+              {#if item.refund}
+                <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && oncommand(item.refund)}>Refund</button>
+              {/if}
             </div>
           {/each}
         </div>
-        <h3>Remaining <b>{balance}</b></h3>
+        {@render pages("Receipt", receiptPage, lastPage, page => receiptPage = page)}
+        <h3 aria-live="polite">Remaining <b>{balance}</b></h3>
         <div class="briefcase"><Briefcase {view} {oncommand} /></div>
-        {#if confirm && finish}
-          <p>Confirm these upgrades?{balance ? ` ${balance} unspent will be lost.` : ""}</p>
-          <div class="buttons">
-            <button type="button" onclick={() => confirm = false}>Review</button>
-            <button type="button" class="commit" onclick={() => finish && oncommand(finish.command)}>Confirm →</button>
-          </div>
+        {#if !view.viewerSeat}
+          <p>Watching · Seated players decide</p>
         {:else}
-          <button type="button" class="commit" disabled={!finish} onclick={() => confirm = true}>Finish upgrades →</button>
+          {#if balance}<p>{!available && latest ? "No more upgrades available. " : ""}Finishing forfeits {balance} unspent {balance === 1 ? "point" : "points"}.</p>{/if}
+          {#if confirm && finish}
+            <div class="buttons">
+              <button type="button" onclick={() => review(false)}>Review</button>
+              <button type="button" class="commit" onclick={() => { if (finish) oncommand(finish.command); review(false); }}>Confirm finish →</button>
+            </div>
+          {:else}
+            <button type="button" class="commit finish" disabled={!finish} onclick={() => review(true)}>Finish upgrades →</button>
+          {/if}
         {/if}
       </div>
     </PaperSheet>
@@ -180,6 +277,12 @@
   .order { width: 35rem; }
   .receipt { width: 20rem; }
   .sheet { display: grid; gap: var(--space-3); padding: var(--space-5); }
+  .place, .receipt .sheet { display: flex; flex-direction: column; }
+  .receipt .sheet { min-height: 23rem; }
+  .bought { flex: 1 1 auto; }
+  .pages { display: flex; justify-content: space-between; align-items: center; }
+  .pages button { padding: var(--space-1) var(--space-3); }
+  .pages button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
   .catalog, .order, .receipt, .place, .entry { animation: arrive 340ms var(--ease-mechanical) both; }
   .receipt { animation-delay: 90ms; }
   .sheet, p { line-height: 1.23; }
@@ -204,13 +307,13 @@
   button.unavailable { color: var(--ink-paper-muted); }
   button:hover, button:focus-visible { background: var(--surface-manila-deep); }
   button[aria-pressed="true"] { background: var(--surface-desk); color: var(--ink-primary); }
-  .order .sheet { gap: var(--space-5); padding: var(--space-6); }
+  .order .sheet { --city-width: 9.5rem; gap: var(--space-4); padding: var(--space-5); }
   .product { justify-content: flex-start; gap: var(--space-5); }
   .product h2 { margin-bottom: var(--space-2); }
   .product p { font-size: var(--font-size-card-title); }
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
-  .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
   .recipients button { display: flex; align-items: center; text-align: left; gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
   .recipients button span { overflow-wrap: anywhere; }
   .recipients small, .entry small { display: block; margin-top: var(--space-1); }
@@ -219,11 +322,17 @@
   .commit { padding: var(--space-3) var(--space-5); font-size: var(--font-size-card-title); color: var(--ink-primary); background: var(--surface-desk); }
   .commit:enabled:hover { background: var(--ink-stamp-neutral); }
   .preview .commit { margin-left: auto; flex: none; }
-  .refusal { color: var(--ink-stamp-soviet); font-family: var(--font-typewriter); }
+  .placed { display: grid; gap: var(--space-2); }
+  .placed strong { font-size: var(--font-size-sheet-title); }
+  .another { justify-self: start; padding: var(--space-2) 0; font-weight: 700; }
+  nav button:focus-visible, .recipients button:focus-visible, .entry button:focus-visible { outline-offset: -2px; }
+  .reason { font-family: var(--font-typewriter); }
   .entry { padding: var(--space-2) 0; border-bottom: thin solid var(--border-paper); }
   .entry p { margin-right: auto; }
-  .entry button { font-size: var(--font-size-overlay-title); padding: 0 var(--space-1); }
+  .entry p, .placed strong, .preview strong { overflow-wrap: anywhere; }
+  .entry button { font-size: var(--font-size-label); padding: var(--space-1); text-decoration: underline; }
+  .entry b, nav small { white-space: nowrap; }
   .briefcase { display: flex; gap: var(--space-1); }
-  .briefcase:empty, .bought:empty { display: none; }
+  .briefcase:empty { display: none; }
   @keyframes arrive { from { opacity: 0; transform: translateY(2rem) rotate(-3deg); } }
 </style>
