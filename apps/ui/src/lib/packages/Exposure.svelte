@@ -94,8 +94,7 @@
   function release(event: PointerEvent) {
     if (drag?.id !== event.pointerId || !print) return;
     move(event);
-    const { left, top, width, height } = map.getBoundingClientRect();
-    if (drag.moved && !print.accepts((event.clientX - left) / width, (event.clientY - top) / height)) {
+    if (drag.moved && !print.accepts(pose.x / 100, pose.y / 100)) {
       cancel();
       missed = true;
       handle.focus({ preventScroll: true });

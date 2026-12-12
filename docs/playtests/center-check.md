@@ -15,3 +15,9 @@ The first Warsaw fixture pulled an elimination cross from an unrelated April obj
 ## Integration boundary
 
 Each mark takes its own `press` and `filed` steps. The Bug needs the center disclosed in `view.game.cities[city]` before its press. The board painter uses a single slot for CC and BUG. The component never writes game state. Live ordering, disclosure, cues, return labels, saved cursors, synchronized replay and actual campaign play remain with the lead.
+
+## Neon review and recheck
+
+Neon XHigh found one issue on `b1b7a82`. Grabbing the edge of a sticker left the pointer offset from its center. I reproduced both errors on Warsaw at 1440×932. A Bug centered 15 px from CC missed with a right-edge grip, while one centered 92 px away landed with a left-edge grip.
+
+The shared release now checks the sticker’s center. Repeated those drags on the rebuilt page at 1440×932 and with proportionally larger offsets at 1728×1117. The overlapping Bug landed once. The detached Bug returned to its backing with zero completions and keyboard focus. Enter then completed the press. Rechecked Santiago and Johannesburg drags at both sizes, zero document overflow and all six checks including 149 tests.
