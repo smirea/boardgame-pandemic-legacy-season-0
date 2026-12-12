@@ -118,7 +118,7 @@ const coats: Record<BodyFrame, Record<string, ReturnType<typeof cut>>> = {
 
 type HatFit = [width: number, height: number, x: number, bottom: number, tilt: number];
 // Offsets are relative to the near eye. Brims use their own angle, independent of the eye line.
-export const millinery: Record<string, HatFit> = {
+const hatFits: Record<string, HatFit> = {
   fedora: [183, 102, -6, 0, 0.15],
   beret: [151, 91, -11, -3, 0.18],
   flat: [162, 85, -8, -2, 0.14],
@@ -153,7 +153,7 @@ function style(item: Gear) {
   return item.finish ? `${item.design}-${item.finish}` : item.design;
 }
 function hatArt(hat: Gear) {
-  const fit = millinery[style(hat)];
+  const fit = hatFits[style(hat)];
   if (!fit) throw new Error(`Missing hat fit: ${hat.id}`);
   return { ...layer(hat.finish ? hat.id : hat.design), fit };
 }
@@ -225,7 +225,12 @@ for (const frame of ["female", "male"] as const) {
     if (!coats[frame][cut]) throw new Error(`Missing collar: ${frame} ${cut}`);
   }
 }
+// The original design-only API measures the first edition from the collar, with the eye at (10, -87) or (10, -82).
+export const millinery: Record<string, [number, number, number, number]> = {};
 for (const g of wardrobeCatalog) {
-  if (g.slot === "hat") hatArt(g);
+  if (g.slot === "hat") {
+    const [width, height, x, y] = hatArt(g).fit;
+    millinery[g.design] ??= [width, height, x + 10, y - (g.frame === "female" ? 82 : 87)];
+  }
   if (g.slot === "accessory") pinArt(g);
 }
