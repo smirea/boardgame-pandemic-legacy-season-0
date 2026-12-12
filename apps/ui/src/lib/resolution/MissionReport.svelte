@@ -66,8 +66,8 @@
         {#if report.retained}<p>{report.retained} Infection {report.retained === 1 ? "card" : "cards"} kept for future games.</p>{/if}
       {/if}
       <footer>
-        <span><InlineSymbol id="incident" /> {game.stats.incidents} incidents</span>
-        {#if game.stats.outbreaks}<span><InlineSymbol id="medusa" /> {game.stats.outbreaks} outbreaks</span>{/if}
+        <span><InlineSymbol id="incident" /> {game.stats.incidents} incident{game.stats.incidents === 1 ? "" : "s"}</span>
+        {#if game.stats.outbreaks}<span><InlineSymbol id="medusa" /> {game.stats.outbreaks} outbreak{game.stats.outbreaks === 1 ? "" : "s"}</span>{/if}
         <button type="button" disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
       </footer>
     </article>

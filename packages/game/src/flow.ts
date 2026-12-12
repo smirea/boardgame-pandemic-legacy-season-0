@@ -1325,7 +1325,7 @@ export function finishTurn(world: World): void {
       addAgentsToCity(world, player.location, 1);
       log(game, {
         t: "note",
-        text: `Followed (${aff}) liability added 1 agent to ${cityDef(player.location).name}`,
+        text: `Followed (${aff}) liability ${game.outcome ? "needed an agent in" : "added 1 agent to"} ${cityDef(player.location).name}`,
       });
       if (game.outcome) return;
     }

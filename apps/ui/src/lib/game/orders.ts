@@ -227,7 +227,7 @@ export function supplyWarning(view: PlayerView) {
   if (!supply.agents) return "No agents left. Placing one ends the mission.";
   if (outbreak && !supply.diseaseCubes) return "No cubes left. Placing one ends the mission.";
   if (game.playerDeckCount < 2 && !game.firstDraw) return "Too few cards for another turn’s draw";
-  if (supply.incidentOutbreakTokens === 1) return outbreak ? "Last Incident or Outbreak token" : "Last Incident token";
+  if (supply.incidentOutbreakTokens === 1) return outbreak ? "1 Incident or Outbreak token left" : "1 Incident token left";
   if (supply.agents < 4) return `Only ${supply.agents} ${supply.agents === 1 ? "agent" : "agents"} left`;
 }
 
