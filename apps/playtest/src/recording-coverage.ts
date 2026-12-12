@@ -123,9 +123,8 @@ function historySlots(run: Inspection) {
     const before = run.frames[move.index]!;
     const { results, month, attempt } = before.campaign;
     if (!before.game) {
-      const starts = move.command.type === "START_GAME";
-      if (!starts || run.start.results < results.length) slots.add("lobby/" + results.length);
-      if (!starts) continue;
+      slots.add("lobby/" + results.length);
+      if (move.command.type !== "START_GAME") continue;
     }
     const last = results.at(-1);
     const recorded = before.game?.outcome && last?.month === month && last.attempt === attempt &&
@@ -142,8 +141,6 @@ function conflicts(a: Inspection, b: Inspection) {
   if (!isDeepStrictEqual(left.slice(0, common), right.slice(0, common))) return true;
   if (!a.moves.length || !b.moves.length) return false;
   if (!difference(a.frames[0], b.frames[0])) return true;
-  if (a.start.phase === "lobby" && b.moves.some(m => m.phase === "lobby" && !difference(a.frames[0], b.frames[m.index]))) return true;
-  if (b.start.phase === "lobby" && a.moves.some(m => m.phase === "lobby" && !difference(b.frames[0], a.frames[m.index]))) return true;
   const slots = historySlots(a);
   return [...historySlots(b)].some(slot => slots.has(slot));
 }
@@ -216,7 +213,9 @@ export function recordingCoverage(files: string[]) {
       errors.push(`${file}: ${error instanceof Error ? error.message : error}`);
     }
   }
-  inspected.sort((a, b) => b.verified - a.verified || a.errors.length - b.errors.length ||
+  inspected.sort((a, b) =>
+    Number(a.verified !== a.record.steps.length) - Number(b.verified !== b.record.steps.length) ||
+    b.verified - a.verified || a.errors.length - b.errors.length ||
     a.record.steps.length - b.record.steps.length ||
     Number(!!a.record.meta.reading) - Number(!!b.record.meta.reading) || a.file.localeCompare(b.file));
   const candidates: Inspection[] = [];
