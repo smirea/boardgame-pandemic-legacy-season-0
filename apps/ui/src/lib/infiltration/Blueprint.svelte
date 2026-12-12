@@ -113,14 +113,18 @@
               aria-disabled={!acting || !target || !onroom}
               onclick={() => acting && target && onroom?.(target)}
             >
-              {#if area.replaced}
-                <span class="patch" aria-hidden="true" style:--left={1 - overlay}></span>
-              {/if}
               {#if area.open}
-                <span class="label">
-                  {#if area.objective}<InlineSymbol id="target" />{/if}
-                  {area.label}
-                </span>
+                {#if area.replaced}
+                  <span class="patch" style:--left={1 - overlay}>
+                    <span class="label">{area.label}</span>
+                    <span class="decision">{area.spent ? "Filed" : "LION’S TOOTH"}</span>
+                  </span>
+                {:else}
+                  <span class="label">
+                    {#if area.objective}<InlineSymbol id="target" />{/if}
+                    {area.label}
+                  </span>
+                {/if}
                 {#if area.hazard}
                   <span class="hazard">{area.mopUp ? "Mop up" : "Entry"} −{area.hazard} <InlineSymbol id="cover" /></span>
                 {:else if area.choice}
@@ -134,8 +138,6 @@
                       {/if}
                     {:else}{area.objective.status}{/if}
                   </span>
-                {:else if area.replaced}
-                  <span class="decision" style:--left={1 - overlay}>{area.spent ? "Filed" : "LION’S TOOTH"}</span>
                 {:else if !compound && !occupants}
                   <span class="note">{area.effect}</span>
                 {/if}
@@ -321,7 +323,7 @@
   }
   .room.current { background: var(--surface-chrome); }
   .room.legal, .hatch.legal { outline: 0.2rem solid var(--signal-attention); }
-  .room.legal::before { border: 0; content: "➜"; font-size: var(--font-size-card-title); color: var(--signal-attention); }
+  .room.legal::before { z-index: 1; border: 0; content: "➜"; font-size: var(--font-size-card-title); color: var(--signal-attention); }
   .room.chosen { background: var(--ink-stamp-neutral); outline: 0.25rem solid var(--signal-positive); }
   .room:is(:hover,:focus-visible) { background: var(--ink-stamp-allied); outline: 0.2rem solid var(--ink-blueprint); }
   .label { font-weight: 800; font-size: var(--font-size-overlay-title); text-transform: uppercase; text-wrap: balance; }
@@ -345,16 +347,21 @@
     background: var(--surface-blueprint);
   }
   .patch {
-    position: absolute;
-    inset: 3%;
-    background: var(--surface-blueprint);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    width: 100%;
+    gap: inherit;
+    background: color-mix(in srgb, var(--surface-blueprint) 55%, transparent);
     border: 1px solid var(--ink-blueprint);
     box-shadow: var(--shadow-slip);
     pointer-events: none;
   }
-  .sticker .label { position: relative; }
+  .sticker:is(.current,.chosen,:hover,:focus-visible) .patch { background: inherit; }
   .sticker .decision { background: var(--signal-attention); }
-  .patch, .sticker .decision, .hatch .tunnel {
+  .patch, .hatch .tunnel {
     transform: translate(calc(28% * var(--left)), calc(-65% * var(--left))) rotate(calc(-14deg * var(--left))) scale(calc(1 + 0.17 * var(--left)));
     clip-path: inset(0 0 calc(var(--left) * 100%) 0);
   }

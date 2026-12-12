@@ -48,10 +48,19 @@ function swapped(before: Plan, after: Plan, details: string[]) {
   return faces.filter(t => old.has(t.id) && old.get(t.id) !== formatSecuritySymbol(t.symbol!));
 }
 
+function samePieces(a: Plan, b: Plan) {
+  return a.areas.length === b.areas.length && a.areas.every((area, i) => {
+    const next = b.areas[i]!;
+    return area.id === next.id && area.open === next.open && area.replaced === next.replaced &&
+      area.seats.join() === next.seats.join();
+  }) && a.paths.every((path, i) => path.marking === b.paths[i]!.marking);
+}
+
 export class Discovery {
   readonly stage = new Stage();
   flaps = $state.raw<Area[]>([]);
   #last?: Snapshot;
+  #discAt = $state<Record<string, string>>({});
   #batches = new WeakMap<PlayerView, readonly AnimationCue[]>();
 
   accept = (cues: readonly AnimationCue[], view: PlayerView) => {
@@ -62,6 +71,7 @@ export class Discovery {
     this.stage.reset();
     for (const id of Object.keys(this.stage.poses)) delete this.stage.poses[id];
     this.flaps = [];
+    this.#discAt = {};
     this.#last = undefined;
   }
 
@@ -70,11 +80,11 @@ export class Discovery {
   }
 
   face(token: PublicTokenView) {
-    return token.revealed && this.progress(token.id) >= 0.5;
+    return token.revealed && this.progress(this.#discAt[token.id] ?? token.id) >= 0.5;
   }
 
   transform(id: string) {
-    const pose = this.stage.poses[id];
+    const pose = this.stage.poses[this.#discAt[id] ?? id];
     if (!pose) return;
     const { x = 0, y = 0, lift = 0, progress = 1, dx = 0, dy = 0 } = pose;
     if (!x && !y && !lift && progress === 1 && !dx && !dy) return;
@@ -92,10 +102,15 @@ export class Discovery {
     const prev = last?.view;
     const game = view.game!;
     const count = game.totalLogCount - (prev?.game?.totalLogCount ?? 0);
-    const restore = !last || !prev || document.hidden || !anchors.size || (!cues && (subscribed || count === 0)) ||
+    const changedContext = !last || !prev || document.hidden || !anchors.size ||
       prev.viewer !== view.viewer || prev.viewerSeat !== view.viewerSeat || plan.def.id !== last.plan.def.id ||
       prev.campaign.month !== view.campaign.month || prev.campaign.attempt !== view.campaign.attempt ||
       count < 0 || count > game.recentLog.length || game.turn !== prev.game?.turn;
+    if (!changedContext && !cues && count === 0 && samePieces(last.plan, plan)) {
+      this.#last = { view, plan, anchors };
+      return;
+    }
+    const restore = changedContext || (!cues && (subscribed || count === 0));
     if (restore) this.reset();
     this.#last = { view, plan, anchors };
     if (restore || !last || !prev) return;
@@ -164,7 +179,7 @@ export class Discovery {
       for (const token of path.tokens) {
         if (!token.revealed || !backs.has(token.id)) continue;
         if (cues && !cues.some(c => c.cue === "security-token-revealed" && c.site === site && c.tokenId === token.id)) continue;
-        reveal(token.id, Math.max(0, landing - 90) + index++ * 65, 300);
+        reveal(this.#discAt[token.id] ?? token.id, Math.max(0, landing - 90) + index++ * 65, 300);
       }
     }
 
@@ -172,14 +187,23 @@ export class Discovery {
       .flatMap(e => e.t === "infiltration" && e.site === site ? [e.detail] : []);
     const pair = swapped(last.plan, plan, details);
     if (pair.length === 2) {
-      pair.forEach(({ id }, i) => {
+      // The flip and the speed belong to the physical disc, even while its destination changes.
+      const actors = pair.map(t => this.#discAt[t.id] ?? t.id);
+      pair.forEach(({ id: slot }, i) => {
+        const id = actors[1 - i]!;
+        this.#discAt[slot] = id;
         const source = last.anchors.get(pair[1 - i]!.id);
-        const end = anchors.get(id);
+        const end = anchors.get(slot);
         if (!source || !end) return;
         const angle = Math.atan2(end.y - source.y, end.x - source.x);
         const dx = -75 * Math.sin(angle);
         const dy = 75 * Math.cos(angle);
-        this.stage.add(id, { ...offset(source, end, plan.layout), dx: 0, dy: 0, lift: 0 });
+        const pos = offset(source, end, plan.layout);
+        const current = this.stage.poses[id];
+        this.stage.add(id, {
+          dx: 0, dy: 0, lift: 0, ...current,
+          x: pos.x + (current?.x ?? 0), y: pos.y + (current?.y ?? 0),
+        });
         together.push({ move: id, to: { x: 0, y: 0 }, ms: 540 }, { inOrder: [
           { move: id, to: { dx, dy, lift: 0.28 }, ms: 270, ease: "toss" },
           { move: id, to: { dx: 0, dy: 0, lift: 0 }, ms: 270, ease: "drop" },
