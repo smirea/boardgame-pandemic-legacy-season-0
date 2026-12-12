@@ -46,6 +46,8 @@ function checkGame(g: Game, table: Table) {
       g.playerDeck, g.playerDiscard, g.threatDeck, g.threatDiscard, g.gameEndArea, g.pickedEvents,
       g.aliasesChosen, g.activeRestrictions].every(Array.isArray)) invalid("incomplete game");
 
+  if (g.escalationsInPlay !== undefined && (!Array.isArray(g.escalationsInPlay) || g.firstDraw ||
+    g.escalationsInPlay.length < 1 || g.escalationsInPlay.length > 2)) invalid("invalid Escalation draw");
   if (!g.players || g.seats.length < 2 || g.seats.length !== table.seats.length ||
     g.seats.length !== Object.keys(g.players).length || new Set(g.seats).size !== g.seats.length ||
     !g.seats.includes(g.active)) invalid("inconsistent active player or seats");

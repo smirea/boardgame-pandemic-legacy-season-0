@@ -587,6 +587,7 @@
                 {/each}
                 <h3>{game.playerDeckCount} player {game.playerDeckCount === 1 ? 'card' : 'cards'} · {game.threatDeckCount} {game.threatDeckCount === 1 ? 'threat' : 'threats'}</h3>
                 {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
+                {#if game.escalationsInPlay}<p>{game.escalationsInPlay.length === 2 ? "Two Escalations" : "Escalation"} faceup</p>{/if}
                 <div class="piles">
                   <button type="button" onclick={() => onfiles("player")}>Player discard · {game.playerDiscard.length}</button>
                   <button type="button" onclick={() => onfiles("threat")}>Threat discard · {game.threatDiscard.length}</button>

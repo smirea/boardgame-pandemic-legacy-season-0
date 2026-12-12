@@ -36,11 +36,15 @@ export type Stock = {
   first: FaceUp[];
 };
 
+function faceupDraws(game: Game | null) {
+  return game?.firstDraw ? [game.firstDraw] : game?.escalationsInPlay ?? [];
+}
+
 export function stockOf(game: Game | null): Stock {
   return {
     player: game?.playerDeckCount ?? 0,
     threat: game?.threatDeckCount ?? 0,
-    first: game?.firstDraw ? [{ id: game.firstDraw.id, print: playerCard(game.firstDraw.card) }] : [],
+    first: faceupDraws(game).map(({ id, card }) => ({ id, print: playerCard(card) })),
     playerDiscard: game?.playerDiscard.map(({ id, card }) => ({ id, print: playerCard(card) })) ?? [],
     threatDiscard: game?.threatDiscard.map((card) => ({ id: card.id, print: threatCard(card) })) ?? [],
     end: game?.gameEndArea.map((card) => ({ id: card.id, print: threatCard(card) })) ?? [],
@@ -51,7 +55,7 @@ function locations(view: PlayerView) {
   const game = view.game!;
   const cards = new Map<string, { place: Destination; print: Card }>();
   for (const { id, card } of game.playerDiscard) cards.set(id, { place: "playerDiscard", print: playerCard(card) });
-  if (game.firstDraw) cards.set(game.firstDraw.id, { place: "first", print: playerCard(game.firstDraw.card) });
+  for (const { id, card } of faceupDraws(game)) cards.set(id, { place: "first", print: playerCard(card) });
   for (const seat of game.seats) {
     for (const { id, card } of game.players[seat].hand) {
       const print = playerCard(card);

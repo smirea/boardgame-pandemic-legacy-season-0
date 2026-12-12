@@ -118,6 +118,7 @@ export function phaseOf(world: World): Phase {
     case "mop-up":
       return "playing.actions";
     case "wait-draw-cards":
+    case "discard-escalations":
     case "check-hand-limit":
     case "check-hassled":
     case "start-threat-step":

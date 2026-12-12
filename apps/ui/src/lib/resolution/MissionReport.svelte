@@ -68,8 +68,8 @@
         {/if}
         {#if report.returned || report.retained}
           <div class="ledger">
-            {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} moved from Game End to the Threat discard.</p>{/if}
-            {#if report.retained}<p>{report.retained} Infection {report.retained === 1 ? "card" : "cards"} retained.</p>{/if}
+            {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} will move from Game End to the Threat discard.</p>{/if}
+            {#if report.retained}<p>{report.retained} Infection {report.retained === 1 ? "card" : "cards"} for future games.</p>{/if}
           </div>
         {/if}
       {/if}

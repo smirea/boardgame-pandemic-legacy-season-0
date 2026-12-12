@@ -630,6 +630,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
 export interface RecordedRules {
   simultaneousPassports?: boolean;
   earlyInfections?: boolean;
+  earlyEscalationDiscard?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
 }
@@ -678,6 +679,13 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
     case "mop-up":
       runMopUp(world);
       break;
+    case "discard-escalations": {
+      const game = world.game!;
+      if (!game.escalationsInPlay?.length) throw new Error("No Escalation cards in play");
+      game.playerDiscard.push(...game.escalationsInPlay);
+      delete game.escalationsInPlay;
+      break;
+    }
     case "check-hand-limit":
       ensureHandLimitDecisions(world);
       break;
@@ -733,7 +741,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
   }
 }
 
-function applyCommand(draft: EngineState, cmd: Command): void {
+function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): void {
   const world = draft.world;
   const seat = seatOfPlayer(world, cmd.player);
 
@@ -931,7 +939,7 @@ function applyCommand(draft: EngineState, cmd: Command): void {
         break;
       }
       popFrame(world.stack);
-      drawTwoPlayerCards(world);
+      drawTwoPlayerCards(world, rules?.earlyEscalationDiscard);
       break;
 
     case "DRAW_THREAT":
@@ -965,7 +973,7 @@ function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
     apply(draft: EngineState, cmd: Command) {
       const rules = history?.get(cmd);
       if (active && rules) active.set(draft, rules);
-      applyCommand(draft, cmd);
+      applyCommand(draft, cmd, rules);
     },
     runAuto(draft: EngineState, frame: EffectFrame) {
       runAutoFrame(draft, frame, active?.get(draft) ?? {});

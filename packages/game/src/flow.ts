@@ -966,7 +966,7 @@ export function revealFirstPlayerCard(world: World) {
 }
 
 // Both reveals resolve together. A Satellite in the second slot still precedes an Escalation in the first.
-export function drawTwoPlayerCards(world: World): void {
+export function drawTwoPlayerCards(world: World, earlyDiscard = false): void {
   const game = world.game!;
   const seat = game.active;
   if (game.playerDeck.length < (game.firstDraw ? 1 : 2)) {
@@ -979,7 +979,7 @@ export function drawTwoPlayerCards(world: World): void {
   delete game.firstDraw;
 
   const satellites: RegionId[] = [];
-  let escalations = 0;
+  const escalations: CardId[] = [];
   let relapseCount = 0;
   const drawnCities: CityId[] = [];
 
@@ -989,8 +989,8 @@ export function drawTwoPlayerCards(world: World): void {
       satellites.push(card.region);
       game.playerDiscard.push(cardId);
     } else if (card.kind === "escalation") {
-      escalations += 1;
-      game.playerDiscard.push(cardId);
+      escalations.push(cardId);
+      if (earlyDiscard) game.playerDiscard.push(cardId);
     } else if (card.kind === "relapse") {
       relapseCount += 1;
       game.playerDiscard.push(cardId);
@@ -1014,7 +1014,7 @@ export function drawTwoPlayerCards(world: World): void {
 
   // Resolve Relapse if drawn (hand limit runs via the stack's `check-hand-limit` frame after any Escalations)
   for (let i = 0; i < relapseCount; i++) {
-    triggerRelapse(world, "drawn from Player deck", escalations > 0);
+    triggerRelapse(world, "drawn from Player deck", escalations.length > 0);
   }
 
   // Monitored liabilities: if you draw 2 City cards of matching affiliation at end of turn, lose 1 cover
@@ -1034,13 +1034,17 @@ export function drawTwoPlayerCards(world: World): void {
   }
 
   // Queue Escalations directly on `world.stack` above `check-hand-limit` (rulebook p. 15)
-  if (escalations > 0) {
+  if (escalations.length > 0) {
     const frames: EffectFrame[] = [];
-    for (let k = escalations; k >= 1; k--) {
+    for (let k = escalations.length; k >= 1; k--) {
       frames.push({
         t: "decide",
         decision: { t: "escalation", step: "increase", escalationsLeft: k },
       });
+    }
+    if (!earlyDiscard) {
+      game.escalationsInPlay = escalations;
+      frames.push({ t: "discard-escalations" });
     }
     pushEffect(world, ...frames);
   }

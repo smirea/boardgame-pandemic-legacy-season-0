@@ -142,7 +142,7 @@
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
       <div class="task">
-        <h2>Escalation</h2>
+        <h2>Escalation{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
         <button class="print" type="button" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
           <PlayingCard {stock} card={escalation} thumbnail />
         </button>

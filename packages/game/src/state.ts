@@ -532,6 +532,7 @@ export type EffectFrame =
   | { t: "wait-actions" }
   | { t: "mop-up" }
   | { t: "wait-draw-cards" }
+  | { t: "discard-escalations" }
   | { t: "check-hand-limit" }
   | { t: "check-hassled" }
   | { t: "start-threat-step" }
@@ -607,6 +608,7 @@ export type Game = {
   satellitePool?: RegionId[];
   playerDeck: CardId[];
   firstDraw?: CardId;
+  escalationsInPlay?: CardId[];
   playerDeckPiles: PlayerDeckPile[];
   playerDiscard: CardId[];
   threatDeck: ThreatCard[];

@@ -58,6 +58,23 @@ function startPlayingGame(seed = 10, playerCount: 2 | 3 | 4 = 3): GameSession {
 }
 
 describe("Pandemic Legacy: Season 0 rules", () => {
+  test("both Escalations stay out of the Player discard until the second one resolves", () => {
+    const initial = stagePhase(startPlayingGame().state.world, "playing.draw");
+    const game = initial.game!;
+    const player = initial.table.seats.find((s) => s.seat === game.active)!.player;
+    const pair = game.playerDeck.filter((id) => game.playerCards[id]!.kind === "escalation").slice(0, 2);
+    game.playerDeck = [...pair, ...game.playerDeck.filter((id) => !pair.includes(id))];
+    const session = createGameSession({ world: initial });
+    send(session, { type: "DRAW_PLAYER_CARDS", player });
+    const discarded = () => viewFor(session.state.world, player).game!.playerDiscard
+      .filter(({ id }) => pair.includes(id)).map(({ id }) => id);
+    for (let step = 0; step < 6; step++) {
+      expect(discarded()).toEqual([]);
+      send(session, { type: "DECIDE", player, answer: { t: "escalation" } });
+    }
+    expect(discarded()).toEqual(pair);
+  });
+
   test("after a save and seat change, the second reveal resolves the pair in the same order as a single draw", () => {
     const initial = stagePhase(startPlayingGame().state.world, "playing.draw");
     const game = initial.game!;

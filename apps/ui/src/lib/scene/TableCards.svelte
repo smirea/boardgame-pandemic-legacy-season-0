@@ -32,7 +32,7 @@
     { key: "playerDiscard", label: "Player discard", print: stock.playerDiscard.at(-1)?.print, count: stock.playerDiscard.length },
     { key: "threatDiscard", label: "Threat discard", print: stock.threatDiscard.at(-1)?.print, count: stock.threatDiscard.length },
     { key: "end", label: "Game end area", print: stock.end.at(-1)?.print, count: stock.end.length },
-    { key: "first", label: "First draw", print: stock.first.at(-1)?.print, count: stock.first.length },
+    { key: "first", label: stock.first.length > 1 ? "Two cards faceup" : "Card faceup", print: stock.first.at(-1)?.print, count: stock.first.length },
   ] as const);
 
   type Pose = { x: number; y: number; width: number; turn: number; flip: number };

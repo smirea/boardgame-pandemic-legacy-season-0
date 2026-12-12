@@ -192,6 +192,7 @@ export type PlayerView = {
     activeRestrictions: Campaign["restrictions"];
     playerDeckCount: number;
     firstDraw?: { id: string; card: PlayerCard };
+    escalationsInPlay?: { id: string; card: PlayerCard }[];
     playerDiscard: { id: string; card: PlayerCard }[];
     threatDeckCount: number;
     threatDiscard: ThreatCard[];
@@ -557,6 +558,7 @@ export function viewFor(
           activeRestrictions: g.activeRestrictions,
           playerDeckCount: g.playerDeck.length,
           ...(g.firstDraw ? { firstDraw: { id: g.firstDraw, card: g.playerCards[g.firstDraw]! } } : {}),
+          ...(g.escalationsInPlay && { escalationsInPlay: g.escalationsInPlay.map((id) => ({ id, card: g.playerCards[id]! })) }),
           playerDiscard: g.playerDiscard.map((id) => ({ id, card: g.playerCards[id]! })),
           threatDeckCount: g.threatDeck.length,
           threatDiscard: g.threatDiscard,

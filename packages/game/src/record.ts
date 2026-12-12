@@ -152,6 +152,8 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
   for (const { command, patch } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
+    if (command.type === "DRAW_PLAYER_CARDS" && patch.some(({ p }) => p[2] === "playerDiscard") &&
+      !patch.some(({ p }) => p[2] === "escalationsInPlay")) rules.earlyEscalationDiscard = true;
     const readings = new Set<string>();
     for (const { p, v } of patch) {
       if (p[1] !== "game" || !v || typeof v !== "object") continue;

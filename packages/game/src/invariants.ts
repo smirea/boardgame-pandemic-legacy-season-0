@@ -156,6 +156,10 @@ export function violations(world: World): string[] {
       }
     };
     if (game.firstDraw) mark(game.firstDraw, "firstDraw");
+    for (const id of game.escalationsInPlay ?? []) {
+      mark(id, "escalationsInPlay");
+      if (game.playerCards[id]?.kind !== "escalation") errs.push(`Invalid Escalation card ${id}`);
+    }
     for (const id of game.playerDeck) mark(id, "playerDeck");
     for (const id of game.playerDiscard) mark(id, "playerDiscard");
     for (const s of game.seats) {
