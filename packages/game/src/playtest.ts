@@ -24,6 +24,7 @@ import {
   advanceThroughMonth,
   burnActiveAlias,
   createGameSession,
+  enterCity,
   handLimit,
   markUnknownElimination,
   optionsFor,
@@ -32,6 +33,8 @@ import {
   phaseOf,
   removePlayerDeckCard,
   SEAT_IDS,
+  shiftPlayerDeckCard,
+  shuffle,
   topDecision,
   violations,
 } from "./index";
@@ -492,6 +495,108 @@ function europeTarget(g: Game, city: CityId): ActiveObjective {
     hiddenCardId: takeCard(g, `city:${city}`), targetRevealed: false,
     trialCardIds: [], eliminatedCities: [], debriefComplete: 154, debriefFail: 202,
   };
+}
+
+function dealCrowdedDecember(world: World, rendezvous: CityId) {
+  const g = world.game!;
+  const pool = g.seats.flatMap(seat => g.players[seat].hand.splice(0));
+  for (const seat of g.seats) {
+    enterCity(world, seat, seat === "seat-1" || seat === "seat-2" ? rendezvous : "novosibirsk", { by: "setup" });
+  }
+  // Four rounds of draws leave enough cards for the team already in play and four full hands.
+  const turns = 4 * g.seats.length;
+  g.turn += turns;
+  for (const entry of g.log) if (entry.t === "turn") entry.turn = g.turn;
+  for (let i = 0; i < turns * 2; i++) {
+    const id = shiftPlayerDeckCard(g);
+    if (!id) throw new Error("December deck exhausted before the rendezvous");
+    const card = g.playerCards[id];
+    if (card.kind === "city" || card.kind === "event") {
+      pool.push(id);
+    } else {
+      g.playerDiscard.push(id);
+      if (card.kind === "satellite") {
+        g.satellites.push(card.region);
+        g.supplies.satellites--;
+      }
+      if (card.kind === "escalation") {
+        g.stats.escalations++;
+        g.threatLevelIndex++;
+      }
+    }
+  }
+
+  // Exchange only ordinary cards. Keep the remaining piles, special positions and sealed target intact.
+  const ordinary = (id: CardId) => ["city", "event"].includes(g.playerCards[id].kind);
+  const remaining = g.playerDeck.filter(ordinary);
+  pool.push(...remaining);
+  function draw(match: (id: CardId) => boolean) {
+    const index = pool.findIndex(match);
+    if (index < 0) throw new Error("Missing card for the December rendezvous");
+    return pool.splice(index, 1)[0]!;
+  }
+  function city(affiliation?: Affiliation) {
+    return draw(id => {
+      const card = g.playerCards[id];
+      return card.kind === "city" && (!affiliation || pack.cityById[card.city].affiliation === affiliation);
+    });
+  }
+  // Leave at least two possible LION'S TOOTH cities after the table rules out visible cards.
+  const otherCenter = draw(id => {
+    const card = g.playerCards[id];
+    return card.kind === "city" && world.campaign.cities[card.city].controlCenter;
+  });
+  const lead = g.players["seat-1"].hand;
+  lead.push(draw(id => id === `city:${rendezvous}`));
+  for (let i = 0; i < 5; i++) {
+    lead.push(city("allied"));
+    g.playerDiscard.push(city("allied"));
+  }
+  if (lead.length < handLimit(world, "seat-1")) lead.push(city("neutral"));
+  for (const seat of g.seats.slice(1)) {
+    const hand = g.players[seat].hand;
+    hand.push(draw(id => g.playerCards[id].kind === "event"));
+    while (hand.length < handLimit(world, seat)) hand.push(city());
+  }
+  const spent = pool.length + 1 - remaining.length;
+  if (spent < 0) throw new Error("Too few December draws to fill every hand");
+  g.playerDiscard.push(...pool.splice(0, spent));
+  const rest = shuffle(world.campaign.rng, [...pool, otherCenter]);
+  g.playerDeck = g.playerDeck.map(id => ordinary(id) ? rest.shift()! : id);
+}
+
+function crowdedDecember(seed: number, players: Players, branch: "cia" | "sabik") {
+  const names = ["Alexandra Montgomery", "Christopher Villeneuve", "Valentina Konstantinova", "Maximilian de la Croix"];
+  const roster = players.map((p, i) => p.name === `Agent ${i + 1}` ? { ...p, name: names[i]! } : p);
+  const start = createSeatedAtMonth(seed, roster, 12, { sabikChoice: branch === "cia" ? "decline" : "accept" });
+  const c = start.campaign;
+  // A Control Center may own the hidden card. Choose the meeting point using only public information.
+  const rendezvous = c.cities["los-angeles"].controlCenter ? "toronto" : "los-angeles";
+  c.funding = 8;
+  c.cities[rendezvous].permanentSafehouse = true;
+  c.cities.novosibirsk.permanentSafehouse = true;
+  for (const color of PASSPORT_COLORS) c.wardrobe.operatives[color].fixed = true;
+  configureAlias(start, "green", "allied", { occupation: "research-assistant" });
+  c.passports.black.aliases.neutral.name = "Alexandra Marie van Rensselaer";
+  c.passports.green.aliases.allied.name = "Dr. Christopher James Villeneuve";
+  c.passports.pink.aliases.soviet.name = "Valentina Aleksandrovna Kuznetsova";
+  c.passports.white.aliases.soviet.name = "Maksim Konstantinovich Vorontsov";
+  // The automated October award can occupy one of the three slots needed for this kit.
+  const kit = c.passports.black.aliases.neutral.assets;
+  const goggles = kit.findIndex(a => a.id === "infrared-goggles");
+  if (goggles >= 0) c.passports.pink.aliases.soviet.assets.push(...kit.splice(goggles, 1));
+  attachAssetSafe(start, "black", "neutral", "visa-1", "novosibirsk");
+  attachAssetSafe(start, "black", "neutral", "politician", rendezvous);
+  attachAssetSafe(start, "black", "neutral", "spy-camera");
+  const world = advanceToPlayingActions(start, roster, {
+    "seat-1": "neutral", "seat-2": "allied", "seat-3": "soviet", "seat-4": "soviet",
+  });
+  setBoardCubes(world, { london: 2, moscow: 3, tokyo: 1 });
+  setBoardAgents(world, { [rendezvous]: 2, "san-francisco": 3, atlanta: 2, london: 3, paris: 2,
+    istanbul: 3, cairo: 2, moscow: 3, tokyo: 2, peking: 2, "sao-paulo": 3 });
+  placeTeam(world, "allied-1", branch === "cia" ? rendezvous : "san-francisco");
+  dealCrowdedDecember(world, rendezvous);
+  return world;
 }
 
 const scenarios: PlaytestScenario[] = [
@@ -1051,6 +1156,26 @@ const scenarios: PlaytestScenario[] = [
       c.cities.novosibirsk.permanentSafehouse = true;
       return w;
     },
+  },
+
+  {
+    id: "december-cia-crowded",
+    title: "December · CIA — Pursuit at San Francisco",
+    seats: [4],
+    description: "Four full hands. Carry the Allied team to the last Pursuit token or fly to PEARL.",
+    missionBrief: "Compare driving the team with carrying it to San Francisco. Try exchanging intel with the Research Assistant and check the Visa and Spy Camera before committing.",
+    focusTargets: ["drive-team", "share-intel", "visa-move", "politician-give"],
+    build: (seed, players) => crowdedDecember(seed, players, "cia"),
+  },
+
+  {
+    id: "december-sabik-crowded",
+    title: "December · Sabik — A second team for Cooper",
+    seats: [4],
+    description: "Four full hands. Choose five Allied cards for a second team and bring it to San Francisco.",
+    missionBrief: "Check why Cooper needs another team. Compare the local card as flight fare, shared intel or payment for assembly, then move the second team and acquire the target.",
+    focusTargets: ["assemble-team", "drive-team", "acquire-targets", "unrecorded-flight"],
+    build: (seed, players) => crowdedDecember(seed, players, "sabik"),
   },
 
   {
