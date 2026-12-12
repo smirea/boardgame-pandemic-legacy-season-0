@@ -33,12 +33,13 @@ export function scan(card: Card, reverse: boolean) {
 
 export async function printCard(
   { palette, mapBase }: CardStock,
-  card: Card,
+  card: Card | null,
   reverse: boolean,
   marks: CardMarks,
   resolution: number,
 ) {
   if (reverse) return paintCardBack(palette, resolution);
+  if (!card) throw new Error("Cannot print the face of a hidden card");
   const { face, title, text } = card;
   switch (face.kind) {
     case "city":

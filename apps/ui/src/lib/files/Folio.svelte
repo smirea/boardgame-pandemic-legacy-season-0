@@ -15,7 +15,7 @@
   let query = $state("");
   let cursor = $state<string>();
   function bookmark(item: Leaf) {
-    return item.id ?? item.card ?? JSON.stringify([item.title, item.source, item.text]);
+    return item.id ?? (typeof item.card === "string" ? item.card : item.card?.id) ?? JSON.stringify([item.title, item.source, item.text]);
   }
   const matches = $derived(leaves.filter(item =>
     [item.title, item.text, item.source, item.mark ?? "", ...(item.stock?.map(s => s.name) ?? [])]
@@ -24,8 +24,8 @@
   const start = $derived(Math.floor(Math.max(0, index) / pageSize) * pageSize);
   const leaf = $derived(matches[index]);
   const key = $derived(leaf && bookmark(leaf));
-  const card = $derived(leaf?.card ? getCard(leaf.card) : null);
-  const stock = $derived(card ? loadCardStock() : null);
+  const card = $derived(typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card);
+  const stock = $derived(card || leaf?.faceDown ? loadCardStock() : null);
   let transcript = $state<string>();
 
   $effect(() => { cursor = key; });
@@ -92,6 +92,12 @@
               <div class="print" class:landscape={card.face.kind === "operations"}>
                 {#await stock then ready}
                   <PlayingCard stock={ready} {card} />
+                {/await}
+              </div>
+            {:else if leaf.faceDown && stock}
+              <div class="print">
+                {#await stock then ready}
+                  <PlayingCard stock={ready} reverse card={null} />
                 {/await}
               </div>
             {:else if leaf.stock}

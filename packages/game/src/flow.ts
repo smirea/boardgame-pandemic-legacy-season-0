@@ -801,12 +801,8 @@ export function setupPlayerDeck(world: World): void {
 
   // Rule D: Add Satellite cards to piles starting from the right (pile index 4 down to 0)
   if (hasRule(c, "D")) {
-    const activeRegions = pack.regions.filter(
-      (r) =>
-        !c.destroyedSatellites.includes(r) &&
-        pack.cities.some((ct) => ct.region === r && c.cities[ct.id].controlCenter),
-    );
-    const satRegions = shuffle(c.rng, activeRegions).slice(0, 5); // 6th card stays in reserve!
+    game.satellitePool = eligibleSatelliteRegions(c);
+    const satRegions = shuffle(c.rng, [...game.satellitePool]).slice(0, 5);
     for (let i = 0; i < satRegions.length; i++) {
       const region = satRegions[i]!;
       const satId = `satellite:${region}`;
@@ -1539,10 +1535,7 @@ export function enterInfiltrationRoom(
       break;
     }
     case "lg-briefing-room": {
-      const reserveEvents = c.unlockedEvents.filter(
-        (ev) => !Object.values(game.playerCards).some((pc) => pc.kind === "event" && pc.event === ev),
-      );
-      if (reserveEvents.length > 0) {
+      if (activeEventsInReserve(world).length > 0) {
         pushDecision(world, { t: "room-choice", seat, room: "lg-briefing-room" });
       }
       break;
@@ -1563,6 +1556,27 @@ export function enterInfiltrationRoom(
     default:
       break;
   }
+}
+
+function eligibleSatelliteRegions(c: World["campaign"]) {
+  return pack.regions.filter(r => !c.destroyedSatellites.includes(r) &&
+    pack.cities.some(ct => ct.region === r && c.cities[ct.id].controlCenter));
+}
+
+export function reserveCards(world: World) {
+  const { campaign: c, game: g } = world;
+  const inUse = new Set<string>();
+  for (const card of g ? [...g.threatDeck, ...g.threatDiscard, ...g.gameEndArea] : []) {
+    if (card.kind === "infection") inUse.add(card.infectionId);
+  }
+  const eligible = g?.satellitePool ??
+    (g && Object.values(g.playerCards).some(card => card.kind === "satellite") ? eligibleSatelliteRegions(c) : []);
+  return {
+    events: activeEventsInReserve(world),
+    infections: c.infectionCards.filter(card => !inUse.has(card.id)),
+    satellites: hasRule(c, "D") ? pack.regions.filter(r => !eligible.includes(r) && !c.destroyedSatellites.includes(r)) : [],
+    sealedSatellite: eligible.length > 5,
+  };
 }
 
 export function activeEventsInReserve(world: World): EventId[] {

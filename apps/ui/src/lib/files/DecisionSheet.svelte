@@ -4,7 +4,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { legacy, operation, reports, type FileDecision } from "./documents.ts";
 
-  let { decision, palette, onanswer }: Pick<FieldFilesProps, "palette" | "onanswer"> & { decision: FileDecision } = $props();
+  let { decision, palette, solo, onanswer }: Pick<FieldFilesProps, "palette" | "onanswer" | "solo"> & { decision: FileDecision } = $props();
 
   type Responses = Extract<FileAnswer, { t: "psych-questions" }>["answers"];
   const binary = ["AGREE", "DISAGREE"] as const;
@@ -94,7 +94,7 @@
     {#if onanswer}
       <span>{decision.t === "file-report" ? "Keep one copy and destroy the other." :
         decision.t === "psych-questions" ? "Personnel file" : "Intelligence file"}</span>
-      <button type="button" class="send" disabled={!answer} onclick={() => answer && onanswer?.(answer)}>Propose to group</button>
+      <button type="button" class="send" disabled={!answer} onclick={() => answer && onanswer?.(answer)}>{solo ? (decision.t === "file-report" ? "File report" : "Submit answers") : "Propose to group"}</button>
     {:else}
       <span>Read only</span>
     {/if}

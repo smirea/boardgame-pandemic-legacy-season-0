@@ -7,11 +7,12 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
 
-  let { session, view, palette, onmenu }: {
+  let { session, view, palette, onmenu, onfiles }: {
     session: SessionView;
     view: PlayerView;
     palette: Palette;
     onmenu: () => void;
+    onfiles: () => void;
   } = $props();
   const seats = $derived(view.table.seats);
   const month = $derived(view.campaign.monthName);
@@ -44,6 +45,7 @@
   <div class="coast"></div>
   <header>
     <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
+    <button type="button" onclick={onfiles}>Field files</button>
     {#if session.room}
       <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {copied || "Copy invitation ↗"}</button>
     {/if}

@@ -6,6 +6,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
+  import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -29,10 +30,11 @@
     | { kind: "calendar"; month: number }
     | { kind: "log" | "decks" | "history" };
 
-  let { session, assets, onmenu, onbox, onpassport, passive = false }: {
+  let { session, assets, onmenu, onfiles, onbox, onpassport, passive = false }: {
     session: SessionView;
     assets: DeskAssetBundle;
     onmenu: () => void;
+    onfiles: (section: Folder) => void;
     onbox?: () => void;
     onpassport?: (id: SeatId) => void;
     passive?: boolean;
@@ -57,7 +59,11 @@
 
   $effect(() => {
     void session.revision;
-    untrack(() => { choice = null; detail = null; page = 0; });
+    untrack(() => {
+      choice = null;
+      detail = null;
+      page = 0;
+    });
   });
 
   function choose(label: string, options: OptionItem[]) {
@@ -142,6 +148,7 @@
       <nav aria-label="Table supplies">
         <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {game.playerDeckCount}/{game.threatDeckCount}</button>
         <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
+        <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
       </nav>
     </div>
@@ -227,10 +234,11 @@
                 {/each}
                 <h3>{game.playerDeckCount} player cards · {game.threatDeckCount} threats</h3>
                 {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
-                <h3>Player discard</h3>
-                <p>{game.playerDiscard.map((p) => playerCard(p.card).title).join(" · ") || "Empty"}</p>
-                <h3>Threat discard</h3>
-                <p>{game.threatDiscard.map((p) => pack.cityById[p.city].name).join(" · ") || "Empty"}</p>
+                <div class="piles">
+                  <button type="button" onclick={() => { detail = null; onfiles("player"); }}>Player discard · {game.playerDiscard.length}</button>
+                  <button type="button" onclick={() => { detail = null; onfiles("threat"); }}>Threat discard · {game.threatDiscard.length}</button>
+                  <button type="button" onclick={() => { detail = null; onfiles("end"); }}>Game end area · {game.gameEndArea.length}</button>
+                </div>
                 {#if game.peekedThreatCards.length}
                   <h3>Revealed</h3>
                   <p>{game.peekedThreatCards.map((p) => pack.cityById[p.city].name).join(" · ")}</p>
@@ -287,6 +295,8 @@
   nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
   nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   nav button:hover, .date:hover { color: var(--signal-attention); }
+  .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
+  .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
   .contents { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }

@@ -1,13 +1,16 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
+  import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import Booklets from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
   import Lobby from "#lib/campaign/Lobby.svelte";
+  import FieldFiles from "#lib/files/FieldFiles.svelte";
+  import { pendingFile } from "#lib/files/documents.ts";
+  import type { FileAnswer, Folder } from "./surfaces.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
   import CharacterBuilder from "#lib/passports/CharacterBuilder.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
@@ -32,19 +35,24 @@
   const moment = $derived(session.moment);
   const decision = $derived(view.game?.pendingTop);
   let inventory = $state(false);
+  let folder = $state<Folder>();
+  function onfiles(section: Folder) {
+    folder = section;
+  }
   let booklets = $state<PassportColor>();
   const stage = $derived.by(() => {
     if (moment?.kind === "tally" || moment?.kind === "annual") return moment.kind;
     if (moment) return "briefing";
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
+    if (pendingFile(view)) return "decision";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
     if (view.phase === "over" || view.phase === "upkeep" || view.phase === "finished") return view.phase;
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
   });
   const travel = trackTravel(() => session);
-  const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" ||
+  const vote = $derived(session.ballots.length > 0 || moment?.kind === "ready" || stage === "decision" ||
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
   const covered = $derived(stage !== null && !aside);
@@ -57,6 +65,10 @@
     const clear = !view.game || !!moment;
     if (clear) untrack(() => { inventory = false; booklets = undefined; });
   });
+
+  function propose(answer: FileAnswer) {
+    session.send({ type: "DECIDE", player: view.viewer, answer });
+  }
 
   function agree(choice: Proposal) {
     if (choice.type === "ADVANCE") session.advance(session.revision);
@@ -79,11 +91,11 @@
 <svelte:window onkeydown={key} />
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
-  <div class="base" inert={covered}>
-    <GameTable {session} {assets} {onmenu} onbox={() => { if (!stage) inventory = true; }} onpassport={(seat) => { if (!stage) booklets = passportForSeat(view, seat); }} passive={stage !== null || session.readOnly} />
+  <div class="base" inert={covered || !!folder}>
+    <GameTable {session} {assets} {onmenu} {onfiles} onbox={() => { if (!stage) inventory = true; }} onpassport={(seat) => { if (!stage) booklets = passportForSeat(view, seat); }} passive={stage !== null || session.readOnly} />
   </div>
   {#if stage}
-    <div class="cover" class:aside inert={aside}>
+    <div class="cover" class:aside inert={aside || !!folder}>
       {#key stage}
         <div class="surface" inert={session.readOnly && !moment && !inventory}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
@@ -95,7 +107,12 @@
           {:else if stage === "passports" && booklets}
             <Booklets {session} {view} {palette} color={booklets} onclose={() => booklets = undefined} />
           {:else if stage === "lobby"}
-            <Lobby {session} {view} {palette} {onmenu} />
+            <Lobby {session} {view} {palette} {onmenu} onfiles={() => onfiles("intelligence")} />
+          {:else if stage === "decision"}
+            <div class="paperwork" class:group={session.mode !== "solo"}>
+              <FieldFiles {view} {palette} section="decision" solo={session.mode === "solo"}
+                onanswer={!session.readOnly && view.viewerSeat ? propose : undefined} />
+            </div>
           {:else if decision?.t === "create-aliases"}
             <CharacterBuilder {palette} live={{
               session, decision,
@@ -111,13 +128,23 @@
       {/key}
     </div>
     {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
-      <div class="peek">
+      <div class="peek" inert={!!folder}>
+        {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
         <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? (stage === "upkeep" ? "Return to budget" : stage === "finished" ? "Return to review" : "Return to briefing") : "Inspect board"} · Esc</button>
         {#if !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
       </div>
     {/if}
   {/if}
-  {#if vote && !aside && session.mode !== "solo"}
+  {#if folder}
+    <div class="records">
+      <Scrim label="Field files" onclose={() => folder = undefined} rise>
+        <div class="files">
+          <FieldFiles {view} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
+        </div>
+      </Scrim>
+    </div>
+  {/if}
+  {#if vote && !aside && !folder && session.mode !== "solo"}
     <div class="votes"><VoteStrip {session} {view} {palette} onagree={agree} /></div>
   {/if}
   {#if travel.current}
@@ -137,6 +164,10 @@
   .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); animation: uncover 240ms ease-out; }
   .cover.aside { opacity: 0; pointer-events: none; }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; animation: uncover 320ms ease-out; }
+  .records { position: absolute; inset: 0; z-index: var(--z-menu); }
+  .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }
+  .paperwork { position: absolute; inset: 0 0 var(--space-3); }
+  .paperwork.group { bottom: 6.25rem; }
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
   button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
   button:hover { color: var(--signal-attention); }

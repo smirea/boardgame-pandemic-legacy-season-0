@@ -9,14 +9,14 @@
     stock, card, marks = NO_MARKS, reverse = false, thumbnail = false,
   }: {
     stock: CardStock;
-    card: Card;
     marks?: CardMarks;
-    reverse?: boolean;
     thumbnail?: boolean;
-  } = $props();
+  } & ({ card: Card; reverse?: boolean } | { card: null; reverse: true }) = $props();
 
-  const src = $derived(scan(card, reverse));
-  const label = $derived(`${card.title} · ${card.face.kind}${reverse ? " · reverse" : ""}`);
+  const src = $derived(card && scan(card, reverse));
+  const hidden = $derived(!card || (reverse && card.back === "player"));
+  const label = $derived(hidden ? "Player card · face down" : `${card!.title} · ${card!.face.kind}${reverse ? " · reverse" : ""}`);
+  const id = $derived(hidden ? "back/player" : card!.id);
 
   function paint(element: HTMLElement) {
     let current = true;
@@ -33,11 +33,11 @@
 
 <span
   class="playing-card"
-  class:wide={card.face.kind === "reference"}
-  data-card={card.id}
+  class:wide={card?.face.kind === "reference"}
+  data-card={id}
   role="img"
   aria-label={label}
-  {@attach feedback("PlayingCard", () => ({ id: card.id, reverse, marks }))}
+  {@attach feedback("PlayingCard", () => ({ id, reverse, marks }))}
 >
   {#if src}
     <ArchivePrint {src} label={label} lazy={thumbnail} />

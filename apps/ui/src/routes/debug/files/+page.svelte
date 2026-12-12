@@ -15,6 +15,10 @@
   const modes: Section[] = ["decision", "intelligence", "personnel", "manual", "reserve"];
   const full = milestone("finished-cia");
   full.campaign.unlockedEvents = pack.events.map(i => i.id);
+  full.campaign.reserve = {
+    events: [...full.campaign.unlockedEvents], satellites: [...pack.regions], sealedSatellite: false,
+    infections: pack.cities.map(({ id }) => ({ id, city: id, startingIntensity: 1 })),
+  };
   full.campaign.availableAssets = pack.assets.map(i => i.id);
   full.campaign.availableLiabilities = pack.liabilities.map(i => i.id);
   full.campaign.restrictions = pack.restrictions.map(i => i.id);
@@ -104,6 +108,7 @@
       availableAssets: [], availableLiabilities: [], availablePermanentSafehouses: 0, availableCounterSurveillance: 0,
       availableTunnels: 0, availableContaminationStickers: 0, availableChronicInfections: 0, unlockedEvents: [],
     });
+    projected.campaign.reserve = { events: [], infections: [], satellites: [], sealedSatellite: false };
     projected.game!.supplies.symptoms = [];
     present(projected, "reserve", "Spent reserve");
   }
@@ -139,6 +144,10 @@
       <button type="button" onclick={() => replacement(68, true)}>Postgame replacement</button>
       <button type="button" onclick={() => at("lobby", "intelligence")}>Empty files</button>
       <button type="button" onclick={() => empty()}>Spent reserve</button>
+      <button type="button" onclick={() => at("december-cia", "reserve")}>Sixth satellite</button>
+      <button type="button" onclick={() => at("january-postgame", "threat")}>Threat discard</button>
+      <button type="button" onclick={() => at("january-postgame", "player")}>Player discard</button>
+      <button type="button" onclick={() => at("january-postgame", "end")}>Game end area</button>
       <button type="button" onclick={() => present(full, "reserve", "All reserve items")}>Full reserve</button>
       <button type="button" onclick={() => { history.omit = [223]; show("06-01"); }}>No May report</button>
       <button type="button" onclick={() => { history.omit = [210, 223, 123]; show("10-05"); }}>No field reports</button>

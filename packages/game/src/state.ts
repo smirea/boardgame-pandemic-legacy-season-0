@@ -596,6 +596,7 @@ export type Game = {
     symptoms: string[];
   };
   playerCards: Record<CardId, PlayerCard>;
+  satellitePool?: RegionId[];
   playerDeck: CardId[];
   firstDraw?: CardId;
   playerDeckPiles: PlayerDeckPile[];

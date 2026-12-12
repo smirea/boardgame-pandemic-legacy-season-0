@@ -2,18 +2,25 @@
   import type { FieldFilesProps } from "#lib/game/surfaces.ts";
   import DecisionSheet from "./DecisionSheet.svelte";
   import Folio from "./Folio.svelte";
-  import { intelligence, personnel, reserve, pendingFile } from "./documents.ts";
+  import { discarded, intelligence, personnel, reserve, pendingFile } from "./documents.ts";
   import { manual } from "./manual.ts";
 
-  let { view, section, palette, onanswer, onclose }: FieldFilesProps = $props();
+  let { view, section, palette, solo, onnavigate, onanswer, onclose }: FieldFilesProps = $props();
   const decision = $derived(section === "decision" ? pendingFile(view) : null);
   const identity = $derived(JSON.stringify([section, decision, view.viewer, !!onanswer]));
   let inspecting = $state("");
   const files = $derived(section === "decision" && inspecting === identity ? "intelligence" : section);
-  const titles = { intelligence: "Intelligence", personnel: "Personnel", reserve: "Reserve", manual: "Field manual" };
+  const titles = {
+    intelligence: "Intelligence", personnel: "Personnel", reserve: "Reserve", manual: "Field manual",
+    player: "Player discard", threat: "Threat discard", end: "Game end area",
+  };
+  const library = ["intelligence", "personnel", "reserve", "manual"] as const;
+  const piles = ["player", "threat", "end"] as const;
+  const sections = $derived(view.game ? [...library, ...piles] : library);
   const leaves = $derived.by(() => {
     switch (files) {
       case "decision": return [];
+      case "player": case "threat": case "end": return discarded(view, files);
       case "intelligence": return intelligence(view.campaign).reverse();
       case "personnel": return personnel(view.campaign).reverse();
       case "reserve": return reserve(view);
@@ -24,6 +31,13 @@
 
 <div class="desk">
   <div class="tabs">
+    {#if onnavigate}
+      <nav aria-label="Field files">
+        {#each sections as id (id)}
+          <button type="button" aria-pressed={section === id} onclick={() => onnavigate?.(id)}>{titles[id]}</button>
+        {/each}
+      </nav>
+    {/if}
     {#if decision && view.campaign.intelFile.length}
       <button type="button" onclick={() => inspecting = inspecting === identity ? "" : identity}>
         {files === "decision" ? "Open intelligence" : "Return to form"}
@@ -35,7 +49,7 @@
     {#key identity}
       {#if decision}
         <div class="form" hidden={files !== "decision"}>
-          <DecisionSheet {decision} {palette} {onanswer} />
+          <DecisionSheet {decision} {palette} {solo} {onanswer} />
         </div>
       {:else if files === "decision"}
         <p>No decision pending</p>
@@ -55,7 +69,9 @@
   }
   .spread { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .form { width: 100%; }
-  .tabs { display: flex; justify-content: end; gap: var(--space-2); }
+  .tabs { display: flex; justify-content: space-between; gap: var(--space-2); }
+  nav { display: flex; gap: var(--space-2); }
+  nav button[aria-pressed="true"] { background: var(--surface-manila); color: var(--ink-paper); }
   button { background: var(--surface-chrome); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-3); cursor: pointer; }
   button:hover { color: var(--signal-attention); }
 </style>

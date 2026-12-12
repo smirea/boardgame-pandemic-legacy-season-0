@@ -1,4 +1,5 @@
 import { pack, type Decision, type PlayerView } from "@repo/game";
+import { infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
@@ -10,7 +11,8 @@ export type Leaf = {
   title: string;
   source: string;
   text: string;
-  card?: string;
+  card?: string | Card;
+  faceDown?: boolean;
   art?: string;
   mark?: string;
   links?: readonly string[];
@@ -117,6 +119,18 @@ export function personnel(c: Campaign): Leaf[] {
   });
 }
 
+function cardLeaf(card: Card, source: string, id = card.id): Leaf {
+  return { id, card, title: card.title, text: card.text, source };
+}
+
+export function discarded(view: PlayerView, section: "player" | "threat" | "end") {
+  const g = view.game;
+  if (!g) return [];
+  if (section === "player") return g.playerDiscard.toReversed().map(({ card, id }) => cardLeaf(playerCard(card), "Player", id));
+  return (section === "threat" ? g.threatDiscard : g.gameEndArea).toReversed().map(card =>
+    cardLeaf(threatCard(card), card.kind === "infection" ? "Infection" : "Threat", card.id));
+}
+
 export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
   const stock: NonNullable<Leaf["stock"]> = [
     { name: "Permanent safehouses", count: c.availablePermanentSafehouses, symbol: "safehouse" },
@@ -153,12 +167,16 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
       leaves.unshift({ title: r.title, source: "Replacement objective", text: r.text, card: item.id });
     }
   }
-  const inPlay = new Set(game?.pickedEvents);
-  if (game) for (const { card } of [...game.playerDiscard, ...game.seats.flatMap(s => game.players[s].hand)]) {
-    if (card.kind === "event") inPlay.add(card.event);
+  for (const { city, startingIntensity } of c.reserve.infections) {
+    leaves.push(cardLeaf(infection(city, startingIntensity), "Infection"));
   }
-  for (const id of c.unlockedEvents) {
-    if (inPlay.has(id)) continue;
+  for (const region of c.reserve.satellites) {
+    leaves.push(cardLeaf(playerCard({ id: `satellite:${region}`, kind: "satellite", region }), "Satellite"));
+  }
+  if (c.reserve.sealedSatellite) {
+    leaves.push({ title: "Satellite", source: "Face down", text: "", faceDown: true });
+  }
+  for (const id of c.reserve.events) {
     const { name, text } = pack.eventById[id];
     leaves.push({ title: name, source: "Event", text, card: `event/${id}` });
   }

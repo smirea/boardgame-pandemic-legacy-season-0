@@ -1,7 +1,7 @@
 import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
-import { eligibleCitiesForUnknownObjective, escalationIncludesPursuit } from "./flow";
+import { eligibleCitiesForUnknownObjective, escalationIncludesPursuit, reserveCards } from "./flow";
 import {
   cityOfCard,
   effectiveSurveillance,
@@ -126,6 +126,7 @@ export type PlayerView = {
     diseaseCubeSupplyMax: number;
     destroyedSatellites: RegionId[];
     unlockedEvents: Campaign["unlockedEvents"];
+    reserve: ReturnType<typeof reserveCards>;
     availableAssets: Campaign["availableAssets"];
     availableLiabilities: Campaign["availableLiabilities"];
     availablePermanentSafehouses: number;
@@ -360,6 +361,7 @@ export function viewFor(
       diseaseCubeSupplyMax: c.diseaseCubeSupplyMax,
       destroyedSatellites: c.destroyedSatellites,
       unlockedEvents: c.unlockedEvents,
+      reserve: reserveCards(world),
       availableAssets: c.availableAssets,
       availableLiabilities: c.availableLiabilities,
       availablePermanentSafehouses: c.availablePermanentSafehouses,

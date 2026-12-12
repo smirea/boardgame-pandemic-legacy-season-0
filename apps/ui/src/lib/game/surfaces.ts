@@ -60,10 +60,14 @@ export type FileAnswer = Extract<Answer, {
   t: "psych-questions" | "transmission-report" | "deployment-report" | "file-report";
 }>;
 
+export type Folder = "intelligence" | "personnel" | "manual" | "reserve" | "player" | "threat" | "end";
+
 export type FieldFilesProps = {
   view: PlayerView;
   palette: Palette;
-  section: "intelligence" | "personnel" | "manual" | "reserve" | "decision";
+  section: Folder | "decision";
   onanswer?: (answer: FileAnswer) => void;
+  solo?: boolean;
+  onnavigate?: (section: Folder) => void;
   onclose?: () => void;
 };

@@ -6,6 +6,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { sameProposal, type Proposal } from "#lib/session/agreement.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { reports } from "#lib/files/documents.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { session, view, palette, onagree }: {
@@ -34,8 +35,8 @@
         const answer = choice.answer;
         if ("choice" in answer && typeof answer.choice === "string") return answer.choice;
         if (answer.t === "file-report") return `File ${answer.chosen}`;
-        if (answer.t === "deployment-report") return answer.answer;
-        if (answer.t === "transmission-report") return answer.method;
+        if (answer.t === "deployment-report") return reports[answer.t][answer.answer];
+        if (answer.t === "transmission-report") return reports[answer.t][answer.method];
         if (answer.t === "psych-questions") return Object.values(answer.answers).join(" / ");
         return view.options.find((o) => sameProposal(o.command, choice))?.label ?? "Selected";
       }
