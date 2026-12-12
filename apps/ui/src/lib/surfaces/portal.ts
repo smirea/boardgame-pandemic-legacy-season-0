@@ -101,15 +101,25 @@ export function anchoredTopLayer(
 
 let activeSlipDismiss: (() => void) | null = null;
 
+function escapeInspection(event: KeyboardEvent) {
+  if (!activeSlipDismiss || event.key !== "Escape" || event.defaultPrevented) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.repeat) activeSlipDismiss();
+}
+
 export function claimActiveSlip(dismiss: () => void) {
   if (activeSlipDismiss && activeSlipDismiss !== dismiss) {
     activeSlipDismiss();
   }
   activeSlipDismiss = dismiss;
+  window.addEventListener("keydown", escapeInspection, true);
 }
 
 export function releaseActiveSlip(dismiss: () => void) {
-  if (activeSlipDismiss === dismiss) activeSlipDismiss = null;
+  if (activeSlipDismiss !== dismiss) return;
+  activeSlipDismiss = null;
+  window.removeEventListener("keydown", escapeInspection, true);
 }
 
 export function centeredTopLayer(): Attachment<HTMLElement> {

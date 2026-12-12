@@ -122,10 +122,7 @@
       dismissAll();
       return;
     }
-    if ((visible || openTimer) && event.key === "Escape") {
-      event.preventDefault();
-      dismissAll();
-    }
+    if (openTimer && event.key === "Escape") dismissAll();
   }
 
   function handleWindowPointerDown(event: PointerEvent) {

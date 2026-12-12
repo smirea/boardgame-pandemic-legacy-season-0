@@ -11,6 +11,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import { claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { cabinet, type Choice } from "./cabinet.ts";
@@ -75,6 +76,13 @@
     tile = button;
   }
 
+  $effect(() => {
+    if (!hover || disabled) return;
+    const dismiss = () => inspect();
+    claimActiveSlip(dismiss);
+    return () => releaseActiveSlip(dismiss);
+  });
+
   function fit(choice: Choice) {
     if (disabled) return;
     const { slot, value } = choice;
@@ -91,12 +99,6 @@
   }
 
   function navigate(e: KeyboardEvent & { currentTarget: HTMLButtonElement }, cols: number) {
-    if (e.key === "Escape" && hover) {
-      e.preventDefault();
-      e.stopPropagation();
-      inspect();
-      return;
-    }
     const button = e.currentTarget;
     const buttons = button.parentElement!.querySelectorAll("button");
     const i = Array.from(buttons).indexOf(e.currentTarget);
