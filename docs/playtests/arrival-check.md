@@ -10,7 +10,7 @@ With a full chat, Tab from the draft to Send and have a teammate play Airlift. A
 
 The booklet now sits a little higher and gives the impression more space. A round impression uses the spare canvas margin, except for the specially drawn Paris and Istanbul marks. Opening chat moves the stamp and art recovery controls to its right, above even a raised hand card. The stamp still passes pointer input through to the table.
 
-During remote Undo I also saw focus drop to the document body from **Return to reward** and **Retry travel art**. The table's focus helper now handles removal of either surface.
+During remote Undo I also saw focus drop to the document body from **Return to reward** and **Retry travel art**. The reveal uses the table's focus helper. Players can enter the artwork warning long after it appears, so the warning remembers the control they came from when they focus it.
 
 ## Repeat the checks
 
@@ -24,3 +24,9 @@ During remote Undo I also saw focus drop to the document body from **Return to r
 The motion checks used the debug toggle and a temporary reduced-motion media query override for JavaScript in the host tab. Image failures used an invalid book image source in the preview. These checks did not change OS settings or simulate a signaling outage. The preview throttles inactive tabs, so the measurements describe placement and order, not frame rate. See [portrait recovery](portrait-recovery.md) for the separate artwork failure matrix.
 
 All six root checks passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (161 passed) and `build`. No tests changed.
+
+## After Neon review of `afb635b`
+
+Reproduced lost focus after closing Decks and after entering the warning from Open box when the warning first appeared without a focused control. A host's Undo bypassed the normal exit through Retry or Skip. All three exits now restore focus on removal if the warning held focus.
+
+Repeated in the built app with a connected peer at both sizes. Used crowded Sabik with Black Neutral missing Washington in North America, drove to Atlanta, then drove to Washington with the book blocked. On separate visits, open Decks or Field files, press Escape, retry while blocked and have the host undo. Focus returned to the respective button. Starting with focus on the document body, move to Open box and retry. Undo returned to Open box. In chat, Tab from a new draft to Send, retry, Tab to Skip and undo. Send regained focus with the draft intact. At 1728 I also restored the book and retried with Enter. The North America case opened once and Undo during inspection returned to Send. At both sizes the debug Skip, successful Retry and Escape returned to the launcher. All six checks passed again.

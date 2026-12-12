@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { tick } from "svelte";
   import AgentPortrait, { retryDrawings } from "#lib/agents/AgentPortrait.svelte";
   import { loosePiece } from "#lib/agents/builderCatalog.ts";
   import { ImageAssetError, loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
@@ -37,7 +38,7 @@
   const writing = $derived(active instanceof HTMLElement &&
     (active.isContentEditable || active.matches("textarea, input:not([type=checkbox], [type=radio], [type=range]), [data-feedback-engine]")));
 
-  rememberTrigger(() => reveal || !!recovery);
+  rememberTrigger(() => reveal);
 
   function rememberOrigin(target: EventTarget | null) {
     if (target instanceof HTMLElement && target !== document.body && !recovery?.contains(target)) {
@@ -45,21 +46,27 @@
     }
   }
 
-  function restoreFocus() {
-    if (!recovery?.contains(document.activeElement)) return;
-    if (origin?.isConnected && !origin.closest("[inert]")) origin.focus({ preventScroll: true });
-    if (recovery.contains(document.activeElement)) {
-      const controls = recovery.parentElement?.querySelectorAll<HTMLButtonElement>("button:enabled");
-      const next = Array.from(controls ?? []).find(button =>
-        !recovery?.contains(button) && !button.closest("[inert]") && button.checkVisibility({ visibilityProperty: true }));
-      next?.focus({ preventScroll: true });
-    }
-  }
+  // A remote Undo can remove the warning without running either button's handler.
+  $effect.pre(() => {
+    const panel = recovery;
+    if (!panel?.contains(active)) return;
+    const scope = panel.parentElement;
+    return () => {
+      void tick().then(() => {
+        if (panel.isConnected || document.activeElement !== document.body) return;
+        if (origin?.isConnected && !origin.closest("[inert]")) origin.focus({ preventScroll: true });
+        if (document.activeElement !== document.body) return;
+        const controls = scope?.querySelectorAll<HTMLButtonElement>("button:enabled");
+        const next = Array.from(controls ?? []).find(button =>
+          !button.closest("[inert]") && button.checkVisibility({ visibilityProperty: true }));
+        next?.focus({ preventScroll: true });
+      });
+    };
+  });
 
   function finish() {
     if (finished || paused) return;
     finished = true;
-    restoreFocus();
     onfinish();
   }
 
@@ -80,7 +87,6 @@
     );
     void Promise.all([...assets, ...fittings, document.fonts.ready]).then(() => {
       if (!current || finished) return;
-      restoreFocus();
       status = "ready";
     }, error => {
       if (!current || finished) return;
