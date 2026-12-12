@@ -337,17 +337,13 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
     neutral: 0,
     soviet: 0,
   };
-  const cityCardLocations: Partial<Record<CityId, CityCardLocation>> = {};
+  const locations = new Map<CityId, CityCardLocation>();
 
   for (const id of game.playerDeck) {
     const card = game.playerCards[id];
     if (!card) continue;
     if (card.kind === "city") {
-      byKind.city += 1;
-      const def = cityDef(card.city);
-      byRegion[def.region] += 1;
-      byAffiliation[def.affiliation] += 1;
-      cityCardLocations[card.city] = "deck";
+      locations.set(card.city, "deck");
     } else if (card.kind === "event") {
       byKind.event += 1;
     } else if (card.kind === "escalation") {
@@ -362,32 +358,21 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
   for (const seat of game.seats) {
     for (const id of game.players[seat].hand) {
       const card = game.playerCards[id];
-      if (card?.kind === "city") cityCardLocations[card.city] = "hand";
+      if (card?.kind === "city") locations.set(card.city, "hand");
     }
   }
   for (const id of game.playerDiscard) {
     const card = game.playerCards[id];
-    if (card?.kind === "city") cityCardLocations[card.city] = "discard";
+    if (card?.kind === "city") locations.set(card.city, "discard");
   }
   for (const obj of game.objectives) {
     if (obj.hiddenCardId) {
       const city = cityOfCard(game, obj.hiddenCardId);
-      if (city) {
-        if (obj.targetRevealed) {
-          if (!cityCardLocations[city]) cityCardLocations[city] = "objective";
-        } else if (!cityCardLocations[city]) {
-          // Never leak unrevealed unknown-city targets: keep them folded into the unseen deck pool.
-          byKind.city += 1;
-          const def = cityDef(city);
-          byRegion[def.region] += 1;
-          byAffiliation[def.affiliation] += 1;
-          cityCardLocations[city] = "deck";
-        }
-      }
+      if (city && !locations.has(city)) locations.set(city, obj.targetRevealed ? "objective" : "deck");
     }
     for (const tid of obj.trialCardIds) {
       const city = cityOfCard(game, tid);
-      if (city) cityCardLocations[city] = "objective";
+      if (city) locations.set(city, "objective");
     }
   }
 
@@ -407,7 +392,16 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
   const infectionOdds: Partial<Record<CityId, number>> = {};
   const atRisk: AtRiskCity[] = [];
 
+  // JSON preserves insertion order. A deck-ordered index reveals draws and the last unseen objective.
+  const cityCardLocations: Partial<Record<CityId, CityCardLocation>> = {};
   for (const ct of pack.cities) {
+    const location = locations.get(ct.id);
+    if (location) cityCardLocations[ct.id] = location;
+    if (location === "deck") {
+      byKind.city += 1;
+      byRegion[ct.region] += 1;
+      byAffiliation[ct.affiliation] += 1;
+    }
     const cProb = stratifiedDrawOdds(
       strata,
       drawsRemaining,

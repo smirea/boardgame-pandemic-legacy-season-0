@@ -89,6 +89,19 @@ describe("game telemetry and probability rules", () => {
     expect(computeGameInsights(played.state.world)).not.toBeNull();
   });
 
+  test("The public view conceals the draw order and which unseen city is the secret objective", () => {
+    const world = structuredClone(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 }).state.world);
+    const game = world.game!;
+    const objective = game.objectives.find(o => o.kind === "unknown-city")!;
+    const publicWire = () => ["p1", "p2", "spectator"].map(id => JSON.stringify(viewFor(world, id)));
+    const before = publicWire();
+    const index = game.playerDeck.indexOf("city:calcutta");
+    [game.playerDeck[index], objective.hiddenCardId] = [objective.hiddenCardId!, game.playerDeck[index]!];
+    const cities = game.playerDeck.filter(id => game.playerCards[id]?.kind === "city");
+    game.playerDeck = game.playerDeck.map(id => game.playerCards[id]?.kind === "city" ? cities.pop()! : id);
+    expect(publicWire().every((wire, i) => wire === before[i])).toBe(true);
+  });
+
   test("unrevealed unknown-city objectives never leak their target city, region, or affiliation through GameInsights", () => {
     const pro = createMilestoneScenario("prologue-play", { playerCount: 2, seed: 19 });
     const world = pro.state.world;
