@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type Affiliation, type CityId, type RegionId } from "@repo/game";
+  import { pack, type Affiliation, type CityId, type RegionId, type TeamId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { untrack } from "svelte";
   import { DoubleSide } from "three";
@@ -15,6 +15,8 @@
   import Miniature from "./Miniature.svelte";
   import { createPieceKit } from "./pieceKit.ts";
 
+  export type CityPick = (city: CityId, team?: TeamId) => void;
+
   export type BoardCityPieces = {
     city: CityId;
     pawns?: number;
@@ -22,7 +24,7 @@
     cubes?: number;
     surveillance?: number;
     safehouse?: "permanent" | "temporary" | null;
-    teamIds?: readonly string[];
+    teamIds?: readonly TeamId[];
     vans?: readonly Affiliation[];
     incidents?: number;
     outbreaks?: number;
@@ -55,7 +57,7 @@
     models: DeskModels;
     palette: Palette;
     onhot?: (hot: boolean) => void;
-    oncityclick: (city: CityId) => void;
+    oncityclick: CityPick;
   };
   let {
     table,
@@ -146,14 +148,16 @@
     scale?: number;
     location: string;
     city?: CityId;
+    team?: TeamId;
   };
 
   function placements(pieces: Props["pieces"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
     const result: Placement[] = [];
-    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, key = [location, id, index].join(":")) {
+    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, identity?: { key: string; team?: TeamId }) {
+      const { key, team } = identity ?? { key: [location, id, index].join(":") };
       const spot = sheetToDesk(at);
       const city = Object.hasOwn(CITY_POS, location) ? location as CityId : undefined;
-      result.push({ id, location, city, rotation, key, spot: { ...spot, y: spot.y + lift } });
+      result.push({ id, location, city, team, rotation, key, spot: { ...spot, y: spot.y + lift } });
     }
 
     const slot = tokenLayout(pieces);
@@ -163,7 +167,8 @@
       }
       vans?.forEach((affiliation, i) => {
         const spot = slot(city, [51, -8], 29, 18, 0, -5);
-        place(`van-${affiliation}`, city, spot, -0.16, 0, i, teamIds?.[i] ? "team:" + teamIds[i] : undefined);
+        const team = teamIds?.[i];
+        place(`van-${affiliation}`, city, spot, -0.16, 0, i, team ? { key: "team:" + team, team } : undefined);
       });
     }
     for (const item of pieces) {
@@ -181,7 +186,7 @@
         const id = ("agent-" + item.agents) as MiniatureId;
         if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
         const agent = slot(item.city, [west ? 45 : -45, 2], 24, 16, 9, -4);
-        place(id, item.city, agent, 0, 0, 0, "agents:" + item.city);
+        place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
       }
       if (item.cubes) {
         const halfW = item.cubes > 1 ? 20 : 10;
@@ -327,7 +332,7 @@
     onclick={(event) => {
       if (!piece.city || piece.scale !== undefined) return;
       event.stopPropagation();
-      oncityclick(piece.city);
+      oncityclick(piece.city, piece.team);
     }}
     onpointerenter={(event) => {
       event.stopPropagation();

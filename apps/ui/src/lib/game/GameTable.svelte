@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
+  import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack, type Snippet } from "svelte";
@@ -28,7 +28,7 @@
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
-  import { cityContext, destination, immediate, involves, nameOf } from "./orders.ts";
+  import { cityContext, destination, immediate, involves, nameOf, orders } from "./orders.ts";
   import { entryText, historyCard, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -257,7 +257,7 @@
     }
   }
 
-  function city(id: CityId) {
+  function city(id: CityId, van?: TeamId) {
     if (aiming) {
       eventSelection?.pickCity(id);
       return;
@@ -265,6 +265,10 @@
     if (pinned && !choice) {
       detail = { kind: "city", id };
       return;
+    }
+    if (van && !choice && !passive && game?.teams.some(t => t.id === van && t.city === id)) {
+      const drive = offers.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
+      if (drive.length) return begin(orders["drive-team"][0], drive);
     }
     const routes = choice
       ? choice.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined
@@ -367,7 +371,7 @@
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface covered={(!!site || !!detail) && !aiming} cityOnly={!!aiming} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+  <BoardSurface covered={(!!site || !!detail) && !aiming} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}

@@ -5,19 +5,21 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { BoardMotion, handSlot } from "#lib/scene/boardMotion.svelte.ts";
   import Desk from "#lib/scene/Desk.svelte";
+  import type { CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import TableCards from "#lib/scene/TableCards.svelte";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, covered = false, cityOnly = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
+  let { table, covered = false, cityOnly = false, targeting = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
     covered?: boolean;
     cityOnly?: boolean;
+    targeting?: boolean;
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
     legalCities: ReadonlySet<CityId>;
-    oncity: (city: CityId) => void;
+    oncity: CityPick;
     onperson: (seat: SeatId) => void;
     ondeck: () => void;
     onmonth: (month: number) => void;
@@ -40,9 +42,9 @@
 
   function ignore() {}
 
-  function selectCity(city: CityId) {
-    if (!cityOnly || legalCities.has(city)) oncity(city);
-  }
+  const selectCity: CityPick = (city, team) => {
+    if (!cityOnly || legalCities.has(city)) oncity(city, team);
+  };
 
   function inspect() {
     if (cityOnly) return;
@@ -111,8 +113,10 @@
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
-      if (seat && cityOnly && view.game) selectCity(view.game.players[seat].location);
-      else if (seat) onperson(seat);
+      if (!seat) return;
+      const here = view.game?.players[seat].location;
+      if (here && (cityOnly || (targeting && legalCities.has(here)))) selectCity(here);
+      else onperson(seat);
     }}
   />
   {#if root && table.surface && view.game}

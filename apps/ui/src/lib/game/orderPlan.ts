@@ -84,7 +84,7 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
     return room && roomLabel(view, room);
   });
   if (rooms) return rooms;
-  const goal = by(({ command: c }) => {
+  const subject = ({ command: c }: OptionItem) => {
     if (c.type === "ACTION") {
       const a = c.action;
       if ("objective" in a) return game.objectives.find(o => o.id === a.objective)?.title;
@@ -105,7 +105,8 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
       if (pick.room === "lg-armory") return pack.assetById[pick.asset].name;
       if (pick.room === "pearl-directors-office") return "Scratch 1 cover to take two cards";
     }
-  });
+  };
+  const goal = by(subject);
   if (goal) return goal;
   const byCity = (locate: (item: OptionItem) => CityId | undefined, map: boolean, prompt?: string): Plan | undefined => {
     const cities = Map.groupBy(choices, locate);
@@ -138,8 +139,10 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
     if (payment?.discardAfterReveal) return cardsInPlay.get(payment.discardAfterReveal);
   }, false, choices[0]!.payment?.discardAfterReveal ? "Discard for Evasive" : "Choose the City card");
   if (cardTarget) return cardTarget;
+  const lead = choices[0]!;
+  const moving = lead.command.type === "ACTION" && (lead.command.action.a === "drive-team" || lead.command.action.a === "coordinator-move");
   const cities = byCity(o => destination(view, o.command), choices.every(o => o.command.type === "ACTION" ||
-    (o.command.type === "DECIDE" && o.command.answer.t === "border-security")));
+    (o.command.type === "DECIDE" && o.command.answer.t === "border-security")), moving ? subject(lead) : undefined);
   if (cities) return cities;
   const source = byCity(({ command: c }) => c.type === "ACTION" &&
     (c.action.a === "black-book-safehouse" || c.action.a === "build-safehouse") ? c.action.relocateFrom : undefined, true, "Move a safehouse from");

@@ -12,6 +12,7 @@ import {
   objectiveTeamCount,
   availableTempAliases,
   canMitigateCover,
+  checkPursuitComplete,
   citiesWithin,
   cityDef,
   cityOfCard,
@@ -32,6 +33,7 @@ import {
   isSymptomCard,
   otherRoom,
   phaseOf,
+  removesPursuit,
   roomTitle,
   seatOfPlayer,
   topDecision,
@@ -59,6 +61,7 @@ export type OptionItem = {
   category: "setup" | "turn" | "action" | "event" | "decision" | "upkeep" | "lobby";
   command: Command;
   symptomsOnArrival?: number;
+  removesPursuit?: boolean;
   payment?: CityPayment;
   passengers?: TeamId[];
   moveCheckpoint?: boolean;
@@ -1067,12 +1070,14 @@ function addActionOptions(
   const pushAct = (key: string, label: string, action: Action, payment?: CityPayment) => {
     let to: CityId | null | undefined;
     let traveler = seat;
+    let van: { team: TeamId; to: CityId } | undefined;
     switch (action.a) {
+      case "drive-team": van = action; break;
       case "coordinator-move":
         if (action.target.kind === "pawn") {
           to = action.to;
           traveler = action.target.seat;
-        }
+        } else van = { team: action.target.team, to: action.to };
         break;
       case "commercial-flight": to = cityOfCard(game, action.card); break;
       case "visa-move": to = findAsset(world, seat, action.asset)?.city; break;
@@ -1081,11 +1086,15 @@ function addActionOptions(
       case "clinic-planner-flight":
       case "cargo-pilot-flight": to = action.to; break;
     }
+    const removal = van && removesPursuit(world, van.team, van.to);
+    const effect = !van || !removal ? ""
+      : checkPursuitComplete(world, van.to) ? " · Remove the last Pursuit token and complete the objective" : " · Remove a Pursuit token";
     addIfLegal(out, world, undoDepth, {
       key,
-      label,
+      label: label + effect,
       category: "action",
       command: { type: "ACTION", player, action },
+      ...(van && { removesPursuit: removal }),
       ...(payment && { payment }),
       ...(to && { symptomsOnArrival: cityEntrySymptomEffect(world, traveler, to).symptomsGained }),
       ...(passengers.length && canCarry(action) && { passengers }),

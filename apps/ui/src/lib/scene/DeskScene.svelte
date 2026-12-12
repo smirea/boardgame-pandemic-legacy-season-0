@@ -35,6 +35,7 @@
   import Ashtray from "./parts/Ashtray.svelte";
   import BoardPieces, {
     type BoardCityPieces,
+    type CityPick,
     type BoardRiskSpotlight,
     type BoardSatellite,
   } from "./parts/BoardPieces.svelte";
@@ -74,7 +75,7 @@
     showGameBox?: boolean;
     boxAlert?: boolean;
     openedBoxesCount?: number;
-    oncityclick: (city: CityId) => void;
+    oncityclick: CityPick;
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
     onpawnclick?: (seat: PassportColor) => void;
     ondeckclick?: () => void;

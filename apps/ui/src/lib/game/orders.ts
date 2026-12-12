@@ -156,6 +156,7 @@ export function immediate(item: OptionItem, aimed: boolean): boolean {
   const cmd = item.command;
   if (cmd.type !== "ACTION") return false;
   if (cmd.action.a === "neutralize-agent") return true;
+  if (cmd.action.a === "drive-team") return aimed && item.removesPursuit === false;
   return aimed && !item.passengers?.length && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
 }
 

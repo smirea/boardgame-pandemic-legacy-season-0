@@ -15,6 +15,7 @@
   import type { Palette } from "./palette.ts";
   import type {
     BoardCityPieces,
+    CityPick,
     BoardRiskSpotlight,
     BoardSatellite,
   } from "./parts/BoardPieces.svelte";
@@ -41,7 +42,7 @@
     showGameBox?: boolean;
     boxAlert?: boolean;
     openedBoxesCount?: number;
-    oncityclick?: (city: CityId) => void;
+    oncityclick?: CityPick;
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
     onpawnclick?: (seat: PassportColor) => void;
     ondeckclick?: () => void;
@@ -85,10 +86,10 @@
     onready,
   }: Props = $props();
 
-  function selectCity(city: CityId) {
-    if (oncityclick) oncityclick(city);
+  const selectCity: CityPick = (city, team) => {
+    if (oncityclick) oncityclick(city, team);
     else table.clickCity(city);
-  }
+  };
 
   let hot = $state(false);
   let attended = $state(false);

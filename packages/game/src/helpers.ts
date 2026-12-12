@@ -336,9 +336,8 @@ export function keepsFlightCard(game: Restrictions, destination: CityId): boolea
   return cityDef(destination).affiliation === "allied" && !isRestrictionActive(game, "unpredictable");
 }
 
-export function isTeamActive(team: TeamPiece): boolean {
-  if (!team.city) return false;
-  return cityDef(team.city).affiliation === team.affiliation;
+export function isTeamActive(team: TeamPiece, at = team.city): boolean {
+  return !!at && cityDef(at).affiliation === team.affiliation;
 }
 
 export function activeTeamsInCity(game: Game, city: CityId): TeamPiece[] {
@@ -506,13 +505,18 @@ export function objectiveTeamCount(obj: ActiveObjective) {
 }
 
 /** Moves a team piece to `to`, automatically removing a Pursuit token if the team is active there (Rule K). */
+export function removesPursuit(world: World, teamId: TeamId, to: CityId): boolean {
+  const game = world.game!;
+  return hasRule(world.campaign, "K") && game.locations[to].pursuit && isTeamActive(game.teams[teamId]!, to);
+}
+
 export function moveTeam(world: World, teamId: TeamId, to: CityId, by: string): void {
   const game = world.game!;
   const team = game.teams[teamId]!;
   const from = team.city;
   team.city = to;
   log(game, { t: "team-move", team: teamId, from, to, by });
-  if (hasRule(world.campaign, "K") && isTeamActive(team) && game.locations[to].pursuit) {
+  if (removesPursuit(world, teamId, to)) {
     game.locations[to].pursuit = false;
     game.supplies.pursuitTokens += 1;
     log(game, {
@@ -522,13 +526,12 @@ export function moveTeam(world: World, teamId: TeamId, to: CityId, by: string): 
   }
 }
 
-export function checkPursuitComplete(world: World): boolean {
+export function checkPursuitComplete(world: World, removing?: CityId): boolean {
   const game = world.game;
   if (!game) return false;
   const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
   if (!pursuitObj) return false;
-  const anyLeft = Object.values(game.locations).some((loc) => loc.pursuit);
-  return !anyLeft;
+  return !Object.entries(game.locations).some(([city, loc]) => city !== removing && loc.pursuit);
 }
 
 export function cityEntrySymptomEffect(
