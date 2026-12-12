@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getsLateAttempt, pack, type PlayerView } from "@repo/game";
+  import { getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -15,10 +15,11 @@
   } = $props();
   const campaign = $derived(view.campaign);
   const game = $derived(view.game!);
-  const result = $derived(report?.result);
+  const result = $derived(report && visibleResult(report.result));
   const retry = $derived(result && getsLateAttempt(result, result.evaluation));
   const complete = $derived(game.objectives.filter(o => o.status === "completed").length);
-  const allComplete = $derived(complete > 0 && complete === game.objectives.length);
+  const reason = $derived(result?.reason ?? game.outcome?.reason);
+  const stats = $derived(result ?? game.stats);
   const training = $derived(campaign.month === 0);
 </script>
 
@@ -26,24 +27,26 @@
   <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
     <article>
       <header>
-        <p>{training ? "Training exercise" : `1962  /  Attempt ${campaign.attempt}`}</p>
-        <p>Turn {game.turn}</p>
+        <p>{training ? "Training exercise" : `1962  /  Attempt ${result?.attempt ?? campaign.attempt}`}</p>
+        <p>Turn {result?.turns ?? game.turn}</p>
       </header>
       <h1>{campaign.monthName}</h1>
-      <h2>{report ? "Mission report" : allComplete ? "Mission accomplished" : "Mission ended"}</h2>
+      <h2>{report ? "Mission report" : "Mission ended"}</h2>
       {#if !report}<p class="count">{complete} of {game.objectives.length} objectives complete</p>{/if}
       {#if result}
         <strong class="stamp" class:poor={result.evaluation === "FAILING"} class:good={result.evaluation === "SUCCEEDING"}
           onanimationstart={() => soundscape.playFoley("stamp-thump")}>{result.evaluation}</strong>
       {/if}
-      {#if !allComplete}<p class="reason">{game.outcome?.reason}</p>{/if}
+      <p class="reason">{reason}</p>
       <div class="objectives">
         {#each game.objectives as o (o.id)}
           {@const completed = o.status === "completed"}
           {@const failed = o.status === "failed" || (!completed && !!result)}
           <p>
             <span>{o.title}</span>
-            <b class:good={completed} class:poor={failed}>{completed ? "✓ Complete" : failed ? "× Failed" : "Unresolved"}</b>
+            <b class:good={completed} class:poor={failed}>
+              {completed ? "✓ Complete" : failed ? "× Failed" : "Unresolved"}{completed && retry ? " · carries over" : ""}
+            </b>
           </p>
         {/each}
       </div>
@@ -52,22 +55,26 @@
           <p>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
         {:else}
           <div class="ledger">
-            <p>Funding <b>{result.fundingBefore} → {result.fundingAfter}</b></p>
-            {#if retry}<p>{campaign.monthName} continues with a second attempt.{result.completedObjectives ? " Completed objectives carry over." : ""}</p>{/if}
+            <p>Funding <b>{result.fundingBefore === result.fundingAfter ? `unchanged at ${result.fundingAfter}` : `${result.fundingBefore} → ${result.fundingAfter}`}</b></p>
+            {#if retry}<p>{campaign.monthName} continues with a second attempt.</p>{/if}
             {#if report.surveillance.length}
-              <p><InlineSymbol id="surveillance" /> +1 surveillance · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
+              <p><InlineSymbol id="surveillance" /> +1 surveillance{report.surveillance.length > 1 ? " each" : ""} · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
             {#if report.contamination.length}
               <p><InlineSymbol id="medusa" /> Contaminated · {report.contamination.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
           </div>
         {/if}
-        {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} moved from Game End to the Threat discard.</p>{/if}
-        {#if report.retained}<p>{report.retained} Infection {report.retained === 1 ? "card" : "cards"} kept for future games.</p>{/if}
+        {#if report.returned || report.retained}
+          <div class="ledger">
+            {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} moved from Game End to the Threat discard.</p>{/if}
+            {#if report.retained}<p>{report.retained} Infection {report.retained === 1 ? "card" : "cards"} retained.</p>{/if}
+          </div>
+        {/if}
       {/if}
       <footer>
-        <span><InlineSymbol id="incident" /> {game.stats.incidents} incident{game.stats.incidents === 1 ? "" : "s"}</span>
-        {#if game.stats.outbreaks}<span><InlineSymbol id="medusa" /> {game.stats.outbreaks} outbreak{game.stats.outbreaks === 1 ? "" : "s"}</span>{/if}
+        <span><InlineSymbol id="incident" /> {stats.incidents} incident{stats.incidents === 1 ? "" : "s"}</span>
+        {#if stats.outbreaks}<span><InlineSymbol id="medusa" /> {stats.outbreaks} outbreak{stats.outbreaks === 1 ? "" : "s"}</span>{/if}
         <button type="button" disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
       </footer>
     </article>
@@ -75,7 +82,7 @@
 </section>
 
 <style>
-  section { width: 44rem; animation: lay 340ms var(--ease-mechanical) both; }
+  section { width: 44rem; font-variant-numeric: tabular-nums; animation: lay 340ms var(--ease-mechanical) both; }
   article { padding: var(--space-8) var(--space-10); display: grid; gap: var(--space-3); position: relative; font-size: var(--font-size-card-title); }
   header, h1, h2, button, b, .stamp { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1.05; }
   header, .objectives p, footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
@@ -86,7 +93,8 @@
   .poor { color: var(--ink-stamp-soviet); }
   .good { color: var(--ink-stamp-neutral); }
   .count { font-size: var(--font-size-card-title); font-weight: 600; color: var(--ink-stamp-allied); }
-  .reason { font-family: var(--font-typewriter); max-width: 50ch; line-height: 1.45; }
+  .reason { font-family: var(--font-typewriter); line-height: 1.35; }
+  .reason, .objectives span { overflow-wrap: anywhere; }
   .objectives { margin: var(--space-2) 0; border-top: 1px solid var(--border-paper); }
   .objectives p { border-bottom: 1px solid var(--border-paper); padding: var(--space-2) 0; }
   b { white-space: nowrap; }
@@ -96,6 +104,10 @@
   button:enabled { cursor: pointer; }
   button:enabled:hover { color: var(--surface-saffron); }
   button:disabled { opacity: 0.5; }
+  button:focus-visible { outline-color: var(--ink-paper); }
+  @media (prefers-reduced-motion: reduce) {
+    .stamp { animation-delay: 0ms; }
+  }
   @keyframes lay { from { opacity: 0; transform: translateY(3rem) rotate(5deg); } }
   @keyframes stamp { from { opacity: 0; transform: scale(1.55) rotate(-12deg); } 65% { transform: scale(0.95) rotate(-9deg); } }
 </style>

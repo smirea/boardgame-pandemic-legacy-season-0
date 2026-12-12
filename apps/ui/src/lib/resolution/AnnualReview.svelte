@@ -12,9 +12,10 @@
     final?: boolean;
     onadvance?: () => void;
   } = $props();
+  const calendar = $props.id();
   const results = $derived(view.campaign.results.filter((r) => r.month > 0));
-  let selected = $state<number>();
-  const record = $derived(results[selected ?? results.length - 1]);
+  let selected = $state(-1);
+  const record = $derived(results[selected] ?? results.at(-1));
 </script>
 
 <section {@attach feedback("AnnualReview", () => ({ final, score: score.total }))}>
@@ -23,37 +24,39 @@
       <PaperSheet {palette} tilt={-2.1} stock="security" seed={13} coffeeRing elevated>
         <aside>
           <h2>Operations</h2>
-          <div class="months">
+          <div class="months" role="radiogroup" aria-label="Mission attempts">
             {#each Array.from({ length: 12 }, (_, index) => index + 1) as month (month)}
               <div>
                 <h3>{pack.monthNames[month]}</h3>
                 {#each results as result, i (i)}
                   {#if result.month === month}
-                    <button type="button" aria-label={`${pack.monthNames[month]}, attempt ${result.attempt}, ${result.evaluation}`}
-                      aria-pressed={record === result} class:fail={result.evaluation === "FAILING"}
-                      onclick={() => { selected = i; soundscape.playFoley("paper-slide"); }}>
-                      {result.evaluation === "SUCCEEDING" ? "✓" : result.evaluation === "FAILING" ? "×" : "≈"} {result.attempt}
-                    </button>
+                    <label class:fail={result.evaluation === "FAILING"}>
+                      <input type="radio" name={calendar} checked={record === result}
+                        aria-label={`${pack.monthNames[month]}, attempt ${result.attempt}, ${result.evaluation}`}
+                        onchange={() => { selected = i; soundscape.playFoley("paper-slide"); }} />
+                      <span>{result.evaluation === "SUCCEEDING" ? "✓" : result.evaluation === "FAILING" ? "×" : "≈"} {result.attempt}</span>
+                    </label>
                   {/if}
                 {/each}
               </div>
             {/each}
           </div>
-          {#if record}
-            {#key record}
+          <div aria-live="polite" aria-atomic="true">
+            {#if record}
               <div class="entry">
-                <h3>{pack.monthNames[record.month]} · {record.evaluation}</h3>
+                <h3>{pack.monthNames[record.month]} · Attempt {record.attempt} · {record.evaluation}</h3>
                 <p>{record.reason}</p>
-                <p>{record.completedObjectives} complete · {record.failedObjectives} failed · {record.turns} turns</p>
+                <p>{record.completedObjectives} complete · {record.failedObjectives} failed · {record.turns} {record.turns === 1 ? "turn" : "turns"} · Funding {record.fundingBefore} → {record.fundingAfter}</p>
+                <p class="agents">{record.seats.map(s => s.alias).join(" · ")}</p>
               </div>
-            {/key}
-          {/if}
+            {/if}
+          </div>
         </aside>
       </PaperSheet>
     </div>
   {/if}
   <PaperSheet {palette} tilt={final ? 1.35 : -1.1} stock="manila" crease elevated>
-    <article>
+    <article class:final>
       <header><h1>Annual review</h1><strong>1962</strong></header>
       {#each scoreEntries(score) as row, i (row.label)}
         <p class="row" style:--order={i}>
@@ -90,13 +93,21 @@
   .close { float: left; margin-top: var(--space-3); font-size: var(--font-size-card-title); }
   .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin-block: var(--space-4); }
   .months div { border-top: 1px solid currentColor; padding-block: var(--space-2); }
-  button { cursor: pointer; font-size: var(--font-size-body); font-weight: 700; padding: var(--space-1) var(--space-2); }
-  .months button { margin-top: var(--space-1-5); border: 1px solid transparent; }
-  .months button:hover { border-color: currentColor; }
-  .months button[aria-pressed="true"] { background: var(--ink-paper); color: var(--ink-primary); }
+  button, label { cursor: pointer; font-size: var(--font-size-body); font-weight: 700; }
+  label { display: inline-block; position: relative; margin-top: var(--space-1-5); }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; cursor: pointer; }
+  label span { display: block; padding: var(--space-1) var(--space-2); border: 1px solid transparent; }
+  label:hover span { border-color: currentColor; }
+  input:checked + span { background: var(--ink-paper); color: var(--ink-primary); }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--ink-paper); outline-offset: 2px; }
   .go { display: block; margin-left: auto; padding: var(--space-3) var(--space-5); background: var(--surface-desk); color: var(--ink-primary); }
   .go:hover { color: var(--surface-saffron); }
-  .entry { display: grid; align-content: start; gap: var(--space-2); line-height: 1.32; min-height: 8rem; animation: mark 240ms both; }
+  .entry { display: grid; align-content: start; gap: var(--space-2); line-height: 1.32; min-height: 10rem; overflow-wrap: anywhere; }
+  .agents { font-family: var(--font-typewriter); font-size: var(--font-size-label); border-top: 1px solid var(--border-paper); padding-top: var(--space-2); }
+  .final .row, .final footer strong { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .row, footer strong { animation: none; }
+  }
   @keyframes arrive { from { transform: translate(1rem, 3rem) rotate(-3deg); opacity: 0; } }
   @keyframes mark { from { transform: translateY(-0.35rem); opacity: 0; } }
 </style>
