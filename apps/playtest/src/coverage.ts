@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type {
   Action,
+  AnimationCue,
   AssetId,
   CityId,
   Command,
@@ -10,7 +11,9 @@ import type {
   InfiltrationSiteId,
   LiabilityId,
   LogEntry,
+  ObjectiveKind,
   OccupationId,
+  Phase,
   RestrictionId,
   RoomId,
   RuleId,
@@ -43,7 +46,50 @@ import {
 } from "@repo/game";
 import { RUNS_ROOT } from "./config";
 
-export const ALL_ACTION_IDS: readonly Action["a"][] = [
+function idsFor<Id extends string>() {
+  return <Listed extends Id>(
+    ids: readonly Listed[] & ([Id] extends [Listed] ? unknown : { missing: Exclude<Id, Listed> }),
+  ): readonly Id[] => {
+    if (new Set(ids).size !== ids.length) throw new Error("Duplicate coverage ID");
+    return ids;
+  };
+}
+
+export const ALL_COMMAND_IDS = idsFor<Command["type"]>()([
+  "SIGN_PASSPORT", "FIT", "SEEN_GEAR", "JOIN", "LEAVE", "SEAT", "TAKE_SEAT", "ASSIGN_PASSPORT",
+  "BEGIN_JANUARY", "START_GAME", "RESOLVE_DOOR_14", "FLIP_OPENING_THREAT", "PICK_EVENTS",
+  "CONFIRM_EVENTS", "CHOOSE_ALIAS", "BEGIN_TURN", "ACTION", "PLAY", "DECIDE", "UNDO",
+  "END_ACTIONS", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "CONTINUE", "PURCHASE", "REFUND",
+  "FINISH_UPKEEP",
+]);
+
+export const ALL_PHASE_IDS = idsFor<Phase>()([
+  "lobby", "setup.legacy", "setup.threat", "setup.events", "setup.aliases",
+  "playing.surveillance", "playing.actions", "playing.draw", "playing.threat", "over", "postgame",
+  "upkeep", "finished",
+]);
+
+export const ALL_OBJECTIVE_KINDS = idsFor<ObjectiveKind>()([
+  "known-cities", "unknown-city", "disrupt-trial", "pursuit", "infiltration",
+  "quarantine-exposed", "bug-existing-control-center",
+]);
+
+export const ALL_CUE_IDS = idsFor<AnimationCue["cue"]>()([
+  "phase-change", "turn-changed", "reading-modal", "box-opened", "box-destroyed", "door-opened",
+  "pawn-move", "team-move", "card-drawn", "threat-drawn", "event-played", "symptom-changed",
+  "agents-changed", "cubes-changed", "safehouse-changed", "permanent-safehouse-changed",
+  "surveillance-changed", "city-exposed", "city-quarantined", "city-contaminated",
+  "control-center-changed", "control-center-bugged", "checkpoint-changed", "pursuit-changed",
+  "pursuit-spread", "incident", "outbreak", "escalation", "satellite", "cover-scratch",
+  "alias-burned", "alias-created", "alias-changed", "temp-alias-picked",
+  "chronic-infection-added", "contact-killed", "asset-acquired", "liability-added",
+  "restriction-changed", "card-destroyed", "intel-filed", "personnel-filed",
+  "security-token-revealed", "pearl-door-opened", "pearl-tunnel-unlocked", "pearl-door41-placed",
+  "target-revealed", "funding-changed", "action-tokens-changed", "threat-level-changed",
+  "branch-chosen", "relapse-triggered", "infiltration-step", "objective-resolved", "game-ended",
+]);
+
+export const ALL_ACTION_IDS = idsFor<Action["a"]>()([
   "drive",
   "commercial-flight",
   "unrecorded-flight",
@@ -87,9 +133,9 @@ export const ALL_ACTION_IDS: readonly Action["a"][] = [
   "unapproved-supplements-treat",
   "tracking-device-peek",
   "use-help-from-sabik",
-];
+]);
 
-export const ALL_DECISION_IDS: readonly Decision["t"][] = [
+export const ALL_DECISION_IDS = idsFor<Decision["t"]>()([
   "create-aliases",
   "psych-questions",
   "transmission-report",
@@ -116,7 +162,7 @@ export const ALL_DECISION_IDS: readonly Decision["t"][] = [
   "forecast",
   "border-security",
   "room-choice",
-];
+]);
 
 export const ALL_DISTINCT_ASSET_IDS: readonly AssetId[] = pack.assets.map(a => a.id);
 export const ALL_SYMPTOM_IDS: readonly string[] = pack.symptomNames;

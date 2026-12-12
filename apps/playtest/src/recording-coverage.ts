@@ -6,6 +6,7 @@ import {
 } from "@repo/game";
 import type { AuditState } from "./audit.ts";
 import {
+  ALL_COMMAND_IDS, ALL_CUE_IDS, ALL_OBJECTIVE_KINDS, ALL_PHASE_IDS,
   createCoverageSnapshot, refusalCoverage, summarizeCoverage,
   type CoverageSnapshot,
 } from "./coverage.ts";
@@ -16,6 +17,83 @@ type Snapshot = { file: string; world: World; record?: GameRecording };
 type Inspection = ReturnType<typeof inspectRecording> & Source;
 type Position = { run: Inspection; index: number };
 type Refusal = AuditState["rejections"][number];
+type Evidence = { file: string; step: number; objective?: string; cueIndex?: number };
+
+function counter<Id extends string>(ids: readonly Id[]) {
+  const counts = new Map<Id, number>();
+  const first = new Map<Id, Evidence>();
+  return {
+    add(id: Id, evidence: Evidence) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+      if (!first.has(id)) first.set(id, evidence);
+    },
+    summary() {
+      const missing = ids.filter(id => !counts.has(id));
+      return {
+        covered: ids.length - missing.length, total: ids.length, missing,
+        counts: Object.fromEntries(counts), first: Object.fromEntries(first),
+      };
+    },
+  };
+}
+
+function transitions(runs: Inspection[]) {
+  const commands = counter(ALL_COMMAND_IDS);
+  const phases = counter(ALL_PHASE_IDS);
+  const inPlay = counter(ALL_OBJECTIVE_KINDS);
+  const completed = counter(ALL_OBJECTIVE_KINDS);
+  const failed = counter(ALL_OBJECTIVE_KINDS);
+  const cues = counter(ALL_CUE_IDS);
+  const multiCueSteps: Evidence[] = [];
+  let previous: Inspection | undefined;
+  for (const run of runs) {
+    let entering = !previous || !follows(previous, run);
+    for (const move of run.moves) {
+      const at = { file: run.file, step: move.index };
+      commands.add(move.command.type, at);
+      if (entering) phases.add(move.phase, at);
+      if (move.phaseAfter !== move.phase) phases.add(move.phaseAfter, at);
+      move.cues?.forEach((cue, cueIndex) => cues.add(cue, { ...at, cueIndex }));
+      if (move.cues && move.cues.length > 1) multiCueSteps.push(at);
+
+      const before = run.frames[move.index]!;
+      const after = run.frames[move.index + 1]!;
+      const prior = before.game?.objectives ?? [];
+      const current = after.game?.objectives ?? [];
+      if (entering) {
+        for (const obj of prior) {
+          if (obj.status === "active") inPlay.add(obj.kind, { ...at, objective: obj.id });
+        }
+      }
+      entering = false;
+      if (move.undoneBy !== undefined || move.command.type === "UNDO") continue;
+      for (const obj of current) {
+        const old = prior.find(o => o.id === obj.id);
+        const evidence = { ...at, objective: obj.id };
+        if (!old && obj.status === "active") inPlay.add(obj.kind, evidence);
+        if (old?.status !== "active") continue;
+        if (obj.status === "completed") completed.add(obj.kind, evidence);
+        if (obj.status === "failed") failed.add(obj.kind, evidence);
+      }
+      // Prologue closes the game in the evaluation step. Only attribute failures
+      // when the new result accounts for every remaining objective unambiguously.
+      const result = after.campaign.results[before.campaign.results.length];
+      if (!after.game && result?.month === 0 &&
+          result.completedObjectives === prior.filter(o => o.status === "completed").length &&
+          result.failedObjectives === prior.filter(o => o.status !== "completed").length) {
+        for (const obj of prior) {
+          if (obj.status === "active") failed.add(obj.kind, { ...at, objective: obj.id });
+        }
+      }
+    }
+    if (run.moves.length) previous = run;
+  }
+  return {
+    commands: commands.summary(), phases: phases.summary(),
+    objectivesInPlay: inPlay.summary(), objectivesCompleted: completed.summary(),
+    objectivesFailed: failed.summary(), cues: cues.summary(), multiCueSteps,
+  };
+}
 
 function readRefusals(input: unknown): Refusal[] {
   if (!Array.isArray(input)) throw new Error("Expected an audit rejections array");
@@ -151,6 +229,13 @@ function follows(a: Inspection, b: Inspection) {
     a.finish.phase === b.start.phase && !difference(a.frames[a.verified], b.frames[0]);
 }
 
+function sharesTransition(a: Inspection, b: Inspection) {
+  // Undo can put a fork back at the exact state where its shared history began.
+  return a.moves.some(left => b.moves.some(right =>
+    left.turn === right.turn && left.phase === right.phase && left.id === right.id &&
+    !difference(left.command, right.command) && !difference(a.frames[left.index], b.frames[right.index])));
+}
+
 function reconcile(candidates: Inspection[], errors: string[]) {
   const runs: Inspection[] = [];
   const remaining = new Set(candidates);
@@ -161,7 +246,9 @@ function reconcile(candidates: Inspection[], errors: string[]) {
     while (remaining.size) {
       const first = chain[0]!;
       const last = chain.at(-1)!;
-      const next = candidates.find(other => remaining.has(other) && (follows(last, other) || follows(other, first)));
+      const next = candidates.find(other => remaining.has(other) &&
+        (follows(last, other) || follows(other, first)) &&
+        !chain.some(run => sharesTransition(run, other)));
       if (!next) break;
       remaining.delete(next);
       if (follows(last, next)) chain.push(next);
@@ -261,6 +348,6 @@ export function recordingCoverage(files: string[]) {
     errors, warnings, duplicates, recordings, checkpoints,
     audits, refusals: audits.length ? [...refusals.values()] : null,
     refusalRules: audits.length ? refusalCoverage(refusals.values()) : null,
-    ...totals,
+    ...totals, transitions: transitions(runs),
   };
 }

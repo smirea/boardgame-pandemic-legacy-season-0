@@ -1,6 +1,18 @@
 #!/usr/bin/env bun
 import { recordingCoverage } from "../apps/playtest/src/recording-coverage.ts";
 
+function printIds(label: string, ids: string[]) {
+  let line = label;
+  for (const id of ids) {
+    if (line.length + id.length > 108) {
+      console.log(line);
+      line = "     ";
+    }
+    line += " " + id;
+  }
+  console.log(line);
+}
+
 const args = Bun.argv.slice(2);
 const files = args.filter(arg => arg !== "--json");
 if (!files.length || args.includes("--help") || files.some(file => file.startsWith("-"))) {
@@ -33,6 +45,17 @@ if (args.includes("--json")) {
   }
   const accepted = Object.entries(report.accepted).map(([id, n]) => id + "×" + n);
   console.log(`Accepted (including ${report.undone} undone): ${accepted.join(", ") || "none"}`);
+  const t = report.transitions;
+  console.log(`Verified transitions · ${t.multiCueSteps.length} multi-cue steps · engine output only`);
+  for (const [label, group] of [
+    ["Accepted commands", t.commands], ["Phase visits", t.phases],
+    ["Active objectives", t.objectivesInPlay], ["Completed", t.objectivesCompleted],
+    ["Failed", t.objectivesFailed], ["Generated cues", t.cues],
+  ] as const) {
+    const observed = Object.entries(group.counts).map(([id, n]) => id + "×" + n);
+    printIds(`  ${label} ${group.covered}/${group.total} ·`, observed.length ? observed : ["none"]);
+    if (group.missing.length) printIds("    Missing", group.missing);
+  }
   console.log("Offered but unused (engine options):", report.offeredUnused.join(", ") || "none observed");
   console.log("Documented refusals:", report.refusals?.length ?? "unavailable");
   for (const row of report.refusals ?? []) console.log(`  ${row.player} · ${row.expr} · ${row.reason}`);

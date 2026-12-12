@@ -102,9 +102,23 @@ The executable reads only the supplied files, prints to stdout and leaves the le
 
 - The game replays each command and compares its result to the recorded frame. A missing command earns no credit. An unexplained state change stops verification at the preceding frame. The report uses zero-based step numbers. Frame zero precedes the first command.
 - The tool locates copies and checkpoints by matching commands and normalized frames within longer recordings. IDs, timestamps and migration patches may differ. Fully verified files take priority over damaged ones, then the longest verified copy wins. At equal lengths it prefers a completed presentation, then sorts by filename. Save comparisons still use each checkpoint's own frame.
-- Consecutive segments join at identical engine states. Incompatible results or unaligned overlaps during an attempt or between games produce an error. The report excludes conflicting segments. Run each path separately to inspect ambiguous overlaps.
+- Consecutive segments join at identical engine states. Incompatible results or unaligned overlaps during an attempt or between games produce an error. This includes ambiguous repeats of the same command from the same world across exports, even when Undo restored a matching boundary. The report excludes conflicting segments. Run each path separately to inspect ambiguous overlaps.
 - JSON includes the accepted command and its exact parameters, the matching option key when available, alternatives, observed mechanic IDs and undo links for each move. A skip counts as an answer. Effects require evidence of execution. Registry counts measure verified steps with each ID, excluding undone actions and their effects. A gap means evidence is missing. Some passive triggers leave no distinct evidence.
 - Alternatives come from the acting player's engine options, grouped by command or mechanic with distinct keys for matching decision prompts. They omit Undo because a reload clears that stack. Custom combinations may lack keys. Pending prompts are separate. Refusals require explicit audit rows with time, player, expression and reason. Identical rows count once. These can include input errors. Chat, replay errors and unselected options never count as refusals.
 - Each save lists result comparisons in campaign order, including retries. An embedded recording also checks the entire engine world. A standalone snapshot can match any verified frame. If it differs at a unique completed boundary the report names the first differing field. Ambiguous or unpaired checkpoints remain unavailable. The comparison excludes browser presentation and seat ownership metadata.
 
 Exit code 1 indicates invalid input, a conflict, replay failure, unregistered evidence or a mismatch. Code 2 indicates incorrect usage. Missing proof and open attempts can still produce a successful partial report.
+
+### Reading the transition evidence
+
+In JSON, `transitions` supplements the mechanic registry. Each group has `covered`, `total`, `missing`, observed `counts` and `first` by ID. Follow `first[id].file` to the recording and `step` to the move with that `index`. First means first in report order. Older reports without this section have unknown transition coverage. Rerun the original inputs for fresh evidence.
+
+| Group | What earns one count |
+| --- | --- |
+| `commands` | An accepted, verified command by type, including an action later undone and Undo itself. The existing `accepted` field breaks down actions, Events and answers. |
+| `phases` | The source phase of the first verified move in a connected history, then each change to a new phase, including the last destination. Inspect `phase` and `phaseAfter` on the move. Automatic work between those boundaries can skip a phase entirely. |
+| `objectivesInPlay` | An active objective present at the first verified move or newly introduced in play. Two objectives of the same kind count twice. An active retry counts again. The evidence includes the objective ID. |
+| `objectivesCompleted`, `objectivesFailed` | A retained transition out of active status. Previously resolved objectives carried into a retry earn nothing. When Prologue evaluation clears the board in one step, its new result must account for every outstanding failure. |
+| `cues` | Each occurrence in the engine's ordered output, including repeated kinds and cues from later undone moves. `cueIndex` is zero-based within `move.cues`. `transitions.multiCueSteps` locates every batch with at least two entries. |
+
+An empty cue list means the engine produced none. A null list and warning mean the legacy wardrobe replay verified the world without exposing a matching ordered batch. A generated cue cannot establish rendering, sound or player discovery. See the [controlled rehearsal](../../docs/playtests/transition-check.md) for exclusions and remaining checks.

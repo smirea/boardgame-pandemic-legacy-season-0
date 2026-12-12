@@ -8,12 +8,17 @@ import {
   step,
   topDecision,
   violations,
+  type AnimationCue,
   type Command,
   type GameRecording,
+  type Phase,
   type SeatId,
   type World,
 } from "@repo/game";
 import {
+  ALL_COMMAND_IDS,
+  ALL_CUE_IDS,
+  ALL_OBJECTIVE_KINDS,
   createCoverageSnapshot,
   recordStepCoverage,
   type CoverageSnapshot,
@@ -74,7 +79,9 @@ function alternatives(world: World, command: Command) {
 export type Move = {
   index: number;
   id: string;
-  phase: string;
+  phase: Phase;
+  phaseAfter: Phase;
+  cues: AnimationCue["cue"][] | null;
   turn: number | null;
   command: Command;
   chosen?: string;
@@ -127,11 +134,12 @@ export function inspectRecording(record: GameRecording) {
         verified++;
         continue;
       }
-      if (!command || typeof command.type !== "string" || typeof command.player !== "string") {
+      if (!command || !ALL_COMMAND_IDS.includes(command.type) || typeof command.player !== "string") {
         throw new Error("invalid command");
       }
       const before = state.world;
       const coverage = createCoverageSnapshot();
+      let cues: Move["cues"] = null;
       if (wardrobe && wardrobe.version === undefined && index < firstCurrent &&
           (command.type === "FIT" || command.type === "SEEN_GEAR")) {
         // A legacy fitting can expand to several commands. Only the game replay knows that migration.
@@ -142,9 +150,11 @@ export function inspectRecording(record: GameRecording) {
         const result = step(state, command);
         if (!result.ok) throw new Error(`replay rejected ${command.type} in ${phaseOf(before)}: ${result.error}`);
         state = result.state;
+        cues = result.cues.map(item => item.cue);
         // Legacy gear also changes the snapshots inside the engine's private undo stack.
         if (migratedUndo && command.type === "UNDO") {
           const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });
+          if (difference(state.world, replay.world)) cues = null;
           state = { ...state, world: replay.world };
         }
         if (!state.undo.length) migratedUndo = false;
@@ -152,9 +162,18 @@ export function inspectRecording(record: GameRecording) {
       }
       const mismatch = difference(state.world, frame);
       if (mismatch) throw new Error(`command replay and recorded patch differ at ${mismatch}`);
+      for (const world of [before, frame]) {
+        for (const obj of world.game?.objectives ?? []) {
+          if (!ALL_OBJECTIVE_KINDS.includes(obj.kind)) throw new Error(`unregistered objective kind ${obj.kind}`);
+        }
+      }
+      for (const cue of cues ?? []) {
+        if (!ALL_CUE_IDS.includes(cue)) throw new Error(`unregistered cue ${cue}`);
+      }
+      if (!cues) warnings.push(`Step ${index} used legacy wardrobe replay. Ordered cues unavailable.`);
       const id = mechanic(command);
       const move: Move = {
-        index, id, phase: phaseOf(before), turn: before.game?.turn ?? null, command,
+        index, id, phase: phaseOf(before), phaseAfter: phaseOf(frame), cues, turn: before.game?.turn ?? null, command,
         ...alternatives(before, command), effects: hits(coverage).filter(hit => hit !== id),
       };
       if (command.type === "UNDO") {
