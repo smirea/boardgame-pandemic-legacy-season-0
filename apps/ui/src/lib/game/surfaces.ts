@@ -81,6 +81,11 @@ export type FieldFilesProps = {
   palette: Palette;
   section: Folder | "decision";
   ballot?: FileAnswer;
+  proposals?: readonly {
+    name: string;
+    color: PassportColor;
+    answers: Extract<FileAnswer, { t: "psych-questions" }>["answers"];
+  }[];
   onanswer?: (answer: FileAnswer) => void;
   solo?: boolean;
   onnavigate?: (section: Folder) => void;

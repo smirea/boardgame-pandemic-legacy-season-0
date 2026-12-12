@@ -88,6 +88,9 @@
     }
   });
 
+  const proposals = $derived(group && peer?.t === "psych-questions"
+    ? [{ name: view.table.seats[1]!.name, color: passportForSeat(view, view.table.seats[1]!.seat), answers: peer.answers }] : []);
+
   function present(next: PlayerView, mode: Section, label: string) {
     view = next;
     tally = false;
@@ -199,7 +202,7 @@
         <button type="button" onclick={() => closed = false}>Reopen {section}</button>
       {:else}
         {#key epoch}
-          <FieldFiles {palette} {view} {section} {ballot} solo={!group}
+          <FieldFiles {palette} {view} {section} {ballot} {proposals} solo={!group}
             onanswer={readonly ? undefined : group ? value => ballot = value : answer} onclose={() => closed = true} />
         {/key}
       {/if}
@@ -239,6 +242,7 @@
       {/await}
     </div>
     <h2>Group decision</h2>
+    <p>Peer portraits mark proposed answers. Keep the viewer’s own marks until they agree or submit another choice.</p>
     <div class="controls">
       <label><input type="checkbox" bind:checked={group} onchange={() => ballot = undefined} /> Wait for group</label>
       {#if group && section === "decision" && peer}

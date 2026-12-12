@@ -31,7 +31,7 @@
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
   {#if temporary}
     {@const choosing = view.viewerSeat && !game.aliasesChosen.includes(view.viewerSeat)}
-    <h2 aria-live="polite">{choosing ? nameOf(view, view.viewerSeat!) + " · Choose a temporary alias" : "Waiting for " + waiting}</h2>
+    <h2 tabindex="-1" data-vote-return aria-live="polite">{choosing ? nameOf(view, view.viewerSeat!) + " · Choose a temporary alias" : "Waiting for " + waiting}</h2>
     <div class="temporary">
       {#each temporaryAliases as { occupation, card } (occupation)}
         {@const holder = game.seats.find(s => game.players[s].tempAlias === occupation)}
@@ -62,7 +62,7 @@
     </div>
     {#if canAdvance(session)}<p>You can return a card until everyone has one.</p>{/if}
   {:else if color && choices.length}
-    <h2>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
+    <h2 tabindex="-1" data-vote-return>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
     <div>
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
@@ -79,7 +79,7 @@
       {/each}
     </div>
   {:else}
-    <h2>Awaiting identities</h2>
+    <h2 tabindex="-1" data-vote-return>Awaiting identities</h2>
     <p>{waiting}</p>
   {/if}
 </section>

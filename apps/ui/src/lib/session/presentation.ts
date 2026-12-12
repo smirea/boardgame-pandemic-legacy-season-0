@@ -173,6 +173,7 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
   if (decision?.t === "psych-questions") {
     const sheet = next.personnelFile.slice(current.personnelFile.length).find(item => item.id === decision.cardId);
     if (!sheet) return;
+    for (const cue of cues) if (cue.cue === "personnel-filed" && cue.id === sheet.id) signal(cue);
     const psychAnswers = { ...current.psychAnswers };
     for (const { number } of decision.questions) psychAnswers[number] = next.psychAnswers[number]!;
     return { ...before, campaign: { ...current, personnelFile: [...current.personnelFile, sheet], psychAnswers } };

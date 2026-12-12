@@ -154,3 +154,15 @@ The team finished June with two of three objectives and received Adequate. Fundi
 The host preserved a separate setup backup without changing any votes. June's completed record contained 208 commands. The first 20 July commands brought the verified total to 1,482. For the backup I had to reapply the host’s 1440×932 viewport. Its running browser had drifted to 756 pixels wide while the CLI still reported 1440. The menu controls returned and the download worked without reloading.
 
 Jo found the Pursuit goal but needed the manual for removal and Escalation. Jo and Morgan both found competing votes hard to read. Morgan also missed several transitions and the final survey answers. Recheck those interactions separately from the paused game. Keep shared advancement available to any seated player.
+
+### July setup · follow-through outside the earned game
+
+After `390aba1` I replayed Jo’s inspection in an isolated July setup. The [Pursuit rehearsal](threat-check.md#inspecting-pursuit--december-12) covers active teams, alternate routes, available tokens and both failure conditions.
+
+After `693b5dd` I copied the January and July questions to a separate room. First I tried the shared answer sheet in Field Files and the saved July decision in Table at both laptop sizes. A submitted draft stayed marked through withdrawal and then adopted the peer’s proposal on agreement. The five recorded forms from January, March, May, June and July each disclosed their matching answers at the setup vote, including the two transitions with intervening scoring pages.
+
+In three connected clients, Clare proposed 1 and 1 for questions 10 and 11. Martin proposed 2 and 3. Nina’s unsubmitted 4 stayed private. The two proposals marked their actual options with portraits and named the voters in accessible descriptions. Tab reached distinct Agree buttons naming the voter and answers. Enter on Martin’s proposal moved focus to Withdraw. Clare withdrew, returning to the first marked radio, then agreed. Everyone saw the two prompts and final marks on the setup sheet. A guest reloaded at the same sheet. In January the group also compared two different binary proposals and filed Agree, Disagree, Disagree. The next setup vote focused the shared board before any of the nine Threat flips.
+
+Morgan’s frame 2238 showed three of four funded. The revised button specifies the missing selection. A completed set offers the deal directly to each participant. I removed one card remotely after two votes. Both votes cleared and focus returned to the three-of-four funding area, with Tab reaching the first Event. I restored the selection, collected all three votes and saw each person's identity heading receive focus. Tab reached their Allied alias. Holding Enter through a setup vote generated three repeat key events over Withdraw, all suppressed. A fresh press still withdrew the vote.
+
+Both 1440×932 and 1728×1117 kept the forms and vote strip in view without document scroll. The archive, live room and July players were untouched. I verified accessible names and keyboard behavior. Spoken screen-reader output remains unverified.

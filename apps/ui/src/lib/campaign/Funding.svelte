@@ -5,7 +5,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
 
   let { view, assets, session }: {
     view: PlayerView;
@@ -18,6 +18,9 @@
   const boxes = $derived(view.game!.discretionaryCheckedThisGame);
   const limit = $derived(maxPickableEvents(campaign, boxes));
   const confirm = $derived(view.options.find((o) => o.command.type === "CONFIRM_EVENTS"));
+  const editable = $derived(canAdvance(session));
+  const remaining = $derived(limit - chosen.length);
+  const voted = $derived(session.ballots.some(b => b.type === "CONFIRM_EVENTS" && b.player === session.player));
   let hover = $state<EventId>();
   const focus = $derived(hover && events.includes(hover) ? hover : chosen.at(-1) ?? events[0]);
 
@@ -27,11 +30,12 @@
   }
 </script>
 
-<section {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
+<section tabindex="-1" data-vote-return aria-label={`Event funding · ${chosen.length} of ${limit} funded`}
+  {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
   <div class="pool" class:large={events.length > 10}>
     {#each events as event (event)}
       {@const selected = chosen.includes(event)}
-      {@const locked = !view.viewerSeat || (!selected && limit === chosen.length)}
+      {@const locked = !editable || (!selected && limit === chosen.length)}
       <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
         onpointerenter={() => hover = event} onfocus={() => hover = event}
         onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
@@ -49,13 +53,15 @@
     <footer>
       {#if campaign.discretionaryBudgetBoxesLeft}
         <div>
-          <button type="button" aria-label="Return budget box" disabled={!view.viewerSeat || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
+          <button type="button" aria-label="Return budget box" disabled={!editable || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
           <span>Discretionary · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
-          <button type="button" aria-label="Spend budget box" disabled={!view.viewerSeat || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
+          <button type="button" aria-label="Spend budget box" disabled={!editable || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
         </div>
       {/if}
-      <button type="button" class="primary" disabled={!confirm} onclick={() => session.send(confirm!.command)}>
-        {confirm ? "Shuffle and deal →" : "Choose events"}
+      <button type="button" class="primary" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
+        {remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
+          : voted || !editable ? "Waiting for the table"
+          : session.ballots.length ? "Agree to deal →" : "Shuffle and deal →"}
       </button>
     </footer>
   </aside>

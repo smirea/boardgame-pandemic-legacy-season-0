@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `390aba1`, verified Pursuit inspection, current routes and Escalation warnings. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `693b5dd`, verified named assessment proposals, filed answers, keyboard voting and Event funding in a separate three-person room. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -407,12 +407,13 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `379ccd1` | M01 M04 M08 B09 D03 F02 · [spare booklets](docs/playtests/opening-check.md#signing-the-spares-after-379ccd1) | 18 saved histories and 180 authority checks, plus shared review, withdrawal, reload, spectator restrictions and signing conflicts. Table protocol 7. |
 | 2026-12-12 · after `b48bf4e` | F01 F02 F05 · [shared wardrobe](docs/playtests/wardrobe-shared-check.md) | Twelve editable portraits held position on both laptops. A taken tile named the holder, remained focused through release and accepted the next Enter. Two players signed and filed the four with an observer present. |
 | 2026-12-12 · after `390aba1` | B03 E11 M07 · [Pursuit inspection](docs/playtests/threat-check.md#inspecting-pursuit--december-12) | Both sizes, six spreads, failures in the built Table and through Home. The forecast uses current routes and teams. |
+| 2026-12-12 · after `693b5dd` | B09 D06 E02 F08 M07 · [July setup](docs/playtests/seaside.md#july-setup--follow-through-outside-the-earned-game) | Private drafts, competing binary and scale proposals, rejoin, held Enter, withdrawal and remote Event changes verified at both laptop sizes. |
 
 ### Milestone follow-through
 
 - [x] D05. Reject damaged top-level saves, malformed training snapshots and unplayable team and seat state in both recording slots before import.
 - [x] B03, E11, M07. Explain the Pursuit rules during inspection and show the next spread from current positions.
-- [ ] B09, M07. Distinguish competing assessment votes and retain the agreed answers in context.
+- [x] B09, E02, F08, M07. Distinguish competing assessment votes, show the agreed answers at setup and make Event funding agreement clear.
 - [x] B04, M11. Hide later markers on replay and rewind. Keep the contact crossed out and replace the deck at the tear.
 - [x] M11S, G09. Resolve the four sealed 11-03 reveals and the 11-04 Checkpoint before drawing 11-05.
 - [x] G07, H08, M01–12. Destroy the completed month's objective cards together. On a retry destroy only the cards being replaced, in printed order.

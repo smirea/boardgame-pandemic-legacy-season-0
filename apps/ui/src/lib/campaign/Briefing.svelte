@@ -72,12 +72,21 @@
     {/if}
   {:else if moment.kind === "ready"}
     {@const setup = moment.destination === "setup"}
+    {@const form = view.game?.pendingTop}
     <article>
       <PaperSheet {palette} stock="manila" tilt={-1} crease elevated>
         <div class="ready">
           <h1>{view.campaign.monthName}</h1>
           <p>{setup ? "Briefing complete" : "Debrief complete"}</p>
-          <button type="button" class="go" disabled={!step || voted} onclick={step}>
+          {#if setup && form?.t === "psych-questions" && view.campaign.personnelFile.some(entry => entry.id === form.cardId)}
+            <section class="filed" aria-label="Filed answers">
+              <h2>Filed in Personnel</h2>
+              {#each form.questions as q (q.number)}
+                <p><span>Q{q.number} · {q.prompt}</span><strong>{view.campaign.psychAnswers[q.number]}</strong></p>
+              {/each}
+            </section>
+          {/if}
+          <button type="button" class="go" data-vote disabled={!step || voted} onclick={step}>
             {voted ? "Ready ✓" : setup ? "Set up the board →" : "Review the budget →"}
           </button>
         </div>
@@ -107,6 +116,10 @@
   article { width: 30rem; animation: arrive 450ms var(--ease-mechanical); }
   .ready { padding: var(--space-10); display: grid; justify-items: center; gap: var(--space-4); }
   .ready p { font-family: var(--font-typewriter); }
+  .filed { width: 100%; border-block: 1px solid var(--border-paper); padding-block: var(--space-3); font-variant-numeric: tabular-nums; }
+  .filed h2 { color: var(--ink-stamp-allied); font-weight: 700; }
+  .filed p { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); font-size: var(--font-size-label); line-height: 1.35; }
+  .filed strong { color: var(--ink-stamp-allied); font-size: var(--font-size-body); }
   h1 { font-family: var(--font-display); font-size: var(--font-size-poster); font-style: italic; font-weight: 800; line-height: 1; text-transform: uppercase; }
   .go { background: var(--surface-desk); padding: var(--space-3) var(--space-8); color: var(--ink-primary); font-weight: 600; }
   .stamp { position: absolute; bottom: var(--space-4); right: var(--space-8); }

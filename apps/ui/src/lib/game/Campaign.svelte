@@ -2,13 +2,13 @@
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { deriveAudioSnapshot, evaluationMusic } from "#lib/audio/contract.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { storyLine } from "#lib/story/reading.ts";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { canRequest, isPresent } from "#lib/session/attendance.ts";
+  import { canRequest, isPresent, voterSeats } from "#lib/session/attendance.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
@@ -38,6 +38,7 @@
     onmenu: () => void;
   } = $props();
 
+  let root = $state<HTMLElement>();
   let desk = $state<ReturnType<typeof GameTable>>();
   const communication = $derived(desk?.communication());
   const covers = provideCovers();
@@ -55,6 +56,15 @@
   const fileBallot = $derived.by(() => {
     const mine = session.ballots.find(b => b.player === session.player);
     if (mine?.type === "DECIDE" && mine.answer.t === pendingFile(view)?.t) return mine.answer;
+  });
+  const proposals = $derived.by(() => {
+    if (decision?.t !== "psych-questions" || !session.ballots.length) return [];
+    const seats = voterSeats(view.table.seats, session.attendance);
+    return session.ballots.flatMap(b => {
+      if (b.player === session.player || b.type !== "DECIDE" || b.answer.t !== "psych-questions") return [];
+      const seat = seats.find(s => s.player === b.player);
+      return seat ? [{ name: seat.name, color: passportForSeat(view, seat.seat), answers: b.answer.answers }] : [];
+    });
   });
   const seatStatus = $derived.by(() => {
     const room = session.attendance;
@@ -142,6 +152,20 @@
     if (clear) untrack(() => { inventory = false; booklets = undefined; });
   });
 
+  $effect.pre(() => {
+    void session.ballots;
+    const origin = root?.querySelector(".votes :focus, [data-vote]:focus");
+    if (!origin) return;
+    void tick().then(() => {
+      const focus = document.activeElement;
+      if (!root || (focus !== document.body && !(focus === origin && origin.matches(":disabled")))) return;
+      const next = root.querySelector<HTMLElement>("[data-withdraw]") ??
+        root.querySelector<HTMLElement>("[data-vote]:checked:enabled, button[data-vote]:enabled") ??
+        root.querySelector<HTMLElement>("[data-vote-return]:not([inert] *)");
+      next?.focus({ preventScroll: true });
+    });
+  });
+
   function orderThreats(order: string[]) {
     session.send({ type: "DECIDE", player: view.viewer, answer: { t: "forecast", order } });
   }
@@ -156,6 +180,7 @@
   }
 
   function key(e: KeyboardEvent) {
+    if (e.repeat && e.key === "Enter" && root?.querySelector(".votes :focus, [data-vote]:focus")) e.preventDefault();
     if (paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
     if (covers.closeTop() || desk?.dismissTop()) {
       e.preventDefault();
@@ -170,7 +195,7 @@
 
 <svelte:window onkeydown={key} />
 
-<div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
+<div class="campaign" bind:this={root} {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
@@ -209,7 +234,7 @@
             <Lobby {session} {view} {palette} {onmenu} onfiles={() => onfiles("intelligence")} />
           {:else if stage === "decision"}
             <div class="paperwork" class:group={session.mode !== "solo"}>
-              <FieldFiles {view} {palette} section="decision" ballot={fileBallot} solo={session.mode === "solo"}
+              <FieldFiles {view} {palette} section="decision" ballot={fileBallot} {proposals} solo={session.mode === "solo"}
                 onanswer={canAdvance(session) ? propose : undefined} />
             </div>
           {:else if decision?.t === "create-aliases"}

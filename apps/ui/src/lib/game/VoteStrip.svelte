@@ -76,7 +76,7 @@
         if (answer.t === "file-report") return `File ${answer.chosen}`;
         if (answer.t === "deployment-report") return reports[answer.t][answer.answer];
         if (answer.t === "transmission-report") return reports[answer.t][answer.method];
-        if (answer.t === "psych-questions") return Object.values(answer.answers).join(" / ");
+        if (answer.t === "psych-questions") return Object.entries(answer.answers).map(([n, mark]) => `Q${n} = ${mark}`).join(" · ");
         return decisionLabel(view, answer) ?? view.options.find((o) => sameProposal(o.command, choice))?.label ?? "Selected";
       }
       default: return "Ready";
@@ -105,13 +105,14 @@
       {@const seat = seats.find((s) => s.player === person.player)!.seat}
       {@const away = session.attendance && !session.attendance.present.some((p) => p.id === person.player)}
       {@const ballot = session.ballots.find((b) => b.player === person.player)}
+      {@const label = ballot && summary(ballot)}
       <div class:voted={person.voted} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={person.color}>
         <span><AgentPortrait {palette} seat={passportForSeat(view, seat)} size="xs" transparent /></span>
-        <p><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${summary(ballot)}` : "Waiting"}</p>
+        <p><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${label}` : "Waiting"}</p>
         {#if eligible && ballot && person.player === session.player}
-          <button type="button" onclick={() => session.withdraw()}>Withdraw</button>
+          <button type="button" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>
         {:else if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
-          <button type="button" onclick={() => onagree?.(ballot)}>Agree</button>
+          <button type="button" aria-label={`Agree with ${person.name} · ${exchange ?? label}`} onclick={() => onagree?.(ballot)}>Agree</button>
           {#if exchange}<button type="button" onclick={() => session.withdraw()}>Decline</button>{/if}
         {/if}
       </div>
@@ -123,7 +124,7 @@
   section { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
   div { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); color: var(--ink-primary); background: var(--surface-chrome); }
   span { border-bottom: 0.25rem solid var(--color); }
-  p { font-size: var(--font-size-label); line-height: 1.2; max-width: 12rem; overflow-wrap: anywhere; }
+  p { font-variant-numeric: tabular-nums; font-size: var(--font-size-label); line-height: 1.2; max-width: 12rem; overflow-wrap: anywhere; }
   .exchange { flex: 1 1 18rem; flex-wrap: wrap; line-height: 1.25; padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
   .exchange strong { width: 100%; color: inherit; }
   .exchange span { border: none; font-size: var(--font-size-label); }
@@ -131,6 +132,6 @@
   .voted p { color: var(--signal-positive); }
   .differs p { color: var(--signal-warning); }
   strong { color: var(--ink-primary); }
-  button { cursor: pointer; text-decoration: underline; font-size: var(--font-size-control); }
+  button { cursor: pointer; padding: var(--space-2) var(--space-1); text-decoration: underline; font-size: var(--font-size-control); }
   button:hover { color: var(--signal-attention); }
 </style>
