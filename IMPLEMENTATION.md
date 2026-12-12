@@ -259,6 +259,16 @@ Each row needs the normal path and evidence for its conditional outcomes. Use [t
 - [ ] M13 **Epilogues** · Verify all combinations of the two ending objectives on both branches and follow-up readings within D243–252. Resolve every final evaluation tier D236–240, including threshold boundaries. Reconcile the tally with actual attempts and permanent marks, file the result and revisit the year from recorded play.
 - [ ] MX **Any month** · Trigger door 14 on the appropriate funding change. Verify every immediate and deferred outcome, including 19 and 24, without advancing or repeating a different scene.
 
+## T · Teach at the table
+
+Follow [008](docs/design/directives/008-tutorials.md). The tutorial branch owns these rows and their evidence. Coordinate changes to the shared story, campaign and card surfaces with the lead.
+
+- [ ] T01 Rehearse production notes and projections in isolation. Check both starts, silence, real voice timing, replay, early exit, keyboard, pointer and disabled help.
+- [ ] T02 Show map, opening Threat groups, agents, Incidents, eyes, teams, flight costs and the first turn in live play. Follow actual draws and clear stale guidance without delaying play.
+- [ ] T03 Audit every voiced and written dialogue line by reading and speaker. Check matched words, timing, player names and non-mechanical uses. Inspect later mentions without replaying the introduction.
+- [ ] T04 Audit each printed family, face and inspection surface. Keep later concepts behind their actual discovery. Verify on-demand terms in the game and in the archive.
+- [ ] T05 Verify persistence, local controls, reconnect, replay, interruption and presentation boundaries at both laptop sizes. Record the integrated checks and independent reviews.
+
 ## P · Learn by playing
 
 - [x] P01 Prove a built host and independent clients can complete a turn from visible controls. Reuse the [physical input harness](scripts/interaction-harness.ts) and [coverage recorder](apps/playtest/src/coverage.ts) where useful. A DOM `click()` can hit an obscured element. It cannot certify target reachability. Verify pointing, dragging, scrolling, typing, keyboard and focus in the real viewport. Keep hidden diagnostics out of player output.

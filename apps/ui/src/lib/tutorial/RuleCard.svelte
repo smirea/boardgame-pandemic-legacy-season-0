@@ -1,0 +1,125 @@
+<script lang="ts">
+  import { pack, type CityId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { Snippet } from "svelte";
+  import CityMarker from "#lib/board/CityMarker.svelte";
+  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { notes, type Topic, type FieldNote } from "./topics.ts";
+
+  let { topic, palette, controls, group, city, agents }: {
+    topic: Topic;
+    palette: Palette;
+    controls?: Snippet;
+    group?: number;
+    city?: CityId;
+    agents?: number;
+  } = $props();
+  const note: FieldNote = $derived(notes[topic]);
+  const figure = $derived(note.figure);
+  const prefix = $props.id();
+</script>
+
+<aside aria-label={note.title} {@attach feedback("RuleCard", () => ({ topic }))}>
+  <PaperSheet {palette} stock="security" elevated>
+    <div class="note">
+      <h3><InlineSymbol id={note.symbol} />{note.title}</h3>
+      {#if figure.kind === "regions"}
+        <div class="map-key">
+          <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
+          <div class="badges">
+            {#each pack.affiliations as id (id)}
+              <span><InlineSymbol {id} />{palette.affiliation[id].label}<small>{{ allied: "Show", neutral: "Discard", soviet: "No commercial" }[id]}</small></span>
+            {/each}
+          </div>
+          <div class="bands">
+            {#each pack.regions as id (id)}
+              <span><svg width="28" height="14" aria-hidden="true"><rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[id].patternId})`} /></svg>{pack.regionNames[id]}</span>
+            {/each}
+          </div>
+        </div>
+      {:else if figure.kind === "opening"}
+        <div class="triples">
+          {#each [3, 2, 1] as count, i (count)}
+            <div class:current={i === group}>
+              <strong>Cards {i * 3 + 1}–{i * 3 + 3}</strong>
+              <span>{#each Array(count) as _, j (j)}<InlineSymbol id="agent" />{/each}</span>
+              <b>{count} per city</b>
+            </div>
+          {/each}
+        </div>
+      {:else if figure.kind === "flights"}
+        <div class="triples">
+          {#each pack.affiliations as id (id)}
+            <div>
+              <span><InlineSymbol {id} />{palette.affiliation[id].label}</span>
+              <b>{{ allied: "Show", neutral: "Discard", soviet: "No service" }[id]}</b>
+            </div>
+          {/each}
+        </div>
+      {:else if figure.kind === "steps"}
+        <div class="steps">
+          {#each figure.steps as step, i (step.label)}
+            {#if i}<b aria-hidden="true">→</b>{/if}
+            <span><InlineSymbol id={step.symbol} />{step.label}</span>
+          {/each}
+        </div>
+      {:else if figure.kind === "city"}
+        <div class="example">
+          <div class="city"><CityMarker city={city ?? figure.city} {palette} /></div>
+          <div class="pieces">
+            {#each agents === undefined ? figure.pieces : Array<"agent">(agents).fill("agent") as id, i (i)}
+              <InlineSymbol {id} labeled />
+            {/each}
+          </div>
+        </div>
+      {/if}
+      <ul>
+        {#each note.points as point (point)}
+          <li>{point}</li>
+        {/each}
+      </ul>
+      {#if controls}<footer>{@render controls()}</footer>{/if}
+    </div>
+  </PaperSheet>
+</aside>
+
+<style>
+  aside { width: 100%; text-align: left; font-family: var(--font-ui); font-size: var(--font-size-body);
+    font-weight: 400; line-height: 1.24; letter-spacing: normal; white-space: normal; text-transform: none; }
+  .note { border-top: 0.25rem solid var(--surface-lagoon); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); }
+  h3 { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display);
+    font-size: var(--font-size-overlay-title); font-weight: 800; text-transform: uppercase; line-height: 1.05; }
+  .map-key, .triples, .steps, .example { background: var(--surface-map-margin); border-block: 1px solid var(--border-paper); }
+  .map-key { padding: var(--space-2); position: relative; }
+  .map-key > svg { position: absolute; }
+  .badges, .bands, .triples { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
+  span { display: flex; align-items: center; gap: var(--space-1); font-weight: 600; }
+  .badges { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-paper); }
+  .badges span { display: grid; grid-template-columns: auto 1fr; row-gap: 0; }
+  .badges :global(.sym) { grid-row: span 2; font-size: var(--font-size-sheet-title); }
+  small { font-size: var(--font-size-label); font-weight: 400; }
+  .bands { margin-top: var(--space-2); }
+  .bands span { font-size: var(--font-size-label); font-weight: 500; }
+  .bands svg { width: 1.6rem; height: 0.875rem; border: 1px solid var(--ink-paper); }
+  .steps, .example, .triples > div { display: flex; align-items: center; justify-content: space-evenly; }
+  .steps { padding: var(--space-2) var(--space-1); }
+  .steps span, .triples > div { flex-direction: column; text-align: center; }
+  .steps span { font-size: var(--font-size-label); }
+  .steps :global(.sym), .pieces { font-size: var(--font-size-overlay-title); }
+  .triples { font-variant-numeric: tabular-nums; }
+  .triples > div { padding: var(--space-2) 0; gap: var(--space-1); }
+  .triples strong { font-size: var(--font-size-label); font-weight: 500; }
+  .triples .current { background: var(--surface-saffron); }
+  .example { justify-content: center; min-height: 4.5rem; }
+  .city { width: 9.75rem; height: 4.5rem; overflow: clip; display: grid; place-content: center; }
+  .city :global(canvas) { width: 14rem; transform: translateY(-0.5rem); }
+  .pieces { display: flex; gap: var(--space-1); }
+  ul { display: grid; gap: var(--space-1); padding: 0; }
+  li { display: grid; grid-template-columns: 0.4rem 1fr; gap: var(--space-2); }
+  li::before { content: ""; background: var(--ink-stamp-soviet); height: 0.4rem; margin-top: var(--space-2); }
+  footer { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); display: flex; gap: var(--space-2); align-items: center; }
+</style>

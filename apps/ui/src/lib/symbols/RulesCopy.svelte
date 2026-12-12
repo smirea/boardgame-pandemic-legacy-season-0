@@ -1,19 +1,40 @@
 <script lang="ts">
   import InlineSymbol from "./InlineSymbol.svelte";
   import { parseRulesCopy } from "./symbols.ts";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { getReading } from "#lib/tutorial/reading.svelte.ts";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { mentionsIn, ruleTerms } from "#lib/tutorial/terms.ts";
+  import type { Mention } from "#lib/tutorial/dialogue.ts";
 
   let {
     text,
     ondebrief,
+    help = false,
+    quoted = false,
+    mentions,
   }: {
     text: string;
     ondebrief?: (code: string) => void;
+    help?: boolean;
+    quoted?: boolean;
+    mentions?: readonly Mention[];
   } = $props();
 
-  const segments = $derived(parseRulesCopy(text));
+  const guide = getGuide();
+  const reading = getReading();
+  const terms = $derived.by(() => {
+    if (!guide?.enabled || !help || text.includes("{")) return [];
+    const found = quoted ? mentionsIn(text, mentions ?? reading?.entries ?? []) : ruleTerms(text);
+    return found.filter(t => guide.allows(t.topic));
+  });
 </script>
 
-{#each segments as segment, index (index)}
+{#snippet ordinary(value: string)}
+{#if quoted}
+  {value}
+{:else}
+{#each parseRulesCopy(value) as segment, index (index)}
   {#if segment.kind === "text"}
     {segment.text}
   {:else if segment.kind === "symbol"}
@@ -30,6 +51,12 @@
     </span>
   {/if}
 {/each}
+{/if}
+{/snippet}
+
+{#each terms as term, i (term.start)}{@render ordinary(text.slice(terms[i - 1]?.end ?? 0, term.start))}<RuleTerm
+  topic={term.topic} symbol={term.symbol} text={text.slice(term.start, term.end)}
+/>{/each}{@render ordinary(text.slice(terms.at(-1)?.end ?? 0))}
 
 <style>
   .debrief-stamp {

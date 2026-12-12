@@ -375,7 +375,9 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+  <BoardSurface covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
+    teaching={!passive && !choosing && !swap && !site && !pinned}
+    targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}

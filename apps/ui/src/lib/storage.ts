@@ -12,6 +12,8 @@ export const {
   drawings: Record<string, Record<string, unknown[]>>;
   replay: { speed: number; panel: boolean; bubbles: boolean };
   audio: AudioMixSettings | null;
+  tutorials: boolean;
+  introductions: Record<string, string[]>;
   finaleSeen: string;
 }>({
   namespace: "season0",
@@ -22,6 +24,8 @@ export const {
     drawings: {},
     replay: { speed: 1, panel: true, bubbles: true },
     audio: null,
+    tutorials: true,
+    introductions: {},
     finaleSeen: "",
   }),
 });

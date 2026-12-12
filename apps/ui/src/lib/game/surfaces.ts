@@ -31,6 +31,7 @@ export type StorySceneProps = {
   sheet?: number;
   onadvance?: () => void;
   autoplayVoice?: boolean;
+  paused?: boolean;
   assessment?: AssessmentScore;
   speed?: number;
 };

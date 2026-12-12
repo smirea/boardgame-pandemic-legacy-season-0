@@ -8,13 +8,16 @@
   import type { CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import TableCards from "#lib/scene/TableCards.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import TableLesson from "#lib/tutorial/TableLesson.svelte";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, covered = false, cityOnly = false, targeting = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
+  let { table, covered = false, cityOnly = false, targeting = false, teaching = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
     covered?: boolean;
     cityOnly?: boolean;
     targeting?: boolean;
+    teaching?: boolean;
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
@@ -33,6 +36,7 @@
     return CITY_DECK.flatMap(city => marks[city]! > 0 ? [{ city, kind: "target" as const, pct: marks[city]! }] : []);
   });
   const motion = untrack(() => new BoardMotion(table));
+  const guide = getGuide();
   const seats = $derived(view.game?.seats.map((id) => passportForSeat(view, id)) ?? []);
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
@@ -129,6 +133,9 @@
     <div style="display: contents" inert={cityOnly}>
       <TableCards {root} {motion} {assets} {ondeck} {onthreat} oninspect={inspect} />
     </div>
+  {/if}
+  {#if guide && !session.readOnly}
+    <TableLesson {view} {guide} palette={assets.palette} {table} hidden={!teaching || covered || motion.busy} />
   {/if}
 </div>
 

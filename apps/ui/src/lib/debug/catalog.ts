@@ -52,6 +52,10 @@ export const DEBUG_ENDPOINTS = [
     principles: ["Pair color with shape.", "Explain symbols on focus or hover.", "Keep marks distinct at reading size."],
   },
   {
+    slug: "tutorials", kind: "subsystem", status: "in-progress", title: "Tutorials",
+    principles: ["Show the rule beside the object.", "Follow the speaker. Keep every term inspectable.", "Help is local and never advances play."],
+  },
+  {
     slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",
     principles: ["Show only the current evidence.", "Keep the voice and caption together.", "Turn booklet pages together. Revisit earlier pages privately."],
   },

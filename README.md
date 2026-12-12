@@ -12,6 +12,7 @@ Open `/` for the poster home, `/character-builder` to build a sample operative o
 | [Wardrobe](apps/ui/src/routes/debug/wardrobe/+page.svelte) | Character builder with the whole collection available to try on |
 | [Travel Rewards](apps/ui/src/routes/debug/travel-rewards/+page.svelte) | Arrival stamps, regional unlocks and full completion sequences |
 | [Symbology](apps/ui/src/routes/debug/symbology/+page.svelte) | Rules symbols and traced icons |
+| [Tutorials](apps/ui/src/routes/debug/tutorials/+page.svelte) | Rehearse a voiced or silent briefing, both openings and the first turn. Browse every rule card and its references. |
 | [Renderer](apps/ui/src/routes/debug/renderer/+page.svelte) | Interactive 3D table, pawn movement and city draws |
 
 [AGENTS.md](AGENTS.md) contains the design and engineering rules. See the [design directives](docs/design/directives/README.md) for decisions and references, the [component library](apps/ui/src/lib/components.ts) for shared UI, and [the wardrobe guide](docs/wardrobe.md) for the travel house rule.

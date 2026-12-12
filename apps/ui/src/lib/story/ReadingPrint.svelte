@@ -39,10 +39,12 @@
   import PackageInsert, { blankBoxes } from "./PackageInsert.svelte";
   import { packagePrint, printedFields } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { dialogue } from "#lib/tutorial/dialogue.ts";
+  import { lineKey } from "#lib/tutorial/terms.ts";
 
   import type { storyLine } from "./reading.ts";
 
-  let { reading, line, palette, current, sheet, page = $bindable(0), portraitInPrint = $bindable(false), captionInPrint = $bindable(false) }: {
+  let { reading, line, palette, current, sheet, page = $bindable(0), portraitInPrint = $bindable(false), captionInPrint = $bindable(false), scan = $bindable(false) }: {
     reading: ReadingEntry;
     line: number;
     page?: number;
@@ -51,10 +53,12 @@
     current?: ReturnType<typeof storyLine>;
     portraitInPrint?: boolean;
     captionInPrint?: boolean;
+    scan?: boolean;
   } = $props();
   const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
   const ref = $derived(normalizeReadingRef(reading.ref));
   const moment = $derived(`${reading.id}/${ref}/${line}`);
+  const mentions = $derived(dialogue[lineKey(ref, line)]);
   const print = $derived(printedCard(reading));
   const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
@@ -110,6 +114,7 @@
 
   $effect.pre(() => {
     const legible = !print || transcript ? pages === 1 : !!text;
+    scan = !!print && !transcript;
     const quoted = passages.filter((_, index) => index % 2 === 1).join("");
     portraitInPrint = !!print && !transcript && hasHeadshot(reverse);
     captionInPrint = !!caption && legible &&
@@ -189,12 +194,12 @@
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
                 {#each passages as passage, index (index)}
-                  {#if index % 2 === 1}{passage}{:else}<RulesCopy text={passage} />{/if}
+                  <RulesCopy text={passage} help quoted={index % 2 === 1} {mentions} />
                 {/each}
                 {#if fields?.boxes}
                   <div class="marks">
                     {@render blankBoxes(fields.boxes)}
-                    <RulesCopy text={fields.footer} />
+                    <RulesCopy text={fields.footer} help />
                   </div>
                 {:else if fields?.choices}
                   <ul>
