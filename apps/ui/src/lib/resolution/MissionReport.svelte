@@ -17,6 +17,7 @@
   const game = $derived(view.game!);
   const result = $derived(report?.result);
   const retry = $derived(result && getsLateAttempt(result, result.evaluation));
+  const complete = $derived(game.objectives.filter(o => o.status === "completed").length);
   const training = $derived(campaign.month === 0);
 </script>
 
@@ -29,6 +30,7 @@
       </header>
       <h1>{campaign.monthName}</h1>
       <h2>{report ? "Mission report" : "Mission ended"}</h2>
+      {#if !report}<p class="count">{complete} of {game.objectives.length} objectives complete</p>{/if}
       {#if result}
         <strong class="stamp" class:poor={result.evaluation === "FAILING"} class:good={result.evaluation === "SUCCEEDING"}
           onanimationstart={() => soundscape.playFoley("stamp-thump")}>{result.evaluation}</strong>
@@ -83,6 +85,7 @@
   .stamp { position: absolute; right: var(--space-10); top: 5.2rem; border: 0.32rem double; font-size: var(--font-size-display); transform: rotate(-9deg); padding: var(--space-2) var(--space-3); mix-blend-mode: multiply; color: var(--ink-stamp-allied); animation: stamp 260ms 340ms both; }
   .poor { color: var(--ink-stamp-soviet); }
   .good { color: var(--ink-stamp-neutral); }
+  .count { font-size: var(--font-size-card-title); font-weight: 600; color: var(--ink-stamp-allied); }
   .reason { font-family: var(--font-typewriter); max-width: 50ch; line-height: 1.45; }
   .objectives { margin: var(--space-2) 0; border-top: 1px solid var(--border-paper); }
   .objectives p { border-bottom: 1px solid var(--border-paper); padding: var(--space-2) 0; }

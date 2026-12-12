@@ -342,6 +342,14 @@ export function pendingTopFor(world: World, viewer: PlayerId): Decision | null {
     : top;
 }
 
+function visibleResult<T extends { reason: string }>(result: T): T {
+  const reason = result.reason.replace(
+    /^Needed to place an (Incident|Outbreak) token in (.+) but Incident\/Outbreak supply is empty$/,
+    "No $1 token left for $2",
+  );
+  return reason === result.reason ? result : { ...result, reason };
+}
+
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */
 export function viewFor(
   world: World,
@@ -439,7 +447,7 @@ export function viewFor(
       psychAnswers: c.psychAnswers,
       transmissionMethod: c.transmissionMethod,
       deploymentReport: c.deploymentReport,
-      results: c.results,
+      results: c.results.map(visibleResult),
       finalScore: c.finalScore,
       finalEvaluationDebrief: c.finalEvaluationDebrief,
       endingDebriefs: c.endingDebriefs,
@@ -575,10 +583,10 @@ export function viewFor(
           pendingCount: pending.length,
           stats: g.stats,
           insights: insights!,
-          outcome: g.outcome,
+          outcome: g.outcome && visibleResult(g.outcome),
           upkeep: g.upkeep,
           totalLogCount: g.log.length,
-          recentLog: g.log.slice(-recentLogLimit),
+          recentLog: g.log.slice(-recentLogLimit).map(e => e.t === "end" ? visibleResult(e) : e),
         }
       : null,
   };

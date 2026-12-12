@@ -2,6 +2,7 @@ import {
   pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
   type PlayerView, type RegionId,
 } from "@repo/game";
+import { getCard, threatCard } from "#lib/cards/catalog.ts";
 import { nameOf, readable } from "./orders.ts";
 
 const moveActions: Record<string, Action["a"]> = {
@@ -106,10 +107,22 @@ function noteText(view: PlayerView, text: string, detail: boolean) {
     });
 }
 
+export function historyCard(view: PlayerView, entry: LogEntry) {
+  if (entry.t === "escalation") return getCard("player/escalation");
+  if (entry.t === "event") return getCard(`event/${entry.event}`);
+  if (entry.t !== "incident" && entry.t !== "threat") return;
+  const id = entry.t === "incident" ? entry.bottomCard : entry.card;
+  const game = view.game!;
+  const face = game.gameEndArea.find(c => c.id === id) ?? game.threatDiscard.find(c => c.id === id);
+  if (face) return threatCard(face);
+  const city = pack.cities.find(c => id === `threat-${c.id}`);
+  if (city) return getCard(`threat/${city.id}`);
+}
+
 function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident" }>, detail: boolean) {
-  const trigger = pack.cityById[entry.city].name;
-  const bottom = view.game?.gameEndArea.find(card => card.id === entry.bottomCard);
-  const card = bottom ? pack.cityById[bottom.city] : pack.cities.find(c => entry.bottomCard === `threat-${c.id}`);
+  const trigger = (entry.cities ?? [entry.city]).map(id => pack.cityById[id].name).join(" + ");
+  const bottom = historyCard(view, entry)?.face;
+  const card = bottom && "city" in bottom ? pack.cityById[bottom.city] : undefined;
   const title = entry.title.toLowerCase().replace(/\b\w/g, capitalize);
   if (!card) return `${trigger} incident · ${title} · ${describe(view, entry.detail)}`;
   const source = detail
@@ -223,10 +236,7 @@ export function entryText(view: PlayerView, entry: LogEntry, detail = false): st
     case "infiltration": return `${who} · ${describe(view, entry.detail)}`;
     case "pursuit": return describe(view, entry.detail);
     case "note": return noteText(view, entry.text, detail);
-    case "end": return describe(view, entry.reason.replace(
-      /^Needed to place an (Incident|Outbreak) token in (.+) but Incident\/Outbreak supply is empty$/,
-      "No $1 token left for $2",
-    ));
+    case "end": return describe(view, entry.reason);
     case "phase": return entry.phase.replaceAll(".", " · ");
   }
 }

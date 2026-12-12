@@ -460,7 +460,7 @@ export type LogEntry = { seq: number } & (
   | { t: "escalation"; step: string; detail: string }
   | { t: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
   | { t: "threat"; card: string; city: CityId; effect: string }
-  | { t: "incident"; city: CityId; bottomCard: string; title: string; detail: string }
+  | { t: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string }
   | { t: "outbreak"; city: CityId; chain: boolean }
   | { t: "cover"; seat: SeatId; result: string; source: string; passport?: PassportColor; alias?: Affiliation }
   | { t: "reserve-cover"; passport: PassportColor; alias: Affiliation; result: string; source: string }

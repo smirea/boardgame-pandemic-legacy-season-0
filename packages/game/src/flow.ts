@@ -154,12 +154,11 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
     }
     const bottom = popThreatBottom(game)!;
     game.gameEndArea.push(bottom);
+    const incident = { t: "incident" as const, city: wave[0]!, bottomCard: bottom.id, ...(wave.length > 1 && { cities: wave }) };
 
     if (bottom.kind === "infection") {
       log(game, {
-        t: "incident",
-        city: wave[0]!,
-        bottomCard: bottom.id,
+        ...incident,
         title: "INFECTION CARD DRAWN",
         detail: `Bottom card was Infection (${cityDef(bottom.city).name}); placed in Game End area (no incident effect).`,
       });
@@ -181,9 +180,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
           nextWave.push(...inc);
         }
         log(game, {
-          t: "incident",
-          city: wave[0]!,
-          bottomCard: bottom.id,
+          ...incident,
           title: def.incidentTitle,
           detail: `${def.incidentText} (affected ${targets.map((t) => t.name).join(", ") || "no cities"})`,
         });
@@ -197,17 +194,13 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
           game.locations[safehouses[0]!].safehouse = false;
           game.supplies.safehouses += 1;
           log(game, {
-            t: "incident",
-            city: wave[0]!,
-            bottomCard: bottom.id,
+            ...incident,
             title: def.incidentTitle,
             detail: `${def.incidentText} (removed safehouse in ${cityDef(safehouses[0]!).name})`,
           });
         } else if (safehouses.length > 1) {
           log(game, {
-            t: "incident",
-            city: wave[0]!,
-            bottomCard: bottom.id,
+            ...incident,
             title: def.incidentTitle,
             detail: `${def.incidentText} (choose 1 safehouse in ${pack.regionNames[eff.region]} to remove)`,
           });
@@ -218,9 +211,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
           });
         } else {
           log(game, {
-            t: "incident",
-            city: wave[0]!,
-            bottomCard: bottom.id,
+            ...incident,
             title: def.incidentTitle,
             detail: `${def.incidentText} (no safehouse in ${pack.regionNames[eff.region]})`,
           });
@@ -239,9 +230,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
           }
         }
         log(game, {
-          t: "incident",
-          city: wave[0]!,
-          bottomCard: bottom.id,
+          ...incident,
           title: def.incidentTitle,
           detail: `${def.incidentText} (affected: ${affectedSeats.join(", ") || "none"})`,
         });
@@ -273,9 +262,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
           }
         }
         log(game, {
-          t: "incident",
-          city: wave[0]!,
-          bottomCard: bottom.id,
+          ...incident,
           title: def.incidentTitle,
           detail: `${def.incidentText} (shifted: ${shifted.join(", ") || "none"})`,
         });

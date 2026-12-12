@@ -26,7 +26,7 @@
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
   import { destination, involves, nameOf } from "./orders.ts";
-  import { entryText, visibleHistory } from "./history.ts";
+  import { entryText, historyCard, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -59,6 +59,28 @@
   let detail = $state.raw<Detail | null>(null);
   let choice = $state.raw<Order | null>(null);
   let page = $state(0);
+  let inspectedEntry = $state<number>();
+  const spreads = $derived.by(() => {
+    if (detail?.kind !== "log") return [];
+    const lines = visibleHistory(view).map(entry => ({
+      seq: entry.seq, card: historyCard(view, entry), text: entryText(view, entry, true),
+    }));
+    const pages: (typeof lines)[] = [];
+    let remaining = 0;
+    for (const line of lines) {
+      const space = 1 + Math.ceil(line.text.length / 55);
+      if (space > remaining) {
+        pages.push([]);
+        remaining = 25;
+      }
+      pages.at(-1)!.push(line);
+      remaining -= space;
+    }
+    return pages;
+  });
+  const sheet = $derived(spreads[page] ?? []);
+  const focusLine = $derived(sheet.find(item => item.seq === inspectedEntry) ?? sheet.find(item => item.card));
+  const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const choosing = $derived(!!choice || !!detail);
   const aimed = $derived(choice
@@ -109,8 +131,13 @@
       const latest = game?.recentLog.at(-1);
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
-      detail = peek && !passive && game?.peekedThreatCards.length ? { kind: "known" } : null;
       lastLog = latest?.seq;
+      if (detail?.kind === "log" && game && !session.moment) {
+        page = 0;
+        return;
+      }
+      detail = peek && !passive && game?.peekedThreatCards.length ? { kind: "known" } : null;
+      inspectedEntry = undefined;
       page = 0;
     });
   });
@@ -257,9 +284,9 @@
       </Scrim>
     {:else if detail}
       <Scrim label="Inspect the table" onclose={() => { detail = null; page = 0; }} clickaway rise>
-        <article>
+        <article class:wide={detail.kind === "log" && !!print}>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
-            <div class="contents">
+            <div class="paper-body">
               <button type="button" class="close" aria-label="Close inspection" onclick={() => { detail = null; page = 0; }}>×</button>
               {#if detail.kind === "card"}
                 {@const item = detail}
@@ -350,10 +377,25 @@
                 {/if}
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
-                {#each visibleHistory(view).slice(page * 9, page * 9 + 9) as entry (entry.seq)}
-                  <p class="entry">{entryText(view, entry)}</p>
-                {/each}
-                {@render steps(Math.ceil(visibleHistory(view).length / 9))}
+                <div class="pair">
+                  <div class="entries">
+                    {#each sheet as line (line.seq)}
+                      {#if line.card}
+                        <button class="entry" type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
+                          {line.text}<span aria-hidden="true"> ↗</span>
+                        </button>
+                      {:else}
+                        <p class="entry">{line.text}</p>
+                      {/if}
+                    {/each}
+                  </div>
+                  {#if print}
+                    {#key print.id}
+                      <div class="print" in:fly={{ x: 12, y: -4, duration: table.reduced ? 0 : 165 }}><PlayingCard stock={assets} card={print} /></div>
+                    {/key}
+                  {/if}
+                </div>
+                {@render steps(spreads.length)}
               {:else}
                 {@const entry = readings.at(-1 - page)}
                 {#if entry}
@@ -406,7 +448,9 @@
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
-  .contents { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
+  footer { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-4); font-size: var(--font-size-body); }
+  footer button { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-paper); }
+  .paper-body { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
@@ -414,6 +458,12 @@
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .stored { height: 66vh; }
   .print { width: 19rem; flex: none; }
+  article.wide { width: min(72rem, 92vw); }
+  .entries { flex: 1; }
+  button.entry { width: 100%; text-align: left; }
+  button.entry:hover, button.entry:focus-visible { background: var(--surface-sticker); }
+  button.entry[aria-pressed="true"] { color: var(--ink-stamp-allied); font-weight: 600; }
+  button.entry span { color: var(--ink-stamp-soviet); margin-left: var(--space-1); }
   .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
