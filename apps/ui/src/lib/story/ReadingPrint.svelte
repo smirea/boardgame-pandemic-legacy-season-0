@@ -89,6 +89,12 @@
   const pages = $derived(inserts?.length ?? columns);
   const reader = untrack(() => introduce) ?
     provideReading(() => ({ id: `${moment}/${reverse}/${page}`, topics, paused })) : speaker;
+  let previousPage = untrack(() => page);
+
+  $effect.pre(() => {
+    if (previousPage !== page) speaker?.dismiss();
+    previousPage = page;
+  });
 
   $effect.pre(() => {
     void moment;
@@ -142,7 +148,6 @@
   function move(delta: -1 | 1) {
     const next = page + delta;
     if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
-    reader?.dismiss();
     page = next;
     if (delta > 0 && page === sheet) previous.focus({ preventScroll: true });
     soundscape.playFoley("paper-slide");

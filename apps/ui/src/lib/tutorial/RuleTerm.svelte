@@ -4,11 +4,14 @@
   import FieldSymbol from "./FieldSymbol.svelte";
   import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
   import { getReading } from "./reading.svelte.ts";
+  import type { Mention } from "./dialogue.ts";
   import { getGuide } from "./guide.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
   import type { FieldNote, Topic } from "./topics.ts";
 
-  let { topic, text, symbol, at }: { at?: number; topic?: Topic; text: string; symbol: FieldNote["symbol"] } = $props();
+  let { topic, text, symbol, mention }: {
+    mention?: Mention; topic?: Topic; text: string; symbol: FieldNote["symbol"];
+  } = $props();
   const guide = getGuide();
   const context = getReading();
   const reading = $derived(topic && context?.topics.includes(topic) ? context : undefined);
@@ -16,7 +19,7 @@
   let trigger = $state<HTMLButtonElement>();
   let open = $state(false);
   let pinned = $state(false);
-  const active = $derived(reading ? reading.highlighted(topic, id, at) : open);
+  const active = $derived(reading ? reading.highlighted(topic, id, mention) : open);
   $effect.pre(() => {
     const source = reading;
     const term = topic;

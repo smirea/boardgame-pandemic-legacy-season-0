@@ -64,7 +64,7 @@
 {/snippet}
 
 {#each terms as term (term.start)}{@render ordinary(term.before)}<span class:joined={!!term.after}><RuleTerm
-  topic={term.topic} symbol={term.symbol} at={term.at} text={text.slice(term.start, term.end)}
+  topic={term.topic} symbol={term.symbol} mention={term.mention} text={text.slice(term.start, term.end)}
 />{term.after}</span>{/each}{@render ordinary(text.slice(terms.at(-1)?.cursor ?? 0))}
 
 <style>

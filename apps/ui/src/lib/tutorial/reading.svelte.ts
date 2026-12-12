@@ -1,12 +1,12 @@
 import { getContext, setContext, untrack } from "svelte";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
-import { dialogue } from "./dialogue.ts";
+import { dialogue, type Mention } from "./dialogue.ts";
 import { getGuide } from "./guide.svelte.ts";
 import { lineKey } from "./terms.ts";
 import type { Topic } from "./topics.ts";
 
 const readingKey = Symbol("Tutorial reading");
-type Choice = { topic: Topic; anchor?: string; at?: number };
+type Choice = { topic: Topic; anchor?: string; mention?: Mention };
 type Line = { id: string; paused: boolean } & (
   { ref: string; line: number; autoplay: boolean } | { topics: readonly Topic[] }
 );
@@ -43,7 +43,7 @@ export function provideReading(source: () => Line) {
       const line = source();
       if (timed && "autoplay" in line && line.autoplay && soundscape.canSpeak) return;
       const topic = topics.find(t => !guide?.seen(t));
-      if (topic) return { topic, at: entries.find(m => m.topic === topic)?.at };
+      if (topic) return { topic, mention: entries.find(m => m.topic === topic) };
     });
   });
 
@@ -53,7 +53,7 @@ export function provideReading(source: () => Line) {
     const next = cue;
     if (next === undefined) return;
     const continuing = untrack(() => automatic?.topic === next?.topic);
-    automatic = next && (continuing || !guide?.seen(next.topic)) ? next : undefined;
+    automatic = next && (continuing || !guide?.seen(next.topic)) ? { topic: next.topic, mention: next } : undefined;
   });
 
   const requested = $derived(hover ?? picked ?? automatic);
@@ -68,14 +68,17 @@ export function provideReading(source: () => Line) {
     get topics() { return topics; },
     get active() { return active; },
     get description() { return `tutorial-${moment}`; },
-    highlighted(topic: Topic | undefined, anchor: string, at?: number) {
+    highlighted(topic: Topic | undefined, anchor: string, mention?: Mention) {
       if (!active || active !== topic) return false;
       if (requested?.anchor) return requested.anchor === anchor;
-      return requested?.at === undefined || requested.at === at;
+      return !requested?.mention || requested.mention === mention;
     },
     preview(topic: Topic, anchor: string) { if (hover?.anchor !== anchor) hover = { topic, anchor }; },
     leave(anchor: string) { if (hover?.anchor === anchor) hover = undefined; },
-    select(topic: Topic, anchor?: string) { picked = { topic, anchor }; hover = undefined; },
+    select(topic: Topic, anchor?: string) {
+      picked = { topic, anchor, mention: entries.find(m => m.topic === topic) };
+      hover = undefined;
+    },
     dismiss() { hover = picked = automatic = undefined; },
   };
   return setContext(readingKey, reader);

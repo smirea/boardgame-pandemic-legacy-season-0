@@ -10,7 +10,7 @@ export type Term = {
   symbol: FieldNote["symbol"];
   start: number;
   end: number;
-  at?: number;
+  mention?: Mention;
 };
 
 const rulePattern = new RegExp(`\\b(?:${rules.map(([re]) => `(${re.source})`).join("|")})\\b`, "gi");
@@ -35,7 +35,8 @@ function phrasePattern(phrase: string) {
 
 export function mentionsIn(text: string, entries: readonly Mention[], source?: string): Term[] {
   const result: Term[] = [];
-  for (const { phrase, topic, symbol, occurrence = 1, at } of entries) {
+  for (const mention of entries) {
+    const { phrase, topic, symbol, occurrence = 1, at } = mention;
     const matches = [...text.matchAll(phrasePattern(phrase))];
     const match = matches[occurrence - 1];
     if (!match || !phrase.trim()) {
@@ -44,12 +45,12 @@ export function mentionsIn(text: string, entries: readonly Mention[], source?: s
     }
     if (at !== undefined && (!Number.isFinite(at) || at < 0)) throw new Error(`Invalid voice cue for ${phrase}`);
     if (source && match.index < (result.at(-1)?.end ?? 0)) throw new Error(`Tutorial phrases out of order in ${source}`);
-    result.push({ start: match.index, end: match.index + match[0].length, topic, symbol: symbol ?? notes[topic].symbol, at });
+    result.push({ start: match.index, end: match.index + match[0].length, topic, symbol: symbol ?? notes[topic].symbol, mention });
   }
   result.sort((a, b) => a.start - b.start);
   for (const [i, term] of result.entries()) {
     const prev = result[i - 1];
-    if (prev && (prev.end > term.start || (prev.at ?? 0) > (term.at ?? Infinity))) {
+    if (prev && (prev.end > term.start || (prev.mention?.at ?? 0) > (term.mention?.at ?? Infinity))) {
       throw new Error(`Overlapping or out-of-order tutorial cues in ${source ?? text}`);
     }
   }
