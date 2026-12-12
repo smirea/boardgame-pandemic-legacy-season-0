@@ -109,7 +109,7 @@
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) motion.restore(view); }} />
-<div bind:this={anchor} class="board" inert={covered}>
+<div bind:this={anchor} class="board" aria-busy={motion.busy} inert={covered}>
   <Desk
     {table} {...assets} ambient="off" boardPieces={motion.board.pieces} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}

@@ -47,7 +47,7 @@ export class BoardMotion {
   waiting = $state.raw<Flight[]>([]);
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
-  #backlog = 0;
+  #backlog = $state(0);
   #release?: () => void;
 
   constructor(table: Table) {
@@ -161,6 +161,10 @@ export class BoardMotion {
         this.#pace();
       }
     });
+  }
+
+  get busy() {
+    return this.#backlog > 0;
   }
 
   #pace() {

@@ -152,6 +152,7 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
     if (!browser) return;
     const view = await table(browser);
     if (!view || view.game !== current.game || view.turn !== current.turn) return;
+    if (await browser.evaluate<boolean>(`!!document.querySelector('.live .board[aria-busy="true"]')`)) return;
     await capture(seat, browser, frame(seat, "rotation", view), "rotation", due);
     ledger.captures++;
     save();
