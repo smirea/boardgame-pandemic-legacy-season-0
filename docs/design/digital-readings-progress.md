@@ -255,10 +255,10 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `debrief/101#0` | `narrator` | `debrief-101` | `KEEP` | [x] | [x] | Preserve Oct exporter interrogation (ragweed pollen clue). |
 | `debrief/102#0` | `narrator` | `debrief-102` | `KEEP` | [x] | [x] | Preserve PEARL Manufacturing sabotage outcome. |
 | `debrief/103#0` | `narrator` | `debrief-103` | `KEEP` | [x] | [x] | Preserve control center bugged (cleaning staff). |
-| `debrief/104#0` | `narrator` | `debrief-104` | `KEEP` | [x] | [x] | Preserve Sabik's safehouse discovery. Auto-files `operations/79`. |
+| `debrief/104#0` | `narrator` | `debrief-104` | `KEEP` | [x] | [x] | Keep the safehouse discovery. Show the return to Mexico City and file the freight bill (Operations 79). |
 | `debrief/105#0` | `narrator` | `debrief-105` | `KEEP` | [x] | [x] | Preserve PEARL Loading Dock sacrifice consequence. |
 | `debrief/106#0` | `narrator` | `debrief-106` | `KEEP` | [x] | [x] | Preserve Africa control center bug failed. |
-| `debrief/107#0` | `narrator` | `debrief-107` | `KEEP` | [x] | [x] | Preserve MEDUSA genome stolen & lab destroyed (in-world "destroy", not card logistics). |
+| `debrief/107#0` | `narrator` | `debrief-107` | `KEEP` | [x] | [x] | Keep the theft of the genome and destruction of the lab. Show the return to Novosibirsk and the Records Room clue. |
 | `debrief/108#0` | `morris/stern` | `debrief-108` | `KEEP` | [x] | [x] | Preserve Morris July half-month fail reprimand. |
 | `debrief/109#0` | `morris/clinical` | `debrief-109` | `KEEP` | [x] | [x] | Preserve Morris sealed-Dec Deployment Report (answered Sabik). |
 | `debrief/110#0` | `morris/stern` | `debrief-110` | `KEEP` | [x] | [x] | Preserve Morris Psych Eval #4 (4–6) warning. |
@@ -274,8 +274,8 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `debrief/120#0` | `morris/impressed` | `debrief-120` | `KEEP` | [x] | [x] | Preserve Morris Dec Deployment Report (answered "We Don't Know"). |
 | `debrief/121#0` | `morris/stern` | `debrief-121` | `KEEP` | [x] | [x] | Preserve Morris Transmission Report (answered Animal Contact). |
 | `debrief/122#0` | `morris/clinical` | `debrief-122` | `KEEP` | [x] | [x] | Preserve Morris Psych Eval #2 (1–8) restriction notice. |
-| `debrief/123#0` | `coop/grim` | `coop-d123` | `KEEP` | [x] | [x] | Preserve 1961 archival extraction-denial memo (line 0 of 2. Shared voice ID with `CAST_ROSTER`). |
-| `debrief/123#1` | `sabik/shadowed` | `debrief-123` | `KEEP` | [x] | [x] | Preserve Sabik confrontation & PEARL reveal (line 1 of 2). |
+| `debrief/123#0` | `coop/grim` | `coop-d123` | `KEEP` | [x] | [x] | Keep the 1961 memo. The second speaker and return location stay hidden here. |
+| `debrief/123#1` | `sabik/shadowed` | `debrief-123` | `KEEP` | [x] | [x] | Keep the confrontation and PEARL reveal. Show the return to Leningrad after this speaker, then let the table choose the report. |
 | `debrief/124#0` | `narrator` | `debrief-124` | `KEEP` | [x] | [x] | Preserve city quarantine completed. |
 | `debrief/125#0` | `narrator` | `debrief-125` | `KEEP` | [x] | [x] | Preserve Africa control center bug failed (satellite active). |
 | `debrief/126#0` | `narrator` | `debrief-126` | `KEEP` | [x] | [x] | Preserve Dec Deployment Report (answered Jellyfish). |
@@ -332,9 +332,9 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `debrief/177#0` | `morris/stern` | `debrief-177` | `KEEP` | [x] | [x] | Preserve Morris May half-month fail warning. |
 | `debrief/178#0` | `narrator` | `debrief-178` | `KEEP` | [x] | [x] | Preserve Sep NA trials failed (virulent strain). |
 | `debrief/179#0` | `sabik/bitter` | `debrief-179` | `KEEP` | [x] | [x] | Preserve Sabik vanished message (CIA Dec capture failed). |
-| `debrief/180#0` | `narrator` | `debrief-180` | `KEEP` | [x] | [x] | Preserve PEARL Medical Ward discovery ("no cure for anyone"). |
+| `debrief/180#0` | `narrator` | `debrief-180` | `KEEP` | [x] | [x] | Keep the Medical Ward discovery. Show the return to Novosibirsk and the option to infiltrate PEARL again. Offer a free checkpoint separately only while the Exporter objective is active. |
 | `debrief/181#0` | `sabik/intense` | `debrief-181` | `KEEP` | [x] | [x] | Preserve CIA Dec San Francisco standoff. Hands directly to `december-choice` (`cia-sabik`). |
-| `debrief/182#0` | `narrator` | `debrief-182` | `KEEP` | [x] | [x] | Preserve PEARL Records Room Subject Alpha (COdA) clinical log. |
+| `debrief/182#0` | `narrator` | `debrief-182` | `KEEP` | [x] | [x] | Keep the Records Room clinical log. Explain that the player returns to Novosibirsk and can infiltrate PEARL again. |
 | `debrief/183#0` | `narrator` | `debrief-183` | `KEEP` | [x] | [x] | Preserve June Sabik's safehouse fail (attempt 1 warning). |
 | `debrief/184#0` | `sabik/intense` | `debrief-184` | `KEEP` | [x] | [x] | Preserve sealed Dec San Francisco reckoning. Hands directly to `december-choice` (`sabik-cooper`). |
 | `debrief/185#0` | `narrator` | `debrief-185` | `KEEP` | [x] | [x] | Preserve quarantine failed. |
@@ -344,7 +344,7 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `debrief/189#0` | `morris/stern` | `debrief-189` | `KEEP` | [x] | [x] | Preserve Morris June review (filed edited `operations/62`). |
 | `debrief/190#0` | `narrator` | `debrief-190` | `KEEP` | [x] | [x] | Preserve June Europe trials failed. |
 | `debrief/191#0` | `narrator` | `debrief-191` | `KEEP` | [x] | [x] | Preserve Feb NA scientists intel (parks/trails). Auto-files `operations/77`. |
-| `debrief/192#0` | `narrator` | `debrief-192` | `KEEP` | [x] | [x] | Preserve June Sabik's safehouse fail (attempt 2 leak). |
+| `debrief/192#0` | `narrator` | `debrief-192` | `KEEP` | [x] | [x] | Keep the safehouse leak. Explain that each operative on this mission loses one cover on every alias. Show each affected passport. |
 | `debrief/193#0` | `narrator` | `debrief-193` | `KEEP` | [x] | [x] | Preserve Apr Europe control center bug failed. |
 | `debrief/194#0` | `narrator` | `debrief-194` | `KEEP` | [x] | [x] | Preserve control center bug failed (tight security). |
 | `debrief/195#0` | `narrator` | `debrief-195` | `KEEP` | [x] | [x] | Preserve Jan Sabik search failed. |
@@ -377,13 +377,13 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `debrief/222#0` | `narrator` | `debrief-222` | `KEEP` | [x] | [x] | Preserve Oct KGB officer interrogation (LION'S TOOTH reveal). |
 | `debrief/223#0` | `sabik/shadowed` | `debrief-223` | `KEEP` | [x] | [x] | Preserve May Sabik denial message. Hands directly to `file-report` (`operations/62` vs `63`). |
 | `debrief/224#0` | `narrator` | `debrief-224` | `KEEP` | [x] | [x] | Preserve Apr SA trial disrupted (Siberian compound sketch). Auto-files `operations/78`. |
-| `debrief/225#0` | `narrator` | `debrief-225` | `KEEP` | [x] | [x] | Preserve Mar Prague failed (aliases compromised). |
+| `debrief/225#0` | `narrator` | `debrief-225` | `KEEP` | [x] | [x] | Keep the Prague failure. Each operative loses one cover on their current alias. |
 | `debrief/226#0` | `narrator` | `debrief-226` | `KEEP` | [x] | [x] | Preserve sealed Nov Langley Cold Storage COdA recovery. |
 | `debrief/227#0` | `coop/grim` | `debrief-227` | `KEEP` | [x] | [x] | Preserve Coop Apr half-month fail warning (oversight tailing him). |
 | `debrief/228#0` | `coop/warm` | `debrief-228` | `KEEP` | [x] | [x] | Preserve Coop Psych Eval #1 (5–6) commendation. |
 | `debrief/229#0` | `narrator` | `debrief-229` | `KEEP` | [x] | [x] | Preserve June Asia control center bugged (satellite control reveal). |
 | `debrief/230#0` | `narrator` | `debrief-230` | `KEEP` | [x] | [x] | Preserve Sep NA trials all disrupted. |
-| `debrief/231#0` | `morris/impressed` | `debrief-231` | `KEEP` | [x] | [x] | Preserve Morris internal-inquiry cover for `Help from Sabik` (CIA Nov). |
+| `debrief/231#0` | `morris/impressed` | `debrief-231` | `KEEP` | [x] | [x] | Keep the internal inquiry only on the path that earns it. Every alias in every passport loses one cover. |
 | `debrief/232#0` | `narrator` | `debrief-232` | `KEEP` | [x] | [x] | Preserve July defector spouse escaped (attempt 2). |
 | `debrief/233#0` | `narrator` | `debrief-233` | `KEEP` | [x] | [x] | Preserve city quarantine completed. |
 | `debrief/234#0` | `narrator` | `debrief-234` | `KEEP` | [x] | [x] | Preserve Sep Pacific Rim control center coded message (Fu-Go / LION'S TOOTH). |
@@ -418,7 +418,7 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 | `operations/65#0` | `narrator` | `operations-65` | `KEEP` | [x] | [x] | Preserve Aug Full Report readback when filed. Paired with `64` destruction. |
 | `operations/76#0` | `sabik/bitter` | `operations-76` | `KEEP` | [x] | [x] | Preserve Sabik's November offer speech. Hands directly to `sabik-offer` vote. |
 | `operations/79#0` | `narrator` | `operations-79` | `TRIM` | [x] | [x] | End the clip before “Cross-reference Debrief 104.” Keep the Leningrad freight bill, its date and the Intelligence File entry. |
-| `operations/81#0` | `sabik/shadowed` | `operations-81` | `KEEP` | [x] | [x] | Preserve Sabik's dead-drop offer (`Help from Sabik`). Pair with lasting rule (3 boxes, waive restriction) and auto-place in Operations/Reserve. |
+| `operations/81#0` | `sabik/shadowed` | `operations-81` | `KEEP` | [x] | [x] | Keep the offer in Operations with its three favors. Show the current count and the marks, then let players tear up the spent card. |
 
 ### 2D. Box and door lines · ten written
 
@@ -475,6 +475,15 @@ Used `bun run start` and the [physical input harness](../../scripts/ui-playtest-
 - Started January with four operatives shared across two browsers. Coop delivered just the greeting. The guest advanced both clients into the creator, inspected a passport out of turn and had no edit or sign controls. The host signed seat one. The guest’s inspection closed, the second creator opened, and a reload preserved the turn and the taken occupation. Seats three and four followed. The last signature brought both clients to 01-02, without repeating the alias introduction.
 - Started a fresh Prologue and reloaded before the first voice cue. The silent note appeared. The two readings led to agreement, nine Threat draws, the deal and turn one. The log contained the two meaningful readings. The three preparatory records were absent.
 - Rehearsed later alias creation, the January Event grant before the budget, the two voices in D123, the April dated clue, and each edited recording in the debug workbenches. Checked the filed and destroyed copies separately. See the [shared guide and archive results](../playtests/tutorial-check.md).
+
+### Review and recovery
+
+The independent review of `4058cec` confirmed the four [guide corrections](../playtests/tutorial-check.md#follow-up-in-the-digital-edition) and found two gaps. Both were reproduced and corrected.
+
+- **Order.** The lobby retained the order of arrival after a seat move. The builder and the host now use the game’s seated passport list. At 1728×1117 Anna hosted and moved to seat three. Bruno joined seat one at 1440×932. With non-default passports, Bruno signed first. Anna could inspect only, reloaded on her turn, then signed. Both clients advanced immediately. The [seat-order check](../../apps/ui/src/lib/session/attendance.test.ts) covers the host and guest projections.
+- **Results.** D180 and D192 previously lost their movement and cover consequences. Rechecked the related returns in D104, D107, D123 and D182 as well. The initial memo in D123 reveals neither the second speaker nor the destination. The second line and its result fit on one page at both sizes. D192’s selectable cover and alias terms temporarily use the same space as the spoken infiltration cue. Selecting a term leaves just one note open.
+- **Continuity.** With muted audio, 01-01 introduced the alias, 01-02 showed targets, and restoring the campaign offered the next unseen note. Stepped through all four recorded positions in both directions. Checked the new backup reader against all 1,246 staged saved positions. The filed Operations 81 showed its remaining uses and current marks at both sizes. Its last use and the spent discretionary budget each showed three marks on the native card. Confirmed a single tear.
+- **Branches.** Projected the D180 return with the Exporter objective active and complete. The optional route choice appeared only in the active case. D192 queued losses on active identities and marked each other available alias on the participating passports in two-, three- and four-seat June setups. The live and filed text matched.
 
 ### Staged campaign coverage
 

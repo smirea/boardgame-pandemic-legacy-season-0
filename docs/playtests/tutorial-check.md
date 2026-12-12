@@ -54,6 +54,8 @@ The content reviews led to more specific vocabulary, corrected July timing, a ne
 
 The integrated review found four issues. The silent introduction was not being remembered on a voiced line, and returning before sound was unlocked suppressed the introduction altogether. In Tutorials, the alias note now yields to Acquire targets on the next silent reading. Reloading the live Prologue before Coop’s cue shows the first note. The guide measures the table tools to keep a left-hand note clear. In the 1440×932 rehearsal, Soviet agents began at y=236 below the toolbar ending at y=224. The Decks workbench now supplies the same guide as the live spread. Opened Incident from the six-card Forecast.
 
+A second independent check confirmed all four corrections. The later digital edit brought the results of D180 and D192 back into the live and filed readings. Verified that terms in the result share the dialogue panel and do not overlap it. The first speaker in D123 still reveals no outcome. The second speaker and the return message fit together at both sizes.
+
 The [reading verification](../design/digital-readings-progress.md#4-verification) covers the new January handoff and updated presentation order. A character now speaks directly. Shared dialogue, local suggestions, revealed documents and future objectives still have independent lifetimes. The decision to enter setup stays with the group.
 
 ## Originals
