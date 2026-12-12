@@ -1,6 +1,7 @@
 import {
   AFFILIATIONS,
   PASSPORT_COLORS,
+  activeContactsList,
   addIntelCard,
   applyDecide,
   assessmentScore,
@@ -16,6 +17,7 @@ import {
   pack,
   phaseOf,
   readingForPlayers,
+  replaceLegacyDeck,
   toSave,
   topDecision,
   type Affiliation,
@@ -114,6 +116,16 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     const filed = structuredClone(before);
     filed.campaign.helpFromSabikBoxesLeft = 0;
     if (filed.game && after.game) filed.game.ignoredRestrictionsThisTurn = [...after.game.ignoredRestrictionsThisTurn];
+    return filed;
+  }
+  if (decision?.t === "kill-contact") {
+    const killed = activeContactsList(current).find(({ passport, affiliation, assetIndex }) =>
+      next.passports[passport].aliases[affiliation].assets[assetIndex]?.dead);
+    if (!killed) return;
+    const { passport, affiliation, assetIndex } = killed;
+    const filed = structuredClone(before);
+    applyDecide(filed, { t: decision.t, passport, affiliation, assetIndex });
+    for (const cue of cues) if (cue.cue === "contact-killed") signal(cue);
     return filed;
   }
   if (decision?.t === "place-counter-surveillance") {
@@ -281,6 +293,9 @@ export function presentTransition(
           for (const cue of queue) {
             if (cue.cue === "reading-modal" && cue.readingId === entry.id) signal(cue);
           }
+        } else if (moment.kind === "handling" && moment.step === "destroyed" &&
+          moment.task.kind === "destroy" && moment.task.item === "legacy-deck") {
+          for (const cue of queue) if (cue.cue === "branch-chosen") signal(cue);
         } else if (moment.kind === "handling" && moment.step === "delivery") {
           for (const cue of queue) {
             if (cue.cue === "box-opened" && entry.ref === `box/${cue.box}`) signal(cue);
@@ -365,6 +380,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       const entry = pending.readings.find(r => r.id === moment.reading.id)!;
       campaign.readings.push(entry);
       campaign.nextReadingId = entry.id + 1;
+      if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
       if (moment.assessment) {
         const sheet = pending.assessments?.find(item => item.id === entry.ref);
         if (!sheet) throw new Error(`Missing assessment ${entry.ref}`);
@@ -405,6 +421,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
           if (number === 81) campaign.helpFromSabikBoxesLeft = null;
           else if (!campaign.destroyedOpsCards.includes(number)) campaign.destroyedOpsCards.push(number);
         }
+        if (task.item === "legacy-deck") replaceLegacyDeck(campaign);
         if (task.item === "box-0005") campaign.destroyedBox0005 = true;
         if (task.item === "restrictions") clearRestrictions(world);
       }

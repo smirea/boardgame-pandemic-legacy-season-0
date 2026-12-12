@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `d90c611`, verified June's corrected narration and October's grade timing in the built app. Six checks passed with 162 tests. Reconcile objective disposal before the next live debrief. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `f018d81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `c32144d`, integrated the staged November rehearsal. Rechecked branch secrecy, replay seeking and contact loss across 240 save positions. Six checks passed with 162 tests. Reconcile objective disposal before the next live debrief. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `f018d81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -110,7 +110,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Alternate August through October | M08–10 E12 G09 H01–08 | docs/playtests/autumn-check.md only | existing | Integrated `7973312`. [August through October](docs/playtests/autumn-check.md). |
 | Portrait, wardrobe and travel retry | A05 A08 D07 F01 F05–06 V02 | lib/agents/{AgentPortrait.svelte,identity.svelte.ts}, lib/passports/{GearSwatch.svelte,swatches.ts,TravelNotice.svelte,travel/}, debug/wardrobe, debug/travel-rewards and character-builder/+page.svelte, docs/playtests/portrait-recovery.md | existing | Integrated through `8e168e2` with the roster catch. [Portrait and reward recovery](docs/playtests/portrait-recovery.md) verified on the host. |
 | Upgrade city counts | H07 C03 F02 M05–06 | lib/resolution/{Budget.svelte,budget.ts}, docs/playtests/upgrade-city-check.md | existing | Integrated `f92fa7f`. [City choices and refunds](docs/playtests/upgrade-city-check.md). |
-| November fork rehearsal | M11 M11C M11S H08 G09 B04 | docs/playtests/november-check.md only | existing | Assigned. Rehearse both branches, irreversible transitions, hidden material, retries and carryover to December on copies. |
+| November fork rehearsal | M11 M11C M11S H08 G09 B04 | docs/playtests/november-check.md only | existing | Integrated. [Branch rehearsal](docs/playtests/november-check.md) reached December both ways. See open November findings below. |
 | Scene feedback sources | A02 C03 C07 D04 V04 | lib/scene/{DeskScene.svelte,feedback3d.ts,parts/}, docs/playtests/scene-feedback-check.md | existing | Assigned. Map selected surfaces to the correct production source and verify built capture locally. |
 | Arrival stamps under load | F05 F06 C02 D07 V04 | lib/passports/{TravelNotice.svelte,travel/}, debug/travel-rewards, docs/playtests/arrival-check.md | existing | Assigned. Exercise stamps and awards on crowded tables through interruption, rejoin and Undo. |
 
@@ -391,8 +391,13 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `78d8fa5` | G07 G09 M07 M09 M12S D05 · [retiring sites](docs/playtests/summer-check.md#site-retirement-recheck) | Retired all three site pairs before briefing. Checked both sizes, interrupted tears, 396 save and replay positions and six root checks with 162 tests. | Neon confirmed swap consent and accepted names at `f018d81`. It found an incomplete D190 correction and insufficient structural checks on replay frames. |
 | 2026-12-12 · after `4492e27` | D05 · [Backup validation](docs/playtests/contracts-check.md#current-recording-validation) | Checked intermediate frames in addition to the start and end states. Neither profile wrote any damaged backup. Both resumed the next page of a valid one on reload. Six checks and 162 tests passed. |
 | 2026-12-12 · after `d90c611` | G02–04 M06 M10 · [Narration and grading](docs/playtests/sound-check.md#june-errata-and-october-grade) | D190 now gives the same four cities in print, subtitles and speech. D241 no longer starts the epilogue score. Both sizes and all six checks passed, 162 tests. |
+| 2026-12-12 · `6d4b3be` and follow-through | M11 M11C M11S B04 G09 H08 · [November](docs/playtests/november-check.md) | Staged 104 recordings, 840 commands, 2,093 presentation positions and 404 replay stops. Lead verified the marker, contact and unopened deck across both branches. Six checks and 162 tests passed. Earned choices remain open. |
 
 ### Milestone follow-through
+
+- [x] B04, M11. Hide later markers on replay and rewind. Keep the contact crossed out and replace the deck at the tear.
+- [ ] M11S, G09. Resolve the four sealed 11-03 reveals and the 11-04 Checkpoint before drawing 11-05.
+- [ ] G07, H08, M01–12. Destroy the completed month's objective cards together. On a retry destroy only the cards being replaced, in printed order.
 
 - [x] D02, D05. Preserve identity after a refused rename and reject malformed primary recordings before importing a backup.
 
@@ -417,7 +422,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [ ] D04, B05–07, V04. Check production signaling configuration, unify calendar motion and match map feedback to rendered pieces.
 - [x] B02–03, E09, F02, F04, G01, V04. Offer legal Undo during overflow, mark locked Symptoms and show treatment names. Retain keyboard focus after returning to a shared page and when the selected alias burns.
 - [x] E12, G07, M06. Clear Undo on tearing the last Call Sabik box.
-- [ ] E12, G07, M06. Check D192 discards, liability ownership and region for inactive aliases.
+- [ ] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases.
 - [x] G09, M07, M09, M12S. Retire Operations 70–75 before the new briefing.
 - [ ] G09, M05, M07, H04. Check D223 timing, replacement of the previous objective at D108, D116 order and cover protection on a PEARL room reward.
 - [ ] M00–01, D03, B09. Check the one-seat skip, repeated training totals, replacement names, occupation and unassigned passport choices, and the exact Prologue cleanup instructions.
