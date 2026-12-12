@@ -1518,7 +1518,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
     "dialogue": [
       {
         "speaker": "narrator",
-        "text": "No trials were disrupted. The MEDUSA plague is now active in three new cities. The strain is confirmed to be much stronger.",
+        "text": "No trials were disrupted. The MEDUSA plague is now active in four new cities. The strain is confirmed to be much stronger.",
         "voiceUrl": "/voices/debrief-190.mp3"
       }
     ]
@@ -2306,7 +2306,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
     "speaker": "narrator",
     "pacing": "routine",
     "voiceUrl": "/voices/debrief-241.mp3",
-    "moodHint": "epilogue",
+    "moodHint": "act3-schism",
     "locationLabel": "DEBRIEF BOOK · D241",
     "dialogue": [
       {

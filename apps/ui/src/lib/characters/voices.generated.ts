@@ -685,8 +685,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/debrief-190.mp3",
     "speaker": "narrator",
     "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "e0ee05413443e914",
-    "bytes": 69453
+    "hash": "dc464be4ea60e6dc",
+    "bytes": 80397
   },
   "debrief-191": {
     "src": "/voices/debrief-191.mp3",
