@@ -10,6 +10,7 @@ import {
   violations,
   type Command,
   type GameRecording,
+  type SeatId,
   type World,
 } from "@repo/game";
 import {
@@ -102,6 +103,7 @@ export function inspectRecording(record: GameRecording) {
   const warnings: string[] = [];
   const errors: string[] = [];
   const undo: Move[] = [];
+  const deferredHands = new Set<SeatId>();
   const start = boundary(state.world);
   if (state.world.game) warnings.push("Starts in progress. Earlier actions and prior undo history unavailable.");
   if (record.meta.reading) warnings.push("Presentation pending. Engine changes do not prove player discovery.");
@@ -146,7 +148,7 @@ export function inspectRecording(record: GameRecording) {
           state = { ...state, world: replay.world };
         }
         if (!state.undo.length) migratedUndo = false;
-        recordStepCoverage(coverage, before, command, state.world, result.events);
+        recordStepCoverage(coverage, before, command, state.world, result.events, deferredHands);
       }
       const mismatch = difference(state.world, frame);
       if (mismatch) throw new Error(`command replay and recorded patch differ at ${mismatch}`);

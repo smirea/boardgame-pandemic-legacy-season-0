@@ -312,6 +312,7 @@ export function recordStepCoverage(
   cmd: Command,
   worldAfter: World,
   newLogEntries: readonly LogEntry[],
+  deferredHands = new Set<SeatId>(),
 ): void {
   const gBefore = worldBefore.game;
   const gAfter = worldAfter.game;
@@ -505,17 +506,23 @@ export function recordStepCoverage(
     }
   }
 
-  if (gBefore && gAfter && !gAfter.outcome && !awaitingDrawLimit(worldAfter)) {
+  // Relapse can change any hand before Escalation finishes. Only credit a newly retained eighth card.
+  const deferred = awaitingDrawLimit(worldAfter);
+  if (gBefore && gAfter && !gAfter.outcome) {
     for (const s of gAfter.seats) {
-      if (
-        gAfter.players[s].hand.length === 8 && hasAsset(worldAfter, s, "prescription-pills") &&
-        (gBefore.players[s].hand.length !== 8 || !hasAsset(worldBefore, s, "prescription-pills") ||
-          (gBefore.active === s && awaitingDrawLimit(worldBefore))) && discardableHandCards(gAfter, s).length > 0
-      ) {
+      if (gAfter.players[s].hand.length !== 8 || !hasAsset(worldAfter, s, "prescription-pills")) {
+        deferredHands.delete(s);
+        continue;
+      }
+      if (gBefore.players[s].hand.length !== 8 || !hasAsset(worldBefore, s, "prescription-pills")) {
+        deferredHands.add(s);
+      }
+      if (!deferred && deferredHands.has(s) && discardableHandCards(gAfter, s).length) {
         hit(cov.assets, "prescription-pills");
       }
     }
   }
+  if (!deferred || gAfter?.outcome) deferredHands.clear();
 
   // Scan emitted log entries for passive triggers, incidents, outbreaks, satellites, pursuits, infiltration, psych evals
   // Each wave draws one bottom card, even if it placed several tokens.
@@ -730,6 +737,7 @@ function normalizeCoverage(raw: Partial<CoverageSnapshot>): CoverageSnapshot {
 }
 
 export function mergeCoverageSnapshots(target: CoverageSnapshot, delta: CoverageSnapshot): void {
+  Object.assign(target, normalizeCoverage(target));
   const source = normalizeCoverage(delta);
   for (const key of Object.keys(target) as (keyof CoverageSnapshot)[]) {
     for (const [id, count] of Object.entries(source[key])) {
@@ -741,10 +749,11 @@ export function mergeCoverageSnapshots(target: CoverageSnapshot, delta: Coverage
 export class RunCoverage {
   readonly totals = createCoverageSnapshot();
   private readonly undo: CoverageSnapshot[] = [];
+  private readonly deferredHands = new Set<SeatId>();
 
   record(before: World, command: Command, after: World, events: readonly LogEntry[], undoDepth: number) {
     const delta = createCoverageSnapshot();
-    recordStepCoverage(delta, before, command, after, events);
+    recordStepCoverage(delta, before, command, after, events, this.deferredHands);
     if (command.type === "UNDO") {
       const original = this.undo.pop();
       if (!original) throw new Error("Missing coverage for an undone action");
