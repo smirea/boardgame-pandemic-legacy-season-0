@@ -32,7 +32,20 @@ The recommended first proof is a real move at both extremes. The player finds an
 
 Use `delegate_task` in async mode. Give a reviewer read-only access to the builder's actual checkout or exact commit. Do not compare against an unrelated working tree. One independent review per implementation, no chain of reviewers reviewing reviewers. Resolve real findings, rerun affected checks and re-review substantive changes. Rebase private work on the latest local integration head in its own checkout, merge verified branches into the thread branch, and retest after integration. Keep worktrees T3-managed. **No PRs or intermediate pushes.** Push the integrated branch once the requested work is complete. Follow the owner's commit, dependency, environment and test rules.
 
-**Active work** · Lead owns shared architecture, the debug catalog, game shell and integration. Builder assignments and reviews are recorded here when dispatched.
+**Active work** · The lead owns the shared architecture, host and peer state, voting, presentation order, selection, live table, camera, home, campaign flow, integration and this ledger. First assignments below build independent pieces against [typed surface contracts](apps/ui/src/lib/game/surfaces.ts) on the shared debug foundation in `79554fb`. Each row starts at the commit that introduces the contracts. Each gets one Astra High builder and a separate Neon XHigh reviewer.
+
+| Assignment | Rows | Sole implementation paths under `apps/ui/src/` unless indicated | Registration anchors in catalog and exports | State |
+| --- | --- | --- | --- | --- |
+| Passports | F01–06 | `lib/passports/`, `routes/debug/passports/` | after wardrobe and CharacterBuilder | Ready to dispatch |
+| Story and sound | G01–04, G09 | `lib/story/`, `lib/characters/`, `lib/audio/`, `routes/debug/story/`, voice assets and root `scripts/gen-voices.ts` | after symbology and RulesCopy | Ready to dispatch |
+| Opening and destruction | G05–08 | `lib/packages/` except blueprints, `routes/debug/box/` | after decks and DrawPile | Ready to dispatch |
+| Infiltration | H01–04 | `lib/infiltration/`, `lib/packages/blueprints.ts`, `routes/debug/infiltration/` | after pieces and SecurityToken | Ready to dispatch |
+| Field files | F07–09 | `lib/files/`, `routes/debug/files/` | after cards and ArchivePrint | Ready to dispatch |
+| Playtest controls | P01–04 | root `scripts/ui-playtest-cli.ts`, `scripts/interaction-harness.ts`, `apps/playtest/README.md` | none | Ready to dispatch |
+
+Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
+
+All builders read the brief, checklist, applicable directives and their assignment on entry and immediately after compaction. Inspect the relevant retained modules before editing. Build and exercise the real component in debug at both sizes. Use physical input and check the result as well as appearance. Read the owner's tests skill before changing tests or acting on any failing check. Run all six repo checks and fix findings in scope. Keep local commits signed. Start the independent reviewer with T3 `delegate_task` in the same checkout, shared, async, role review, Antigravity Gemini 4 Neon with `thought_level=xhigh`. Pass this same assignment verbatim, the exact base, tip, intent, running instructions, evidence and outstanding doubts. Reviewer reads only, verifies behavior, reports substantive defects and gaps, and never delegates. Address findings and recheck. Report branch, tip, observations, reviewer verdict and remaining integration needs to the lead. No PRs, pushes or manual worktree management.
 
 ## What actually exists
 
@@ -51,8 +64,8 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 ## Order of work
 
 1. Apply Q1–Q4. Audit the existing contracts. Prove the same table can handle the two extremes in debug. Establish shared target selection and a single presentation path.
-2. Prove the conductor can order a reveal across two clients. Stabilize the engine, interaction, session and sequencing boundaries before handing out parallel work.
-3. Run disjoint systems in parallel where their inputs are stable. Integrate one complete Prologue before multiplying screens. A system can be ready in debug while its campaign row remains open.
+2. Run disjoint systems in parallel where their inputs are stable. Prove the conductor can order a reveal across two clients. Stabilize the engine, interaction, session and sequencing boundaries before delegating work that depends on them.
+3. Integrate one complete Prologue before multiplying screens. A system can be ready in debug while its campaign row remains open.
 4. Play the campaign in order as soon as complete turns and end-of-game handoffs work. Carry one continuous save, fix friction after each game and keep focused scenarios separate.
 5. Resolve uncovered branches and corrections. Run the integrated review, then final Neon XHigh verification across this entire file.
 
@@ -60,7 +73,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 
 - [x] A01 Resolve and record the four owner decisions. Keep the reset assets and current direction. Do not resurrect a deleted screen to save time.
 - [ ] A02 Inventory existing public contracts and consumers against the installed shared packages. Assign each behavior one owner. Update the package first for reusable gaps and prove its consumers before adopting it.
-- [ ] A03 Extend the existing debug catalog with concise, checkable principles at the top of **every** page, including the retained seven. Keep the index, routes and component exports synchronized. Make navigation fit both widths as new groups arrive.
+- [x] A03 Extend the existing debug catalog with concise, checkable principles at the top of **every** page, including the retained seven. Keep the index, routes and component exports synchronized. Make navigation fit both widths as new groups arrive.
 - [ ] A04 Make all items browsable at once by default, grouped from their real source. Offer jumps, optional search, inspection, state combinations, reset and repeatable playback without obscuring the original collection. Never let a debug action change a real save or read a player's new item.
 - [ ] A05 Cover Cards, Decks, Pieces & Vehicles, Wardrobe, Travel Rewards, Symbology and Renderer end to end. Check both faces, markings, piles, empty and exhausted states, every miniature and security token, every fit, reward tier, glyph, draw, move and undo.
 - [ ] A06 Add broad debug surfaces only where needed. Candidate groups are Table & Turns, Passports, Story & Sound, Box & Files, Infiltration and Campaign. Extend an existing group when it already serves the interaction. No parallel component trees.
@@ -209,3 +222,4 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-11 · `a25250d` | Baseline only | Three lints, typecheck, 94 logic tests and build passed. On the built site opened Debug → Cards, saw 386 tiles in 15 groups and turned Atlanta over and back with F across 1440×900 and 1280×720. No document overflow or reported browser errors. | Build warned about chunk size. This proves the reference interaction only. No integrated game or campaign sign-off. |
 | 2026-12-11 · `a25250d` | Scenario investigation | With four seats and seed 42, inspected Prologue, both December openings, September, the November choice and staged December decision. The engine reported no invariant violations. Each December opening had two cards per hand. | C02 needs an additional crowded state. |
 | 2026-12-11 · owner clarification | A01 | Minimum 1440×932, viewer's hand, active actions, teammate stacks, visible log, shared narration advance, votes at major transitions, faithful adaptation and full campaign scope recorded in 006. Inspected Season 2's unboxing, hands and vote policy. | Application to the built game remains in B through V. |
+| 2026-12-11 · `79554fb` | A03 · built UI | At 1440×932 and 1728×1117 all seven sections had three principles and no document overflow or browser errors. Opened Cards using the index, turned Atlanta, reset to its front, expanded to the full 932px stage and restored controls with F8. All six checks passed, including 94 tests. | Recheck navigation and coverage with each addition. System interactions remain in A04–05. |

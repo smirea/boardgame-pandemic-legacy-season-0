@@ -1,0 +1,67 @@
+import type {
+  Affiliation,
+  Answer,
+  BoxId,
+  CorridorReachability,
+  DoorId,
+  InfiltrationSiteId,
+  PassportColor,
+  PlayerView,
+  ReadingEntry,
+  RoomId,
+} from "@repo/game";
+import type { Palette } from "#lib/scene/palette.ts";
+
+export type PassportDeskProps = {
+  view: PlayerView;
+  color: PassportColor;
+  palette: Palette;
+  initial?: Affiliation;
+  onclose?: () => void;
+  onfit?: (affiliation: Affiliation) => void;
+  scratch?: { affiliation: Affiliation; index: number; onreveal: () => void };
+};
+
+export type StorySceneProps = {
+  reading: ReadingEntry;
+  line: number;
+  onadvance?: () => void;
+  autoplayVoice?: boolean;
+};
+
+export type PackageTask =
+  | { kind: "inventory" }
+  | { kind: "box"; id: BoxId }
+  | { kind: "door"; id: DoorId }
+  | { kind: "destroy"; item: "box-0005" | "legacy-deck" | "report" | "card"; label: string };
+
+export type GameBoxProps = {
+  view: PlayerView;
+  palette: Palette;
+  task: PackageTask;
+  oncomplete?: () => void;
+};
+
+export type BlueprintProps = {
+  view: PlayerView;
+  site: InfiltrationSiteId;
+  palette: Palette;
+  corridors: readonly CorridorReachability[];
+  selected?: RoomId;
+  onroom?: (id: RoomId) => void;
+  onedge?: (id: string) => void;
+  ontoken?: (id: string) => void;
+  onclose?: () => void;
+};
+
+export type FileAnswer = Extract<Answer, {
+  t: "psych-questions" | "transmission-report" | "deployment-report" | "file-report";
+}>;
+
+export type FieldFilesProps = {
+  view: PlayerView;
+  palette: Palette;
+  section: "intelligence" | "personnel" | "manual" | "reserve" | "decision";
+  onanswer?: (answer: FileAnswer) => void;
+  onclose?: () => void;
+};
