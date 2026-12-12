@@ -8,10 +8,11 @@ ship: pr-ship --merge
 # Orchestrator
 
 - Feedback tasks carry an annotated screenshot + `feedback.json` (`file:line` and `Route`). Fixes spotted on `/debug/<slug>` almost always belong in the production module under `apps/ui/src/lib/`.
-- Client scope: laptop browser only (`1440×900` ref, holds at `1280×720`, zero page scroll).
+- Client scope: laptop browser only (`1440×932` minimum, also check `1728×1117`, zero page scroll).
 - Shared files needing serialization: `apps/ui/src/lib/design/theme.ts` (`bun run gen:theme`), `docs/game/` (`bun run gen:content`), `@repo/game` state/commands, and `@stefan.inc/*` dependency repos.
 
 # Worker
 
-- Follow `AGENTS.md` and `DESIGN.md`. Verify UI changes in the running app at `1440×900` and `1280×720`, then stop the dev server.
-- Before PR: `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test`, `bun run build`.
+- Read `AGENTS.md` and the applicable design directives on entry and after compaction. Follow the assigned rows of `IMPLEMENTATION.md` for the campaign rebuild. Its local branch and review instructions take precedence over the usual PR workflow for this work.
+- Verify UI changes in the built app at `1440×932` and `1728×1117`, then stop the servers you started.
+- Before handoff run `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test`, `bun run build`.

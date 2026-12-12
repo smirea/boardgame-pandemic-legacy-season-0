@@ -1,6 +1,6 @@
 # Pandemic Legacy: Season 0
 
-The playable interface is being rebuilt. The rules engine, campaign archive, saves, networking, audio, art and 3D models remain available.
+The playable interface is being rebuilt. The rules engine, campaign archive, saves, networking, audio, art and 3D models remain available. Start with the [implementation brief](AGENTS.md). The [shared checklist](IMPLEMENTATION.md) tracks the plan, decisions and verification and contains full campaign spoilers.
 
 Open `/` for the poster home, `/character-builder` to build a sample operative or `/debug` for the component indexes. The builder and debug controls use local previews and do not change campaign saves. Run the UI and API together to load the archived card scans.
 

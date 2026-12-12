@@ -1,0 +1,33 @@
+# 006 · Discover the game together
+
+Owner direction, December 11, 2026. This expands the scope of [005](005-reset.md) to a complete playable campaign. Start with the retained components. The reset still retires the old screens. The rejected December studies remain rejected.
+
+## Sit down at a table
+
+The minimum viewport is **1440×932**. This replaces the old laptop sizes. Keep the viewer's own hand visible even on another person's turn, the active player's actions in view and the recent action log readable. Other players have miniature overlapping hands that fan out on hover or keyboard focus. Use Season 2 as a reference for following another turn. Check the same composition on a larger laptop at 1728×1117.
+
+The map is the working surface. Let the eye move from a face to its piece, from a card to a destination and from an objective to the thing that would complete it. Keep the room and the warm Riviera light present without crowding the geography. A small movement, mark or sound can convey more than a permanent label. Symbols must be recognizable, with a way to inspect unfamiliar ones.
+
+Keep the character builder's work visible. Use freestanding illustrated profiles for the people around the table. A group choice shows who has responded through the actual players' faces and colors. A passport is a different object. Let it land on the table, open under the light, turn through its leaves and return to its owner. All issued booklets are within reach.
+
+Use physical metaphors where handling the object conveys meaning. A pencilled answer on a pad, a crossed objective or a slip that unfolds to explain a blocked move are possibilities. A setting or debug control can simply be a control. Never hide the only route to an action behind an accidental hover.
+
+## Give discovery a rhythm
+
+The Legacy deck is a shared ritual. Draw the card, orient it, allow everyone to read, stage the character and voice when appropriate, let the group act and show the result settling into play. A new rule, tool or person should arrive through the story. The table should look different afterwards. A player can look back at the board and return to the same place.
+
+Anyone playing may advance a story or voice line for the whole table. Keep local mute, inspection and replay private. Require agreement to cross a major boundary such as starting play after Legacy, making a collective decision or committing upgrades. Give each person one retractable vote, including a person playing several operatives. Resolve a step exactly once.
+
+Preserve the meaning, facts and character arcs of the supplied story. Use the digital medium to improve the order and timing of physical handling and revelations. A pause, sound or glimpse can foreshadow what lies ahead without disclosing it. Follow the [campaign direction](../campaign.md) for the limits of each character's knowledge.
+
+Give an important loss the same care as a reward. Players handle seals, peel layers, file what they keep and destroy what they give up. The entire box can become part of the interaction. Keep the unknown unknown, including in thumbnails, accessible names, sound, hints and empty slots. Inspecting the revealed past is safe.
+
+Motion connects positions and decisions. Preserve a card across a draw, a pause, an interruption and its final destination. Never replace the table with a flash of final state. Shorten travel and retain the order and outcome for reduced motion. Respect reading speed, conversation and silence. No animation should make a routine turn laborious.
+
+## Build an instrument for iteration
+
+Use [Cards](../../../apps/ui/src/routes/debug/cards/+page.svelte) as a model for a complete collection with state controls. At the top of every system page state the few player-facing principles someone can check there. Let a reviewer find a case, reproduce it, change conditions, run it again and return to the full collection. A debug control may prepare an unusual state. The game component and interaction are the ones that ship. Keep exhaustive, spoiler-rich collections confined to debug.
+
+Judge the same design in a sparse opening and in the [December stress case](004-december-table.md) at both laptop sizes. A player should be able to spot a teammate, inspect a card needed by an objective, aim a trip, see its cost, cancel and choose a different move without losing their place. Another player must be able to follow what happened. Ask what they needed, what they missed and what could disappear.
+
+Build the entire game. Use a council of Opus High, Neon XHigh and Grok High when important tradeoffs warrant debate. Supply the same principles to each and evaluate the advice against actual play. See the [implementation brief](../../../AGENTS.md) for working rules and the [implementation checklist](../../../IMPLEMENTATION.md) for choices, coverage and proof.
