@@ -1,5 +1,5 @@
 import {
-  gearById, gearSlots, people, peopleIds, wardrobeCatalog,
+  fittedPiece, gearById, gearSlots, people, peopleIds, wardrobeCatalog,
   type AgentAppearance, type BodyFrame, type Gear, type GearSlot, type Person,
 } from "@repo/game";
 
@@ -290,13 +290,25 @@ function facialHair(item: Gear, tone?: BeardTone) {
   return { ...layer(art), design: item.design, filter: color ? undefined : tone?.filter };
 }
 
+export function loosePiece(item: Gear) {
+  switch (item.slot) {
+    case "accessory": return pinArt(item);
+    case "facialHair": return facialHair(item);
+    case "earrings": return detailArt(item);
+    case "hat": return hatArt(item);
+    case "hair": {
+      const art = styleLayer(item, null, false);
+      if (art) return art;
+    }
+  }
+  throw new Error(`Missing loose artwork: ${item.id}`);
+}
+
 export function resolveAppearanceLayers(a: AgentAppearance) {
   const frame = people[a.baseId].frame;
   function piece(slot: Exclude<GearSlot, "accessory">) {
     if (a[slot] === "none") return null;
-    const item = gearById(a[slot]);
-    if (slot !== item.slot) throw new Error(`Invalid fitting: ${item.id} on ${a.baseId}`);
-    return item;
+    return fittedPiece(a.baseId, slot, a[slot]);
   }
   const garment = piece("wardrobe");
   const hat = piece("hat");
@@ -314,7 +326,7 @@ export function resolveAppearanceLayers(a: AgentAppearance) {
     frame, garment,
     hair: style,
     cap,
-    pins: a.accessory.map((id) => pinArt(gearById(id))),
+    pins: a.accessory.map((id) => pinArt(fittedPiece(a.baseId, "accessory", id))),
     glasses: piece("eyewear"),
     beard: beard && facialHair(beard, style?.beardTone),
     earrings: earrings && detailArt(earrings),

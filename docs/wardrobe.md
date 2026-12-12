@@ -33,8 +33,8 @@ The seated operatives at the start of play determine the group. Changing the lob
 
 ## Inspect the collection
 
-- `/debug/wardrobe` shows every piece on every operative. Black Allied has 48 example entries. White Soviet wears the aviator jacket. Inspect any piece for its source or wearer. The workbench allows locked pieces, duplicates and any combination of cuts, hats and accessories without modifying the campaign.
-- **Compare hats** shows all 40 cuts against 18 hats and a bare head, using the other pieces currently fitted. Choose a face, hover or use arrows for a larger view, then select a pair to wear it. Close or press Escape to leave the selection unchanged.
+- `/debug/wardrobe` shows the entire collection that fits the selected operative, including locked and borrowed pieces. The same fitting rules apply in the workbench and at the table. Black Allied has 48 example entries. White Soviet wears the aviator jacket. Inspect any piece for its source or wearer without modifying the campaign.
+- **Compare hats** shows each operative’s 20 hairstyles with nine hats and a no-hat column. Choose a face, hover or use arrows for a larger view, then select a pair to wear it. Close or press Escape to leave the selection unchanged.
 - `/debug/travel-rewards` lists every award and visa. Select a reward for its reveal or choose the traveler, city and final arrival. When the current traveler cannot wear a reward, the case shows the piece on felt.
 
 ## Campaign data

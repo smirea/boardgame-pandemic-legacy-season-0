@@ -49,7 +49,7 @@ A plain lapel uses a staggered group from one anchor. Supply a point for each of
 
 ## Inspect a change
 
-1. Open `/debug/wardrobe` and choose **Compare hats**. Each face shows all 40 cuts across 18 hats and one bare column. Inspect the 12 faces, including the combinations reserved for debug. Hover or focus a cell to enlarge it. Click to fit that pair with the other gear in place.
+1. Open `/debug/wardrobe` and choose **Compare hats**. Each face shows its 20 cuts across nine hats and a no-hat column. Inspect all 12 faces, 240 hairlines and 2,160 hatted fits. Hover or focus a cell to enlarge it. Click to fit that pair with the other gear in place.
 2. Inspect the mirror at normal size and in close-up. Look for daylight under a rim, hair emerging through the crown, a severed curl, an earring attached to hair, a blocked lip or a neck seam. Include both low and tall hair, glasses, props and facial hair. Check the actual hover preview against the selected result.
 3. Inspect `/debug/travel-rewards` with two travelers to see up to five photos in a full-passport reveal. Check the end of the longest prop, the far lens, the ear and the brim. Try both cuts of every changed outfit.
 4. Check the four standees and change the driver in `/debug/pieces`. Check the regular builder at 1440 × 932 and 1728 × 1117. Confirm the signed seat retains its selections and the next wearer only sees available pieces.

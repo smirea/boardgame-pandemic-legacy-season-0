@@ -214,6 +214,8 @@ export const awardById = new Map(travelAwards.map((award) => [award.item.id, awa
 for (const item of wardrobeCatalog) {
   if ((item.slot === "hair" || item.slot === "hat") && !item.frame)
     throw new Error(`Missing fitted collection for ${item.id}`);
+  if ((item.slot === "facialHair" && item.frame !== "male") || (item.slot === "earrings" && item.frame !== "female"))
+    throw new Error(`Invalid fitted collection for ${item.id}`);
 }
 if (byId.size !== wardrobeCatalog.length) throw new Error("Duplicate wardrobe piece");
 
@@ -222,12 +224,20 @@ export function gearById(id: string) {
   if (!item) throw new Error(`Unknown wardrobe piece: ${id}`);
   return item;
 }
+export function fitsPerson(person: Person, item: Gear) {
+  return !item.frame || item.frame === people[person].frame;
+}
+export function fittedPiece(person: Person, slot: GearSlot, id: string) {
+  const item = gearById(id);
+  if (item.slot !== slot || !fitsPerson(person, item))
+    throw new Error(`Invalid fitting: ${id} in ${slot} on ${person}`);
+  return item;
+}
 export function naturalHair(person: Person) {
-  return gearById(`hair-${people[person].cut}-0`).id;
+  return fittedPiece(person, "hair", `hair-${people[person].cut}-0`).id;
 }
 for (const id of peopleIds) {
-  const cut = gearById(naturalHair(id));
-  if (awardById.has(cut.id) || (cut.frame && cut.frame !== people[id].frame))
+  if (awardById.has(naturalHair(id)))
     throw new Error(`Invalid default haircut for ${id}`);
 }
 
@@ -247,5 +257,5 @@ export function legacyCut(person: Person, index: string) {
   if (index === "0") return naturalHair(person);
   if (index !== "1" && index !== "2") return;
   const cut = oldAlternates[person]?.[Number(index) - 1];
-  if (cut) return gearById(`hair-${cut}-0`).id;
+  if (cut) return fittedPiece(person, "hair", `hair-${cut}-0`).id;
 }

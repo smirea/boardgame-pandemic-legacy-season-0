@@ -10,12 +10,12 @@ import {
   type RegionId,
 } from "./ids";
 import {
-  awardById, byId, destinations, gearById, gearSlots, legacyCut, naturalHair, people, peopleIds,
-  sectionCities, starterGear, travelAwards,
+  awardById, byId, destinations, fitsPerson, fittedPiece, gearById, gearSlots, legacyCut, naturalHair, peopleIds,
+  sectionCities, starterGear, travelAwards, wardrobeCatalog,
   type Booklet, type Gear, type GearSlot, type Person,
 } from "./wardrobeCatalog";
 export {
-  awardById, gearById, gearSlots, people, peopleIds, starterGear, travelAwards, wardrobeCatalog,
+  awardById, fitsPerson, fittedPiece, gearById, gearSlots, people, peopleIds, starterGear, travelAwards, wardrobeCatalog,
   type BodyFrame, type Booklet, type Gear, type GearSlot, type Person,
 } from "./wardrobeCatalog";
 import type { Campaign } from "./state";
@@ -188,7 +188,8 @@ export function wornBy(w: Wardrobe, item: Gear) {
 export type Fitting = Booklet & { slot: GearSlot | "baseId"; value: string; remove?: boolean };
 type Change = Pick<Fitting, "slot" | "value" | "remove">;
 
-export function fittingRefusal(w: Wardrobe, change: Fitting): string | null {
+type Access = "play" | "preview";
+export function fittingRefusal(w: Wardrobe, change: Fitting, access: Access = "play"): string | null {
   const { color, affiliation, slot, value, remove } = change;
   if (
     !PASSPORT_COLORS.includes(color) ||
@@ -199,6 +200,7 @@ export function fittingRefusal(w: Wardrobe, change: Fitting): string | null {
   const agent = w.operatives[color];
   if (slot === "baseId") {
     if (!peopleIds.includes(value as Person)) return "Unknown operative";
+    if (access === "preview") return null;
     if (agent.fixed) return "This operative has signed their identity";
     if (PASSPORT_COLORS.some((c) => c !== color && w.operatives[c].person === value))
       return "Already assigned";
@@ -209,42 +211,46 @@ export function fittingRefusal(w: Wardrobe, change: Fitting): string | null {
   if (slot === "hair" && legacyCut(agent.person, value)) return null;
   const item = byId.get(value);
   if (!item || item.slot !== slot) return "That piece does not fit this slot";
-  if (item.frame && people[agent.person].frame !== item.frame) return "Incompatible frame";
+  if (!fitsPerson(agent.person, item)) return "Incompatible frame";
   if (remove && !isWearing(booklet(w, change).look, item)) return "Not worn by this passport";
+  if (access === "preview") return null;
   const award = awardById.get(value);
   if (award && !awardUnlocked(w, award)) return "Not yet earned";
   const wearer = wornBy(w, item);
   return wearer && !sameBook(wearer, change) ? "In use by another passport" : null;
 }
 
-export function availableGear(w: Wardrobe, book: Booklet) {
-  return unlockedGear(w).filter((item) =>
-    !fittingRefusal(w, { ...book, slot: item.slot, value: item.id }),
+export function availableGear(w: Wardrobe, book: Booklet, access: Access = "play") {
+  const catalog = access === "preview" ? wardrobeCatalog : unlockedGear(w);
+  return catalog.filter((item) =>
+    !fittingRefusal(w, { ...book, slot: item.slot, value: item.id }, access),
   );
 }
 
-export function fittedLook(look: AgentAppearance, change: Change, unrestricted = false): AgentAppearance {
-  const { slot, value } = change;
+export function fittedLook(look: AgentAppearance, change: Change): AgentAppearance {
+  const { slot } = change;
+  const value = slot === "hair" ? legacyCut(look.baseId, change.value) ?? change.value : change.value;
   const next = { ...look };
   if (slot === "baseId") {
     const person = value as Person;
+    if (!peopleIds.includes(person)) throw new Error(`Unknown operative: ${value}`);
     if (person === look.baseId) return next;
     next.baseId = person;
     if (look.hair === naturalHair(look.baseId)) next.hair = naturalHair(person);
-    if (!unrestricted) {
-      for (const key of gearSlots) {
-        if (key === "accessory" || next[key] === "none") continue;
-        const { frame } = gearById(next[key]);
-        if (frame && frame !== people[person].frame)
-          next[key] = key === "hair" ? naturalHair(person) : "none";
-      }
+    for (const key of gearSlots) {
+      if (key === "accessory" || next[key] === "none") continue;
+      if (!fitsPerson(person, gearById(next[key])))
+        next[key] = key === "hair" ? naturalHair(person) : "none";
     }
-  } else if (slot === "accessory") {
+    return next;
+  }
+  if (!gearSlots.includes(slot)) throw new Error(`Invalid wardrobe slot: ${slot}`);
+  if (value !== "none" || slot === "hair") fittedPiece(look.baseId, slot, value);
+  if (slot === "accessory") {
     if (value === "none") next.accessory = [];
     else if (change.remove) next.accessory = look.accessory.filter((pin) => pin !== value);
     else if (!look.accessory.includes(value)) next.accessory = [...look.accessory, value];
-  } else if (slot === "hair") next.hair = legacyCut(look.baseId, value) ?? value;
-  else next[slot] = value;
+  } else next[slot] = value;
   return next;
 }
 
@@ -253,7 +259,7 @@ export function applyFitting(w: Wardrobe, change: Fitting, mode: "forge" | "ward
   const affiliations = change.slot === "baseId" ? AFFILIATIONS : [change.affiliation];
   for (const affiliation of affiliations) {
     const book = agent.books[affiliation];
-    const { baseId: _baseId, ...look } = fittedLook({ ...book.look, baseId: agent.person }, change, mode === "preview");
+    const { baseId: _baseId, ...look } = fittedLook({ ...book.look, baseId: agent.person }, change);
     book.look = look;
   }
   if (change.slot === "baseId") {

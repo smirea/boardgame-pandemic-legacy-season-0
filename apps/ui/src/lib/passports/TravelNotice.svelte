@@ -2,6 +2,7 @@
   import { pack } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { loosePiece } from "#lib/agents/builderCatalog.ts";
   import { loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintWoodenStampHandle } from "./passportData.ts";
@@ -29,7 +30,9 @@
   let reveal = $state(false);
   $effect(() => {
     const assets = [loadImageAsset(book), loadImageAsset(seal), preloadAppearanceAssets(visit.look)];
-    const fittings = [...visit.regional, ...visit.outfits].map((e) => preloadAppearanceAssets(e.look));
+    const fittings = [...visit.regional, ...visit.outfits].map((e) =>
+      e.loose ? loadImageAsset(loosePiece(e.item).src) : preloadAppearanceAssets(e.look),
+    );
     void Promise.all([...assets, ...fittings, document.fonts.ready]).then(() => { ready = true; });
   });
 

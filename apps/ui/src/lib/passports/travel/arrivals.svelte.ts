@@ -4,6 +4,7 @@ import {
   booklet,
   booklets,
   earned,
+  fitsPerson,
   fittedLook,
   pack,
   sameBook,
@@ -21,7 +22,7 @@ import {
 import { untrack } from "svelte";
 import type { SessionView } from "#lib/session/session.svelte.ts";
 
-export type Edition = { item: Gear; look: AgentAppearance; fresh: boolean };
+export type Edition = { item: Gear; look: AgentAppearance; loose: boolean; fresh: boolean };
 export type Arrival = {
   book: Booklet;
   name: string;
@@ -72,11 +73,15 @@ export function arrivals(
       const extras = last === visit
         ? section.filter((a) => !earned(after, a) && awardUnlocked(after, a) && !awardUnlocked(before, a))
         : [];
-      return [personal, ...extras].map((a) => ({
-        item: a.item,
-        look: fittedLook(a.item.slot === "hair" ? { ...look, hat: "none" } : look, { slot: a.item.slot, value: a.item.id }, true),
-        fresh: !awardUnlocked(before, a),
-      }));
+      return [personal, ...extras].map((award) => {
+        const { item } = award;
+        const loose = item.slot === "accessory" || !fitsPerson(look.baseId, item);
+        const wearer = item.slot === "hair" ? { ...look, hat: "none" } : look;
+        return {
+          item, loose, fresh: !awardUnlocked(before, award),
+          look: loose ? look : fittedLook(wearer, { slot: item.slot, value: item.id }),
+        };
+      });
     }
     visit.regional = editions(pack.cityById[entry.city].region);
     visit.outfits = editions("world");

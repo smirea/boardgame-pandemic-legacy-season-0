@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { people, type PassportColor } from "@repo/game";
+  import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import GearSwatch from "../GearSwatch.svelte";
@@ -27,7 +27,7 @@
   style:opacity={Math.min(1, turn * 4)}
   style:transform={`perspective(45rem) translate(${spread * (turn - 1) * 90}%, ${(1 - turn) * 85}%) rotateX(${(turn - 1) * 66}deg) rotate(${total === 1 ? -4 : spread * 3}deg)`}>
   <div class="exposure" aria-hidden="true" data-crop={item.slot} style:--shade={index % 2 ? "var(--surface-lagoon)" : "var(--surface-saffron)"}>
-    {#if item.slot === "accessory" || (item.frame && item.frame !== people[look.baseId].frame)}
+    {#if edition.loose}
       <div class="felt" style:background-image={`url(${valiseFeltTextureUrl(palette)})`}>
         <GearSwatch {palette} face={look.baseId} slot={item.slot} value={item.id} loose />
       </div>

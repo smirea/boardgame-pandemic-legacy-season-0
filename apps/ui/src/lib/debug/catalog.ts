@@ -37,7 +37,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "wardrobe", kind: "subsystem", status: "ready", title: "Wardrobe",
-    principles: ["Keep the whole collection within reach.", "Check face, hair and collar together.", "Make fit and ownership clear."],
+    principles: ["Show every piece that fits the selected operative.", "Check the hairline, ear and brim together.", "Keep ownership clear."],
   },
   {
     slug: "passports", kind: "subsystem", status: "ready", title: "Passports",

@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    appearanceFor, applyFitting, booklets, booklet, createWardrobe, fittedLook, gearById,
+    appearanceFor, applyFitting, booklets, booklet, createWardrobe, fitsPerson, fittedLook, gearById,
     pack, people, peopleIds, wardrobeCatalog, type AgentAppearance, type Booklet, type Person,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -18,7 +18,7 @@
 
   let book = $state<Booklet>(first);
   let model = $state<Person>(workbench.operatives[first.color].person);
-  const look = $derived(fittedLook(appearanceFor(workbench, book), { slot: "baseId", value: model }, true));
+  const look = $derived(fittedLook(appearanceFor(workbench, book), { slot: "baseId", value: model }));
 
   function wear(fit: AgentAppearance) {
     for (const slot of ["baseId", "hair", "hat", "wardrobe"] as const) {
@@ -28,9 +28,7 @@
   }
 
   function collection(slot: "hat" | "hair") {
-    const frame = people[look.baseId].frame;
-    return wardrobeCatalog.filter((item) => item.slot === slot)
-      .sort((a, b) => Number(b.frame === frame) - Number(a.frame === frame));
+    return wardrobeCatalog.filter((item) => item.slot === slot && fitsPerson(model, item));
   }
   const cuts = $derived(collection("hair"));
   const hats = $derived([{ id: "none", label: "No hat" }, ...collection("hat")]);
@@ -81,7 +79,7 @@
           {/each}
           {#each outfits as outfit, row (outfit.id)}
             {#each peopleIds as id, col (id)}
-              {@const fit = fittedLook({ ...look, wardrobe: outfit.id }, { slot: "baseId", value: id }, true)}
+              {@const fit = fittedLook({ ...look, wardrobe: outfit.id }, { slot: "baseId", value: id })}
               {@render cell(fit, people[id].name + " · " + outfit.label, row * columns + col)}
             {/each}
           {/each}

@@ -2,12 +2,12 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, awardById, fittedLook, fittingRefusal, isWearing, pack, people,
+    appearanceFor, availableGear, awardById, fittedLook, fittingRefusal, isWearing, pack, people,
     unlockedBy, unseenGear,
     type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onMount, type Snippet } from "svelte";
+  import { onMount, untrack, type Snippet } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -39,7 +39,10 @@
   let tile = $state<HTMLButtonElement>();
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
-  const shelves = $derived(cabinet(wardrobe, book, workbench));
+  const access = $derived(workbench ? "preview" : "play");
+  // A teammate can claim the tile under the pointer. Keep that position until the fitting room closes.
+  const offered = untrack(() => new Set(availableGear(wardrobe, book).map((item) => item.id)));
+  const shelves = $derived(cabinet(wardrobe, book, workbench, offered));
   const hover = $derived.by(() => {
     if (!tile) return;
     for (const shelf of shelves) {
@@ -52,7 +55,7 @@
   const dense = $derived(shelves.reduce((sum, row) => sum + row.lines, 0) > 6);
   const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
   const paper = $derived(stickerPaperTextureUrl(palette));
-  const preview = $derived(hover && !disabled && (workbench || !hover.wearer) ? fittedLook(look, hover, workbench) : look);
+  const preview = $derived(hover && !disabled && (workbench || !hover.wearer) ? fittedLook(look, hover) : look);
   const award = $derived(hover && awardById.get(hover.value));
   const source = $derived(award && unlockedBy(wardrobe, award));
 
@@ -92,7 +95,7 @@
       if (slot === "accessory") change.remove = true;
       else change.value = "none";
     }
-    if (!workbench && fittingRefusal(wardrobe, change)) return;
+    if (fittingRefusal(wardrobe, change, access)) return;
     if (fresh.includes(value)) onseen([value]);
     tile = undefined;
     onfit(change);

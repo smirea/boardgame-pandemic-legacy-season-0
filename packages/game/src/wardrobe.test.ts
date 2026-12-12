@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   appearanceFor,
+  applyFitting,
   availableGear,
   bareLook,
   booklet,
@@ -8,8 +9,10 @@ import {
   createGameSession,
   createRecording,
   createMilestoneScenario,
+  createWardrobe,
   earned,
   enterCity,
+  fittedLook,
   gearById,
   pack,
   parseSave,
@@ -178,6 +181,36 @@ test("Changing the operative returns incompatible gear while keeping the rest of
   expect(wornBy(w, gearById("hat-fedora-0"))).toBeUndefined();
   expect(availableGear(w, black)).not.toContain(gearById("hat-fedora-0"));
   expect(availableGear(w, green)).not.toContain(gearById("mouth-gum-0"));
+});
+
+test("A preview can borrow gear but cannot put it on an incompatible operative", () => {
+  const w = createWardrobe();
+  for (const [book, ids] of [
+    [black, ["hair-twist-0", "hat-beret-0", "earrings-hoop-0"]],
+    [green, ["hair-crew-0", "hat-fedora-0", "facialHair-pencil-0"]],
+  ] as const) {
+    const before = appearanceFor(w, book);
+    for (const value of ids) {
+      const change = { ...book, slot: gearById(value).slot, value };
+      expect(() => fittedLook(before, change)).toThrow();
+      expect(() => applyFitting(w, change, "preview")).toThrow();
+    }
+    expect(appearanceFor(w, book)).toEqual(before);
+  }
+  applyFitting(w, { ...black, slot: "hat", value: "hat-mariner-1" }, "preview");
+  expect(appearanceFor(w, black).hat).toBe("hat-mariner-1");
+});
+
+test("Changing the preview model refits every booklet and preserves shared accessories", () => {
+  const w = createWardrobe();
+  const books = booklets.filter((b) => b.color === black.color);
+  for (const book of books) {
+    for (const value of ["hair-crew-0", "hat-fedora-0", "facialHair-pencil-0", "accessory-rose-0"])
+      applyFitting(w, { ...book, slot: gearById(value).slot, value }, "preview");
+  }
+  applyFitting(w, { ...black, slot: "baseId", value: "helen" }, "preview");
+  for (const book of books)
+    expect(booklet(w, book).look).toEqual({ ...bareLook("helen"), accessory: ["accessory-rose-0"] });
 });
 
 test("A spare passport filling its own section later keeps the original group and date on the award", () => {

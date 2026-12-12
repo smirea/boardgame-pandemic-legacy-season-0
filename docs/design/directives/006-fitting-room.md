@@ -8,7 +8,9 @@ Keep the full-screen dressing room. The cast should evoke a Washington intellige
 
 Show distinct choices together. A silhouette should identify a piece at cabinet size. Thin out similar hats, keep about a quarter of the spectacles and remove most pins. Add expressive hair as a travel reward alongside the clothes. Some full booklets should unlock daring cuts such as a plunging evening dress or a leather vest open over bare muscle.
 
-Design separate collections of hairstyles and hats for men and women. Give each its own silhouettes. Choose the operative to change the selection without adding gender badges. Offer earrings to women and facial hair to men. Remove locked pieces and other wearers' choices from the regular cabinet. Keep the current look visible and removable. Hover or focus to see the actual fit, who earned it, when and how. Allow any wearer and combination in the debug collection, including borrowed and unearned gear. Keep those changes local.
+Design separate collections of hairstyles and hats for men and women. Give each its own silhouettes. Offer earrings to women and facial hair to men. Remove locked pieces and other wearers' choices from the regular cabinet. Keep the current look visible and removable. Hover or focus to see the actual fit, who earned it, when and how.
+
+**December 12 revision.** Choosing an operative changes the contents of a single Hairstyle shelf and a single Hats shelf. Omit gender labels. Enforce the same compatibility everywhere, including comparisons, previews and rewards. Changing from Jack to Helen returns his fedora and moustache from every alias and keeps compatible gear. Show a shared prize that the traveler cannot wear on felt. This replaces unrestricted debug combinations. Debug still reveals unearned and borrowed pieces locally.
 
 ![The running builder at 1280 × 720, previewing bubblegum in close-up with a picture hat, Marcel waves, gold hoops and cat eyes](../reference/character-builder-1280x720.png)
 

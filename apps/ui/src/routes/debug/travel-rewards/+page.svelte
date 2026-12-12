@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     AFFILIATIONS, PASSPORT_COLORS, SEAT_IDS, applyFitting, bareLook, booklet, booklets, createWardrobe, sameBook, travelAwards,
-    defaultAliasEntries, pack, people, peopleIds, recordSharedSections,
+    defaultAliasEntries, fitsPerson, pack, people, peopleIds, recordSharedSections,
     type Affiliation, type CityId, type PassportColor, type Person,
   } from "@repo/game";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -139,7 +139,7 @@
                   onpointerenter={() => hovering = item.label} onpointerleave={() => hovering = undefined}
                   onfocus={() => hovering = item.label} onblur={() => hovering = undefined}
                   onclick={() => playAward(award)}>
-                  <GearSwatch {palette} face={person} slot={item.slot} value={item.id} />
+                  <GearSwatch {palette} face={person} slot={item.slot} value={item.id} loose={!fitsPerson(person, item)} />
                 </button>
               </td>
             {/each}

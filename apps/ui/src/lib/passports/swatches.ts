@@ -1,5 +1,5 @@
-import { bareLook, fittedLook, type Fitting, type Person } from "@repo/game";
-import { resolveAppearanceLayers } from "#lib/agents/builderCatalog.ts";
+import { bareLook, fittedLook, gearById, type Fitting, type Person } from "@repo/game";
+import { loosePiece, resolveAppearanceLayers } from "#lib/agents/builderCatalog.ts";
 import { garmentImage, loadImageAsset, paintLayeredAppearance, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
 import { makeCanvas } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
@@ -26,9 +26,9 @@ function trim(image: ImageData, face: Person) {
 }
 
 async function print(palette: Palette, face: Person, slot: Slot, value: string, loose: boolean) {
-  const look = fittedLook({ ...bareLook(face), baseId: face }, { slot, value }, true);
+  if (loose) return loadImageAsset(loosePiece(gearById(value)).src);
+  const look = fittedLook({ ...bareLook(face), baseId: face }, { slot, value });
   const layers = resolveAppearanceLayers(look);
-  if (loose && slot === "hair" && layers.hair) return loadImageAsset(layers.hair.src);
   switch (slot) {
     case "accessory": return loadImageAsset(layers.pins[0]!.src);
     case "hat": return loadImageAsset(layers.cap!.src);
