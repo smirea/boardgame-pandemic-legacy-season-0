@@ -417,7 +417,7 @@
     </div>
     <div class="right" inert={!!detail}>
       <FieldNotes {view} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders {view} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand {view} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />

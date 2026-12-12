@@ -10,9 +10,10 @@
   import { actionRows, decisionTitles, escalationStep, flightPrompt, nameOf, orderLabel, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
-  let { view, stock, oncard, oninspect, passive, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
     passive: boolean;
+    presenting: boolean;
     choosing: boolean;
     firstToken: string;
     viewingTokens: boolean;
@@ -137,6 +138,8 @@
           {#if end}<button class="go" type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>End actions →</button>{/if}
         </footer>
       {/if}
+    {:else if presenting && game.pendingTop}
+      <div class="task"><h2>Turn paused</h2></div>
     {:else if game.pendingTop?.t === "escalation"}
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
@@ -159,8 +162,6 @@
           {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
         {/if}
       </div>
-    {:else if passive && game.pendingTop}
-      <div class="task"><h2>{decisionTitles[game.pendingTop.t]}</h2></div>
     {:else if game.pendingTop}
       {@const pending = game.pendingTop}
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
@@ -175,9 +176,9 @@
           {@const holder = game.players[pending.seat]}
           <p>{holder.hand.length} cards · limit {holder.handLimit}</p>
         {/if}
-        {#if view.decisionOwner && view.decisionOwner !== view.viewerSeat}
-          <p>Waiting for {nameOf(view, view.decisionOwner)}</p>
-          {#if game.pendingTop.t === "forecast" && game.pendingTop.cards.length}
+        {#if passive || (view.decisionOwner && view.decisionOwner !== view.viewerSeat)}
+          {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
+          {#if !passive && pending.t === "forecast" && pending.cards.length}
             <button type="button" class="go" onclick={onforecast}>Inspect Forecast</button>
           {/if}
         {:else if pending.t === "hand-limit" || pending.t === "discard-card"}

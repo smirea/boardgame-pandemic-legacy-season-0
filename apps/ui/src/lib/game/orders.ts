@@ -1,6 +1,6 @@
 import {
   intelTransfer, isFreeAction, isRestrictionActive, pack, type RestrictionId,
-  type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
+  type Action, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { cityContext } from "#lib/board/cityInfo.ts";
 import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
@@ -67,7 +67,7 @@ export function flightPrompt(view: PlayerView) {
   return `Choose a destination in your hand · ${allowed}`;
 }
 
-export function exchangeLabel(view: PlayerView, offer: Extract<Action, { a: "share-intel" }>, selecting = false) {
+export function exchangeLabel(view: PlayerView, offer: IntelAction, selecting = false) {
   const { active, players } = view.game!;
   const { from: giver, to: recipient, netGain } = intelTransfer(active, offer);
   const city = (seat: SeatId, id: string) => {
@@ -80,6 +80,8 @@ export function exchangeLabel(view: PlayerView, offer: Extract<Action, { a: "sha
   const count = hand.length + netGain;
   const over = count > handLimit ? ` · Over hand limit · ${count}/${handLimit}` : "";
   const exchange = `${nameOf(view, giver)} → ${nameOf(view, recipient)} · ${card.name} · ${cityContext(card.id)}${over}`;
+  if (offer.a === "politician-give") return `Politician · ${exchange}`;
+  if (offer.a === "aluminum-take") return `Aluminum Salesperson · ${exchange}`;
   if (!offer.extraDiscard) return exchange;
   const cost = selecting ? "discard one City card" : `${nameOf(view, active)} discards ${city(active, offer.extraDiscard).name}`;
   return `${exchange} · Soft · ${cost}`;
@@ -87,7 +89,7 @@ export function exchangeLabel(view: PlayerView, offer: Extract<Action, { a: "sha
 
 export function orderLabel(view: PlayerView, item: OptionItem) {
   const cmd = item.command;
-  return cmd.type === "ACTION" && cmd.action.a === "share-intel"
+  return cmd.type === "ACTION" && (cmd.action.a === "share-intel" || cmd.action.a === "politician-give" || cmd.action.a === "aluminum-take")
     ? exchangeLabel(view, cmd.action, !!item.payment)
     : readable(view, item.label);
 }

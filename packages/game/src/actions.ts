@@ -216,7 +216,13 @@ export function actionLimit(world: World, seat: SeatId, free = false) {
   return !free && game.actionsLeft <= 0 ? "No actions left this turn" : null;
 }
 
-export function intelTransfer(active: SeatId, offer: Pick<Extract<Action, { a: "share-intel" }>, "direction" | "target" | "extraDiscard">) {
+type ShareIntel = Extract<Action, { a: "share-intel" }>;
+type ContactTransfer = Extract<Action, { a: "politician-give" | "aluminum-take" }>;
+export type IntelAction = ShareIntel | ContactTransfer;
+
+export function intelTransfer(active: SeatId, offer: Pick<ShareIntel, "direction" | "target" | "extraDiscard"> | ContactTransfer) {
+  if ("to" in offer) return { from: active, to: offer.to, netGain: 1 };
+  if ("from" in offer) return { from: offer.from, to: active, netGain: 1 };
   const giving = offer.direction === "give";
   const from = giving ? active : offer.target;
   const to = giving ? offer.target : active;
@@ -1059,29 +1065,30 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
       break;
     }
 
-    case "share-intel": {
+    case "share-intel":
+    case "politician-give":
+    case "aluminum-take": {
       const { from, to } = intelTransfer(seat, action);
       const fromHand = game.players[from].hand;
       fromHand.splice(fromHand.indexOf(action.card), 1);
       game.players[to].hand.push(action.card);
-      const extraName = action.extraDiscard
-        ? cityOfCard(game, action.extraDiscard)
-          ? cityDef(cityOfCard(game, action.extraDiscard)!).name
-          : action.extraDiscard
-        : null;
-      if (action.extraDiscard) discardFromHand(game, seat, action.extraDiscard);
-      const sharedCityName = cityDef(cityOfCard(game, action.card)!).name;
-      const baseDetail =
-        action.direction === "give"
-          ? `Gave ${sharedCityName} to ${action.target}`
-          : `Took ${sharedCityName} from ${action.target}`;
-      log(game, {
-        t: "action",
-        seat,
-        action: action.a,
-        detail: extraName ? `${baseDetail} (Soft: discarded ${extraName})` : baseDetail,
-        cost,
-      });
+      const city = cityDef(cityOfCard(game, action.card)!).name;
+      let detail: string;
+      if (action.a === "aluminum-take") {
+        player.usedThisTurn.push("aluminum-take");
+        detail = `Aluminum Salesperson took ${city} from ${from}`;
+      } else if (action.a === "politician-give") {
+        player.usedThisTurn.push("politician");
+        detail = `Politician gave ${city} to ${to}`;
+      } else {
+        detail = action.direction === "give" ? `Gave ${city} to ${to}` : `Took ${city} from ${from}`;
+        if (action.extraDiscard) {
+          const extra = cityOfCard(game, action.extraDiscard);
+          detail += ` (Soft: discarded ${extra ? cityDef(extra).name : action.extraDiscard})`;
+          discardFromHand(game, seat, action.extraDiscard);
+        }
+      }
+      log(game, { t: "action", seat, action: action.a, detail, cost });
       ensureHandLimitDecisions(world);
       break;
     }
@@ -1434,22 +1441,6 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
       break;
     }
 
-    case "aluminum-take": {
-      player.usedThisTurn.push("aluminum-take");
-      const otherHand = game.players[action.from].hand;
-      otherHand.splice(otherHand.indexOf(action.card), 1);
-      player.hand.push(action.card);
-      log(game, {
-        t: "action",
-        seat,
-        action: action.a,
-        detail: `Aluminum Salesperson took ${cityDef(cityOfCard(game, action.card)!).name} from ${action.from}`,
-        cost,
-      });
-      ensureHandLimitDecisions(world);
-      break;
-    }
-
     case "cargo-pilot-flight":
       log(game, {
         t: "action",
@@ -1522,21 +1513,6 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
         cost,
       });
       break;
-
-    case "politician-give": {
-      player.usedThisTurn.push("politician");
-      player.hand.splice(player.hand.indexOf(action.card), 1);
-      game.players[action.to].hand.push(action.card);
-      log(game, {
-        t: "action",
-        seat,
-        action: action.a,
-        detail: `Politician gave ${cityDef(cityOfCard(game, action.card)!).name} to ${action.to}`,
-        cost,
-      });
-      ensureHandLimitDecisions(world);
-      break;
-    }
 
     case "field-medic-treat":
       game.locations[action.city].diseaseCubes -= 1;
