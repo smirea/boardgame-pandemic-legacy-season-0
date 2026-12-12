@@ -11,6 +11,96 @@ export type SelectorTarget =
   | { selector: string }
   | { text: string };
 
+export type Point = { x: number; y: number };
+export type Control = Point & {
+  label: string;
+  text: string;
+  kind: string;
+  disabled: boolean;
+  focused: boolean;
+  selected: boolean;
+  value?: string;
+};
+export type Screen = {
+  status: string[];
+  controls: Control[];
+  scroll: boolean;
+};
+
+// Runs in the page. Measure the same exposed pixels we can point at, including partial stacks.
+function readScreen(aim?: Point): Screen {
+  const selector = "button, a[href], input, textarea, select, summary, [role=button], [role=slider], [tabindex='0']";
+  function ownerOf(hit: Element) {
+    return hit.closest(selector) ?? hit.closest("canvas");
+  }
+  function visible(element: Element) {
+    return !element.closest("[inert]") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  }
+  function point(element: Element, r: DOMRect, control: boolean) {
+    const left = Math.max(0, r.left);
+    const right = Math.min(innerWidth, r.right);
+    const top = Math.max(0, r.top);
+    const bottom = Math.min(innerHeight, r.bottom);
+    if (right - left < 2 || bottom - top < 2) return;
+    if (control && aim) {
+      const hit = document.elementFromPoint(aim.x, aim.y);
+      if (hit && ownerOf(hit) === element) return aim;
+    }
+    for (const dy of [0.5, 0.15, 0.85]) {
+      for (const dx of [0.5, 0.15, 0.85, 0.04, 0.96]) {
+        const x = Math.floor(left + (right - left) * dx);
+        const y = Math.floor(top + (bottom - top) * dy);
+        const hit = document.elementFromPoint(x, y);
+        if (hit && (control ? ownerOf(hit) === element : element.contains(hit) || hit.contains(element))) {
+          return { x, y };
+        }
+      }
+    }
+  }
+  const status: string[] = [];
+  const words = new Map<Element, string[]>();
+  const range = new Range();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    const text = node.textContent?.trim().replace(/\s+/g, " ");
+    if (!parent || !text || parent.closest("svg, script, style, select") || !visible(parent)) continue;
+    range.selectNodeContents(node);
+    if (!Array.from(range.getClientRects()).some((r) => point(parent, r, false))) continue;
+    const owner = ownerOf(parent);
+    if (owner) {
+      const parts = words.get(owner) ?? [];
+      parts.push(text);
+      words.set(owner, parts);
+    } else status.push(text);
+  }
+
+  const controls: Control[] = [];
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector + ", canvas"))) {
+    if (!visible(el)) continue;
+    const pos = point(el, el.getBoundingClientRect(), true);
+    if (!pos) continue;
+    const field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement ? el : null;
+    const text = words.get(el)?.join(" ") ?? "";
+    const kind = field?.type ?? el.getAttribute("role") ?? el.localName;
+    const label = el.ariaLabel || field?.labels?.[0]?.innerText?.trim() || el.getAttribute("placeholder") || text || el.title || kind;
+    controls.push({
+      ...pos, label: label.replace(/\s+/g, " ").trim(), text, kind,
+      disabled: el.matches(":disabled, [aria-disabled=true]"),
+      focused: el === document.activeElement,
+      selected: el.matches(":checked, [aria-pressed=true], [aria-selected=true], [aria-checked=true]"),
+      value: field instanceof HTMLSelectElement ? field.selectedOptions[0]?.text :
+        field && !["password", "checkbox", "radio", "file"].includes(kind) ? field.value : undefined,
+    });
+  }
+  return { status, controls, scroll: document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight };
+}
+
+const keyCodes: Record<string, number> = {
+  Backspace: 8, Tab: 9, Enter: 13, Escape: 27, Space: 32, PageUp: 33, PageDown: 34,
+  End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46,
+};
+
 export type LayoutAudit = {
   pageScroll: { vertical: boolean; horizontal: boolean };
   overflows: { text: string; scrollW: number; clientW: number }[];
@@ -144,7 +234,7 @@ class CdpConnection {
 export class BrowserHarness {
   readonly origin: string;
   #chrome: ReturnType<typeof Bun.spawn>;
-  #profileDir: string;
+  #profileDir?: string;
   #cdp: CdpConnection;
   #sessionId: string;
   #size: ViewportSize;
@@ -153,7 +243,7 @@ export class BrowserHarness {
   private constructor(
     origin: string,
     chrome: ReturnType<typeof Bun.spawn>,
-    profileDir: string,
+    profileDir: string | undefined,
     cdp: CdpConnection,
     sessionId: string,
     size: ViewportSize,
@@ -180,11 +270,13 @@ export class BrowserHarness {
     origin: string;
     size?: ViewportSize;
     swiftshader?: boolean;
+    profileDir?: string;
   }): Promise<BrowserHarness> {
     const chromePath = resolveChromeBinary();
-    const size = options.size ?? { width: 1440, height: 900 };
-    const profileDir = await mkdtemp(join(tmpdir(), "season0-harness-"));
+    const size = options.size ?? { width: 1440, height: 932 };
+    const profileDir = options.profileDir ?? await mkdtemp(join(tmpdir(), "season0-harness-"));
 
+    await mkdir(profileDir, { recursive: true, mode: 0o700 });
     const glAngle = options.swiftshader || process.platform !== "darwin" ? "swiftshader" : "metal";
     const chrome = Bun.spawn(
       [
@@ -234,22 +326,27 @@ export class BrowserHarness {
     if (!wsUrl) {
       chrome.kill();
       await chrome.exited;
-      await rm(profileDir, { recursive: true, force: true });
+      if (!options.profileDir) await rm(profileDir, { recursive: true, force: true });
       throw new Error(`Chrome exited before opening DevTools:\n${stderrLog}`);
     }
 
-    const cdp = await CdpConnection.connect(wsUrl);
-    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
-    const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
-    await cdp.send("Page.enable", {}, sessionId);
-    await cdp.send("Runtime.enable", {}, sessionId);
-    await cdp.send(
-      "Emulation.setDeviceMetricsOverride",
-      { width: size.width, height: size.height, deviceScaleFactor: 1, mobile: false },
-      sessionId,
-    );
-
-    return new BrowserHarness(options.origin, chrome, profileDir, cdp, sessionId, size);
+    let cdp: CdpConnection | undefined;
+    try {
+      cdp = await CdpConnection.connect(wsUrl);
+      const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+      const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+      await cdp.send("Page.enable", {}, sessionId);
+      await cdp.send("Runtime.enable", {}, sessionId);
+      const harness = new BrowserHarness(options.origin, chrome, options.profileDir ? undefined : profileDir, cdp, sessionId, size);
+      await harness.resize(size.width, size.height);
+      return harness;
+    } catch (error) {
+      cdp?.close();
+      chrome.kill();
+      await chrome.exited;
+      if (!options.profileDir) await rm(profileDir, { recursive: true, force: true });
+      throw error;
+    }
   }
 
   get size(): ViewportSize {
@@ -327,60 +424,133 @@ export class BrowserHarness {
     }
   }
 
-  async locate(target: SelectorTarget): Promise<{ x: number; y: number; text: string }> {
-    const expr =
-      "testid" in target
-        ? `(() => {
-            const el = document.querySelector('[data-testid=' + ${JSON.stringify(target.testid)} + ']');
-            if (!el) return null;
-            el.scrollIntoView({ block: "center" });
-            const r = el.getBoundingClientRect();
-            return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, text: (el.textContent || "").trim() };
-          })()`
-        : "selector" in target
-          ? `(() => {
-              const el = document.querySelector(${JSON.stringify(target.selector)});
-              if (!el) return null;
-              el.scrollIntoView({ block: "center" });
-              const r = el.getBoundingClientRect();
-              return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, text: (el.textContent || "").trim() };
-            })()`
-          : `(() => {
-              const needle = ${JSON.stringify(target.text)}.toLowerCase();
-              const candidates = [...document.querySelectorAll("button, a, [role='button']")];
-              const el = candidates.find((c) => {
-                const r = c.getBoundingClientRect();
-                return r.width > 0 && r.height > 0 && (c.textContent || "").trim().toLowerCase().includes(needle);
-              });
-              if (!el) return null;
-              el.scrollIntoView({ block: "center" });
-              const r = el.getBoundingClientRect();
-              return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, text: (el.textContent || "").trim() };
-            })()`;
-    const box = await this.evaluate<{ x: number; y: number; w: number; h: number; text: string } | null>(expr);
-    if (!box || box.w === 0 || box.h === 0) {
-      throw new Error(`Target not visible on page: ${JSON.stringify(target)}`);
+  async screen(aim?: Point): Promise<Screen> {
+    return this.evaluate<Screen>(`(${readScreen.toString()})(${JSON.stringify(aim)})`);
+  }
+
+  async locate(target: SelectorTarget | Point, aim?: Point): Promise<Point & { text: string; kind?: string }> {
+    if ("x" in target) {
+      const { x, y } = target;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x >= this.size.width || y >= this.size.height) {
+        throw new Error("Point outside the viewport");
+      }
+      return { x, y, text: `${x},${y}` };
     }
-    return { x: box.x, y: box.y, text: box.text };
+    if ("text" in target) {
+      const needle = target.text.trim().toLowerCase();
+      const { controls } = await this.screen(aim);
+      const matches = controls.filter((c) => [c.label, c.text].some((s) => s.toLowerCase().includes(needle)));
+      const exact = matches.filter((c) => [c.label, c.text].some((s) => s.toLowerCase() === needle));
+      const choices = exact.length ? exact : matches;
+      if (!needle || choices.length !== 1) {
+        throw new Error(choices.length ? "Ambiguous control. Give its full label or x,y." : "No exposed control matches. Check state or scroll.");
+      }
+      const control = choices[0]!;
+      return { x: control.x, y: control.y, kind: control.kind, text: control.label };
+    }
+    const selector = "testid" in target ? `'[data-testid="' + CSS.escape(${JSON.stringify(target.testid)}) + '"]'` : JSON.stringify(target.selector);
+    const pos = await this.evaluate<(Point & { text: string }) | null>(`(() => {
+      const el = document.querySelector(${selector});
+      if (!el) return null;
+      el.scrollIntoView({ block: "nearest" });
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      if (!el.contains(document.elementFromPoint(x, y))) return null;
+      return { x, y, text: (el.textContent || "").trim() };
+    })()`);
+    if (!pos) throw new Error(`Target not exposed: ${JSON.stringify(target)}`);
+    return pos;
   }
 
-  async click(target: SelectorTarget, settleMs = 250): Promise<void> {
-    const pos = await this.locate(target);
-    await this.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: pos.x, y: pos.y });
-    await this.cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: pos.x, y: pos.y, button: "left", clickCount: 1 });
-    await this.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: pos.x, y: pos.y, button: "left", clickCount: 1 });
+  async #aim(target: SelectorTarget | Point): Promise<Point> {
+    const { x, y, text } = await this.locate(target);
+    await this.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    if ("text" in target) {
+      await Bun.sleep(100);
+      const current = await this.locate(target, { x, y });
+      if (current.text !== text || current.x !== x || current.y !== y) {
+        throw new Error("Control moved on hover. Check state and aim again.");
+      }
+    }
+    return { x, y };
+  }
+
+  async click(target: SelectorTarget | Point, settleMs = 250): Promise<void> {
+    const pos = await this.#aim(target);
+    await this.cdp("Input.dispatchMouseEvent", { type: "mousePressed", ...pos, button: "left", buttons: 1, clickCount: 1 });
+    await this.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", ...pos, button: "left", clickCount: 1 });
     if (settleMs > 0) await Bun.sleep(settleMs);
   }
 
-  async hover(target: SelectorTarget, settleMs = 280): Promise<void> {
-    const pos = await this.locate(target);
-    await this.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: pos.x, y: pos.y });
+  async hover(target: SelectorTarget | Point, settleMs = 280): Promise<void> {
+    const { x, y } = await this.locate(target);
+    await this.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     if (settleMs > 0) await Bun.sleep(settleMs);
   }
 
-  async pressKey(key: string, settleMs = 200): Promise<void> {
-    const press = key === "Escape" ? { key, code: key, windowsVirtualKeyCode: 27 } : { key };
-    await this.cdp("Input.dispatchKeyEvent", { type: "keyDown", ...press });
+  async drag(from: SelectorTarget | Point, to: SelectorTarget | Point): Promise<void> {
+    const start = await this.#aim(from);
+    const end = await this.locate(to);
+    let pos = start;
+    await this.cdp("Input.dispatchMouseEvent", { type: "mousePressed", ...start, button: "left", buttons: 1, clickCount: 1 });
+    try {
+      for (let i = 1; i <= 24; i++) {
+        pos = { x: start.x + (end.x - start.x) * i / 24, y: start.y + (end.y - start.y) * i / 24 };
+        await this.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...pos, button: "left", buttons: 1 });
+        await Bun.sleep(16);
+      }
+    } finally {
+      await this.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", ...pos, button: "left", clickCount: 1 });
+    }
+    await Bun.sleep(250);
+  }
+
+  async scroll(target: SelectorTarget | Point, deltaY: number, deltaX = 0): Promise<void> {
+    const { x, y } = await this.locate(target);
+    await this.cdp("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX, deltaY });
+    await Bun.sleep(250);
+  }
+
+  async fill(label: string, value: string): Promise<void> {
+    const field = await this.locate({ text: label });
+    if (!field.kind || !["text", "search", "password", "email", "tel", "url", "number", "textarea"].includes(field.kind)) {
+      throw new Error("Give the label of an editable field.");
+    }
+    await this.click({ text: label });
+    if (!(await this.screen()).controls.some((control) => control.focused && control.label === field.text)) {
+      throw new Error("Could not focus that field.");
+    }
+    await this.type(value, true);
+  }
+
+  async type(text: string, replace = false): Promise<void> {
+    if (!await this.evaluate(`document.activeElement.matches("input:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly]), [contenteditable=true]")`)) {
+      throw new Error("Focus an editable field first.");
+    }
+    if (replace) {
+      await this.pressKey(process.platform === "darwin" ? "Meta+a" : "Ctrl+a", 0);
+      if (!text) await this.pressKey("Backspace", 0);
+    }
+    if (text) await this.cdp("Input.insertText", { text });
+    await Bun.sleep(150);
+  }
+
+  async pressKey(combo: string, settleMs = 200): Promise<void> {
+    const parts = combo.split("+");
+    const key = parts.pop()!;
+    const flags = new Map([["Alt", 1], ["Ctrl", 2], ["Meta", 4], ["Shift", 8]]);
+    let modifiers = 0;
+    for (const part of parts) {
+      const flag = flags.get(part);
+      if (!flag) throw new Error(`Unknown modifier: ${part}`);
+      modifiers |= flag;
+    }
+    const code = /^[a-z]$/i.test(key) ? "Key" + key.toUpperCase() : /^\d$/.test(key) ? "Digit" + key : key;
+    const windowsVirtualKeyCode = keyCodes[key] ?? (key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
+    const press = { key: key === "Space" ? " " : key, code, windowsVirtualKeyCode, modifiers };
+    const text = modifiers & 7 ? undefined : key === "Enter" ? "\r" : press.key.length === 1 ? press.key : undefined;
+    await this.cdp("Input.dispatchKeyEvent", { type: "keyDown", ...press, text, commands: combo === "Meta+a" ? ["selectAll"] : undefined });
     await this.cdp("Input.dispatchKeyEvent", { type: "keyUp", ...press });
     if (settleMs > 0) await Bun.sleep(settleMs);
   }
@@ -592,10 +762,10 @@ export class BrowserHarness {
   }
 
   async dispose(): Promise<void> {
+    await this.#cdp.send("Browser.close", {}, undefined, 2000).catch(() => this.#chrome.kill());
     this.#cdp.close();
-    this.#chrome.kill();
     await this.#chrome.exited;
-    await rm(this.#profileDir, { recursive: true, force: true });
+    if (this.#profileDir) await rm(this.#profileDir, { recursive: true, force: true });
   }
 }
 
