@@ -29,6 +29,7 @@ import {
   type BoxId,
   type CityId,
   type DoorId,
+  type EventId,
   type FinalScoreBreakdown,
   type GameResult,
   type GameRecording,
@@ -41,6 +42,7 @@ import { parseAssignments, type Assignment } from "./attendance.ts";
 import { handlingSteps, restrictionLoss, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { sheetCount } from "#lib/story/boxPlan.ts";
+import { isEventGrant, needsReading } from "#lib/story/digital.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
 import { getStoryBeat } from "#lib/story/storyManifest.generated.ts";
 
@@ -53,15 +55,18 @@ export type Tally = {
 };
 
 export type Moment =
-  | { kind: "draw"; source: "legacy" | "operations" }
   | { kind: "reading"; reading: ReadingEntry; line: number; sheet?: number; assessment?: AssessmentScore }
   | { kind: "handling"; task: PackageTask; step: HandlingStep }
   | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number; cause?: string }
   | { kind: "tally"; report: Tally }
   | { kind: "annual"; score: FinalScoreBreakdown }
-  | { kind: "ready"; destination: "setup" | "upkeep" };
+  | { kind: "ready"; destination: "setup" | "upkeep"; events?: EventId[] };
+
+// Saves identify a position in the complete packet, including the former draw prompts.
+type Step = Moment | { kind: "draw"; source: "legacy" | "operations" };
 
 export type Presentation = {
+  packet: { steps: Step[]; signals: AnimationCue[][]; positions: number[] };
   before: World;
   filed?: World;
   assessments?: World["campaign"]["personnelFile"];
@@ -83,10 +88,10 @@ function handling(task: PackageTask): Moment[] {
   return handlingSteps(task).map(step => ({ kind: "handling", task, step }));
 }
 
-export function readingMoments(reading: ReadingEntry, door41Placed = false): Moment[] {
+function packetSteps(reading: ReadingEntry, door41Placed = false): Step[] {
   const disposition = getReadingDisposition(reading.ref);
   if (disposition === "decoy") return [];
-  const moments: Moment[] = [];
+  const moments: Step[] = [];
   if (reading.kind === "legacy" || reading.kind === "operations") {
     moments.push({ kind: "draw", source: reading.kind });
   }
@@ -106,6 +111,14 @@ export function readingMoments(reading: ReadingEntry, door41Placed = false): Mom
     moments.push(...handling({ kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" }));
   }
   return moments;
+}
+
+function visible(step: Step): step is Moment {
+  return step.kind !== "draw" && (step.kind !== "reading" || needsReading(step.reading, !!step.assessment));
+}
+
+export function readingMoments(reading: ReadingEntry, door41Placed = false) {
+  return packetSteps(reading, door41Placed).filter(visible);
 }
 
 // The accepted decision is public immediately. Later steps in the same engine command
@@ -145,12 +158,12 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
   return { ...before, campaign };
 }
 
-export function presentTransition(
+function preparePacket(
   before: World,
   after: World,
   cues: readonly AnimationCue[] = buildAnimationCues(before, after),
 ): Presentation | null {
-  const moments: Moment[] = [];
+  const moments: Step[] = [];
   const queue = new Set(cues);
   const scheduled: AnimationCue[][] = [];
   function signal(cue: AnimationCue) {
@@ -264,11 +277,11 @@ export function presentTransition(
       }
       const score = assessments.some(item => item.id === entry.ref) && assessmentScore(after.campaign, entry.ref);
       const sheets = sheetCount(entry);
-      for (const moment of readingMoments(entry, before.campaign.pearlDoor41Placed)) {
+      for (const moment of packetSteps(entry, before.campaign.pearlDoor41Placed)) {
         if (moment.kind === "reading" && score) moment.assessment = score;
         if (moment.kind === "reading" && moment.line === 0) {
           for (const cue of queue) {
-            if (cue.cue === "reading-modal" && cue.readingId === entry.id) signal(cue);
+            if (cue.cue === "reading-modal" && cue.readingId === entry.id && visible(moment)) signal(cue);
           }
         } else if (moment.kind === "handling" && moment.step === "delivery") {
           for (const cue of queue) {
@@ -332,26 +345,55 @@ export function presentTransition(
   const phase = phaseOf(after);
   if (phase !== phaseOf(before)) {
     if (phase === "setup.threat") moments.push({ kind: "ready", destination: "setup" });
-    if (phase === "upkeep") moments.push({ kind: "ready", destination: "upkeep" });
+    if (phase === "upkeep") {
+      const events = after.campaign.unlockedEvents.filter(id => !before.campaign.unlockedEvents.includes(id));
+      moments.push({ kind: "ready", destination: "upkeep", events });
+    }
   }
   if (!moments.length) return null;
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { before, filed, assessments, readings: entries, moments, index: 0, cues: scheduled };
+  const positions: number[] = [];
+  const batches: AnimationCue[][] = [];
+  const shown: Moment[] = [];
+  for (const [i, moment] of moments.entries()) {
+    if (scheduled[i]) (batches[shown.length] ??= []).push(...scheduled[i]!);
+    if (visible(moment)) {
+      positions.push(i);
+      shown.push(moment);
+    }
+  }
+  if (scheduled[moments.length]) (batches[shown.length] ??= []).push(...scheduled[moments.length]!);
+  return {
+    before, filed, assessments, readings: entries, moments: shown, index: 0, cues: batches,
+    packet: { steps: moments, signals: scheduled, positions },
+  };
+}
+
+export function presentTransition(before: World, after: World, cues?: readonly AnimationCue[]): Presentation | null {
+  const packet = preparePacket(before, after, cues);
+  return packet?.moments.length ? packet : null;
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
+  const ordinal = index === pending.moments.length ? pending.packet.steps.length : pending.packet.positions[index];
+  if (ordinal === undefined) throw new Error("Invalid disclosure point");
+  return disclosedAt(pending, ordinal);
+}
+
+function disclosedAt(pending: Presentation, index: number) {
   const initial = pending.filed ?? pending.before;
   if (!index) return initial;
   const world = structuredClone(initial);
   const campaign = world.campaign;
   for (let i = 0; i < index; i++) {
-    const moment = pending.moments[i]!;
+    const moment = pending.packet.steps[i]!;
     if (moment.kind === "reading") {
-      const next = pending.moments[i + 1];
+      const next = pending.packet.steps[i + 1];
       if (next?.kind === "reading" && next.reading.id === moment.reading.id) continue;
       const entry = pending.readings.find(r => r.id === moment.reading.id)!;
+      if (isEventGrant(entry.ref)) continue;
       campaign.readings.push(entry);
       campaign.nextReadingId = entry.id + 1;
       if (moment.assessment) {
@@ -361,7 +403,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       }
       if (entry.kind === "operations") {
         const number = Number(entry.ref.slice("operations/".length));
-        for (const cue of pending.cues[i + 1] ?? []) {
+        for (const cue of pending.packet.signals[i + 1] ?? []) {
           if (cue.cue === "intel-filed" && cue.id === entry.ref) addIntelCard(world, number);
           if (cue.cue === "restriction-changed" && cue.action === "added" &&
             cue.restriction === pack.restrictionByOps[number]) issueRestriction(world, number);
@@ -396,11 +438,13 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
   return world;
 }
 
-function position(index: number): ReadingPosition {
+function position(pending: Presentation): ReadingPosition {
+  const index = pending.packet.positions[pending.index];
+  if (index === undefined) throw new Error("Missing current reading");
   return { index, version: 5 };
 }
 
-export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
+function readingIndex(moments: readonly Step[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
   if (cursor.version === 5) return cursor.index;
   if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3 && cursor.version !== 4) throw new Error("Unknown reading format");
@@ -437,7 +481,7 @@ export function markReading(record: GameRecording, pending: Presentation | null)
     return;
   }
   const existing = record.meta.reading as { step: number } | undefined;
-  record.meta.reading = { step: existing?.step ?? record.steps.length, ...position(pending.index) };
+  record.meta.reading = { step: existing?.step ?? record.steps.length, ...position(pending) };
 }
 
 export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null, assignments?: readonly Assignment[]): CampaignSave {
@@ -447,7 +491,7 @@ export function saveCampaign(world: World, pending: Presentation | null, record?
     save.record = structuredClone(record);
     markReading(save.record, pending);
   }
-  if (pending) save.presentation = { before: toSave(pending.before), ...position(pending.index) };
+  if (pending) save.presentation = { before: toSave(pending.before), ...position(pending) };
   return save;
 }
 
@@ -481,16 +525,33 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   const before = parseSave(cursor.before);
   const previous = history?.at(-2);
   if (previous) before.world = recoverRecordedDiscard(before.world, previous);
-  const pending = presentTransition(before.world, save.world);
-  const index = readingIndex(pending?.moments ?? [], cursor);
-  if (!pending?.moments[index]) throw new Error("This reading is missing from the saved transition");
-  return { ...save, presentation: { before, ...position(index) } };
+  const pending = locate(before.world, save.world, cursor);
+  if (pending.index === pending.moments.length) {
+    delete save.presentation;
+    return save;
+  }
+  return { ...save, presentation: { before, ...position(pending) } };
+}
+
+function locate(before: World, after: World, cursor: ReadingPosition, cues?: readonly AnimationCue[]) {
+  const pending = preparePacket(before, after, cues);
+  const ordinal = readingIndex(pending?.packet.steps ?? [], cursor);
+  if (!pending?.packet.steps[ordinal]) throw new Error("This reading is missing from the saved transition");
+  const next = pending.packet.positions.findIndex(p => p >= ordinal);
+  pending.index = next < 0 ? pending.moments.length : next;
+  return { ...pending, ordinal };
 }
 
 export function resumePresentation(save: CampaignSave): Presentation | null {
   if (!save.presentation) return null;
-  const pending = presentTransition(save.presentation.before.world, save.world);
-  const index = readingIndex(pending?.moments ?? [], save.presentation);
-  if (!pending?.moments[index]) throw new Error("Cannot resume this reading");
-  return { ...pending, index };
+  const pending = locate(save.presentation.before.world, save.world, save.presentation);
+  return pending.index < pending.moments.length ? pending : null;
+}
+
+// Resume can move past obsolete steps. An exported replay must never show anything beyond its recorded position.
+export function interruptedReplay(before: World, after: World, cursor: ReadingPosition, cues: readonly AnimationCue[]) {
+  const pending = locate(before, after, cursor, cues);
+  const { ordinal, index, moments } = pending;
+  const exact = pending.packet.positions[index] === ordinal;
+  return { pending, moments: moments.slice(0, index + Number(exact)), stopped: exact ? null : disclosedAt(pending, ordinal) };
 }

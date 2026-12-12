@@ -19,6 +19,21 @@ export function nextAction(ref: string) {
   return followThrough[normalizeReadingRef(ref)] ?? "Continue";
 }
 
+export function needsReading(entry: ReadingEntry, assessment = false) {
+  const disposition = getReadingDisposition(entry.ref);
+  if (disposition === "decoy") return false;
+  if (disposition === "story") return true;
+  if (entry.kind === "legacy") return assessment || entry.ref === "legacy/09-11";
+  if (entry.kind === "operations") return !!pack.restrictionByOps[Number(entry.ref.slice("operations/".length))];
+  return true;
+}
+
+const eventGrants = new Set(["legacy/01-06", ...pack.events.map(e => e.unlockedBy)]);
+
+export function isEventGrant(ref: string) {
+  return eventGrants.has(ref);
+}
+
 const consequences: Readonly<Record<string, string>> = {
   "legacy/03-07": "Discretionary budget · Three uses. Each adds one extra Event during setup without spending funding.",
   "legacy/11-02": "Funding +2. All restrictions end.",
@@ -56,6 +71,14 @@ export function intelligenceClue(number: number) {
   return date;
 }
 
+const datedClues = new Map([77, 78, 80, 82].map(number => [pack.operationsArchive[number]!.id, intelligenceClue(number)]));
+
+function debriefDetail(ref: string) {
+  const entry = pack.debriefArchive[Number(ref.slice("debrief/".length))]!;
+  const clue = entry.edges.find(edge => edge.type === "adds" && datedClues.has(edge.targetId));
+  return clue ? `Intelligence · ${datedClues.get(clue.targetId)}` : consequences[ref];
+}
+
 type BriefingCopy = { title?: string; quote?: string; detail?: string; conversation?: boolean };
 
 export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | undefined {
@@ -71,7 +94,7 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
   if (getReadingDisposition(ref) !== "story") return;
   const spoken = getStoryBeat(ref).dialogue[line]!;
   const detail = consequences[ref];
-  if (entry.kind === "debrief") return { quote: debriefCopy(entry, line), detail };
+  if (entry.kind === "debrief") return { quote: debriefCopy(entry, line), detail: debriefDetail(ref) };
   if (entry.kind === "operations") {
     const card = pack.operationsArchive[Number(ref.slice("operations/".length))]!;
     return { quote: card.flavor || spoken.text, detail };

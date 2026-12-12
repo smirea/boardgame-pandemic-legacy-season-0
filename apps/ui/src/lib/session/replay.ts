@@ -1,6 +1,6 @@
 import { buildAnimationCues, parseGameRecording, recordingFrames, type AnimationCue, type GameRecording, type World } from "@repo/game";
 import type { ReplayMarker } from "@stefan.inc/boardgame-engine";
-import { disclosedWorld, presentTransition, readingIndex, type Moment, type ReadingPosition } from "./presentation.ts";
+import { disclosedWorld, interruptedReplay, presentTransition, type Moment, type ReadingPosition } from "./presentation.ts";
 
 export type LoadedReplay = {
   record: GameRecording;
@@ -22,16 +22,19 @@ export function loadReplay(raw: unknown): LoadedReplay {
     const before = states[i]!;
     const after = states[i + 1]!;
     const cues = buildAnimationCues(before, after);
-    const sequence = step.command?.type === "UNDO" ? null : presentTransition(before, after, cues);
-    const moments = sequence?.moments ?? [];
-    const stop = limit?.step === i + 1 ? readingIndex(moments, limit) : undefined;
-    if (stop !== undefined && !moments[stop]) throw new Error("This recording stops at an unknown reading");
+    if (limit?.step === i + 1 && step.command?.type === "UNDO") throw new Error("A recording cannot stop on a reading during undo");
+    const stop = limit?.step === i + 1 ? interruptedReplay(before, after, limit, cues) : null;
+    const sequence = step.command?.type === "UNDO" ? null : stop?.pending ?? presentTransition(before, after, cues);
+    const moments = stop?.moments ?? sequence?.moments ?? [];
     for (const [index, moment] of moments.entries()) {
       frames.push({ world: disclosedWorld(sequence!, index), step: i + 1, moment, cues: sequence!.cues[index] ?? [] });
-      if (index === stop) return { record, frames, markers };
+    }
+    if (stop) {
+      if (stop.stopped) frames.push({ world: stop.stopped, step: i + 1, moment: null, cues: [] });
+      return { record, frames, markers };
     }
     const frameIndex = frames.length;
-    frames.push({ world: after, moment: null, step: i + 1, cues: sequence ? sequence.cues[moments.length] ?? [] : cues });
+    frames.push({ world: after, moment: null, step: i + 1, cues: sequence ? sequence.cues[moments.length] ?? [] : cues.filter(c => c.cue !== "reading-modal") });
     if (after?.game && before?.game && after.game.turn !== before.game.turn) {
       markers.push({
         frame: frameIndex,

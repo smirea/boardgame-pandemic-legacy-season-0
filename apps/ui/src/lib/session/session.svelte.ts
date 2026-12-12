@@ -929,7 +929,8 @@ export class GameSession implements SessionView {
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
-    this.#publishEngineState(after, this.#presentation ? this.#presentation.cues[0] ?? [] : cues, appearance ? "appearance" : "decision");
+    const shown = this.#presentation ? this.#presentation.cues[0] ?? [] : cues.filter(c => c.cue !== "reading-modal");
+    this.#publishEngineState(after, shown, appearance ? "appearance" : "decision");
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {

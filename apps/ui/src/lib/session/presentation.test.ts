@@ -60,6 +60,25 @@ test("an interrupted recording ends at the shared reading and hides later cards 
   expect(complete.frames.at(-1)?.world.game?.openingThreatsLeft).toBe(9);
 });
 
+test("resuming a retired draw opens the briefing while its recording stays before the reveal", () => {
+  const engine = createGameSession({ seed: 8 });
+  for (const name of ["Alice", "Ben"]) engine.dispatch({ type: "JOIN", name, player: name });
+  const before = engine.state.world;
+  const record = createRecording(toSave(before));
+  const start = { type: "START_GAME", player: "Alice" } as const;
+  engine.dispatch(start);
+  const after = engine.state.world;
+  recordGameStep(record, before, after, start);
+  const draw = { version: 5, index: 0 } as const;
+  record.meta.reading = { step: 1, ...draw };
+  const saved = parseCampaignSave({ ...toSave(after), presentation: { before: toSave(before), ...draw }, record });
+  const resumed = resumePresentation(saved)!;
+  expect(resumed.moments[resumed.index]).toMatchObject({ kind: "reading", reading: { ref: "legacy/00-01" } });
+  const replay = loadReplay(saved.record);
+  expect(replay.frames.every((frame) => frame.moment === null)).toBe(true);
+  expect(replay.frames.at(-1)?.world.campaign.readings).toEqual(before.campaign.readings);
+});
+
 test("a shared reading with a delayed reveal never sends the other side before its turn", () => {
   const before = createGameSession().state.world;
   const after = structuredClone(before);
@@ -218,13 +237,14 @@ test("a new rule can be consulted as soon as the group has filed its sticker and
   expect(at(issued).openedDoors).toContain("F");
 });
 
-test("the April intelligence card is filed after its reading and can be consulted during trial cleanup", () => {
+test("April intelligence stays sealed through the debrief and is filed when trial cleanup begins", () => {
   const { before, engine } = disruptFirstSite("april-play");
   const sequence = presentTransition(before, engine.state.world)!;
-  const reading = sequence.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "operations/78");
+  const reading = sequence.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "debrief/224");
+  const cleanup = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "expose");
   const hasCard = (i: number) => viewFor(disclosedWorld(sequence, i), "p2").campaign.intelFile.some(c => c.id === "operations/78");
   expect(hasCard(reading)).toBe(false);
-  expect(hasCard(reading + 1)).toBe(true);
+  expect(hasCard(cleanup)).toBe(true);
 });
 
 test("June waits for the optional Symptom return before issuing the new cards and exposing the remaining sites", () => {
