@@ -1,0 +1,164 @@
+import { isDeepStrictEqual } from "node:util";
+import {
+  createEngineState,
+  optionsFor,
+  phaseOf,
+  recordingFrames,
+  replayRecording,
+  step,
+  topDecision,
+  violations,
+  type Command,
+  type GameRecording,
+  type World,
+} from "@repo/game";
+import {
+  createCoverageSnapshot,
+  recordStepCoverage,
+  type CoverageSnapshot,
+} from "./coverage.ts";
+
+export function difference(a: unknown, b: unknown, path = "world"): string | null {
+  if (a === b) return null;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) {
+    return path;
+  }
+  if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return path + ".length";
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
+    const mismatch = difference(left[key], right[key], path + "." + key);
+    if (mismatch) return mismatch;
+  }
+  return null;
+}
+
+export function boundary(world: World) {
+  const { month, attempt, results, finalScore } = world.campaign;
+  if (!Array.isArray(world.table?.seats) || !Array.isArray(results) ||
+      results.some(r => !Number.isInteger(r?.month) || ![1, 2].includes(r?.attempt) || !r.evaluation) ||
+      !Number.isInteger(month) || ![1, 2].includes(attempt)) {
+    throw new Error("Invalid table, campaign or results");
+  }
+  const invalid = violations(world);
+  if (invalid.length) throw new Error(invalid.join(", "));
+  return {
+    month, attempt, phase: phaseOf(world), turn: world.game?.turn ?? null,
+    pending: topDecision(world)?.t ?? null, results: results.length, finalScore,
+  };
+}
+
+function mechanic(cmd: Command): string {
+  switch (cmd.type) {
+    case "ACTION": return "actions/" + cmd.action.a;
+    case "PLAY": return "events/" + cmd.play.e;
+    case "DECIDE": return "decisions/" + cmd.answer.t;
+    default: return cmd.type;
+  }
+}
+
+function alternatives(world: World, command: Command) {
+  // Saves omit undo history. A reconstructed undo stack cannot prove Undo was offered after reload.
+  const options = optionsFor(world, command.player);
+  const chosen = options.find(o => isDeepStrictEqual(o.command, command))?.key;
+  const others = new Set<string>();
+  for (const option of options) {
+    if (command.type === "SIGN_PASSPORT" && option.command.type === "DECIDE") continue;
+    const id = mechanic(option.command);
+    if (id !== mechanic(command)) others.add(id);
+    else if (chosen && chosen !== option.key && command.type === "DECIDE") others.add(id + "/" + option.key);
+  }
+  return { chosen, alternatives: [...others] };
+}
+
+export type Move = {
+  index: number;
+  id: string;
+  phase: string;
+  turn: number | null;
+  command: Command;
+  chosen?: string;
+  alternatives: string[];
+  effects: string[];
+  undoneBy?: number;
+  undoOf?: number;
+};
+
+function hits(snapshot: CoverageSnapshot): string[] {
+  return Object.entries(snapshot).flatMap(([bucket, counts]) =>
+    Object.keys(counts).map(id => bucket + "/" + id));
+}
+
+export function inspectRecording(record: GameRecording) {
+  const frames = recordingFrames(record);
+  const moves: Move[] = [];
+  const warnings: string[] = [];
+  const errors: string[] = [];
+  const undo: Move[] = [];
+  let state = createEngineState({ save: record.initial });
+  const start = boundary(state.world);
+  if (state.world.game) warnings.push("Starts in progress. Earlier actions and prior undo history unavailable.");
+  if (record.meta.reading) warnings.push("Presentation pending. Engine changes do not prove player discovery.");
+  if (!record.steps.length) warnings.push("No recorded commands.");
+  const legacy = record.initial.world.campaign.wardrobe?.version === undefined;
+  let verified = 0;
+  for (const [index, entry] of record.steps.entries()) {
+    try {
+      const command = entry.command;
+      const frame = frames[index + 1]!;
+      if (entry.index !== index) throw new Error(`expected step index ${index}, found ${entry.index}`);
+      if (!Array.isArray(entry.patch)) throw new Error("missing patch");
+      if (command === null) {
+        warnings.push(`Step ${index} has no command. No credit.`);
+        if (difference(frames[index], frame)) {
+          warnings.push("State changed without a command. Remaining history unverified.");
+          break;
+        }
+        verified++;
+        continue;
+      }
+      if (!command || typeof command.type !== "string" || typeof command.player !== "string") {
+        throw new Error("invalid command");
+      }
+      const before = state.world;
+      const coverage = createCoverageSnapshot();
+      if (legacy && (command.type === "FIT" || command.type === "SEEN_GEAR")) {
+        // A legacy fitting can expand to several commands. Only the game replay knows that migration.
+        const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });
+        state = { ...state, world: replay.world };
+      } else {
+        const result = step(state, command);
+        if (!result.ok) throw new Error(`replay rejected ${command.type} in ${phaseOf(before)}: ${result.error}`);
+        state = result.state;
+        recordStepCoverage(coverage, before, command, state.world, result.events);
+      }
+      const mismatch = difference(state.world, frame);
+      if (mismatch) throw new Error(`command replay and recorded patch differ at ${mismatch}`);
+      const id = mechanic(command);
+      const move: Move = {
+        index, id, phase: phaseOf(before), turn: before.game?.turn ?? null, command,
+        ...alternatives(before, command), effects: hits(coverage).filter(hit => hit !== id),
+      };
+      if (command.type === "UNDO") {
+        const original = undo.pop();
+        if (!original) throw new Error("undo target unavailable");
+        original.undoneBy = index;
+        move.undoOf = original.index;
+      } else if (command.type === "ACTION" && state.undo.length) {
+        undo.push(move);
+      }
+      undo.length = state.undo.length;
+      moves.push(move);
+      verified++;
+    } catch (error) {
+      errors.push(`Step ${index}: ${error instanceof Error ? error.message : error}. Remaining history unverified.`);
+      break;
+    }
+  }
+  const end = frames[verified]!;
+  const finish = boundary(end);
+  if (finish.phase !== "lobby" && finish.phase !== "finished") warnings.push("Attempt still open.");
+  const pendingOptions = finish.pending ? end.table.seats.flatMap(({ player }) =>
+    optionsFor(end, player).filter(o => o.category === "decision").map(o => ({ player, key: o.key }))) : [];
+  return { frames, start, finish, verified, moves, pendingOptions, warnings, errors };
+}

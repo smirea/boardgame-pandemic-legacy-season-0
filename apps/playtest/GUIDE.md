@@ -88,3 +88,22 @@ In addition, these helpers and parameterized commands are available:
 You are both a **real player trying to win the campaign** AND a **QA tester trying to exhaust the state machine**:
 - Check your brief's **Coverage Targets** and deliberately weave untouched actions, events, assets, occupations, infiltration rooms, `undo`, and mechanics into real gameplay whenever sensible.
 - If a legal board-game move is rejected, an illegal move is allowed, a card's printed text doesn't match what happened, a reading was missing, or something felt awkward, file it immediately with `play --as <id> report "..."` AND include it in your end-of-game report!
+
+## Offline coverage for the lead
+
+**Full spoilers.** Keep the inputs and output private and out of Git. Never feed them to a player or a blind seat. From the repository root, pass files from one campaign path in any order.
+
+```bash
+./scripts/recording-coverage.ts attempt.json backup.json
+./scripts/recording-coverage.ts --json first.json retry.json latest-save.json audit.json
+```
+
+The executable reads only the supplied files, prints to stdout and leaves the ledger and saves alone. It accepts individual game recordings, downloaded campaign saves (including an embedded recording) and optional playtest audits. Pass the recordings for earlier attempts alongside the latest save. A snapshot can corroborate past results but cannot establish how they happened. Keep alternate branches and staged scenarios in separate reports. A recording alone cannot establish uninterrupted play, player visibility or whether anyone saw an option.
+
+- The game replays each command and compares its result to the recorded frame. A missing command earns no credit. An unexplained state change stops verification at the preceding frame. The report uses zero-based step numbers. Frame zero precedes the first command.
+- Matching start time, initial save and step prefix identify copies and checkpoints, even if import changed the recording ID. Only the longest contributes moves. A conflicting copy is excluded with an error. Save comparisons still use each checkpoint's own frame.
+- JSON includes the accepted command and its exact parameters, the matching option key when available, alternatives, observed mechanic IDs and undo links for each move. A skip counts as an answer. Effects require evidence of execution. Registry counts measure verified steps with each ID, excluding undone actions and their effects. A gap means evidence is missing. Some passive triggers leave no distinct evidence.
+- Alternatives come from the acting player's engine options, grouped by command or mechanic with distinct keys for matching decision prompts. They omit Undo because a reload clears that stack. Custom combinations may lack keys. Pending prompts are separate. Refusals require explicit audit rows with time, player, expression and reason. Identical rows count once. These can include input errors. Chat, replay errors and unselected options never count as refusals.
+- Each save lists result comparisons in campaign order, including retries. An embedded recording also checks the entire engine world. A standalone snapshot can match any verified frame. If it differs at a unique completed boundary the report names the first differing field. Ambiguous or unpaired checkpoints remain unavailable. The comparison excludes browser presentation and seat ownership metadata.
+
+Exit code 1 indicates invalid input, a conflict, replay failure, unregistered evidence or a mismatch. Code 2 indicates incorrect usage. Missing proof and open attempts can still produce a successful partial report.

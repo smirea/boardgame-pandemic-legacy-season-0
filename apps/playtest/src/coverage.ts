@@ -16,11 +16,16 @@ import type {
   World,
 } from "@repo/game";
 import {
+  AFFILIATIONS,
+  PASSPORT_COLORS,
   cityDef,
   cityOfCard,
   currentOccupation,
   currentSpecialization,
+  discardableHandCards,
   hasAsset,
+  hasEscalationOnStack,
+  hasLiability,
   hasRule,
   isRestrictionActive,
   pack,
@@ -134,6 +139,7 @@ export const ALL_SYSTEM_IDS = [
   "escalation:increase",
   "escalation:add-agents",
   "escalation:intensify",
+  "escalation:pursuit",
   // Event timing & carry variants
   "event:counter-intelligence-escalation",
   "event:hand-limit-play",
@@ -288,7 +294,10 @@ export function recordStepCoverage(
   const seat = seatOfPlayer(worldBefore, cmd.player);
   const topBefore = topDecision(worldBefore);
 
-  if (cmd.type === "UNDO") hit(cov.systems, "campaign:undo");
+  if (cmd.type === "UNDO") {
+    hit(cov.systems, "campaign:undo");
+    return;
+  }
   if (cmd.type === "REFUND") hit(cov.systems, "campaign:refund");
 
   if (cmd.type === "PURCHASE") {
@@ -297,7 +306,7 @@ export function recordStepCoverage(
     if (cmd.purchase.t === "asset") hit(cov.systems, "campaign:upkeep-asset");
   }
 
-  if (cmd.type === "PICK_EVENTS" && (cmd.discretionaryBoxes ?? 0) > 0) {
+  if (cmd.type === "CONFIRM_EVENTS" && (gBefore?.discretionaryCheckedThisGame ?? 0) > 0) {
     hit(cov.systems, "campaign:discretionary-budget");
   }
 
@@ -432,19 +441,8 @@ export function recordStepCoverage(
         }
       }
     }
-    if (a.a === "disrupt-trial") {
-      if (
-        worldBefore.campaign.passports[gBefore.players[seat].passport ?? "black"].aliases[
-          gBefore.players[seat].activeAlias ?? "allied"
-        ].liabilities.some((l) => l.id === "incautious")
-      ) {
-        hit(cov.liabilitiesTriggered, "incautious");
-      }
-    }
-    if (a.a === "change-alias") {
-      if (hasAsset(worldBefore, seat, "prescription-pills") && gBefore.players[seat].hand.length === 8) {
-        hit(cov.assets, "prescription-pills");
-      }
+    if (a.a === "disrupt-trial" && hasLiability(worldBefore, seat, "incautious")) {
+      hit(cov.liabilitiesTriggered, "incautious");
     }
   }
 
@@ -469,10 +467,13 @@ export function recordStepCoverage(
     }
   }
 
+  if (cmd.type === "SIGN_PASSPORT" && topDecision(worldAfter)?.t !== "create-aliases") {
+    hit(cov.decisions, "create-aliases");
+  }
   if (cmd.type === "DECIDE") {
     hit(cov.decisions, cmd.answer.t);
-    if (cmd.answer.t === "choose-liability") {
-      hit(cov.liabilitiesGained, cmd.answer.liability);
+    if (cmd.answer.t === "sabik-offer") {
+      hit(cov.systems, `campaign:branch-${worldAfter.campaign.branch}`);
     }
     if (cmd.answer.t === "cover-mitigation") {
       if (cmd.answer.choice === "suitcase") hit(cov.assets, "suitcase-full-of-money");
@@ -496,28 +497,25 @@ export function recordStepCoverage(
       hit(cov.systems, "checkpoint:created");
       if (cmd.answer.relocateFrom) hit(cov.systems, "checkpoint:relocated");
     }
-    if (
-      cmd.answer.t === "room-choice" &&
-      ((cmd.answer.choice.room === "pearl-courtyard" && cmd.answer.choice.take) ||
-        (cmd.answer.choice.room === "pearl-directors-office" && !cmd.answer.choice.skip) ||
-        (cmd.answer.choice.room === "lg-briefing-room" && !cmd.answer.choice.skip))
-    ) {
-      hit(cov.systems, "infiltration:cover-before-reward");
-    }
   }
 
-  // Prescription Pills verified whenever a player holds 8 cards without triggering hand-limit!
-  if (gAfter) {
+  if (gBefore && gAfter && !gAfter.outcome && !hasEscalationOnStack(worldAfter)) {
     for (const s of gAfter.seats) {
-      if (gAfter.players[s].hand.length >= 8 && hasAsset(worldAfter, s, "prescription-pills")) {
+      if (
+        gAfter.players[s].hand.length === 8 && hasAsset(worldAfter, s, "prescription-pills") &&
+        (gBefore.players[s].hand.length !== 8 || !hasAsset(worldBefore, s, "prescription-pills") ||
+          hasEscalationOnStack(worldBefore)) && discardableHandCards(gAfter, s).length > 0
+      ) {
         hit(cov.assets, "prescription-pills");
       }
     }
   }
 
   // Scan emitted log entries for passive triggers, incidents, outbreaks, satellites, pursuits, infiltration, psych evals
-  const incidentsThisStep = newLogEntries.filter((e) => e.t === "incident");
-  if (incidentsThisStep.length >= 2) {
+  // Each wave draws one bottom card, even if it placed several tokens.
+  const waves = newLogEntries.filter((e) => e.t === "incident").length;
+  if (gBefore && gAfter && waves && gAfter.stats.incidents - gBefore.stats.incidents > waves &&
+      gAfter.threatDeck.length > 0) {
     hit(cov.systems, "incident:multi-city-wave");
   }
 
@@ -538,16 +536,10 @@ export function recordStepCoverage(
       case "symptom":
         if (entry.action === "gained") {
           hit(cov.systems, "disease:symptom-gained");
-          if (gAfter) {
-            const pLoc = gAfter.players[entry.seat]?.location;
-            if (pLoc && worldAfter.campaign.cities[pLoc]?.contaminated) {
-              hit(cov.systems, "disease:contamination");
-            }
-          }
         }
         if (entry.action === "returned") {
           hit(cov.systems, "disease:symptom-returned");
-          if (gBefore && gAfter) {
+          if (gBefore && gAfter && newLogEntries.some(e => e.t === "move" && e.seat === entry.seat)) {
             const pAfter = gAfter.players[entry.seat];
             const toCity = pAfter.location;
             if (currentOccupation(worldAfter, entry.seat) === "red-army-doctor" && cityDef(toCity).affiliation === "soviet") {
@@ -565,7 +557,6 @@ export function recordStepCoverage(
         if (entry.action === "launched") hit(cov.systems, "satellite:launched");
         if (entry.action === "disabled") hit(cov.systems, "satellite:disabled");
         if (entry.action === "destroyed") hit(cov.systems, "satellite:destroyed");
-        if (entry.action === "removed") hit(cov.systems, "satellite:disabled");
         break;
       case "burned":
         hit(cov.systems, "cover:burned");
@@ -592,14 +583,17 @@ export function recordStepCoverage(
         break;
       }
       case "infiltration":
-        hit(cov.sites, entry.site);
-        hit(cov.rooms, entry.room);
+        if (entry.detail.startsWith("Entered ")) {
+          hit(cov.sites, entry.site);
+          hit(cov.rooms, entry.room);
+        }
+        if (entry.detail.startsWith("Scratched ")) hit(cov.systems, "infiltration:cover-before-reward");
         if (entry.detail.includes("Debrief 105")) hit(cov.systems, "infiltration:loading-dock-105");
         if (entry.detail.includes("Door 41")) hit(cov.systems, "infiltration:door41-override");
         break;
       case "pursuit": {
         const d = entry.detail;
-        if (d.includes("Pursuit spread to:")) hit(cov.systems, "pursuit:spread");
+        if (d.includes("Pursuit spread to:") && !d.includes("spread to: none")) hit(cov.systems, "pursuit:spread");
         if (d.includes("[checkpoint]")) hit(cov.systems, "pursuit:blocked-checkpoint");
         if (d.includes("[active team]")) hit(cov.systems, "pursuit:blocked-team");
         if (d.includes("removed Pursuit token")) hit(cov.systems, "pursuit:removed-active-team");
@@ -625,7 +619,7 @@ export function recordStepCoverage(
           hit(cov.systems, "disease:contamination");
         }
         if (t.includes("became an Exposed City")) hit(cov.systems, "disease:exposed-city");
-        if (t.includes("Chronic Infection")) hit(cov.systems, "disease:chronic-infection");
+        if (t.includes("gained a Chronic Infection sticker")) hit(cov.systems, "disease:chronic-infection");
         if (t.startsWith("RELAPSE triggered")) hit(cov.systems, "disease:relapse");
         if (t.includes("Mop Up") && t.includes("shifted") && t.includes("infiltration")) {
           hit(cov.systems, "infiltration:mop-up-exit");
@@ -647,25 +641,29 @@ export function recordStepCoverage(
     }
   }
 
-  // Hassled liability triggers when `discard-card` decision is pushed with source containing "Hassled"
+  const prior = pendingDecisions(worldBefore);
   for (const dec of pendingDecisions(worldAfter)) {
     if (dec.t === "discard-card") {
+      if (prior.some(d => d.t === dec.t && d.source === dec.source && d.seat === dec.seat)) continue;
       if (dec.source.includes("Hassled (soviet)")) hit(cov.liabilitiesTriggered, "hassled-soviet");
       if (dec.source.includes("Hassled (neutral)")) hit(cov.liabilitiesTriggered, "hassled-neutral");
       if (dec.source.includes("Hassled (allied)")) hit(cov.liabilitiesTriggered, "hassled-allied");
     }
   }
 
-  // Campaign unlocks / branches / PEARL doors / tunnels
+  const cBefore = worldBefore.campaign;
   const cAfter = worldAfter.campaign;
-  for (const b of cAfter.openedBoxes) cov.boxes[b] = Math.max(cov.boxes[b] ?? 0, 1);
-  for (const r of cAfter.rules) cov.rules[r] = Math.max(cov.rules[r] ?? 0, 1);
-  for (const d of cAfter.pearlOpenedDoors) cov.pearlDoors[String(d)] = Math.max(cov.pearlDoors[String(d)] ?? 0, 1);
-  for (const tun of cAfter.pearlTunnels) cov.tunnels[tun] = Math.max(cov.tunnels[tun] ?? 0, 1);
-  if (cAfter.branch === "cia" && cAfter.month >= 11) hit(cov.systems, "campaign:branch-cia", 0);
-  if (cAfter.branch === "sabik") cov.systems["campaign:branch-sabik"] = Math.max(cov.systems["campaign:branch-sabik"] ?? 0, 1);
-  if (cAfter.branch === "cia" && cAfter.month === 12 && cAfter.finalScore !== null) {
-    cov.systems["campaign:branch-cia"] = Math.max(cov.systems["campaign:branch-cia"] ?? 0, 1);
+  for (const b of cAfter.openedBoxes) if (!cBefore.openedBoxes.includes(b)) hit(cov.boxes, b);
+  for (const r of cAfter.rules) if (!cBefore.rules.includes(r)) hit(cov.rules, r);
+  for (const d of cAfter.pearlOpenedDoors) if (!cBefore.pearlOpenedDoors.includes(d)) hit(cov.pearlDoors, String(d));
+  for (const tun of cAfter.pearlTunnels) if (!cBefore.pearlTunnels.includes(tun)) hit(cov.tunnels, tun);
+  for (const color of PASSPORT_COLORS) {
+    for (const aff of AFFILIATIONS) {
+      const before = cBefore.passports[color].aliases[aff].liabilities;
+      for (const { id } of cAfter.passports[color].aliases[aff].liabilities) {
+        if (!before.some(l => l.id === id)) hit(cov.liabilitiesGained, id);
+      }
+    }
   }
 }
 
@@ -756,6 +754,8 @@ export function saveRunToGlobalLedger(
 }
 
 export type CoverageCategorySummary = {
+  key: keyof CoverageSnapshot;
+  unregistered: string[];
   name: string;
   covered: number;
   total: number;
@@ -768,30 +768,33 @@ export function summarizeCoverage(cov: CoverageSnapshot): {
   grandTotal: number;
   percent: number;
 } {
-  const spec: [string, readonly (string | number)[], CoverageBucket][] = [
-    ["Actions", ALL_ACTION_IDS, cov.actions],
-    ["Events", ALL_EVENT_IDS, cov.events],
-    ["Decisions", ALL_DECISION_IDS, cov.decisions],
-    ["Occupations (triggered)", ALL_OCCUPATION_IDS, cov.occupations],
-    ["Specializations (triggered)", ALL_SPECIALIZATION_IDS, cov.specializations],
-    ["Assets (used/triggered)", ALL_DISTINCT_ASSET_IDS, cov.assets],
-    ["Liabilities (gained)", ALL_LIABILITY_IDS, cov.liabilitiesGained],
-    ["Liabilities (triggered)", ALL_LIABILITY_IDS, cov.liabilitiesTriggered],
-    ["Restrictions (enforced/ignored/removed)", ALL_RESTRICTION_IDS, cov.restrictions],
-    ["Infiltration Sites", ALL_SITE_IDS, cov.sites],
-    ["Infiltration Rooms", ALL_ROOM_IDS, cov.rooms],
-    ["PEARL Doors", ALL_PEARL_DOORS, cov.pearlDoors],
-    ["Hatchway Tunnels", ALL_TUNNEL_IDS, cov.tunnels],
-    ["Core Systems & Tricky Interactions", ALL_SYSTEM_IDS, cov.systems],
-    ["Boxes", ALL_BOX_IDS, cov.boxes],
-    ["Rules", ALL_RULE_IDS, cov.rules],
+  const spec: [string, readonly (string | number)[], keyof CoverageSnapshot][] = [
+    ["Actions", ALL_ACTION_IDS, "actions"],
+    ["Events", ALL_EVENT_IDS, "events"],
+    ["Decisions", ALL_DECISION_IDS, "decisions"],
+    ["Occupations (triggered)", ALL_OCCUPATION_IDS, "occupations"],
+    ["Specializations (triggered)", ALL_SPECIALIZATION_IDS, "specializations"],
+    ["Assets (used/triggered)", ALL_DISTINCT_ASSET_IDS, "assets"],
+    ["Liabilities (gained)", ALL_LIABILITY_IDS, "liabilitiesGained"],
+    ["Liabilities (triggered)", ALL_LIABILITY_IDS, "liabilitiesTriggered"],
+    ["Restrictions (enforced/ignored/removed)", ALL_RESTRICTION_IDS, "restrictions"],
+    ["Infiltration Sites", ALL_SITE_IDS, "sites"],
+    ["Infiltration Rooms", ALL_ROOM_IDS, "rooms"],
+    ["PEARL Doors", ALL_PEARL_DOORS, "pearlDoors"],
+    ["Hatchway Tunnels", ALL_TUNNEL_IDS, "tunnels"],
+    ["Core Systems & Tricky Interactions", ALL_SYSTEM_IDS, "systems"],
+    ["Boxes", ALL_BOX_IDS, "boxes"],
+    ["Rules", ALL_RULE_IDS, "rules"],
   ];
 
   const categories: CoverageCategorySummary[] = [];
   let coveredTotal = 0;
   let grandTotal = 0;
 
-  for (const [name, universe, bucket] of spec) {
+  for (const [name, universe, key] of spec) {
+    const bucket = cov[key];
+    const ids = new Set(universe.map(String));
+    const unregistered = Object.keys(bucket).filter(id => !ids.has(id));
     const missing: string[] = [];
     let covered = 0;
     for (const item of universe) {
@@ -799,7 +802,7 @@ export function summarizeCoverage(cov: CoverageSnapshot): {
       if ((bucket[k] ?? 0) > 0) covered += 1;
       else missing.push(k);
     }
-    categories.push({ name, covered, total: universe.length, missing });
+    categories.push({ key, unregistered, name, covered, total: universe.length, missing });
     coveredTotal += covered;
     grandTotal += universe.length;
   }
