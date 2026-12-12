@@ -88,14 +88,15 @@ function hits(snapshot: CoverageSnapshot): string[] {
     Object.keys(counts).map(id => bucket + "/" + id));
 }
 
-export function normalizedFrames(record: GameRecording) {
+function normalizedFrames(record: GameRecording) {
   const initial = parseSave(record.initial);
   const frames = recordingFrames(record);
   // Some older patches start from a normalized save, without carrying the migration themselves.
   return difference(initial.world, frames[0]) ? recordingFrames({ ...record, initial }) : frames;
 }
 
-export function inspectRecording(record: GameRecording, frames = normalizedFrames(record)) {
+export function inspectRecording(record: GameRecording) {
+  const frames = normalizedFrames(record);
   let state = createEngineState({ save: record.initial });
   const moves: Move[] = [];
   const warnings: string[] = [];

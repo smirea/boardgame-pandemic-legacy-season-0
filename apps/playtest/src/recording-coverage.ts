@@ -9,7 +9,7 @@ import {
   createCoverageSnapshot, summarizeCoverage,
   type CoverageSnapshot,
 } from "./coverage.ts";
-import { boundary, difference, inspectRecording, normalizedFrames, type Move } from "./recording-evidence.ts";
+import { boundary, difference, inspectRecording, type Move } from "./recording-evidence.ts";
 
 type Source = { file: string; record: GameRecording };
 type Snapshot = { file: string; world: World; record?: GameRecording };
@@ -122,9 +122,10 @@ function historySlots(run: Inspection) {
   for (const move of run.moves) {
     const before = run.frames[move.index]!;
     const { results, month, attempt } = before.campaign;
-    if (!before.game && move.command.type !== "START_GAME") {
-      slots.add("lobby/" + results.length);
-      continue;
+    if (!before.game) {
+      const starts = move.command.type === "START_GAME";
+      if (!starts || run.start.results < results.length) slots.add("lobby/" + results.length);
+      if (!starts) continue;
     }
     const last = results.at(-1);
     const recorded = before.game?.outcome && last?.month === month && last.attempt === attempt &&
@@ -206,37 +207,42 @@ export function recordingCoverage(files: string[]) {
     }
   }
 
-  const candidates: Inspection[] = [];
-  const positions = new Map<GameRecording, Position>();
-  const copies: Source[] = [];
-  records.sort((a, b) => b.record.steps.length - a.record.steps.length ||
-    Number(!!a.record.meta.reading) - Number(!!b.record.meta.reading) || a.file.localeCompare(b.file));
+  const inspected: Inspection[] = [];
   for (const source of records) {
     const { record, file } = source;
     try {
-      const frames = normalizedFrames(record);
-      const match = findCopy(record, frames, candidates);
-      if (match) {
-        copies.push(source);
-        positions.set(record, match);
-        continue;
-      }
-      const run = { ...source, ...inspectRecording(record, frames) };
-      positions.set(record, { run, index: record.steps.length });
-      candidates.push(run);
-      errors.push(...run.errors.map(e => file + ": " + e));
-      warnings.push(...run.warnings.map(w => file + ": " + w));
+      inspected.push({ ...source, ...inspectRecording(record) });
     } catch (error) {
       errors.push(`${file}: ${error instanceof Error ? error.message : error}`);
     }
   }
-  candidates.sort((a, b) => b.verified - a.verified || a.errors.length - b.errors.length);
+  inspected.sort((a, b) => b.verified - a.verified || a.errors.length - b.errors.length ||
+    a.record.steps.length - b.record.steps.length ||
+    Number(!!a.record.meta.reading) - Number(!!b.record.meta.reading) || a.file.localeCompare(b.file));
+  const candidates: Inspection[] = [];
+  for (const run of inspected) {
+    if (!findCopy(run.record, run.frames, candidates)) candidates.push(run);
+  }
   const runs = reconcile(candidates, errors);
-  for (const [record, { run }] of positions) if (!runs.includes(run)) positions.delete(record);
-  const duplicates = copies.flatMap(({ file, record }) => {
-    const position = positions.get(record);
-    return position ? [{ file, countedIn: position.run.file, steps: record.steps.length }] : [];
-  });
+  // A conflicting export can share a valid prefix with the retained history.
+  // Bind checkpoints only after deciding which recordings contribute evidence.
+  const positions = new Map<GameRecording, Position>();
+  const duplicates: { file: string; countedIn: string; steps: number }[] = [];
+  for (const run of inspected) {
+    const { record, file } = run;
+    if (runs.includes(run)) {
+      positions.set(record, { run, index: record.steps.length });
+    } else {
+      const match = findCopy(record, run.frames, runs);
+      if (match) {
+        positions.set(record, match);
+        duplicates.push({ file, countedIn: match.run.file, steps: record.steps.length });
+        continue;
+      }
+    }
+    errors.push(...run.errors.map(e => file + ": " + e));
+    warnings.push(...run.warnings.map(w => file + ": " + w));
+  }
   const checkpoints = saves.map(save => compareSave(save, runs, positions, errors));
   const recordings = runs.map(({ file, record, start, finish, moves, verified, frames, pendingOptions }) => ({
     file, id: record.id, startedAt: record.startedAt, start, finish,
