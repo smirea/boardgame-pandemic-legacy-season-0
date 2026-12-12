@@ -78,6 +78,7 @@
   section { display: flex; justify-content: center; align-items: center; font-variant-numeric: tabular-nums; animation: arrive 420ms var(--ease-mechanical) both; }
   .calendar { margin-right: calc(-1 * var(--space-1)); }
   aside, article { width: 38rem; padding: var(--space-8); }
+  article { display: flow-root; }
   aside { width: 31rem; }
   h1, h2, footer strong, header strong, h3, .close { font-family: var(--font-display); font-weight: 700; line-height: 1; text-transform: uppercase; }
   header, footer { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 0.25rem solid; padding-bottom: var(--space-4); margin-bottom: var(--space-4); }
