@@ -2724,14 +2724,43 @@ function applyLegacyCard(world: World, cardId: string): boolean {
   }
 }
 
+const evaluations = {
+  "legacy/03-06": { which: 1, questions: [1, 2, 3, 4], report: 61, points: 2 },
+  "legacy/06-07": { which: 2, questions: [5, 6, 7, 8, 9] },
+  "legacy/08-09": { which: 3, questions: [10, 11] },
+  "legacy/10-05": { which: 4, questions: [12], report: 65, points: 1 },
+} as const;
+
+type AssessmentSource = Pick<Campaign, "psychAnswers" | "intelFile">;
+
+function scoreAssessment(campaign: AssessmentSource, ref: keyof typeof evaluations) {
+  const form = evaluations[ref];
+  const bonus = "report" in form && campaign.intelFile.some(x => x.id === `operations/${form.report}`)
+    ? { operation: form.report, points: form.points } : undefined;
+  const rows = form.questions.map(question => {
+    const answer = campaign.psychAnswers[question];
+    const points = form.which === 1
+      ? Number(answer === (question <= 2 ? "AGREE" : "DISAGREE"))
+      : Number(answer ?? 3);
+    return { question, answer, points };
+  });
+  const total = rows.reduce((sum, row) => sum + row.points, bonus?.points ?? 0);
+  return { which: form.which, rows, bonus, total };
+}
+
+export type AssessmentScore = ReturnType<typeof scoreAssessment>;
+
+export function assessmentScore(campaign: AssessmentSource, ref: string): AssessmentScore | undefined {
+  if (!Object.hasOwn(evaluations, ref)) return;
+  return scoreAssessment(campaign, ref as keyof typeof evaluations);
+}
+
 export function evaluatePsych1(world: World): void {
-  const c = world.campaign;
-  const q1 = c.psychAnswers[1] === "AGREE" ? 1 : 0;
-  const q2 = c.psychAnswers[2] === "AGREE" ? 1 : 0;
-  const q3 = c.psychAnswers[3] === "DISAGREE" ? 1 : 0;
-  const q4 = c.psychAnswers[4] === "DISAGREE" ? 1 : 0;
-  const bonus = c.intelFile.some((x) => x.id === "operations/61") ? 2 : 0;
-  const total = q1 + q2 + q3 + q4 + bonus;
+  const { campaign: c } = world;
+  const score = scoreAssessment(c, "legacy/03-06");
+  const { total } = score;
+  const [q1, q2, q3, q4] = score.rows.map(row => row.points);
+  const bonus = score.bonus?.points ?? 0;
   const debrief = total <= 2 ? 143 : total <= 4 ? 207 : 228;
   c.personnelFile.push({
     id: "legacy/03-06",
@@ -2749,12 +2778,7 @@ export function evaluatePsych1(world: World): void {
 
 export function evaluatePsych2(world: World): void {
   const c = world.campaign;
-  const total =
-    Number(c.psychAnswers[5] ?? 3) +
-    Number(c.psychAnswers[6] ?? 3) +
-    Number(c.psychAnswers[7] ?? 3) +
-    Number(c.psychAnswers[8] ?? 3) +
-    Number(c.psychAnswers[9] ?? 3);
+  const { total } = scoreAssessment(c, "legacy/06-07");
   const debrief = total <= 8 ? 122 : total <= 16 ? 133 : 197;
   c.personnelFile.push({
     id: "legacy/06-07",
@@ -2772,7 +2796,7 @@ export function evaluatePsych2(world: World): void {
 
 export function evaluatePsych3(world: World): void {
   const c = world.campaign;
-  const total = Number(c.psychAnswers[10] ?? 3) + Number(c.psychAnswers[11] ?? 3);
+  const { total } = scoreAssessment(c, "legacy/08-09");
   const debrief = total <= 6 ? 153 : 127;
   c.personnelFile.push({
     id: "legacy/08-09",
@@ -2790,9 +2814,10 @@ export function evaluatePsych3(world: World): void {
 
 export function evaluatePsych4(world: World): void {
   const c = world.campaign;
-  const base = Number(c.psychAnswers[12] ?? 3);
-  const bonus = c.intelFile.some((x) => x.id === "operations/65") ? 1 : 0;
-  const total = base + bonus;
+  const score = scoreAssessment(c, "legacy/10-05");
+  const { total } = score;
+  const base = score.rows[0]!.points;
+  const bonus = score.bonus?.points ?? 0;
   const debrief = total <= 3 ? 199 : 110;
   c.personnelFile.push({
     id: "legacy/10-05",

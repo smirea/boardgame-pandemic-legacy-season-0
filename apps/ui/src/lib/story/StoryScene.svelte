@@ -6,6 +6,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, untrack } from "svelte";
+  import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
@@ -15,7 +16,7 @@
   import ReadingPrint from "./ReadingPrint.svelte";
   import { storyLine } from "./reading.ts";
 
-  let { reading, line, onadvance, autoplayVoice = true }: StorySceneProps = $props();
+  let { reading, line, assessment, speed = 1, onadvance, autoplayVoice = true }: StorySceneProps = $props();
   const palette = sharedPalette ??= readPalette();
   const current = $derived(storyLine(reading.ref, line));
   const id = $derived(`${reading.id}/${reading.ref}/${line}`);
@@ -23,7 +24,7 @@
   const recorded = $derived(!portrait && !!current?.line.voiceUrl);
   let portraitInPrint = $state(false);
   let captionInPrint = $state(false);
-  const solo = $derived(!portrait || portraitInPrint);
+  const solo = $derived(!assessment && (!portrait || portraitInPrint));
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
   const stage = new Stage();
@@ -34,6 +35,7 @@
   let pressedFor: string | undefined;
   let lastAdvance = -Infinity;
 
+  $effect(() => { stage.speed = speed; });
   onMount(() => attachStageRaf(stage));
 
   $effect.pre(() => {
@@ -90,7 +92,12 @@
       <ReadingPrint {reading} {line} {palette} {current} bind:captionInPrint bind:portraitInPrint />
     {/key}
   </div>
-  <div class="stage">
+  <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>
+    {#if assessment}
+      <div class="tally" style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
+        {#key id}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced} />{/key}
+      </div>
+    {/if}
     {#if current && portrait && !portraitInPrint}
       <div class="picture" class:written={current.medium !== null} style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
         {#key id}
@@ -161,6 +168,9 @@
   }
   .print, .picture { min-height: 0; min-width: 0; }
   .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
+  .tally { display: grid; align-items: center; justify-content: center; }
+  .scoring { grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-4); }
+  .scoring article, .scoring footer { grid-column: 1 / -1; }
   .picture { margin-top: var(--space-8); display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
   .picture::before { content: ""; position: absolute; width: min(86cqw, 93cqh); aspect-ratio: 1;
     border-radius: 50%; background: var(--accent); z-index: -1; }

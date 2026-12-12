@@ -1,6 +1,7 @@
 import type {
   Affiliation,
   Answer,
+  AssessmentScore,
   BoxId,
   CityId,
   CorridorReachability,
@@ -29,6 +30,8 @@ export type StorySceneProps = {
   line: number;
   onadvance?: () => void;
   autoplayVoice?: boolean;
+  assessment?: AssessmentScore;
+  speed?: number;
 };
 
 export type PackageTask =

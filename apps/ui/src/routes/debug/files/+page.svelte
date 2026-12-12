@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { createMilestoneScenario, MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import { assessmentScore, createMilestoneScenario, MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import { referenceForSeat, referenceStickers } from "#lib/cards/catalog.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock } from "#lib/cards/print.ts";
+  import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
   import FieldFiles from "#lib/files/FieldFiles.svelte";
   import GameBox from "#lib/packages/GameBox.svelte";
   import { pages } from "#lib/files/manual.ts";
@@ -71,6 +72,8 @@
   let epoch = $state(0);
   let rejected = $state<number>();
   let group = $state(false);
+  let tally = $state(false);
+  const score = $derived(assessmentScore(view.campaign, "legacy/" + step));
   let ballot = $state.raw<FileAnswer>();
   const peer = $derived.by((): FileAnswer | undefined => {
     const decision = pendingFile(view);
@@ -87,6 +90,7 @@
 
   function present(next: PlayerView, mode: Section, label: string) {
     view = next;
+    tally = false;
     section = mode;
     status = label;
     rejected = undefined;
@@ -172,13 +176,15 @@
   <div class="work">
     <header>
       {#each modes as mode (mode)}
-        <button type="button" aria-pressed={section === mode} onclick={() => { section = mode; closed = false; rejected = undefined; }}>{mode}</button>
+        <button type="button" aria-pressed={section === mode} onclick={() => { section = mode; closed = false; rejected = undefined; tally = false; }}>{mode}</button>
       {/each}
       <label><input type="checkbox" bind:checked={readonly} onchange={() => epoch++} /> Read only</label>
       <output>{status}</output>
     </header>
     <div class="desk" style:background-image={`url(${desk})`}>
-      {#if rejected}
+      {#if tally && score}
+        {#key epoch}<AssessmentSlip {score} {palette} />{/key}
+      {:else if rejected}
         <GameBox {palette} {view} task={{ kind: "destroy", item: "card", ref: "operations/" + rejected, label: "Operations " + rejected }}
           oncomplete={readonly ? undefined : () => rejected = undefined} />
       {:else if closed}
@@ -194,6 +200,13 @@
   <aside aria-label="Archive and staged histories">
     <h2>Field files</h2>
     <p>Keep the printed order. Search only what the table knows. Open on your own card and keep every issued copy in reach.</p>
+    <h2>Evaluation marks</h2>
+    <p>Circle each filed answer before announcing the total. Credit only reports the group kept.</p>
+    <div class="controls">
+      {#each timeline.filter(entry => assessmentScore(view.campaign, "legacy/" + entry.step)) as entry (entry.step)}
+        <button type="button" onclick={() => { show(entry.step); tally = true; }}>Score {entry.step}</button>
+      {/each}
+    </div>
     <h2>Action references · staged</h2>
     <div class="controls">
       <button type="button" onclick={() => references("spectator")}>Spectator</button>

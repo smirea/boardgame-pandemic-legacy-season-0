@@ -2,6 +2,7 @@ import {
   AFFILIATIONS,
   PASSPORT_COLORS,
   addIntelCard,
+  assessmentScore,
   buildAnimationCues,
   computeFinalScoreBreakdown,
   entriesSince,
@@ -21,6 +22,7 @@ import {
   topDecision,
   type Affiliation,
   type AnimationCue,
+  type AssessmentScore,
   type BoxId,
   type CityId,
   type DoorId,
@@ -48,7 +50,7 @@ export type Tally = {
 
 export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
-  | { kind: "reading"; reading: ReadingEntry; line: number }
+  | { kind: "reading"; reading: ReadingEntry; line: number; assessment?: AssessmentScore }
   | { kind: "handling"; task: PackageTask; step: HandlingStep }
   | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number; cause?: string }
   | { kind: "tally"; report: Tally }
@@ -58,6 +60,7 @@ export type Moment =
 export type Presentation = {
   before: World;
   filed?: World["campaign"];
+  assessments?: World["campaign"]["personnelFile"];
   moments: Moment[];
   index: number;
   readings: ReadingEntry[];
@@ -199,6 +202,7 @@ export function presentTransition(
     for (const cue of queue) if (cue.cue === "card-destroyed" && cue.blanks) destroy(cue);
   }
 
+  const assessments = after.campaign.personnelFile.slice(before.campaign.personnelFile.length);
   let cursor = 0;
   function readThrough(id: number) {
     while (entries[cursor] && entries[cursor]!.id <= id) {
@@ -208,7 +212,9 @@ export function presentTransition(
         report = undefined;
         continue;
       }
+      const score = assessments.some(item => item.id === entry.ref) && assessmentScore(after.campaign, entry.ref);
       for (const moment of readingMoments(entry)) {
+        if (moment.kind === "reading" && score) moment.assessment = score;
         if (moment.kind === "reading" && moment.line === 0) {
           for (const cue of queue) {
             if (cue.cue === "reading-modal" && cue.readingId === entry.id) signal(cue);
@@ -220,6 +226,9 @@ export function presentTransition(
           }
         }
         moments.push(moment);
+      }
+      if (score) {
+        for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
       }
       if (entry.kind === "operations") {
         for (const cue of queue) if (cue.cue === "intel-filed" && cue.id === entry.ref) signal(cue);
@@ -270,7 +279,7 @@ export function presentTransition(
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { before, filed: filedCampaign(before, after), readings: entries, moments, index: 0, cues: scheduled };
+  return { before, filed: filedCampaign(before, after), assessments, readings: entries, moments, index: 0, cues: scheduled };
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
@@ -286,6 +295,11 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       const entry = pending.readings.find(r => r.id === moment.reading.id)!;
       campaign.readings.push(entry);
       campaign.nextReadingId = entry.id + 1;
+      if (moment.assessment) {
+        const sheet = pending.assessments?.find(item => item.id === entry.ref);
+        if (!sheet) throw new Error(`Missing assessment ${entry.ref}`);
+        campaign.personnelFile.push(sheet);
+      }
       if (entry.kind === "operations" && pending.cues[i + 1]?.some(c => c.cue === "intel-filed" && c.id === entry.ref)) {
         addIntelCard(world, Number(entry.ref.slice("operations/".length)));
       }
