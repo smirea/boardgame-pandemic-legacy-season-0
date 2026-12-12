@@ -2,7 +2,10 @@
   import { onMount, untrack } from "svelte";
   import { BRIEFCASE_STICKERS, pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import ParcelPrint from "./ParcelPrint.svelte";
+  import { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
+  import ParcelSample from "./ParcelSample.svelte";
   import { packageStage } from "./motion.svelte.ts";
   import { labelsFor } from "./pocketPrints.ts";
   import ReferenceCards from "./ReferenceCards.svelte";
@@ -24,11 +27,13 @@
   } = $props();
 
   const pieces = $derived(contents(item));
+  const failures = new PrintFailures();
   const campaign = $derived(view.campaign);
   const labels = $derived(labelsFor(item));
   const filedOnEntry = untrack(() => done);
   const { stage, play } = packageStage();
   const landed = $derived(restored || history || done || stage.poses[pieces.length - 1]?.progress === 1);
+  const captions = $derived(landed && (!done || labels.every(({ copies }, label) => arrived(copies.length - 1, label))));
   let sheet: HTMLElement;
 
   const note = $derived.by(() => {
@@ -124,6 +129,8 @@
     if (restored || history || done) return "";
     const p = stage.poses[i];
     if (!p?.progress) return "visibility: hidden";
+    // PieceTray measures its canvas on mount, including any ancestor scale or rotation.
+    if (pieces[i]?.sample?.kind === "miniature") return `transform: translate(${p.x}px, ${p.y}px)`;
     return `transform: translate(${p.x}px, ${p.y}px) rotate(${(p.progress - 1) * 12}deg) scale(${0.36 + p.progress * 0.64})`;
   }
 
@@ -163,7 +170,13 @@
 <div class="delivery" class:transfer={labels.length > 0} bind:this={sheet} {@attach feedback("PackageContents", () => ({ source: item.id }))}>
   <PaperSheet {palette} stock="security" elevated crease>
     <div class="record">
-      <h3>{item.kind === "box" ? BOX_METADATA[item.id].title : item.id === "47" ? "Entrance" : history ? "Filed" : "From the dossier"}</h3>
+      <div class="heading" class:concealed={labels.length > 0 && !landed}>
+        {#if failures.size}
+          {@render printNotice(failures, "[data-finish]")}
+        {:else}
+          <h3>{item.kind === "box" ? BOX_METADATA[item.id].title : item.id === "47" ? "Entrance" : history ? "Filed" : "From the dossier"}</h3>
+        {/if}
+      </div>
       <ul>
         {#each pieces as piece, i (i)}
           {#if piece.to === "reference"}
@@ -179,12 +192,12 @@
                       {@const move = label + "-" + n}
                       {#if !arrived(n, label)}
                         <span data-copy={move} style:--offset={n} style:transform={flight(move)} aria-hidden="true">
-                          <ArchivePrint src={copy.src} label="" />
+                          <ParcelPrint src={copy.src} {failures} />
                         </span>
                       {/if}
                     {/each}
                     {#if arrived(batch.copies.length - 1, label)}<strong>✓ Field manual</strong>{/if}
-                    <b>{piece.label}</b>
+                    <b class:concealed={!captions}>{piece.label}</b>
                   </button>
                 {/snippet}
                 {batch.text}
@@ -193,19 +206,22 @@
             </li>
           {:else}
             <li class:fixed-mark={(done || history) && permanent(piece)}>
-              <span class="parcel" class:illustrated={piece.art || piece.stickers} style={pose(i)}>
-                {#if piece.art}
+              <span class="parcel" class:sampled={piece.sample} class:orbital={item.id === "0008"}
+                class:illustrated={!piece.sample && (piece.art || piece.stickers)} style={pose(i)}>
+                {#if piece.sample}
+                  <ParcelSample sample={piece.sample} {palette} {failures} />
+                {:else if piece.art}
                   <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"}>
-                    <ArchivePrint src={piece.art} label={piece.label} />
+                    <ParcelPrint src={piece.art} {failures} />
                   </span>
                 {:else if piece.stickers}
                   <span class="stickers">
                     {#each piece.stickers as src, index (index)}
-                      <span><ArchivePrint {src} label="" /></span>
+                      <span><ParcelPrint {src} {failures} /></span>
                     {/each}
                   </span>
                 {/if}
-                <span class="caption"><b class={piece.kind}>{piece.mark}</b>{piece.label}</span>
+                <span class="caption">{#if !piece.sample}<b class={piece.kind}>{piece.mark}</b>{/if}{piece.label}</span>
               </span>
               <strong>{destination(piece)}</strong>
             </li>
@@ -227,6 +243,7 @@
 <style>
   .delivery { width: 48%; }
   .record { padding: var(--space-5); display: grid; gap: var(--space-3); }
+  .heading { display: grid; align-items: center; min-height: 3.5rem; }
   h3 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); font-weight: 700; text-transform: uppercase; }
   .illustrated { flex-direction: column; align-items: start; }
   .photo { width: 15rem; height: 13rem; }
@@ -236,13 +253,15 @@
   li, .parcel, .caption { display: flex; align-items: center; gap: var(--space-2); }
   li { justify-content: space-between; border-top: 1px solid var(--border-paper); padding: var(--space-1-5) 0; line-height: 1.15; }
   .parcel { background: var(--surface-sticker); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2); }
-  .fixed-mark .parcel { box-shadow: inset 0 0 0.2rem var(--border-paper); }
+  .fixed-mark .parcel:not(.sampled) { box-shadow: inset 0 0 0.2rem var(--border-paper); }
   .fixed-mark strong { border-bottom: 0.125rem solid currentColor; }
   .fixed-mark strong::before { content: "✓ "; }
   b { display: grid; place-content: center; font-family: var(--font-display); min-width: 1.75rem; height: 1.75rem; background: var(--surface-reference-card); color: var(--ink-primary); }
-  .chit, .satellite { border-radius: 50%; }
+  .sampled { padding: 0; box-shadow: none; background: none; font-weight: 700; }
+  .transfer .sampled { gap: var(--space-1); --sample-height: 2.625rem; --sample-width: 3rem; }
+  .orbital { --sample-width: 8.25rem; }
   .sticker, .book { background: var(--signal-espionage-deep); color: var(--surface-sticker); }
-  .plan, .deck, .pass { background: var(--surface-blueprint-deep); }
+  .plan { background: var(--surface-blueprint-deep); }
   strong, p { font-family: var(--font-typewriter); font-size: var(--font-size-label); }
   strong { text-align: right; color: var(--ink-stamp-allied); }
   p { font-weight: 700; }
