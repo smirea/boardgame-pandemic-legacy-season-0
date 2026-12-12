@@ -1,5 +1,12 @@
 <script lang="ts">
-  let { src, label, lazy = false }: { src: string; label: string; lazy?: boolean } = $props();
+  let { src, label, lazy = false, onmissing }: {
+    src: string; label: string; lazy?: boolean; onmissing?: () => void;
+  } = $props();
+
+  function failed() {
+    if (onmissing) return onmissing();
+    throw new Error(`Missing illustration ${src}`);
+  }
 </script>
 
 <img
@@ -7,7 +14,7 @@
   alt={label}
   loading={lazy ? "lazy" : "eager"}
   decoding="async"
-  onerror={() => { throw new Error(`Missing print ${src}`); }}
+  onerror={failed}
 />
 
 <style>

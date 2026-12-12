@@ -34,6 +34,7 @@ export type Original = {
   kind: string;
   title: string;
   description: string;
+  excerpts: Record<"content" | "description", string>;
   incoming: string[];
   files: string[];
   faces: Side[];
@@ -49,14 +50,18 @@ function item(id: string, faces: Side[], description: string, incoming: string[]
   const title = printed ? `${titleCase(family)} ${printed}` : id.replace(/^media\/(?:original|split)\//, "");
   const files = [...new Set([...faces.map(face => face.image), source?.mesh?.file].filter((f): f is string => !!f))];
   const thumbnail = files.find(file => /\.(jpg|png|webp)$/i.test(file));
-  const content = normalize(faces.flatMap(f => [f.transcription, f.flavor]).join(" "));
-  const details = normalize([description, ...faces.map(f => f.imageNote), ...source?.clarifications?.map(c => c.text) ?? []].join(" "));
+  const excerpts = {
+    content: faces.flatMap(f => [f.transcription, f.flavor && !f.transcription.includes(f.flavor) ? f.flavor : ""]).join(" ").replace(/\s+/g, " ").trim(),
+    description: [description, ...faces.map(f => f.imageNote), ...source?.clarifications?.map(c => c.text) ?? []].join(" ").replace(/\s+/g, " ").trim(),
+  };
+  const content = normalize(excerpts.content);
+  const details = normalize(excerpts.description);
   const all = normalize([
     title, id, kind, family, printed && `${family}/${printed}`, source?.censusKey, source?.sourceGuid,
     ...source?.provenance.guids ?? [], source?.marker, ...files, ...faces.map(f => f.id),
     ...incoming, ...source?.edges.flatMap(e => [e.label, e.targetId]) ?? [], details, content,
   ].join(" "));
-  return { id, family, kind, title, incoming, description, faces, files, source, thumbnail, text: { all, content, description: details } };
+  return { id, family, kind, title, incoming, description, faces, files, source, thumbnail, excerpts, text: { all, content, description: details } };
 }
 
 const compare = new Intl.Collator("en", { numeric: true }).compare;

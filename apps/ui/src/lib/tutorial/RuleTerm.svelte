@@ -30,7 +30,7 @@
 
   // New lines and moving paper can pass under a stationary pointer during an entrance.
   function point(event: PointerEvent) {
-    if (event.pointerType !== "touch" && (event.movementX || event.movementY)) show();
+    if (event.pointerType !== "touch") show();
   }
   function show() {
     if (!topic) return;

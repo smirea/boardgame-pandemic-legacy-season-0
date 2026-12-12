@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { onMount, tick } from "svelte";
+  import { SvelteSet } from "svelte/reactivity";
   import Illustration from "#lib/Illustration.svelte";
   import { stepItem } from "#lib/debug/keys.ts";
   import { assetUrl, loadCatalog, normalize, titleCase, type Original } from "./catalog.ts";
@@ -19,6 +20,7 @@
   let zoom: HTMLDialogElement;
   let enlarged = $state<{ file: string; title: string }>();
   let natural = $state(false);
+  const failed = new SvelteSet<string>();
 
   const words = $derived(normalize(query).match(/"[^"]+"|\S+/g)?.map(word => word.replace(/^"|"$/g, "")).filter(Boolean) ?? []);
   const phrase = $derived(words.join(" "));
@@ -86,9 +88,9 @@
   }
 
   function preview(item: Original) {
-    const content = item.faces.map(face => face.transcription || face.flavor).join(" ").trim();
-    const text = (field === "description" || words.length && !words.some(word => item.text.content.includes(word))
-      ? item.description || content : content || item.description).replace(/\s+/g, " ");
+    const { content, description } = item.excerpts;
+    const showDescription = field === "description" || (field === "all" && words.length && !words.some(word => item.text.content.includes(word)));
+    const text = showDescription ? description || content : content || description;
     const exact = phrase ? normalize(text).indexOf(phrase) : -1;
     const found = exact >= 0 ? exact : matchPattern ? text.search(matchPattern) : -1;
     const start = Math.max(0, found - 32);
@@ -151,14 +153,19 @@
     <div class="results">
       <div class="status">
         <strong role="status">{matches.length.toLocaleString("en")} {matches.length === 1 ? "result" : "results"}</strong>
-        <span>{archive.count.toLocaleString("en")} records · {archive.loose} loose images</span>
+        {#if failed.size}
+          <button onclick={() => failed.clear()}>Retry missing images ({failed.size})</button>
+        {:else}
+          <span>{archive.count.toLocaleString("en")} records · {archive.loose} loose images</span>
+        {/if}
       </div>
       <nav bind:this={list} aria-label="Originals">
         {#each matches as item (item.id)}
           <button aria-current={item === active} onclick={() => choose(item.id)} aria-label={item.id}>
             <span class="thumbnail">
-              {#if item.thumbnail}
-                <Illustration src={assetUrl(item.thumbnail)} label="" lazy />
+              {#if item.thumbnail && !failed.has(item.thumbnail)}
+                {@const file = item.thumbnail}
+                <Illustration src={assetUrl(file)} label="" lazy onmissing={() => failed.add(file)} />
               {:else}
                 <span>{titleCase(item.kind)}</span>
               {/if}
@@ -196,9 +203,13 @@
                 {#if file?.includes(".pdf")}
                   <a href={assetUrl(file)} target="_blank" rel="noreferrer">Open rulebook · {face.id === "field-manual" ? "PDF" : titleCase(face.id)} ↗</a>
                 {:else if file}
-                  <button class="image" aria-label={`Enlarge ${face.id}`} onclick={() => inspect(file, `${active!.title} · ${face.id}`)}>
-                    <Illustration src={assetUrl(file)} label={`${active.title} · ${face.id}`} lazy />
-                  </button>
+                  {#if failed.has(file)}
+                    <div role="alert">Image unavailable. <button onclick={() => failed.delete(file)}>Retry {face.id}</button></div>
+                  {:else}
+                    <button class="image" aria-label={`Enlarge ${face.id}`} onclick={() => inspect(file, `${active!.title} · ${face.id}`)}>
+                      <Illustration src={assetUrl(file)} label={`${active.title} · ${face.id}`} lazy onmissing={() => failed.add(file)} />
+                    </button>
+                  {/if}
                   <small class="file">{@render marked(file.split("/").at(-1)!)}</small>
                 {/if}
                 {#if face.imageNote}<p class="note">{@render marked(face.imageNote)}</p>{/if}
@@ -232,13 +243,18 @@
 
 <dialog bind:this={zoom} aria-label="Original image" onclose={() => enlarged = undefined}>
   {#if enlarged}
+    {@const file = enlarged.file}
     <header>
       <strong>{enlarged.title}</strong>
       <button onclick={() => natural = !natural}>{natural ? "Fit image" : "Actual size"}</button>
       <button onclick={() => zoom.close()}>Close</button>
     </header>
     <div class="viewer" class:natural>
-      <Illustration src={assetUrl(enlarged.file)} label={enlarged.title} />
+      {#if failed.has(file)}
+        <p role="alert">Image unavailable. <button onclick={() => failed.delete(file)}>Retry image</button></p>
+      {:else}
+        <Illustration src={assetUrl(file)} label={enlarged.title} onmissing={() => failed.add(file)} />
+      {/if}
     </div>
   {/if}
 </dialog>
