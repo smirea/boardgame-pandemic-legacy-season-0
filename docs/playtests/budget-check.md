@@ -9,3 +9,7 @@ H07, partial B01–04, B09, D05, V03–04. Built `d7954ff` on a private worktree
 - **Crowding.** Staged October with all 31 assets, 12 aliases and 11 points. The 27 catalog rows stayed together. With long duplicate names, occupations distinguished destinations. Viewed both passport pages, the fourth receipt page after 12 placements including a free item, then refunded a visa on the first page. Balance and confirmation stayed visible. With empty inventory and 11 unspent, the neutral finish and loss warning led to November by keyboard.
 
 These are controlled states, including an artificial inventory and bonus. They do not establish campaign reachability, every asset’s effect, persistent browser recovery or physical-device behavior. All six repository checks passed, including 133 logic tests.
+
+## Review follow-up
+
+Neon found two gaps on `8f9d358`. Reproduced both. In the rebuilt app, clicking a paper heading and pressing Escape closed the city picker or confirmation and returned focus to its opener. The next Escape could still reveal the board. Delayed a guest’s London visa command until the host took a third seat with approval. Place kept focus while the packet was held. The stale command was rejected without payment. The draft survived the host buying a Tracking Device, and retrying placed the visa once. Both clients saw the final Moscow visa and zero remaining, then agreed to finish. Verified both viewport sizes again. All six checks passed.

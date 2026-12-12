@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pack, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -52,17 +53,19 @@
   // A ballot can deliver a fresh view of the same receipt. Only invalidate drafts on an actual change.
   const revision = $derived(JSON.stringify([view.viewer, ledger.budget, ledger.bought]));
   let viewer: string | undefined;
-  let submitted = false;
+  let submitted: { index: number; order: Purchase } | undefined;
   $effect.pre(() => {
     void revision;
     untrack(() => {
-      const focused = submitted || sheet?.contains(document.activeElement);
+      const bought = submitted && isEqual(ledger.bought[submitted.index]?.purchase, submitted.order);
+      submitted = undefined;
+      const focused = sheet?.contains(document.activeElement);
       confirm = false;
       receiptPage = lastPage;
       if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
       else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
       const invalidTarget = (recipient && recipientIndex < 0) || (location && !city);
-      if (submitted || viewer !== view.viewer || invalidTarget || !selected?.orders.length) reset();
+      if (bought || viewer !== view.viewer || invalidTarget || !selected?.orders.length) reset();
       viewer = view.viewer;
       if (focused) void focusAfterChange(available ? 'nav [aria-pressed="true"]' : ".finish");
     });
@@ -80,7 +83,7 @@
   }
 
   function reset() {
-    submitted = false;
+    submitted = undefined;
     aliasPage = 0;
     placing = false;
     wanted = undefined;
@@ -111,16 +114,14 @@
     if (event.key !== "Escape" || event.defaultPrevented || event.repeat || sheet.closest("[inert]")) return;
     if (placing) showCities(false);
     else if (confirm) review(false);
-    else if (event.target instanceof Element && event.target.closest(".order")) {
+    else if (event.target instanceof Element && sheet.contains(event.target) && event.target.closest(".order")) {
       sheet.querySelector<HTMLButtonElement>('nav [aria-pressed="true"]')?.focus();
     } else return;
     event.preventDefault();
   }
 
   function buy(order: Purchase) {
-    submitted = true;
-    recipient = undefined;
-    location = undefined;
+    submitted = { index: ledger.bought.length, order };
     oncommand({ type: "PURCHASE", player: view.viewer, purchase: order });
   }
 
@@ -143,7 +144,9 @@
   {/if}
 {/snippet}
 
-<section bind:this={sheet} onkeydown={escape} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
+<svelte:document onkeydown={escape} />
+
+<section bind:this={sheet} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
   <div class="catalog">
     <PaperSheet {palette} tilt={-1.3} stock="manila" elevated seed={6}>
       <div class="sheet">
