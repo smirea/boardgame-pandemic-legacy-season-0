@@ -21,6 +21,8 @@ The reviews spanned successive revisions. Follow-up checks covered 113 views of 
 
 We raised the Beehive fringe under Aspen after checking it at close range. We then compared pixels around both eyes, the near eyelid and the visible inner ear to the base face for 2,400 hair and hat combinations and 1,000 versions with gold hoops. This caught a second low fringe on the tucked Champagne bob. On the final pass only the intended netting of Emerald veil changed the sampled eyes. The sampled ear interiors stayed clear. A separate check located transparent gaps for close inspection, including the natural openings in curls and hoops. Clothing and additional accessories were sampled.
 
+Grant’s hatted topknot exposed the upper edge of a sideburn. Extending the join under the hair cleared the seam on all seven men while leaving shaved temples alone. We repeated the eye and ear check on the 1,400 men's cut and hat combinations with Sideburns, Boxed beard and Braided beard. All 4,200 kept the sampled areas clear.
+
 ![June adds hoops and a beret, Helen pins up a beehive, Sylvie tucks a ponytail and Frank adds a boxed beard under three hats](../design/reference/wardrobe-fits.jpg)
 
 ## Exercise the built app

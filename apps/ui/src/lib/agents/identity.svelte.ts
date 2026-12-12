@@ -604,7 +604,7 @@ type Beard = NonNullable<Layers["beard"]>;
 function whiskerJoin(p: Paint, face: Face, beard: Beard) {
   const plate = beard.temple ?? beard;
   const width = beard.temple ? 15 : 23;
-  const start = beard.shaved ? (beard.temple ? 12 : 0) : -14;
+  const start = beard.shaved ? (beard.temple ? 12 : 0) : -22;
   p.save();
   if (plate.filter) p.filter = plate.filter;
   const length = face.lobe[1] + 6 - face.ear[1] - start;
