@@ -54,3 +54,12 @@ On the result sheet at 1728×1117 the guest's Begin debrief button was enabled w
 ## Host confirmation of names
 
 With the integrated fixes after `11fdfe1`, I hosted a January lobby and opened a second browser as Martin. Before the fix, leaving the host and editing the disconnected guest's name saved the refused name in the browser. After the fix, typed a new name without submitting it, interrupted the host, then reopened it. The guest field reverted to Martin while disabled, local storage stayed Martin and the field became editable again. Submitted Accepted after reconnecting and saw the new name on the host's passport controls and in guest storage. Changed it back. Repeated with the laptop sizes reversed, 1440×932 and 1728×1117. Neither document overflowed.
+
+## June exchange during Begin turn
+
+Copied the June table before turn 14 into an isolated three-browser room. Proposed Encoded Messages from Martin’s hand while Clare had the Begin turn button. Before the fix, starting the turn removed both Agree and Withdraw without moving either card. With the fix, the proposal remained, and the third player could see the proposed cards without getting a vote.
+
+- Host at 1728×1117, guests at 1440×932. Clare agreed after starting the turn. All three clients showed Buenos Aires in Clare’s hand and Riyadh in Martin’s, with the Event spent once.
+- Host at 1440×932, guests at 1728×1117. Clare declined after starting. All hands stayed as dealt, Martin kept the Event and saw who declined. No document overflow.
+
+The host rechecks the swap against the current holder and rules after Begin turn or an ordinary action without a presentation. It still issues a new revision. A different holder, missing card, seat handover, turn boundary or shared reveal needs fresh consent. The agreement test covers a counterproposal, a missing card and a transferred Event.

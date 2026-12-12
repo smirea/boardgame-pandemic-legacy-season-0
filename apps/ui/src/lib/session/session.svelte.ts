@@ -54,7 +54,7 @@ import {
 } from "./protocol.ts";
 import { requestMessage } from "./eventRequest.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { exchangeOffer, exchangeSource, participants, requiresAgreement, sameProposal, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { continuingSwap, exchangeOffer, exchangeSource, participants, requiresAgreement, sameProposal, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
@@ -943,7 +943,9 @@ export class GameSession implements SessionView {
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
-    this.#publishEngineState(after, this.#presentation ? this.#presentation.cues[0] ?? [] : cues, appearance ? "appearance" : "decision");
+    const ballots = !this.#presentation && (cmd.type === "BEGIN_TURN" || cmd.type === "ACTION")
+      ? continuingSwap(before.world, after.world, this.ballots) : [];
+    this.#publishEngineState(after, this.#presentation ? this.#presentation.cues[0] ?? [] : cues, appearance ? "appearance" : "decision", ballots);
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
@@ -978,7 +980,12 @@ export class GameSession implements SessionView {
     }
   }
 
-  #publishEngineState(state: EngineState, cues: readonly AnimationCue[], update: "decision" | "appearance" | "room" | "exchange" = "decision"): void {
+  #publishEngineState(
+    state: EngineState,
+    cues: readonly AnimationCue[],
+    update: "decision" | "appearance" | "room" | "exchange" = "decision",
+    retained: Ballots = [],
+  ): void {
     const changed = update === "decision";
     const pending = this.#presentation;
     // A command may have resolved the whole packet. Only disclose the current page to the network.
@@ -989,7 +996,7 @@ export class GameSession implements SessionView {
       // Decline and Withdraw must expire with their exact exchange, even if no card moved.
       revision: changed || update === "exchange" ? crypto.randomUUID() : this.revision,
       attendance: this.#attendance(state.world),
-      ballots: changed ? [] : this.ballots,
+      ballots: changed ? retained : this.ballots,
       cues,
     };
     this.#receive(this.#snapshot(envelope, this.player));

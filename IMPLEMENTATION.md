@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `11fdfe1`, checked host-confirmed renames and primary recording validation on both laptops. Six checks passed with 160 tests. Preserve valid exchanges and check the Incident effect, keypad refusals and July opening before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `2743da5`, verified an Encoded Messages offer through Begin turn with three browsers. Six checks passed with 161 tests. Check the Incident effect, keypad refusals and July opening before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -382,13 +382,15 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `64eb3e2` | B04 E12 F07 G01–02 G07 M06 · [June follow-through](docs/playtests/seaside.md#june-follow-through) | The shared reading issued 81 before setup. Operations showed remaining uses, pencil marks, the final waiver and the loss of the spent card. Both trial debriefs read four. Verified keyboard focus returning to the shared booklet. | Both laptop sizes, 342 restored examples, 98 recordings and 160 passing tests. The full June row stays open. |
 | 2026-12-12 · `8e168e2` and roster handling | A05 A08 D07 F01 F05–06 V02 · [portrait and travel retry](docs/playtests/portrait-recovery.md#integrated-roster-and-travel-retry) | Blocked portraits, jacket and book assets. Both laptop sizes recovered all affected canvases and the regional reward with no unhandled rejection or document overflow. Six checks passed with 160 tests. | Neon approved the portrait corrections. Roster handling verified on the integrated host. |
 | 2026-12-12 · after `11fdfe1` | D02 D05 B10 B11 · [names](docs/playtests/network-check.md#host-confirmation-of-names) and [recordings](docs/playtests/contracts-check.md#current-recording-validation) | Neon confirmed campaign-first persistence and the 0.4.2 recovery contract. Reproduced its two remaining findings and fixed both. Verified interrupted renames and rejected imports, including unchanged save and replay counts on both laptops. | The regression test for invalid backups now covers both recording slots. |
+| 2026-12-12 · after `2743da5` | B09 E07 M06 · [proposal continuity](docs/playtests/network-check.md#june-exchange-during-begin-turn) | Copied June turn 14. Verified agreement and decline after Begin turn from all three clients with the laptop sizes reversed. Six checks passed with 161 tests. | The earned result remains before debrief. |
 
 ### Milestone follow-through
 
 - [x] D02, D05. Preserve identity after a refused rename and reject malformed primary recordings before importing a backup.
 
 - [x] M06, E12, G02. File Help from Sabik while usable and clarify the four trial cards.
-- [ ] M06, H03, B09. Clarify keypad refusals, preserve valid exchanges and show the actual Incident effect.
+- [x] M06, B09. Preserve valid Encoded Messages proposals through Begin turn.
+- [ ] M06, H03. Clarify keypad refusals and show the actual Incident effect.
 - [x] A04–05, A08, V02. Recover missing scans, card faces, pieces and maps in the workbenches. Expose the debrief index.
 - [x] A04–05, A08, V02. Restore portrait and travel artwork after unblocking.
 - [ ] A08, V02. Reconcile the older board transcription with the scan.
