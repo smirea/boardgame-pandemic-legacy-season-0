@@ -13,7 +13,7 @@ export function restrictionLoss(ids: readonly RestrictionId[]) {
 export function handlingSteps(task: PackageTask): HandlingStep[] {
   switch (task.kind) {
     case "inventory": return ["inventory"];
-    case "expose": return ["press", "filed"];
+    case "mark": case "expose": return ["press", "filed"];
     case "destroy":
       if (task.item === "blanks" && (!Number.isInteger(task.count) || task.count < 1 || task.count > 4)) {
         throw new Error(`Invalid blank Infection stack size: ${task.count}`);

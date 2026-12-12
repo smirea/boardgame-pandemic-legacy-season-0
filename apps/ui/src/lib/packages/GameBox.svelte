@@ -15,6 +15,7 @@
       case "inventory": return task.kind;
       case "box": case "door": return task.kind + task.id;
       case "expose": return `expose/${task.city}/${task.intensity}`;
+      case "mark": return `mark/${task.city}/${task.sticker}`;
       case "destroy":
         if (task.item === "restrictions") return `restrictions/${task.cards.join("-")}`;
         if (task.item === "blanks") return `blanks/${task.count}/${task.intensity}`;
@@ -40,8 +41,8 @@
   {#key key}
     {#if task.kind === "destroy"}
       <Destroy {view} {palette} {task} done={complete} oncomplete={advance} />
-    {:else if task.kind === "expose"}
-      <Exposure {palette} {task} done={complete} oncomplete={advance} />
+    {:else if task.kind === "expose" || task.kind === "mark"}
+      <Exposure {view} {palette} {task} done={complete} oncomplete={advance} />
     {:else}
       <OpeningDesk {view} {task} {palette} step={position} oncomplete={advance} />
     {/if}

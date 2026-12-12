@@ -75,7 +75,7 @@
     dropNext = false;
     task = next;
     view = staged;
-    step = restore ?? (opening ? steps[0] : undefined);
+    step = restore ?? (opening || task.kind === "mark" ? steps[0] : undefined);
     revision++;
   }
 
@@ -120,6 +120,29 @@
     else stage({ kind: "expose", city: task.kind === "expose" ? task.city : "johannesburg", intensity });
   }
 
+  function mark(city: "santiago" | "warsaw" | "lima", sticker: "control-center" | "bug") {
+    const projected = projection(city === "lima" ? "april-play" : "may-morris");
+    const state = projected.game!.cities[city];
+    state.controlCenter = sticker === "bug";
+    state.bugged = false;
+    if (city === "lima") {
+      state.exposedIntensity = 3;
+      state.permanentSafehouse = true;
+      state.contaminated = true;
+    }
+    replay({ kind: "mark", city, sticker }, projected);
+  }
+
+  function followCenter() {
+    if (task.kind !== "mark" || task.sticker !== "control-center" || step !== "filed") return;
+    const next = structuredClone(view);
+    next.game!.cities[task.city].controlCenter = true;
+    view = next;
+    task = { ...task, sticker: "bug" };
+    step = "press";
+    completions = 0;
+  }
+
   function stage(next: PackageTask) {
     const projected = projection(next.kind === "box" && next.id === "0003" ? "august-soviet" : "lobby");
     if (next.kind === "door" && next.id === "47") projected.campaign.openedBoxes = ["0003"];
@@ -154,7 +177,7 @@
         <output>Funding {campaign.funding} · {campaign.door14State}</output>
         <button type="button" onclick={restore}>Save &amp; restore · {restored}</button>
       {:else}
-        {#if (task.kind === "destroy" || task.kind === "expose" || step === "delivery") && !readonly && !completions && !settled(step ?? steps[0]!)}
+        {#if (task.kind === "destroy" || task.kind === "expose" || task.kind === "mark" || step === "delivery") && !readonly && !completions && !settled(step ?? steps[0]!)}
           <label><input type="checkbox" bind:checked={dropNext} /> Drop next confirmation</label>
         {/if}
         <select aria-label="Motion" bind:value={speed}>
@@ -164,7 +187,10 @@
           <option value={0}>Reduced motion</option>
         </select>
         <output>Completions · {completions}</output>
-        {#if opening || task.kind === "expose" || task.kind === "destroy"}
+        {#if task.kind === "mark" && task.city !== "warsaw" && task.sticker === "control-center" && step === "filed"}
+          <button type="button" onclick={followCenter}>Next · Bug</button>
+        {/if}
+        {#if task.kind !== "inventory"}
           <div class="cases">
             Restore
             {#each steps as position (position)}
@@ -214,6 +240,14 @@
     </div>
   </div>
   <aside aria-label="Package registry">
+    <h2>City stickers</h2>
+    <p>Press one mark at a time. Keep the earlier marks. A Bug goes on a Control Center.</p>
+    <div class="cases">
+      <button type="button" onclick={() => mark("santiago", "control-center")}>Santiago · Center → Bug</button>
+      <button type="button" onclick={() => mark("warsaw", "control-center")}>Warsaw · Center only</button>
+      <button type="button" onclick={() => mark("warsaw", "bug")}>Warsaw · Bug existing center</button>
+      <button type="button" onclick={() => mark("lima", "control-center")}>Lima · Crowded center → Bug</button>
+    </div>
     <h2>Briefcase · January debrief</h2>
     <div class="cases">
       {#each fundingCases as item (item.label)}
