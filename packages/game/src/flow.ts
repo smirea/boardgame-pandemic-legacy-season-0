@@ -154,7 +154,6 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
     }
     const bottom = popThreatBottom(game)!;
     game.gameEndArea.push(bottom);
-    game.peekedThreatCards = [];
 
     if (bottom.kind === "infection") {
       log(game, {
@@ -407,7 +406,6 @@ export function createGame(world: World, seating: SeatingInput[]): void {
     threatsLeft: 0,
     threatsDrawnThisTurn: 0,
     skipThreat: false,
-    peekedThreatCards: [],
     threatLevelIndex: 0,
     locations,
     teams,
@@ -1069,7 +1067,6 @@ export function advanceEscalationStep(
   }
 
   if (dec.step === "add-agents") {
-    game.peekedThreatCards = [];
     if (game.threatDeck.length === 0) {
       log(game, { t: "escalation", step: "add-agents", detail: "Threat deck empty" });
       pushDecision(world, {
@@ -1145,7 +1142,6 @@ export function advanceEscalationStep(
     const reshuffled = shuffle(world.campaign.rng, game.threatDiscard);
     pushThreatTopStratum(game, reshuffled);
     game.threatDiscard = [];
-    game.peekedThreatCards = [];
     log(game, {
       t: "escalation",
       step: "intensify",
@@ -1285,11 +1281,6 @@ export function drawOneThreatCard(world: World): void {
 
   const card = popThreatTop(game)!;
   game.threatDiscard.push(card);
-  if (game.peekedThreatCards.length > 0 && game.peekedThreatCards[0]?.id === card.id) {
-    game.peekedThreatCards.shift();
-  } else {
-    game.peekedThreatCards = [];
-  }
 
   if (card.kind === "infection") {
     const beforeOutbreaks = game.stats.outbreaks;

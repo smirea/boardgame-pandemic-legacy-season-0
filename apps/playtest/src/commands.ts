@@ -80,7 +80,7 @@ export function parseDoCommand(
     const jsonStr = args.slice(1).join(" ");
     try {
       const parsed = JSON.parse(jsonStr) as Record<string, unknown>;
-      return { kind: "single", command: { player, ...parsed } as Command };
+      return { kind: "single", command: { ...parsed, player } as Command };
     } catch (err) {
       return { kind: "error", message: `Invalid raw JSON: ${String(err)}` };
     }

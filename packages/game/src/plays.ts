@@ -57,7 +57,7 @@ import {
   openDoor,
   readDebrief,
 } from "./legacy";
-import { removePlayerDeckCard, reorderThreatTop } from "./odds";
+import { peekThreatTop, removePlayerDeckCard, reorderThreatTop } from "./odds";
 import { popFrame } from "./stack";
 import type { DeploymentAnswer, EffectFrame, TransmissionMethod, World } from "./state";
 
@@ -504,7 +504,7 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
       break;
 
     case "forecast": {
-      const top = game.threatDeck.slice(0, 6);
+      const top = peekThreatTop(game, 6);
       log(game, {
         t: "event",
         seat,
@@ -1443,7 +1443,6 @@ export function applyDecide(world: World, answer: Answer): void {
       const byId = new Map(top.cards.map((card) => [card.id, card]));
       const reordered = ans.order.map((id) => byId.get(id)!);
       reorderThreatTop(game, reordered);
-      game.peekedThreatCards = reordered.slice(0, 2);
       log(game, {
         t: "note",
         text: `${top.seat} reordered top ${reordered.length} Threat cards via Forecast`,

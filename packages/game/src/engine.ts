@@ -60,7 +60,7 @@ import {
   refundPurchase,
   resolveGameEndSteps,
 } from "./legacy";
-import { normalizePlayerDeckPiles, normalizeThreatStrataSizes } from "./odds";
+import { normalizePlayerDeckPiles, normalizeThreatStrataSizes, peekThreatTop } from "./odds";
 import type { Answer, Play } from "./plays";
 import {
   applyDecide,
@@ -1047,6 +1047,7 @@ export function toSave(source: GameSession | EngineState | World): Save {
 }
 
 function normalizeSavedWorld(world: Record<string, unknown>): World {
+  const result = world as unknown as World;
   const game = world.game as Record<string, unknown> | null | undefined;
   if (game && typeof game === "object") {
     if (!Array.isArray(game.ignoredRestrictionsThisTurn)) {
@@ -1060,8 +1061,22 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     const typedGame = game as unknown as NonNullable<World["game"]>;
     typedGame.playerDeckPiles = normalizePlayerDeckPiles(typedGame);
     typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
+    const legacyPeek = game.peekedThreatCards;
+    delete game.peekedThreatCards;
+    if (Array.isArray(legacyPeek) && legacyPeek.length <= 2 &&
+        legacyPeek.every((card, i) => card?.id === typedGame.threatDeck[i]?.id)) {
+      peekThreatTop(typedGame, legacyPeek.length);
+    }
+    const pending = topDecision(result);
+    if (pending?.t === "forecast") {
+      pending.cards = peekThreatTop(typedGame, 6).map(card => ({ ...card }));
+    }
+    for (const entry of typedGame.log) {
+      if (entry.t === "action" && entry.action === "tracking-device-peek") {
+        entry.detail = "Inspected the Threat deck with Tracking Device";
+      }
+    }
   }
-  const result = world as unknown as World;
   for (const campaign of [result.campaign, result.game?.prologueRestore]) {
     if (!campaign) continue;
     if (campaign.wardrobe === undefined) campaign.wardrobe = createWardrobe();

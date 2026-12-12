@@ -574,8 +574,6 @@ export type Game = {
   /** How many Threat cards have already been flipped this turn. */
   threatsDrawnThisTurn: number;
   skipThreat: boolean;
-  /** Top Threat cards peeked via Tracking Device (cleared when Threat deck changes). */
-  peekedThreatCards: ThreatCard[];
   threatLevelIndex: number;
   locations: Record<CityId, GameCity>;
   teams: Record<TeamId, TeamPiece>;
@@ -602,6 +600,7 @@ export type Game = {
   playerDeckPiles: PlayerDeckPile[];
   playerDiscard: CardId[];
   threatDeck: ThreatCard[];
+  /** Top first. A singleton is a known position, including under a shuffled layer. */
   threatStrataSizes: number[];
   threatDiscard: ThreatCard[];
   gameEndArea: ThreatCard[];

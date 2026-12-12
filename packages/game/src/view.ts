@@ -309,6 +309,13 @@ function computeUnavailableReasons(
   return out;
 }
 
+export function pendingTopFor(world: World, viewer: PlayerId): Decision | null {
+  const top = topDecision(world);
+  return top?.t === "forecast" && !seatOfPlayer(world, viewer)
+    ? { t: "forecast", seat: top.seat, cards: [] }
+    : top;
+}
+
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */
 export function viewFor(
   world: World,
@@ -321,6 +328,12 @@ export function viewFor(
   const g = world.game;
   const viewerSeat = seatOfPlayer(world, viewer);
   const pending = pendingDecisions(world);
+  const insights = computeGameInsights(world, viewerSeat ? "team" : "spectator");
+  const peekedThreatCards: ThreatCard[] = [];
+  for (const layer of insights?.threat.strata ?? []) {
+    if (layer.size !== 1) break;
+    peekedThreatCards.push(layer.cards[0]!);
+  }
   const phase = phaseOf(world);
   const readings = readingsSince(world, 0);
   const options = optionsFor(world, viewer, undoDepth);
@@ -428,7 +441,7 @@ export function viewFor(
           threatDeckCount: g.threatDeck.length,
           threatDiscard: g.threatDiscard,
           gameEndArea: g.gameEndArea,
-          peekedThreatCards: g.peekedThreatCards,
+          peekedThreatCards,
           pickedEvents: g.pickedEvents,
           discretionaryCheckedThisGame: g.discretionaryCheckedThisGame,
           aliasesChosen: g.aliasesChosen,
@@ -529,10 +542,10 @@ export function viewFor(
               },
             ]),
           ),
-          pendingTop: topDecision(world),
+          pendingTop: pendingTopFor(world, viewer),
           pendingCount: pending.length,
           stats: g.stats,
-          insights: computeGameInsights(world)!,
+          insights: insights!,
           outcome: g.outcome,
           upkeep: g.upkeep,
           totalLogCount: g.log.length,

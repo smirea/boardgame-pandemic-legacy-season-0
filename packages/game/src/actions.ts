@@ -47,6 +47,7 @@ import type {
   TeamId,
 } from "./ids";
 import { readDebrief } from "./legacy";
+import { peekThreatTop } from "./odds";
 import type { World } from "./state";
 
 export type Action =
@@ -922,15 +923,12 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "tracking-device-peek": {
       player.usedThisTurn.push("tracking-device");
-      game.peekedThreatCards = game.threatDeck.slice(0, 2);
-      const names = game.peekedThreatCards.map((c) =>
-        c.kind === "infection" ? `INFECTION:${cityDef(c.city).name}` : cityDef(c.city).name,
-      );
+      peekThreatTop(game, 2);
       log(game, {
         t: "action",
         seat,
         action: action.a,
-        detail: `Tracking Device peeked top 2 Threat cards: ${names.join(", ")}`,
+        detail: "Inspected the Threat deck with Tracking Device",
         cost: 0,
       });
       break;

@@ -34,6 +34,10 @@ export function createRecording(
   });
 }
 
+function needsMigration({ world: { campaign, game } }: Save) {
+  return campaign.wardrobe?.version !== 2 || (game !== null && "peekedThreatCards" in game);
+}
+
 export function recordGameStep(
   recording: GameRecording,
   before: World,
@@ -42,7 +46,7 @@ export function recordGameStep(
   options: { at?: number; by?: string | null; phaseBefore?: Phase; phaseAfter?: Phase } = {},
 ): boolean {
   let previous = toSave(before);
-  if (recording.initial.world.campaign.wardrobe?.version === undefined && recording.meta.wardrobeUpgradeAt === undefined) {
+  if (needsMigration(recording.initial) && recording.meta.wardrobeUpgradeAt === undefined) {
     // The first new patch must also carry the migration from the last saved frame.
     previous = framesOf(recording).at(-1)!;
     recording.meta.wardrobeUpgradeAt = recording.steps.length;
@@ -65,9 +69,7 @@ export function recordingFrames(
   recording: GameRecording,
   options?: { freeze?: boolean },
 ): World[] {
-  return framesOf(recording, options).map((save) =>
-    save.world.campaign.wardrobe?.version === 2 ? save.world : parseSave(save).world,
-  );
+  return framesOf(recording, options).map((save) => needsMigration(save) ? parseSave(save).world : save.world);
 }
 
 export function parseGameRecording(raw: unknown): GameRecording {

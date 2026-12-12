@@ -100,7 +100,7 @@ export function normalizePlayerDeckPiles(game: Game): PlayerDeckPile[] {
 export function normalizeThreatStrataSizes(game: Game): number[] {
   const existing = Array.isArray(game.threatStrataSizes) ? game.threatStrataSizes : [];
   const total = existing.reduce((sum, n) => sum + n, 0);
-  if (total === game.threatDeck.length && existing.every((n) => n > 0)) {
+  if (total === game.threatDeck.length && existing.every((n) => Number.isInteger(n) && n > 0)) {
     return [...existing];
   }
   return game.threatDeck.length > 0 ? [game.threatDeck.length] : [];
@@ -142,8 +142,18 @@ export function pushThreatTopStratum(game: Game, cards: ThreatCard[]): void {
   game.threatStrataSizes.unshift(cards.length);
 }
 
+export function peekThreatTop(game: Game, limit: number): ThreatCard[] {
+  const cards = game.threatDeck.slice(0, limit);
+  markKnownTop(game, cards.length);
+  return cards;
+}
+
 export function reorderThreatTop(game: Game, reordered: ThreatCard[]): void {
-  const count = reordered.length;
+  markKnownTop(game, reordered.length);
+  game.threatDeck = [...reordered, ...game.threatDeck.slice(reordered.length)];
+}
+
+function markKnownTop(game: Game, count: number): void {
   if (count === 0) return;
   const sizes = normalizeThreatStrataSizes(game);
   let consume = count;
@@ -155,7 +165,6 @@ export function reorderThreatTop(game: Game, reordered: ThreatCard[]): void {
       consume = 0;
     }
   }
-  game.threatDeck = [...reordered, ...game.threatDeck.slice(count)];
   game.threatStrataSizes = [...Array<number>(count).fill(1), ...sizes];
 }
 
@@ -309,7 +318,7 @@ export function outbreakBlastPreview(world: World, startCity: CityId): CityId[] 
   return [...outbroken];
 }
 
-export function computeGameInsights(world: World): GameInsights | null {
+export function computeGameInsights(world: World, audience: "team" | "spectator" = "team"): GameInsights | null {
   const game = world.game;
   if (!game) return null;
 
@@ -392,7 +401,7 @@ export function computeGameInsights(world: World): GameInsights | null {
     pack.threatTrack[Math.min(pack.threatTrack.length - 1, game.threatLevelIndex + 1)]!;
   const drawsRemaining =
     game.threatsLeft > 0 ? game.threatsLeft : game.skipThreat ? 0 : level;
-  const strata = threatStrata(game);
+  const strata = audience === "team" ? threatStrata(game) : [];
 
   const cityOdds: Partial<Record<CityId, number>> = {};
   const infectionOdds: Partial<Record<CityId, number>> = {};

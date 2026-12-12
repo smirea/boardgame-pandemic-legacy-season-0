@@ -1,0 +1,94 @@
+import { expect, test } from "bun:test";
+import {
+  activeAliasOf,
+  advanceEscalationStep,
+  createGameSession,
+  createMilestoneScenario,
+  parseSave,
+  popThreatTop,
+  reject,
+  removePlayerDeckCard,
+  removeThreatCardsMatching,
+  resolveIncidentWave,
+  toSave,
+  viewFor,
+  type World,
+} from "./index";
+
+function table() {
+  const world = structuredClone(createMilestoneScenario("january-play", { playerCount: 2, seed: 7 }).state.world);
+  const game = world.game!;
+  activeAliasOf(world, game.active)!.assets.push({ id: "tracking-device", city: null, dead: false, boxesChecked: 0 });
+  removePlayerDeckCard(game, "event:forecast");
+  game.players["seat-1"].hand.push("event:forecast");
+  return world;
+}
+
+function known(world: World, viewer = "p1") {
+  return viewFor(world, viewer).game!.peekedThreatCards;
+}
+
+test("Tracking survives a bottom Incident and resurfaces after the Intensified cards are drawn", () => {
+  const session = createGameSession({ world: table() });
+  session.dispatch({ type: "ACTION", player: "p2", action: { a: "drive", to: "new-york" } });
+  expect(session.state.undo.length).toBeGreaterThan(0);
+  const result = session.dispatch({ type: "ACTION", player: "p2", action: { a: "tracking-device-peek" } });
+  if (!result.ok) throw new Error(result.error);
+  expect(session.state.undo).toHaveLength(0);
+  const world = structuredClone(session.state.world);
+  const game = world.game!;
+  const top = game.threatDeck.slice(0, 2);
+  expect(known(world)).toEqual(top);
+  expect(known(world, "observer")).toEqual([]);
+  resolveIncidentWave(world, ["lima"]);
+  expect(known(world)).toEqual(top);
+  const count = game.threatDiscard.length;
+  advanceEscalationStep(world, { t: "escalation", step: "intensify", escalationsLeft: 1 });
+  expect(known(world)).toEqual([]);
+  for (let i = 0; i < count; i++) popThreatTop(game);
+  expect(known(world)).toEqual(top);
+});
+
+test("Only the Forecast holder may order the shared cards and spectators cannot distinguish permutations", () => {
+  const world = table();
+  const deck = world.game!.threatDeck;
+  deck[1] = { kind: "infection", city: deck[0]!.city, id: "infection", infectionId: "infection", startingIntensity: 1 };
+  const session = createGameSession({ world });
+  const result = session.dispatch({ type: "PLAY", player: "p1", play: { e: "forecast" } });
+  if (!result.ok) throw new Error(result.error);
+  const pending = session.state.world;
+  const top = deck.slice(0, 6);
+  const reordered = [2, 0, 5, 4, 1, 3].map(i => top[i]!);
+  const answer = { t: "forecast" as const, order: reordered.map(card => card.id) };
+  expect(known(pending, "p2")).toEqual(top);
+  expect(reject(pending, { type: "DECIDE", player: "p2", answer })).not.toBeNull();
+  const observer = viewFor(pending, "observer");
+  for (const card of top) expect(JSON.stringify([observer, result.cues])).not.toContain(`"${card.id}"`);
+  const ordered = session.dispatch({ type: "DECIDE", player: "p1", answer });
+  if (!ordered.ok) throw new Error(ordered.error);
+  expect(session.state.undo).toHaveLength(0);
+  const after = parseSave(toSave(session)).world;
+  expect(known(after)).toEqual(reordered);
+  const spectator = viewFor(after, "observer");
+  after.game!.threatDeck.reverse();
+  expect(viewFor(after, "observer")).toEqual(spectator);
+  after.game!.threatDeck.reverse();
+  popThreatTop(after.game!);
+  popThreatTop(after.game!);
+  expect(known(after)).toEqual(reordered.slice(2));
+  removeThreatCardsMatching(after.game!, card => card.kind === "infection");
+  expect(known(after)).toEqual(reordered.slice(2).filter(card => card.kind === "city"));
+});
+
+test("Legacy saves retain matching peeks without publishing private information from the old action history", () => {
+  const world = table();
+  const game = world.game!;
+  const top = game.threatDeck.slice(0, 2);
+  Object.assign(game, { peekedThreatCards: top });
+  game.log.push({ seq: 500, t: "action", action: "tracking-device-peek", seat: game.active, cost: 0, detail: "PRIVATE" });
+  const loaded = parseSave(toSave(world)).world;
+  expect(known(loaded)).toEqual(top);
+  expect(JSON.stringify(viewFor(loaded, "observer"))).not.toContain("PRIVATE");
+  game.threatDeck.reverse();
+  expect(known(parseSave(toSave(world)).world)).toEqual([]);
+});
