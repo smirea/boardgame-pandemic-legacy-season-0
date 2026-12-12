@@ -58,3 +58,20 @@ Jo 457–642, Kit 454–606 and Morgan 477–720 contributed 395 observations, i
 | Morgan 479 and 483, Jo 489. Timing and budget. | Keep shared advance. Have the reader leave time for the report and listen through the lines. Check the card delivery and what the budget slip shows after a purchase in a separate rehearsal. Keep looking for cues that can be removed. |
 
 All three resumed the turn 10 result with no votes on `7673ec0`. Jo leads readings in March. Kit takes 1728×1117.
+
+## March · first attempt
+
+On `7673ec0` Jo led the shared readings. Kit played at 1728×1117 and Morgan and Jo at 1440×932. February was Adequate. The group spent three points on Authorization Codes 715 and 405. They opened Box 0001, recorded Agree for question 4 and scored 2. Debrief 143 put Operations 50 into effect. They acquired the Tokyo target from Washington on turn 17. Morgan assembled the second Soviet team in Prague on turn 22. The Johannesburg outbreak used the last shared token after six incidents. One cube and four player cards remained. Jo flew from London to Washington on turn 23, acquired the Prague target, read 114 and removed an agent in Paris. They stopped at Mission accomplished with no debrief votes.
+
+Jo 649–1057, Kit 609–927 and Morgan 723–1182 contributed 691 notes, including 611 without a finding. Jo reviewed rotations 39, 48 and 57. Kit reviewed 42 and 51. Morgan reviewed 45 and 54. Kit and Morgan combined some inputs into one observation. Use separate notes for distinct decisions. The 290 March commands before debrief and the completed 128 February commands brought the verified history to 781 commands. The shared stock is seven tokens, confirmed by the sequence of placements.
+
+| Evidence | Lead decision and verification |
+| --- | --- |
+| Jo 751, 788, 1000–1006 and Morgan turn 19. Misreading Hanoi and Prague changed travel plans. | The printed tab now pairs the affiliation name with its larger medallion and the region. The operative sees held counts, Assemble compares each to the proper cost and the objective shows affiliation and active teams. Steps 237, 242 and 272 reproduced three Soviet cards, then four with Hanoi. In both sizes spending Baghdad, Warsaw, Havana and Hanoi put the second Soviet team in Prague. Undo restored all four cards and 1/2. |
+| Kit 641. Oversight Required disappeared. | After reading 50 the card goes into Operations, under the calendar and in Field files. The affected order carries its number. Verified 50 in March, two restrictions on one order, a waived restriction and a four-card file in crowded December. |
+| Jo 706–708, Kit 627. The psychological evaluation appeared blank. | Show a pencilled tally next to the actual card. The recorded answers produced 1, 0, 1, 0 and total 2. Personnel receives that evaluation after the card. Verified alternative bonuses, all four tallies and continued readings. |
+| Kit 610, 623 and Jo 683–686. Mixed cost numbers, clipped rules and empty symbols. | Replace raw sticker reading order with the actual issued objects and group rules by meaning. Keep the case, its inserts and the opened rules available separately. |
+| Kit 685 and 797, Morgan turn 21. Counts and outbreaks hard to see. | On hover and keyboard aim show agents and relevant local effects. Johannesburg reported two cubes and Exposed on the actual turn. Inspect the crowded marker separately. |
+| Jo 887–888 and Morgan 1115–1116. Off-turn hand limits and supply urgency. | Show overflow before the exchange, name the person resolving it, distinguish one remaining token from zero and correct singular results. Keep a single click for reversible drives. |
+| Kit 657 and 660. Granted actions move around. Morgan turn 18 and Jo rotation images. | Keep issued actions findable when blocked. Verify handoff timing before altering reveal duration. A rotating capture can fall during the intentional flip. |
+| Kit 620 and 642. Attached assets and ownership during upgrades. | Compare the integrated budget sheet, booklets and inspection before adding more permanent labels. Keep the table lean. |
