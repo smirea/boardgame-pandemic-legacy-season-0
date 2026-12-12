@@ -9,6 +9,8 @@ export * from "./legacy";
 export * from "./flow";
 export * from "./actions";
 export * from "./plays";
+export { eventRefusal } from "./eventRules";
+export * from "./eventTargets";
 export * from "./engine";
 export * from "./options";
 export * from "./invariants";

@@ -1,0 +1,228 @@
+<script lang="ts">
+  import { tick } from "svelte";
+  import { eventTargets, pack, type CardId, type EventChoice, type EventDraft, type Play, type PlayerView, type SeatId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { getCard, type Card } from "#lib/cards/catalog.ts";
+  import type { CardStock } from "#lib/cards/print.ts";
+  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import CitySpread from "#lib/game/CitySpread.svelte";
+  import { nameOf, readable } from "#lib/game/orders.ts";
+  import { passportForSeat } from "#lib/game/seatHelpers.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { label, printFor, summary } from "./labels.ts";
+
+  let { view, stock, seat, cardId, onplay, onclose }: {
+    view: PlayerView;
+    stock: CardStock;
+    seat: SeatId;
+    cardId: CardId;
+    onplay?: (play: Play) => void;
+    onclose: () => void;
+  } = $props();
+
+  const tokenSymbols = { diseaseCubes: "medusa", incidents: "incident", agents: "agent" } as const;
+  const prefix = $props.id();
+  let targets = $state<HTMLDivElement>();
+  const palette = $derived(stock.palette);
+  const owner = $derived(view.game?.players[seat]);
+  const context = $derived({ view, seat, cardId, editable: !!onplay });
+  let draft = $derived.by((): EventDraft => { void context; return {}; });
+  let choosingCity = $derived.by(() => { void context; return false; });
+  let inspecting = $derived.by((): Card | null => { void context; return null; });
+  const aim = $derived(eventTargets(view, seat, cardId, draft));
+  const card = $derived(aim.event && getCard("event/" + aim.event));
+  const large = $derived(aim.groups.find(g => "cities" in g && g.cities.length > 8));
+  const showCities = $derived(large && (choosingCity || aim.groups.length === 1));
+  const groups = $derived(showCities ? [large!] : aim.groups.filter(g => g !== large));
+
+  async function cityList(open: boolean) {
+    choosingCity = open;
+    await tick();
+    const selector = open ? 'button[aria-pressed="true"], button[aria-pressed]' : ".destination";
+    targets?.querySelector<HTMLButtonElement>(selector)?.focus();
+  }
+
+  function choose(next: EventDraft) {
+    draft = next;
+    inspecting = null;
+    if (choosingCity) void cityList(false);
+  }
+</script>
+
+{#snippet portrait(id: SeatId)}
+  <span class="portrait"><AgentPortrait {palette} seat={passportForSeat(view, id)} headOnly /></span>
+{/snippet}
+
+{#snippet pick(item: EventChoice)}
+  {@const art = printFor(item)}
+  {@const name = label(view, item)}
+  {@const reason = item.reason && readable(view, item.reason)}
+  <InspectSlip {palette} headline={name} disabled={!reason} tone="refusal" compact>
+    {#snippet trigger()}
+      <button type="button" class="pick" class:picture={!!art}
+        aria-label={[item.kind === "card" && nameOf(view, item.seat), item.kind === "team" && item.passenger && "Carry", name, reason].filter(Boolean).join(" · ")}
+        aria-pressed={item.selected} aria-disabled={!!reason}
+        onpointerenter={() => inspecting = art} onpointerleave={() => inspecting = null}
+        onfocus={() => inspecting = art} onblur={() => inspecting = null}
+        onclick={() => { if (!reason) choose(item.next); }}
+      >
+        {#if art}
+          <span class="mini"><PlayingCard {stock} card={art} thumbnail /></span>
+        {:else if item.kind === "pawn"}
+          {@render portrait(item.seat)}
+        {:else if item.kind === "team"}
+          <InlineSymbol id={`van-${item.team.affiliation}`} size="2xl" />
+        {:else if item.kind === "token"}
+          <InlineSymbol id={tokenSymbols[item.piece]} size="xl" />
+        {:else if item.kind === "satellite"}
+          <svg width="16" height="32" aria-hidden="true">
+            <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[item.region].patternId})`} />
+          </svg>
+          <InlineSymbol id="satellite" size="xl" />
+        {/if}
+        <span>
+          {name}
+          {#if item.kind === "pawn"}
+            <small>{pack.cityById[view.game!.players[item.seat].location].name}</small>
+          {:else if item.kind === "team"}
+            <small>{pack.cityById[item.team.city!].name}{item.to ? " → " + pack.cityById[item.to].name : ""}</small>
+          {/if}
+        </span>
+        {#if item.selected}<b aria-hidden="true">✓</b>{/if}
+      </button>
+    {/snippet}
+    {reason}
+  </InspectSlip>
+{/snippet}
+
+<section aria-label="Event" {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}>
+  <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
+  <header>
+    {#if owner}{@render portrait(seat)}{/if}
+    <div>
+      <h2>{card?.title ?? "Event unavailable"}</h2>
+      {#if owner}
+        <p>{nameOf(view, seat)} · Hand {owner.hand.length}/{owner.handLimit} · {nameOf(view, view.game!.active)}’s turn</p>
+      {/if}
+    </div>
+    <button type="button" onclick={onclose}>{onplay ? "Cancel" : "Close"}</button>
+  </header>
+  <div class="work">
+    {#if card}
+      <aside>
+        <div class="face"><PlayingCard {stock} card={inspecting ?? card} /></div>
+        {#if inspecting}<strong>{inspecting.title}</strong>{/if}
+      </aside>
+      <div class="targets" bind:this={targets} class:hands={groups.length > 1 && groups.every(g => "hand" in g)} style:--hands={groups.length}>
+        {#if !onplay || !groups.length}
+          <div class="rule"><RulesCopy text={card.text} /></div>
+        {:else}
+          {#each groups as group, i (i)}
+            {#if "cities" in group}
+              <div class="row">
+                <h3>{group.title}</h3>
+                {#if showCities && aim.groups.length > 1}
+                  <button type="button" onclick={() => cityList(false)}>Back</button>
+                {/if}
+              </div>
+              <CitySpread cities={group.cities} selected={group.selected} onpick={(city) => choose(group.pick(city))} />
+            {:else}
+              {@const kind = group.choices[0]?.kind}
+              {@const printed = kind === "threat" || kind === "restriction"}
+              {@const columns = kind === "restriction" ? 5 : Math.ceil(Math.sqrt(group.choices.length * 2.4))}
+              <div class:hand={!!group.hand} class:collection={printed}>
+                {#if group.hand}
+                  <h3>{@render portrait(group.hand)}{nameOf(view, group.hand)}</h3>
+                {:else}
+                  <h3>{group.title}</h3>
+                {/if}
+                <div class="pieces" class:printed style:--columns={columns} style:--rows={Math.ceil(group.choices.length / columns)}>
+                  {#each group.choices as item, j (j)}
+                    {@render pick(item)}
+                  {/each}
+                </div>
+              </div>
+            {/if}
+          {/each}
+          {#if !showCities && large && "cities" in large}
+            <button class="destination" type="button" onclick={() => cityList(true)}>
+              {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
+            </button>
+          {/if}
+        {/if}
+      </div>
+    {/if}
+  </div>
+  <footer>
+    <div aria-live="polite">
+      {#if onplay && card}<small>Discard Event · No action</small>{/if}
+      {#if !onplay}
+        Inspection only{!aim.groups.length && aim.reason ? " · " + readable(view, aim.reason) : ""}
+      {:else if aim.play}
+        {summary(view, aim.play)}
+      {:else if aim.reason}
+        {readable(view, aim.reason)}
+      {/if}
+    </div>
+    {#if onplay && card}
+      {#if Object.keys(draft).length}<button type="button" onclick={() => choose({})}>Clear</button>{/if}
+      <button class="play" type="button" disabled={!aim.play || choosingCity} onclick={() => aim.play && onplay?.(aim.play)}>Play Event</button>
+    {/if}
+  </footer>
+</section>
+
+<style>
+  section {
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%;
+    background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-4) var(--space-5);
+    font-variant-numeric: tabular-nums; gap: var(--space-3); box-shadow: var(--shadow-document);
+  }
+  .portrait { display: block; width: var(--portrait-width-xs); flex: none; }
+  .defs { position: absolute; }
+  header, footer, .row { display: flex; align-items: center; gap: var(--space-3); }
+  header { border-bottom: 1px solid var(--border-strong); padding-bottom: var(--space-3); }
+  footer { border-top: 1px solid var(--border-strong); padding-top: var(--space-3); }
+  header button, .row button { margin-left: auto; }
+  footer div { flex: 1; font-size: var(--font-size-card-title); line-height: 1.25; }
+  h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.1; text-transform: uppercase; }
+  h2 { font-size: var(--font-size-display); }
+  h3 { font-size: var(--font-size-sheet-title); margin-bottom: var(--space-2); }
+  small { display: block; font-size: var(--font-size-label); font-weight: 400; }
+  footer small { color: var(--signal-attention); }
+  .work { display: grid; grid-template-columns: minmax(0, 25%) minmax(0, 1fr); gap: var(--space-5); }
+  aside { display: grid; align-content: center; justify-items: center; container-type: size; gap: var(--space-2); }
+  .face { width: min(100%, 62cqh); transform: rotate(-2deg); }
+  .targets { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); }
+  .rule { font-size: var(--font-size-overlay-title); max-width: 32em; line-height: 1.35; }
+  button { cursor: pointer; background: var(--surface-desk); padding: var(--space-2) var(--space-4); font-weight: 500; }
+  button:hover, button:focus-visible { color: var(--signal-attention); }
+  .play, .destination { background: var(--signal-attention); color: var(--ink-paper); font-weight: 600; }
+  .destination { align-self: start; }
+  .play:hover, .destination:hover, .play:focus-visible, .destination:focus-visible { background: var(--surface-sticker); color: var(--ink-paper); }
+  .pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-2); }
+  .pieces :global(.inspect-anchor) { min-width: 0; align-items: stretch; }
+  .pick {
+    width: 100%; position: relative; display: flex; align-items: center; padding: var(--space-2);
+    text-align: left; gap: var(--space-2); line-height: 1.1; overflow-wrap: anywhere;
+  }
+  .pick b { position: absolute; top: 0; right: 0; padding: var(--space-0-5) var(--space-1); background: var(--signal-attention); color: var(--ink-paper); }
+  .pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--signal-attention); }
+  button:disabled, button[aria-disabled="true"] { opacity: 0.58; cursor: default; }
+  .collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .printed { flex: 1; min-height: 0; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
+  .picture {
+    container-type: size; flex-direction: column; justify-content: center; text-align: center; font-size: var(--font-size-label);
+    gap: var(--space-1); padding: var(--space-1);
+  }
+  .mini { width: min(90cqw, max(1rem, (100cqh - 2.25rem) * 5 / 7), var(--card-width-md)); }
+  .hands { display: grid; grid-template-rows: repeat(var(--hands), minmax(0, 1fr)); grid-template-columns: minmax(0, 1fr); }
+  .hand { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: stretch; gap: var(--space-2); }
+  .hand h3 { display: grid; align-content: center; justify-items: center; text-align: center; font-size: var(--font-size-card-title); }
+  .hand .pieces { display: flex; }
+  .hand .pieces :global(.inspect-anchor) { flex: 1; max-width: var(--card-width-sm); }
+</style>

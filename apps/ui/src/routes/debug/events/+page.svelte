@@ -1,0 +1,115 @@
+<script lang="ts">
+  import { pack, viewFor, type EventId, type Play, type SeatId, type World } from "@repo/game";
+  import { getCard } from "#lib/cards/catalog.ts";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { loadCardStock } from "#lib/cards/print.ts";
+  import EventTable from "#lib/events/EventTable.svelte";
+  import { entryText, nameOf } from "#lib/game/orders.ts";
+  import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
+  import { deal, send, table, windows, type Window } from "./fixture.ts";
+
+  const stockPromise = loadCardStock();
+  const base = table();
+  let event = $state<EventId>("airlift");
+  let holder = $state<SeatId>("seat-1");
+  let timing = $state<Window>("Actions");
+  let crowded = $state(false);
+  let observer = $state(false);
+  let closed = $state(false);
+  let result = $state.raw<World>();
+  let revision = $state(0);
+  const world = $derived(deal(base, event, holder, timing, crowded));
+  const view = $derived(viewFor(result ?? world, observer ? "observer" : "p2"));
+  const game = $derived(view.game!);
+  const cardId = $derived("event:" + event);
+  const payment = $derived(game.playerDiscard.find(c => c.id === cardId));
+  const logs = $derived(game.recentLog.slice(-(game.totalLogCount - world.game!.log.length)));
+  $effect(() => syncRosterFromView(view));
+
+  function reset(id: EventId = event) {
+    event = id;
+    closed = false;
+    result = undefined;
+    revision++;
+  }
+
+  function play(play: Play) {
+    const player = view.table.seats.find(s => s.seat === holder)!.player;
+    result = send(world, { type: "PLAY", player, play });
+  }
+</script>
+
+{#await stockPromise}
+  <p>Loading Events…</p>
+{:then stock}
+  <main>
+    <nav aria-label="Event cards" style:--count={pack.events.length}>
+      {#each pack.events as item (item.id)}
+        <button type="button" aria-pressed={event === item.id} onclick={() => reset(item.id)}>
+          <span><PlayingCard {stock} card={getCard("event/" + item.id)} thumbnail /></span>
+          {item.name}
+        </button>
+      {/each}
+    </nav>
+    <div class="bench">
+      <header>
+        <label>Holder
+          <select bind:value={holder} onchange={() => reset()}>
+            {#each view.table.seats as s (s.seat)}<option value={s.seat}>{s.name}</option>{/each}
+          </select>
+        </label>
+        <label>Window
+          <select bind:value={timing} onchange={() => reset()}>
+            {#each windows as w (w)}<option>{w}</option>{/each}
+          </select>
+        </label>
+        <label><input type="checkbox" bind:checked={crowded} onchange={() => reset()} /> All pieces out</label>
+        <label><input type="checkbox" bind:checked={observer} onchange={() => reset()} /> Read only</label>
+        <button type="button" onclick={() => reset()}>Deal again</button>
+      </header>
+      {#if closed || result}
+        <section aria-live="polite">
+          <div class="played"><PlayingCard {stock} card={getCard("event/" + event)} /></div>
+          <div>
+            <h2>{payment ? "Player discard" : "Still in hand"}</h2>
+            <p>{nameOf(view, holder)} · Hand {game.players[holder].hand.length}/{game.players[holder].handLimit}</p>
+            {#if result}
+              {#each logs as log (log.seq)}<p>{entryText(view, log)}</p>{/each}
+              <p>Now waiting for {game.pendingTop?.t.replaceAll("-", " ") ?? view.phase.split(".")[1]}
+                {#if view.decisionOwner} · {nameOf(view, view.decisionOwner)}{/if}
+              </p>
+            {/if}
+            <button type="button" onclick={() => reset()}>{result ? "Restore before play" : "Reopen"}</button>
+          </div>
+        </section>
+      {:else}
+        {#key revision}
+          <EventTable {view} {stock} seat={holder} {cardId} onplay={observer ? undefined : play} onclose={() => closed = true} />
+        {/key}
+      {/if}
+      <footer>
+        <span>October · Seed 42 · {observer ? "Observer" : "Viewer Agent 2"}</span>
+        <span>Active · {nameOf(view, game.active)} · {game.actionsLeft} actions</span>
+        <span>Threat discard {game.threatDiscard.length} · Game end {game.gameEndArea.length}</span>
+      </footer>
+    </div>
+  </main>
+{/await}
+
+<style>
+  main { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--space-4); padding: var(--space-3); }
+  nav { display: grid; grid-template-rows: repeat(var(--count), minmax(0, 1fr)); overflow: auto; gap: var(--space-1); }
+  button, select { background: var(--surface-chrome); cursor: pointer; padding: var(--space-1) var(--space-2); }
+  button:hover, button[aria-pressed="true"] { background: var(--surface-manila); color: var(--ink-paper); }
+  nav button { display: flex; gap: var(--space-3); align-items: center; text-align: left; line-height: 1.1; container-type: size; }
+  nav button span { width: min(70cqh, 2.25rem); flex: none; }
+  .bench { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); }
+  header, footer, label, section { display: flex; align-items: center; gap: var(--space-4); }
+  label { gap: var(--space-2); cursor: pointer; }
+  header button { margin-left: auto; }
+  footer { justify-content: space-between; font-variant-numeric: tabular-nums; }
+  section { overflow: auto; justify-content: center; gap: var(--space-10); }
+  section p { margin-block: var(--space-2); }
+  .played { width: var(--card-width-2xl); }
+  h2 { font-family: var(--font-display); font-size: var(--font-size-display); }
+</style>

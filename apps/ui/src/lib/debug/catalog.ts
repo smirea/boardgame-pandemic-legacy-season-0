@@ -12,6 +12,10 @@ export const DEBUG_ENDPOINTS = [
     principles: ["Keep every family in view together.", "Turn the same card over.", "Fit markings without covering rules."],
   },
   {
+    slug: "events", kind: "subsystem", status: "ready", title: "Events",
+    principles: ["Play from the holder’s hand.", "Choose every passenger and destination.", "Keep hidden cards sealed until play."],
+  },
+  {
     slug: "files", kind: "subsystem", status: "ready", title: "Field Files",
     principles: ["File only what the group keeps.", "Mark a single shared answer.", "Find rules and evidence without seeing ahead."],
   },

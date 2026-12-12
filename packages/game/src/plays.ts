@@ -1,3 +1,4 @@
+import { checkEvent, findEventCardInHand } from "./eventRules";
 import { pack } from "./content/pack";
 import {
   activeEventsInReserve,
@@ -12,9 +13,7 @@ import {
   canMitigateCover,
   canonicalEdge,
   cityDef,
-  cityDistance,
   cityOfCard,
-  currentSpecialization,
   discardFromHand,
   discardableHandCards,
   effectiveSurveillance,
@@ -25,7 +24,6 @@ import {
   giveActionTokens,
   handLimit,
   hasCheckpoint,
-  hasRule,
   isSymptomCard,
   log,
   moveTeam,
@@ -147,289 +145,8 @@ export type Answer =
   | { t: "border-security"; neighbor?: CityId; relocateFrom?: [CityId, CityId]; done?: boolean }
   | { t: "room-choice"; choice: RoomChoiceAnswer };
 
-function findEventCardInHand(world: World, seat: SeatId, event: EventId): CardId | null {
-  const game = world.game;
-  if (!game) return null;
-  for (const id of game.players[seat].hand) {
-    const card = game.playerCards[id];
-    if (card?.kind === "event" && card.event === event) return id;
-  }
-  return null;
-}
-
-function checkEventCarryTeams(world: World, movedSeat: SeatId, carryTeams?: TeamId[]): string | null {
-  if (!carryTeams || carryTeams.length === 0) return null;
-  const game = world.game!;
-  if (movedSeat !== game.active) {
-    return "Transport Crew only carries teams on your own turn";
-  }
-  if (currentSpecialization(world, movedSeat) !== "transport-crew") {
-    return "Only an alias with Transport Crew specialization can carry teams";
-  }
-  const loc = game.players[movedSeat].location;
-  if (new Set(carryTeams).size !== carryTeams.length) return "Duplicate teams in carryTeams";
-  for (const tid of carryTeams) {
-    if (game.teams[tid]?.city !== loc) return `Team ${tid} is not in ${cityDef(loc).name}`;
-  }
-  return null;
-}
-
-/** Validates playing Event card `play` from `seat`'s hand. */
-export function checkPlay(
-  world: World,
-  seat: SeatId,
-  play: Play,
-): string | null {
-  const game = world.game;
-  if (!game) return "No game in progress";
-  const phase = phaseOf(world);
-  if (!phase.startsWith("playing.")) return "Events can only be played during gameplay";
-
-  const cardId = findEventCardInHand(world, seat, play.e);
-  if (!cardId) return `You do not hold ${pack.eventById[play.e].name}`;
-
-  const topPending = topDecision(world);
-  if (topPending) {
-    // Two explicit Pandemic timing windows while a decision is pending:
-    // 1. Counter-Intelligence between Add Agents and Intensify steps of an Escalation
-    const isCounterIntelWindow =
-      play.e === "counter-intelligence" &&
-      topPending.t === "escalation" &&
-      topPending.step === "intensify";
-    // 2. Playing an Event card from hand to satisfy a hand-limit check
-    const isHandLimitWindow = topPending.t === "hand-limit" && topPending.seat === seat;
-    if (!isCounterIntelWindow && !isHandLimitWindow) {
-      return "Resolve the pending choice before playing an Event card";
-    }
-  }
-
-  if (play.e === "cover-of-darkness" && phase !== "playing.actions") {
-    return "Cover of Darkness may only be played during the Do Actions step";
-  }
-
-  const badCity = (city: CityId | undefined): string | null =>
-    !city || !(city in pack.cityById) ? `Unknown city '${String(city ?? "")}'` : null;
-
-  switch (play.e) {
-    case "a-holdover-from-the-war": {
-      const cityErr = badCity(play.city);
-      if (cityErr) return cityErr;
-      if (play.relocateFrom) {
-        const relErr = badCity(play.relocateFrom);
-        if (relErr) return relErr;
-      }
-      if (game.locations[play.city].safehouse) return `${cityDef(play.city).name} already has a safehouse`;
-      if (game.supplies.safehouses <= 0) {
-        if (!play.relocateFrom || !game.locations[play.relocateFrom].safehouse) {
-          return "All 8 safehouses are on the board; specify relocateFrom";
-        }
-      } else if (play.relocateFrom) {
-        return "Safehouses remain in supply";
-      }
-      return null;
-    }
-
-    case "airlift": {
-      const cityErr = badCity(play.to);
-      if (cityErr) return cityErr;
-      if (play.target.kind === "pawn") {
-        if (!game.seats.includes(play.target.seat)) return "Invalid seat";
-        const p = game.players[play.target.seat];
-        if (p.infiltration) return "Cannot Airlift a pawn that is inside an Infiltration site";
-        if (p.location === play.to) return "Pawn is already in that city";
-        return checkEventCarryTeams(world, play.target.seat, play.carryTeams);
-      }
-      if (play.carryTeams && play.carryTeams.length > 0) {
-        return "Cannot specify carryTeams when Airlifting a team";
-      }
-      const team = game.teams[play.target.team];
-      if (!team || !team.city) return "Team is not on the board";
-      if (team.city === play.to) return "Team is already in that city";
-      return null;
-    }
-
-    case "counter-intelligence": {
-      const found = game.threatDiscard.find((t) => t.id === play.threatCardId);
-      if (!found) {
-        const live = game.threatDiscard.map((t) => t.id).join(", ") || "empty";
-        return `That card is not in the Threat discard pile (discard holds: ${live})`;
-      }
-      return null;
-    }
-
-    case "cover-of-darkness":
-      if (game.coverOfDarknessActive) return "Cover of Darkness is already active this turn";
-      return null;
-
-    case "forecast":
-      if (game.threatDeck.length === 0) return "Threat deck is empty";
-      return null;
-
-    case "bureaucratic-entanglements": {
-      if (play.targets.length < 1 || play.targets.length > 2) {
-        return "Choose 1 or 2 agents to remove";
-      }
-      const counts = new Map<CityId, number>();
-      for (const c of play.targets) {
-        const cityErr = badCity(c);
-        if (cityErr) return cityErr;
-        counts.set(c, (counts.get(c) ?? 0) + 1);
-      }
-      for (const [city, need] of counts) {
-        if (game.locations[city].agents < need) {
-          return `${cityDef(city).name} does not have ${need} agent(s)`;
-        }
-      }
-      return null;
-    }
-
-    case "encoded-messages": {
-      if (play.seatA === play.seatB) return "Choose 2 distinct players";
-      if (!game.seats.includes(play.seatA) || !game.seats.includes(play.seatB)) return "Invalid seat";
-      if (!game.players[play.seatA].hand.includes(play.cardA)) return `${play.seatA} does not hold ${play.cardA}`;
-      if (!game.players[play.seatB].hand.includes(play.cardB)) return `${play.seatB} does not hold ${play.cardB}`;
-      if (isSymptomCard(game, play.cardA) || isSymptomCard(game, play.cardB)) {
-        return "Symptom cards cannot be swapped";
-      }
-      if (
-        (play.seatA === seat && play.cardA === cardId) ||
-        (play.seatB === seat && play.cardB === cardId)
-      ) {
-        return "Cannot swap the Encoded Messages card being played";
-      }
-      return null;
-    }
-
-    case "weekend-rendezvous": {
-      const cityErr = badCity(play.to);
-      if (cityErr) return cityErr;
-      const hasAnchor = game.seats.some(
-        (s) => !game.players[s].infiltration && game.players[s].location === play.to,
-      );
-      if (!hasAnchor) return `No pawn is currently in ${cityDef(play.to).name}`;
-      if (play.seats.length === 0) return "Choose at least 1 pawn to move";
-      if (new Set(play.seats).size !== play.seats.length) return "Duplicate seats";
-      for (const s of play.seats) {
-        if (!game.seats.includes(s)) return "Invalid seat";
-        const p = game.players[s];
-        if (p.infiltration) return `Cannot move ${s} while inside an Infiltration site`;
-        if (p.location === play.to) return `${s} is already in ${cityDef(play.to).name}`;
-      }
-      if (play.carryTeams && play.carryTeams.length > 0) {
-        if (!play.seats.includes(game.active)) {
-          return "Transport Crew only carries teams when the active player is moved";
-        }
-        return checkEventCarryTeams(world, game.active, play.carryTeams);
-      }
-      return null;
-    }
-
-    case "scramble-teams": {
-      if (play.moves.length === 0) return "Specify at least 1 team to move";
-      const seen = new Set<TeamId>();
-      for (const m of play.moves) {
-        const cityErr = badCity(m.to);
-        if (cityErr) return cityErr;
-        if (seen.has(m.team)) return "Duplicate team in moves";
-        seen.add(m.team);
-        const team = game.teams[m.team];
-        if (!team || !team.city) return `Team ${m.team} is not on the board`;
-        const dist = cityDistance(team.city, m.to);
-        if (dist < 1 || dist > 3) return `${cityDef(m.to).name} must be 1 to 3 cities from ${cityDef(team.city).name}`;
-      }
-      return null;
-    }
-
-    case "diversion": {
-      const destErr = badCity(play.to);
-      if (destErr) return destErr;
-      if (play.sources.length < 1 || play.sources.length > 3) {
-        return "Move between 1 and 3 Incident tokens";
-      }
-      const counts = new Map<CityId, number>();
-      for (const src of play.sources) {
-        const srcErr = badCity(src);
-        if (srcErr) return srcErr;
-        if (src === play.to) return "Source city must differ from destination city";
-        counts.set(src, (counts.get(src) ?? 0) + 1);
-      }
-      for (const [src, need] of counts) {
-        if (game.locations[src].incidents < need) {
-          return `${cityDef(src).name} does not have ${need} Incident token(s)`;
-        }
-      }
-      return null;
-    }
-
-    case "one-quiet-night": {
-      if (game.skipThreat) return "One Quiet Night is already active this turn";
-      if (phase === "playing.threat" && game.threatsDrawnThisTurn > 0) {
-        return "Cannot play One Quiet Night after already drawing Threat cards this turn";
-      }
-      return null;
-    }
-
-    case "undocumented-actions": {
-      if (!game.activeRestrictions.includes(play.restriction)) {
-        return "That Restriction card is not active this game";
-      }
-      return null;
-    }
-
-    case "extended-time": {
-      if (!hasRule(world.campaign, "E")) return "Action tokens are not unlocked";
-      if (game.supplies.actionTokens < 2) return "Requires at least 2 Action tokens in supply";
-      return null;
-    }
-
-    case "border-security": {
-      if (!hasRule(world.campaign, "N")) return "Checkpoints are not unlocked";
-      const anyEligible = game.seats.some((s) => {
-        const p = game.players[s];
-        if (p.infiltration) return false;
-        return cityDef(p.location).connections.some((nb) => !hasCheckpoint(game, p.location, nb));
-      });
-      if (!anyEligible) return "No player has an adjacent connection without a Checkpoint";
-      return null;
-    }
-
-    case "trial-vaccine": {
-      const totalCubes = Object.values(game.locations).reduce((acc, l) => acc + l.diseaseCubes, 0);
-      if (totalCubes < 2) return "Requires at least 2 Disease cubes on the board";
-      if (play.targets.length !== 2) {
-        return "Must select 2 Disease cubes to remove";
-      }
-      const counts = new Map<CityId, number>();
-      for (const c of play.targets) {
-        const cityErr = badCity(c);
-        if (cityErr) return cityErr;
-        counts.set(c, (counts.get(c) ?? 0) + 1);
-      }
-      for (const [city, need] of counts) {
-        if (game.locations[city].diseaseCubes < need) {
-          return `${cityDef(city).name} does not have ${need} Disease cube(s)`;
-        }
-      }
-      return null;
-    }
-
-    case "spectrum-interference": {
-      if (play.regions.length < 1 || play.regions.length > 2) return "Choose 1 or 2 Satellite tokens";
-      if (new Set(play.regions).size !== play.regions.length) return "Duplicate regions";
-      for (const r of play.regions) {
-        if (!game.satellites.includes(r)) return `No Satellite token in ${pack.regionNames[r]}`;
-      }
-      return null;
-    }
-
-    case "decryption-book": {
-      const pearl = game.infiltrationSites.pearl;
-      if (!pearl) return "PEARL Compound is not in play";
-      const unrevealed = pearl.tokens.filter((t) => !t.revealed).length;
-      if (unrevealed < 4) return "Requires at least 4 unrevealed Security tokens in PEARL Compound";
-      return null;
-    }
-  }
+export function checkPlay(world: World, seat: SeatId, play: Play): string | null {
+  return checkEvent(world, seat, play);
 }
 
 export function applyPlay(world: World, seat: SeatId, play: Play): void {
@@ -450,7 +167,9 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
         t: "event",
         seat,
         event: play.e,
-        detail: `Placed safehouse in ${cityDef(play.city).name}`,
+        detail: play.relocateFrom
+          ? `Moved safehouse from ${cityDef(play.relocateFrom).name} to ${cityDef(play.city).name}`
+          : `Placed safehouse in ${cityDef(play.city).name}`,
       });
       break;
     }
@@ -530,6 +249,12 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
     }
 
     case "encoded-messages": {
+      const cardName = (id: CardId) => {
+        const card = game.playerCards[id]!;
+        if (card.kind === "city") return cityDef(card.city).name;
+        if (card.kind === "event") return pack.eventById[card.event].name;
+        return card.kind;
+      };
       const handA = game.players[play.seatA].hand;
       const handB = game.players[play.seatB].hand;
       handA.splice(handA.indexOf(play.cardA), 1);
@@ -540,7 +265,7 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
         t: "event",
         seat,
         event: play.e,
-        detail: `Swapped ${play.cardA} (${play.seatA}) <-> ${play.cardB} (${play.seatB})`,
+        detail: `Swapped ${cardName(play.cardA)} (${play.seatA}) ↔ ${cardName(play.cardB)} (${play.seatB})`,
       });
       break;
     }
@@ -569,7 +294,7 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
         t: "event",
         seat,
         event: play.e,
-        detail: `Moved ${play.moves.map((m) => `${m.team}->${cityDef(m.to).name}`).join(", ")}`,
+        detail: `Moved ${play.moves.map((m) => `${m.team} → ${cityDef(m.to).name}`).join(", ")}`,
       });
       for (const m of play.moves) {
         moveTeam(world, m.team, m.to, "scramble-teams");
