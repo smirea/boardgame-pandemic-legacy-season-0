@@ -120,7 +120,7 @@ function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null 
     case "rule-r-september-pearl-records-room": {
       if (!read.has("legacy/09-04")) return null;
       const room = isRoomDiscovered(c, "pearl", "pearl-archives") ? text : text.replace(" (located under the same dossier tile as the Archive)", "");
-      return c.rules.includes("U") ? room : room.split(" and is reachable")[0] + ".";
+      return c.rules.includes("U") ? room : room.split(" without vent")[0] + ".";
     }
     case "rule-v-get-out-from-any-room": return c.rules.includes("R") ? text : text.split(";")[0] + ".";
     case "incidents-unlimited-chaining": return c.rules.includes("Z") ? text : text.replace("Unlike disease Outbreaks (Rule Z), ", "");

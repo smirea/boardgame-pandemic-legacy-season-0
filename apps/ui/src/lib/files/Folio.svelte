@@ -85,9 +85,10 @@
   }
 
   function find(value: string) {
+    const previous = term;
     jumping = false;
     query = value;
-    if (term && matches.length) select(matches[0]!.position);
+    if (term && term !== previous && matches.length) select(index);
   }
 
   function clear() {
@@ -175,9 +176,9 @@
         </nav>
         {#if !term && entries.length > pageSize}
           <div class="turn">
-            <button type="button" aria-label="Previous index page" disabled={!start} onclick={() => select(start - pageSize)}>←</button>
+            <button type="button" aria-label="Previous index page" aria-disabled={!start} onclick={() => select(start - pageSize)}>←</button>
             <span>Index {start + 1}–{Math.min(start + pageSize, entries.length)} / {entries.length}</span>
-            <button type="button" aria-label="Next index page" disabled={start + pageSize >= entries.length} onclick={() => select(start + pageSize)}>→</button>
+            <button type="button" aria-label="Next index page" aria-disabled={start + pageSize >= entries.length} onclick={() => select(start + pageSize)}>→</button>
           </div>
         {/if}
       {/if}
@@ -240,10 +241,10 @@
             {/if}
           {/key}
           <div class="turn">
-            <button type="button" disabled={index === 0 && !column} aria-label="Previous page"
+            <button type="button" aria-disabled={index === 0 && !column} aria-label="Previous page"
               onclick={() => turn(-1)}>← Prev</button>
             <span aria-live="polite">{index + 1} / {entries.length}{columns > 1 ? ` · Part ${column + 1} of ${columns}` : ""}</span>
-            <button type="button" disabled={index === entries.length - 1 && column === columns - 1} aria-label="Next page"
+            <button type="button" aria-disabled={index === entries.length - 1 && column === columns - 1} aria-label="Next page"
               onclick={() => turn(1)}>Next →</button>
           </div>
         </article>
@@ -277,9 +278,9 @@
   nav button[aria-current=true] { background: var(--ink-stamp-allied); color: var(--surface-sticker); box-shadow: var(--shadow-slip); transform: rotate(-0.7deg); }
   nav span, header span, .results span, .turn span, .links { font-family: var(--font-typewriter); font-size: var(--font-size-label); }
   nav span, header span { display: block; font-weight: 400; }
-  button:not(:disabled), a { cursor: pointer; }
-  button:not(:disabled):hover { background: var(--signal-attention); color: var(--ink-paper); }
-  button:disabled { opacity: 0.35; }
+  button:not(:disabled, [aria-disabled=true]), a { cursor: pointer; }
+  button:not(:disabled, [aria-disabled=true]):hover { background: var(--signal-attention); color: var(--ink-paper); }
+  button:disabled, button[aria-disabled=true] { opacity: 0.35; }
   :focus-visible { outline-color: var(--ink-stamp-soviet); }
   .fold { background-size: 100% 100%; mix-blend-mode: multiply; margin: calc(-1 * var(--space-4)) 0; }
   .leaf { padding-left: var(--space-3); min-height: 0; min-width: 0; display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); }
