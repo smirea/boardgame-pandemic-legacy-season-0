@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PassportColor } from "@repo/game";
+  import { people, type PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import GearSwatch from "../GearSwatch.svelte";
@@ -27,9 +27,9 @@
   style:opacity={Math.min(1, turn * 4)}
   style:transform={`perspective(45rem) translate(${spread * (turn - 1) * 90}%, ${(1 - turn) * 85}%) rotateX(${(turn - 1) * 66}deg) rotate(${total === 1 ? -4 : spread * 3}deg)`}>
   <div class="exposure" aria-hidden="true" data-crop={item.slot} style:--shade={index % 2 ? "var(--surface-lagoon)" : "var(--surface-saffron)"}>
-    {#if item.slot === "accessory"}
+    {#if item.slot === "accessory" || (item.frame && item.frame !== people[look.baseId].frame)}
       <div class="felt" style:background-image={`url(${valiseFeltTextureUrl(palette)})`}>
-        <GearSwatch {palette} face={look.baseId} slot={item.slot} value={item.id} />
+        <GearSwatch {palette} face={look.baseId} slot={item.slot} value={item.id} loose />
       </div>
     {:else}
       <AgentPortrait {palette} {seat} appearance={look} poster fill />
@@ -83,8 +83,21 @@
     object-position: top;
     transform-origin: 50% 0;
   }
-  .exposure[data-crop="hat"] :global(canvas) { transform: scale(1.95); }
-  .exposure[data-crop="eyewear"] :global(canvas) { transform: scale(3.25) translateY(-5.5%); }
+  /* Five prints share a full-passport reveal. Frame details by the print's
+     width so a narrow photo still includes the far end of a pipe or brim. */
+  .exposure:not([data-crop="wardrobe"]) > :global(canvas) { height: auto !important; }
+  .exposure:is([data-crop="hat"], [data-crop="hair"]) > :global(canvas) {
+    transform: scale(1.83) translateX(-2.5%);
+  }
+  .exposure:is([data-crop="eyewear"], [data-crop="mark"], [data-crop="earrings"]) > :global(canvas) {
+    transform: scale(2.95) translate(-2%, -9%);
+  }
+  .exposure[data-crop="mouth"] > :global(canvas) {
+    transform: scale(2.35) translate(-9.5%, -8%);
+  }
+  .exposure[data-crop="facialHair"] > :global(canvas) {
+    transform: scale(2.35) translate(-3%, -10%);
+  }
   .exposure[data-crop="wardrobe"] :global(canvas) { transform: scale(1.05); }
   .reflection {
     position: absolute;

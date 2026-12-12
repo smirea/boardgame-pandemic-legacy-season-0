@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress.** The poster opens local and protected games, with hands, actions, votes, issued passports, story, physical handling and replay. Mission evaluation, spending, replay and final review are in place. The lead is completing network recovery, decisions, cue timing and campaign verification. The first five independent branches have merged. Infiltration is ready for live integration. Table communication, board motion, deck knowledge and the playtest runner have separate owners. Work from the current Git head. Build the entire game. The owner settled Q1–Q4 on December 11. The independent component base is `b5e23f5`. Use the [brief](AGENTS.md) and the current [direction](docs/design/directives/006-rebuild.md) after every compaction. The starting revision is `a25250d` on `master`. The old ignored audit described the interface removed in `4a42a99`. Its checkmarks, screenshots and reviews do not establish current behavior.
+**In progress.** The poster opens local and protected games, with hands, actions, votes, issued passports, story, physical handling and replay. Mission evaluation, spending, replay and final review are in place. The lead is completing network recovery, decisions, cue timing and campaign verification. The first five independent branches have merged. Infiltration is ready for live integration. Table communication, board motion, deck knowledge and the playtest runner have separate owners. Work from the current Git head. Build the entire game. The owner settled Q1–Q4 on December 11. The independent component base is `b5e23f5`. Use the [brief](AGENTS.md) and the current [direction](docs/design/directives/007-rebuild.md) after every compaction. The starting revision is `a25250d` on `master`. The old ignored audit described the interface removed in `4a42a99`. Its checkmarks, screenshots and reviews do not establish current behavior.
 
 | ID | Question | Resolved direction |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The recommended first proof is a real move at both extremes. The player finds an
 
 ## Working agreement
 
-**Design test.** Can someone tell whose turn it is, what the objective needs, what they can do next, what it costs and what just changed? Remove anything competing with those answers unless it carries a deliberate story moment. Show the same action through the same object in debug, live play and replay. See [006](docs/design/directives/006-rebuild.md).
+**Design test.** Can someone tell whose turn it is, what the objective needs, what they can do next, what it costs and what just changed? Remove anything competing with those answers unless it carries a deliberate story moment. Show the same action through the same object in debug, live play and replay. See [006](docs/design/directives/007-rebuild.md).
 
 **Evidence.** An unchecked item can have substantial code behind it. Only the lead checks a row after observing the result on the integrated revision. Add a dated evidence entry below with IDs, revision, scenario or save, mode, viewport, action, observed outcome and independent review disposition. Record missing proof as open. A fixture can prove a state and a recording can prove history. Neither establishes that a player could reach it. Reopen a row when a dependency invalidates its evidence. Keep the checklist and conclusions tracked. Keep large run artifacts and private saves out of Git.
 

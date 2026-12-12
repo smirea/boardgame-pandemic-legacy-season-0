@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appearanceFor, gearById, gearSlots, people, type AliasView, type PassportColor, type Wardrobe } from "@repo/game";
+  import { appearanceFor, gearById, gearSlots, type AliasView, type PassportColor, type Wardrobe } from "@repo/game";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -39,12 +39,10 @@
             <img class="seal" src={affiliation === "allied" ? diplomatic : seal} alt="" />
           </button>
         {/snippet}
-        <p>{people[appearance.baseId].cuts[appearance.hair]}</p>
-        {#each gearSlots as slot (slot)}
-          {#if appearance[slot] !== "none"}
-            <p>{gearById(appearance[slot]).label}</p>
-          {:else if slot === "wardrobe"}<p>Day suit</p>{/if}
+        {#each gearSlots.flatMap((slot) => appearance[slot]) as piece}
+          {#if piece !== "none"}<p>{gearById(piece).label}</p>{/if}
         {/each}
+        {#if appearance.wardrobe === "none"}<p>Day suit</p>{/if}
       </InspectSlip>
     </figure>
     <div class="details">

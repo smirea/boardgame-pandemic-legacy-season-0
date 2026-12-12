@@ -6,7 +6,7 @@ Builders and reviewers then open the [implementation checklist](IMPLEMENTATION.m
 
 ## What we are building
 
-Bring the supplied Season 0 archive, engine, artwork and voices to a playable table from the Prologue through the last game, consequences and final review. The [reset](docs/design/directives/005-reset.md) is the starting point. Preserve its poster home, builder, seven indexes, art, models, saves, networking, audio, theme, feedback and tooling. The [rebuild direction](docs/design/directives/006-rebuild.md) directs the full rebuild. Retired screens and rejected mockups do not prescribe a layout.
+Bring the supplied Season 0 archive, engine, artwork and voices to a playable table from the Prologue through the last game, consequences and final review. The [reset](docs/design/directives/005-reset.md) is the starting point. Preserve its poster home, builder, seven indexes, art, models, saves, networking, audio, theme, feedback and tooling. The [rebuild direction](docs/design/directives/007-rebuild.md) directs the full rebuild. Retired screens and rejected mockups do not prescribe a layout.
 
 Make players feel that they are discovering their own physical copy, together. Let them open a folder, turn a card, handle a new object, scratch a mark, tear a document or pull a box apart. Show where each thing came from, what changed and where it now lives. Never telegraph unopened contents. Spend time on irreversible discoveries and let ordinary turns move quickly.
 

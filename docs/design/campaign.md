@@ -1,6 +1,6 @@
 # Directing a year at the table
 
-**Campaign spoilers.** Read the [brief](../../AGENTS.md) and [current direction](directives/006-rebuild.md). The [archive](../game/README.md) is the source for facts, words and consequences. The [game](../../packages/game/src/legacy.ts) decides which reading happens. The [checklist](../../IMPLEMENTATION.md#M--campaign-walkthrough) tracks both paths. These notes guide staging and timing.
+**Campaign spoilers.** Read the [brief](../../AGENTS.md) and [current direction](directives/007-rebuild.md). The [archive](../game/README.md) is the source for facts, words and consequences. The [game](../../packages/game/src/legacy.ts) decides which reading happens. The [checklist](../../IMPLEMENTATION.md#M--campaign-walkthrough) tracks both paths. These notes guide staging and timing.
 
 ## One conductor
 

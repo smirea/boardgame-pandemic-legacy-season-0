@@ -4,7 +4,8 @@ A design directive records a player experience the project owner has chosen. Rea
 
 | ID | Scope | Reference |
 | --- | --- | --- |
-| [006 · Discover the game together](006-rebuild.md) | Playable campaign, debug-first workflow, physical discovery, illustrated players, shared rituals and continuous motion | [Implementation brief](../../../AGENTS.md) |
+| [007 · Discover the game together](007-rebuild.md) | Playable campaign, debug-first workflow, physical discovery, illustrated players, shared rituals and continuous motion | [Implementation brief](../../../AGENTS.md) |
+| [006 · Character builder and wardrobe](006-fitting-room.md) | Cast, fit, mixable pieces, hair rewards and availability | [Illustration notes](../operative-art.md) |
 | [005 · UI reset](005-reset.md) | Retained starting point, shared components and complete debug indexes. Supersedes earlier screen layouts. | [Design rules](../../../AGENTS.md) |
 | [001 · Riviera table](001-riviera.md) | Camera, hands, map, tone, physical storytelling and sound | [Production notes](../riviera.md) |
 | [002 · Operatives and passports](002-operatives.md) | Character builder, illustration, clothing fit, passport and debug workbench | [Passport concept](../reference/diplomatic-passport.png) |

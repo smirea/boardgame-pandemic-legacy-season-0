@@ -42,6 +42,7 @@ import {
   parseMsg,
   parsePresence,
   parseSnapshot,
+  wireSnapshot,
   type TableSnapshot,
   type ChatEntry,
   type CursorTool,
@@ -259,9 +260,9 @@ export class GameSession implements SessionView {
         parseState: parseSnapshot,
       });
     } else {
-      const host = createHost<Msg, Presence, HostEnvelope, TableSnapshot>({
+      const host = createHost<Msg, Presence, HostEnvelope, ReturnType<typeof wireSnapshot>>({
         ...baseConfig,
-        view: (envelope, viewerId) => this.#snapshot(envelope, viewerId as string),
+        view: (envelope, viewerId) => wireSnapshot(this.#snapshot(envelope, viewerId as string)),
       });
       this.#net = host;
       this.#host = host;

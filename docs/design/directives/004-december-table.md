@@ -1,6 +1,6 @@
 # 004 · The December table
 
-Requested 2026-12-11. Use this scene to judge proposed main screens after the [UI reset](005-reset.md). Use the [current visibility requirements](006-rebuild.md) for both active and observing seats.
+Requested 2026-12-11. Use this scene to judge proposed main screens after the [UI reset](005-reset.md). Use the [current visibility requirements](007-rebuild.md) for both active and observing seats.
 
 Frame a map on a table in a spy office or back room. The player should feel they could reach across it and move a piece. Let the paper run off the screen and overlap empty water with useful objects. Keep every destination and route in reach. A slightly crooked stack, a stain or a half-finished coffee can make this feel like an operation already in progress.
 

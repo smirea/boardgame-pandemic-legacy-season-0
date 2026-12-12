@@ -1,17 +1,25 @@
 import { expect, test } from "bun:test";
 import {
   appearanceFor,
+  availableGear,
+  bareLook,
   booklet,
   booklets,
   createGameSession,
+  createRecording,
   createMilestoneScenario,
   earned,
   enterCity,
+  gearById,
   pack,
   parseSave,
+  recordGameStep,
+  recordingFrames,
+  replayRecording,
   starterGear,
   toSave,
   travelAwards,
+  unlockedBy,
   unlockedGear,
   unseenGear,
   viewFor,
@@ -119,6 +127,92 @@ function fit(player: string, item: Gear): Command {
     value: item.id,
   };
 }
+
+test("A resumed recording keeps each new pin when the old wardrobe allowed only one", () => {
+  const save = toSave(january());
+  const wardrobe = save.world.campaign.wardrobe;
+  Reflect.deleteProperty(wardrobe, "version");
+  for (const book of booklets) {
+    Object.assign(booklet(wardrobe, book).look, { hair: 0, accessory: "none" });
+  }
+  const session = createGameSession({ save });
+  const record = createRecording(save, { startedAt: 0 });
+  const pins = ["accessory-rose-0", "accessory-plane-0"];
+  for (const id of pins) {
+    const before = toSave(session).world;
+    const command = fit("p1", gearById(id));
+    expect(session.dispatch(command).ok).toBe(true);
+    recordGameStep(record, before, session.state.world, command, { at: 1 });
+  }
+  const frames = recordingFrames(record);
+  expect(frames.map((frame) => appearanceFor(frame.campaign.wardrobe, black).accessory))
+    .toEqual([[], [pins[0]], pins]);
+  expect(appearanceFor(replayRecording(record).world.campaign.wardrobe, black).accessory).toEqual(pins);
+});
+
+test("Returning one pin after a reload leaves the other pins reserved for their wearer", () => {
+  const session = createGameSession({ world: january() });
+  const first = gearById("accessory-rose-0");
+  const second = gearById("accessory-plane-0");
+  for (const pin of [first, second]) expect(session.dispatch(fit("p1", pin)).ok).toBe(true);
+  const resumed = createGameSession({ save: toSave(session) });
+  expect(resumed.dispatch(fit("p2", first)).ok).toBe(false);
+  expect(resumed.dispatch({
+    type: "FIT", player: "p1", ...black, slot: "accessory", value: first.id, remove: true,
+  }).ok).toBe(true);
+  expect(resumed.dispatch(fit("p2", first)).ok).toBe(true);
+  expect(resumed.dispatch(fit("p2", second)).ok).toBe(false);
+  expect(appearanceFor(resumed.state.world.campaign.wardrobe, black).accessory).toEqual([second.id]);
+});
+
+test("Changing the operative returns incompatible gear while keeping the rest of the disguise", () => {
+  const session = createMilestoneScenario("january-forge", { playerCount: 2 });
+  for (const id of ["hair-crew-0", "hat-fedora-0", "facialHair-pencil-0", "mouth-gum-0"]) {
+    expect(session.dispatch(fit("p1", gearById(id))).ok).toBe(true);
+  }
+  expect(session.dispatch({
+    type: "FIT", player: "p1", ...black, slot: "baseId", value: "simone",
+  }).ok).toBe(true);
+  const w = parseSave(toSave(session)).world.campaign.wardrobe;
+  expect(booklet(w, black).look).toEqual({ ...bareLook("simone"), mouth: "mouth-gum-0" });
+  expect(wornBy(w, gearById("hat-fedora-0"))).toBeUndefined();
+  expect(availableGear(w, black)).not.toContain(gearById("hat-fedora-0"));
+  expect(availableGear(w, green)).not.toContain(gearById("mouth-gum-0"));
+});
+
+test("A spare passport filling its own section later keeps the original group and date on the award", () => {
+  const world = january();
+  const award = travelAwards.find((a) => a.affiliation === "allied" && a.color === "pink" && a.region === "europe")!;
+  for (const seat of ["seat-1", "seat-2"] as const) {
+    for (const city of award.cities) enterCity(world, seat, city, { by: "drive" });
+  }
+  world.campaign.month = 4;
+  world.game!.players["seat-1"].passport = "pink";
+  for (const city of award.cities) enterCity(world, "seat-1", city, { by: "drive" });
+  const w = parseSave(toSave(world)).world.campaign.wardrobe;
+  expect(earned(w, award)).toBe(true);
+  expect(unlockedBy(w, award)).toEqual({ books: [black, green], date: { month: 1, attempt: 1 } });
+});
+
+test("An old receipt follows its passport and region when the original pin is retired", () => {
+  const save = toSave(january());
+  const w = save.world.campaign.wardrobe;
+  for (const city of pack.cities) {
+    if (city.region === "south-america") enterCity(save.world, "seat-1", city.id, { by: "drive" });
+  }
+  Reflect.deleteProperty(w, "version");
+  for (const book of booklets) {
+    Reflect.set(booklet(w, book), "look", {
+      hair: 0, hat: "none", wardrobe: "none", eyewear: "none", facialHair: "none", accessory: "none",
+    });
+  }
+  Reflect.set(booklet(w, black).look, "accessory", "accessory-compass-1");
+  w.seen.push({ viewer: "p1", items: ["accessory-compass-1"] });
+  const restored = parseSave(save).world.campaign.wardrobe;
+  expect(booklet(restored, black).look.accessory).toEqual([]);
+  expect(unseenGear(restored, "p1")).toEqual([]);
+  expect(unseenGear(restored, "p2")).toEqual(["mouth-cigar-0"]);
+});
 
 test("Only the seated wearer can swap a fitted item and both frames compete for the same copy", () => {
   const session = createGameSession({ world: january() });

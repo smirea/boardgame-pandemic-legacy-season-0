@@ -75,7 +75,7 @@ export function syncRosterFromView(view: PlayerView): void {
               : "UNISSUED",
           cities: stamps.length,
         },
-        given: page.created || signed ? parts.join(" ") : defaults.given,
+        given: page.created || signed ? parts.join(" ") : defaults.aliases[aff].given,
         occupationId: signed?.occupation ?? page.occupation ?? defaults.aliases[aff].occupationId,
       };
       if (JSON.stringify(next) !== JSON.stringify(alias)) {

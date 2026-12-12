@@ -1,18 +1,20 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import type { Affiliation } from "@repo/game";
   import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
   import CharacterBuilder, { type ForgeMilestone } from "#lib/passports/CharacterBuilder.svelte";
   import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
   let draft = $state(0);
   let palette = $state<Palette>();
   let milestone = $state<ForgeMilestone>("january-allied");
   let coordination = $state<"solo" | "four-seat">("four-seat");
 
-  const MILESTONES: readonly { id: ForgeMilestone; label: string }[] = [
-    { id: "january-allied", label: "January · Allied" },
-    { id: "april-neutral", label: "April · Neutral (Box 0007)" },
-    { id: "august-soviet", label: "August · Soviet (Box 0002)" },
+  const milestones: readonly { id: ForgeMilestone; month: string; affiliation: Affiliation }[] = [
+    { id: "january-allied", month: "January", affiliation: "allied" },
+    { id: "april-neutral", month: "April", affiliation: "neutral" },
+    { id: "august-soviet", month: "August", affiliation: "soviet" },
   ];
 
   onMount(async () => {
@@ -27,41 +29,31 @@
 </svelte:head>
 
 <div class="page">
-  <div class="bench-controls">
+  <nav aria-label="Character builder">
     <a href="/">← Home</a>
-    <button type="button" class="bench-btn" onclick={() => draft++}>Reset preview</button>
-    <div class="btn-group" role="group" aria-label="Alias group">
-      {#each MILESTONES as item (item.id)}
+    <div role="group" aria-label="Signing milestone">
+      {#each milestones as item (item.id)}
         <button
           type="button"
-          class="bench-btn"
           aria-pressed={milestone === item.id}
           onclick={() => (milestone = item.id)}
         >
-          {item.label}
+          <InlineSymbol id={item.affiliation} />
+          {item.month} · {item.affiliation}
         </button>
       {/each}
     </div>
-
-    <div class="btn-group" role="group" aria-label="Table coordination mode">
-      <button
-        type="button"
-        class="bench-btn"
-        aria-pressed={coordination === "four-seat"}
-        onclick={() => (coordination = "four-seat")}
-      >
-        4-Seat Table
-      </button>
-      <button
-        type="button"
-        class="bench-btn"
-        aria-pressed={coordination === "solo"}
-        onclick={() => (coordination = "solo")}
-      >
-        Solo Multi-Hand
-      </button>
+    <div role="group" aria-label="Table size">
+      <button type="button" aria-pressed={coordination === "four-seat"} onclick={() => (coordination = "four-seat")}>Four seats</button>
+      <button type="button" aria-pressed={coordination === "solo"} onclick={() => (coordination = "solo")}>Solo</button>
     </div>
-  </div>
+    <button class="reset" type="button" onclick={() => draft++}>
+      <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+        <path d="M3 8a7 7 0 1 1 1 6 M3 3v5h5"/>
+      </svg>
+      Reset preview
+    </button>
+  </nav>
 
   {#if palette}
     {#key draft}<CharacterBuilder {palette} {milestone} {coordination} />{/key}
@@ -70,42 +62,34 @@
 
 <style>
   .page { display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
-
-  .bench-controls {
-    display: flex;
-    padding: var(--space-1) var(--space-2);
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-3-5);
-  }
-
-  .btn-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1-5);
-  }
-
-  .bench-btn {
-    padding: var(--space-1) var(--space-2-5);
-    border: 1px solid var(--border-strong);
+  nav, nav div, button, a { display: flex; align-items: stretch; }
+  nav {
+    padding-inline: var(--space-4);
     background: var(--surface-chrome);
-    color: var(--ink-primary);
-    font-family: var(--font-display);
-    font-size: var(--font-size-button);
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-strong);
+    gap: var(--space-6);
+  }
+  a { margin-right: auto; }
+  nav div { gap: var(--space-2); }
+  button, a {
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     cursor: pointer;
+    font-size: var(--font-size-button);
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
   }
-
-  .bench-btn:hover {
-    border-color: var(--signal-attention);
-  }
-
-  .bench-btn[aria-pressed="true"] {
-    border-color: var(--signal-attention);
-    background: var(--signal-attention);
-    color: var(--ink-paper);
+  button:hover, a:hover { background: var(--wash-subtle); }
+  button[aria-pressed="true"] { color: var(--signal-attention); border-color: currentColor; }
+  div[aria-label="Signing milestone"] { margin-right: auto; }
+  div[aria-label="Signing milestone"] button { text-transform: capitalize; }
+  .reset { position: relative; }
+  .reset::before {
+    content: "";
+    position: absolute;
+    height: 52%;
+    left: calc(-1 * var(--space-3));
+    border-left: 1px solid var(--border-strong);
   }
 </style>

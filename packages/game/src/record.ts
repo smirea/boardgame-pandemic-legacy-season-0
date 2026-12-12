@@ -16,6 +16,7 @@ import type { Command, Save } from "./engine";
 import { createEngineState, gameEngine, parseSave, toSave } from "./engine";
 import { phaseOf } from "./helpers";
 import type { Phase, World } from "./state";
+import { upgradeRecordingSteps } from "./wardrobeUpgrade";
 
 export type { RecordNote, RecordNoteKind };
 export type RecordedStep = EngineRecordedStep<Command>;
@@ -40,7 +41,13 @@ export function recordGameStep(
   command: Command,
   options: { at?: number; by?: string | null; phaseBefore?: Phase; phaseAfter?: Phase } = {},
 ): boolean {
-  return recordStep(recording, toSave(before), toSave(after), {
+  let previous = toSave(before);
+  if (recording.initial.world.campaign.wardrobe?.version === undefined && recording.meta.wardrobeUpgradeAt === undefined) {
+    // The first new patch must also carry the migration from the last saved frame.
+    previous = framesOf(recording).at(-1)!;
+    recording.meta.wardrobeUpgradeAt = recording.steps.length;
+  }
+  return recordStep(recording, previous, toSave(after), {
     at: options.at ?? Date.now(),
     by: options.by ?? command.player,
     command,
@@ -58,7 +65,9 @@ export function recordingFrames(
   recording: GameRecording,
   options?: { freeze?: boolean },
 ): World[] {
-  return framesOf(recording, options).map((save) => save.world.campaign.wardrobe ? save.world : parseSave(save).world);
+  return framesOf(recording, options).map((save) =>
+    save.world.campaign.wardrobe?.version === 2 ? save.world : parseSave(save).world,
+  );
 }
 
 export function parseGameRecording(raw: unknown): GameRecording {
@@ -70,13 +79,14 @@ export function replayRecording(recording: GameRecording): {
   world: Save["world"];
   stepCount: number;
 } {
-  const replayed = engineReplayRecording(gameEngine, recording, {
-    toState: (initial) => createEngineState({ save: parseSave(initial) }),
+  const steps = upgradeRecordingSteps(recording);
+  const replayed = engineReplayRecording(gameEngine, { ...recording, steps }, {
+    toState: (save) => createEngineState({ save }),
     phaseOf: (state) => phaseOf(state.world),
   });
   return {
     phase: phaseOf(replayed.state.world),
     world: replayed.state.world,
-    stepCount: replayed.stepCount,
+    stepCount: replayed.stepCount - (steps.length - recording.steps.length),
   };
 }

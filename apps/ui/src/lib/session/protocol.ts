@@ -49,8 +49,16 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
+const tabletopVersion = 2;
+
+export function wireSnapshot(snapshot: TableSnapshot) {
+  return { version: tabletopVersion, snapshot };
+}
+
 export function parseSnapshot(raw: unknown): TableSnapshot {
-  const snapshot = raw as TableSnapshot;
+  const packet = raw as ReturnType<typeof wireSnapshot>;
+  if (packet?.version !== tabletopVersion) throw new Error("Incompatible tabletop version");
+  const snapshot = packet.snapshot;
   if (!snapshot || typeof snapshot.revision !== "string" || !Array.isArray(snapshot.ballots) ||
     !Array.isArray(snapshot.cues) || (snapshot.moment !== null && typeof snapshot.moment?.kind !== "string")) {
     throw new Error("Incompatible tabletop state");
@@ -66,7 +74,7 @@ function parseView(raw: unknown): PlayerView {
     typeof obj.phase !== "string" ||
     !obj.campaign ||
     typeof obj.campaign !== "object" ||
-    !(obj.campaign as Record<string, unknown>).wardrobe ||
+    (obj.campaign as PlayerView["campaign"]).wardrobe?.version !== 2 ||
     !obj.table ||
     typeof obj.table !== "object"
   ) {

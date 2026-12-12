@@ -41,8 +41,10 @@
     onfit={(change) => session.send({ type: "FIT", player: person.player, ...change })}
     onseen={(items) => session.send({ type: "SEEN_GEAR", items, player: viewer })}>
     {#snippet header()}<button type="button" onclick={close}>← Return to passport</button>{/snippet}
-    {#snippet identity()}<strong><InlineSymbol id={affiliation} /> {alias.name}</strong>{/snippet}
-    {#snippet caption()}{#if alias.occupation}{pack.occupationById[alias.occupation].name}{/if}{/snippet}
+    {#snippet identity()}
+      <strong><InlineSymbol id={affiliation} /> {alias.name}</strong>
+      {#if alias.occupation}<div>{pack.occupationById[alias.occupation].name}</div>{/if}
+    {/snippet}
   </FittingRoom>
 {:else}
   <PassportDesk {view} {color} {palette} {onclose} initial={selected}

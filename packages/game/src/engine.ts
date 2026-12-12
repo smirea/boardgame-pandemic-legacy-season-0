@@ -1,3 +1,4 @@
+import { upgradeWardrobe } from "./wardrobeUpgrade";
 import {
   applyFitting,
   defaultAliasEntries,
@@ -1066,6 +1067,7 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     if (campaign.wardrobe === undefined) campaign.wardrobe = createWardrobe();
     const upgrade = campaign.wardrobe.sharedSections === undefined;
     if (upgrade) campaign.wardrobe.sharedSections = [];
+    upgradeWardrobe(campaign.wardrobe);
     validateWardrobe(campaign.wardrobe);
     if (upgrade && result.game && campaign === result.campaign) recordSharedSections(campaign);
   }

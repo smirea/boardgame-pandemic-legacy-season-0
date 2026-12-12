@@ -1,4 +1,4 @@
-# 006 · Discover the game together
+# 007 · Discover the game together
 
 Owner direction, December 11, 2026. This expands the scope of [005](005-reset.md) to a complete playable campaign. Start with the retained components. The reset still retires the old screens. The rejected December studies remain rejected.
 

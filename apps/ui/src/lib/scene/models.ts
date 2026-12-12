@@ -1,8 +1,7 @@
-import type { PassportColor } from "@repo/game";
 import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import type { Material, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { loadAgentCutouts, loadAgentPortraits } from "#lib/agents/identity.svelte.ts";
+import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
 import type { Palette } from "./palette.ts";
 import ashtrayUrl from "./models/cigar-ashtray.glb?url";
 import cupUrl from "./models/coffee-cup.glb?url";
@@ -25,8 +24,6 @@ export type DeskModels = {
   ashtray: { object: Group; litEnd: Point };
   vehicles: Record<VehicleKey, Group>;
   pieces: Record<PieceModelKey, Group>;
-  portraits: Record<PassportColor, HTMLImageElement>;
-  cutouts: Record<PassportColor, HTMLImageElement>;
 };
 
 const meshes = (root: Object3D) => {
@@ -205,8 +202,6 @@ export function loadDeskModels(): Promise<DeskModels> {
       agentFile,
       safehouseFile,
       satelliteFile,
-      portraits,
-      cutouts,
     ] = await Promise.all([
       loader.loadAsync(cupUrl),
       loader.loadAsync(ashtrayUrl),
@@ -217,8 +212,7 @@ export function loadDeskModels(): Promise<DeskModels> {
       loader.loadAsync(pieceAgentUrl),
       loader.loadAsync(pieceSafehouseUrl),
       loader.loadAsync(pieceSatelliteUrl),
-      loadAgentPortraits(),
-      loadAgentCutouts(),
+      preloadAllSeatsAppearances(),
     ]);
 
     for (const mesh of meshes(cupFile.scene)) {
@@ -271,8 +265,6 @@ export function loadDeskModels(): Promise<DeskModels> {
       ashtray: { object: ashtray, litEnd: point(ash) },
       vehicles,
       pieces,
-      portraits,
-      cutouts,
     };
   })();
   return cachedModels;

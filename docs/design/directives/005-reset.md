@@ -2,7 +2,7 @@
 
 Owner direction, December 11, 2026
 
-[006](006-rebuild.md) expands the scope beyond this starting point while keeping the reset and the collection rules.
+[007](007-rebuild.md) expands the scope beyond this starting point while keeping the reset and the collection rules.
 
 Start again with the poster home, the character builder and seven debug sections. Preserve generated assets, models, variables, game state and infrastructure. Retire the old gameplay and passport interfaces. This supersedes the earlier table and booklet layouts. The illustration, equipment rules, shared wardrobe and travel reward sequences remain.
 

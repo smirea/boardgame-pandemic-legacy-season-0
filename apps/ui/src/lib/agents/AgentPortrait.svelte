@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Affiliation, PassportColor } from "@repo/game";
+  import { people, type Affiliation, type PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount } from "svelte";
   import type { AgentAppearance } from "#lib/agents/builderCatalog.ts";
@@ -25,6 +25,7 @@
     appearance?: AgentAppearance;
     size?: PortraitSize;
     poster?: boolean;
+    headOnly?: boolean;
     fill?: boolean;
     transparent?: boolean;
     class?: string;
@@ -38,6 +39,7 @@
     size = "xl",
     fill = false,
     poster = false,
+    headOnly = false,
     transparent = false,
     class: className = "",
   }: Props = $props();
@@ -55,10 +57,11 @@
     const canvas = canvasEl;
     if (!canvas) return;
     const look = { ...activeAppearance };
-    const dpr = Math.min(3, Math.max(poster ? 2 : 1, window.devicePixelRatio));
-    const width = poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
-    const height = poster ? 658 : Math.round(width / PORTRAIT_ASPECT_RATIO);
-    const background = poster || transparent ? "transparent" : "studio";
+    const dpr = headOnly ? 0.5 : Math.min(3, Math.max(poster ? 2 : 1, window.devicePixelRatio));
+    const width = headOnly ? 232 : poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
+    const height = headOnly ? 235 : poster ? 658 : Math.round(width / PORTRAIT_ASPECT_RATIO);
+    const crop = headOnly ? "face" : undefined;
+    const background = headOnly || poster || transparent ? "transparent" : "studio";
     const colors = palette;
     const full = poster;
     let current = true;
@@ -70,7 +73,7 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Cannot paint operative portrait");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paintLayeredAppearance(ctx, colors, look, width, height, { poster: full, background });
+      paintLayeredAppearance(ctx, colors, look, width, height, { poster: full, background, crop });
     }
 
     if (areAppearanceAssetsLoaded(look)) paint();
@@ -79,6 +82,7 @@
   });
 
   onMount(() => {
+    if (poster || headOnly || fill) return;
     rootPx = rootFontSizePx();
     const onResize = () => {
       const next = rootFontSizePx();
@@ -92,11 +96,11 @@
 <canvas
   bind:this={canvasEl}
   class={`agent-portrait ${className}`}
-  style:width={fill ? "100%" : PORTRAIT_WIDTH_VARS[size]}
+  style:width={fill || headOnly ? "100%" : PORTRAIT_WIDTH_VARS[size]}
   style:height={poster ? "100%" : undefined}
   style:object-fit={poster ? "cover" : undefined}
-  style:aspect-ratio={poster ? "430 / 658" : "5 / 6"}
-  aria-label={`${identity.given} ${identity.surname}`}
+  style:aspect-ratio={headOnly ? "232 / 235" : poster ? "430 / 658" : "5 / 6"}
+  aria-label={people[activeAppearance.baseId].name}
   {@attach feedback("AgentPortrait", () => ({
     seat,
     size,

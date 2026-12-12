@@ -146,7 +146,9 @@
       {#if session && session.mode !== "join"}
         <button type="button" onclick={() => downloadJson(session!.roomTitle + ".json", session!.exportSave())}>Download backup</button>
       {/if}
-      {#if session?.room && session.mode === "join"}
+      {#if session?.errorCode === "invalid-state"}
+        <button type="button" onclick={() => location.reload()}>Reload game</button>
+      {:else if session?.room && session.mode === "join"}
         <button type="button" onclick={() => leave(true, session!.room!)}>Try this room again</button>
       {/if}
       <button type="button" onclick={() => leave(true)}>Return home</button>
