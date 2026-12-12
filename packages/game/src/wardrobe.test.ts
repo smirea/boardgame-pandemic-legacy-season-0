@@ -339,3 +339,9 @@ test("A garment stays with its booklet across alias and player changes until its
     affiliation: "neutral",
   });
 });
+
+test("A late outfit change or seat claim cannot alter a completed campaign", () => {
+  const session = createGameSession({ world: toSave(createMilestoneScenario("finished-cia", { playerCount: 2 })).world });
+  expect(session.dispatch({ type: "FIT", player: "p1", ...black, slot: "baseId", value: "otto" }).ok).toBe(false);
+  expect(session.dispatch({ type: "TAKE_SEAT", player: "new-owner", seat: "seat-1", name: "Jo" }).ok).toBe(false);
+});

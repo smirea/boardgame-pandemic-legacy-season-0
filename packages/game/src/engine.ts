@@ -335,6 +335,7 @@ export function maxPickableEvents(
 /** Single legality truth for every command in every phase. Returns null if legal, else error reason. */
 export function reject(world: World, cmd: Command, undoDepth = 0): string | null {
   const phase = phaseOf(world);
+  if (phase === "finished") return "Campaign is already finished";
   const top = topFrame(world);
   const seat = seatOfPlayer(world, cmd.player);
   const game = world.game;
