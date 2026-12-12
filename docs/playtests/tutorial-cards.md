@@ -1,5 +1,7 @@
 # Printed field notes · December 12, 2026
 
+The integrated pass addresses the generic reverse and September trial condition. See the [current totals and follow-up](tutorial-check.md). The rehearsal below records the earlier branch.
+
 Campaign spoilers. T04, B04, G01 and E01 on `tutorial-card-topics`, based on `28b9d24`. Read [AGENTS.md](../../AGENTS.md) in full on entry, on handoff and immediately after every compaction before resuming.
 
 ## Face audit

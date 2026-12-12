@@ -1,5 +1,7 @@
 # Briefing field notes · December 12, 2026
 
+The integrated pass adds personnel, discretionary funding, assets and both annual review cues. See the [current totals and follow-up](tutorial-check.md). The rehearsal below records the earlier branch.
+
 Campaign spoilers. T03, B04, G01–03 and G09. Isolated Tutorials rehearsal from base `28b9d24` on `annotate-tutorial-briefings`. On handoff or immediately after compaction, read [AGENTS.md](../../AGENTS.md) in full before resuming.
 
 ## Audit

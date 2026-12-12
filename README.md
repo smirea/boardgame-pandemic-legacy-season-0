@@ -4,6 +4,10 @@ The playable interface is being rebuilt. The rules engine, campaign archive, sav
 
 Open `/` for the poster home, `/character-builder` to build a sample operative or `/debug` for the component indexes. The builder and debug controls use local previews and do not change campaign saves. Run the UI and API together for the Originals archive. It contains spoilers for the whole game.
 
+**At the table** · Leave **Show tutorials on this device** on for a guided start in the Prologue or January. Draw normally, step ahead or skip the tour. Hover, focus or select a marked phrase to recall its illustration. Escape closes the note. The table menu lets you turn help off or reset this campaign’s tips without affecting other players.
+
+**For authors** · Rehearse in [Tutorials](apps/ui/src/routes/debug/tutorials/+page.svelte) and compare the supplied material in [Originals](apps/ui/src/routes/debug/originals/+page.svelte). Follow the [authoring guide](docs/design/directives/008-tutorials.md) and [archive policy](docs/design/directives/009-originals.md). The [coverage report](docs/playtests/tutorial-check.md) contains campaign spoilers.
+
 | Section | Contents |
 | --- | --- |
 | [Cards](apps/ui/src/routes/debug/cards/+page.svelte) | Card families, printable sides and campaign markings |

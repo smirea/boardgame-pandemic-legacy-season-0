@@ -1,5 +1,7 @@
 # Debrief field notes
 
+The integrated pass addresses the March gate, Washington condition, D123 navigation, printed cover, Bugs and trial notes. See the [current totals and follow-up](tutorial-check.md). The rehearsal below records the earlier branch.
+
 Campaign spoilers · 12 December 2026 · T03, B04, G01–03, G09 · isolated rehearsal on base `28b9d24`.
 
 ## Coverage

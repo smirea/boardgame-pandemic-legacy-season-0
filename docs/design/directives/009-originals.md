@@ -12,4 +12,6 @@ During Coop’s first briefing the player can inspect the terms on the paper imm
 
 Open **Originals** for the entire [source archive](../../game/README.md), including alternate states, identical copies, text-only records and images without a component. Search both sides, flavor, descriptions and source notes. Offer optional collection, kind and media filters, enlarged images and links between records. A search for a printed Operations number finds the matching card even when its file uses a different ID.
 
+Use **Everything** to combine words across fields, **Content** for the transcription and dialogue, or **Description** for workshop labels, provenance, image notes and clarifications. Put a phrase in double quotes to keep its words together. Debug indexes may link directly to a record with `/debug/originals?id=player%2Fcairo` or a collection with `/debug/originals?collection=tile`. Keep one viewer and load the catalog only when this tab opens.
+
 **Working assumption.** Original images here means the supplied board game and workshop scans. Keep the game’s commissioned and generated illustrations, character art, symbols, models and textures.
