@@ -2,7 +2,7 @@ import type { CityId, Phase, PlayerView } from "@repo/game";
 import type { Pile } from "#lib/scene/cardMoves.ts";
 import type { Topic } from "./topics.ts";
 
-export type Landmark = "objectives" | "actions";
+export type Landmark = "objectives" | "actions" | "tools";
 type Target = { pile: Pile } | { city: CityId | "last-threat" } | { landmark: Landmark };
 type Step = { topic: Topic; target: Target; afterDraw?: number; prompt?: string; example?: "known-target" };
 export type Sequence = {

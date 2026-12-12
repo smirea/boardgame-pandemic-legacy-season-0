@@ -8,7 +8,7 @@ import type { Topic } from "./topics.ts";
 const readingKey = Symbol("Tutorial reading");
 type Choice = { topic: Topic; anchor?: string; mention?: Mention };
 type Line = { id: string; paused: boolean } & (
-  { ref: string; line: number; autoplay: boolean } | { topics: readonly Topic[] }
+  { ref: string; line: number; voiceUrl?: string } | { topics: readonly Topic[] }
 );
 
 export function provideReading(source: () => Line) {
@@ -27,8 +27,11 @@ export function provideReading(source: () => Line) {
   let picked = $state.raw<Choice>();
   let automatic = $state.raw<Choice>();
   const paused = $derived(!guide?.enabled || guide.suspended() || source().paused);
-  const timed = $derived(entries.some(m => m.at !== undefined));
   const speaking = $derived(soundscape.auditioningBeatId === moment);
+  const failed = $derived.by(() => {
+    const line = source();
+    return "voiceUrl" in line && !!line.voiceUrl && line.voiceUrl === soundscape.voiceError;
+  });
   const cue = $derived.by(() => {
     if (!speaking) return;
     const time = soundscape.voiceSeconds;
@@ -38,10 +41,16 @@ export function provideReading(source: () => Line) {
   $effect.pre(() => {
     void moment;
     void guide?.generation;
-    hover = picked = undefined;
+    hover = picked = automatic = undefined;
+  });
+
+  // Sample the player after the scene attempts autoplay. A stopped or completed clip must not restart the notes.
+  $effect(() => {
+    void moment;
+    void guide?.generation;
+    void failed;
     automatic = untrack(() => {
-      const line = source();
-      if (timed && "autoplay" in line && line.autoplay && soundscape.canSpeak) return;
+      if (speaking && entries.some(m => m.at !== undefined)) return automatic;
       const topic = topics.find(t => !guide?.seen(t));
       if (topic) return { topic, mention: entries.find(m => m.topic === topic) };
     });
@@ -50,6 +59,7 @@ export function provideReading(source: () => Line) {
   // The clock can stop while the line stays up. Only crossing a new phrase may replace a dismissed note.
   $effect.pre(() => {
     void moment;
+    void guide?.generation;
     const next = cue;
     if (next === undefined) return;
     const continuing = untrack(() => automatic?.topic === next?.topic);
@@ -60,7 +70,7 @@ export function provideReading(source: () => Line) {
   const active = $derived(!paused && requested && topics.includes(requested.topic) ? requested.topic : undefined);
   $effect(() => {
     const topic = active;
-    if (topic && (hover || picked || !timed || speaking)) untrack(() => guide?.remember(topic));
+    if (topic) untrack(() => guide?.remember(topic));
   });
 
   const reader = {

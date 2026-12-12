@@ -45,6 +45,11 @@
     view.game?.threatDiscard.at(-1)?.city : undefined);
   const goal = $derived(step?.example === "known-target" ?
     view.game?.objectives.find(o => o.status === "active" && o.targetCities?.length === 1)?.positions[0] : undefined);
+  const belowTools = $derived.by(() => {
+    const tools = guide.landmarks.get("tools");
+    if (!frame || !tools || !surface) return 0;
+    return tools.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 12;
+  });
   const target = $derived.by(() => {
     if (!surface || !step || !view.game) return;
     const place = step.target;
@@ -81,7 +86,8 @@
 {#if visible && sequence && step && target && surface}
   {@const left = !target.box && target.x > surface.width * 0.405}
   {@const x = left ? surface.width * 0.025 : surface.width * 0.785 - width}
-  {@const y = left ? Math.min(surface.height * 0.45, surface.toScreen(PILES.threat).y - surface.height * 0.1 - height / 2) : surface.height * 0.45}
+  {@const aboveDeck = surface.toScreen(PILES.threat).y - surface.height * 0.1 - height / 2}
+  {@const y = left ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.45, aboveDeck)) : surface.height * 0.45}
   {@const end = left || target.box ? x + width : x}
   {@const radius = target.radius * surface.width / 1440}
   {@const angle = Math.atan2(y - target.y, end - target.x)}

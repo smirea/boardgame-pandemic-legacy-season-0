@@ -7,6 +7,7 @@
   import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Table } from "#lib/scene/table.svelte.ts";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import MapInk from "./MapInk.svelte";
   import RoomChat from "./RoomChat.svelte";
@@ -21,6 +22,7 @@
     sequence?: boolean;
   } = $props();
 
+  const guide = getGuide();
   const buttons = [
     { tool: "ping", label: "Ping", key: "G", path: "M12 2v5m0 10v5M2 12h5m10 0h5M12 4a8 8 0 1 0 .01 0M12 11v2" },
     { tool: "pen", label: "Draw", key: "D", path: "M3 21l1-5L17 3a3 3 0 0 1 4 4L8 20zM14 6l4 4M4 16l4 4" },
@@ -278,7 +280,7 @@
   {/if}
 </div>
 {#if visible && (enabled || online)}
-  <nav class:sequence bind:this={rail} aria-label="Table talk" {@attach feedback("TableTalk", () => ({ tool: active }))}>
+  <nav class:sequence bind:this={rail} aria-label="Table talk" {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#if online}
       <button type="button" bind:this={chatButton} aria-label={unread ? "Room chat, unread messages" : "Room chat"}
         aria-keyshortcuts="/" aria-expanded={chat} class:unread onclick={toggleChat}>
