@@ -490,11 +490,11 @@ export function computeCampaignStats(world: World): CampaignStats {
   let totalEscalations = 0;
 
   for (const res of c.results) {
+    if (res.month === 0) continue;
     totalTurns += res.turns;
     totalIncidents += res.incidents;
     totalOutbreaks += res.outbreaks;
     totalEscalations += res.escalations;
-    if (res.month === 0) continue;
     monthGames += 1;
     if (res.evaluation === "SUCCEEDING") succeedingCount += 1;
     else if (res.evaluation === "ADEQUATE") adequateCount += 1;
@@ -530,7 +530,7 @@ export function computeCampaignStats(world: World): CampaignStats {
   }
 
   return {
-    totalGames: c.results.length,
+    totalGames: monthGames,
     monthGames,
     succeedingCount,
     adequateCount,

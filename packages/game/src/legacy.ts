@@ -767,6 +767,7 @@ export type DebriefContext = {
   objective?: ActiveObjective;
   disruptedCities?: CityId[];
   targetCity?: CityId;
+  discardUnspecifiedTarget?: boolean;
 };
 
 // The source also identifies the grant in saved decisions from before early stopping was supported.
@@ -836,8 +837,11 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 160: // Prologue Obj 1 complete: take unknown Europe card to hand
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       break;
-    case 166: // Prologue Obj 1 failed
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
+    case 166:
+    case 149:
+    case 134:
+    case 117:
+      if (ctx.discardUnspecifiedTarget && obj) finalizeUnknownTargetCard(world, obj, null);
       break;
     case 214:
     case 150:
@@ -874,9 +878,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 191: // Feb Obj 2 complete: take card + Ops 77 to Intel
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       addIntelCard(world, 77);
-      break;
-    case 149: // Feb Obj 2 failed
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
     case 163: // Feb attempt 1 FAILING -> replace Obj 1 with Ops 85
       readOperationsCard(world, 85);
@@ -1362,9 +1363,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 201: // Nov Obj 2 CIA complete: take target card to hand
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       break;
-    case 134: // Nov Obj 2 CIA failed
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
-      break;
     case 188: // Nov Pursuit complete: give 1 Action token + remove all Checkpoints
       clearPursuitAndCheckpoints(world, false);
       if (game && game.supplies.actionTokens > 0) {
@@ -1456,9 +1454,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       }
       break;
     }
-    case 117:
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
-      break;
     case 184: // Dec Sabik Bring Cooper to Sabik -> choose allow (138) or stop (158)
       if (game && obj) {
         pushDecision(world, { t: "december-choice", variant: "sabik-cooper", objectiveId: obj.id });
@@ -2919,7 +2914,7 @@ export function getsLateAttempt(c: Pick<Campaign, "month" | "attempt">, evaluati
   return evaluation === "FAILING" && c.attempt === 1 && c.month > 0 && c.month < 12;
 }
 
-export function resolveGameEndSteps(world: World, originalTrainingText = false): void {
+export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean }): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -2941,7 +2936,7 @@ export function resolveGameEndSteps(world: World, originalTrainingText = false):
       status: "failed",
       detail: `${obj.title} failed at game end -> Debrief ${debriefNum}`,
     });
-    readDebrief(world, debriefNum, { objective: obj, targetCity });
+    readDebrief(world, debriefNum, { objective: obj, targetCity, discardUnspecifiedTarget: recorded?.discardUnspecifiedTarget });
     pushEffect(world, { t: "resolve-postgame" });
     return;
   }
@@ -2972,7 +2967,7 @@ export function resolveGameEndSteps(world: World, originalTrainingText = false):
       [
         `Step 1 (Check Objectives): ${completedCount} completed, ${failedCount} failed -> ${evaluation}.`,
         `${fundingNote} Because this is the Prologue (Rulebook p. 16), Steps 2 (Check Cities), 3 (Check Legacy Deck), and 5 (Prepare/Spend Budget) are skipped: no permanent changes are made, no Surveillance stickers are added, and January starts at Funding 5.`,
-        `Step 4 (Check Game End Area): Returned ${game.gameEndArea.length} card(s) to the Threat ${originalTrainingText ? "deck" : "discard pile"}.`,
+        `Step 4 (Check Game End Area): Returned ${game.gameEndArea.length} card(s) to the Threat ${recorded?.originalTrainingText ? "deck" : "discard pile"}.`,
         `Step 6 (Clean Up): Ready to play the Prologue again or advance to January.`,
       ].join("\n"),
     );

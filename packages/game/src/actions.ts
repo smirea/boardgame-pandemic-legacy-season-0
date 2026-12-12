@@ -963,7 +963,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
   }
 }
 
-export function applyAction(world: World, seat: SeatId, action: Action): void {
+export function applyAction(world: World, seat: SeatId, action: Action, discardUnspecifiedTarget = false): void {
   const game = world.game!;
   const player = game.players[seat];
   const loc = player.location;
@@ -1208,6 +1208,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
           seat,
           objective: obj,
           targetCity,
+          discardUnspecifiedTarget,
         });
         checkAllObjectivesResolved(world);
         break;

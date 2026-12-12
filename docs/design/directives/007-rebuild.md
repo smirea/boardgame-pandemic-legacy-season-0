@@ -60,3 +60,9 @@ The table council considered two questions about shared information and control.
 - Follow the scope of the reading. Debrief 192 affects the passports held in that mission. Debrief 231 also reaches the reserve. Resolve one page at a time so everyone sees the scratch before its consequence and each player chooses from the stickers still available.
 - A holder answers for every page of their passport. Use their hand for discards and their pawn’s location for regional liabilities. Put the sticker on the scratched alias even if the player was using another identity. A flame retires only the marked identity and triggers the usual loss of hand, return to Washington and temporary replacement for its holder.
 - A reserve passport has no hand or pawn. For a liability on an unassigned booklet, the first seat handles the sticker for the table and uses Washington as the starting location. This convention covers a case the printed instructions leave open.
+
+## Leaving training and filing unknown targets
+
+Use the same minimum of two seated players to skip training as to play it. Changing the roster cancels an unsubmitted confirmation. Keep every Prologue report in the training history. Count games, turns, incidents, outbreaks and escalations toward the campaign from January onward. The Game End cards go to the Threat discard in step 4.
+
+Acquire reveals an unknown target even on a miss. Leave it under the objective until cleanup unless a debrief explicitly moves it. That distinction matters because some abilities can take a card from the Player discard. On a timeout, 166, 149, 134 and 117 leave an unidentified target hidden. The explicit directions in 161, 193 and 195 put it in the discard face up. Keep recorded moves intact when revisiting earlier games.

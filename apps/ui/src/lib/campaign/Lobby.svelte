@@ -22,7 +22,7 @@
   const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
-  let skipping = $state(false);
+  let skipping = $state<string>();
   let copied = $state("");
 
   async function invite() {
@@ -115,18 +115,18 @@
       {/each}
     </div>
     <footer>
-      {#if skipping && january}
+      {#if skipping === session.revision && january}
         <p>Begin the permanent campaign? You can repeat training until you leave it.</p>
-        <button type="button" onclick={() => skipping = false}>Stay here</button>
+        <button type="button" onclick={() => skipping = undefined}>Stay here</button>
         <button type="button" class="primary" onclick={() => session.send(january!.command)}>Begin January →</button>
       {:else}
         <Briefcase {view} oncommand={(cmd) => session.send(cmd)} />
         {#if january}
-          <button type="button" class:primary={played} onclick={() => skipping = true}>{played ? "Continue to January" : "Skip training"}</button>
+          <button type="button" class:primary={played} onclick={() => skipping = session.revision}>{played ? "Continue to January" : "Skip training"}</button>
         {/if}
         {#if start}
           <button type="button" class:primary={!played || !january} onclick={() => session.send(start!.command)}>{played ? "Replay" : "Start"} {month} →</button>
-        {:else}<p>{seated ? "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
+        {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
       {/if}
     </footer>
   </main>

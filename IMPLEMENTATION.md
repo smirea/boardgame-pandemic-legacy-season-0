@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `ea289a3`, verified grade disclosure, Prologue judgment, calendar closure and Game End transfers before the budget vote Six checks passed with 168 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `9946e73`, verified the two-seat minimum, repeated training totals and unknown targets on missed or expired objectives. Six checks passed with 170 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -402,6 +402,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `295c496` | E01 E10–11 M03 · [Setup order](docs/playtests/spring-check.md) and [loss timing](docs/playtests/threat-check.md) | Restored all 60 positions on both sides of the timing change. Both laptops showed the ninth city, named infections and funding in sequence. |
 | 2026-12-12 · after `9b0e3dc` | E08 E10 · [Escalations through the last step](docs/playtests/threat-check.md#escalations-through-the-last-step) | 96 pair histories, 304 resumptions, six additional recordings and both built laptop sizes. Game End timing at the budget handoff remains open. |
 | 2026-12-12 · after `ea289a3` | B05–07 G04 H06 M00 M10 · [Grade and calendar](docs/playtests/sound-check.md#evaluation-and-month-handoff), [Game End](docs/playtests/threat-check.md#game-end-before-the-budget-vote) | 89 positions matched on restore and replay. Verified meter changes, calendar poses, fast advances and the held piles in the built app. Listening remains open. |
+| 2026-12-12 · after `9946e73` | B04 D03 M00–01 M02 M03 M04 M11–12 · [opening alternatives](docs/playtests/opening-check.md) | Both laptop sizes, 29 recordings including historical misses, and three seats plus a spectator checked across seven failure debriefs. Two practice games left January totals at zero. |
 
 ### Milestone follow-through
 
@@ -440,7 +441,8 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases.
 - [x] G09, M07, M09, M12S. Retire Operations 70–75 before the new briefing.
 - [x] G09, M05, H04. Check D223 timing and cover protection on a PEARL room reward.
-- [ ] M00–01, D03, B09. Check the one-seat skip, repeated training totals, replacement names, occupation and unassigned passport choices, and the exact Prologue cleanup instructions.
+- [x] M00–01, D03, B09. Require two seats to leave training, separate practice results from campaign totals, preserve distinct replacement names and follow the Prologue cleanup instructions.
+- [ ] M00–01, D03, F02. Let players choose temporary occupations and sign all four passports, including unassigned booklets.
 - [x] H03, M12C. Respect D144’s distinct instructions and keep Door 41 visible when Area 8 opens later.
 - [x] F02, F04. Keep the inactive booklet’s spent powers and close the fitting when its owner loses control or the alias burns.
 - [ ] F01, F05. Resolve claimed faces in the builder.

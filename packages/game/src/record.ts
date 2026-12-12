@@ -152,6 +152,7 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
   for (const { command, patch } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
+    if (command.type === "BEGIN_JANUARY" && patch.some(({ p, v }) => p[2] === "month" && v === 1)) rules.oneSeatJanuary = true;
     if (command.type === "DRAW_PLAYER_CARDS" && patch.some(({ p }) => p[2] === "playerDiscard") &&
       !patch.some(({ p }) => p[2] === "escalationsInPlay")) rules.earlyEscalationDiscard = true;
     const readings = new Set<string>();
@@ -165,6 +166,8 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       if (p[2] !== "log" || !("t" in v)) continue;
       if (v.t === "reading" && "ref" in v && typeof v.ref === "string") readings.add(v.ref);
       if (v.t === "reserve-cover" && !("holder" in v)) rules.simultaneousPassports = true;
+      if (v.t === "note" && "text" in v && typeof v.text === "string" &&
+        v.text.startsWith("Moved hidden target card ")) rules.discardUnspecifiedTarget = true;
       if (command.type !== "FLIP_OPENING_THREAT" && v.t === "note" &&
         "text" in v && typeof v.text === "string" && v.text.startsWith("Rule B setup:")) rules.earlyInfections = true;
     }

@@ -338,6 +338,10 @@ export function maxPickableEvents(
 
 /** Single legality truth for every command in every phase. Returns null if legal, else error reason. */
 export function reject(world: World, cmd: Command, undoDepth = 0): string | null {
+  return refusal(world, cmd, undoDepth);
+}
+
+function refusal(world: World, cmd: Command, undoDepth: number, recorded?: RecordedRules): string | null {
   const phase = phaseOf(world);
   if (phase === "finished") return "Campaign is already finished";
   const top = topFrame(world);
@@ -449,6 +453,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (phase !== "lobby") return "Can only advance to January from the lobby";
       if (!seat) return "Join the table first";
       if (c.month !== 0) return "Already past the Prologue";
+      if (!recorded?.oneSeatJanuary && world.table.seats.length < 2) return "Seat a second player before leaving training";
       return null;
     }
 
@@ -632,6 +637,8 @@ export interface RecordedRules {
   earlyInfections?: boolean;
   earlyEscalationDiscard?: boolean;
   originalTrainingText?: boolean;
+  oneSeatJanuary?: boolean;
+  discardUnspecifiedTarget?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
 }
@@ -719,7 +726,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       else evaluatePsych2(world);
       break;
     case "resolve-postgame":
-      resolveGameEndSteps(world, rules.originalTrainingText);
+      resolveGameEndSteps(world, rules);
       break;
     case "clear-end-area":
       finishGameEndSteps(world, frame.surveillance, frame.contamination);
@@ -913,7 +920,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "ACTION":
-      applyAction(world, seat!, cmd.action);
+      applyAction(world, seat!, cmd.action, rules?.discardUnspecifiedTarget);
       break;
 
     case "PLAY":
@@ -1030,7 +1037,7 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
     }
   },
   ...seasonHandlers(history),
-  check: (state, cmd) => reject(state.world, cmd, state.undo.length),
+  check: (state, cmd) => refusal(state.world, cmd, state.undo.length, history?.get(cmd)),
   afterStep: (before, after, cmd) => {
     if (cmd.type === "ACTION") {
       const reveals = actionReveals(before.world, cmd.action);

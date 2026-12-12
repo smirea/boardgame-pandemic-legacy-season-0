@@ -58,6 +58,28 @@ function startPlayingGame(seed = 10, playerCount: 2 | 3 | 4 = 3): GameSession {
 }
 
 describe("Pandemic Legacy: Season 0 rules", () => {
+  test("one seat cannot permanently skip training before the table can start", () => {
+    const session = createGameSession({ seed: 42 });
+    const begin = { type: "BEGIN_JANUARY", player: "p1" } as const;
+    send(session, { type: "JOIN", player: "p1", name: "Jo" });
+    expect(session.dispatch(begin).ok).toBe(false);
+    send(session, { type: "JOIN", player: "p2", name: "Kit" });
+    send(session, begin);
+    expect(session.state.world.campaign.month).toBe(1);
+  });
+
+  test("a failed Acquire flips the training target but leaves it under the objective", () => {
+    const before = toSave(createMilestoneScenario("prologue-play", { seed: 42, playerCount: 3 })).world;
+    const game = before.game!;
+    const target = game.objectives.find(o => o.kind === "unknown-city")!;
+    game.teams["soviet-1"]!.city = "east-berlin";
+    const session = createGameSession({ world: before });
+    send(session, { type: "ACTION", player: "p1", action: { a: "acquire-targets", objective: target.id } });
+    const view = viewFor(session.state.world, "p2").game!;
+    expect(view.objectives.find(o => o.id === target.id)).toMatchObject({ status: "failed", targetRevealed: true });
+    expect(view.playerDiscard.map(card => card.id)).not.toContain(target.hiddenCardId);
+  });
+
   test("both Escalations stay out of the Player discard until the second one resolves", () => {
     const initial = stagePhase(startPlayingGame().state.world, "playing.draw");
     const game = initial.game!;
@@ -1082,6 +1104,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(c.funding).toBe(5);
     expect(c.results).toHaveLength(1);
     expect(c.results[0]!.month).toBe(0);
+    expect(viewFor(s.state.world, "p1").campaignStats).toMatchObject({ totalGames: 0, totalTurns: 0, totalIncidents: 0 });
     expect(c.results[0]!.evaluation).toBe("SUCCEEDING");
     expect(c.readings.some((r) => r.ref === "prologue-end" && r.text.includes("SUCCEEDING"))).toBe(true);
   });
