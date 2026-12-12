@@ -75,30 +75,55 @@
 
   const browsing = $derived(small && lastStack === handId && hand.length > 0);
   let keyboard = $state(false);
+  let departureY: number | undefined;
 
   function browse(event: FocusEvent | PointerEvent) {
     if (!small) return;
+    if (event instanceof PointerEvent && (!browsing || event.target === event.currentTarget)) {
+      departureY = browsing && departureY !== undefined ? Math.min(departureY, event.clientY) : event.clientY;
+    } else {
+      departureY = undefined;
+    }
     lastStack = handId;
     keyboard = event.type === "focusin";
   }
 
   function closeStack() {
-    if (browsing) lastStack = undefined;
+    if (lastStack === handId) lastStack = undefined;
   }
 
   function leaveStack(event: FocusEvent & { currentTarget: HTMLElement }) {
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) closeStack();
   }
 
-  $effect(() => {
-    if (!browsing || !keyboard) return;
-    // Keyboard inspection can return focus while the pointer is already over the map.
-    function followPointer() {
-      if (!handRoot.querySelector(".cards:hover")) closeStack();
+  function trackStack(cards: HTMLElement) {
+    const fan = cards.querySelector<HTMLElement>(".fan")!;
+    function leave() {
+      closeStack();
+      const focus = document.activeElement;
+      if (focus instanceof HTMLElement && cards.contains(focus)) focus.blur();
     }
-    window.addEventListener("pointermove", followPointer, { once: true });
-    return () => window.removeEventListener("pointermove", followPointer);
-  });
+    function followPointer(event: PointerEvent) {
+      if (event.target instanceof Node && cards.contains(event.target)) return;
+      // Allow diagonal travel to the spread without intercepting clicks on the portraits in between.
+      if (event.type === "pointermove" && departureY !== undefined && event.clientY > departureY) {
+        const row = fan.getBoundingClientRect();
+        if (event.clientY < row.top && event.clientX >= row.left && event.clientX <= row.right) return;
+      }
+      leave();
+    }
+    $effect(() => {
+      if (!browsing) return;
+      const controller = new AbortController();
+      const options = { signal: controller.signal, capture: true };
+      window.addEventListener("pointermove", followPointer, options);
+      window.addEventListener("pointerdown", followPointer, options);
+      document.documentElement.addEventListener("pointerleave", leave, { signal: controller.signal });
+      window.addEventListener("blur", leave, { signal: controller.signal });
+      return () => controller.abort();
+    });
+    return closeStack;
+  }
 </script>
 
 <section bind:this={handRoot}
@@ -147,7 +172,7 @@
     </span>
   </button>
   {#if hand.length}
-    <div class="cards" onpointermove={browse} onpointerleave={closeStack} onfocusin={browse} onfocusout={leaveStack}>
+    <div class="cards" {@attach small ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
       <div class="fan">
         {#each hand as item, i (item.id)}
           {@const request = requests?.get(item.id)}
