@@ -83,3 +83,9 @@ After `857b598`, the first sealed objective stopped at PEARL with nineteen face-
 - The CLI independently replayed two six-command histories, one from the earlier full reading and one with the interruptions. All 43 saved presentation positions in each history reopened at their own reading or handling step. The shared projection also shows May’s assigned token during the subsequent reports.
 
 These cases used controlled states. The continuing campaign has yet to reach the choice.
+
+## Rewind past the offer
+
+I reproduced the remaining disclosure on the built Replay screen. With the pointer over the accepted offer pin, Arrow Left hid the pin but left its answer in the tooltip. Home kept the answer at frame zero. The shared transport now checks whether a highlighted entry is still in the visible list and drops the hint immediately when the entry disappears.
+
+I repeated this with the published boardgame-engine 0.4.3 on the same staged 44-frame November recording, at 1440×932 and 1728×1117. Arrow Left from 44 to 43 and Home to zero removed both the button and tooltip. End brought back only the button. A fresh hover or Tab showed the hint, Enter selected the marker and leaving the marker cleared the hint. Neither window scrolled. This covers a local replay, including the shared control used by other games.

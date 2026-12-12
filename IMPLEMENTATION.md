@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `7d805e2`, verified the production room relay and interrupted host and guest connections in three isolated browser profiles. Six checks passed with 171 tests. July resumed from identity selection on `8434698` with the same three players. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `8434698`. Pending reviews cover D05 and feedback, cover loss, setup and timing, temporary identities and signatures, July votes and pursuit, catalog errors and Event grants. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `9f1a3b0`, verified rewind against the published shared replay transport at both laptop sizes Six checks passed with 171 tests. July resumed from identity selection on `8434698` with the same three players. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `057db03` and checked signing separately. Reopened M00–01 and F02 for shared temporary cards, first player timing and reserve portraits. Reopened D05 for invalid saved phases and choices, older Prologue recordings and lobby receipts. The passport review also found inactive burns, stale decisions and a misleading Langley receipt. Pending reviews cover draw timing, July votes and pursuit, catalog errors and Event grants. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. After a quota interruption the original three players resumed July at identity selection. Kit chose Dr. Bennett and began the first turn. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -184,7 +184,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [x] D02 Exercise solo multi-hand, local pass-and-play and networked games for two, three and four seats. Name, claim, leave, reclaim, assign a passport, invite, join a listed or protected room and handle errors. Prove identity separation across browser profiles.
 - [ ] D03 Validate who can start, repeat the Prologue or begin January, choose a starting alias and resume a later month. Preserve campaign ownership, seating changes, available identities and personal wardrobe notices.
 - [x] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
-- [x] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
+- [ ] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
 - [ ] D06 Record setup through the final consequence of each attempt, including out-of-turn decisions and between-game events. Run replay through the same table and conductor, with pause, seek, speed, progress and inspection. Seeking cannot alter a save, confirm a choice or repeat a reward.
 - [ ] D07 Handle unavailable assets, network failure, loading, incompatible versions and interrupted recovery with a specific way forward. Do not let a blank or misleading table become the first sign of a problem.
 
@@ -206,7 +206,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 ## F · Operatives, paperwork and lasting changes
 
 - [ ] F01 Use [one portrait painter](apps/ui/src/lib/agents/identity.svelte.ts) across builder, seat, map, identity, vote and rewards. Verify every compatible base, cut, collar, hat, glasses, hair, facial hair, pin, contrast, crop and frame combination at the relevant sizes.
-- [x] F02 Keep the [builder and passport direction](docs/design/directives/002-operatives.md). Choose, preview, change, remove, inspect a real booklet and return without losing a draft. Sign explicitly, handle occupation conflicts and give each player control of their own identity.
+- [ ] F02 Keep the [builder and passport direction](docs/design/directives/002-operatives.md). Choose, preview, change, remove, inspect a real booklet and return without losing a draft. Sign explicitly, handle occupation conflicts and give each player control of their own identity.
 - [x] F03 Land each issued passport separately. Pull any issued booklet from the stack, open it, turn pages and return it. Fit the identity, signature, seals, occupation, specialization, gear, uses, liabilities, status and actual visits on a fully equipped spread. Never hint at a future booklet.
 - [ ] F04 Scratch cover, mitigate, discover a liability, choose among valid marks, burn, replace with a temporary identity and apply effects to the correct person or booklet. Handle simultaneous losses, a dead contact and permanent marks shared across aliases. Make keyboard handling equally deliberate.
 - [ ] F05 Follow the [travel house rule](docs/wardrobe.md) across four colors and three affiliations. A first arrival marks only the correct register. Keep temporary aliases, repeated cities, sharing, reserve, fit restrictions, per-viewer New flags, changing groups, undo and reconnect correct.
@@ -242,8 +242,8 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 
 Each row needs the normal path and evidence for its conditional outcomes. Use [the archive](docs/game/records), [Legacy implementation](packages/game/src/legacy.ts), [rulebook and clarifications](docs/game/rules/rulebook.md) and [story map](docs/design/campaign.md) for exact content. The cues below are reminders of what distinguishes each month. Never force a discovery because it is on this list.
 
-- [x] M00 **Prologue** · `00-01–05`. Introduce Coop, temporary aliases, two objectives, notes, the closed box and first turn cycle. Reach both success and failure readings. Repeat without permanent penalties, or proceed to January. Check the direct January entry too.
-- [x] M01 **January** · `01-01–10`. Issue the first Allied booklets. Sign and fit, answer questions 1–3, resolve the simultaneous targets and the search, file one of Operations 60/61 when earned and destroy the other. See the first assessment record, evaluation and upgrades.
+- [ ] M00 **Prologue** · `00-01–05`. Introduce Coop, temporary aliases, two objectives, notes, the closed box and first turn cycle. Reach both success and failure readings. Repeat without permanent penalties, or proceed to January. Check the direct January entry too.
+- [ ] M01 **January** · `01-01–10`. Issue the first Allied booklets. Sign and fit, answer questions 1–3, resolve the simultaneous targets and the search, file one of Operations 60/61 when earned and destroy the other. See the first assessment record, evaluation and upgrades.
 - [x] M02 **February** · `02-01–10`. Open L and 35. Resolve African trials in a single action, including partial or no disruption, exposure or none, write-in infections and unused cards. Cover doors 46, F and 12, the Operations 77 clue and retry.
 - [x] M03 **March** · `03-01–09`. Open 0001, add the initial supply and rules, handle treatment, contamination and outbreaks or an uneventful board. Complete question 4 before evaluation 1, apply restrictions and receive the discretionary budget. Cover A and 13.
 - [x] M04 **April** · `04-01–23`. Submit the transmission report. Open 0007, issue Neutral booklets and enable switching, transport and action tokens. Introduce symptoms, trials and the first control center. Cover H, 29, J, 40, 44, 11, 16, 18 and Operations 78.
@@ -413,10 +413,11 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `272d71a` | B04 E01 G01 G09 M04–07 · [Legacy Events](docs/playtests/print-check.md#legacy-instructions-and-the-event-pool) | Reconciled the three reports of missing Events. All eight instructions explain where the cards follow. Checked scans and print, a July pocket and both April draws, including the intervening face-down card. Shared projection now files each Event when its own reading ends. |
 | 2026-12-12 · after `792afda` | M00–06 P05–06 · [first seven attempts](docs/playtests/seaside.md#integrated-replay-through-june) | Verified the three-seat earned history through July setup, 1,482 commands and 1,889 frames. Matched each completed month to its controlled alternatives. Repeated training and entered January at both laptop sizes. M00–06 checked for the walkthrough. Follow-up review pending, P05–06 open. |
 | 2026-12-12 · after `7d805e2` | D04 · [Production room](docs/playtests/network-check.md#production-room-recheck) | Both WebSocket paths worked, the room delivered chat once and guests recovered the same turn and marks. Erasing crossed strokes preserved the other player’s ink. Earlier rehearsals covered replacement tabs and version mismatch. No public deployment or internet traversal was tested. |
+| 2026-12-12 · after `9f1a3b0` | B04 D06 · [Replay hints](docs/playtests/november-check.md#rewind-past-the-offer) | Hover, rewind, forward seek and keyboard selection on boardgame-engine 0.4.3. |
 
 ### Milestone follow-through
 
-- [ ] B04 D06. Clear a hovered replay marker’s description when seeking back past its first disclosure. Neon found this after verifying the November choice and all objective retirements at `8434698`.
+- [x] B04 D06. Clear a hovered replay marker’s description when seeking back past its first disclosure. Neon found this after verifying the November choice and all objective retirements at `8434698`.
 
 - [x] D05. Reject damaged top-level saves, malformed training snapshots and unplayable team and seat state in both recording slots before import.
 - [x] B03, E11, M07. Explain the Pursuit rules during inspection and show the next spread from current positions.
@@ -451,15 +452,15 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] D04. Verified the [built production relay](docs/playtests/network-check.md#production-room-recheck) with one host and two WebRTC guests on loopback.
 - [x] B02–03, E09, F02, F04, G01, V04. Offer legal Undo during overflow, mark locked Symptoms and show treatment names. Retain keyboard focus after returning to a shared page and when the selected alias burns.
 - [x] E12, G07, M06. Clear Undo on tearing the last Call Sabik box.
-- [x] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases.
+- [ ] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases. Keep surviving pages selectable after a burn, preserve the active alias during inactive losses and show answered choices on the next scratch.
 - [x] G09, M07, M09, M12S. Retire Operations 70–75 before the new briefing.
 - [x] G09, M05, H04. Check D223 timing and cover protection on a PEARL room reward.
 - [x] M00–01, D03, B09. Require two seats to leave training, separate practice results from campaign totals, preserve distinct replacement names and follow the Prologue cleanup instructions.
-- [x] M00, D03. Let players choose distinct temporary occupations after the deal.
-- [x] M01, D03, F02. Let the group sign all four passports, including unassigned booklets.
+- [ ] M00, D03. Let players choose distinct temporary occupations after the deal. Verify a remote player can return a card for either of two seats. Reveal the first player after identity choices.
+- [ ] M01, D03, F02. Let the group sign all four passports, including unassigned booklets. Prevent stale signatures after a shared fitting. Protect issued portraits in old saves and leave every unclaimed face available.
 - [x] H03, M12C. Respect D144’s distinct instructions and keep Door 41 visible when Area 8 opens later.
 - [x] F02, F04. Keep the inactive booklet’s spent powers and close the fitting when its owner loses control or the alias burns.
-- [x] F01, F05. Keep claimed portraits in place and show the holder on hover and focus. Recheck remote release and keyboard selection.
+- [ ] F01, F05. Keep claimed portraits in place and show the holder on hover and focus. Recheck remote release and keyboard selection.
 - [ ] B04, B05, B08, G04, G07. Scope scores and peeks, disclose finished readings, make scratches follow their cause, read box 0005 before destroying the deck, bind handling cues at the gesture and pause for January signing at 01-02.
 - [x] B02, C02, C04, C10. Keep passive orders readable, close the spread on map entry and return to the selected card by keyboard.
 - [x] F05. Check arrival stamps clear of other people and objectives at maximum load.
