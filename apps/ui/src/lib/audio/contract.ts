@@ -106,6 +106,7 @@ export type AudioMixSettings = {
   sfx: number;
   voice: number;
   voiceEnabled: boolean;
+  voiceRate: number;
 };
 
 export const DEFAULT_AUDIO_SNAPSHOT: AudioStateSnapshot = {

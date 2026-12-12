@@ -20,9 +20,9 @@
   {/each}
   <label>
     Speed
-    <input type="range" min="0.5" max="2" step="0.05" value={soundscape.voiceRate}
-      aria-label="Speech speed" oninput={(e) => soundscape.setVoiceRate(e.currentTarget.valueAsNumber)} />
-    <span>{soundscape.voiceRate}×</span>
+    <input type="range" min="0.5" max="2" step="0.05" value={audioSettings.voiceRate}
+      aria-label="Speech speed" oninput={(e) => audioSettings.update({ voiceRate: e.currentTarget.valueAsNumber })} />
+    <span>{audioSettings.voiceRate}×</span>
   </label>
   <div>
     <button type="button" aria-pressed={audioSettings.muted} onclick={() => soundscape.toggleMute()}>
@@ -31,7 +31,7 @@
     <button type="button" aria-pressed={audioSettings.voiceEnabled} onclick={() => soundscape.toggleVoice()}>
       Voices {audioSettings.voiceEnabled ? "on" : "off"}
     </button>
-    <button type="button" onclick={() => { audioSettings.reset(); soundscape.setVoiceRate(1); }}>Defaults</button>
+    <button type="button" onclick={() => audioSettings.reset()}>Defaults</button>
   </div>
 </fieldset>
 

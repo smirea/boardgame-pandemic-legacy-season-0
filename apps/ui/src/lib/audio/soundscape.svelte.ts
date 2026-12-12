@@ -63,7 +63,6 @@ class SoundscapeEngine {
   #voice: HTMLAudioElement | null = null;
   #voiceSource: MediaElementAudioSourceNode | null = null;
   voiceError = $state<string | null>(null);
-  voiceRate = $state(1);
   #voiceDuck = $state(1);
   #stingerDip = $state(1);
   #stingerTimer: ReturnType<typeof setTimeout> | null = null;
@@ -78,8 +77,9 @@ class SoundscapeEngine {
     audioSettings.subscribe(() => {
       if (!this.canSpeak) {
         this.stopVoice();
-      } else if (this.#voice && !this.#voiceSource) {
-        this.#voice.volume = audioSettings.master * audioSettings.voice;
+      } else if (this.#voice) {
+        if (!this.#voiceSource) this.#voice.volume = audioSettings.master * audioSettings.voice;
+        if (this.#voice.playbackRate !== audioSettings.voiceRate) this.#voice.playbackRate = audioSettings.voiceRate;
       }
       if (audioSettings.muted) this.#stopMeter();
       else if (this.playing) this.#runMeter();
@@ -344,7 +344,7 @@ class SoundscapeEngine {
     this.unlocked = true;
     const audio = new Audio(url);
     audio.preload = "auto";
-    audio.playbackRate = this.voiceRate;
+    audio.playbackRate = audioSettings.voiceRate;
     const ctx = liveContext();
     const rig = liveRig();
     if (ctx && rig) {
@@ -402,12 +402,6 @@ class SoundscapeEngine {
     this.auditioningCast = null;
     this.auditioningBeatId = null;
     this.voiceError = null;
-  }
-
-  setVoiceRate(rate: number) {
-    if (!Number.isFinite(rate) || rate < 0.5 || rate > 2) throw new Error("Invalid voice speed");
-    this.voiceRate = rate;
-    if (this.#voice) this.#voice.playbackRate = rate;
   }
 
   auditionVoice(memberId: CharacterId, beatId?: string) {

@@ -8,6 +8,7 @@ export const DEFAULT_MIX: AudioMixSettings = {
   sfx: 0.85,
   voice: 0.95,
   voiceEnabled: true,
+  voiceRate: 1,
 };
 
 /** The pre-mixer build kept only mute and one volume under this key; it seeds the mixer once. */
@@ -47,6 +48,8 @@ function sanitize(stored: Partial<AudioMixSettings> | undefined): AudioMixSettin
     sfx: clamp01(s.sfx, DEFAULT_MIX.sfx),
     voice: clamp01(s.voice, DEFAULT_MIX.voice),
     voiceEnabled: typeof s.voiceEnabled === "boolean" ? s.voiceEnabled : DEFAULT_MIX.voiceEnabled,
+    voiceRate: typeof s.voiceRate === "number" && s.voiceRate >= 0.5 && s.voiceRate <= 2
+      ? s.voiceRate : DEFAULT_MIX.voiceRate,
   };
 }
 
@@ -58,6 +61,7 @@ class AudioSettings implements AudioMixSettings {
   sfx = $state(DEFAULT_MIX.sfx);
   voice = $state(DEFAULT_MIX.voice);
   voiceEnabled = $state(DEFAULT_MIX.voiceEnabled);
+  voiceRate = $state(DEFAULT_MIX.voiceRate);
 
   #listeners = new Set<() => void>();
 
@@ -77,6 +81,7 @@ class AudioSettings implements AudioMixSettings {
     this.sfx = mix.sfx;
     this.voice = mix.voice;
     this.voiceEnabled = mix.voiceEnabled;
+    this.voiceRate = mix.voiceRate;
   }
 
   #emit() {
@@ -91,6 +96,7 @@ class AudioSettings implements AudioMixSettings {
       sfx: this.sfx,
       voice: this.voice,
       voiceEnabled: this.voiceEnabled,
+      voiceRate: this.voiceRate,
     };
   }
 
