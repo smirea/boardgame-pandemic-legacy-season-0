@@ -9,7 +9,7 @@
   import { pack } from "@repo/game";
   import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
-  import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
+  import { cityAt, CITY_POS, CITY_TILES, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
   import {
     CITY_NAME_SIZE,
     mapStickerKey,
@@ -179,7 +179,16 @@
   );
   // Destructure `invalidate` after `restWhenStill` wraps the scheduler so `moved()` wakes a sleeping renderer.
   const { invalidate } = useThrelte();
-  interactivity();
+  interactivity({
+    filter(hits) {
+      // The portrait's transparent corners and hover enlargement can reach the next city's print.
+      if (!hits.some(({ object }) => object.userData.standeeCity)) return hits;
+      const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
+      if (!uv) return hits;
+      const city = cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
+      return city ? hits.filter(({ object }) => !object.userData.standeeCity || object.userData.standeeCity === city) : hits;
+    },
+  });
 
   // svelte-ignore state_referenced_locally
   const stage = table.stage;

@@ -241,6 +241,7 @@
       >
         {#if standeeTex}
           <T.Mesh
+            userData={{ standeeCity: city }}
             position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
             renderOrder={5}
             castShadow

@@ -120,7 +120,10 @@ const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: n
 
 export function standOffset(city: CityId): number {
   if (labelOffset(city) < 0) return 15;
-  return city === "washington" ? -5 : -14;
+  // These stands share their northern clearance with Tokyo, Prague, Toronto and New York.
+  if (city === "osaka" || city === "istanbul") return 10;
+  if (city === "atlanta" || city === "washington") return 4;
+  return -14;
 }
 
 export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
