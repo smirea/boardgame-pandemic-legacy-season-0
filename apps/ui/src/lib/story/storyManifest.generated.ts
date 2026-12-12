@@ -3557,7 +3557,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
 export function getStoryBeat(ref: string): StoryBeatMeta {
   const normalized = normalizeReadingRef(ref);
   const direct = STORY_BEAT_MANIFEST[normalized];
-  if (!direct) {
+  if (!direct || !Object.hasOwn(STORY_BEAT_MANIFEST, normalized)) {
     throw new Error(`Missing story beat for ref "${ref}" (normalized: "${normalized}")`);
   }
   return direct;

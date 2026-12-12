@@ -469,12 +469,22 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   },
 };
 
-function dispatchCue<K extends CueKind>(item: CueOf<K>, ctx: CueHandlerContext): void {
-  const binding = CUE_BINDINGS[item.cue] as CueBinding<K> | undefined;
-  if (!binding) {
-    throw new Error(`Unhandled AnimationCue "${String(item.cue)}" in CUE_BINDINGS`);
+function bindingFor<K extends CueKind>(kind: K): CueBinding<K> {
+  const binding = CUE_BINDINGS[kind] as CueBinding<K> | undefined;
+  if (!binding || !Object.hasOwn(CUE_BINDINGS, kind)) {
+    throw new Error(`Unhandled AnimationCue "${String(kind)}" in CUE_BINDINGS`);
   }
-  binding.run(item, ctx);
+  return binding;
+}
+
+export function partitionCues(cues: readonly AnimationCue[]) {
+  const overlay: AnimationCue[] = [];
+  const sequenced: AnimationCue[] = [];
+  for (const item of cues) {
+    if (bindingFor(item?.cue).visual === "overlay") overlay.push(item);
+    else sequenced.push(item);
+  }
+  return { overlay, sequenced };
 }
 
 /**
@@ -570,7 +580,7 @@ export class LiveCueSequencer {
       triggerShake: (amp, durationMs) => { if (!reduced) this.#triggerShake(amp, durationMs); },
     };
     for (const item of cues) {
-      dispatchCue(item, ctx);
+      bindingFor(item?.cue).run(item, ctx);
     }
   }
 

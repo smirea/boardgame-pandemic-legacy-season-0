@@ -2,7 +2,7 @@ import { getsLateAttempt, type AnimationCue, type CityId, type PassportColor, ty
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
-import { CUE_BINDINGS, LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
+import { LiveCueSequencer, partitionCues } from "#lib/session/cueSequencer.svelte.ts";
 import { boardOf, samePieces, travelMode, type Board, type Game } from "./board.ts";
 import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
 import type { Table } from "./table.svelte.ts";
@@ -111,6 +111,7 @@ export class BoardMotion {
   accept(cues: readonly AnimationCue[], view: PlayerView, root: HTMLElement, spectator: boolean) {
     const before = this.#last;
     if (before === view) return;
+    const { overlay, sequenced } = partitionCues(cues);
     const prev = before?.game;
     const game = view.game;
     // Shared readings can open doors and boxes before there is a board to animate.
@@ -151,9 +152,7 @@ export class BoardMotion {
     this.#backlog++;
     this.#pace();
     // A shared page can advance again before a previous card flight has landed.
-    const overlay = cues.filter(cue => CUE_BINDINGS[cue.cue].visual === "overlay");
     if (overlay.length) this.effects.ingest(overlay, view, this.table, spectator);
-    const sequenced = cues.filter(cue => CUE_BINDINGS[cue.cue].visual !== "overlay");
     this.#queue.enqueue(sequenced, { view, flights, spectator, modes }, async (items, batch, context) => {
       try {
         await this.#perform(items, batch, context);

@@ -1,4 +1,4 @@
-import { CAST_ROSTER } from "#lib/characters/cast.ts";
+import { CAST_ROSTER, characterPoseFor } from "#lib/characters/cast.ts";
 import { voiceManifest } from "#lib/characters/voices.generated.ts";
 import { getReadingDisposition, isWrittenReading, normalizeReadingRef } from "./dispositions.ts";
 import { getStoryBeat } from "./storyManifest.generated.ts";
@@ -13,8 +13,7 @@ export function storyLine(reference: string, index: number) {
   if (!line) throw new Error(`Missing line ${index} of ${ref}`);
   const actor = CAST_ROSTER.find((member) => member.id === line.speaker);
   if (!actor) throw new Error(`Unknown speaker for ${ref}`);
-  const pose = actor.poses?.find((p) => p.id === line.pose);
-  if (actor.id !== "narrator" && !pose) throw new Error(`Missing pose for ${ref} (${actor.id})`);
+  const pose = characterPoseFor(actor, line.pose, ref);
   if (isWrittenReading(ref)) {
     if (line.voiceUrl) throw new Error(`Unexpected recording for written reading ${ref}`);
   } else if (line.voiceUrl) {

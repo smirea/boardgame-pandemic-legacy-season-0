@@ -65,11 +65,15 @@ export type CastMemberFor<C extends CharacterId> = {
 
 export type CastMember = { [C in CharacterId]: CastMemberFor<C> }[CharacterId];
 
+export function characterPoseFor(actor: CastMember, poseId: PoseId | undefined, ref: string) {
+  if (actor.id === "narrator" && poseId === undefined) return undefined;
+  const pose = actor.poses?.find((entry) => entry.id === poseId);
+  if (!pose?.src) throw new Error(`Missing pose "${poseId ?? "unspecified"}" for ${actor.id} in ${ref}`);
+  return pose;
+}
+
 export function characterBustFor(actor: CastMember, poseId?: PoseId): string | null {
-  if (poseId && actor.poses) {
-    const match = actor.poses.find((p) => p.id === poseId);
-    if (match) return match.src;
-  }
+  if (poseId !== undefined) return characterPoseFor(actor, poseId, "portrait")!.src;
   return actor.poses?.[0]?.src ?? actor.cutoutUrl ?? null;
 }
 

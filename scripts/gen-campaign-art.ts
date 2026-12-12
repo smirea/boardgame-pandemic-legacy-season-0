@@ -884,6 +884,13 @@ async function writeArtManifest() {
   // Allow relapse lookup under both "special" and "symptom"
   manifest.symptom.relapse = "/art/cards/relapse.webp";
 
+  for (const [category, entries] of Object.entries(manifest)) {
+    for (const [id, url] of Object.entries(entries)) {
+      const file = resolve(STATIC_ROOT, url.replace(/^\//, ""));
+      if (!existsSync(file) || !statSync(file).size) throw new Error(`Missing card art for ${category}/${id} at ${file}`);
+    }
+  }
+
   // Sort every category alphabetically for deterministic git diffs
   const sorted = Object.fromEntries(
     (Object.keys(manifest) as ArtAssetCategory[]).map((cat) => [
@@ -915,12 +922,11 @@ const SYMPTOM_ALIASES: Record<string, string> = {
 
 export function getCardArtUrl(category: ArtAssetCategory, id: string): string {
   const bucket = CARD_ART_MANIFEST[category];
-  if (bucket[id]) return bucket[id];
+  if (typeof bucket?.[id] === "string" && bucket[id]) return bucket[id];
   const normalized = normalizeArtKey(id);
-  if (bucket[normalized]) return bucket[normalized];
-  if (category === "symptom" && SYMPTOM_ALIASES[normalized] && bucket[SYMPTOM_ALIASES[normalized]]) {
-    return bucket[SYMPTOM_ALIASES[normalized]];
-  }
+  if (typeof bucket?.[normalized] === "string" && bucket[normalized]) return bucket[normalized];
+  const alias = category === "symptom" && SYMPTOM_ALIASES[normalized];
+  if (typeof alias === "string" && bucket?.[alias]) return bucket[alias];
   throw new Error(\`Missing card art for \${category}/\${id} (normalized: \${normalized})\`);
 }
 `;

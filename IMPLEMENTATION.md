@@ -4,13 +4,13 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `f8b25be`, reconciled all 89 routes with the scan and verified all 27 inventory families. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `7f0c8ad`, verified named failures for story, artwork, cue and debug catalog errors and inspected the complete manual. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
 | Area | Verified in the integrated game | Still to resolve or prove |
 | --- | --- | --- |
-| A · Workbenches | 24 milestones and 25 scenarios share the production systems. Both new [December scenarios](docs/playtests/crowded-check.md) are also available on the CLI. | Check unknown dispositions, poses, cues and catalog entries. |
+| A · Workbenches | 24 milestones and 25 scenarios share the production systems. Both new [December scenarios](docs/playtests/crowded-check.md) are also available on the CLI. | Finish the shared contract audit and check each index against its interaction list. |
 | B–C · Table | Group votes, seat handovers, [map controls](docs/playtests/aim-check.md) and four full hands at both laptop sizes. | Motion interruptions, campaign disclosure boundaries and remaining movement and status cues. |
 | D–E · Sessions and actions | [Recovery](docs/playtests/contracts-check.md#campaign-first-then-replay), shared payment choices, individual draws and off-turn Events exercised. | Production signaling, all interrupt paths, refusals and [effect evidence](docs/playtests/effect-check.md). |
 | F · People and files | [Simultaneous signing](docs/playtests/wardrobe-shared-check.md), [passport editing and upgrades](docs/playtests/passport-edit.md), issued booklets, [travel](docs/playtests/travel-check.md), [manual](docs/playtests/reference-check.md) and shared forms. | Verify the remaining outfit and portrait combinations at all scales with the artwork owner. |
@@ -149,7 +149,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [ ] A05 Cover Cards, Decks, Pieces & Vehicles, Wardrobe, Travel Rewards, Symbology and Renderer end to end. Check both faces, markings, piles, empty and exhausted states, every miniature and security token, every fit, reward tier, glyph, draw, move and undo.
 - [x] A06 Add broad debug surfaces only where needed. Candidate groups are Table & Turns, Passports, Story & Sound, Box & Files, Infiltration and Campaign. Extend an existing group when it already serves the interaction. No parallel component trees.
 - [x] A07 Support reproducible seeds, 2/3/4 seats, active viewer, marked fixtures, all milestones, checkpoints, import/export, interrupted transitions and playback controls through existing debug facilities. Separate staged results from naturally reached states.
-- [ ] A08 Verify an unknown disposition, missing asset or pose, unsupported cue or missing catalog entry fails clearly at the earliest meaningful boundary. Keep the full printed rules inspectable in debug.
+- [x] A08 Verify an unknown disposition, missing asset or pose, unsupported cue or missing catalog entry fails clearly at the earliest meaningful boundary. Keep the full printed rules inspectable in debug.
 
 ## B · One path from a decision to the table
 
@@ -409,6 +409,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `390aba1` | B03 E11 M07 · [Pursuit inspection](docs/playtests/threat-check.md#inspecting-pursuit--december-12) | Both sizes, six spreads, failures in the built Table and through Home. The forecast uses current routes and teams. |
 | 2026-12-12 · after `693b5dd` | B09 D06 E02 F08 M07 · [July setup](docs/playtests/seaside.md#july-setup--follow-through-outside-the-earned-game) | Private drafts, competing binary and scale proposals, rejoin, held Enter, withdrawal and remote Event changes verified at both laptop sizes. |
 | 2026-12-12 · after `f8b25be` | A08 V02 · [archive and map](docs/playtests/census-check.md#reconciliation-after-the-collection-audit) | All 1,242 records match the census. The generator caught the old mismatch. All 178 legal directions and 2,078 nonadjacent directions matched. Drove Lima to Mexico City and Hanoi to Manila in both built sizes. V02 closed. A08 failure checks remain. |
+| 2026-12-12 · after `7f0c8ad` | A08 · [failure checks](docs/playtests/census-check.md#missing-catalog-entries-and-invalid-cues) | Both built sizes kept the previous board on invalid cue batches and advanced normally afterward. Verified 223 lines, 104 artwork entries, all 113 manual sections and diagnostic failures including a missing debug page entry. |
 
 ### Milestone follow-through
 

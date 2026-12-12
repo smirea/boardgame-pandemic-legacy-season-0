@@ -332,7 +332,7 @@ export function isWrittenReading(ref: string): boolean {
 
 export function normalizeReadingRef(ref: string): string {
   const trimmed = ref.trim();
-  if (trimmed in READING_DISPOSITIONS) return trimmed;
+  if (Object.hasOwn(READING_DISPOSITIONS, trimmed)) return trimmed;
   const dMatch = /^[Dd](\d{3})$/.exec(trimmed);
   if (dMatch) return `debrief/${dMatch[1]}`;
   const opsMatch = /^[Oo]ps[\s/-]?(\d+)$/.exec(trimmed);
@@ -344,7 +344,7 @@ export function normalizeReadingRef(ref: string): string {
 export function getReadingDisposition(ref: string): ReadingDisposition {
   const normalized = normalizeReadingRef(ref);
   const disposition = READING_DISPOSITIONS[normalized];
-  if (!disposition) {
+  if (!disposition || !Object.hasOwn(READING_DISPOSITIONS, normalized)) {
     throw new Error(`Unclassified campaign reading ref "${ref}" (normalized: "${normalized}")`);
   }
   return disposition;
