@@ -4,15 +4,17 @@
 
 ## At the table
 
-Choose a face in your first forge. You can try different faces and gear until you sign, even if you join in a later month. Click the name on the passport to type an alias, choose an available occupation and sign. The other players can work on their own booklets at the same time. All three aliases under one color keep that operative’s face and build. Each can have its own hair, clothing and accessories. The day suit and hair belong to the person. The rest of the pieces come from one campaign wardrobe.
+Choose a face in the fitting room when you first join, even if you join in a later month. The cabinet shows the entire available collection for that build, grouped by type. Hover or focus a piece to see the details and try it on the large portrait. Click to wear it. A check marks your current choice.
+
+Choose **Open passport**, click the name to type an alias and select an available occupation. **Back to wardrobe** keeps your unfinished name, occupation and fittings. You can try different faces until you choose **Sign & seal passport**. Other players can work on their own booklets at the same time. All three aliases under one color keep that operative’s face and build. Each has its own hair, clothing and accessories. The day suit and hair belong to the person. The rest of the pieces come from one campaign wardrobe.
 
 During play, double-click an operative’s portrait or use **Open Passport** on the inspection slip. You can also open the physical booklet on the desk and choose **Open dossier**. Select a cover to inspect another affiliation. Browsing and dressing leave your active alias unchanged. **Change alias** appears when the game allows the action at a safehouse.
 
 1. **Visit a city.** On arrival, the traveling pawn’s active booklet gets one dated entry for that city. Another player can move you. Setup placement, passing over a city, returning to an already stamped city, switching aliases in place and traveling without a passport earn nothing. A Visa asset retains its printed movement effect. Holding that asset gives no stamp.
 2. **Check your progress.** Open **Visas** to turn through the actual entries. **Regional tally** lists the 48 cities. Each color and affiliation has a separate register. For example, eight North American entries in Black Allied count as zero in Black Neutral.
 3. **Finish a region.** Each of six completed regions releases one small piece into the shared wardrobe. The last of 48 cities also releases a tailored outfit. Twelve booklets can release 72 small pieces and 12 outfits, each exactly once. Every travel award fits both frames. Travel is the main source of additional cosmetics beyond the starting collection.
-4. **Dress an alias.** Open **Wardrobe**, choose a booklet, and hover to try a piece. Click to wear it. Anyone with a compatible operative can take an available piece, including someone else’s travel reward. Both cuts of the aviator jacket share one copy. A ribbon names the current wearer. Swapping pieces or choosing **Remove** or **Day suit** returns the previous piece immediately. Changing seats, changing active aliases and burning a cover leave fittings in place. Open the original booklet to return a piece.
-5. **Find new gear.** Each player sees **New** until they choose the piece or view its tile on the active wardrobe page. Opening another category, another page or an obscured window leaves the badge intact. Returning an item never reissues it. Solo play uses one viewer across all hands.
+4. **Dress an alias.** Open **Wardrobe** and choose a booklet. Anyone with a compatible operative can take an available piece, including another player’s travel reward. Both cuts of the aviator jacket share one copy. A colored badge shows which booklet holds a piece. Inspect it to see the wearer’s name. Swapping pieces or choosing **Remove** or **Day suit** returns the previous piece immediately. Changing seats, changing active aliases and burning a cover leave fittings in place. Open the original booklet to return a piece.
+5. **Find new gear.** Each player sees **New** until they choose a piece or inspect it with the pointer or keyboard for three quarters of a second in the active window. Opening the cabinet leaves unseen badges intact. Returning an item never reissues it. Solo play uses one viewer across all hands.
 
 The host orders simultaneous requests. If two people click the same available piece, the first valid request gets it. Other players can read your dossier but cannot dress your aliases. Undoing an arrival also unwinds any awards that needed that stamp.
 
@@ -33,6 +35,12 @@ The seated operatives at the start of play determine the group, including in hot
 Saves with travel registers retain their stamps, fittings and receipts. Saves from before group unlocks get credit for the saved roster on resuming a game, or when the next roster begins play between months. Saves from before travel registers retain gameplay progress and start with empty registers and the basic wardrobe. In the wardrobe of an already issued passport, selecting a face fixes it across all three aliases. You can try hair and gear first without committing to a face. The old browser-only illustrations and sample stamp histories cannot establish campaign travel or exclusive possession. The app leaves those local records unused. Previously recorded cities are only recoverable from actual moves in a recording.
 
 See the [travel directive](design/directives/003-travel.md) for the visual direction and group reward examples.
+
+## Previewing the collection
+
+- `/debug/wardrobe-2d` puts every piece in the production cabinet. Black Allied has 48 sample entries and White Soviet starts with a borrowed item. A star marks an earned award and a padlock marks a locked award. Inspect a piece for its source, including the exact passport and region or full register. Selecting a claimed piece transfers it in the preview. Selecting a frame-specific piece can switch the model. These changes stay in the workbench.
+- `/debug/character-builder` lets you try the three signing milestones with a four-seat table or solo hands.
+- `/debug/passports` opens a sample dossier. Choose **Full equipment** for the larger loadout, then try the cover, contact, charges, visa leaves and tally.
 
 ## Adding a fitted piece
 

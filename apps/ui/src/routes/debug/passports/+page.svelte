@@ -2,7 +2,6 @@
   import type { Affiliation, PassportColor } from "@repo/game";
   import { onMount } from "svelte";
   import { preloadAllSeatsAppearances } from "#lib/agents/identity.svelte.ts";
-  import BenchHeader from "#lib/debug/BenchHeader.svelte";
   import { DEBUG_ENDPOINT_BY_SLUG } from "#lib/debug/catalog.ts";
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
   import {
@@ -21,9 +20,10 @@
   let seat = $state<PassportColor>("green");
   let era = $state<PassportEra>("august");
   let activeAffiliation = $state<Affiliation>("allied");
-  let coverScratched = $state(2);
+  let coverScratched = $state(0);
+  let portrait = $state(true);
   let contactCrossedOut = $state(false);
-  let chronicInfections = $state(1);
+  let chronicInfections = $state(0);
   let showTempAlias = $state(false);
   let pageMode = $state<"dossier" | "visas">("dossier");
   let extraStamps = $state<TravelStamp[]>([]);
@@ -43,9 +43,9 @@
 
   const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white"];
   const ERAS: readonly { id: PassportEra; label: string }[] = [
-    { id: "january", label: "Jan (1 Booklet)" },
-    { id: "april", label: "Apr (2 Booklets)" },
-    { id: "august", label: "Aug (3 Booklets)" },
+    { id: "january", label: "Jan" },
+    { id: "april", label: "Apr" },
+    { id: "august", label: "Aug" },
   ];
 
   const activeTrack = $derived(getCoverTrack(seat, activeAffiliation));
@@ -64,9 +64,10 @@
 </svelte:head>
 
 <div class="page">
-  <BenchHeader slug="passports" lede={entry.summary} compact />
 
   <div class="bench-controls">
+    <a href="/debug">← Debug</a>
+    <button type="button" class="bench-btn" aria-pressed={!portrait} onclick={() => { portrait = !portrait; chronicInfections = portrait ? 0 : 1; }}>Full equipment</button>
     <div class="btn-group" role="group" aria-label="Campaign stack era">
       {#each ERAS as item (item.id)}
         <button
@@ -164,6 +165,7 @@
 
   {#if palette}
     <PassportBooklet
+      {portrait}
       {palette}
       {seat}
       {era}
@@ -179,18 +181,13 @@
 </div>
 
 <style>
-  .page {
-    display: grid;
-    height: 100dvh;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    gap: var(--space-1);
-    padding: var(--space-1-5) var(--space-5) var(--space-1-5);
-  }
+  .page { display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
 
   .page :global(main) { height: 100%; }
 
   .bench-controls {
     display: flex;
+    padding: var(--space-1) var(--space-2);
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -204,12 +201,12 @@
   }
 
   .bench-btn {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1);
     border: 1px solid var(--border-strong);
     background: var(--surface-chrome);
     color: var(--ink-primary);
     font-family: var(--font-display);
-    font-size: var(--font-size-button);
+    font-size: var(--font-size-label);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;

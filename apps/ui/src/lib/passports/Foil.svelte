@@ -79,7 +79,7 @@
 
 <div class="track" {@attach feedback("WardrobeCover", () => ({ affiliation, scratched }))}>
   <div class="legend">
-    <span aria-live="polite" class:burned>{last ? coverPipSummary(last, true).title : "Cover"}</span>
+    <span aria-live="polite" class:burned>Cover{last ? " · " + coverPipSummary(last, true).title : ""}</span>
     {#if scratched && onreset}
       <button type="button" aria-label="Restore silver foil" onclick={onreset}>↺</button>
     {/if}
@@ -106,7 +106,11 @@
           if (event.detail === 0) reveal(index);
         }}
       >
-        <canvas width="80" height="80" {@attach paint(index, outcome, amount)}></canvas>
+        {#if amount === 0}
+          <span class="foil" style:rotate={((index * 29) % 41) - 20 + "deg"}></span>
+        {:else}
+          <canvas width="100" height="100" {@attach paint(index, outcome, amount)}></canvas>
+        {/if}
       </button>
     {/each}
   </div>
@@ -114,7 +118,7 @@
 
 <style>
   .track {
-    align-self: center;
+    align-self: stretch;
     display: grid;
     align-content: center;
     gap: var(--space-2);
@@ -127,9 +131,17 @@
     color: var(--surface-passport-allied);
     text-transform: uppercase;
     letter-spacing: 0.15em;
-    font-size: var(--font-size-button);
+    font-size: var(--font-size-sheet-title);
+    font-style: italic;
     line-height: 1;
     white-space: nowrap;
+  }
+  .legend span {
+    border: 0.2rem double;
+    padding: var(--space-0-5) var(--space-5);
+    border-radius: 2rem 0.1rem;
+    background: var(--light-lamp) var(--paper);
+    background-blend-mode: multiply;
   }
   .burned {
     color: var(--ink-stamp-soviet);
@@ -139,7 +151,10 @@
     content: "";
     flex: 1;
     border-block: 1px solid currentColor;
-    height: 0.22em;
+    height: 0.25em;
+    outline: 1px solid;
+    outline-offset: 0.12rem;
+    transform: skewX(-30deg);
     opacity: 0.75;
   }
   button:enabled {
@@ -156,7 +171,8 @@
   }
   .coins button {
     min-width: 0;
-    width: 9%;
+    width: 9.4%;
+    aspect-ratio: 1;
     border-radius: 50%;
   }
   .coins button:enabled {
@@ -167,6 +183,15 @@
   .coins button:enabled:is(:hover, :focus-visible) {
     transform: scale(1.13);
     outline: 2px solid var(--ink-stamp-soviet);
+  }
+  .foil {
+    display: block;
+    aspect-ratio: 1;
+    width: 96%;
+    background: url("./art/silver.webp") center / cover;
+    border-radius: 50%;
+    box-shadow: 0 0.08rem 0.1rem var(--surface-ashtray);
+    border: 1px solid var(--surface-cigar);
   }
   canvas {
     width: 100%;

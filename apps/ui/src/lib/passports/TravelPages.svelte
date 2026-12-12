@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { earned, pack, REGIONS, sameBook, travelAwards, type Wardrobe, type Booklet } from "@repo/game";
+  import { awardUnlocked, earned, pack, sameBook, travelAwards, type Wardrobe, type Booklet } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+  import VisaImprint from "./VisaImprint.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { citiesByRegion, paintSingleVisaStamp, VISA_STAMPS_PER_PAGE, type TravelStamp } from "./passportData.ts";
+  import { citiesByRegion, TALLY_COLUMNS, VISA_STAMPS_PER_PAGE, type TravelStamp } from "./passportData.ts";
   let {
     palette,
     book,
@@ -16,14 +17,6 @@
   const awards = $derived(travelAwards.filter((a) => sameBook(a, book)));
   const worldAward = $derived(awards.find((a) => a.region === "world")!);
   const spread = $derived(stamps.slice(index * 2 * VISA_STAMPS_PER_PAGE, (index + 1) * 2 * VISA_STAMPS_PER_PAGE));
-  function imprint(stamp: TravelStamp, seed: number) {
-    return (canvas: HTMLCanvasElement) => {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Cannot print entry stamp");
-      ctx.setTransform(2, 0, 0, 2, 0, 0);
-      paintSingleVisaStamp(ctx, palette, stamp, seed);
-    };
-  }
 </script>
 
 {#if index < 0}
@@ -33,10 +26,11 @@
   {#each [0, 1] as side (side)}
     <section class="tally" {@attach feedback("RegionalTally", () => ({ side }))}>
       <h2>{side ? "Travel awards" : "Entry register"} <em>{stamps.length} / {pack.cities.length}</em></h2>
-      {#each REGIONS.slice(side * 3, side * 3 + 3) as region (region)}
+      {#each TALLY_COLUMNS[side]! as region (region)}
         {@const group = groups[region]}
         {@const award = awards.find((a) => a.region === region)!}
         {@const complete = wardrobe ? earned(wardrobe, award) : group.visitedCount === group.cities.length}
+        {@const shared = wardrobe && !complete && awardUnlocked(wardrobe, award)}
         <article>
           <h3>
             <svg viewBox="0 0 48 28" aria-hidden="true">
@@ -44,7 +38,7 @@
               <rect width="48" height="28" fill={`url(#travel-${REGION_TOKENS[region].patternId})`} />
             </svg>
             {group.label} · {group.visitedCount}/{group.cities.length}
-            <em class:complete>{complete ? "✓ " + award.item.label : "Small piece"}</em>
+            <em class:complete>{complete ? "✓ " : shared ? "Shared · " : ""}{award.item.label}</em>
           </h3>
           <ul>
             {#each group.cities as city (city.name)}
@@ -57,7 +51,7 @@
         {#if side === 0}Each booklet earns its own stamps on arrival.
         {:else if wardrobe ? earned(wardrobe, worldAward) : stamps.length === pack.cities.length}✓ {worldAward.item
             .label} · Shared wardrobe
-        {:else}All 48 cities unlock a tailored outfit.{/if}
+        {:else}{worldAward.item.label} · {wardrobe && awardUnlocked(wardrobe, worldAward) ? "Shared by the table" : "All 48 cities"}{/if}
       </footer>
     </section>
   {/each}
@@ -67,13 +61,7 @@
       <h2>Visas <em>{index * 2 + side + 1}</em></h2>
       <div class="stamps">
         {#each spread.slice(side * VISA_STAMPS_PER_PAGE, (side + 1) * VISA_STAMPS_PER_PAGE) as stamp, i (stamp.city)}
-          <canvas
-            aria-label={stamp.city + " " + stamp.date}
-            width="336"
-            height="208"
-            style:rotate={stamp.tilt + "rad"}
-            {@attach imprint(stamp, side * VISA_STAMPS_PER_PAGE + i + index * 2 * VISA_STAMPS_PER_PAGE)}
-          ></canvas>
+          <VisaImprint {palette} {stamp} seed={side * VISA_STAMPS_PER_PAGE + i + index * 2 * VISA_STAMPS_PER_PAGE} />
         {/each}
       </div>
       {#if !stamps.length && side === 0}<p>Travel under this alias to collect entry stamps.</p>{/if}
@@ -88,8 +76,9 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    padding: var(--space-5);
     line-height: 1.18;
-    font-size: var(--font-size-body);
+    font-size: var(--font-size-card-title);
   }
   h2,
   h3 {
@@ -139,23 +128,19 @@
   .stamps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(3, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
     align-items: center;
     flex: 1;
     min-height: 0;
-  }
-  canvas {
-    width: 100%;
-    mix-blend-mode: multiply;
-    scale: 1.14;
   }
   p {
     position: absolute;
     inset: 42% 0 auto;
   }
-  @media (max-height: 780px) {
-    ul {
-      font-size: var(--font-size-label);
+  @container booklet (height < 46rem) {
+    section { padding: var(--space-2); }
+    ul, h3 {
+      font-size: var(--font-size-body);
     }
   }
 </style>

@@ -713,107 +713,102 @@ export function paintRubberStamp(
   distressRubberInk(ctx, palette, width, height, seed, 1.05);
 }
 
-const VISA_SUBLINES = ["DIPLOMATIC", "ENTRY", "TRANSIT", "CUSTOMS", "AIR ENTRY", "CONTROL"] as const;
-const VISA_INITIALS = ["M.K.", "R.V.", "J.H.", "A.D.", "V.S.", "E.B."] as const;
+function eiffel(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.translate(-48, 0);
+  ctx.fill(new Path2D("M-2 -31 H2 Q3 5 16 27 H10 Q0 10 -10 27 H-16 Q-3 5 -2 -31 M-1 -16 V-34 H1 V-16"));
+  for (const y of [-24, 0, 13, 19, 27]) {
+    const span = 5 + Math.max(0, y / 2);
+    ctx.fillRect(-span, y, span * 2, 1.7);
+  }
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fill(new Path2D("M0 -20 L1 -2 H-1 Z M-2 2 H2 L-4 11 Z M4 3 L5 11 H-2Z M-5 15 H6 V18 H-6Z"));
+  ctx.restore();
+}
 
-/** Paints ONE individual distressed 1962 border customs visa stamp directly onto its own canvas. */
+function bosphorus(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.translate(0, -11);
+  ctx.fill(new Path2D("M-42 0 L-24 -3 L-20 -7 H-8 Q0 -25 8 -7 H20 L24 -3 L42 0 Z M-1 -11 L0 -20 L1 -11"));
+  for (const x of [-30, -16, 16, 30]) {
+    ctx.fillRect(x - 1, -16, 2, 16);
+    ctx.fillRect(x - 2, -13, 4, 1);
+    ctx.fillRect(x - 2, -9, 4, 1);
+    ctx.fill(new Path2D(`M${x - 1} -16 l1 -6 l1 6Z`));
+  }
+  ctx.restore();
+}
+
 export function paintSingleVisaStamp(
   ctx: CanvasRenderingContext2D,
   palette: Palette,
   stamp: TravelStamp,
   seed: number,
-  width = 168,
-  height = 104,
 ) {
+  const width = 168, height = 104;
   ctx.clearRect(0, 0, width, height);
-  const rand = seeded(seed * 41 + stamp.city.length * 13);
-  const color = stamp.region === "europe" ? palette.liability : palette.region[stamp.region].color;
-  const cx = width / 2;
-  const cy = height / 2;
-  const sub = VISA_SUBLINES[seed % VISA_SUBLINES.length]!;
-  const hasInitials = rand() < 0.42;
-  const initials = VISA_INITIALS[seed % VISA_INITIALS.length]!;
-
-  const drawStamp = (dx: number, dy: number, alpha: number) => {
+  const paris = stamp.city === "PARIS";
+  const istanbul = stamp.city === "ISTANBUL";
+  const shape = paris ? "hex" : istanbul ? "oval" : stamp.shape;
+  const color = paris ? palette.affiliation.neutral.cover : istanbul ? palette.stampInk.soviet :
+    [palette.stampInk.allied, palette.stampInk.soviet, palette.stampInk.neutral, palette.affiliation.neutral.cover][seed % 4]!;
+  const round = shape === "round";
+  const rx = round ? 55 : 76;
+  const ry = round ? 47 : 41;
+  const draw = (offset: number, opacity: number) => {
     ctx.save();
-    ctx.translate(cx + dx, cy + dy);
-    ctx.globalAlpha = alpha;
+    ctx.translate(width / 2 + offset, height / 2 + offset);
+    ctx.globalAlpha = opacity;
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = 2.6;
-
-    if (stamp.shape === "round") {
+    for (const inset of [0, 3, 8]) {
+      const x = rx - inset;
+      const y = ry - inset;
+      ctx.lineWidth = inset === 0 ? 2.4 : inset === 3 ? 0.9 : 1.8;
+      if (inset === 8) ctx.setLineDash([1.6, 2.7]);
       ctx.beginPath();
-      ctx.arc(0, 0, 46, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.arc(0, 0, 40, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (stamp.shape === "box") {
-      roundedRect(ctx, -68, -32, 136, 64, 5);
-      ctx.stroke();
-      ctx.lineWidth = 1.1;
-      roundedRect(ctx, -62, -26, 124, 52, 3);
-      ctx.stroke();
-    } else if (stamp.shape === "oval") {
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 68, 36, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 61, 30, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        const rx = Math.cos(a) * 62;
-        const ry = Math.sin(a) * 36;
-        if (i === 0) ctx.moveTo(rx, ry);
-        else ctx.lineTo(rx, ry);
-      }
-      ctx.closePath();
+      if (shape === "hex") {
+        ctx.moveTo(-x, -y + 16);
+        ctx.lineTo(-x + 18, -y);
+        ctx.lineTo(x - 18, -y);
+        ctx.lineTo(x, -y + 16);
+        ctx.lineTo(x, y - 16);
+        ctx.lineTo(x - 18, y);
+        ctx.lineTo(-x + 18, y);
+        ctx.lineTo(-x, y - 16);
+        ctx.closePath();
+      } else if (shape === "box") roundedRect(ctx, -x, -y, x * 2, y * 2, 4);
+      else ctx.ellipse(0, 0, x, y, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-
+    ctx.setLineDash([]);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `700 10.5px ${palette.font.display}`;
-    spaced(ctx, 1.4);
-    ctx.fillText(sub, 0, -21);
-
-    const cityFontSize = stamp.city.length >= 12 ? 14 : stamp.city.length >= 9 ? 16 : 17.5;
-    const maxCityW = stamp.shape === "round" ? 72 : 114;
-    ctx.font = `800 ${cityFontSize}px ${palette.font.display}`;
-    spaced(ctx, 1.0);
-    ctx.fillText(stamp.city, 0, -3, maxCityW);
-    ctx.fillRect(-38, 7, 76, 1.5);
-
-    const dateFontSize = stamp.shape === "round" ? 11.5 : 13;
-    const maxDateW = stamp.shape === "round" ? 64 : 114;
-    ctx.font = `700 ${dateFontSize}px ${palette.font.typewriter}`;
-    spaced(ctx, stamp.shape === "round" ? 0.1 : 0.3);
-    ctx.fillText(stamp.date, 0, 18.5, maxDateW);
+    if (paris) {
+      eiffel(ctx);
+      ctx.translate(15, 0);
+    } else if (istanbul) {
+      bosphorus(ctx);
+      ctx.translate(0, 10);
+    } else {
+      ctx.font = `700 11px ${palette.font.display}`;
+      spaced(ctx, 1.5);
+      ctx.fillText("✦  ENTRY  ✦", 0, -22, round ? 54 : 90);
+      ctx.translate(0, 6);
+    }
+    const span = round ? 82 : paris ? 93 : 121;
+    ctx.font = "600 22px 'EB Garamond', serif";
+    spaced(ctx, 1.45);
+    ctx.fillText(stamp.city, 0, -7, span);
+    ctx.fillRect(-span * 0.43, 4, span * 0.86, 1.4);
+    ctx.font = `700 15px ${palette.font.typewriter}`;
+    spaced(ctx, 0.15);
+    ctx.fillText(stamp.date, 0, 16, istanbul ? 79 : round ? 73 : span);
     ctx.restore();
   };
-
-  drawStamp(1.0, 0.8, 0.18);
-  drawStamp(0, 0, 0.9);
-  distressRubberInk(ctx, palette, width, height, seed * 73 + 9, 1.0);
-
-  // Occasional handwritten border-examiner initials beside the stamp
-  if (hasInitials) {
-    ctx.save();
-    ctx.translate(width - 24, height - 14);
-    ctx.rotate(-0.18);
-    ctx.fillStyle = palette.stampBlue;
-    ctx.globalAlpha = 0.52;
-    ctx.font = `italic 700 11px ${palette.font.typewriter}`;
-    ctx.textAlign = "right";
-    ctx.fillText(initials, 0, 0);
-    ctx.restore();
-  }
+  draw(0.75, 0.21);
+  draw(0, 0.94);
+  distressRubberInk(ctx, palette, width, height, seed * 73 + 9, 1.7);
 }
 
 /** Deterministic slightly disorganized placement for 9 border Visa stamps per passport page. */
