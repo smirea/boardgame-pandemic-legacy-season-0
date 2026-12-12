@@ -26,3 +26,9 @@ Imported four-seat seed 42 fixtures from `tableFixture` through Home → Continu
 Reproduced both findings from the independent review of `00c911a`. In Renderer → Free play, a double click on Draw at quarter speed exposed Tokyo in the discard data while its back still faced the camera. After the fix, captures at 180° showed only the discard location and count at both sizes. The face-up held card still identified Sydney.
 
 In Free play at 1440×932, the Paris portrait left only 33.2 pixels of London's label and 63.1 of East Berlin's selectable. Sampling the portrait's transparency restored 50.4 and 75.5 pixels respectively. Also imported a copy of crowded CIA December with solo operatives staged in Paris and Calcutta. A sleeve touching one edge still removed Calcutta's printed Control Center, so capture now checks whether the center of the print remains visible before dropping it. At both sizes, picked the exposed ends of both labels and separately selected Calcutta's print, miniature and operative. After closing Feedback, clicking London opened its orders.
+
+## Keyboard aim and capture
+
+The integrated Renderer opening at 1440×932 and 1728×1117 reproduced the conflict. Clicking the shared stand at (317, 332) or (380, 399) selected the resting keyboard control for Washington. Hiding that control from capture while unfocused made both clicks select the stand. Delhi's name, its marker and a portrait each selected their own component.
+
+With the map control focused, typing D then E aimed at Delhi. Opening the editor and pressing Escape returned focus and aim to Delhi on both laptops. An arrow key still moved to the next city. Neither window scrolled. I closed the editor without sending feedback.
