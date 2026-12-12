@@ -5,6 +5,7 @@ import {
   scratchOneCoverNow,
   stackForPhase,
   handLimit,
+  removePlayerDeckCard,
   toSave,
   violations,
   type MilestoneId,
@@ -25,9 +26,9 @@ export function tableFixture(
     for (const seat of game.seats) {
       const hand = game.players[seat].hand;
       while (hand.length < handLimit(save.world, seat)) {
-        const index = game.playerDeck.findIndex((id) => game.playerCards[id]?.kind === "city");
-        if (index < 0) throw new Error("Too few city cards to fill these hands");
-        hand.push(...game.playerDeck.splice(index, 1));
+        const card = game.playerDeck.find((id) => game.playerCards[id]?.kind === "city");
+        if (!card || !removePlayerDeckCard(game, card)) throw new Error("Too few city cards to fill these hands");
+        hand.push(card);
       }
     }
   }

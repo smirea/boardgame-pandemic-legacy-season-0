@@ -168,6 +168,7 @@ function operativeFor(
     // A returning owner is a spectator until their approved cover hands control back.
     return world.table.seats.some((s) => s.player === person) ? `observer-${person}` : person;
   }
+  if (!attendance && selected && seats.some((s) => s.player === selected)) return selected;
   const scratch = moment?.kind === "scratch" && world.campaign.seating.find((s) => s.passport === moment.color);
   const owner = seats.find((s) => s.seat === (scratch ? scratch.seat : decisionOwner(world)));
   if (owner) return owner.player;
@@ -244,7 +245,7 @@ export class GameSession implements SessionView {
     this.#persist = options.persist ?? options.save === undefined;
     this.selfId = options.player ? peerId(options.player) : storedId();
     this.player = this.selfId as string as PlayerId;
-    this.selectedLocalPlayer = this.player;
+    this.selectedLocalPlayer = this.mode === "solo" ? "" : this.player;
     this.room = options.mode === "solo" ? null : (options.room ?? null);
     this.locked = Boolean(options.password);
     this.saveId =
@@ -642,6 +643,9 @@ export class GameSession implements SessionView {
   importSave(raw: unknown): void {
     if (!this.#engine) return;
     const parsed = parseCampaignSave(raw);
+    if (this.mode === "solo" && !parsed.world.table.seats.some((s) => s.player === this.selectedLocalPlayer)) {
+      this.selectedLocalPlayer = "";
+    }
     this.#restoreCampaign(parsed, true);
     this.#engine.replaceState({ world: parsed.world, undo: [] });
     this.#publishEngineState(this.#engine.state, []);
@@ -650,6 +654,7 @@ export class GameSession implements SessionView {
   newCampaign(): void {
     if (!this.#engine) return;
     const fresh = createEngineSession({ seed: Math.floor(Math.random() * 2 ** 31) });
+    if (this.mode === "solo") this.selectedLocalPlayer = "";
     this.#presentation = null;
     this.#engine.replaceState(fresh.state);
     this.#record = null;

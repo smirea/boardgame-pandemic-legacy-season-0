@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { MILESTONES, toSave, violations, type MilestoneId } from "@repo/game";
+  import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
+  import { MILESTONES, recordingFrames, toSave, violations, type MilestoneId, type World } from "@repo/game";
   import { onMount } from "svelte";
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
+  import { parseCampaignSave, presentTransition, saveCampaign, type CampaignSave } from "#lib/session/presentation.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
 
   const assets = loadDeskAssets();
@@ -16,6 +18,45 @@
   let open = $state(true);
   let error = $state("");
   let checkpoint = $state.raw<ReturnType<GameSession["exportSave"]>>(null);
+
+  let source = $state.raw<CampaignSave>();
+  let frames = $state.raw<World[]>([]);
+  let step = $state(0);
+  let staged = $state("prologue-play");
+  let handle = $state(false);
+  let fileName = $state("");
+
+  async function readBackup(file: File) {
+    try {
+      const save = parseCampaignSave(await readJsonFile(file));
+      const states = save.record ? recordingFrames(save.record) : [];
+      instance?.importSave(save);
+      source = save;
+      frames = states;
+      step = states.length - 1;
+      fileName = file.name;
+      staged = fileName;
+      error = "";
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
+
+  function fork() {
+    try {
+      const after = frames[step];
+      const before = frames[step - 1];
+      if (!after) throw new Error("Choose a recorded step.");
+      const play = handle && before && source?.record?.steps[step - 1]?.command?.type !== "UNDO";
+      const pending = play ? presentTransition(before, after) : null;
+      instance?.importSave(saveCampaign(after, pending));
+      staged = `${fileName} · step ${step}`;
+      open = false;
+      error = "";
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
 
   function stageEnd(completed: "none" | "some" | "all") {
     try {
@@ -59,6 +100,7 @@
       const issues = violations(world);
       if (issues.length) throw new Error(issues.join("\n"));
       instance?.importSave(toSave(world));
+      staged = site;
       open = false;
       error = "";
     } catch (cause) {
@@ -71,6 +113,7 @@
       const save = tableFixture(id, players, seed, full);
       instance?.importSave(save);
       current = id;
+      staged = id;
       open = false;
       error = "";
     } catch (cause) {
@@ -106,12 +149,37 @@
         </label>
         <label>Seed <input type="number" min="0" bind:value={seed} /></label>
         <label><input type="checkbox" bind:checked={full} /> Fill hands</label>
-        <button type="button" onclick={() => { instance?.newCampaign(); open = false; }}>New table</button>
+        <button type="button" onclick={() => { instance?.newCampaign(); staged = "New table"; open = false; }}>New table</button>
         <button type="button" onclick={() => load(current)}>Restage</button>
         <button type="button" onclick={() => checkpoint = instance?.exportSave() ?? null}>Checkpoint</button>
-        <button type="button" disabled={!checkpoint} onclick={() => { instance?.importSave(checkpoint); open = false; }}>Restore</button>
+        <button type="button" disabled={!checkpoint} onclick={() => { instance?.importSave(checkpoint); staged = "Checkpoint"; open = false; }}>Restore</button>
         <button type="button" onclick={() => open = false}>Return to table</button>
       </header>
+      <div class="events">
+        <span>View</span>
+        <button type="button" aria-pressed={!instance?.selectedLocalPlayer} onclick={() => instance?.selectLocalPlayer("")}>Follow the action</button>
+        {#each instance?.view?.table.seats ?? [] as member (member.seat)}
+          <button type="button" aria-pressed={member.player === instance?.selectedLocalPlayer} onclick={() => instance?.selectLocalPlayer(member.player)}>{member.name}</button>
+        {/each}
+        <label>Backup <input type="file" accept=".json,application/json" onchange={e => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          if (file) void readBackup(file);
+        }} /></label>
+        <button type="button" onclick={() => downloadJson("Staged table.json", instance?.exportSave())}>Export copy</button>
+        {#if source}
+          <button type="button" onclick={() => { instance?.importSave(source); staged = fileName; open = false; }}>Resume {fileName}</button>
+        {/if}
+      </div>
+      {#if frames.length}
+        <div class="events">
+          <label>Step <input type="number" min="0" max={frames.length - 1} bind:value={step} /></label>
+          <span>of {frames.length - 1} · {source?.record?.steps[step - 1]?.command?.type ?? "Start"} · Turn {frames[step]?.game?.turn ?? "—"}</span>
+          <label><input type="checkbox" bind:checked={handle} /> Include the reading</label>
+          <button type="button" disabled={!frames[step]} onclick={fork}>Play from this step</button>
+          <span>A new branch here leaves the recording and your saves intact.</span>
+        </div>
+      {/if}
       <div class="events">
         <span>Stage finish</span>
         <button type="button" onclick={() => stageEnd("none")}>No objectives</button>
@@ -137,7 +205,7 @@
       </div>
     </aside>
   {:else}
-    <button class="show" type="button" onclick={() => open = true}>Staged · {current}</button>
+    <button class="show" type="button" onclick={() => open = true}>Staged · {staged}</button>
   {/if}
 </main>
 
@@ -145,7 +213,7 @@
   main { position: relative; width: 100%; height: 100%; }
   aside { position: absolute; inset: var(--space-5); z-index: var(--z-host); background: var(--surface-chrome); padding: var(--space-5); overflow: auto; box-shadow: var(--shadow-lifted); }
   header, .events { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
-  .events { flex-wrap: wrap; }
+  header, .events { flex-wrap: wrap; }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); margin-right: auto; }
   button, input, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
