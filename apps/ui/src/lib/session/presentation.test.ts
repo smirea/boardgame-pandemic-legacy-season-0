@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import {
+  activeAliasOf,
+  buildAnimationCues,
   createGameSession,
   createMilestoneScenario,
   createRecording,
@@ -8,6 +10,8 @@ import {
   optionsFor,
   pack,
   pushReading,
+  queueCoverLoss,
+  resolveOneCoverScratch,
   readDebrief,
   recordGameStep,
   stackForPhase,
@@ -117,6 +121,23 @@ test("January waits for the group to sign the first passports before disclosing 
   const world = game.state.world;
   expect(world.campaign.readings.at(-1)?.ref).toBe("legacy/01-01");
   expect(world.game?.objectives).toEqual([]);
+});
+
+test("a mitigated loss leaves both the next scratch and its cue attributed to the actual loss", () => {
+  const world = toSave(createMilestoneScenario("january-play", { playerCount: 2 })).world;
+  const seat = world.game!.active;
+  const player = world.table.seats.find(s => s.seat === seat)!.player;
+  activeAliasOf(world, seat)!.assets.push({ id: "suitcase-full-of-money", city: null, dead: false, boxesChecked: 2 });
+  const actualLoss = "Surveillance in Havana";
+  queueCoverLoss(world, seat, 1, actualLoss);
+  resolveOneCoverScratch(world, seat, "Recognized in Madrid", 0);
+  const session = createGameSession({ world });
+  const before = session.state.world;
+  session.dispatch({ type: "DECIDE", player, answer: { t: "cover-mitigation", choice: "suitcase" } });
+  const after = session.state.world;
+  const transition = presentTransition(before, after)!;
+  expect(transition.moments.flatMap(m => m.kind === "scratch" ? [m.cause] : [])).toEqual([actualLoss]);
+  expect(buildAnimationCues(before, after).flatMap(c => c.cue === "cover-scratch" ? [c.source] : [])).toEqual([actualLoss]);
 });
 
 test("the internal inquiry is disclosed before any affected passport and each scratch exposes only one mark", () => {

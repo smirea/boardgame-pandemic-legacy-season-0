@@ -629,6 +629,12 @@ export function enterCity(
 }
 
 /** Can this seat mitigate 1 cover loss via Suitcase Full of Money or Collective Manager? */
+const coverPips = new Set<string>(Object.values(pack.passportTracks).flat());
+
+export function isCoverPip(result: string) {
+  return coverPips.has(result);
+}
+
 export function canMitigateCover(world: World, seat: SeatId): {
   suitcase: boolean;
   collectiveManager: boolean;

@@ -1,6 +1,6 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { cityOfCard, phaseOf, visibleResult } from "./helpers";
+import { cityOfCard, isCoverPip, phaseOf, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -304,7 +304,7 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
         break;
       case "cover":
       case "reserve-cover":
-        if (entry.result.startsWith("temp-")) break;
+        if (!isCoverPip(entry.result)) break;
         cues.push({
           cue: "cover-scratch",
           seat: entry.t === "cover" ? entry.seat : null,

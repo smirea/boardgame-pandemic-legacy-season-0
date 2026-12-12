@@ -4,6 +4,7 @@ import {
   buildAnimationCues,
   computeFinalScoreBreakdown,
   entriesSince,
+  isCoverPip,
   pack,
   parseGameRecording,
   parseSave,
@@ -138,7 +139,7 @@ export function presentTransition(
     const index = mark.next++;
     const pip = after.campaign.passports[color].aliases[affiliation].coverTrack[index];
     moments.push({ kind: "scratch", color, affiliation, index, cause });
-    const scratchCue = [...queue].find(c => c.cue === "cover-scratch" && c.result === pip);
+    const scratchCue = [...queue].find(c => c.cue === "cover-scratch" && c.result === pip && c.source === cause);
     if (scratchCue) signal(scratchCue);
     const burn = [...queue].find(c => c.cue === "alias-burned" && c.passport === color && c.alias === affiliation);
     if (burn && pip === "burned") signal(burn);
@@ -210,7 +211,7 @@ export function presentTransition(
       const player = entry.t === "cover" ? before.game?.players[entry.seat] : undefined;
       const color = entry.passport ?? player?.passport;
       const affiliation = entry.alias ?? player?.activeAlias;
-      if (color && affiliation && !entry.result.startsWith("temp-")) scratch(`${color}/${affiliation}`, entry.source);
+      if (color && affiliation && isCoverPip(entry.result)) scratch(`${color}/${affiliation}`, entry.source);
     }
   }
   readThrough(Infinity);
