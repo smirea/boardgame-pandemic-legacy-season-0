@@ -1,5 +1,6 @@
 import {
   addRecordNote,
+  applyPatches,
   framesOf,
   parseRecording,
   recordStep,
@@ -38,6 +39,10 @@ function needsMigration({ world: { campaign, game } }: Save) {
   return campaign.wardrobe?.version !== 2 || (game !== null && "peekedThreatCards" in game);
 }
 
+// Only the first append after loading can cross a migration. The lobby and the
+// wardrobe command boundary tell us nothing about the last recorded game state.
+const continued = new WeakSet<GameRecording>();
+
 export function recordGameStep(
   recording: GameRecording,
   before: World,
@@ -45,13 +50,13 @@ export function recordGameStep(
   command: Command,
   options: { at?: number; by?: string | null; phaseBefore?: Phase; phaseAfter?: Phase } = {},
 ): boolean {
-  let previous = toSave(before);
-  if (needsMigration(recording.initial) && recording.meta.wardrobeUpgradeAt === undefined) {
-    // The first new patch must also carry the migration from the last saved frame.
-    previous = framesOf(recording).at(-1)!;
+  const previous = continued.has(recording)
+    ? toSave(before)
+    : recording.steps.reduce((save, step) => applyPatches(save, step.patch), recording.initial);
+  if (recording.initial.world.campaign.wardrobe?.version === undefined && recording.meta.wardrobeUpgradeAt === undefined) {
     recording.meta.wardrobeUpgradeAt = recording.steps.length;
   }
-  return recordStep(recording, previous, toSave(after), {
+  const recorded = recordStep(recording, previous, toSave(after), {
     at: options.at ?? Date.now(),
     by: options.by ?? command.player,
     command,
@@ -59,6 +64,8 @@ export function recordGameStep(
     phaseAfter: options.phaseAfter ?? phaseOf(after),
     recordNoOp: true,
   });
+  continued.add(recording);
+  return recorded;
 }
 
 export function addGameRecordNote(recording: GameRecording, note: RecordNote): void {
