@@ -1,6 +1,6 @@
 import {
   applyDecide, createMilestoneScenario, evaluatePsych1, evaluatePsych2, newCampaign,
-  pack, readDebrief, readLegacyPause, reject, topDecision, viewFor,
+  pack, readDebrief, readLegacyPause, reject, topDecision, viewFor, withFrameScope,
   type MilestoneId, type World,
 } from "@repo/game";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
@@ -55,7 +55,7 @@ export function stage(history: History, through: Step, pending = false) {
   for (const step of steps) {
     world.stack = structuredClone(template.stack);
     if (!history.omit.includes(step) || (step === through && pending)) {
-      read(world, step, history);
+      withFrameScope(world.stack, () => read(world, step, history));
       const d = topDecision(world);
       if (pending && step === through) break;
       const chosen = history.choices[step];

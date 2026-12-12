@@ -2,19 +2,25 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import { legacy, operation, reports, type FileDecision } from "./documents.ts";
+  import FieldReport from "./FieldReport.svelte";
+  import { legacy, reports, type FileDecision } from "./documents.ts";
 
-  let { decision, palette, solo, onanswer }: Pick<FieldFilesProps, "palette" | "onanswer" | "solo"> & { decision: FileDecision } = $props();
+  let { decision, palette, solo, ballot, onanswer }: Pick<FieldFilesProps, "palette" | "ballot" | "onanswer" | "solo"> & { decision: FileDecision } = $props();
 
-  type Responses = Extract<FileAnswer, { t: "psych-questions" }>["answers"];
   const binary = ["AGREE", "DISAGREE"] as const;
   const scale = [1, 2, 3, 4, 5] as const;
-  let marks = $state<Responses>({});
-  let choice = $state.raw<Exclude<FileAnswer, { t: "psych-questions" }> | null>(null);
-  const answer = $derived<FileAnswer | null>(decision.t === "psych-questions"
+  let draft = $state.raw<FileAnswer>();
+  const editable = $derived(!!onanswer && !ballot);
+  const choice = $derived(ballot ?? draft);
+  const marks = $derived(choice?.t === "psych-questions" ? choice.answers : {});
+  const complete = $derived(decision.t === "psych-questions"
     ? decision.questions.every(q => marks[q.number] !== undefined)
-      ? { t: decision.t, answers: { ...marks } } : null
-    : choice);
+    : !!choice);
+
+  $effect.pre(() => {
+    if (ballot) draft = ballot;
+  });
+
   const selected = $derived(choice?.t === "file-report" ? choice.chosen : undefined);
   const checked = $derived(choice?.t === "transmission-report" ? choice.method :
     choice?.t === "deployment-report" ? choice.answer : undefined);
@@ -34,21 +40,11 @@
   {#if decision.t === "file-report"}
     <h2>Which report goes to the CIA?</h2>
     <div class="copies">
-      {#each decision.options as number, index (number)}
-        {@const item = operation(number)}
-        <PaperSheet {palette} stock={index === 0 ? "margin" : "security"} seed={number} crease elevated tilt={index === 0 ? -1.25 : 1.25}>
-          <button type="button" class="copy" disabled={!onanswer} aria-pressed={number === selected}
-            onclick={() => choice = { t: "file-report", chosen: number }}>
-            <span class="caption">Operations {number}</span>
-            <strong>Field report</strong>
-            <span class="copytext">{item.text.slice(item.text.indexOf("\n") + 1)}</span>
-            {#if selected}
-              <span class="stamp" class:discard={number !== selected}>{number === selected ? "File" : "Destroy"}</span>
-            {:else if onanswer}
-              <span class="pick">Select {number}</span>
-            {/if}
-          </button>
-        </PaperSheet>
+      {#each decision.options as number (number)}
+        <button type="button" class="copy" disabled={!editable} aria-pressed={number === selected}
+          onclick={() => draft = { t: "file-report", chosen: number }}>
+          <FieldReport {palette} {number} stamp={selected ? number === selected ? "File" : "Destroy" : editable ? "Select" : undefined} />
+        </button>
       {/each}
     </div>
   {:else}
@@ -62,13 +58,14 @@
           <h2>Personnel assessment</h2>
           <p>Decide as a group. Mark one answer per question.</p>
           {#each decision.questions as q (q.number)}
-            <fieldset disabled={!onanswer}>
+            <fieldset disabled={!editable}>
               <legend><b>{q.number}.</b> {q.prompt}</legend>
               <div class="row">
                 {#if q.kind === "scale-1-5"}<span>Strongly disagree</span>{/if}
                 {#each q.kind === "agree-disagree" ? binary : scale as value (value)}
                   <label>
-                    <input type="radio" name={"question-" + q.number} {value} bind:group={marks[q.number]} />
+                    <input type="radio" name={"question-" + q.number} {value} checked={marks[q.number] === value}
+                      onchange={() => draft = { t: "psych-questions", answers: { ...marks, [q.number]: value } }} />
                     {value}
                   </label>
                 {/each}
@@ -79,11 +76,11 @@
         {:else if report}
           <h2>{report.t === "transmission-report" ? "Transmission method" : "MEDUSA deployment"}</h2>
           <p class="quote">{legacy(report.cardId).backFlavor}</p>
-          <fieldset disabled={!onanswer}>
+          <fieldset disabled={!editable}>
             <legend>{report.t === "transmission-report" ? "Transmission method" : "MEDUSA deployment is connected to"}</legend>
             {#each options as option (option.label)}
               <label class="box"><input type="radio" name="report" value={option.label} checked={checked === option.key}
-                onchange={() => choice = option.value} /> {option.label}</label>
+                onchange={() => draft = option.value} /> {option.label}</label>
             {/each}
           </fieldset>
         {/if}
@@ -91,10 +88,12 @@
     </PaperSheet>
   {/if}
   <footer>
-    {#if onanswer}
+    {#if ballot}
+      <span role="status">Vote submitted · Waiting for agreement{onanswer ? " · Withdraw to edit" : ""}</span>
+    {:else if onanswer}
       <span>{decision.t === "file-report" ? "Keep one copy and destroy the other." :
         decision.t === "psych-questions" ? "Personnel file" : "Intelligence file"}</span>
-      <button type="button" class="send" disabled={!answer} onclick={() => answer && onanswer?.(answer)}>{solo ? (decision.t === "file-report" ? "File report" : "Submit answers") : "Propose to group"}</button>
+      <button type="button" class="send" disabled={!complete} onclick={() => draft && onanswer?.(draft)}>{solo ? (decision.t === "file-report" ? "File report" : "Submit answers") : "Propose to group"}</button>
     {:else}
       <span>Read only</span>
     {/if}
@@ -107,10 +106,10 @@
   .pad { padding: var(--space-4) var(--space-8) var(--space-7); border-left: 1px solid var(--signal-danger-deep); margin-left: var(--space-6); }
   .perforation { display: flex; justify-content: space-between; margin-bottom: var(--space-5); }
   i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--ink-paper); box-shadow: 0 0.1rem var(--surface-sticker); }
-  .caption, .copytext, p, legend { font-family: var(--font-typewriter); }
+  .caption, p, legend { font-family: var(--font-typewriter); }
   .caption { font-size: var(--font-size-label); color: var(--ink-paper-muted); text-transform: uppercase; letter-spacing: 0.12em; }
-  h2, strong { font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; }
-  .pad h2, strong { border-bottom: 0.2rem double; padding-bottom: var(--space-2); margin-bottom: var(--space-3); }
+  h2 { font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; }
+  .pad h2 { border-bottom: 0.2rem double; padding-bottom: var(--space-2); margin-bottom: var(--space-3); }
   p, legend { line-height: 1.3; }
   .quote { white-space: pre-line; }
   fieldset { min-width: 0; margin-top: var(--space-5); border-bottom: 1px solid var(--border-paper); padding-bottom: var(--space-3); }
@@ -129,15 +128,11 @@
   input:checked::after { transform: rotate(-52deg); height: 107%; bottom: -10%; }
   label:has(:checked), label:hover { color: var(--ink-stamp-allied); }
   .copies { display: grid; width: min(100%, 55rem); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-  .copy { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; padding: var(--space-6); text-align: left; }
-  .copytext { white-space: pre-line; line-height: 1.25; margin-bottom: var(--space-3); }
+  .copy { display: grid; transform: rotate(-1.25deg); }
+  .copy + .copy { transform: rotate(1.25deg); }
   .copy:not(:disabled):hover, .copy[aria-pressed=true] { outline: 0.2rem solid var(--signal-attention); }
-  .stamp, .pick { margin-top: auto; align-self: end; font-weight: 700; padding: var(--space-1) var(--space-4); }
-  .stamp { text-transform: uppercase; color: var(--ink-stamp-neutral); font-family: var(--font-typewriter); transform: rotate(-5deg); border: 0.2rem double; letter-spacing: 0.12em; animation: mark var(--duration-fast) var(--ease-mechanical); }
-  .discard { color: var(--ink-stamp-soviet); transform: rotate(4deg); }
   footer { background: var(--surface-desk); padding: var(--space-2) var(--space-3); box-shadow: var(--shadow-slip); }
-  .send, .pick { background: var(--surface-saffron); color: var(--ink-paper); }
-  .send { padding: var(--space-2) var(--space-4); font-weight: 600; }
+  .send { background: var(--surface-saffron); color: var(--ink-paper); padding: var(--space-2) var(--space-4); font-weight: 600; }
   .send:disabled { opacity: 0.55; }
   button:not(:disabled) { cursor: pointer; }
   .send:hover:not(:disabled) { background: var(--signal-attention); }

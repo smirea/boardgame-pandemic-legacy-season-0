@@ -3,7 +3,7 @@
   import FieldFiles from "#lib/files/FieldFiles.svelte";
   import GameBox from "#lib/packages/GameBox.svelte";
   import { pages } from "#lib/files/manual.ts";
-  import { legacy, reports, reserve } from "#lib/files/documents.ts";
+  import { legacy, pendingFile, reports, reserve } from "#lib/files/documents.ts";
   import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
   import { readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
@@ -46,12 +46,27 @@
   let status = $state("Legacy 01-05");
   let epoch = $state(0);
   let rejected = $state<number>();
+  let group = $state(false);
+  let ballot = $state.raw<FileAnswer>();
+  const peer = $derived.by((): FileAnswer | undefined => {
+    const decision = pendingFile(view);
+    switch (decision?.t) {
+      case "file-report": return { t: decision.t, chosen: decision.options[1] };
+      case "psych-questions": return {
+        t: decision.t,
+        answers: Object.fromEntries(decision.questions.map(q => [q.number, q.kind === "agree-disagree" ? "DISAGREE" : 5])),
+      };
+      case "transmission-report": return { t: decision.t, method: "waterborne" };
+      case "deployment-report": return { t: decision.t, answer: "pollen" };
+    }
+  });
 
   function present(next: PlayerView, mode: Section, label: string) {
     view = next;
     section = mode;
     status = label;
     rejected = undefined;
+    ballot = undefined;
     closed = false;
     epoch++;
   }
@@ -140,18 +155,28 @@
     </header>
     <div class="desk" style:background-image={`url(${desk})`}>
       {#if rejected}
-        <GameBox {palette} {view} task={{ kind: "destroy", item: "report", label: "Operations " + rejected }}
-          oncomplete={() => rejected = undefined} />
+        <GameBox {palette} {view} task={{ kind: "destroy", item: "card", ref: "operations/" + rejected, label: "Operations " + rejected }}
+          oncomplete={readonly ? undefined : () => rejected = undefined} />
       {:else if closed}
         <button type="button" onclick={() => closed = false}>Reopen {section}</button>
       {:else}
         {#key epoch}
-          <FieldFiles {palette} {view} {section} onanswer={readonly ? undefined : answer} onclose={() => closed = true} />
+          <FieldFiles {palette} {view} {section} {ballot} solo={!group}
+            onanswer={readonly ? undefined : group ? value => ballot = value : answer} onclose={() => closed = true} />
         {/key}
       {/if}
     </div>
   </div>
   <aside aria-label="Archive and staged histories">
+    <h2>Group decision</h2>
+    <div class="controls">
+      <label><input type="checkbox" bind:checked={group} onchange={() => ballot = undefined} /> Wait for group</label>
+      {#if group && section === "decision" && peer}
+        <button type="button" disabled={readonly} onclick={() => ballot = peer}>Agree with peer</button>
+        <button type="button" disabled={readonly || !ballot} onclick={() => ballot = undefined}>Withdraw</button>
+        <button type="button" disabled={readonly || !ballot} onclick={() => ballot && answer(ballot)}>Group agrees</button>
+      {/if}
+    </div>
     <h2>Staged history · seed 42</h2>
     <p>Choose a form, then open a later entry. Unplayed forms use Agree, 3, the first copy, Airborne and We don’t know.</p>
     <div class="controls">
@@ -245,6 +270,7 @@
   header, aside { padding: var(--space-3); background: var(--surface-chrome); font-size: var(--font-size-label); }
   header button { text-transform: capitalize; }
   output { margin-left: auto; color: var(--signal-positive); }
+  button:disabled { opacity: 0.5; }
   button, summary { cursor: pointer; padding: var(--space-1) var(--space-2); background: var(--surface-desk); text-align: left; }
   button:hover, button[aria-pressed=true], summary:hover, a { color: var(--signal-attention); }
   aside { overflow-y: auto; }

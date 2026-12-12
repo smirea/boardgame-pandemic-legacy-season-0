@@ -1,6 +1,6 @@
 <script lang="ts">
   import { setContext } from "svelte";
-  import { createMilestoneScenario, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import { createMilestoneScenario, pack, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import type { PackageTask } from "#lib/game/surfaces.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
   import { boxes, contents, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
@@ -15,9 +15,21 @@
     ...boxes.map((id) => ({ kind: "box" as const, id })),
     ...doors.map((id) => ({ kind: "door" as const, id })),
   ];
-  const losses: Record<Destruction["item"], string> = {
-    "box-0005": "Box 0005", "legacy-deck": "Remaining Legacy deck", report: "Deployment report", card: "Relapse",
-  };
+  const archive = structuredClone(createMilestoneScenario("december-sabik", { seed: 42 }).state.world);
+  const losses: Destruction[] = [
+    { kind: "destroy", item: "box-0005", label: "Box 0005" },
+    { kind: "destroy", item: "legacy-deck", label: "Remaining Legacy deck" },
+    { kind: "destroy", item: "card", ref: "legacy/03-07", label: "Discretionary Budget" },
+    ...Object.values(pack.operationsArchive)
+      .filter(item => item.text.startsWith("FIELD REPORT\n") || archive.campaign.destroyedOpsCards.includes(item.number) || item.number === 81)
+      .map(({ number }): Destruction => ({
+        kind: "destroy", item: "card", ref: "operations/" + number, label: "Operations " + number,
+      })),
+  ];
+  for (const item of Object.values(pack.operationsArchive)) {
+    if (item.text.startsWith("FIELD REPORT\n") || item.number === 81) readOperationsCard(archive, item.number);
+  }
+  const revealed = viewFor(archive, "p1");
   const inventory: PackageTask = { kind: "inventory" };
   const briefcase: Opening = { kind: "door", id: "14" };
   const budget: Opening = { kind: "door", id: "19" };
@@ -97,10 +109,10 @@
     </div>
     <h2>Destruction</h2>
     <div class="cases">
-      {#each Object.keys(losses) as key (key)}
-        {@const item = key as Destruction["item"]}
-        <button type="button" onclick={() => stage({ kind: "destroy", item, label: losses[item] })}>{losses[item]}</button>
+      {#each losses as item (item.label)}
+        <button type="button" onclick={() => replay(item, item.item === "card" ? revealed : projection())}>{item.label}</button>
       {/each}
+      <button type="button" onclick={() => stage({ kind: "destroy", item: "card", ref: "operations/70", label: "Operations 70" })}>Unread Operations 70</button>
     </div>
     <h2>Compartments & pockets</h2>
     {#each openings as item (item.id)}

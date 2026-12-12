@@ -137,7 +137,7 @@ export function presentTransition(
   function destroy(cue: Extract<AnimationCue, { cue: "card-destroyed" | "box-destroyed" }>) {
     const task: PackageTask = cue.cue === "box-destroyed"
       ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
-      : { kind: "destroy", item: cue.ref.startsWith("operations/") ? "report" : "card", label: cue.title };
+      : { kind: "destroy", item: "card", ref: cue.ref, label: cue.title };
     for (const stage of handling(task)) {
       if (stage.kind === "handling" && stage.step === "destroyed") signal(cue);
       moments.push(stage);

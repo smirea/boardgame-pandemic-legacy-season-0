@@ -34,7 +34,8 @@ export type PackageTask =
   | { kind: "inventory" }
   | { kind: "box"; id: BoxId }
   | { kind: "door"; id: DoorId }
-  | { kind: "destroy"; item: "box-0005" | "legacy-deck" | "report" | "card"; label: string };
+  | { kind: "destroy"; item: "box-0005" | "legacy-deck"; label: string }
+  | { kind: "destroy"; item: "card"; ref: string; label: string };
 
 export type GameBoxProps = {
   view: PlayerView;
@@ -69,6 +70,7 @@ export type FieldFilesProps = {
   view: PlayerView;
   palette: Palette;
   section: Folder | "decision";
+  ballot?: FileAnswer;
   onanswer?: (answer: FileAnswer) => void;
   solo?: boolean;
   onnavigate?: (section: Folder) => void;

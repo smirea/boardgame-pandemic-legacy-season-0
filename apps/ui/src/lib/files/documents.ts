@@ -1,5 +1,5 @@
 import { pack, type Decision, type PlayerView } from "@repo/game";
-import { infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
+import { getCard, infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
@@ -50,6 +50,28 @@ export function legacy(id: string) {
   const item = pack.legacyArchive[id];
   if (!item) throw new Error(`Missing Legacy document ${id}`);
   return item;
+}
+
+export function disclosedLoss(campaign: Campaign, ref: string) {
+  const reading = campaign.readings.find(r => r.ref === ref);
+  if (ref.startsWith("operations/")) {
+    const item = operation(Number(ref.slice("operations/".length)));
+    // These objectives put both halves face up without individual Operations readings.
+    const faceUp = campaign.readings.some(r =>
+      (r.ref === "legacy/06-04" || r.ref === "legacy/08-03") && r.kind === "legacy" &&
+      r.text.includes(legacy(r.ref).front) &&
+      legacy(r.ref).edges.some(edge => edge.type === "adds" && edge.targetId === item.id));
+    if (!faceUp && (reading?.kind !== "operations" || reading.text !== item.text)) return null;
+    if (item.text.startsWith("FIELD REPORT\n")) return { report: item.number, text: item.text };
+    return { card: getCard(item.id), reverse: false, text: item.text };
+  }
+  if (!reading) return null;
+  if (ref === "legacy/03-07" && reading.kind === "legacy") {
+    const { back } = legacy(ref);
+    if (!reading.text.includes(back)) return null;
+    return { card: getCard(ref), reverse: true, text: back };
+  }
+  throw new Error(`Unexpected destruction of ${ref}`);
 }
 
 function debrief(c: Campaign, ref: string) {

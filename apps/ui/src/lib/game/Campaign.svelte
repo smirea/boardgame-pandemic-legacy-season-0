@@ -39,6 +39,10 @@
   const palette = $derived(assets.palette);
   const moment = $derived(session.moment);
   const decision = $derived(view.game?.pendingTop);
+  const fileBallot = $derived.by(() => {
+    const mine = session.ballots.find(b => b.player === session.player);
+    if (mine?.type === "DECIDE" && mine.answer.t === pendingFile(view)?.t) return mine.answer;
+  });
   const seatStatus = $derived.by(() => {
     const room = session.attendance;
     if (!room) return null;
@@ -155,7 +159,7 @@
             <Lobby {session} {view} {palette} {onmenu} onfiles={() => onfiles("intelligence")} />
           {:else if stage === "decision"}
             <div class="paperwork" class:group={session.mode !== "solo"}>
-              <FieldFiles {view} {palette} section="decision" solo={session.mode === "solo"}
+              <FieldFiles {view} {palette} section="decision" ballot={fileBallot} solo={session.mode === "solo"}
                 onanswer={!session.readOnly && view.viewerSeat ? propose : undefined} />
             </div>
           {:else if decision?.t === "create-aliases"}

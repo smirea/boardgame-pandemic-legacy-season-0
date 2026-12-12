@@ -5,7 +5,7 @@
   import { discarded, intelligence, personnel, reserve, pendingFile } from "./documents.ts";
   import { manual } from "./manual.ts";
 
-  let { view, section, palette, solo, onnavigate, onanswer, onclose }: FieldFilesProps = $props();
+  let { view, section, palette, solo, ballot, onnavigate, onanswer, onclose }: FieldFilesProps = $props();
   const decision = $derived(section === "decision" ? pendingFile(view) : null);
   const identity = $derived(JSON.stringify([section, decision, view.viewer, !!onanswer]));
   let inspecting = $state("");
@@ -49,7 +49,7 @@
     {#key identity}
       {#if decision}
         <div class="form" hidden={files !== "decision"}>
-          <DecisionSheet {decision} {palette} {solo} {onanswer} />
+          <DecisionSheet {decision} {palette} {solo} {ballot} {onanswer} />
         </div>
       {:else if files === "decision"}
         <p>No decision pending</p>

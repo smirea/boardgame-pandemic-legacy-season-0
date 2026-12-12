@@ -1,11 +1,20 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import type { Palette } from "#lib/scene/palette.ts";
+  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import { scan } from "#lib/cards/print.ts";
+  import FieldReport from "#lib/files/FieldReport.svelte";
+  import { disclosedLoss } from "#lib/files/documents.ts";
+  import type { GameBoxProps } from "#lib/game/surfaces.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import DepositBox from "./DepositBox.svelte";
   import type { Destruction } from "./openings.ts";
 
-  let { palette, task, done, oncomplete }: { palette: Palette; task: Destruction; done: boolean; oncomplete?: () => void } = $props();
+  let { view, palette, task, done, oncomplete }: Pick<GameBoxProps, "view" | "palette" | "oncomplete"> & {
+    task: Destruction;
+    done: boolean;
+  } = $props();
+  const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
+  const print = $derived(face?.card ? scan(face.card, face.reverse) : undefined);
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
@@ -29,7 +38,7 @@
   }
 
   function start(event: PointerEvent & { currentTarget: HTMLButtonElement }) {
-    if (drag || !oncomplete || done || !event.isPrimary || event.button !== 0) return;
+    if (drag || !oncomplete || done || submitted || !event.isPrimary || event.button !== 0) return;
     armed = false;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, y: event.clientY, distance: event.currentTarget.offsetHeight * 0.55 };
@@ -43,7 +52,7 @@
   function cancel() {
     drag = undefined;
     armed = false;
-    if (!done) progress = 0;
+    if (!done && !submitted) progress = 0;
   }
 
   function disarm(event: KeyboardEvent) {
@@ -60,7 +69,7 @@
   }
 
   function activate(event: MouseEvent) {
-    if (event.detail || drag || done || !oncomplete) return;
+    if (event.detail || drag || done || submitted || !oncomplete) return;
     if (armed) commit();
     else armed = true;
   }
@@ -71,9 +80,9 @@
 
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
-  <p>{warning[task.item]}</p>
-  <button type="button" class:deck={task.item === "legacy-deck"} class:report={task.item === "report"} disabled={done || !oncomplete} class:crush class:done style:--pull={done ? 1 : progress}
-    aria-label={`${verb} ${task.label}`} aria-describedby="handling"
+  <p>{warning[face?.report ? "report" : task.item]}</p>
+  <button type="button" class:deck={task.item === "legacy-deck"} class:report={!!face?.report} class:print={!!print} disabled={done || !oncomplete} class:crush class:done style:--pull={done ? 1 : progress}
+    aria-label={`${verb} ${task.label}`} aria-describedby={face ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
     onclick={activate} onkeydown={(event) => { if (event.repeat) event.preventDefault(); }} onblur={cancel}>
@@ -81,12 +90,19 @@
       <span class="metal"><DepositBox id="0005" {palette} state={done ? "destroyed" : "sealed"} /></span>
     {:else}
       {#each ["left", "right"] as side (side)}
-        <span class={side} style:background-image={`url(${stock})`} aria-hidden="true">
-          <strong>{task.label}</strong>
+        <span class={side} aria-hidden="true">
+          {#if face?.report}
+            <FieldReport {palette} number={face.report} stamp="Destroy" />
+          {:else if print}
+            <ArchivePrint src={print} label={task.label} />
+          {:else}
+            <strong style:background-image={`url(${stock})`}>{task.label}</strong>
+          {/if}
         </span>
       {/each}
     {/if}
   </button>
+  {#if face}<span hidden id="loss-text">{face.text}</span>{/if}
   <p id="handling" aria-live="polite">
     {#if done}
       {crush ? "Crushed unopened" : "Destroyed"}
@@ -107,6 +123,7 @@
   h2 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; }
   p { font-size: var(--font-size-sheet-title); }
   button {
+    display: grid;
     position: relative;
     width: 16rem;
     aspect-ratio: 5 / 7;
@@ -119,15 +136,18 @@
   button:disabled { cursor: default; }
   button:active { cursor: grabbing; }
   .deck { filter: drop-shadow(0.125rem 0.25rem var(--surface-manila-deep)) drop-shadow(0.25rem 0.5rem var(--surface-ash)) drop-shadow(0 1rem 1rem var(--surface-valise-well)); }
-  .deck span { border: 1rem double var(--ink-stamp-allied); }
-  .report { width: 22rem; aspect-ratio: 0.9; }
-  .report span { font-family: var(--font-typewriter); border: 0.125rem solid var(--border-paper); }
+  .deck strong { border: 1rem double var(--ink-stamp-allied); }
+  .report { width: 27rem; aspect-ratio: auto; }
+  .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   .crush { width: 25rem; aspect-ratio: 160/114; }
   .metal { display: block; transform-origin: bottom; transform: scaleY(calc(1 - var(--pull) * 0.65)) skewX(calc(var(--pull) * -12deg)); }
   .done .metal { transform: scaleY(0.6) rotate(-8deg); }
   .left, .right {
-    position: absolute;
-    inset: 0;
+    grid-area: 1 / 1;
+    display: grid;
+    transform-origin: 50% 100%;
+  }
+  strong {
     display: grid;
     place-content: center;
     padding: var(--space-4);
@@ -137,7 +157,6 @@
     font-family: var(--font-display);
     text-transform: uppercase;
     font-size: var(--font-size-display);
-    transform-origin: 50% 100%;
   }
   .left {
     clip-path: polygon(0 0, 52% 0, 47% 17%, 54% 24%, 49% 29%, 52% 46%, 47% 51%, 54% 71%, 48% 80%, 53% 100%, 0 100%);
@@ -147,5 +166,8 @@
     clip-path: polygon(100% 0, 52% 0, 47% 17%, 54% 24%, 49% 29%, 52% 46%, 47% 51%, 54% 71%, 48% 80%, 53% 100%, 100% 100%);
     transform: translateY(calc(var(--pull) * 4%)) rotate(calc(var(--pull) * 24deg));
   }
-  .done span { filter: saturate(0.5); transition: filter 360ms ease-out, transform 420ms var(--ease-mechanical); }
+  .done > span { filter: saturate(0.5); transition: filter 360ms ease-out, transform 420ms var(--ease-mechanical); }
+  @media (prefers-reduced-motion: reduce) {
+    .done > span { transition: none; }
+  }
 </style>

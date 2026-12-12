@@ -6,7 +6,7 @@
   import Destroy from "./Destroy.svelte";
 
   let { view, task, palette, step, oncomplete }: GameBoxProps = $props();
-  const key = $derived(task.kind === "destroy" ? [task.item, task.label].join("/") :
+  const key = $derived(task.kind === "destroy" ? (task.item === "card" ? task.ref : task.item) :
     task.kind === "inventory" ? task.kind : task.kind + task.id);
   const steps = $derived(handlingSteps(task));
   let local = $state({ key: "", index: 0 });
@@ -26,7 +26,7 @@
 <div class="vault" {@attach feedback("GameBox")}>
   {#key key}
     {#if task.kind === "destroy"}
-      <Destroy {palette} {task} done={complete} oncomplete={advance} />
+      <Destroy {view} {palette} {task} done={complete} oncomplete={advance} />
     {:else}
       <OpeningDesk {view} {task} {palette} step={position} oncomplete={advance} />
     {/if}
