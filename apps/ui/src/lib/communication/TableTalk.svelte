@@ -115,6 +115,12 @@
     ping = keyboard = false;
   }
 
+  function putAway() {
+    const current = active;
+    cancel();
+    rail?.querySelector<HTMLButtonElement>(`[data-tool="${current}"]:enabled`)?.focus();
+  }
+
   function undoMark() {
     if (!enabled || !undo || !canUndo || before) return;
     session.sketch.redraw(session.player, [...undo.before]);
@@ -124,10 +130,9 @@
 
   function select(tool: Tool, keys: boolean) {
     if (!enabled || (tool === "eraser" && !own)) return;
-    const turnOff = active === tool;
+    if (active === tool) return putAway();
     cancel();
     chat = false;
-    if (turnOff) return;
     if (tool === "pen") tools.holdPen();
     else if (tool === "eraser") tools.toggleEraser();
     else ping = true;
@@ -148,7 +153,7 @@
     indicate(p);
     if (ping) {
       tools.ping();
-      cancel();
+      putAway();
     } else {
       capture = event.pointerId;
       layer.setPointerCapture(capture);
@@ -160,7 +165,7 @@
     if (!enabled || !event.isPrimary || (capture !== null && capture !== event.pointerId)) return;
     const target = event.target;
     const overMap = target === layer || (target instanceof HTMLCanvasElement && target.matches(".desk canvas") && layer.parentElement?.contains(target));
-    if (keyboard && (before || !overMap)) return;
+    if (keyboard && before) return;
     keyboard = false;
     const p = overMap ? locate(event) : null;
     indicate(p);
@@ -187,11 +192,7 @@
     if (!enabled || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || isModalOpen()) return;
     if (event.key === "Escape" && (chat || active || before)) {
       if (chat) toggleChat();
-      else {
-        const current = active;
-        cancel();
-        rail?.querySelector<HTMLButtonElement>(`[data-tool="${current}"]`)?.focus();
-      }
+      else putAway();
     } else if (isTyping(event)) return;
     else if (event.target === layer && active && capture === null && (event.key.startsWith("Arrow") || event.key === " " || event.key === "Enter")) {
       keyboard = true;
@@ -204,7 +205,7 @@
         if (before) mark(point!, false);
       } else if (!event.repeat) {
         indicate({ x, y });
-        if (ping) { tools.ping(); cancel(); }
+        if (ping) { tools.ping(); putAway(); }
         else mark({ x, y }, true);
       }
     } else {
@@ -228,6 +229,12 @@
   $effect(() => {
     if (!enabled) untrack(suspend);
   });
+  $effect(() => {
+    if (!active && keyboard) untrack(() => {
+      cancel();
+      rail?.querySelector<HTMLButtonElement>("[data-tool=pen]")?.focus();
+    });
+  });
 
   onMount(() => {
     const check = () => covered = !!layer.closest("[inert]");
@@ -242,9 +249,9 @@
 </script>
 
 <svelte:window onpointermove={move} onpointerout={(e) => { if (!e.relatedTarget && capture === null) indicate(null); }}
-  onblur={suspend} onpagehide={suspend} onkeydown={key}
+  onblur={suspend} onpagehide={suspend}
   onkeyup={(e) => { if (keyboard && (e.key === " " || e.key === "Enter")) finish(); }} />
-<svelte:document onvisibilitychange={() => { if (document.hidden) suspend(); }} />
+<svelte:document onkeydown={key} onvisibilitychange={() => { if (document.hidden) suspend(); }} />
 
 <div class="map-ink" bind:this={layer} class:working={enabled && active} class:erase={eraser}
   role="application" aria-label="Map marks. Use arrows to aim, Shift for fine steps, hold Space to mark, Escape to stop."

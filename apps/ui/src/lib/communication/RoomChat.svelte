@@ -15,7 +15,7 @@
   let field: HTMLInputElement;
   let through = $state<string>();
   const messages = $derived(session.chat);
-  const pageSize = 3;
+  const pageSize = 2;
   const index = $derived(messages.findIndex((m) => m.id === through));
   const end = $derived(index < 0 ? messages.length : index + 1);
   const start = $derived(Math.max(0, end - pageSize));
