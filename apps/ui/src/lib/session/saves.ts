@@ -1,5 +1,6 @@
-import { pack, parseSave, phaseOf, type PlayerView, type Save } from "@repo/game";
+import { pack, phaseOf, type PlayerView } from "@repo/game";
 import { createSaveLibrary } from "@stefan.inc/boardgame-engine/browser";
+import { parseCampaignSave, type CampaignSave } from "./presentation.ts";
 import { DEBUG_ID } from "#lib/storage.ts";
 
 export type CampaignSaveMeta = {
@@ -31,9 +32,10 @@ export function describePhase(view: Pick<PlayerView, "phase" | "campaign" | "gam
   return `${m}${attempt} · Turn ${game?.turn ?? 1}`;
 }
 
-function describeSave(save: Save) {
-  const { campaign, table, game } = save.world;
-  const phase = phaseOf(save.world);
+function describeSave(save: CampaignSave) {
+  const current = save.presentation?.before.world ?? save.world;
+  const { campaign, table, game } = current;
+  const phase = phaseOf(current);
   const m = monthLabel(campaign.month);
   const seatNames = [...new Set(table.seats.map((entry) => entry.name.trim()).filter(Boolean))];
   let succeeding = 0;
@@ -74,10 +76,10 @@ function describeSave(save: Save) {
   };
 }
 
-export const saveLibrary = createSaveLibrary<Save, CampaignSaveMeta>({
+export const saveLibrary = createSaveLibrary<CampaignSave, CampaignSaveMeta>({
   dbName: "season0-saves",
   debugId: DEBUG_ID || null,
-  parseSave,
+  parseSave: parseCampaignSave,
   describe: describeSave,
   debounceMs: 400,
 });

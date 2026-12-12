@@ -1,0 +1,92 @@
+<script lang="ts">
+  import { MILESTONES, type MilestoneId } from "@repo/game";
+  import { onMount } from "svelte";
+  import { tableFixture } from "#lib/debug/table.ts";
+  import GameTable from "#lib/game/GameTable.svelte";
+  import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
+  import { GameSession } from "#lib/session/session.svelte.ts";
+
+  const assets = loadDeskAssets();
+  let instance = $state.raw<GameSession>();
+  let players = $state<2 | 3 | 4>(4);
+  let seed = $state(42);
+  let full = $state(false);
+  let current = $state<MilestoneId>("prologue-play");
+  let open = $state(true);
+  let error = $state("");
+  let checkpoint = $state.raw<ReturnType<GameSession["exportSave"]>>(null);
+
+  function load(id: MilestoneId) {
+    try {
+      const save = tableFixture(id, players, seed, full);
+      instance?.importSave(save);
+      current = id;
+      open = false;
+      error = "";
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
+
+  onMount(() => {
+    const session = new GameSession({ mode: "solo", player: "p1", save: tableFixture(current, players, seed, false), persist: false });
+    instance = session;
+    const scope = window as typeof window & { __season0?: ReturnType<GameSession["debugApi"]> };
+    scope.__season0 = session.debugApi();
+    return () => { delete scope.__season0; session.close(); };
+  });
+</script>
+
+<main>
+  {#await assets}
+    <p>Preparing the desk…</p>
+  {:then bundle}
+    {#if instance?.view}
+      <GameTable session={instance} assets={bundle} onmenu={() => open = true} />
+    {/if}
+  {:catch problem}
+    <p>{String(problem)}</p>
+  {/await}
+  {#if open}
+    <aside>
+      <header>
+        <h1>Table &amp; turns</h1>
+        <label>People
+          <select bind:value={players}>{#each [2, 3, 4] as n (n)}<option value={n}>{n}</option>{/each}</select>
+        </label>
+        <label>Seed <input type="number" min="0" bind:value={seed} /></label>
+        <label><input type="checkbox" bind:checked={full} /> Fill hands</label>
+        <button type="button" onclick={() => load(current)}>Restage</button>
+        <button type="button" onclick={() => checkpoint = instance?.exportSave() ?? null}>Checkpoint</button>
+        <button type="button" disabled={!checkpoint} onclick={() => { instance?.importSave(checkpoint); open = false; }}>Restore</button>
+        <button type="button" onclick={() => open = false}>Return to table</button>
+      </header>
+      {#if error}<p role="alert">{error}</p>{/if}
+      <div class="inventory">
+        {#each MILESTONES as item (item.id)}
+          <button type="button" aria-pressed={item.id === current} onclick={() => load(item.id)}>
+            <strong>{item.label}</strong><span>{item.summary}</span>
+          </button>
+        {/each}
+      </div>
+    </aside>
+  {:else}
+    <button class="show" type="button" onclick={() => open = true}>Staged · {current}</button>
+  {/if}
+</main>
+
+<style>
+  main { position: relative; width: 100%; height: 100%; }
+  aside { position: absolute; inset: var(--space-5); z-index: var(--z-host); background: var(--surface-chrome); padding: var(--space-5); overflow: auto; box-shadow: var(--shadow-lifted); }
+  header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
+  h1 { font-family: var(--font-display); font-size: var(--font-size-display); margin-right: auto; }
+  button, input, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
+  button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  input[type="number"] { width: 6rem; }
+  .inventory { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+  .inventory button { padding: var(--space-3); text-align: left; display: grid; align-content: start; gap: var(--space-1); }
+  span { color: var(--ink-muted); font-size: var(--font-size-label); }
+  .show { position: absolute; bottom: 0; left: 0; z-index: var(--z-bar); font-size: var(--font-size-label); }
+  :global(.shell.full) .show { display: none; }
+</style>

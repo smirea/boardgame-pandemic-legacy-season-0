@@ -96,7 +96,9 @@ export class ReplaySessionView implements SessionView {
   readonly cursors: Record<string, { x: number; z: number; tool?: CursorTool }> = {};
   readonly sketch = new SvelteSketch({ self: "spectator", send: () => {} });
   readonly chat: readonly ChatEntry[] = [];
-  readonly consensusVotes: Readonly<Record<string, Readonly<Partial<Record<SeatId, string>>>>> = {};
+  readonly ballots = [];
+  readonly revision = "replay";
+  readonly moment = null;
   readonly notice = null;
   readonly lastCues: readonly AnimationCue[] = [];
   readonly cueEpoch = 0;
@@ -121,7 +123,8 @@ export class ReplaySessionView implements SessionView {
   optionsForSeat(_seat: SeatId): readonly OptionItem[] {
     return [];
   }
-  castConsensusVote(): void {}
+  advance(): void {}
+  withdraw(): void {}
   send(_command: Command): string | null {
     return "Spectator replay mode is read-only";
   }

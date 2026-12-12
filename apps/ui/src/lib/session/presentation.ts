@@ -1,0 +1,122 @@
+import {
+  AFFILIATIONS,
+  PASSPORT_COLORS,
+  buildAnimationCues,
+  parseSave,
+  phaseOf,
+  toSave,
+  type Affiliation,
+  type AnimationCue,
+  type BoxId,
+  type DoorId,
+  type PassportColor,
+  type ReadingEntry,
+  type Save,
+  type World,
+} from "@repo/game";
+import type { PackageTask } from "#lib/game/surfaces.ts";
+import { getReadingDisposition } from "#lib/story/dispositions.ts";
+import { getStoryBeat } from "#lib/story/storyManifest.generated.ts";
+
+export type Moment =
+  | { kind: "draw"; source: "legacy" | "operations" }
+  | { kind: "reading"; reading: ReadingEntry; line: number }
+  | { kind: "handling"; task: PackageTask }
+  | { kind: "scratch"; color: PassportColor; affiliation: Affiliation; index: number }
+  | { kind: "ready"; destination: "setup" | "upkeep" };
+
+export type Presentation = {
+  before: World;
+  moments: Moment[];
+  index: number;
+  cues: readonly AnimationCue[];
+};
+
+export type CampaignSave = Save & { presentation?: { before: Save; index: number } };
+
+export function readingMoments(reading: ReadingEntry): Moment[] {
+  const disposition = getReadingDisposition(reading.ref);
+  if (disposition === "decoy") return [];
+  const moments: Moment[] = [];
+  if (reading.kind === "legacy" || reading.kind === "operations") {
+    moments.push({ kind: "draw", source: reading.kind });
+  }
+  if (reading.kind === "box") {
+    const id = reading.ref.slice("box/".length) as BoxId;
+    moments.push({ kind: "handling", task: { kind: "box", id } });
+    if (id === "0005") {
+      moments.push({ kind: "handling", task: { kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" } });
+    }
+  }
+  if (reading.kind === "door") {
+    const id = reading.ref.slice("door/".length) as DoorId;
+    moments.push({ kind: "handling", task: { kind: "door", id } });
+  }
+  const lines = disposition === "story" ? getStoryBeat(reading.ref).dialogue.length : 0;
+  for (let line = 0; line < Math.max(1, lines); line++) {
+    moments.push({ kind: "reading", reading, line });
+  }
+  return moments;
+}
+
+export function presentTransition(
+  before: World,
+  after: World,
+  cues: readonly AnimationCue[] = buildAnimationCues(before, after),
+): Presentation | null {
+  const moments: Moment[] = [];
+  for (const color of PASSPORT_COLORS) {
+    for (const affiliation of AFFILIATIONS) {
+      const start = before.campaign.passports[color].aliases[affiliation].coverScratched;
+      const end = after.campaign.passports[color].aliases[affiliation].coverScratched;
+      for (let index = start; index < end; index++) {
+        moments.push({ kind: "scratch", color, affiliation, index });
+      }
+    }
+  }
+  const lastRead = before.campaign.readings.at(-1)?.id ?? 0;
+  for (const entry of after.campaign.readings) {
+    if (entry.id > lastRead) moments.push(...readingMoments(entry));
+  }
+  for (const cue of cues) {
+    if (cue.cue === "box-destroyed") {
+      moments.push({ kind: "handling", task: { kind: "destroy", item: "box-0005", label: "Unopened box 0005" } });
+    }
+    if (cue.cue === "card-destroyed") {
+      const item = cue.ref.startsWith("operations/") ? "report" : "card";
+      moments.push({ kind: "handling", task: { kind: "destroy", item, label: cue.title } });
+    }
+  }
+
+  const phase = phaseOf(after);
+  if (phase !== phaseOf(before)) {
+    if (phase === "setup.threat") moments.push({ kind: "ready", destination: "setup" });
+    if (phase === "upkeep") moments.push({ kind: "ready", destination: "upkeep" });
+  }
+  return moments.length ? { before, moments, index: 0, cues } : null;
+}
+
+export function saveCampaign(world: World, pending: Presentation | null): CampaignSave {
+  const save: CampaignSave = toSave(world);
+  if (pending) save.presentation = { before: toSave(pending.before), index: pending.index };
+  return save;
+}
+
+export function parseCampaignSave(raw: unknown): CampaignSave {
+  const save = parseSave(raw);
+  const cursor = (raw as CampaignSave).presentation;
+  if (cursor === undefined) return save;
+  if (!cursor || !Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
+  const before = parseSave(cursor.before);
+  const pending = presentTransition(before.world, save.world);
+  if (!pending?.moments[cursor.index]) throw new Error("This reading is missing from the saved transition");
+  return { ...save, presentation: { before, index: cursor.index } };
+}
+
+export function resumePresentation(save: CampaignSave): Presentation | null {
+  if (!save.presentation) return null;
+  const { before, index } = save.presentation;
+  const pending = presentTransition(before.world, save.world);
+  if (!pending?.moments[index]) throw new Error("Cannot resume this reading");
+  return { ...pending, index };
+}

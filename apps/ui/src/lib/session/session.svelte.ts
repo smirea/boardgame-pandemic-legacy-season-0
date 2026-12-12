@@ -4,7 +4,6 @@ import {
   createRecording,
   decisionOwner,
   optionsFor,
-  parseSave,
   recordGameStep,
   reject,
   toSave,
@@ -23,7 +22,7 @@ import {
   type World,
 } from "@repo/game";
 import { buildLobbyRoomInfo, type Stroke } from "@stefan.inc/boardgame-engine";
-import { CursorTracker, GonePlayerTracker } from "@stefan.inc/boardgame-engine/browser";
+import { CursorTracker } from "@stefan.inc/boardgame-engine/browser";
 import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
 import {
   createHost,
@@ -42,12 +41,23 @@ import { LS } from "#lib/storage.ts";
 import {
   parseMsg,
   parsePresence,
-  parseView,
+  parseSnapshot,
+  type TableSnapshot,
   type ChatEntry,
   type CursorTool,
   type Msg,
   type Presence,
 } from "./protocol.ts";
+import { requiresAgreement, vote, type Ballots, type Proposal } from "./agreement.ts";
+import {
+  parseCampaignSave,
+  presentTransition,
+  resumePresentation,
+  saveCampaign,
+  type CampaignSave,
+  type Moment,
+  type Presentation,
+} from "./presentation.ts";
 import { replayLibrary } from "./replays.ts";
 import { describePhase, saveLibrary } from "./saves.ts";
 import { saveStoredDrawings, storedDrawings, storedId, storedName } from "./stored.ts";
@@ -60,7 +70,7 @@ export type GameSessionOptions = {
   password?: string;
   saveId?: string;
   title?: string;
-  save?: Save | null;
+  save?: CampaignSave | null;
   player?: string;
   persist?: boolean;
 };
@@ -81,7 +91,7 @@ export type DebugApi = {
   chat: (text: string) => void;
 };
 
-type HostEnvelope = {
+type HostEnvelope = Omit<TableSnapshot, "view"> & {
   world: World;
   undoDepth: number;
 };
@@ -100,7 +110,9 @@ export interface SessionView {
   readonly cursors: Record<string, { x: number; z: number; tool?: CursorTool }>;
   readonly sketch: SvelteSketch;
   readonly chat: readonly ChatEntry[];
-  readonly consensusVotes: Readonly<Record<string, Readonly<Partial<Record<SeatId, string>>>>>;
+  readonly ballots: Ballots;
+  readonly revision: string;
+  readonly moment: Moment | null;
   readonly notice: { text: string; at: number } | null;
   readonly lastCues: readonly AnimationCue[];
   readonly cueEpoch: number;
@@ -109,7 +121,8 @@ export interface SessionView {
   onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void;
   selectLocalPlayer(id: PlayerId): void;
   optionsForSeat(seat: SeatId): readonly OptionItem[];
-  castConsensusVote(key: string, seat: SeatId, choice: string | null): void;
+  advance(revision: string): void;
+  withdraw(): void;
   send(command: Command): string | null;
   sendAsActive(build: (player: PlayerId) => Command): string | null;
   dismissNotice(): void;
@@ -122,8 +135,6 @@ export interface SessionView {
   importSave(raw: unknown): void;
   newCampaign(): void;
 }
-
-const GONE_MS = 25_000;
 
 function effectiveSoloViewer(
   world: World,
@@ -162,7 +173,10 @@ export class GameSession implements SessionView {
   peers = $state.raw<PeerInfo[]>([]);
   cursors = $state.raw<Record<string, { x: number; z: number; tool?: CursorTool }>>({});
   chat = $state.raw<ChatEntry[]>([]);
-  consensusVotes = $state.raw<Record<string, Partial<Record<SeatId, string>>>>({});
+  ballots = $state.raw<Ballots>([]);
+  revision = $state("");
+  moment = $state.raw<Moment | null>(null);
+  #presentation: Presentation | null = null;
   notice = $state<{ text: string; at: number } | null>(null);
   fatal = $state<string | null>(null);
   errorCode = $state<string | null>(null);
@@ -185,7 +199,6 @@ export class GameSession implements SessionView {
   readonly #persist: boolean;
   readonly #cursors = new CursorTracker();
   readonly #unsubCursors: () => void;
-  readonly #gone: GonePlayerTracker;
   readonly #sketch: SvelteSketch;
   #record: GameRecording | null = null;
   #lastGameKey = "";
@@ -227,23 +240,14 @@ export class GameSession implements SessionView {
     };
 
     if (options.mode === "join") {
-      this.#net = joinHost<Msg, Presence, PlayerView>({
+      this.#net = joinHost<Msg, Presence, TableSnapshot>({
         ...baseConfig,
-        parseState: parseView,
+        parseState: parseSnapshot,
       });
     } else {
-      const host = createHost<Msg, Presence, HostEnvelope, PlayerView>({
+      const host = createHost<Msg, Presence, HostEnvelope, TableSnapshot>({
         ...baseConfig,
-        view: (envelope, viewerId) => {
-          const targetViewer =
-            options.mode === "solo"
-              ? effectiveSoloViewer(envelope.world, viewerId as string, this.selectedLocalPlayer)
-              : (viewerId as string);
-          return viewFor(
-            envelope.world, targetViewer, 40, envelope.undoDepth,
-            options.mode === "solo" ? envelope.world.table.seats[0]?.player : targetViewer,
-          );
-        },
+        view: (envelope, viewerId) => this.#snapshot(envelope, viewerId as string),
       });
       this.#net = host;
       this.#host = host;
@@ -275,17 +279,6 @@ export class GameSession implements SessionView {
       this.cursors = next;
     });
 
-    this.#gone = new GonePlayerTracker({
-      graceMs: GONE_MS,
-      onTimeout: (goneId) => {
-        if (!this.#engine) return;
-        const w = this.#engine.state.world;
-        if (w.game?.upkeep && !w.game.upkeep.done.includes(goneId)) {
-          this.#applyHostCommand({ type: "FINISH_UPKEEP", player: goneId }, null);
-        }
-      },
-    });
-
     this.#net.on("status", (status) => {
       this.status = status;
       if (!this.#engine && status === "connected") {
@@ -297,10 +290,9 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("state", (incoming) => {
-      const nextView = incoming as PlayerView;
-      this.view = nextView;
-      this.#syncRosterFromView(nextView);
-      this.#autoSitPeer(nextView);
+      const next = incoming as TableSnapshot;
+      this.#receive(next);
+      this.#autoSitPeer(next.view);
     });
 
     this.#net.on("peers", (peers) => {
@@ -312,17 +304,8 @@ export class GameSession implements SessionView {
               { t: "save-meta", saveId: this.saveId ?? "remote", title: this.roomTitle },
               p.id,
             );
-            // Sync active consensus votes to joining peers.
-            for (const [key, votes] of Object.entries(this.consensusVotes)) {
-              for (const [seat, choice] of Object.entries(votes)) {
-                if (choice !== undefined) {
-                  this.#host.send({ t: "consensus", key, seat: seat as SeatId, choice }, p.id);
-                }
-              }
-            }
           }
         }
-        this.#reconcileGone();
         this.#publishRoom();
       }
     });
@@ -354,7 +337,8 @@ export class GameSession implements SessionView {
     this.status = this.#net.status;
 
     if (options.mode !== "join") {
-      const save = options.save ?? null;
+      const save = options.save ? parseCampaignSave(options.save) : null;
+      if (save) this.#presentation = resumePresentation(save);
       this.#engine = createEngineSession({
         seed: Math.floor(Math.random() * 2 ** 31),
         ...(save ? { save } : {}),
@@ -426,11 +410,12 @@ export class GameSession implements SessionView {
   selectLocalPlayer(id: PlayerId): void {
     this.selectedLocalPlayer = id;
     if (this.#engine) {
-      this.#publishEngineState(this.#engine.state, []);
+      this.#publishEngineState(this.#engine.state, [], false);
     }
   }
 
   optionsForSeat(seat: SeatId): readonly OptionItem[] {
+    if (this.moment) return [];
     if (this.#engine) {
       const world = this.#engine.state.world;
       const player = world.table.seats.find((s) => s.seat === seat)?.player;
@@ -439,23 +424,45 @@ export class GameSession implements SessionView {
     return this.view?.viewerSeat === seat ? (this.view?.options ?? []) : [];
   }
 
-  castConsensusVote(key: string, seat: SeatId, choice: string | null): void {
-    if (this.mode !== "solo" && this.view?.viewerSeat !== seat) return;
-    this.#applyConsensusVote(key, seat, choice);
-    if (this.status === "connected") {
-      this.#net.send({ t: "consensus", key, seat, choice });
+  advance(revision: string): void {
+    if (this.#engine) {
+      this.#advance(this.activeLocalPlayer, revision);
+    } else if (this.status === "connected") {
+      this.#net.send({ t: "advance", revision });
     }
   }
 
-  #applyConsensusVote(key: string, seat: SeatId, choice: string | null): void {
-    const prev = this.consensusVotes[key] ?? {};
-    const nextGroup: Partial<Record<SeatId, string>> = { ...prev };
-    if (choice === null) {
-      delete nextGroup[seat];
-    } else {
-      nextGroup[seat] = choice;
+  withdraw(): void {
+    if (this.#engine) {
+      this.#withdraw(this.activeLocalPlayer);
+    } else if (this.status === "connected") {
+      this.#net.send({ t: "withdraw", revision: this.revision });
     }
-    this.consensusVotes = { ...this.consensusVotes, [key]: nextGroup };
+  }
+
+  #withdraw(player: PlayerId): void {
+    if (!this.#engine || !this.ballots.some((b) => b.player === player)) return;
+    this.ballots = this.ballots.filter((b) => b.player !== player);
+    this.#publishEngineState(this.#engine.state, [], false);
+  }
+
+  #agreed(choice: Proposal): boolean {
+    if (!this.#engine) return false;
+    if (this.mode === "solo") return true;
+    const { ballots, agreed } = vote(this.#engine.state.world.table.seats, this.ballots, choice);
+    this.ballots = ballots;
+    if (!agreed) this.#publishEngineState(this.#engine.state, [], false);
+    return agreed;
+  }
+
+  #advance(player: PlayerId, revision: string): void {
+    const pending = this.#presentation;
+    if (!this.#engine || !pending || revision !== this.revision) return;
+    if (!this.#engine.state.world.table.seats.some((s) => s.player === player)) return;
+    if (this.moment?.kind === "ready" && !this.#agreed({ type: "ADVANCE", player })) return;
+    pending.index++;
+    if (pending.index === pending.moments.length) this.#presentation = null;
+    this.#publishEngineState(this.#engine.state, this.#presentation ? [] : pending.cues);
   }
 
   onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
@@ -466,13 +473,13 @@ export class GameSession implements SessionView {
   send(command: Command): string | null {
     if (this.mode !== "solo" && command.player !== this.player) return "Player identity mismatch";
     if (this.#engine) {
-      return this.#applyHostCommand(command, command.player);
+      return this.#applyHostCommand(command, null);
     }
     if (this.status !== "connected") {
       this.#notify("Reconnecting to host...");
       return "Not connected to host";
     }
-    this.#net.send({ t: "command", command });
+    this.#net.send({ t: "command", command, revision: this.revision });
     return null;
   }
 
@@ -540,43 +547,27 @@ export class GameSession implements SessionView {
     }
   }
 
-  exportSave(): Save | null {
-    return this.#engine ? toSave(this.#engine) : null;
-  }
-
-  #clearConsensus(key?: string): void {
-    if (key) {
-      if (!(key in this.consensusVotes)) return;
-      const next = { ...this.consensusVotes };
-      delete next[key];
-      this.consensusVotes = next;
-    } else if (Object.keys(this.consensusVotes).length > 0) {
-      this.consensusVotes = {};
-    } else {
-      return;
-    }
-    if (this.#host && this.status === "connected") {
-      this.#host.send(key ? { t: "consensus-clear", key } : { t: "consensus-clear" });
-    }
+  exportSave(): CampaignSave | null {
+    return this.#engine ? saveCampaign(this.#engine.state.world, this.#presentation) : null;
   }
 
   importSave(raw: unknown): void {
     if (!this.#engine) return;
-    const parsed = parseSave(raw);
+    const parsed = parseCampaignSave(raw);
+    this.#presentation = resumePresentation(parsed);
     this.#engine.replaceState({ world: parsed.world, undo: [] });
     this.#record = null;
     this.#lastGameKey = "";
-    this.#clearConsensus();
     this.#publishEngineState(this.#engine.state, []);
   }
 
   newCampaign(): void {
     if (!this.#engine) return;
     const fresh = createEngineSession({ seed: Math.floor(Math.random() * 2 ** 31) });
+    this.#presentation = null;
     this.#engine.replaceState(fresh.state);
     this.#record = null;
     this.#lastGameKey = "";
-    this.#clearConsensus();
     this.#publishEngineState(this.#engine.state, []);
     this.#ensureInitialSeats();
   }
@@ -587,10 +578,10 @@ export class GameSession implements SessionView {
       playerCount,
       seed: 42,
     });
+    this.#presentation = null;
     this.#engine.replaceState(staged.state);
     this.#record = null;
     this.#lastGameKey = "";
-    this.#clearConsensus();
     this.#publishEngineState(this.#engine.state, []);
   }
 
@@ -664,7 +655,6 @@ export class GameSession implements SessionView {
     this.#flushPersistenceNow();
     this.#sketch.dispose();
     this.#unsubCursors();
-    this.#gone.dispose();
     this.#net.close();
   }
 
@@ -675,24 +665,13 @@ export class GameSession implements SessionView {
         .put({
           id: this.saveId,
           name: this.roomTitle,
-          save: toSave(this.#engine.state.world),
+          save: saveCampaign(this.#engine.state.world, this.#presentation),
         })
         .catch(() => {});
     }
     if (this.#record && this.#engine.state.world.game) {
       void replayLibrary.keep(this.#record, this.#engine.state.world).catch(() => {});
     }
-  }
-
-  #reconcileGone(): void {
-    if (!this.#host) return;
-    this.#gone.reconcile({
-      active: this.mode === "host",
-      waiting: this.view?.phase === "upkeep",
-      selfId: this.selfId,
-      seatedIds: this.view?.table.seats.map((s) => s.player) ?? [],
-      connectedIds: new Set(this.peers.filter((p) => p.connected).map((p) => p.id)),
-    });
   }
 
   #ensureInitialSeats(): void {
@@ -713,14 +692,19 @@ export class GameSession implements SessionView {
   #autoSitPeer(view: PlayerView): void {
     if (this.mode !== "join" || this.status !== "connected") return;
     if (view.table.seats.some((s) => s.player === this.player)) return;
-    if (view.phase === "lobby" && view.table.seats.length < 4) {
+    if (!this.moment && view.phase === "lobby" && view.table.seats.length < 4) {
       this.send({ type: "JOIN", player: this.player, name: storedName() });
     }
   }
 
   #applyHostCommand(cmd: Command, fromPeer: PeerId | string | null): string | null {
     if (!this.#engine) return "Not host";
-    const reason = reject(this.#engine.state.world, cmd, this.#engine.state.undo.length);
+    const { world, undo } = this.#engine.state;
+    const reason = this.#presentation && cmd.type !== "TAKE_SEAT"
+      ? "Finish the current reading first"
+      : cmd.type === "DECIDE" && cmd.answer.t === "create-aliases"
+        ? "Each operative must sign their own passport"
+        : reject(world, cmd, undo.length);
     if (reason) {
       if (fromPeer && this.#host && fromPeer !== this.selfId) {
         this.#host.send({ t: "rejected", reason }, fromPeer as PeerId);
@@ -729,7 +713,14 @@ export class GameSession implements SessionView {
       }
       return reason;
     }
-    this.#engine.dispatch(cmd);
+    if (requiresAgreement(world, cmd) && !this.#agreed(cmd)) return null;
+    if (cmd.type === "FINISH_UPKEEP") {
+      for (const { player } of world.table.seats) {
+        if (!world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
+      }
+    } else {
+      this.#engine.dispatch(cmd);
+    }
     return null;
   }
 
@@ -763,54 +754,57 @@ export class GameSession implements SessionView {
       }
     }
 
-    if (cmd.type === "UNDO") {
-      this.#clearConsensus();
-    } else if (
-      cmd.type === "DECIDE" &&
-      (cmd.answer.t === "door14-briefcase" ||
-        cmd.answer.t === "sabik-offer" ||
-        cmd.answer.t === "december-choice")
-    ) {
-      this.#clearConsensus(cmd.answer.t);
+    if (this.#presentation && cmd.type === "TAKE_SEAT") {
+      this.#presentation.before = { ...this.#presentation.before, table: after.world.table };
+    } else {
+      this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     }
+    this.#publishEngineState(after, this.#presentation ? [] : cues);
+  }
 
-    this.#publishEngineState(after, cues);
-    if (this.#host && cues.length > 0) {
-      this.#host.send({ t: "cues", cues: [...cues] });
+  #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
+    const { world, undoDepth, ...progress } = envelope;
+    const solo = this.mode === "solo";
+    const id = solo ? effectiveSoloViewer(world, viewer, this.selectedLocalPlayer) : viewer;
+    const view = viewFor(world, id, 60, undoDepth, solo ? world.table.seats[0]?.player : id);
+    if (progress.moment) view.options = [];
+    return { view, ...progress };
+  }
+
+  #receive(snapshot: TableSnapshot): void {
+    const { view, revision, moment, ballots, cues } = snapshot;
+    const changed = !!this.revision && this.revision !== revision;
+    this.view = view;
+    this.moment = moment;
+    this.revision = revision;
+    this.ballots = ballots;
+    this.#syncRosterFromView(view);
+    if (changed && cues.length) {
+      this.lastCues = [...cues];
+      this.cueEpoch++;
+      for (const listener of this.#transitionListeners) listener(cues, view);
     }
   }
 
-  #publishEngineState(state: EngineState, cues: readonly AnimationCue[]): void {
-    const viewer =
-      this.mode === "solo"
-        ? effectiveSoloViewer(state.world, this.player, this.selectedLocalPlayer)
-        : this.player;
-    const nextView = viewFor(
-      state.world, viewer, 40, state.undo.length,
-      this.mode === "solo" ? state.world.table.seats[0]?.player : viewer,
-    );
-    this.view = nextView;
-    this.#syncRosterFromView(nextView);
-
-    if (cues.length > 0) {
-      this.lastCues = [...cues];
-      this.cueEpoch += 1;
-      for (const listener of this.#transitionListeners) {
-        listener(cues, nextView);
-      }
-    }
-
-    if (this.#host) {
-      this.#host.setState({ world: state.world, undoDepth: state.undo.length });
-      this.#reconcileGone();
-      this.#publishRoom();
-    }
-
-    if (this.#persist && this.saveId) {
+  #publishEngineState(state: EngineState, cues: readonly AnimationCue[], changed = true): void {
+    const pending = this.#presentation;
+    // A command may have resolved the whole packet. Only disclose the current page to the network.
+    const envelope: HostEnvelope = {
+      world: pending?.before ?? state.world,
+      undoDepth: pending ? 0 : state.undo.length,
+      moment: pending?.moments[pending.index] ?? null,
+      revision: changed ? crypto.randomUUID() : this.revision,
+      ballots: changed ? [] : this.ballots,
+      cues,
+    };
+    this.#receive(this.#snapshot(envelope, this.player));
+    this.#host?.setState(envelope);
+    if (changed && this.mode === "host") this.#publishRoom();
+    if (changed && this.#persist && this.saveId) {
       saveLibrary.putSoon({
         id: this.saveId,
         name: this.roomTitle,
-        save: toSave(state.world),
+        save: saveCampaign(state.world, pending),
       });
     }
   }
@@ -842,6 +836,10 @@ export class GameSession implements SessionView {
     switch (msg.t) {
       case "command":
         if (this.#host) {
+          if (msg.revision !== this.revision && msg.command.type !== "JOIN") {
+            this.#host.send({ t: "rejected", reason: "The table has moved on. Choose again." }, from);
+            break;
+          }
           if (msg.command.player !== (from as string)) {
             this.#host.send({ t: "rejected", reason: "Player identity mismatch" }, from);
             break;
@@ -850,7 +848,7 @@ export class GameSession implements SessionView {
           if (cmd.type === "TAKE_SEAT") {
             const occupant = this.view?.table.seats.find(s => s.seat === cmd.seat)?.player;
             const present = occupant === this.player || this.peers.some(p => p.id === occupant && p.connected);
-            if (occupant && occupant !== from && (this.view?.phase !== "lobby" || present)) {
+            if (occupant && occupant !== from && present) {
               this.#host.send({ t: "rejected", reason: "That seat is occupied" }, from);
               break;
             }
@@ -865,14 +863,11 @@ export class GameSession implements SessionView {
       case "rejected":
         this.#notify(msg.reason);
         break;
-      case "cues":
-        if (this.view && msg.cues.length > 0) {
-          this.lastCues = msg.cues;
-          this.cueEpoch += 1;
-          for (const listener of this.#transitionListeners) {
-            listener(msg.cues, this.view);
-          }
-        }
+      case "advance":
+        if (this.#host) this.#advance(from as string, msg.revision);
+        break;
+      case "withdraw":
+        if (this.#host && msg.revision === this.revision) this.#withdraw(from as string);
         break;
       case "save-meta":
         this.saveId = msg.saveId;
@@ -884,25 +879,6 @@ export class GameSession implements SessionView {
           if (this.#host) {
             this.#host.send(msg, { except: from });
           }
-        }
-        break;
-      case "consensus":
-        if (this.#host) {
-          const owner = this.#engine?.state.world.table.seats.find((s) => s.seat === msg.seat)?.player;
-          if (!owner || owner !== (from as string)) break;
-          this.#applyConsensusVote(msg.key, msg.seat, msg.choice);
-          this.#host.send(msg, { except: from });
-        } else {
-          this.#applyConsensusVote(msg.key, msg.seat, msg.choice);
-        }
-        break;
-      case "consensus-clear":
-        if (msg.key) {
-          const next = { ...this.consensusVotes };
-          delete next[msg.key];
-          this.consensusVotes = next;
-        } else {
-          this.consensusVotes = {};
         }
         break;
       case "draw-ask":

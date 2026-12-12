@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**Implementation authorized.** Build the entire game. The owner settled Q1–Q4 on December 11. Use the [brief](AGENTS.md) and the current [direction](docs/design/directives/006-rebuild.md) after every compaction. The starting revision is `a25250d` on `master`. The old ignored audit described the interface removed in `4a42a99`. Its checkmarks, screenshots and reviews do not establish current behavior.
+**In progress.** The lead has a playable debug table and is connecting the campaign, shared decisions, session recovery and turn interruptions. Build the entire game. The owner settled Q1–Q4 on December 11. The independent component base is `b5e23f5`. Use the [brief](AGENTS.md) and the current [direction](docs/design/directives/006-rebuild.md) after every compaction. The starting revision is `a25250d` on `master`. The old ignored audit described the interface removed in `4a42a99`. Its checkmarks, screenshots and reviews do not establish current behavior.
 
 | ID | Question | Resolved direction |
 | --- | --- | --- |
@@ -36,9 +36,9 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 
 | Assignment | Rows | Sole implementation paths under `apps/ui/src/` unless indicated | Registration anchors in catalog and exports | State |
 | --- | --- | --- | --- | --- |
-| Passports | F01–06 | `lib/passports/`, `routes/debug/passports/` | after wardrobe and CharacterBuilder | Ready to dispatch |
-| Story and sound | G01–04, G09 | `lib/story/`, `lib/characters/`, `lib/audio/`, `routes/debug/story/`, voice assets and root `scripts/gen-voices.ts` | after symbology and RulesCopy | Ready to dispatch |
-| Opening and destruction | G05–08 | `lib/packages/` except blueprints, `routes/debug/box/` | after decks and DrawPile | Ready to dispatch |
+| Passports | F01–06 | `lib/passports/`, `routes/debug/passports/` | after wardrobe and CharacterBuilder | Assigned at `b5e23f5` |
+| Story and sound | G01–04, G09 | `lib/story/`, `lib/characters/`, `lib/audio/`, `routes/debug/story/`, voice assets and root `scripts/gen-voices.ts` | after symbology and RulesCopy | Assigned at `b5e23f5` |
+| Opening and destruction | G05–08 | `lib/packages/` except blueprints, `routes/debug/box/` | after decks and DrawPile | Assigned at `b5e23f5` |
 | Infiltration | H01–04 | `lib/infiltration/`, `lib/packages/blueprints.ts`, `routes/debug/infiltration/` | after pieces and SecurityToken | Ready to dispatch |
 | Field files | F07–09 | `lib/files/`, `routes/debug/files/` | after cards and ArchivePrint | Ready to dispatch |
 | Playtest controls | P01–04 | root `scripts/ui-playtest-cli.ts`, `scripts/interaction-harness.ts`, `apps/playtest/README.md` | none | Ready to dispatch |
@@ -223,3 +223,4 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-11 · `a25250d` | Scenario investigation | With four seats and seed 42, inspected Prologue, both December openings, September, the November choice and staged December decision. The engine reported no invariant violations. Each December opening had two cards per hand. | C02 needs an additional crowded state. |
 | 2026-12-11 · owner clarification | A01 | Minimum 1440×932, viewer's hand, active actions, teammate stacks, visible log, shared narration advance, votes at major transitions, faithful adaptation and full campaign scope recorded in 006. Inspected Season 2's unboxing, hands and vote policy. | Application to the built game remains in B through V. |
 | 2026-12-11 · `79554fb` | A03 · built UI | At 1440×932 and 1728×1117 all seven sections had three principles and no document overflow or browser errors. Opened Cards using the index, turned Atlanta, reset to its front, expanded to the full 932px stage and restored controls with F8. All six checks passed, including 94 tests. | Recheck navigation and coverage with each addition. System interactions remain in A04–05. |
+| 2026-12-11 · first table integration | Partial B03, C01–06, C10, E04, E08–09, E11 | Built `/debug/table`, seed 42. At the minimum, pointed to Atlanta, canceled with four actions, selected Toronto from four routes, spent one action, returned to Washington with Undo. Both December branches filled to 7 × 4 and passed engine invariants. At both sizes read commercial flight cost and opened teammate stacks. At 1728×1117 drew an Event then a satellite, saw eight cards without clipping, discarded Tokyo, resolved two threats and passed to Agent 4. | Fixed duplicate movement history, cut-off fan and draw prompt during a mandatory discard. Other actions, remote seats, motion and Neon review still open. |

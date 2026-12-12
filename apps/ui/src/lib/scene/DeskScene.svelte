@@ -528,8 +528,8 @@
     if (ondeckclick) {
       const {width,height}=$size;
       if(width && height){
-        lens.zoom = Math.min(width / height * 0.653, 1.144);
-        lens.setViewOffset(width, height, -0.038 * width, 0.069 * height, width, height);
+        lens.zoom = Math.min(width / height * 0.59, 1.018);
+        lens.setViewOffset(width, height, 0.09 * width, 0.048 * height, width, height);
       }
     }
     lens.updateMatrixWorld();

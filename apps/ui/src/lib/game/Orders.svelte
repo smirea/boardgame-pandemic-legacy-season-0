@@ -1,0 +1,144 @@
+<script lang="ts">
+  import { isFreeAction, type Command, type OptionItem, type PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import { actionRows, decisionTitles, entryText, nameOf, readable, visibleHistory } from "./orders.ts";
+
+  let { view, palette, onchoose, oncommand, onlog }: {
+    view: PlayerView;
+    palette: Palette;
+    onchoose: (label: string, options: OptionItem[]) => void;
+    oncommand: (command: Command) => void;
+    onlog: () => void;
+  } = $props();
+  const game = $derived(view.game!);
+  const rows = $derived(actionRows(view));
+  const mine = $derived(view.viewerSeat === game.active);
+  const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
+  const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
+  const log = $derived(visibleHistory(view).slice(0, 3));
+  const decisions = $derived(view.options.filter((item) => item.category === "decision"));
+  const drawLabel = $derived.by(() => {
+    switch (view.phase) {
+      case "playing.draw": return game.firstDraw ? "Draw second card" : "Draw first card";
+      case "playing.threat": return `Draw threat · ${game.threatsLeft} left`;
+      case "setup.threat": return `Turn threat · ${game.openingThreatsLeft} left`;
+      case "playing.surveillance": return "Begin turn";
+      default: return null;
+    }
+  });
+</script>
+
+<aside aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+  <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
+    <header>
+      <h2>{nameOf(view, game.active)}</h2>
+      <span>Turn {game.turn}</span>
+    </header>
+    {#if view.phase === "playing.actions" && !game.pendingTop}
+      <div class="tally">
+        <strong>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>
+        {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
+      </div>
+      <div class="list" class:dense={rows.length > 13}>
+        {#each rows as row (row.kind)}
+          {@const first = row.choices[0]?.command}
+          {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
+          <div class="order" class:blocked={!!row.reason}>
+            <InspectSlip {palette} headline={row.name} align="right" compact tone={row.reason ? "refusal" : "legal"}>
+              {#snippet trigger()}
+                <button
+                  type="button" class="row" aria-disabled={!!row.reason || !mine}
+                  onclick={() => { if (mine && row.choices.length) onchoose(row.name, row.choices); }}
+                >
+                  <InlineSymbol id={row.symbol} />
+                  <span>{row.name}</span>
+                  {#if row.reason}<span aria-label="Unavailable">—</span>
+                  {:else if free}<small>Free</small>
+                  {:else}<span aria-hidden="true">›</span>{/if}
+                </button>
+              {/snippet}
+              {#if row.reason}
+                {row.reason}
+              {:else}
+                <p>{free ? "Free action" : "One action"}</p>
+                <p>{readable(view, row.choices[0]!.label)}</p>
+                {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
+              {/if}
+            </InspectSlip>
+          </div>
+        {/each}
+      </div>
+      {#if mine}
+        <footer>
+          <button type="button" disabled={!view.canUndo} onclick={() => oncommand({ type: "UNDO", player: view.viewer })}>↶ Undo</button>
+          {#if end}<button class="go" type="button" onclick={() => onchoose("End actions", [end])}>End actions →</button>{/if}
+        </footer>
+      {/if}
+    {:else if game.pendingTop}
+      {@const title = decisionTitles[game.pendingTop.t]}
+      <div class="task">
+        <h2>{title}</h2>
+        {#if view.decisionOwner && view.decisionOwner !== view.viewerSeat}
+          <p>Waiting for {nameOf(view, view.decisionOwner)}</p>
+        {:else if decisions.length}
+          <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose →</button>
+        {/if}
+      </div>
+    {:else if drawLabel}
+      <footer>
+        {#if next}
+          <button type="button" class="go" onclick={() => oncommand(next.command)}>{drawLabel} →</button>
+        {:else}<span>{drawLabel}</span>{/if}
+      </footer>
+    {/if}
+  </PaperSheet>
+  <button class="history" type="button" onclick={onlog} aria-label="Open full action log">
+    <strong>Action log <span>↗</span></strong>
+    {#each log as item (item.seq)}
+      <span class="line">{entryText(view, item)}</span>
+    {/each}
+  </button>
+</aside>
+
+<style>
+  aside {
+    flex: 1; min-height: 0; gap: var(--space-2);
+    width: 15.25rem; display: flex; flex-direction: column; justify-content: space-between;
+    font-size: var(--font-size-label); font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  aside > :global(*) { pointer-events: auto; }
+  header, footer, .tally, .row, .history strong { display: flex; align-items: center; }
+  header, footer { justify-content: space-between; padding: var(--space-2) var(--space-3); }
+  header { background: var(--ink-paper); color: var(--surface-manila); gap: var(--space-2); }
+  header span { white-space: nowrap; }
+  h2, .history strong { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
+  h2 { overflow-wrap: anywhere; }
+  .tally { padding: var(--space-2) var(--space-3); gap: var(--space-1); color: var(--ink-stamp-soviet); }
+  .tally strong { flex: 1; font-family: var(--font-typewriter); }
+  .list { padding: 0 var(--space-2); }
+  .order { border-top: 1px solid var(--border-paper); }
+  .order :global(.inspect-anchor) { display: block; width: 100%; }
+  button { cursor: pointer; }
+  .row { width: 100%; text-align: left; gap: var(--space-2); padding: var(--space-1-5) var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
+  .dense .row { padding-block: var(--space-1); font-size: var(--font-size-label); }
+  .row > span:first-of-type:last-child { flex: 1; }
+  .row > span:nth-last-child(2) { flex: 1; }
+  .row small { font-size: var(--font-size-label); }
+  .blocked .row { color: var(--ink-paper-muted); cursor: help; }
+  .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
+  .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
+  .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
+  .go:hover { background: var(--ink-paper); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .history {
+    display: grid; gap: var(--space-1); background: var(--surface-panel); color: var(--ink-primary); text-align: left;
+    padding: var(--space-3); box-shadow: var(--shadow-slip); line-height: 1.22; overflow-wrap: anywhere;
+  }
+  .history strong { justify-content: space-between; color: var(--signal-attention); font-size: var(--font-size-card-title); }
+  .line { border-top: 1px solid var(--border-strong); padding-top: var(--space-1); animation: enter var(--duration-standard) var(--ease-mechanical); }
+  @keyframes enter { from { opacity: 0; translate: 0 -0.35rem; } }
+</style>

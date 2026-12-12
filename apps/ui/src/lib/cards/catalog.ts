@@ -281,7 +281,7 @@ for (const entry of entries) {
     throw new Error(`Uncatalogued card ${entry.id}`);
 }
 
-function getCard(id: string): Card {
+export function getCard(id: string): Card {
   const entry = index.get(id);
   if (!entry) throw new Error(`Unknown card ${id}`);
   return entry;

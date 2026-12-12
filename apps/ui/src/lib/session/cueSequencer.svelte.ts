@@ -446,8 +446,6 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "stage-sequence",
     run: (item, ctx) => {
       foley(ctx, "stamp-thump");
-      const slot = ctx.view.game?.threatLevelIndex;
-      if (slot !== undefined) ctx.table?.animateThreatMove(slot);
       ctx.pushLine(`Threat level ${item.from} -> ${item.to}`, "crisis");
     },
   },

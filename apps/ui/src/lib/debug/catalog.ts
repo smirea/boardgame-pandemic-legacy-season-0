@@ -35,6 +35,10 @@ export const DEBUG_ENDPOINTS = [
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",
     principles: ["Keep routes and shared cities legible.", "Track one object through its whole move.", "Reverse motion on undo."],
   },
+  {
+    slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",
+    principles: ["Keep your hand and the current orders in view.", "Show the price before committing.", "Follow the result on the map and in the log."],
+  },
 ] as const satisfies readonly Section[];
 
 export const sections = DEBUG_ENDPOINTS.map((entry) => ({

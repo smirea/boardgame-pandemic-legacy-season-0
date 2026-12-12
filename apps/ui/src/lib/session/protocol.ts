@@ -1,4 +1,6 @@
-import type { AnimationCue, Command, PlayerView, SeatId } from "@repo/game";
+import type { AnimationCue, Command, PlayerView } from "@repo/game";
+import type { Ballots } from "./agreement.ts";
+import type { Moment } from "./presentation.ts";
 import type { CursorTool, Point2D, SketchMsg } from "@stefan.inc/boardgame-engine";
 import { parseSketchMsg } from "@stefan.inc/boardgame-engine";
 
@@ -18,14 +20,20 @@ export type Presence = {
   tool?: CursorTool;
 };
 
+export type TableSnapshot = {
+  view: PlayerView;
+  revision: string;
+  moment: Moment | null;
+  ballots: Ballots;
+  cues: readonly AnimationCue[];
+};
+
 export type Msg =
-  | { t: "command"; command: Command }
+  | { t: "command"; revision: string; command: Command }
+  | { t: "advance" | "withdraw"; revision: string }
   | { t: "rejected"; reason: string }
-  | { t: "cues"; cues: AnimationCue[] }
   | { t: "save-meta"; saveId: string; title: string }
   | { t: "chat"; entry: ChatEntry }
-  | { t: "consensus"; key: string; seat: SeatId; choice: string | null }
-  | { t: "consensus-clear"; key?: string }
   | { t: "draw-ask" }
   | { t: "sketch"; message: SketchMsg }
   | { t: "record-ask" }
@@ -42,7 +50,17 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-export function parseView(raw: unknown): PlayerView {
+export function parseSnapshot(raw: unknown): TableSnapshot {
+  const snapshot = raw as TableSnapshot;
+  if (!snapshot || typeof snapshot.revision !== "string" || !Array.isArray(snapshot.ballots) ||
+    !Array.isArray(snapshot.cues) || (snapshot.moment !== null && typeof snapshot.moment?.kind !== "string")) {
+    throw new Error("Incompatible tabletop state");
+  }
+  parseView(snapshot.view);
+  return snapshot;
+}
+
+function parseView(raw: unknown): PlayerView {
   if (!raw || typeof raw !== "object") throw new Error("Invalid PlayerView");
   const obj = raw as Record<string, unknown>;
   if (
@@ -64,13 +82,15 @@ export function parseMsg(raw: unknown): Msg {
   switch (obj.t) {
     case "command":
       if (!obj.command || typeof obj.command !== "object") throw new Error("Missing command");
-      return { t: "command", command: obj.command as Command };
+      if (typeof obj.revision !== "string") throw new Error("Missing command revision");
+      return { t: "command", command: obj.command as Command, revision: obj.revision };
+    case "advance":
+    case "withdraw":
+      if (typeof obj.revision !== "string") throw new Error("Missing table revision");
+      return { t: obj.t, revision: obj.revision };
     case "rejected":
       if (typeof obj.reason !== "string") throw new Error("Missing reason");
       return { t: "rejected", reason: obj.reason };
-    case "cues":
-      if (!Array.isArray(obj.cues)) throw new Error("Invalid cues");
-      return { t: "cues", cues: obj.cues as AnimationCue[] };
     case "save-meta":
       if (typeof obj.saveId !== "string" || typeof obj.title !== "string") {
         throw new Error("Invalid save-meta");
@@ -90,20 +110,6 @@ export function parseMsg(raw: unknown): Msg {
       }
       return { t: "chat", entry: entry as unknown as ChatEntry };
     }
-    case "consensus":
-      if (
-        typeof obj.key !== "string" ||
-        typeof obj.seat !== "string" ||
-        (obj.choice !== null && typeof obj.choice !== "string")
-      ) {
-        throw new Error("Invalid consensus vote");
-      }
-      return { t: "consensus", key: obj.key, seat: obj.seat as SeatId, choice: obj.choice };
-    case "consensus-clear":
-      if (obj.key !== undefined && typeof obj.key !== "string") {
-        throw new Error("Invalid consensus-clear");
-      }
-      return obj.key ? { t: "consensus-clear", key: obj.key } : { t: "consensus-clear" };
     case "draw-ask":
       return { t: "draw-ask" };
     case "sketch":

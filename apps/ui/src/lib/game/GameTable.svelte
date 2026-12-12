@@ -1,0 +1,272 @@
+<script lang="ts">
+  import { pack, type CityId, type Command, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { fade } from "svelte/transition";
+  import { untrack } from "svelte";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { playerCard, type Card } from "#lib/cards/catalog.ts";
+  import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import BoardSurface from "./BoardSurface.svelte";
+  import FieldNotes from "./FieldNotes.svelte";
+  import Orders from "./Orders.svelte";
+  import OrderSheet from "./OrderSheet.svelte";
+  import PlayerHand from "./PlayerHand.svelte";
+  import { destination, entryText, involves, nameOf, visibleHistory } from "./orders.ts";
+  import { passportForSeat } from "./seatHelpers.ts";
+
+  type Detail =
+    | { kind: "card"; card: Card; id: string; seat: SeatId }
+    | { kind: "person"; seat: SeatId }
+    | { kind: "city"; id: CityId }
+    | { kind: "objective"; objective: ObjectiveView }
+    | { kind: "log" | "decks" | "history" };
+
+  let { session, assets, onmenu, onbox, onpassport, passive = false }: {
+    session: SessionView;
+    assets: DeskAssetBundle;
+    onmenu: () => void;
+    onbox?: () => void;
+    onpassport?: (id: SeatId) => void;
+    passive?: boolean;
+  } = $props();
+
+  const covers = provideCovers();
+  const view = $derived(session.view!);
+  const game = $derived(view.game);
+  const viewer = $derived(view.viewerSeat ?? game?.active);
+  const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
+  const palette = $derived(assets.palette);
+  let detail = $state.raw<Detail | null>(null);
+  let choice = $state.raw<{ label: string; options: OptionItem[] } | null>(null);
+  let page = $state(0);
+  const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
+  const aimed = $derived(choice?.options ?? offers.filter((o) => o.command.type === "ACTION" && o.command.action.a === "drive"));
+  const legal = $derived(new Set(aimed.flatMap((o) => destination(view, o.command) ?? [])));
+  const selected = $derived(choice?.options.length === 1 && game
+    ? game.seats.flatMap((id) => game.players[id].hand.filter((c) => involves(choice!.options[0]!, c.id)).map((c) => c.id))
+    : []);
+
+  $effect(() => {
+    void session.revision;
+    untrack(() => { choice = null; detail = null; page = 0; });
+  });
+
+  function choose(label: string, options: OptionItem[]) {
+    if (!options.length || passive) return;
+    detail = null;
+    choice = { label, options };
+  }
+
+  function commit(command: Command) {
+    if (passive) return;
+    const problem = session.send(command);
+    if (!problem) choice = null;
+  }
+
+  function city(id: CityId) {
+    const routes = (choice?.options ?? offers).filter((o) => destination(view, o.command) === id);
+    if (routes.length && !passive) choose(pack.cityById[id].name, routes);
+    else detail = { kind: "city", id };
+  }
+
+  function card(item: Card, id: string, seat: SeatId) {
+    const choices = choice?.options.filter((o) => involves(o, id));
+    if (choices?.length) choose(item.title, choices);
+    else detail = { kind: "card", card: item, id, seat };
+  }
+
+  function uses(id: string, seat: SeatId) {
+    const piece = game?.players[seat].hand.find((c) => c.id === id)?.card;
+    if (!piece || passive) return [];
+    return view.options.filter((o) => {
+      if (o.command.type === "PLAY") return seat === viewer && piece.kind === "event" && o.command.play.e === piece.event;
+      return involves(o, id);
+    });
+  }
+
+  function person(seat: SeatId) {
+    if (onpassport && game?.players[seat].activeAlias) onpassport(seat);
+    else detail = { kind: "person", seat };
+  }
+
+  function deck() {
+    const next = view.options.find((o) => o.command.type === "DRAW_PLAYER_CARDS");
+    if (next && !passive) commit(next.command);
+    else detail = { kind: "decks" };
+  }
+
+  function key(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.key !== "Escape") return;
+    if (covers.closeTop()) event.preventDefault();
+    else if (choice) { choice = null; event.preventDefault(); }
+  }
+</script>
+
+<svelte:window onkeydown={key} />
+
+<div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+  <BoardSurface {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onbox={() => onbox?.()} />
+  {#if game && viewer}
+    <div class="top">
+      <button class="date" type="button" onclick={onmenu}>
+        <span>{view.campaign.monthName}</span>
+        <small>{view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training"}  ☰</small>
+      </button>
+      <div class="team">
+        {#each team as seat, i (seat)}
+          <PlayerHand {view} {seat} stock={assets} small position={i} onportrait={person} oncard={card} />
+        {/each}
+      </div>
+    </div>
+    <div class="right">
+      <FieldNotes {view} {palette} oninspect={(objective) => detail = { kind: "objective", objective }} />
+      <Orders {view} {palette} onchoose={choose} oncommand={commit} onlog={() => detail = { kind: "log" }} />
+    </div>
+    <div class="bottom">
+      <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
+      <nav aria-label="Table supplies">
+        <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {game.playerDeckCount}/{game.threatDeckCount}</button>
+        <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
+        {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
+      </nav>
+    </div>
+    {#if choice}
+      {#key choice}
+        <OrderSheet {view} {palette} title={choice.label} choices={choice.options} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+      {/key}
+    {/if}
+    {#if detail}
+      <Scrim label="Inspect the table" onclose={() => { detail = null; page = 0; }} clickaway rise>
+        <article>
+          <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
+            <div class="contents">
+              <button type="button" class="close" aria-label="Close inspection" onclick={() => { detail = null; page = 0; }}>×</button>
+              {#if detail.kind === "card"}
+                {@const item = detail}
+                {@const choices = uses(item.id, item.seat)}
+                <div class="pair">
+                  <div class="print"><PlayingCard stock={assets} card={item.card} /></div>
+                  <div>
+                    <p>{nameOf(view, item.seat)}</p>
+                    <h2>{item.card.title}</h2>
+                    {#if item.card.face.kind !== "city"}<p>{item.card.text}</p>{/if}
+                    {#if choices.length}
+                      <button class="primary" type="button" onclick={() => choose(item.card.title, choices)}>Use card →</button>
+                    {/if}
+                  </div>
+                </div>
+              {:else if detail.kind === "person"}
+                {@const player = game.players[detail.seat]}
+                <div class="pair">
+                  <AgentPortrait {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent />
+                  <div>
+                    <h2>{nameOf(view, detail.seat)}</h2>
+                    <p>{pack.cityById[player.location].name} · {player.hand.length}/{player.handLimit} cards</p>
+                    {#if player.tempAlias}
+                      {@const occupation = pack.occupationById[player.tempAlias]}
+                      <h3>{occupation.name}</h3>
+                      <p>{occupation.text}</p>
+                    {/if}
+                  </div>
+                </div>
+              {:else if detail.kind === "city"}
+                {@const state = game.cities[detail.id]}
+                <h2>{pack.cityById[detail.id].name}</h2>
+                <p><InlineSymbol id="agent" /> {state.agents} agents · <InlineSymbol id="surveillance" /> {state.effectiveSurveillance} surveillance</p>
+                {#if state.safehouse}<p><InlineSymbol id="safehouse" /> Safehouse</p>{/if}
+                {#if state.diseaseCubes}<p><InlineSymbol id="medusa" /> {state.diseaseCubes}</p>{/if}
+                {#if state.pursuit}<p><InlineSymbol id="pursuit" /> Pursuit</p>{/if}
+              {:else if detail.kind === "objective"}
+                {@const o = detail.objective}
+                <h2>{o.title}</h2>
+                <p>{o.description}</p>
+                {#if o.hint}<p>{o.hint}</p>{/if}
+                {#if o.revealedTargetCity}<h3><InlineSymbol id="target" /> {pack.cityById[o.revealedTargetCity].name}</h3>{/if}
+                {#if o.remainingCandidates}
+                  <h3>Possible locations</h3>
+                  <p>{o.remainingCandidates.map((c) => pack.cityById[c].name).join(" · ")}</p>
+                {/if}
+                {#if o.trialCities.length}<p>{o.trialCities.map((c) => pack.cityById[c].name).join(" · ")}</p>{/if}
+              {:else if detail.kind === "decks"}
+                <h2>Field supplies</h2>
+                <h3>{game.playerDeckCount} player cards · {game.threatDeckCount} threats</h3>
+                {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
+                <h3>Player discard</h3>
+                <p>{game.playerDiscard.map((p) => playerCard(p.card).title).join(" · ") || "Empty"}</p>
+                <h3>Threat discard</h3>
+                <p>{game.threatDiscard.map((p) => pack.cityById[p.city].name).join(" · ") || "Empty"}</p>
+                {#if game.peekedThreatCards.length}
+                  <h3>Revealed</h3>
+                  <p>{game.peekedThreatCards.map((p) => pack.cityById[p.city].name).join(" · ")}</p>
+                {/if}
+              {:else if detail.kind === "log"}
+                <h2>Action log</h2>
+                {#each visibleHistory(view).slice(page * 9, page * 9 + 9) as entry (entry.seq)}
+                  <p class="entry">{entryText(view, entry)}</p>
+                {/each}
+                {@render steps(Math.ceil(visibleHistory(view).length / 9))}
+              {:else}
+                {@const entry = view.campaign.readings.at(-1 - page)}
+                {#if entry}
+                  <h2>{entry.title}</h2>
+                  <p>{entry.text}</p>
+                {/if}
+                {@render steps(view.campaign.readings.length)}
+              {/if}
+            </div>
+          </PaperSheet>
+        </article>
+      </Scrim>
+    {/if}
+  {/if}
+  {#if session.notice}
+    <button class="notice" type="button" transition:fade onclick={() => session.dismissNotice()}>{session.notice.text}</button>
+  {/if}
+</div>
+
+{#snippet steps(total: number)}
+  {#if total > 1}
+    <footer>
+      <button type="button" disabled={!page} onclick={() => page--}>← Newer</button>
+      <span>{page + 1} / {total}</span>
+      <button type="button" disabled={page + 1 >= total} onclick={() => page++}>Older →</button>
+    </footer>
+  {/if}
+{/snippet}
+
+<style>
+  .table { width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
+  .top, .bottom { left: var(--space-3); right: 16.875rem; align-items: center; gap: var(--space-3); }
+  .top { top: 0; height: 5.5rem; z-index: var(--z-dock); }
+  .bottom { bottom: 0; height: 11.625rem; justify-content: space-between; z-index: var(--z-hud); }
+  .right { right: var(--space-3); top: var(--space-3); width: 15.25rem; bottom: var(--space-3); gap: var(--space-3); flex-direction: column; }
+  .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
+  .team > :global(*), .bottom > :global(*), .right > :global(nav), .date { pointer-events: auto; }
+  .bottom > :global(section) { flex: 1; }
+  .date { display: grid; text-align: left; color: var(--surface-manila); padding: var(--space-2) var(--space-3); text-shadow: var(--shadow-slip); }
+  .date span, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
+  .date span { font-size: var(--font-size-display); }
+  .date small { font-size: var(--font-size-label); }
+  button { cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
+  nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
+  nav button:hover, .date:hover { color: var(--signal-attention); }
+  article { width: min(48rem, 80vw); }
+  .contents { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
+  h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
+  h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
+  .pair { display: flex; align-items: center; gap: var(--space-6); }
+  .print { width: 19rem; flex: none; }
+  .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }
+  .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
+  .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
+  .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
+  footer { display: flex; justify-content: space-between; margin-top: var(--space-4); }
+</style>

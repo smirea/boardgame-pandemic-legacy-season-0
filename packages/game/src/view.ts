@@ -1,3 +1,4 @@
+import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
 import { eligibleCitiesForUnknownObjective, escalationIncludesPursuit } from "./flow";
@@ -5,6 +6,7 @@ import {
   cityOfCard,
   effectiveSurveillance,
   handLimit,
+  hasRule,
   pendingDecisions,
   phaseOf,
   seatOfPlayer,
@@ -90,7 +92,7 @@ export type PublicTokenView = {
   symbol: SecuritySymbol | null;
 };
 
-export type CoreActionKind = "neutralize-agent" | "treat" | "build-safehouse" | "assemble-team";
+export type CoreActionKind = Action["a"];
 
 export type PlayerView = {
   phase: Phase;
@@ -101,6 +103,7 @@ export type PlayerView = {
   undoDepth: number;
   decisionOwner: SeatId | null;
   options: OptionItem[];
+  observedActions: OptionItem[];
   unavailableReasons: Partial<Record<CoreActionKind, string>>;
   campaignStats: CampaignStats;
   campaign: {
@@ -278,6 +281,30 @@ function computeUnavailableReasons(
     );
     if (r) out["assemble-team"] = r;
   }
+  if (pl.infiltration || phaseOf(world) !== "playing.actions" || topDecision(world)) return {};
+  const missing = (kind: CoreActionKind, reason: string) => {
+    if (!hasLegal(kind)) out[kind] = reason;
+  };
+  const here = pack.cityById[pl.location].name;
+  const active = g.objectives.filter((obj) => obj.status === "active");
+  const teammate = g.seats.find((id) => id !== seat && g.players[id].location === pl.location);
+  missing("commercial-flight", "You need a usable destination card.");
+  missing("unrecorded-flight", `Discard the ${here} card to fly from here.`);
+  missing("share-intel", teammate ? "No eligible card to exchange here." : "Meet another operative in this city.");
+  missing("drive-team", "No team here can move to an adjacent city.");
+  missing("identify-target-city", active.some((o) => o.unknownRegion || o.unknownAffiliation)
+    ? "Check the objective for matching cards." : "No unidentified target currently allows a search.");
+  missing("acquire-targets", "Check the team requirements at the marked locations.");
+  const rules = world.campaign;
+  if (hasRule(rules, "L") && active.some((o) => o.trialCardIds.length)) missing("disrupt-trial", "Bring teams to the trial sites.");
+  if (hasRule(rules, "M")) missing("change-alias", "You need another valid alias here.");
+  if (hasRule(rules, "N")) missing("create-checkpoint", "You need a card matching the local affiliation and an open route.");
+  if (hasRule(rules, "O")) missing("get-treatment", "Check your symptoms, location and available cards.");
+  if (hasRule(rules, "P") && Object.keys(g.infiltrationSites).length) missing("enter-infiltration", "Meet the entry conditions at an active site.");
+  if (hasRule(rules, "T") && g.satellites.length) {
+    const reason = reject(world, { type: "ACTION", player: viewer, action: { a: "disable-satellite" } }, undoDepth);
+    if (reason) missing("disable-satellite", reason);
+  }
   return out;
 }
 
@@ -295,6 +322,10 @@ export function viewFor(
   const pending = pendingDecisions(world);
   const phase = phaseOf(world);
   const options = optionsFor(world, viewer, undoDepth);
+  const acting = g && phase === "playing.actions" && world.table.seats.find((s) => s.seat === g.active);
+  const activePlayer = acting ? acting.player : viewer;
+  const observedActions = activePlayer === viewer ? [] :
+    optionsFor(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION");
 
   return {
     phase,
@@ -305,7 +336,8 @@ export function viewFor(
     undoDepth,
     decisionOwner: decisionOwner(world),
     options,
-    unavailableReasons: computeUnavailableReasons(world, viewer, options, undoDepth),
+    observedActions,
+    unavailableReasons: computeUnavailableReasons(world, activePlayer, activePlayer === viewer ? options : observedActions, undoDepth),
     campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,
