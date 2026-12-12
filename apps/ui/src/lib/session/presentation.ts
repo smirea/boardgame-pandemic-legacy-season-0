@@ -128,6 +128,34 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     for (const cue of cues) if (cue.cue === "contact-killed") signal(cue);
     return filed;
   }
+  if (decision?.t === "distribute-action-tokens") {
+    const token = cues.find(c => c.cue === "action-tokens-changed" && c.to > c.from);
+    if (token?.cue !== "action-tokens-changed") return;
+    const filed = structuredClone(before);
+    applyDecide(filed, { t: decision.t, seat: token.seat });
+    signal(token);
+    return filed;
+  }
+  if (decision?.t === "reveal-pearl-tokens") {
+    const flip = cues.find(c => c.cue === "security-token-revealed" && c.site === "pearl");
+    if (flip?.cue !== "security-token-revealed") return;
+    const filed = structuredClone(before);
+    applyDecide(filed, { t: decision.t, tokenId: flip.tokenId });
+    signal(flip);
+    return filed;
+  }
+  if (decision?.t === "place-free-checkpoint") {
+    const placed = cues.find(c => c.cue === "checkpoint-changed" && c.present);
+    if (placed?.cue !== "checkpoint-changed") return;
+    const removed = cues.find(c => c.cue === "checkpoint-changed" && !c.present);
+    const filed = structuredClone(before);
+    const [a, b] = placed.edge;
+    const relocateFrom = removed?.cue === "checkpoint-changed" ? removed.edge : undefined;
+    applyDecide(filed, { t: decision.t, a, b, relocateFrom });
+    if (removed) signal(removed);
+    signal(placed);
+    return filed;
+  }
   if (decision?.t === "place-counter-surveillance") {
     const mark = cues.find(cue => cue.cue === "surveillance-changed" && cue.to < cue.from);
     if (mark?.cue !== "surveillance-changed") return;

@@ -474,8 +474,10 @@ export function prepareThreatAndBoardSetup(world: World): void {
   // Sync supplies that might have unlocked during setup.legacy
   game.supplies.diseaseCubes = c.diseaseCubeSupplyMax;
   if (hasRule(c, "E")) game.supplies.actionTokens = pack.supplies.actionTokens;
-  if (hasRule(c, "K")) game.supplies.pursuitTokens = pack.supplies.pursuitTokens;
-  if (hasRule(c, "N")) game.supplies.checkpointTokens = pack.supplies.checkpointTokens;
+  if (hasRule(c, "K")) {
+    game.supplies.pursuitTokens = pack.supplies.pursuitTokens - Object.values(game.locations).filter(loc => loc.pursuit).length;
+  }
+  if (hasRule(c, "N")) game.supplies.checkpointTokens = pack.supplies.checkpointTokens - game.checkpoints.length;
   if (hasRule(c, "D")) game.supplies.satellites = pack.supplies.satellites;
   if (hasRule(c, "H")) game.supplies.symptoms = [...pack.symptomNames];
   game.activeRestrictions = [...c.restrictions];
@@ -531,10 +533,27 @@ export function prepareThreatAndBoardSetup(world: World): void {
     }
   }
 
+  prepareObjectives(world);
+
+  // Default event selection equal to funding
+  const count = Math.min(c.funding, c.unlockedEvents.length);
+  game.pickedEvents = c.unlockedEvents.slice(0, count);
+}
+
+function sameSecuritySymbol(a: SecuritySymbol, b: SecuritySymbol): boolean {
+  if (a.kind === "keypad") return b.kind === a.kind && a.value === b.value;
+  if (a.kind === "region") return b.kind === a.kind && a.region === b.region;
+  return b.kind === a.kind && a.affiliation === b.affiliation;
+}
+
+// Sealed November sets up its first two objectives as they arrive. A retry restores them together.
+export function prepareObjectives(world: World): void {
+  const c = world.campaign;
+  const game = world.game!;
   // Pursuit objectives: place starting Pursuit token (unless already completed on attempt 1)
   for (const obj of game.objectives) {
     if (obj.kind === "pursuit" && obj.status === "active" && obj.pursuitStartCity) {
-      if (game.supplies.pursuitTokens > 0) {
+      if (!game.locations[obj.pursuitStartCity].pursuit && game.supplies.pursuitTokens > 0) {
         game.locations[obj.pursuitStartCity].pursuit = true;
         game.supplies.pursuitTokens -= 1;
         log(game, {
@@ -546,29 +565,37 @@ export function prepareThreatAndBoardSetup(world: World): void {
   }
 
   // Infiltration sites: build shared shuffled Security token pool (9 from Box 0006 + 21 from Box 0003)
-  const activeSites: InfiltrationSiteId[] = [];
+  const newSites: InfiltrationSiteId[] = [];
   for (const obj of game.objectives) {
     if (
       obj.status === "active" &&
       obj.kind === "infiltration" &&
       obj.infiltrationSite &&
-      !activeSites.includes(obj.infiltrationSite)
+      !game.infiltrationSites[obj.infiltrationSite] &&
+      !newSites.includes(obj.infiltrationSite)
     ) {
-      activeSites.push(obj.infiltrationSite);
+      newSites.push(obj.infiltrationSite);
     }
   }
   // Once PEARL is opened (month >= 9), PEARL is always infiltrateable even if only for side rooms/Loading Dock
-  if (c.openedBoxes.includes("0003") && !activeSites.includes("pearl")) {
-    activeSites.push("pearl");
+  if (c.openedBoxes.includes("0003") && !game.infiltrationSites.pearl && !newSites.includes("pearl")) {
+    newSites.push("pearl");
   }
-  if (activeSites.length > 0) {
+  if (newSites.length > 0) {
     const rawPool: SecuritySymbol[] = [
       ...pack.box0006Tokens,
       ...(c.openedBoxes.includes("0003") ? pack.box0003Tokens : []),
     ];
+    for (const site of Object.values(game.infiltrationSites)) {
+      for (const { symbol } of site.tokens) {
+        const index = rawPool.findIndex(s => sameSecuritySymbol(s, symbol));
+        if (index === -1) throw new Error("Placed Security token missing from the shared pool");
+        rawPool.splice(index, 1);
+      }
+    }
     const tokenPool = shuffle(c.rng, rawPool);
     let cursor = 0;
-    for (const siteId of activeSites) {
+    for (const siteId of newSites) {
       const siteDef = pack.sites[siteId];
       const placed: ActiveInfiltrationSite["tokens"] = [];
       for (const edge of siteDef.edges) {
@@ -592,7 +619,7 @@ export function prepareThreatAndBoardSetup(world: World): void {
   // sealed-11-03: immediately turn over 4 Security tokens in PEARL
   if (
     game.objectives.some((o) => o.cardCode === "sealed-11-03" && o.status === "active") &&
-    game.infiltrationSites.pearl
+    newSites.includes("pearl")
   ) {
     pushDecision(world, {
       t: "reveal-pearl-tokens",
@@ -602,17 +629,13 @@ export function prepareThreatAndBoardSetup(world: World): void {
     });
   }
   // sealed-11-04: immediately place 1 Checkpoint token on the board
-  if (game.objectives.some((o) => o.cardCode === "sealed-11-04" && o.status === "active")) {
+  if (!game.checkpoints.length && game.objectives.some((o) => o.cardCode === "sealed-11-04" && o.status === "active")) {
     pushDecision(world, {
       t: "place-free-checkpoint",
       seat: game.seats[0]!,
       source: "Legacy sealed-11-04 (Sabik's Australian Contact)",
     });
   }
-
-  // Default event selection equal to funding
-  const count = Math.min(c.funding, c.unlockedEvents.length);
-  game.pickedEvents = c.unlockedEvents.slice(0, count);
 }
 
 /** Flips 1 of the 9 opening Threat cards (3×3 agents, 3×2 agents, 3×1 agent). */

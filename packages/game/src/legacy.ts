@@ -2621,7 +2621,10 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/sealed-11-03":
     case "legacy/sealed-11-04":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      if (game) {
+        game.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+        pushEffect(world, { t: "prepare-objectives" });
+      }
       return false;
     case "legacy/sealed-11-06":
       readOperationsCard(world, 74);

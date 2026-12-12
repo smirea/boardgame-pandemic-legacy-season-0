@@ -518,6 +518,7 @@ export type EffectFrame =
   | { t: "lobby" }
   | { t: "read-legacy-setup"; resume?: true }
   | { t: "read-legacy-pause"; start?: string }
+  | { t: "prepare-objectives" }
   | { t: "may-reports"; afterGrant?: true }
   | { t: "june-trial"; objective?: ObjectiveId; disrupted: CityId[] }
   | { t: "prepare-threat-board" }

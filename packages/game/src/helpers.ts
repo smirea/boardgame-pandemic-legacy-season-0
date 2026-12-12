@@ -88,6 +88,7 @@ const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
   "check-objectives-resolved",
   "eval-psych",
   "read-legacy-pause",
+  "prepare-objectives",
   "may-reports",
   "june-trial",
 ]);

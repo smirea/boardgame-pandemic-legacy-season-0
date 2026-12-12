@@ -150,20 +150,22 @@ export function recordedOverrides(steps: readonly RecordedStep[]) {
 export function recordingEngine(steps: readonly RecordedStep[]) {
   const simultaneousPassports = new Set<string>();
   let earlyMayReports = false;
+  let delayedSabikSetup = false;
   for (const { patch } of steps) {
-    let grant = false;
+    const readings = new Set<string>();
     for (const { p, v } of patch) {
       if (p[2] !== "log" || !v || typeof v !== "object" || !("t" in v)) continue;
-      if (v.t === "reading" && "ref" in v) {
-        if (v.ref === "debrief/223") grant = true;
-        if (grant && v.ref === "operations/62") earlyMayReports = true;
-      }
+      if (v.t === "reading" && "ref" in v && typeof v.ref === "string") readings.add(v.ref);
       if (v.t === "reserve-cover" && !("holder" in v) && "source" in v && typeof v.source === "string") {
         simultaneousPassports.add(v.source);
       }
     }
+    earlyMayReports ||= readings.has("debrief/223") && readings.has("operations/62");
+    delayedSabikSetup ||= readings.has("legacy/sealed-11-03") && readings.has("legacy/sealed-11-04");
   }
-  return simultaneousPassports.size || earlyMayReports ? createSeasonEngine({ simultaneousPassports, earlyMayReports }) : gameEngine;
+  return simultaneousPassports.size || earlyMayReports || delayedSabikSetup
+    ? createSeasonEngine({ simultaneousPassports, earlyMayReports, delayedSabikSetup })
+    : gameEngine;
 }
 
 function engineWithOverrides(steps: RecordedStep[]): typeof gameEngine {

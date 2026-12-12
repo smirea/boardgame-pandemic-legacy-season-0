@@ -1557,6 +1557,29 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     });
   });
 
+  test("Sabik gives the team four PEARL reveals and a Checkpoint before disclosing Langley", () => {
+    const session = createMilestoneScenario("november-offer", { playerCount: 3, seed: 42 });
+    send(session, { type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice: "accept" } });
+    const start = session.state.world;
+    expect(start.campaign.readings.at(-1)?.ref).toBe("legacy/sealed-11-03");
+    expect(start.game!.infiltrationSites.langley).toBeUndefined();
+    const chosen = start.game!.infiltrationSites.pearl!.tokens.slice(0, 4);
+    for (const token of chosen) {
+      send(session, { type: "DECIDE", player: "p1", answer: { t: "reveal-pearl-tokens", tokenId: token.id } });
+    }
+    const checkpoint = session.state.world;
+    expect(checkpoint.campaign.readings.at(-1)?.ref).toBe("legacy/sealed-11-04");
+    expect(checkpoint.game!.locations.sydney.pursuit).toBe(true);
+    expect(checkpoint.game!.infiltrationSites.langley).toBeUndefined();
+    const resumed = createGameSession(parseSave(JSON.parse(JSON.stringify(toSave(checkpoint)))));
+    send(resumed, { type: "DECIDE", player: "p1", answer: { t: "place-free-checkpoint", a: "los-angeles", b: "sydney" } });
+    const game = resumed.state.world.game!;
+    expect(game.checkpoints).toHaveLength(1);
+    expect(game.infiltrationSites.langley).toBeDefined();
+    expect(game.infiltrationSites.pearl!.tokens.filter(token => token.revealed))
+      .toEqual(chosen.map(token => ({ ...token, revealed: true })));
+  });
+
   test("the holder discards and chooses local liabilities for the other pages of their passport", () => {
     const saved = createMilestoneScenario("june-infiltration", { seed: 42, playerCount: 3 });
     const w = stagePhase(saved.state.world, "over");

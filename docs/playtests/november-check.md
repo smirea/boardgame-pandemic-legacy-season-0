@@ -73,3 +73,13 @@ The game changes decks as soon as the group tears the unread cards. Checked the 
 ## Integrated recheck of the internal inquiry
 
 After `057db03`, used the three-seat decline with Shop Owner and two Help boxes. The first seat chose for black Neutral. The second seat then chose for green Soviet. Both laptop sizes showed the target name and Soviet affiliation on the sheet. All twelve marks, including the unused passport, resumed at their own reveal and replayed in order. The [June recheck](summer-check.md#integrated-recheck-of-the-june-retry) covers the regional effect away from Washington and the connected handoff. The unused passport has no hand to discard. The first seat handles any regional sticker there using Washington, as recorded in [the design decision](../design/directives/007-rebuild.md#when-a-debrief-scratches-several-passports).
+
+## Immediate setup on the sealed route
+
+After `857b598`, the first sealed objective stopped at PEARL with nineteen face-down tokens. At 1440×932 and 1728×1117, flipped four, drew the next objective and saw Sydney’s Pursuit. Picked the Los Angeles–Sydney Checkpoint from opposite ends on the two tables. Only then did 11-05 and 11-06 arrive, followed by 74, 75 and the shared handoff. Board inspection during 11-05 showed the Checkpoint and all four named faces. The same four remained when both blueprints became available before the first Threat flip. Neither table scrolled.
+
+- Ran 96 staged accepts for two, three and four seats with 32 random states each. Saved and reopened between all 576 commands. Verified 1,056 published positions during the two intervening sequences. No early Langley site appeared. All selected symbols survived. Nineteen PEARL tokens plus eight Langley tokens left three in the common pool, accounting for each symbol.
+- Rehearsed all four retry combinations with zero or one completed objective. Each retained only the outstanding grants. A completed Cold Storage objective omitted Langley.
+- The CLI independently replayed two six-command histories, one from the earlier full reading and one with the interruptions. All 43 saved presentation positions in each history reopened at their own reading or handling step. The shared projection also shows May’s assigned token during the subsequent reports.
+
+These cases used controlled states. The continuing campaign has yet to reach the choice.

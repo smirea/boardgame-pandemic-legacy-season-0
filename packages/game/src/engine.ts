@@ -25,6 +25,7 @@ import {
   evaluateObjectivesResolved,
   finishTurn,
   flipOpeningThreat,
+  prepareObjectives,
   prepareThreatAndBoardSetup,
   runCheckSurveillance,
   runHassledCheck,
@@ -629,11 +630,15 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
 interface RecordedRules {
   simultaneousPassports?: ReadonlySet<string>;
   earlyMayReports?: boolean;
+  delayedSabikSetup?: boolean;
 }
 
 function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRules): void {
   const world = draft.world;
   switch (frame.t) {
+    case "prepare-objectives":
+      if (!rules.delayedSabikSetup) prepareObjectives(world);
+      break;
     case "may-reports":
       resolveMayReports(world, !!frame.afterGrant, !!rules.earlyMayReports);
       break;
