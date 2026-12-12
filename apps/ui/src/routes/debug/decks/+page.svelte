@@ -69,7 +69,7 @@
 <svelte:window onkeydown={keydown} />
 
 <main>
-  <div class="status">{@render printNotice(failures)}</div>
+  <div class="status">{@render printNotice(failures, "header select")}</div>
   <nav aria-label="Decks">
     {#each lists as list (list.title)}
       <h2>{list.title}</h2>
@@ -151,7 +151,7 @@
           {/if}
         </div>
         {#if view.game?.outcome}<p>{view.game.outcome.reason}</p>{/if}
-        {@render printNotice(failures)}
+        {@render printNotice(failures, ".spread header button")}
         <div class="spread">
           <ThreatSpread {view} {stock} onorder={order} onclose={() => experiment?.close()} />
         </div>
@@ -164,7 +164,7 @@
           <h2>{selected.name} <span>{count} / {selected.cards.length}</span></h2>
           <button type="button" onclick={() => dialog?.close()}>Close</button>
         </div>
-        {@render printNotice(failures)}
+        {@render printNotice(failures, ".heading button")}
         <div class="stage">
           <DrawPile cards={selected.cards} {stock} bind:this={pile} bind:count bind:flipped bind:dealing />
           <div aria-live="polite">

@@ -2,6 +2,15 @@
   import type { PrintFailures } from "./print.ts";
   export { printNotice };
 
+  function returnFocus(button: HTMLButtonElement, selector: string) {
+    const scope = button.closest("dialog, main");
+    return () => {
+      if (document.activeElement === button) {
+        scope?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+      }
+    };
+  }
+
   // Feedback copies even lazy images. Keep each gallery slot and accessible name in place
   // while keeping hundreds of offscreen bitmaps out of the screenshot.
   const galleries = new WeakMap<Element, IntersectionObserver>();
@@ -63,19 +72,29 @@
   const retry = () => attempt++;
   const missing = $derived(stock.failures?.has(retry));
 
+  // A retry replaces the bitmap. Keep its notice and focus until this face loads or leaves.
+  $effect(() => {
+    const { failures } = stock;
+    if (!failures) return;
+    void id;
+    void src;
+    return () => failures.delete(retry);
+  });
+
   function watchScan(element: HTMLElement) {
     const { failures } = stock;
     if (!failures) return;
     let current = true;
     // Catch ArchivePrint's error at the image, including late events after a turn.
-    element.querySelector("img")!.addEventListener("error", event => {
+    const image = element.querySelector("img")!;
+    image.addEventListener("load", () => {
+      if (current) failures.delete(retry);
+    }, { once: true });
+    image.addEventListener("error", event => {
       event.stopImmediatePropagation();
       if (current) failures.set(retry, "archive scans");
     }, { capture: true, once: true });
-    return () => {
-      current = false;
-      failures.delete(retry);
-    };
+    return () => { current = false; };
   }
 
   function paint(element: HTMLElement) {
@@ -83,24 +102,25 @@
     const { failures } = stock;
     const print = printCard(stock, card, reverse, marks, thumbnail ? 1 : 3);
     void print.then((canvas) => {
-      if (current) element.replaceChildren(canvas);
+      if (!current) return;
+      failures?.delete(retry);
+      element.replaceChildren(canvas);
     }, error => {
       if (!failures || !(error instanceof MissingArtwork)) throw error;
       if (current) failures.set(retry, error.message);
     });
     return () => {
       current = false;
-      failures?.delete(retry);
       element.replaceChildren();
     };
   }
 </script>
 
-{#snippet printNotice(failures: PrintFailures)}
+{#snippet printNotice(failures: PrintFailures, focusTarget: string)}
   {#if failures.size}
     <div class="notice">
       <span role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
-      <button type="button" onclick={() => failures.retry()}>Retry images</button>
+      <button type="button" onclick={event => failures.retry(returnFocus(event.currentTarget, focusTarget))}>Retry images</button>
     </div>
   {/if}
 {/snippet}
@@ -118,7 +138,7 @@
   {#key attempt}
     {#if src}
       {#key src}
-        <span class="scan" {@attach watchScan}><ArchivePrint {src} {label} lazy={!!thumbnail} /></span>
+        <span class="scan" {@attach watchScan}><ArchivePrint {src} {label} lazy={!!thumbnail && !attempt} /></span>
       {/key}
     {:else}
       <span class="print" {@attach paint}></span>
@@ -169,6 +189,7 @@
     background: var(--surface-chrome);
   }
   .wide { aspect-ratio: auto; }
+  .wide.missing { aspect-ratio: 2000 / 1569; }
   .print, .print :global(canvas) { display: block; width: 100%; height: 100%; }
   .wide .print, .wide :global(canvas), .wide :global(img) { height: auto; }
   .playing-card:not(.wide):global([data-distant]) > :global(*) { display: none; }

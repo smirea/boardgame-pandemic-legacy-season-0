@@ -2,7 +2,7 @@
   import { createMilestoneScenario, readingForPlayers, type ReadingEntry } from "@repo/game";
   import { REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { printedSide } from "#lib/archive.ts";
@@ -57,9 +57,10 @@
     browser?.querySelector(`[data-jump="${id}"]`)?.scrollIntoView({ block: "start" });
   }
 
-  function inspectIndex() {
+  async function inspectIndex() {
     jump(debriefIndex.id);
     inspecting = true;
+    await tick();
     sheet?.showModal();
   }
 

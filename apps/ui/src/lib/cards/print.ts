@@ -17,8 +17,20 @@ import {
 } from "./deckCards.ts";
 
 export class PrintFailures extends SvelteMap<() => void, string> {
-  retry() {
+  #onRecovery?: () => void;
+
+  retry(onRecovery: () => void) {
+    this.#onRecovery = onRecovery;
     for (const retry of this.keys()) retry();
+  }
+
+  override delete(retry: () => void) {
+    const removed = super.delete(retry);
+    if (removed && !this.size) {
+      this.#onRecovery?.();
+      this.#onRecovery = undefined;
+    }
+    return removed;
   }
 }
 

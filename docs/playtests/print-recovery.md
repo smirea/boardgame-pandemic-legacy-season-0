@@ -24,4 +24,12 @@ In Story & Sound, search `debrief/index` and press Enter, or choose **debrief �
 
 I started one private game through New campaign → Play on one screen → Start Prologue. On the first Legacy draw at both sizes, I blocked the front, chose Show card, unblocked and used Retry card. Both scans loaded, the card turned and Continue reached the next draw. In Table & Turns I used the default four-seat Prologue fixture at both sizes and played A Holdover from the War. The action log recorded the Atlanta safehouse. Ending actions and drawing Cover of Darkness changed the Player deck from 49 to 48. No existing campaign was used.
 
+## Keyboard and sizing recheck
+
+Neon XHigh found three issues on `f6726eb`. At 1440×932 I reproduced the 71×56 enlarged Legacy placeholder, focus moving to the page body on retry and the index sheet opening with focus on the dialog itself. My original Story check took two Tab presses. After the corrections I repeated the following at both sizes.
+
+- Block 00-01 or Atlanta’s original (`*a8716e1c667f-56.webp*`) and enlarge. Each kept a 578×809 or 693×970 slot. Reference 1’s original (`*cbbe8deb28ff96660d038cbe4468bb590bf4c66a.jpg*`) kept its landscape dimensions through retry, 320×251 and 922×723 in the smaller preview and dialog, 384×301 and 1106×868 in the larger ones.
+- Press Enter on Retry images while blocked. Focus stayed on Retry images, including after partial recovery of the map and scan with the Event still blocked. Unblock and press Enter again without Tab. Focus moved to Show back for 00-01 and Table card for the reference. In the Event draw and reordered Forecast, focus moved to Close within the active dialog.
+- Search for the index and press Enter. Focus started on Close. One Tab and End scrolled the transcription to its footer at both sizes. Escape restored search focus.
+
 All six root checks passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (156 passed) and `build`. These checks cover the two print indexes, the index sheet and the sampled shared components. Renderer, Pieces, Wardrobe and Travel recovery are separate assignments.

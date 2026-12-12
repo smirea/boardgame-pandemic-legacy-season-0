@@ -103,7 +103,7 @@
 {/snippet}
 
 <main>
-  <div class="status">{@render printNotice(failures)}</div>
+  <div class="status">{@render printNotice(failures, ".focus")}</div>
   <nav aria-label="Card groups">
     <input type="search" autocomplete="off" aria-label="Search cards" placeholder="Search cards" bind:value={query} oninput={() => jump("")} />
     <button type="button" aria-pressed={!active && !needle} onclick={() => { query = ""; jump(""); }}>
@@ -186,7 +186,7 @@
         <div class="closeup" class:wide={!original && item.face.kind === "reference"}>
           <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} {original} />
           <div>
-            {@render printNotice(failures)}
+            {@render printNotice(failures, ".tools button:enabled, p[tabindex]")}
             {@render controls()}
             <h2>{item.title}</h2>
             {#key text}<p tabindex="0">{text}</p>{/key}
@@ -253,8 +253,9 @@
   dialog::backdrop { background: var(--signal-attention-halo); }
   .closeup { display: grid; align-items: start; gap: var(--space-6); grid-template-columns: 62vh 22rem; }
   .closeup.wide { grid-template-columns: min(54vw, 72vh) 22rem; }
-  .closeup:has(:global(img)) { grid-template-columns: max-content 22rem; }
-  .closeup :global(.playing-card:has(img)) { aspect-ratio: auto; width: max-content; }
+  .closeup:has(:global(.wide.missing)) { grid-template-columns: 64vw 22rem; }
+  .closeup:has(:global(.playing-card:not(.missing) img)) { grid-template-columns: max-content 22rem; }
+  .closeup :global(.playing-card:has(img):not(.missing)) { aspect-ratio: auto; width: max-content; }
   .closeup :global(img) { width: auto; height: auto; max-width: 64vw; max-height: 87vh; }
   .closeup > div { display: flex; flex-direction: column; gap: var(--space-4); max-height: 87vh; }
   .closeup > div > :not(p) { flex: none; }
