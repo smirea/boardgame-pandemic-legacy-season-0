@@ -8,10 +8,12 @@
   import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
   import { disclosed, origin, slotState, type Opening } from "./openings.ts";
   import { entranceCover, labelsFor } from "./pocketPrints.ts";
+  import { openingPull } from "./openingPull.ts";
   import DepositBox from "./DepositBox.svelte";
   import Delivery from "./Delivery.svelte";
 
   let { view, task, palette, step, oncomplete }: Required<Pick<GameBoxProps, "step">> & GameBoxProps = $props();
+  const pull = openingPull();
   const initialStep = untrack(() => step);
   const restored = initialStep === "delivery" || initialStep === "filed";
   const campaign = $derived(view.campaign);
@@ -36,6 +38,22 @@
     !current || (current.kind === "door" && folio.doors.includes(current.id))));
   const tray = $derived<BoxId[]>(campaign.openedBoxes.includes("0003") ? [...TRAY_BOX_IDS, "0003"] : [...TRAY_BOX_IDS]);
 
+  $effect.pre(() => {
+    void step;
+    void task;
+    void view;
+    void oncomplete;
+    return pull.cancel;
+  });
+
+  $effect(() => {
+    if (inventory || !oncomplete || !desk || done) return;
+    void step;
+    if (document.activeElement === document.body || desk.contains(document.activeElement)) {
+      desk.querySelector<HTMLButtonElement>("button[data-pull]:enabled, [data-finish]")?.focus({ preventScroll: true });
+    }
+  });
+
   function allowed(item: Opening) {
     if (inventory) return disclosed(campaign, item);
     return oncomplete && !done && !revealed && target?.kind === item.kind && target.id === item.id;
@@ -43,18 +61,11 @@
 
   async function open(node: HTMLElement, item: Opening) {
     if (!allowed(item)) return;
+    if (!inventory) return oncomplete?.();
     source = node;
-    if (inventory) inspection = item;
-    else oncomplete?.();
+    inspection = item;
     await tick();
     desk?.querySelector<HTMLButtonElement>("[data-finish]")?.focus({ preventScroll: true });
-  }
-
-  async function lift() {
-    if (!oncomplete) return;
-    oncomplete();
-    await tick();
-    desk?.querySelector<HTMLButtonElement>(".tray button:enabled")?.focus({ preventScroll: true });
   }
 
   async function finish() {
@@ -77,7 +88,7 @@
   {@const item = { kind: "box", id } as const}
   {@const state = slotState(campaign, id)}
   {@const active = current?.kind === "box" && current.id === id}
-  <button type="button" class="safe" class:active class:spent={active && opened}
+  <button type="button" class="safe" data-pull={inventory ? undefined : "unseal"} class:active class:spent={active && opened}
     disabled={!allowed(item) || state === "destroyed"}
     aria-label={`${origin(item)} · ${state === "destroyed" ? "crushed" : active && opened ? "opened" : state}`}
     data-opening={active ? "" : undefined}
@@ -91,7 +102,7 @@
   {@const item = { kind: "door", id } as const}
   {@const active = current?.kind === "door" && current.id === id}
   {@const empty = campaign.openedDoors.includes(id) || (active && opened)}
-  <button class="pocket" class:active class:empty type="button"
+  <button class="pocket" data-pull={inventory ? undefined : "peel"} class:active class:empty type="button"
     disabled={!allowed(item)}
     aria-label={`${origin(item)} · ${empty ? "opened" : "sealed"} ${DOOR_PRINTED_CUE[id] ?? ""}`}
     data-opening={active ? "" : undefined}
@@ -106,8 +117,14 @@
   </button>
 {/snippet}
 
+<svelte:document onkeydown={pull.escape} />
+<svelte:window onblur={pull.cancel} />
+
 <section bind:this={desk} class:browse={!current} aria-label="Game box" {@attach feedback("DepositTray")}
   class:transfer class:restored
+  onpointerdown={pull.start} onpointermove={pull.move} onpointerup={pull.release}
+  onpointercancel={pull.interrupt} onlostpointercapture={pull.interrupt} onfocusout={pull.cancel}
+  onclickcapture={pull.click}
   onkeydowncapture={(event) => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}>
   <header>
     <h2 aria-live="polite">{heading}</h2>
@@ -119,25 +136,25 @@
   </header>
 
   {#if closed}
-    <button type="button" class="lid" aria-label="Lift the lid" disabled={!oncomplete} onclick={lift}>
+    <button type="button" class="lid" data-pull="lift" aria-label="Lift the lid" disabled={!oncomplete} onclick={oncomplete}>
       <ArchivePrint src="/art/packages/game-box-lid.webp" label="" />
     </button>
   {:else}
   <div class="spread" data-tray>
     <div class="stock">
       {#if showTray}
-        <div class="tray" style:background-image={`url(${felt})`}>
+        <div class="tray" data-lift={concealed && layer === "tray" && oncomplete ? "" : undefined} style:background-image={`url(${felt})`}>
           {#if layer === "backing" || layer === "bottom"}
             {#if layer === "bottom"}
               <div class="hidden-safe">{@render compartment("0003")}</div>
             {:else}
-              <button type="button" class="backing" disabled={!oncomplete} onclick={lift}
+              <button type="button" class="backing" data-pull="tab" disabled={!oncomplete} onclick={oncomplete}
                 style:background-image={`url(${illustrated})`}>Pull the tab ↗</button>
             {/if}
           {:else}
             {#each tray as id (id)}{@render compartment(id)}{/each}
             {#if concealed}
-              <button class="handle" type="button" disabled={!oncomplete} onclick={lift}>Lift tray ↑</button>
+              <button class="handle" data-pull="lift" type="button" disabled={!oncomplete} onclick={oncomplete}>Lift tray ↑</button>
             {/if}
           {/if}
         </div>
@@ -224,6 +241,26 @@
   .browse .safe { width: calc((100% - 3 * var(--space-3)) / 4); }
   button { cursor: pointer; transition: transform calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical); }
   button:disabled { cursor: default; }
+  [data-lift], button[data-pull]:enabled {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition: transform calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical),
+      translate calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical),
+      rotate calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical);
+  }
+  [data-lift] .safe, button[data-pull] :global(img) { pointer-events: none; }
+  [data-lift], .lid { translate: 0 calc(-2.5rem * var(--pull, 0)); rotate: x calc(-6deg * var(--pull, 0)); }
+  .backing { translate: calc(2rem * var(--pull, 0)) calc(-2rem * var(--pull, 0)); }
+  .safe[data-pull]:enabled { translate: 0 calc(-1rem * var(--pull, 0)); rotate: x calc(-32deg * var(--pull, 0)); }
+  .pocket[data-pull]:enabled { transform-origin: left; rotate: y calc(-48deg * var(--pull, 0)); }
+  section :global([data-pulling]:is(button:enabled, .tray)) {
+    transition: none;
+    cursor: grabbing;
+    filter: brightness(calc(1 + 0.12 * var(--pull)));
+  }
+  section :global([data-pulling="ready"]:is(button:enabled, .tray)) { outline: 0.35rem double var(--signal-attention); outline-offset: 0.25rem; }
+  :global(.still) button[data-pull]:enabled, :global(.still) [data-lift] { translate: none; rotate: none; }
   button:enabled:is(:hover,:focus-visible) { transform: rotate(-2deg) translateY(-0.25rem); }
   button:enabled.active, .handle:enabled { outline: 0.2rem solid var(--signal-attention); outline-offset: 0.125rem; }
   .safe.spent { animation: unlatch calc(500ms * var(--time-scale)) var(--ease-mechanical); }

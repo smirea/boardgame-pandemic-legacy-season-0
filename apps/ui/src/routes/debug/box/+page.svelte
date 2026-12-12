@@ -315,6 +315,7 @@
       <button type="button" onclick={() => stage({ kind: "destroy", item: "card", ref: "operations/70", label: "Operations 70" })}>Unread Operations 70</button>
     </div>
     <h2>Compartments & pockets</h2>
+    <p>Lift the lid and tray, pull the tab or peel a seal. Release early or press Esc to cancel. Click or use the keyboard for the same step.</p>
     {#each openings as item (item.id)}
       <article>
         <button type="button" onclick={() => stage(item)}>
