@@ -1,8 +1,8 @@
-import { isRestrictionActive, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
+import { isRestrictionActive, opsObjectiveTemplate, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
 import { getCard, infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
-import { filedDebrief, intelligenceClue } from "#lib/story/digital.ts";
+import { filedDebrief, intelligenceClue, retiredCardCopy } from "#lib/story/digital.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
@@ -70,12 +70,12 @@ export function disclosedLoss(campaign: Campaign, ref: string) {
       legacy(r.ref).edges.some(edge => edge.type === "adds" && edge.targetId === item.id));
     if (!faceUp && (reading?.kind !== "operations" || reading.text !== item.text)) return null;
     if (item.text.startsWith("FIELD REPORT\n")) return { report: item.number, text: item.text };
-    return { card: getCard(item.id), reverse: false, text: item.text };
+    return { card: getCard(item.id), reverse: false, text: retiredCardCopy(ref, item.text) };
   }
   if (ref === "legacy/03-07") {
     const { back } = legacy(ref);
     if (reading?.kind !== "legacy" || !reading.text.includes(back)) return null;
-    return { card: getCard(ref), reverse: true, text: back };
+    return { card: getCard(ref), reverse: true, text: retiredCardCopy(ref, back) };
   }
   if (ref === "legacy/09-11") {
     const { back } = legacy("legacy/09-10");
@@ -213,7 +213,8 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
     for (const r of c.readings) {
       if (r.kind !== "operations" || r.month !== c.month || !/OBJECTIVE \dA/.test(r.text)) continue;
       const item = operation(Number(r.ref.split("/")[1]));
-      leaves.unshift({ title: r.title, source: "Replacement objective", text: r.text, card: item.id });
+      const objective = opsObjectiveTemplate(item.number);
+      leaves.unshift({ title: objective.title, source: "Replacement objective", text: objective.description, card: item.id });
     }
   }
   for (const { city, startingIntensity } of c.reserve.infections) {

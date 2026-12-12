@@ -25,7 +25,7 @@
     const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
     return remaining === null ? 3 : 3 - remaining + spent;
   });
-  const print = $derived(face?.card ? paintDocumentCard(palette, face.card.title, face.text, { budgetMarks }) : undefined);
+  const print = $derived(face?.card && task.item === "card" ? paintDocumentCard(palette, task.label, face.text, { budgetMarks }) : undefined);
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
     const loss = disclosedLoss(view.campaign, `operations/${number}`);

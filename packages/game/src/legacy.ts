@@ -448,7 +448,7 @@ function makeObjectiveFromTemplate(tpl: ActiveObjectiveTemplate): ActiveObjectiv
   };
 }
 
-function opsObjectiveTemplate(num: number): ActiveObjectiveTemplate {
+export function opsObjectiveTemplate(num: number): ActiveObjectiveTemplate {
   switch (num) {
     case 66:
       return {

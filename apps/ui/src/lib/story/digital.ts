@@ -19,9 +19,9 @@ export function nextAction(ref: string) {
   return followThrough[normalizeReadingRef(ref)] ?? "Continue";
 }
 
-export function needsReading(entry: ReadingEntry, assessment = false) {
+export function needsReading(entry: Pick<ReadingEntry, "kind" | "ref">, assessment = false) {
   const disposition = getReadingDisposition(entry.ref);
-  if (disposition === "decoy") return false;
+  if (disposition === "decoy" || entry.ref === "prologue-end") return false;
   if (disposition === "story") return true;
   if (entry.kind === "legacy") return assessment || entry.ref === "legacy/09-11";
   if (entry.kind === "operations") return !!pack.restrictionByOps[Number(entry.ref.slice("operations/".length))];
@@ -54,6 +54,10 @@ const consequences: Readonly<Record<string, string>> = {
   "debrief/225": "Each operative loses one cover on their current alias.",
   "debrief/231": "Every alias in every passport loses one cover.",
 };
+
+export function retiredCardCopy(ref: string, text: string) {
+  return consequences[ref] ?? text.replace(/Destroy these 2 cards at the beginning of \w+\./, "").trim();
+}
 
 export function debriefCopy(entry: ReadingEntry, line?: number) {
   const flavor = pack.debriefArchive[Number(entry.ref.slice("debrief/".length))]!.flavor;
