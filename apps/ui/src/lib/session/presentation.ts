@@ -10,17 +10,12 @@ import {
   entriesSince,
   exposeCity,
   isCoverPip,
-  needsRecordedDiscard,
   issueBox,
   issueDoor,
   issueRestriction,
   pack,
-  parseGameRecording,
-  parseSave,
   phaseOf,
   readingForPlayers,
-  recordingFrames,
-  recoverRecordedDiscard,
   toSave,
   topDecision,
   type Affiliation,
@@ -37,7 +32,7 @@ import {
   type Save,
   type World,
 } from "@repo/game";
-import { parseAssignments, type Assignment } from "./attendance.ts";
+import type { Assignment } from "./attendance.ts";
 import { handlingSteps, restrictionLoss, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { sheetCount } from "#lib/story/boxPlan.ts";
@@ -396,7 +391,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
   return world;
 }
 
-function position(index: number): ReadingPosition {
+export function readingPosition(index: number): ReadingPosition {
   return { index, version: 5 };
 }
 
@@ -437,7 +432,7 @@ export function markReading(record: GameRecording, pending: Presentation | null)
     return;
   }
   const existing = record.meta.reading as { step: number } | undefined;
-  record.meta.reading = { step: existing?.step ?? record.steps.length, ...position(pending.index) };
+  record.meta.reading = { step: existing?.step ?? record.steps.length, ...readingPosition(pending.index) };
 }
 
 export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null, assignments?: readonly Assignment[]): CampaignSave {
@@ -447,44 +442,8 @@ export function saveCampaign(world: World, pending: Presentation | null, record?
     save.record = structuredClone(record);
     markReading(save.record, pending);
   }
-  if (pending) save.presentation = { before: toSave(pending.before), ...position(pending.index) };
+  if (pending) save.presentation = { before: toSave(pending.before), ...readingPosition(pending.index) };
   return save;
-}
-
-export function parseCampaignSave(raw: unknown): CampaignSave {
-  const save: CampaignSave = parseSave(raw);
-  const assignments = parseAssignments((raw as CampaignSave).assignments, save.world.table.seats);
-  if (assignments.length) save.assignments = assignments;
-  const record = (raw as CampaignSave).record;
-  let history: World[] | undefined;
-  if (record !== undefined) {
-    save.record = parseGameRecording(record);
-    if (needsRecordedDiscard(save.world)) {
-      history = recordingFrames(save.record);
-      save.world = recoverRecordedDiscard(save.world, history.at(-1)!);
-    }
-  }
-  const pendingReplays = (raw as CampaignSave).pendingReplays;
-  if (pendingReplays !== undefined) {
-    if (!Array.isArray(pendingReplays)) throw new Error("Invalid pending recordings");
-    const ids = new Set([save.record?.id]);
-    save.pendingReplays = pendingReplays.map((rawRecord) => {
-      const pending = parseGameRecording(rawRecord);
-      if (ids.has(pending.id)) throw new Error("Duplicate recording in backup");
-      ids.add(pending.id);
-      return pending;
-    });
-  }
-  const cursor = (raw as CampaignSave).presentation;
-  if (cursor === undefined) return save;
-  if (!cursor || !Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  const before = parseSave(cursor.before);
-  const previous = history?.at(-2);
-  if (previous) before.world = recoverRecordedDiscard(before.world, previous);
-  const pending = presentTransition(before.world, save.world);
-  const index = readingIndex(pending?.moments ?? [], cursor);
-  if (!pending?.moments[index]) throw new Error("This reading is missing from the saved transition");
-  return { ...save, presentation: { before, ...position(index) } };
 }
 
 export function resumePresentation(save: CampaignSave): Presentation | null {

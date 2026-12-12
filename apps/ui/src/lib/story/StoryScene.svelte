@@ -48,7 +48,7 @@
     const current = openMixer;
     if (current) return covers?.add(() => current.hidePopover());
   });
-  let submitted = $state<string>();
+  let submitted = $state.raw<{ position: string; advance: () => void }>();
   let pressedFor: string | undefined;
   let lastAdvance = -Infinity;
 
@@ -56,13 +56,13 @@
   onMount(() => attachStageRaf(stage));
 
   $effect.pre(() => {
-    if (!onadvance || submitted !== position) submitted = undefined;
+    if (submitted && (submitted.advance !== onadvance || submitted.position !== position)) submitted = undefined;
   });
 
   function advance(event: MouseEvent) {
     const origin = pressedFor;
     pressedFor = undefined;
-    if (!onadvance || (origin && origin !== position) || submitted === position) return;
+    if (!onadvance || (origin && origin !== position) || !!submitted) return;
     // The host can replace a line between the two presses of one gesture.
     if (event.timeStamp - lastAdvance < 200) return;
     lastAdvance = event.timeStamp;
@@ -71,7 +71,7 @@
       soundscape.playFoley("paper-slide");
       return;
     }
-    submitted = position;
+    submitted = { position, advance: onadvance };
     onadvance();
   }
 
@@ -162,7 +162,7 @@
         <AudioMixer />
       </div>
       {#if onadvance}
-        <button type="button" class="advance" aria-disabled={submitted === position}
+        <button type="button" class="advance" aria-disabled={!!submitted}
           onpointerdown={() => pressedFor = position}
           onkeydown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;

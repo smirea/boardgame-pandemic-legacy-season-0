@@ -38,3 +38,15 @@ The original failures above were reproducible. One guest submitted a story step 
 The built client now explains when no one is hosting and keeps listening. At 1440×932 and 1728×1117, the message outlasted a transient toast. Return home worked. In a separate three-profile run both guests joined before the host returned and recovered the Prologue reading without a reload. I interrupted the host on two readings, clicked where the guest's advance button had been, and restored the host. Both guests could continue the same line after receiving fresh state. Simultaneous presses advanced a single step.
 
 At Briefing complete I restarted the host with two votes cast. Withdraw disappeared offline. The same step returned with all three people waiting. After two new votes a withdrawal left one ready. Recasting and then adding the host's vote delivered all three browsers to Setup with nine Threat cards left. Both sizes fit with zero document overflow. This used the built client and real local signaling and WebRTC. Public deployment and adverse wide-area conditions remain outside the rehearsal.
+
+## Handover during a shared reading
+
+I reopened the May booklet in an isolated three-person WebRTC room. Nina left, Martin pressed Turn page and I held his outgoing advance on the data channel. Clare asked to cover Nina and Martin approved. That changed the host revision on page one. Releasing the old message correctly left the room on page one, but the original guest could no longer press Turn page. After tying the pending click to the revision that issued it, the same sequence enabled Martin’s button. His next click moved both clients to page two exactly once. I repeated this with the guest at each laptop size and the host at the other. Both windows stayed within the viewport.
+
+I also opened an absent room and disabled network access in the waiting browser. The status changed to Offline and kept Return home available. After restoring connectivity the room displayed the last unsuccessful host check. Two hosts renamed their seats, saved and left. In each tab both Join and Host then suggested the changed name.
+
+I exercised a January report vote with the guest at 1440×932. During a host disconnect the last choice stayed visible, both reports were locked, and the instruction to withdraw disappeared. When the host reopened the campaign, both voters returned to Waiting. Martin submitted a new vote and withdrew it.
+
+In a four-seat game on one screen I reproduced two Player 4 labels after removing Player 2 and adding a new person. With the fix the replacement took the open name Player 2. After I gave a different seat the name “player 2”, the new seat took Player 3. Both sizes kept all four identities distinct without document scroll. The one-seat January decision belongs to D03.
+
+On the result sheet at 1728×1117 the guest's Begin debrief button was enabled while connected, disabled during host loss and enabled again when the same room came back. Local signaling covered these cases. This did not exercise a production relay or a host takeover.

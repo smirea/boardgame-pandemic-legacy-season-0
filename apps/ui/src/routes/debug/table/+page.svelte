@@ -7,7 +7,8 @@
   import { fixture } from "#lib/debug/infiltration.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
-  import { parseCampaignSave, presentTransition, saveCampaign, type CampaignSave } from "#lib/session/presentation.ts";
+  import { parseCampaignSave } from "#lib/session/backup.ts";
+  import { presentTransition, saveCampaign, type CampaignSave } from "#lib/session/presentation.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
 
   const assets = loadDeskAssets();

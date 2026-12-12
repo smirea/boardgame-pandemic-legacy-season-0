@@ -24,7 +24,7 @@
   import Resolution from "#lib/resolution/Resolution.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Proposal } from "#lib/session/agreement.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import GameTable from "./GameTable.svelte";
   import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
@@ -195,17 +195,17 @@
             <Booklets {view} {palette} color={booklets} controls={wardrobeControls(session, view, booklets)}
               onclose={() => booklets = undefined} />
           {:else if stage === "briefcase"}
-            <Briefcase {view} {palette} initial oncommand={!session.readOnly && view.viewerSeat ? cmd => session.send(cmd) : undefined} />
+            <Briefcase {view} {palette} initial oncommand={canAdvance(session) ? cmd => session.send(cmd) : undefined} />
           {:else if stage === "forecast"}
             <div class="forecast">
-              <ThreatSpread {view} stock={assets} onorder={session.readOnly ? undefined : orderThreats} />
+              <ThreatSpread {view} stock={assets} onorder={canAdvance(session) ? orderThreats : undefined} />
             </div>
           {:else if stage === "lobby"}
             <Lobby {session} {view} {palette} {onmenu} onfiles={() => onfiles("intelligence")} />
           {:else if stage === "decision"}
             <div class="paperwork" class:group={session.mode !== "solo"}>
               <FieldFiles {view} {palette} section="decision" ballot={fileBallot} solo={session.mode === "solo"}
-                onanswer={!session.readOnly && view.viewerSeat ? propose : undefined} />
+                onanswer={canAdvance(session) ? propose : undefined} />
             </div>
           {:else if decision?.t === "create-aliases"}
             <CharacterBuilder {palette} live={{

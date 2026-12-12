@@ -114,3 +114,23 @@ The session now awaits the shared library’s `keep` for an immutable recording 
 | Try a backup repeating the active recording ID in the pending list | The import failed with a duplicate ID warning. The existing save and recording still opened at the prior reading. |
 
 All six checks passed with 157 logic tests. The additional parsing test catches silent loss of a previous attempt and ambiguous recording IDs. The local compatibility pass successfully restored 328 saves, including 97 recordings and cursor versions 1 to 5. The transaction failures and access denials were injected in private profiles. This covers the application's response to rejected writes. It does not measure physical disk exhaustion or administrator policies.
+
+## Campaign first, then replay
+
+The independent review of `23b90e1` exposed an ordering error in the earlier result. If writing the campaign failed, a published replay could reveal a later turn, mask a shorter retry or produce duplicates on a second import. The host now commits a resumable campaign before publishing the corresponding recordings. A successful archive removes that attempt from the local pending list. Imports check that each pending attempt opens in Replay, and the summary ends on the last disclosed frame. Opening another campaign clears the queue.
+
+I repeated these checks in the built app with separate profiles at 1440×932 and 1728×1117. The browser retained its original databases across reloads.
+
+| Action | Result |
+| --- | --- |
+| Refuse campaign writes, turn a May booklet page, reload with writes still refused, then retry twice | The old behavior lost position 11. With the fix the recovery copy stayed at 11 and both databases stayed at 10. Retry opening restored 11 to both once writes were allowed. The temporary copy cleared. |
+| Import an attempt with no initial save | The import reported an unreadable earlier recording. Both database counts stayed unchanged. |
+| Deny campaign writes after importing two recordings. Leave without saving and reopen the backup | The first open created no replays. Recovery archived the two attempts once each. |
+| Deny replay writes independently, then restore access and use Save now | The campaign retained the earlier recording. Both attempts appeared once after retry and reload. The interrupted summary correctly reported turn zero. |
+| Delay a database write, select Save and leave, then press Escape | The menu stayed locked until the write completed and returned home once. |
+
+The shared library also recovered a failed write on the same instance, held concurrent reads through an outage and respected the newer of two overlapping saves on a fixed clock. These are logic checks. The browser runs exercised actual IndexedDB transaction aborts, private backup files, the visible recovery controls and page reload. A tab without writable session storage cannot keep an emergency copy if IndexedDB also fails. A downloaded backup remains the escape route while that tab is open.
+
+Two reviews of the shared save library led to checks for overlapping writes, rename, delete, a reload on the same clock tick and an unavailable database. A rename now keeps the later turn, and queued writes cannot resurrect a deleted save. I pushed the shared patch as `9088e97` after all 56 engine checks and both laptop rehearsals passed. I restored 339 local fixtures, including 98 recordings. I rejected two deliberately bad files for a duplicate recording ID and an unreadable earlier attempt. All 1,456 earned commands through the first June result still replayed.
+
+The package inventory at the top describes the original audit. I installed the published `@stefan.inc/boardgame-engine@0.4.2` in the root, UI and game package. I compared the installed browser save library with release `86f0513` byte for byte. The other three shared packages still matched the registry.

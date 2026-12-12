@@ -6,6 +6,7 @@
   import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { createPeerId } from "@stefan.inc/game-networking";
   import { onDestroy, onMount, untrack } from "svelte";
+  import { online } from "svelte/reactivity/window";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets, type DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
@@ -29,6 +30,7 @@
   let opening = $state(false);
   let menu = $state(false);
   let problem = $state("");
+  let retryOpen = $state<() => void>();
   let closed = false;
   let lastName = $state<string>();
   let invitation = $state(untrack(() => page.url.searchParams.get("join") ?? undefined));
@@ -40,7 +42,10 @@
   }
 
   async function open(request: ActiveGameSession, fresh: boolean, name?: string) {
+    if (opening) return;
     if (name) lastName = name;
+    problem = "";
+    retryOpen = undefined;
     opening = true;
     try {
       const entry = request.mode === "join" || fresh ? null : await library.get(request.saveId);
@@ -56,6 +61,7 @@
       route(true);
     } catch (error) {
       problem = String(error);
+      retryOpen = () => void open(request, fresh, name);
     } finally {
       opening = false;
     }
@@ -83,6 +89,8 @@
   }
 
   function close() {
+    if (session) lastName = session.playerName;
+    retryOpen = undefined;
     session?.close();
     session = undefined;
     playback = undefined;
@@ -139,7 +147,9 @@
       {#if session && session.mode !== "join"}
         <button type="button" onclick={() => downloadJson(session!.roomTitle + ".json", session!.exportSave())}>Download backup</button>
       {/if}
-      {#if session?.errorCode === "invalid-state"}
+      {#if retryOpen}
+        <button type="button" onclick={retryOpen}>Retry opening</button>
+      {:else if session?.errorCode === "invalid-state"}
         <button type="button" onclick={() => location.reload()}>Reload game</button>
       {:else if session?.room && session.mode === "join"}
         <button type="button" onclick={() => leave(true, session!.room!)}>Try this room again</button>
@@ -148,8 +158,10 @@
     </div>
   {:else if opening || (session && !session.view)}
     <div class="status" role="status">
-      {#if session?.waitingForHost}
-        <p>Nobody is hosting room {session.room}. Waiting for the host…</p>
+      {#if session?.mode === "join" && online.current === false}
+        <p>Offline · Waiting to reconnect to {session.room}…</p>
+      {:else if session?.waitingForHost}
+        <p>No host found for {session.room} on the last check. Retrying…</p>
       {:else}
         <p>{session?.room ? `Connecting to ${session.room}…` : "Unfolding the map…"}</p>
       {/if}
@@ -166,7 +178,7 @@
     {/if}
     {#if !menu && (session.savingError || (session.mode !== "solo" && session.status !== "connected"))}
       <button class="warning" type="button" onclick={() => menu = true}>
-        {session.savingError || `${session.connectionLabel} · ${session.room}`}
+        {session.savingError || `${session.mode === "join" && online.current === false ? "Offline" : session.connectionLabel} · ${session.room}`}
       </button>
     {/if}
   {:else}
