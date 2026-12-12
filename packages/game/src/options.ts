@@ -220,7 +220,7 @@ function cityCardShort(world: World, cardId: CardId): string {
   if (!card) return cardId;
   if (card.kind === "city") return card.city;
   if (card.kind === "event") return card.event;
-  if (card.kind === "symptom") return card.id;
+  if (card.kind === "symptom") return card.name;
   return card.kind;
 }
 
@@ -408,7 +408,7 @@ function addDecisionOptions(
       for (const s of game.seats) {
         for (const id of game.players[s].hand) {
           if (isSymptomCard(game, id)) {
-            push(`return-symptom:${s}:${id}`, `Return Symptom ${id} from ${s}`, {
+            push(`return-symptom:${s}:${id}`, `Return ${cityCardShort(world, id)} from ${s}`, {
               t: "choose-return-symptom",
               seat: s,
               card: id,
@@ -1358,7 +1358,7 @@ function addActionOptions(
   }
   for (const id of p.hand) {
     if (isSymptomCard(game, id)) {
-      pushAct(`get-treatment:${id}`, `Get Treatment: return ${id}`, {
+      pushAct(`get-treatment:${id}`, `Get Treatment: return ${cityCardShort(world, id)}`, {
         a: "get-treatment",
         card: id,
       });

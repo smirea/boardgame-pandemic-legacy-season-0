@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AFFILIATIONS, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { AFFILIATIONS, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { securityReveals } from "#lib/infiltration/plan.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -11,8 +11,9 @@
   import { actionHint, actionRows, decisionTitles, escalationStep, nameOf, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
-  let { view, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
+    localPlayers: readonly PlayerId[];
     passive: boolean;
     presenting: boolean;
     choosing: boolean;
@@ -45,6 +46,8 @@
   const rows = $derived(actionRows(view));
   const crowded = $derived(rows.length + (alert ? 2 : 0) > 17);
   const mine = $derived(!passive && view.viewerSeat === game.active);
+  const undo = $derived(!passive && (mine ? view.options : view.observedActions)
+    .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
   const log = $derived.by(() => {
@@ -133,12 +136,6 @@
           </div>
         {/each}
       </div>
-      {#if mine}
-        <footer>
-          <button type="button" aria-disabled={!view.canUndo} onclick={() => { if (view.canUndo) oncommand({ type: "UNDO", player: view.viewer }); }}>↶ Undo</button>
-          {#if end}<button class="go" type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>End actions →</button>{/if}
-        </footer>
-      {/if}
     {:else if presenting && game.pendingTop}
       <div class="task"><h2>Turn paused</h2></div>
     {:else if game.pendingTop?.t === "escalation"}
@@ -240,6 +237,14 @@
         {#if next && !passive}
           <button type="button" class="go" onclick={() => oncommand(next.command)}>{drawLabel} →</button>
         {:else}<span>{drawLabel}</span>{/if}
+      </footer>
+    {/if}
+    {#if undo || (mine && view.phase === "playing.actions" && !game.pendingTop)}
+      <footer>
+        <button type="button" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
+        {#if end && mine && !game.pendingTop}
+          <button class="go" type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>End actions →</button>
+        {/if}
       </footer>
     {/if}
   </PaperSheet>

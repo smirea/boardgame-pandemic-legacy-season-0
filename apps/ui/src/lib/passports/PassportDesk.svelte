@@ -37,6 +37,11 @@
   const active = $derived(showStatus && player?.passport === color && player.activeAlias && !aliases[player.activeAlias].burned
     ? player.activeAlias : undefined);
   let chosen = $state<{ color: typeof color; affiliation: Affiliation | null }>();
+  $effect.pre(() => {
+    if (!scratch && !initial && chosen?.color !== color && player?.activeAlias) {
+      chosen = { color, affiliation: player.activeAlias };
+    }
+  });
   const selected = $derived.by(() => {
     if (scratch && pending) return scratch.affiliation;
     if (chosen?.color === color && (!chosen.affiliation || issued.includes(chosen.affiliation))) return chosen.affiliation;

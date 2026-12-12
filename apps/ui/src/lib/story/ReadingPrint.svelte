@@ -144,8 +144,12 @@
     soundscape.playFoley("paper-slide");
   }
 
-  function move(delta: number) {
-    page += delta;
+  let previous: HTMLButtonElement;
+  function move(delta: -1 | 1) {
+    const next = page + delta;
+    if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
+    page = next;
+    if (delta > 0 && page === sheet) previous.focus({ preventScroll: true });
     soundscape.playFoley("paper-slide");
   }
 </script>
@@ -216,10 +220,10 @@
       </button>
     {/if}
     {#if (!print || transcript) && pages > 1}
-      <button type="button" disabled={page === 0} onclick={() => move(-1)} aria-label="Previous page">←</button>
+      <button bind:this={previous} type="button" aria-disabled={page === 0} onclick={() => move(-1)} aria-label="Previous page">←</button>
       <span aria-live="polite">{page + 1} / {pages}</span>
       {#if sheet === undefined || page < sheet}
-        <button type="button" disabled={page + 1 === pages} onclick={() => move(1)} aria-label="Next page">{inserts?.[page + 1]?.title ?? ""} →</button>
+        <button type="button" aria-disabled={page + 1 === pages} onclick={() => move(1)} aria-label="Next page">{inserts?.[page + 1]?.title ?? ""} →</button>
       {/if}
     {/if}
   </nav>
@@ -253,6 +257,6 @@
   nav { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
   button, span { color: var(--ink-primary); background: var(--surface-chrome); padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; }
-  button:enabled:hover { color: var(--signal-attention); }
-  button:disabled { color: var(--ink-muted); cursor: default; }
+  button:enabled:not([aria-disabled="true"]):hover { color: var(--signal-attention); }
+  button:disabled, button[aria-disabled="true"] { color: var(--ink-muted); cursor: default; }
 </style>

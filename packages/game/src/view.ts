@@ -456,7 +456,7 @@ export function viewFor(
   const acting = g && phase === "playing.actions" && world.table.seats.find((s) => s.seat === g.active);
   const activePlayer = acting ? acting.player : viewer;
   const observedActions = activePlayer === viewer ? [] :
-    offersFor(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION");
+    offersFor(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO");
 
   const orders = activePlayer === viewer ? options : observedActions;
   const corridors = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];

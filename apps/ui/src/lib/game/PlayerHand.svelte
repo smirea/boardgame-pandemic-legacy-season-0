@@ -51,12 +51,15 @@
     ? view.campaign.passports[owner.passport].aliases[owner.activeAlias] : null);
   const status = $derived(owner.needsTempAlias || alias?.burned ? "Burned" : owner.tempAlias ? "Temporary" : null);
   const cover = $derived(!status && alias?.created ? alias : null);
+  const discarding = $derived((game.pendingTop?.t === "hand-limit" || game.pendingTop?.t === "discard-card")
+    && game.pendingTop.seat === seat);
   const hand = $derived(owner.hand.map(({ id, card }) => {
     const city = card.kind === "city" ? card.city : null;
     const order = selected.indexOf(id);
     return {
       id, card: playerCard(card), marks: {
         ...NO_MARKS,
+        locked: discarding && card.kind === "symptom",
         here: city === owner.location ? color : null,
         ruledOut: !!city && game.objectives.some((o) => o.status === "active" && o.eliminatedCities.includes(city)),
         target: !!city && game.objectives.some((o) => o.revealedTargetCity === city),
@@ -184,14 +187,16 @@
           <button
             type="button" class="card" data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
             disabled={offers && !offers.includes(item.id)}
-            aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}`}
+            aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
             aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
             style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
             style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
             onclick={() => oncard(item.card, item.id, seat)}
           >
             <PlayingCard {stock} card={item.card} marks={item.marks} />
-            {#if item.card.face.kind === "city"}
+            {#if item.marks.locked && (!small || browsing)}
+              <span class="affiliation" aria-hidden="true">Locked</span>
+            {:else if item.card.face.kind === "city"}
               {@const city = pack.cityById[item.card.face.city]}
               <span hidden id={`${handId}-${i}`}>{cityContext(city.id)}</span>
               {#if !small || browsing}
