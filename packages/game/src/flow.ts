@@ -461,13 +461,11 @@ export function runLegacySetupStep(world: World, resume = false): void {
 /**
  * Runs once `setup.legacy` decisions are cleared, transitioning into `setup.threat`:
  * - Initializes Threat deck (48 shuffled city cards)
- * - Adds named Infection cards faceup to Threat discard (Rule B)
- * - Places starting-intensity Disease cubes (Rule C)
  * - Places Pursuit objective starting token
  * - Initializes Infiltration site security tokens (shared shuffled pool of 9 or 30 tokens)
  * - Default picks first `funding` unlocked Events for `setup.events`
  */
-export function prepareThreatAndBoardSetup(world: World): void {
+export function prepareThreatAndBoardSetup(world: World, earlyInfections = false): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -493,46 +491,10 @@ export function prepareThreatAndBoardSetup(world: World): void {
   game.threatDiscard = [];
   game.openingThreatsLeft = 9;
 
-  // Rule B: Add all named Infection cards faceup to Threat discard pile
-  if (hasRule(c, "B") && c.infectionCards.length > 0) {
-    for (const inf of c.infectionCards) {
-      game.threatDiscard.push({
-        id: inf.id,
-        kind: "infection",
-        infectionId: inf.id,
-        city: inf.city,
-        startingIntensity: inf.startingIntensity,
-      });
-    }
-    log(game, {
-      t: "note",
-      text: `Rule B setup: added ${c.infectionCards.length} Infection card(s) faceup to Threat discard (${c.infectionCards.map((inf) => cityDef(inf.city).name).join(", ")})`,
-    });
+  if (earlyInfections) {
+    placeOpeningInfections(world);
+    if (game.outcome) return;
   }
-
-  // Rule C: Add Disease cubes to cities with a starting intensity
-  if (hasRule(c, "C")) {
-    const seeded: string[] = [];
-    for (const inf of c.infectionCards) {
-      if (inf.startingIntensity <= 0) continue;
-      for (let i = 0; i < inf.startingIntensity; i++) {
-        if (game.supplies.diseaseCubes <= 0) {
-          endGameNow(world, `Ran out of Disease cubes during starting intensity setup in ${cityDef(inf.city).name}`);
-          return;
-        }
-        game.locations[inf.city].diseaseCubes += 1;
-        game.supplies.diseaseCubes -= 1;
-      }
-      seeded.push(`${cityDef(inf.city).name}(+${inf.startingIntensity})`);
-    }
-    if (seeded.length > 0) {
-      log(game, {
-        t: "note",
-        text: `Rule C setup: placed starting-intensity Disease cubes in ${seeded.join(", ")}`,
-      });
-    }
-  }
-
   prepareObjectives(world);
 
   // Default event selection equal to funding
@@ -638,6 +600,51 @@ export function prepareObjectives(world: World): void {
   }
 }
 
+function placeOpeningInfections(world: World) {
+  const { campaign: c, game } = world;
+  // Restored tables can already have the cards and starting cubes from pre-step-5 setup.
+  if (!game || game.threatDiscard.some(card => card.kind === "infection")) return;
+  // Rule B: Add all named Infection cards faceup to Threat discard pile
+  if (hasRule(c, "B") && c.infectionCards.length > 0) {
+    for (const inf of c.infectionCards) {
+      game.threatDiscard.push({
+        id: inf.id,
+        kind: "infection",
+        infectionId: inf.id,
+        city: inf.city,
+        startingIntensity: inf.startingIntensity,
+      });
+    }
+    log(game, {
+      t: "note",
+      text: `Rule B setup: added ${c.infectionCards.length} Infection card(s) faceup to Threat discard (${c.infectionCards.map((inf) => cityDef(inf.city).name).join(", ")})`,
+    });
+  }
+
+  // Rule C: Add Disease cubes to cities with a starting intensity
+  if (hasRule(c, "C")) {
+    const seeded: string[] = [];
+    for (const inf of c.infectionCards) {
+      if (inf.startingIntensity <= 0) continue;
+      for (let i = 0; i < inf.startingIntensity; i++) {
+        if (game.supplies.diseaseCubes <= 0) {
+          endGameNow(world, `Ran out of Disease cubes during starting intensity setup in ${cityDef(inf.city).name}`);
+          return;
+        }
+        game.locations[inf.city].diseaseCubes += 1;
+        game.supplies.diseaseCubes -= 1;
+      }
+      seeded.push(`${cityDef(inf.city).name}(+${inf.startingIntensity})`);
+    }
+    if (seeded.length > 0) {
+      log(game, {
+        t: "note",
+        text: `Rule C setup: placed starting-intensity Disease cubes in ${seeded.join(", ")}`,
+      });
+    }
+  }
+}
+
 /** Flips 1 of the 9 opening Threat cards (3×3 agents, 3×2 agents, 3×1 agent). */
 export function flipOpeningThreat(world: World): void {
   const game = world.game!;
@@ -657,6 +664,7 @@ export function flipOpeningThreat(world: World): void {
       effect: `opening setup: +${agentsToAdd} agent(s)`,
     });
   }
+  if (!game.openingThreatsLeft && !game.outcome) placeOpeningInfections(world);
 }
 
 /**

@@ -13,7 +13,7 @@ import type {
   RecordNoteKind,
   RecordedStep as EngineRecordedStep,
 } from "@stefan.inc/boardgame-engine";
-import type { Command, EngineState, Save } from "./engine";
+import type { Command, EngineState, RecordedRules, Save } from "./engine";
 import { createEngineState, createSeasonEngine, gameEngine, parseSave, toSave } from "./engine";
 import { phaseOf, topDecision } from "./helpers";
 import { recoverRecordedDiscard, restoreSavedWorld } from "./historyUpgrade";
@@ -148,24 +148,26 @@ export function recordedOverrides(steps: readonly RecordedStep[]) {
 }
 
 export function recordingEngine(steps: readonly RecordedStep[]) {
-  const simultaneousPassports = new Set<string>();
-  let earlyMayReports = false;
-  let delayedSabikSetup = false;
-  for (const { patch } of steps) {
+  const history = new Map<Command, RecordedRules>();
+  for (const { command, patch } of steps) {
+    if (!command) continue;
+    const rules: RecordedRules = {};
     const readings = new Set<string>();
     for (const { p, v } of patch) {
-      if (p[2] !== "log" || !v || typeof v !== "object" || !("t" in v)) continue;
+      if (p[1] !== "game" || !v || typeof v !== "object") continue;
+      if (p.length === 2 && "threatDiscard" in v && Array.isArray(v.threatDiscard) &&
+        v.threatDiscard.some(card => card?.kind === "infection")) rules.earlyInfections = true;
+      if (p[2] !== "log" || !("t" in v)) continue;
       if (v.t === "reading" && "ref" in v && typeof v.ref === "string") readings.add(v.ref);
-      if (v.t === "reserve-cover" && !("holder" in v) && "source" in v && typeof v.source === "string") {
-        simultaneousPassports.add(v.source);
-      }
+      if (v.t === "reserve-cover" && !("holder" in v)) rules.simultaneousPassports = true;
+      if (command.type !== "FLIP_OPENING_THREAT" && v.t === "note" &&
+        "text" in v && typeof v.text === "string" && v.text.startsWith("Rule B setup:")) rules.earlyInfections = true;
     }
-    earlyMayReports ||= readings.has("debrief/223") && readings.has("operations/62");
-    delayedSabikSetup ||= readings.has("legacy/sealed-11-03") && readings.has("legacy/sealed-11-04");
+    if (readings.has("debrief/223") && readings.has("operations/62")) rules.earlyMayReports = true;
+    if (readings.has("legacy/sealed-11-03") && readings.has("legacy/sealed-11-04")) rules.delayedSabikSetup = true;
+    if (Object.keys(rules).length) history.set(command, rules);
   }
-  return simultaneousPassports.size || earlyMayReports || delayedSabikSetup
-    ? createSeasonEngine({ simultaneousPassports, earlyMayReports, delayedSabikSetup })
-    : gameEngine;
+  return history.size ? createSeasonEngine(history) : gameEngine;
 }
 
 function engineWithOverrides(steps: RecordedStep[]): typeof gameEngine {

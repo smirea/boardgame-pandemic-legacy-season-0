@@ -614,8 +614,9 @@ describe("Pandemic Legacy: Season 0 rules", () => {
       const answer = number === 180
         ? { t: "place-free-checkpoint", skip: true } as const
         : { t: "remove-agents-board", skip: true } as const;
-      const decline = { type: "DECIDE", player: "p1", answer } as const;
-      const offered = optionsFor(world, "p1").some(({ command }) => command.type === "DECIDE"
+      const player = world.table.seats.find(s => s.seat === world.game!.active)!.player;
+      const decline = { type: "DECIDE", player, answer } as const;
+      const offered = optionsFor(world, player).some(({ command }) => command.type === "DECIDE"
         && command.answer.t === answer.t && "skip" in command.answer && command.answer.skip);
       expect(offered).toBe(number !== 141);
       const session = createGameSession({ world });
@@ -1555,6 +1556,27 @@ describe("Pandemic Legacy: Season 0 rules", () => {
       remaining: 1,
       source: "Surveillance in Washington",
     });
+  });
+
+  test("named Infection cards and starting intensity enter play only after the ninth opening Threat", () => {
+    const setup = toSave(createMilestoneScenario("july-satellites", { seed: 42, playerCount: 3 })).world;
+    const cards = setup.campaign.infectionCards;
+    const intensity = cards.reduce((total, card) => total + card.startingIntensity, 0);
+    expect(intensity).toBeGreaterThan(0);
+    setup.campaign.attempt = 2;
+    setup.campaign.replayObjectives = setup.game!.objectives;
+    const session = createGameSession({ world: stagePhase({ ...setup, game: null }, "lobby") });
+    send(session, { type: "START_GAME", player: "p1" });
+    for (let draw = 0; draw < 9; draw++) {
+      const game = session.state.world.game!;
+      expect(game.threatDiscard).toHaveLength(draw);
+      expect(game.supplies.diseaseCubes).toBe(setup.campaign.diseaseCubeSupplyMax);
+      send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    }
+    const game = session.state.world.game!;
+    expect(game.threatDiscard.slice(0, 9).every(card => card.kind === "city")).toBe(true);
+    expect(game.threatDiscard.slice(9).map(card => card.id)).toEqual(cards.map(card => card.id));
+    expect(game.supplies.diseaseCubes).toBe(setup.campaign.diseaseCubeSupplyMax - intensity);
   });
 
   test("Sabik gives the team four PEARL reveals and a Checkpoint before disclosing Langley", () => {

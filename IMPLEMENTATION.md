@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `857b598`, verified the two immediate November choices, shared board inspection, all four retries and older histories. Six checks passed with 165 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `295c496`, verified opening Threats, Infection cards and starting intensity in fresh games and older saves Six checks passed with 166 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -399,6 +399,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · Passport consequences after `057db03` | E12 G07 M06 M11C · [June](docs/playtests/summer-check.md#integrated-recheck-of-the-june-retry) and [November](docs/playtests/november-check.md#integrated-recheck-of-the-internal-inquiry) | At both sizes and in a three-client handoff, the holder answered for the marked alias. Verified discard, regional liability, a burn and reloading during a scratch. Eighteen mark positions restored, seven historical and eight new commands replayed. Controlled cases only. |
 | 2026-12-12 · Grants after `6d83f8f` | G09 M05 H04 · [reports](docs/playtests/summer-check.md#integrated-recheck-of-mays-field-reports) and [protected rewards](docs/playtests/autumn-check.md#integrated-recheck-of-protected-room-rewards) | At both sizes the last Action token preceded 62 and 63. Empty supply went straight to the draw. Collective Manager prevented the scratch in both rooms. Verified 24 controlled commands plus all 1,482 recorded campaign commands. |
 | 2026-12-12 · after `857b598` | M11S G09 B04 H03 · [November setup](docs/playtests/november-check.md#immediate-setup-on-the-sealed-route) | Both sizes. Verified 96 controlled setups, 576 commands and 1,056 public positions through the Checkpoint and fourth reveal. Earlier and current replay timing preserved. |
+| 2026-12-12 · after `295c496` | E01 E10–11 M03 · [Setup order](docs/playtests/spring-check.md) and [loss timing](docs/playtests/threat-check.md) | Restored all 60 positions on both sides of the timing change. Both laptops showed the ninth city, named infections and funding in sequence. |
 
 ### Milestone follow-through
 
@@ -419,7 +420,8 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] A04–05, A08, V02. Recover missing scans, card faces, pieces and maps in the workbenches. Expose the debrief index.
 - [x] A04–05, A08, V02. Restore portrait and travel artwork after unblocking.
 - [ ] A08, V02. Reconcile the older board transcription with the scan.
-- [ ] E01, E08, E10–11, H06, M03. Finish the opening nine reveals before Rule B. Check Escalation discard timing and when cleanup transfers occur.
+- [x] E01, E10–11, M03. Finish the opening nine reveals before Rule B and starting intensity. Preserve resumed opening piles.
+- [ ] E08, E10–11, H06. Check Escalation discard timing and when cleanup transfers occur.
 
 - [x] M05, B09, H05. Verify named recipients, upgrade confirmations, budget pencil marks and the completed result.
 - [x] M05, C02–04, G06. Share pursuit booklet pages and handle Control Center and Bug placement.

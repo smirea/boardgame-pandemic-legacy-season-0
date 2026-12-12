@@ -49,7 +49,7 @@
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
-  const warning = {
+  const warning = $derived({
     "box-0005": "The box will be crushed unopened.",
     "legacy-deck": "All remaining cards will be destroyed unread.",
     blanks: "Only the unused Infection cards will be destroyed.",
@@ -57,7 +57,7 @@
     objectives: stack.length === 1 ? "This objective will be replaced." : "These objectives will be destroyed permanently.",
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
-  };
+  });
   let drag = $state<{ id: number; y: number; distance: number }>();
   let progress = $state(0);
   let armed = $state(false);

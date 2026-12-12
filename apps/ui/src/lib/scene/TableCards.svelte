@@ -134,7 +134,12 @@
   <div class="flight" data-in-flight={flight.id} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
     <div class="side">
       <PlayingCard stock={assets} card={flight.print} />
-      {#if flight.cue?.cue === "incident"}
+      {#if flight.infections}
+        <div class="bottom-card">
+          <strong>{flight.infections} Infection {flight.infections === 1 ? "card" : "cards"}</strong>
+          To Threat discard
+        </div>
+      {:else if flight.cue?.cue === "incident"}
         <div class="bottom-card">
           <strong>
             {#if flight.cue.cities}

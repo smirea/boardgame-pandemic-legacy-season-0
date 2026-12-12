@@ -71,6 +71,7 @@
     folder = section;
   }
   let booklets = $state<PassportColor>();
+  const settling = $derived((view.phase === "setup.events" || view.phase === "over") && desk?.resolving());
   const stage = $derived.by(() => {
     if (moment?.kind === "tally" || moment?.kind === "annual") return moment.kind;
     if (moment) return "briefing";
@@ -80,6 +81,7 @@
     if (decision?.t === "door14-briefcase") return "briefcase";
     if (pendingFile(view)) return "decision";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
+    if (settling) return null;
     if (view.phase === "over" || view.phase === "upkeep" || view.phase === "finished") return view.phase;
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
@@ -177,7 +179,7 @@
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" inert={covered || !!folder}>
-        <GameTable bind:this={desk} {marks} {session} {assets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
+        <GameTable bind:this={desk} {marks} {session} {assets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
@@ -231,7 +233,7 @@
       </Scrim>
     </div>
   {/if}
-  {#if vote && !aside && !folder && session.mode !== "solo"}
+  {#if vote && !settling && !aside && !folder && session.mode !== "solo"}
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
   {#if seatStatus && covered && !folder}

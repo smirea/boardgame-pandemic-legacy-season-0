@@ -627,8 +627,9 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
   }
 }
 
-interface RecordedRules {
-  simultaneousPassports?: ReadonlySet<string>;
+export interface RecordedRules {
+  simultaneousPassports?: boolean;
+  earlyInfections?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
 }
@@ -652,7 +653,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       runLegacySetupStep(world, frame.resume);
       break;
     case "prepare-threat-board":
-      prepareThreatAndBoardSetup(world);
+      prepareThreatAndBoardSetup(world, rules.earlyInfections);
       break;
     case "setup-player-deck":
       setupPlayerDeck(world);
@@ -693,7 +694,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       }
       break;
     case "scratch-passports":
-      resolvePassportLoss(world, frame, rules.simultaneousPassports?.has(frame.source) ?? false);
+      resolvePassportLoss(world, frame, !!rules.simultaneousPassports);
       break;
     case "scratch-cover":
       resolveOneCoverScratch(world, frame.seat, frame.source, frame.more);
@@ -957,7 +958,22 @@ function applyCommand(draft: EngineState, cmd: Command): void {
   }
 }
 
-export const createSeasonEngine = (rules: RecordedRules = {}) => createStackEngine<
+function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
+  // A replay may continue across a rules change. Only the command that recorded the old effect gets it.
+  const active = history && new WeakMap<EngineState, RecordedRules>();
+  return {
+    apply(draft: EngineState, cmd: Command) {
+      const rules = history?.get(cmd);
+      if (active && rules) active.set(draft, rules);
+      applyCommand(draft, cmd);
+    },
+    runAuto(draft: EngineState, frame: EffectFrame) {
+      runAutoFrame(draft, frame, active?.get(draft) ?? {});
+    },
+  };
+}
+
+export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>) => createStackEngine<
   EngineState,
   EffectFrame,
   Command,
@@ -1004,9 +1020,8 @@ export const createSeasonEngine = (rules: RecordedRules = {}) => createStackEngi
         return false;
     }
   },
-  runAuto: (draft, frame) => runAutoFrame(draft, frame, rules),
+  ...seasonHandlers(history),
   check: (state, cmd) => reject(state.world, cmd, state.undo.length),
-  apply: applyCommand,
   afterStep: (before, after, cmd) => {
     if (cmd.type === "ACTION") {
       const reveals = actionReveals(before.world, cmd.action);

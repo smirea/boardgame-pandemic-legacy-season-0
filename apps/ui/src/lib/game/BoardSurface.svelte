@@ -46,6 +46,10 @@
     untrack(() => table.hover(null));
   });
 
+  export function resolving() {
+    return motion.busy;
+  }
+
   function ignore() {}
 
   const selectCity: CityPick = (city, team) => {

@@ -61,6 +61,11 @@
   } = $props();
 
   const table = new Table();
+  let board = $state<ReturnType<typeof BoardSurface>>();
+
+  export function resolving() {
+    return board?.resolving();
+  }
   $effect(() => { table.stage.speed = session.playbackRate; });
   const view = $derived(session.view!);
   const game = $derived(view.game);
@@ -86,7 +91,7 @@
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
   let swap = $state.raw<SwapHand>();
-  let menuButton: HTMLButtonElement | undefined;
+  let menuButton = $state<HTMLButtonElement>();
   export function focusMenu() {
     menuButton?.focus({ preventScroll: true });
   }
@@ -382,7 +387,7 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}

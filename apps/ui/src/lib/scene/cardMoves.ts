@@ -23,6 +23,7 @@ export type CardMove = {
   city?: CityId;
   bottom?: boolean;
   deal?: boolean;
+  infections?: number;
   cue?: AnimationCue;
 };
 type FaceUp = { id: string; print: Card };
@@ -84,10 +85,19 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
 
   const discarded = new Set(prev.threatDiscard.map((c) => c.id));
   const setAside = new Set(prev.gameEndArea.map((c) => c.id));
+  const infections = prev.openingThreatsLeft && !game.openingThreatsLeft
+    ? game.threatDiscard.filter(card => card.kind === "infection" && !discarded.has(card.id))
+    : [];
   for (const card of game.threatDiscard) {
     if (discarded.has(card.id)) continue;
     if (setAside.has(card.id)) {
       moves.push({ id: card.id, print: threatCard(card), from: "end", to: "threatDiscard" });
+      continue;
+    }
+    if (infections.length && card.kind === "infection") {
+      if (card === infections.at(-1)) {
+        moves.push({ id: card.id, print: threatCard(card), from: "reserve", to: "threatDiscard", infections: infections.length });
+      }
       continue;
     }
     if (game.threatDeckCount >= prev.threatDeckCount) continue;
