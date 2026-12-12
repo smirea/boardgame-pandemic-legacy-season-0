@@ -1,0 +1,103 @@
+<script lang="ts">
+  import { AFFILIATIONS, PASSPORT_COLORS, booklets, pack, type Affiliation, type PassportColor } from "@repo/game";
+  import PassportDesk from "#lib/passports/PassportDesk.svelte";
+  import PassportBook from "#lib/passports/PassportBook.svelte";
+  import Impression from "#lib/passports/travel/Impression.svelte";
+  import { readPalette } from "#lib/scene/palette.ts";
+  import { example, inventory, scenes, visits, type Scene } from "./inventory.ts";
+
+  const palette = readPalette();
+  const source = inventory();
+  let scene = $state<Scene>("Field kit");
+  let color = $state<PassportColor>("green");
+  let affiliation = $state<Affiliation>("allied");
+  let index = $state(0);
+  let revision = $state(0);
+  let message = $state("");
+  const track = $derived(pack.passportTracks[`${color}-${affiliation}`]);
+  const mark = $derived(Math.min(index, track.indexOf("burned")));
+  const view = $derived(example(source, scene, color, affiliation, mark));
+
+  function reset() {
+    revision++;
+    message = "";
+  }
+</script>
+
+<div class="example" id="desk">
+  <header>
+    <select aria-label="Example" bind:value={scene} onchange={reset}>
+      {#each scenes as label (label)}<option>{label}</option>{/each}
+    </select>
+    <select aria-label="Operative" bind:value={color} onchange={reset}>
+      {#each PASSPORT_COLORS as option (option)}<option>{option}</option>{/each}
+    </select>
+    {#if scene !== "First issue" && scene !== "No issue"}
+      <select aria-label="Open booklet" bind:value={affiliation} onchange={reset}>
+        {#each AFFILIATIONS as option (option)}<option>{option}</option>{/each}
+      </select>
+    {/if}
+    {#if scene === "Scratch"}
+      <select aria-label="Cover index" value={mark} onchange={(e) => { index = Number(e.currentTarget.value); reset(); }}>
+        {#each track.slice(0, track.indexOf("burned") + 1) as _, n (n)}<option value={n}>Index {n}</option>{/each}
+      </select>
+    {/if}
+    <button type="button" onclick={reset}>Replay</button>
+    <output>{message}</output>
+    <a href="/character-builder">Character builder</a>
+    <a href="#inventory">All booklets ↓</a>
+    <a href="#visas">All visas ↓</a>
+  </header>
+  {#key revision}
+    <PassportDesk {view} {palette} {color} initial={affiliation}
+      onfit={scene === "Read only" ? undefined : (id) => message = "Outfit requested · " + id}
+      scratch={scene === "Scratch" ? { affiliation, index: mark, onreveal: () => message = "Revealed · " + track[mark] } : undefined} />
+  {/key}
+</div>
+
+<section id="inventory">
+  <header>
+    <strong>{booklets.length} booklets · {pack.occupations.length} occupations · {pack.specializations.length} specialties ·
+      {pack.assets.length} assets · {pack.liabilities.length} liabilities</strong>
+    <a href="#desk">Desk ↑</a>
+  </header>
+  {#each booklets as book (book.color + book.affiliation)}
+    {@const alias = source.campaign.passports[book.color].aliases[book.affiliation]}
+    <h2>{book.color} · {book.affiliation} · {pack.occupationById[alias.occupation!].name}</h2>
+    <div class="specimen">
+      <PassportBook {palette} {alias} color={book.color} wardrobe={source.campaign.wardrobe} />
+    </div>
+  {/each}
+</section>
+<section id="visas">
+  <header><strong>{visits.length} entry stamps</strong><a href="#desk">Desk ↑</a></header>
+  <div class="stamps">
+    {#each visits as entry, i (entry.city)}
+      <Impression {palette} visit={{ entry, index: i }} />
+    {/each}
+  </div>
+</section>
+
+<style>
+  .example { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  header, h2 {
+    display: flex;
+    align-items: center;
+    background: var(--surface-chrome);
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-3);
+  }
+  h2 { text-transform: capitalize; }
+  output, header strong { margin-right: auto; }
+  a:hover { text-decoration: underline; }
+  button, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
+  section header { position: sticky; top: 0; z-index: 1; }
+  .specimen { width: 74rem; height: 49rem; margin: var(--space-3) auto; }
+  .stamps {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    padding: var(--space-8);
+    background: var(--surface-manila);
+    gap: var(--space-5);
+  }
+</style>

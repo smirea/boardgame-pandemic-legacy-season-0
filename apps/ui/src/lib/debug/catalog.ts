@@ -28,6 +28,10 @@ export const DEBUG_ENDPOINTS = [
     principles: ["Keep the whole collection within reach.", "Check face, hair and collar together.", "Make fit and ownership clear."],
   },
   {
+    slug: "passports", kind: "subsystem", status: "ready", title: "Passports",
+    principles: ["Browse without switching identities.", "Reveal only the authorized mark.", "Keep visits with their booklet."],
+  },
+  {
     slug: "travel-rewards", kind: "subsystem", status: "ready", title: "Travel Rewards",
     principles: ["Stamp the traveling booklet quietly.", "Celebrate the region once.", "Give the complete outfit the stage."],
   },

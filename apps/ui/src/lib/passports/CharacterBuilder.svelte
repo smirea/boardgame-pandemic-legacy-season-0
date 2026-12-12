@@ -9,6 +9,7 @@
     markSeen,
     pack,
     type Affiliation,
+    type AliasView,
     type Decision,
     type OccupationId,
     type PassportColor,
@@ -21,6 +22,7 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import FittingRoom from "./FittingRoom.svelte";
+  import PassportBook from "./PassportBook.svelte";
   import { fitLine } from "./prints.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
@@ -75,7 +77,16 @@
   const occupation = $derived(signed[seat]?.occupation ?? drafts[key]?.occupation ?? preset.occupation);
   const viewer = $derived(session?.mode === "solo" ? session.localPlayers[0]! : (session?.player ?? "bench"));
   let editor = $state<HTMLDialogElement>();
+  let preview = $state<HTMLDialogElement>();
+  let inspecting = $state(false);
+  let refused = $state<{ key: string; reason: string }>();
   const here = $derived({ color: seat, affiliation });
+  const proof = $derived<AliasView>({
+    affiliation, name, occupation, created: !!signed[seat], specialization: null,
+    assets: [], liabilities: [], coverScratched: 0, burned: false, revealedCoverTrack: [],
+    coverTrackLength: view?.campaign.passports[seat].aliases[affiliation].coverTrackLength
+      ?? pack.passportTracks[`${seat}-${affiliation}`].length,
+  });
 
   function sign() {
     if (!canEdit) return;
@@ -91,11 +102,14 @@
         name,
         occupation,
       });
-      if (reason) return;
+      if (reason) {
+        refused = { key, reason };
+        return;
+      }
       soundscape.playFoley("stamp-thump");
       if (!solo) return;
     } else if (!live) {
-      sampleSignatures[affiliation][seat] = { name, occupation };
+      sampleSignatures[affiliation][seat] = { name: name.trim(), occupation };
       wardrobe.operatives[seat].fixed = true;
     }
     if (next) focus = next;
@@ -179,22 +193,37 @@
         {/if}
       {/snippet}
       {#snippet caption()}
+        {#if !workbench && (canEdit || signed[seat])}
+          <button type="button" onclick={() => { inspecting = true; preview?.showModal(); }}>Passport</button>
+        {/if}
         {#if workbench}
           <a href="/character-builder">Character builder →</a>
         {:else if canEdit}
-          <button type="button" onclick={() => editor?.showModal()}>Edit identity</button>
+          <button type="button" onclick={() => { refused = undefined; editor?.showModal(); }}>Edit identity</button>
           <button class="authorize" type="button" onclick={sign} disabled={!name.trim() || taken.includes(occupation)}>Sign alias</button>
         {:else}
           <strong>{signed[seat] ? "Signed" : "Awaiting signature"}</strong>
         {/if}
+        {#if canEdit && (taken.includes(occupation) || refused?.key === key)}
+          <span class="reason" role="alert">{taken.includes(occupation) ? "Occupation taken · Edit identity" : refused?.reason}</span>
+        {/if}
       {/snippet}
     </FittingRoom>
+    <dialog class="preview" bind:this={preview} aria-label="Passport preview" onclose={() => inspecting = false}>
+      {#if inspecting}
+        <div class="proof">
+          <PassportBook {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}
+            infections={view?.campaign.passports[seat].chronicInfections} />
+        </div>
+        <button type="button" onclick={() => preview?.close()}>← Back to wardrobe</button>
+      {/if}
+    </dialog>
     {#if !workbench && canEdit}
       <dialog bind:this={editor} aria-label="Edit identity">
         <form method="dialog">
           <label>Alias
             <input
-              type="text" autocomplete="off" required maxlength="48" value={name}
+              type="text" autocomplete="off" required maxlength="36" value={name}
               oninput={(e) => (drafts[key] = { name: e.currentTarget.value, occupation })}
             />
           </label>
@@ -218,6 +247,18 @@
     box-shadow: var(--shadow-lifted);
   }
   dialog::backdrop { background: var(--signal-attention-halo); }
+  .preview {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    background: var(--surface-coffee) url("./art/desk.webp") center / cover;
+    overflow: hidden;
+  }
+  .preview[open] { display: grid; place-items: center; }
+  .proof { width: min(96vw, 144vh); height: min(65vw, 98vh); }
+  .preview button { position: absolute; bottom: 1rem; left: 2rem; }
   form, label { display: grid; gap: var(--space-4); }
   label { gap: var(--space-1); }
   input {
@@ -286,6 +327,13 @@
   .name { text-transform: none; }
   small { font-size: var(--font-size-body); text-transform: none; }
   .role { display: flex; gap: var(--space-2); }
+  .reason {
+    position: absolute;
+    bottom: 100%;
+    padding: var(--space-2);
+    background: var(--surface-manila);
+    color: var(--ink-stamp-soviet);
+  }
   @container room (height < 49rem) {
     .sample-heading { font-size: var(--font-size-overlay-title); }
   }

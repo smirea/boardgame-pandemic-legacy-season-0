@@ -6,6 +6,7 @@ export { default as GameBox } from "./packages/GameBox.svelte";
 export { default as PlayingCard } from "./cards/PlayingCard.svelte";
 export { default as RegionPatternDefs } from "./design/RegionPatternDefs.svelte";
 export { default as CharacterBuilder } from "./passports/CharacterBuilder.svelte";
+export { default as PassportDesk } from "./passports/PassportDesk.svelte";
 export { default as GearSwatch } from "./passports/GearSwatch.svelte";
 export { default as TravelNotice } from "./passports/TravelNotice.svelte";
 export { default as Impression } from "./passports/travel/Impression.svelte";

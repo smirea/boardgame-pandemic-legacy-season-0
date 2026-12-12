@@ -1,0 +1,171 @@
+<script lang="ts">
+  import { AFFILIATIONS, pack, type Affiliation } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { PassportDeskProps } from "#lib/game/surfaces.ts";
+  import { leatherTextureUrl } from "#lib/surfaces/materials.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import PassportBook from "./PassportBook.svelte";
+  import { fitLine, papers } from "./prints.ts";
+
+  let { view, color, palette, initial, onclose, onfit, scratch }: PassportDeskProps = $props();
+  const passport = $derived(view.campaign.passports[color]);
+  const issued = $derived(AFFILIATIONS.filter((a) => passport.aliases[a].created));
+  const player = $derived(Object.values(view.game?.players ?? {}).find((p) => p.passport === color));
+  const task = $derived(scratch && color + "-" + scratch.affiliation + "-" + scratch.index);
+  let completed = $state<string>();
+  const pending = $derived(scratch && task !== completed);
+  let chosen = $state<{ color: typeof color; affiliation: Affiliation | null }>();
+  const selected = $derived.by(() => {
+    if (scratch && pending) {
+      const target = passport.aliases[scratch.affiliation];
+      if (!target.created || !Number.isInteger(scratch.index) || !target.revealedCoverTrack[scratch.index]) {
+        throw new Error("Passport scratch requires a revealed cover mark on an issued booklet");
+      }
+      return scratch.affiliation;
+    }
+    if (chosen?.color === color && (!chosen.affiliation || issued.includes(chosen.affiliation))) return chosen.affiliation;
+    return [initial, player?.activeAlias, ...issued].find((a) => a && issued.includes(a));
+  });
+
+  $effect(() => { if (!task) completed = undefined; });
+  function reveal() {
+    if (!scratch || completed === task) return;
+    completed = task;
+    chosen = { color, affiliation: scratch.affiliation };
+    scratch.onreveal();
+  }
+  function choose(affiliation: Affiliation) {
+    if (!pending) chosen = { color, affiliation: selected === affiliation ? null : affiliation };
+  }
+</script>
+
+<section aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
+  {@attach feedback("PassportDesk", () => ({ color, affiliation: selected }))}>
+  <aside>
+    {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
+    {#if !pending && player?.tempAlias}
+      <div class="temporary">
+        Temporary alias
+        <strong>{pack.occupationById[player.tempAlias].name}</strong>
+      </div>
+    {:else if !pending && player?.needsTempAlias}
+      <div class="temporary">Awaiting temporary alias</div>
+    {/if}
+    <div class="stack">
+      {#each issued as affiliation, i (affiliation)}
+        {@const alias = passport.aliases[affiliation]}
+        <button type="button" class="closed" aria-pressed={affiliation === selected}
+          disabled={!!pending}
+          style:--delay={i * 125 + "ms"}
+          style:background-image={'url("' + leatherTextureUrl(palette, affiliation) + '")'}
+          onclick={() => choose(affiliation)}>
+          <span class="heading"><InlineSymbol id={affiliation} /> {affiliation}</span>
+          <span class="surname"><strong {@attach fitLine}>{alias.name}</strong></span>
+          <span class="type">{papers[affiliation].heading}<br />Passport</span>
+          {#if alias.burned && !(scratch?.affiliation === affiliation && pending)}
+            <em>Burned</em>
+          {:else if player?.activeAlias === affiliation && !player.tempAlias}
+            <em>Active</em>
+          {/if}
+        </button>
+      {/each}
+    </div>
+  </aside>
+  <div class="place">
+    {#if selected}
+      {#key color + selected}
+        <div class="open">
+          <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={passport.aliases[selected]}
+            infections={passport.chronicInfections}
+            used={player && view.game?.active === player.seat ? player.usedThisTurn : []}
+            onfit={pending ? undefined : onfit}
+            scratch={scratch && pending ? { ...scratch, onreveal: reveal } : undefined} />
+        </div>
+      {/key}
+    {:else}
+      <p>{issued.length ? "Choose a passport" : "No passport issued"}</p>
+    {/if}
+  </div>
+</section>
+
+<style>
+  section {
+    display: grid;
+    height: 100%;
+    width: 100%;
+    container-type: size;
+    grid-template-columns: 16% minmax(0, 1fr);
+    align-items: center;
+    font-family: var(--font-print);
+    font-weight: 600;
+    background: var(--surface-coffee) url("./art/desk.webp") center / cover;
+  }
+  aside, .stack { display: flex; flex-direction: column; align-items: center; }
+  aside { gap: var(--space-5); }
+  .stack { width: 100%; }
+  button { cursor: pointer; }
+  .closed {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    width: 77%;
+    height: min(15rem, 28cqh);
+    border-radius: 0.42rem 1rem 1rem 0.42rem;
+    padding: var(--space-4) var(--space-3);
+    color: var(--ink-passport-foil);
+    border-left: 0.29rem solid var(--border-paper);
+    outline: 1px solid;
+    outline-offset: -0.5rem;
+    box-shadow: inset 0 0 0.75rem var(--surface-coffee), 0.15rem 0.2rem var(--surface-manila-deep),
+      0.21rem 0.36rem var(--surface-coffee), var(--shadow-lifted);
+    rotate: -6deg;
+    animation: land 420ms var(--ease-mechanical) var(--delay) backwards;
+    transition: translate var(--duration-fast);
+    position: relative;
+  }
+  .closed::before { content: ""; position: absolute; left: 0.72rem; top: 0; width: 0.94rem; height: 9%; background: var(--seat); }
+  .closed:nth-child(even) { rotate: 4deg; }
+  .closed + .closed { margin-top: calc(-1 * var(--space-20)); }
+  .closed[aria-pressed="true"] { translate: 7% 0; outline-width: 0.16rem; }
+  .closed:enabled:hover, .closed:focus-visible { translate: 10% -2%; outline: 0.2rem solid var(--surface-manila); }
+  .closed:disabled { cursor: default; }
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-size-card-title);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .surname {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    width: 100%;
+    color: var(--surface-manila);
+    font-size: var(--font-size-sheet-title);
+  }
+  strong { width: max-content; white-space: nowrap; }
+  .type { font-size: var(--font-size-body); text-transform: uppercase; line-height: 1; margin-top: var(--space-3); }
+  em { color: var(--surface-manila); font-size: var(--font-size-body); }
+  .temporary, .close, p {
+    background: var(--surface-manila) url("../game/art/grain.svg");
+    padding: var(--space-2) var(--space-4);
+    color: var(--surface-coffee);
+    font-size: var(--font-size-sheet-title);
+    box-shadow: var(--shadow-slip);
+    text-align: center;
+  }
+  .temporary { rotate: -3deg; width: 84%; font-size: var(--font-size-card-title); line-height: 1.12; }
+  .temporary strong { display: block; width: auto; white-space: normal; }
+  .place { display: grid; place-items: center; height: 100%; }
+  .open {
+    width: min(83cqw, 146cqh);
+    height: min(56cqw, 98cqh);
+    animation: open 430ms var(--ease-mechanical) backwards;
+    transform-origin: left center;
+  }
+  @keyframes land { from { transform: translateY(-36%) scale(1.14); opacity: 0; } }
+  @keyframes open { from { transform: perspective(110rem) rotateY(-49deg) translateX(-12%); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .closed { animation-delay: 0ms; } }
+</style>

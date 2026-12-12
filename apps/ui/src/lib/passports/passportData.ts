@@ -5,7 +5,8 @@ import {
   type CityId,
   type LiabilityId,
   type OccupationId,
-  type PassportColor,
+  type AliasView,
+  type EntryStamp,
   type RegionId,
   type SpecializationId,
 } from "@repo/game";
@@ -42,59 +43,7 @@ function paintTracedIcon(
   ctx.restore();
 }
 
-export type CoverPip = (typeof pack.passportTracks)[keyof typeof pack.passportTracks][number];
-
-export type PassportEra = "january" | "april" | "august";
-
-export const UNLOCKED_BY_ERA: Record<PassportEra, readonly Affiliation[]> = {
-  january: ["allied"],
-  april: ["allied", "neutral"],
-  august: ["allied", "neutral", "soviet"],
-};
-
-/** Canonical per-seat, per-affiliation scratch-off Cover Track straight from `@repo/game`. */
-export function getCoverTrack(seat: PassportColor, affiliation: Affiliation): readonly CoverPip[] {
-  const track = pack.passportTracks[`${seat}-${affiliation}`];
-  if (!track) throw new Error(`Missing cover track for ${seat} ${affiliation}`);
-  return track;
-}
-
-/** Exact 1-based pip index that burns this passport booklet (`green-neutral`/`soviet` burn at pip 8, `allied` at 10). */
-export function burnPipIndex(track: readonly CoverPip[]): number {
-  const idx = track.indexOf("burned");
-  return idx === -1 ? track.length : idx + 1;
-}
-
-export function coverPipSummary(pip: CoverPip, scratched: boolean): { title: string; body: string } {
-  if (!scratched) {
-    return {
-      title: "Unscratched Foil",
-      body: "Drag or click to scratch.",
-    };
-  }
-  if (pip === "liability") {
-    return {
-      title: "Liability",
-      body: "Attach 1 Liability sticker to this alias.",
-    };
-  }
-  if (pip === "discard") {
-    return {
-      title: "Discard",
-      body: "Discard 1 card from your hand.",
-    };
-  }
-  if (pip === "burned") {
-    return {
-      title: "Alias Burned",
-      body: "Discard hand, return to Washington, take Temporary Alias.",
-    };
-  }
-  return {
-    title: "Clear",
-    body: "Cover holds.",
-  };
-}
+export type CoverPip = AliasView["revealedCoverTrack"][number];
 
 export type TravelStamp = {
   id?: CityId;
@@ -105,266 +54,6 @@ export type TravelStamp = {
   tilt: number;
 };
 
-export type PassportAssetSlot = {
-  assetId: AssetId;
-  city?: string;
-  checkedBoxes?: number;
-};
-
-export type PassportLiabilitySlot = {
-  liabilityId: LiabilityId;
-  region?: RegionId;
-};
-
-export type AliasDossierPreset = {
-  affiliation: Affiliation;
-  specializationId: SpecializationId;
-  assets: readonly PassportAssetSlot[];
-  liabilities: readonly PassportLiabilitySlot[];
-  stamps: readonly TravelStamp[];
-};
-
-export const PASSPORT_PRESETS: Record<PassportColor, Record<Affiliation, AliasDossierPreset>> = {
-  green: {
-    allied: {
-      affiliation: "allied",
-      specializationId: "treat",
-      assets: [
-        { assetId: "shop-owner", city: "Paris" },
-        { assetId: "visa-1", city: "Istanbul" },
-        { assetId: "suitcase-full-of-money", checkedBoxes: 1 },
-      ],
-      liabilities: [
-        { liabilityId: "followed-soviet" },
-        { liabilityId: "cipher-decoded", region: "europe" },
-      ],
-      stamps: [
-        { city: "WASHINGTON", date: "04 JAN 62", region: "north-america", shape: "box", tilt: -0.08 },
-        { city: "PARIS", date: "11 JAN 62", region: "europe", shape: "round", tilt: 0.14 },
-        { city: "LONDON", date: "19 JAN 62", region: "europe", shape: "oval", tilt: -0.11 },
-        { city: "NEW YORK", date: "02 FEB 62", region: "north-america", shape: "hex", tilt: 0.08 },
-        { city: "ROME", date: "16 FEB 62", region: "europe", shape: "round", tilt: -0.06 },
-        { city: "ISTANBUL", date: "02 MAR 62", region: "europe", shape: "hex", tilt: 0.06 },
-        { city: "CAIRO", date: "14 MAR 62", region: "africa", shape: "round", tilt: -0.09 },
-        { city: "BOMBAY", date: "29 MAR 62", region: "asia", shape: "box", tilt: 0.1 },
-        { city: "TORONTO", date: "08 APR 62", region: "north-america", shape: "oval", tilt: -0.08 },
-        { city: "MADRID", date: "17 APR 62", region: "europe", shape: "round", tilt: 0.11 },
-        { city: "LAGOS", date: "25 APR 62", region: "africa", shape: "hex", tilt: -0.09 },
-        { city: "BANGKOK", date: "04 MAY 62", region: "asia", shape: "box", tilt: 0.07 },
-      ],
-    },
-    neutral: {
-      affiliation: "neutral",
-      specializationId: "transport-crew",
-      assets: [
-        { assetId: "crime-boss", city: "Mexico City" },
-        { assetId: "visa-2", city: "Cairo" },
-        { assetId: "portable-computing-device" },
-      ],
-      liabilities: [
-        { liabilityId: "tracked", region: "africa" },
-        { liabilityId: "watch-list" },
-      ],
-      stamps: [
-        { city: "MEXICO CITY", date: "09 APR 62", region: "north-america", shape: "hex", tilt: 0.09 },
-        { city: "MADRID", date: "17 APR 62", region: "europe", shape: "round", tilt: -0.12 },
-        { city: "CAIRO", date: "28 APR 62", region: "africa", shape: "box", tilt: 0.07 },
-        { city: "LAGOS", date: "12 MAY 62", region: "africa", shape: "oval", tilt: -0.05 },
-      ],
-    },
-    soviet: {
-      affiliation: "soviet",
-      specializationId: "deep-cover",
-      assets: [
-        { assetId: "dr-robert", city: "Leningrad" },
-        { assetId: "visa-3", city: "Prague" },
-        { assetId: "forged-papers" },
-      ],
-      liabilities: [
-        { liabilityId: "monitored-soviet" },
-        { liabilityId: "symptomatic" },
-      ],
-      stamps: [
-        { city: "PRAGUE", date: "04 AUG 62", region: "europe", shape: "box", tilt: -0.1 },
-        { city: "LENINGRAD", date: "18 AUG 62", region: "europe", shape: "round", tilt: 0.13 },
-        { city: "MOSCOW", date: "02 SEP 62", region: "europe", shape: "hex", tilt: -0.07 },
-        { city: "NOVOSIBIRSK", date: "19 SEP 62", region: "asia", shape: "oval", tilt: 0.08 },
-      ],
-    },
-  },
-  black: {
-    allied: {
-      affiliation: "allied",
-      specializationId: "treat",
-      assets: [
-        { assetId: "politician", city: "London" },
-        { assetId: "visa-1", city: "New York" },
-        { assetId: "spy-camera" },
-      ],
-      liabilities: [
-        { liabilityId: "authorities-watching" },
-        { liabilityId: "hassled-soviet" },
-      ],
-      stamps: [
-        { city: "LONDON", date: "06 JAN 62", region: "europe", shape: "round", tilt: -0.14 },
-        { city: "NEW YORK", date: "18 JAN 62", region: "north-america", shape: "box", tilt: 0.06 },
-        { city: "EAST BERLIN", date: "03 FEB 62", region: "europe", shape: "hex", tilt: -0.07 },
-      ],
-    },
-    neutral: {
-      affiliation: "neutral",
-      specializationId: "transport-crew",
-      assets: [
-        { assetId: "field-medic", city: "Bombay" },
-        { assetId: "visa-2", city: "Tokyo" },
-        { assetId: "shortwave-radio" },
-      ],
-      liabilities: [
-        { liabilityId: "recognized-region", region: "asia" },
-        { liabilityId: "airports-alerted-neutral" },
-      ],
-      stamps: [
-        { city: "BOMBAY", date: "14 APR 62", region: "asia", shape: "oval", tilt: 0.1 },
-        { city: "TOKYO", date: "26 APR 62", region: "pacific-rim", shape: "round", tilt: -0.09 },
-      ],
-    },
-    soviet: {
-      affiliation: "soviet",
-      specializationId: "deep-cover",
-      assets: [
-        { assetId: "dr-robert", city: "Kiev" },
-        { assetId: "visa-3", city: "Warsaw" },
-        { assetId: "gunbrella" },
-      ],
-      liabilities: [
-        { liabilityId: "followed-soviet" },
-        { liabilityId: "careless" },
-      ],
-      stamps: [
-        { city: "PRAGUE", date: "03 FEB 62", region: "europe", shape: "round", tilt: -0.12 },
-        { city: "KIEV", date: "19 FEB 62", region: "europe", shape: "box", tilt: 0.08 },
-        { city: "MOSCOW", date: "01 SEP 62", region: "europe", shape: "hex", tilt: -0.06 },
-      ],
-    },
-  },
-  pink: {
-    allied: {
-      affiliation: "allied",
-      specializationId: "treat",
-      assets: [
-        { assetId: "shop-owner", city: "Paris" },
-        { assetId: "visa-1", city: "Rome" },
-        { assetId: "tracking-device" },
-      ],
-      liabilities: [
-        { liabilityId: "airports-alerted-soviet" },
-        { liabilityId: "cipher-decoded", region: "north-america" },
-      ],
-      stamps: [
-        { city: "PARIS", date: "08 JAN 62", region: "europe", shape: "round", tilt: 0.11 },
-        { city: "ROME", date: "22 JAN 62", region: "europe", shape: "oval", tilt: -0.08 },
-        { city: "SAN FRANCISCO", date: "09 FEB 62", region: "north-america", shape: "box", tilt: 0.05 },
-      ],
-    },
-    neutral: {
-      affiliation: "neutral",
-      specializationId: "transport-crew",
-      assets: [
-        { assetId: "cobbler", city: "Cairo" },
-        { assetId: "visa-2", city: "Bombay" },
-        { assetId: "code-book" },
-      ],
-      liabilities: [
-        { liabilityId: "followed-neutral" },
-        { liabilityId: "watch-list" },
-      ],
-      stamps: [
-        { city: "CAIRO", date: "27 JAN 62", region: "africa", shape: "hex", tilt: -0.11 },
-        { city: "BOMBAY", date: "08 MAR 62", region: "asia", shape: "round", tilt: 0.09 },
-        { city: "BANGKOK", date: "24 APR 62", region: "asia", shape: "box", tilt: -0.05 },
-      ],
-    },
-    soviet: {
-      affiliation: "soviet",
-      specializationId: "deep-cover",
-      assets: [
-        { assetId: "army-doctor", city: "East Berlin" },
-        { assetId: "visa-3", city: "Leningrad" },
-        { assetId: "prescription-pills" },
-      ],
-      liabilities: [
-        { liabilityId: "hassled-soviet" },
-        { liabilityId: "bad-cover-story" },
-      ],
-      stamps: [
-        { city: "WARSAW", date: "11 AUG 62", region: "europe", shape: "box", tilt: 0.08 },
-        { city: "LENINGRAD", date: "29 AUG 62", region: "europe", shape: "round", tilt: -0.1 },
-      ],
-    },
-  },
-  white: {
-    allied: {
-      affiliation: "allied",
-      specializationId: "treat",
-      assets: [
-        { assetId: "crime-boss", city: "Toronto" },
-        { assetId: "visa-1", city: "London" },
-        { assetId: "auth-424" },
-      ],
-      liabilities: [
-        { liabilityId: "monitored-allied" },
-        { liabilityId: "tracked", region: "south-america" },
-      ],
-      stamps: [
-        { city: "LONDON", date: "30 DEC 61", region: "europe", shape: "round", tilt: -0.12 },
-        { city: "TORONTO", date: "21 FEB 62", region: "north-america", shape: "box", tilt: 0.07 },
-        { city: "BUENOS AIRES", date: "13 MAR 62", region: "south-america", shape: "oval", tilt: -0.09 },
-      ],
-    },
-    neutral: {
-      affiliation: "neutral",
-      specializationId: "transport-crew",
-      assets: [
-        { assetId: "test-pilot", city: "Sydney" },
-        { assetId: "visa-2", city: "Lima" },
-        { assetId: "infrared-goggles" },
-      ],
-      liabilities: [
-        { liabilityId: "hassled-neutral" },
-        { liabilityId: "incautious" },
-      ],
-      stamps: [
-        { city: "LIMA", date: "15 APR 62", region: "south-america", shape: "hex", tilt: 0.11 },
-        { city: "SYDNEY", date: "04 MAY 62", region: "pacific-rim", shape: "round", tilt: -0.08 },
-      ],
-    },
-    soviet: {
-      affiliation: "soviet",
-      specializationId: "deep-cover",
-      assets: [
-        { assetId: "dr-robert", city: "Moscow" },
-        { assetId: "visa-3", city: "Novosibirsk" },
-        { assetId: "experimental-medicine" },
-      ],
-      liabilities: [
-        { liabilityId: "followed-soviet" },
-        { liabilityId: "marginalized" },
-      ],
-      stamps: [
-        { city: "MOSCOW", date: "08 AUG 62", region: "europe", shape: "box", tilt: -0.08 },
-        { city: "NOVOSIBIRSK", date: "21 SEP 62", region: "asia", shape: "round", tilt: 0.13 },
-      ],
-    },
-  },
-};
-
-export const BONUS_STAMP_CITIES: readonly TravelStamp[] = [
-  { city: "TOKYO", date: "19 MAY 62", region: "pacific-rim", shape: "round", tilt: -0.14 },
-  { city: "SAO PAULO", date: "07 JUN 62", region: "south-america", shape: "box", tilt: 0.09 },
-  { city: "JOHANNESBURG", date: "23 JUL 62", region: "africa", shape: "oval", tilt: -0.07 },
-  { city: "SYDNEY", date: "14 OCT 62", region: "pacific-rim", shape: "hex", tilt: 0.12 },
-];
-
 /**
  * Paints one metallic silver scratch-off cover pip with progressive `scratch` fraction [0..1].
  * Fully scratched non-empty pips show only the bare revealed icon directly on the passport paper;
@@ -373,7 +62,7 @@ export const BONUS_STAMP_CITIES: readonly TravelStamp[] = [
 export function paintCoverPipCanvas(
   ctx: CanvasRenderingContext2D,
   palette: Palette,
-  outcome: CoverPip,
+  outcome: CoverPip | undefined,
   scratch: number,
   seed: number,
   size: number,
@@ -386,7 +75,7 @@ export function paintCoverPipCanvas(
   const clamped = Math.max(0, Math.min(1, scratch));
   const fullyScratched = clamped >= 0.99;
 
-  if (clamped > 0.05) {
+  if (outcome && clamped > 0.05) {
     ctx.save();
     if (!fullyScratched) {
       ctx.beginPath();
@@ -397,10 +86,10 @@ export function paintCoverPipCanvas(
     if (outcome === "empty") {
       ctx.beginPath();
       ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
-      ctx.strokeStyle = palette.inkMuted;
-      ctx.globalAlpha = 0.56;
-      ctx.lineWidth = 1.8;
-      ctx.setLineDash([4, 3.5]);
+      ctx.strokeStyle = palette.ashtray;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = size * 0.036;
+      ctx.setLineDash([size * 0.07, size * 0.05]);
       ctx.stroke();
     } else if (outcome === "liability") {
       paintTracedIcon(ctx, "cover-liability", cx, cy, size * 0.94, palette.liability);
@@ -525,30 +214,13 @@ export function paintContactStrike(
   }
 }
 
-export const VISA_STAMPS_PER_PAGE = 9;
-
-export const REGION_ORDER: readonly RegionId[] = [
-  "north-america",
-  "south-america",
-  "europe",
-  "africa",
-  "asia",
-  "pacific-rim",
-];
+export const VISA_STAMPS_PER_PAGE = 6;
 
 /** Two balanced 24-city columns (3 regions per column) so all 48 cities fill the final tally page evenly. */
 export const TALLY_COLUMNS: readonly (readonly RegionId[])[] = [
   ["north-america", "europe", "pacific-rim"],
   ["south-america", "africa", "asia"],
 ];
-
-function normalizeCityName(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z]/g, "");
-}
 
 export type TallyCity = {
   name: string;
@@ -563,14 +235,14 @@ export type RegionalTallyGroup = {
 };
 
 /** Groups all 48 board cities by region with visited flags for the final passport regional tally page. */
-export function citiesByRegion(stamps: readonly TravelStamp[]): Record<RegionId, RegionalTallyGroup> {
-  const stampedSet = new Set(stamps.map((s) => s.id ?? normalizeCityName(s.city)));
+export function citiesByRegion(stamps: readonly EntryStamp[]): Record<RegionId, RegionalTallyGroup> {
+  const stampedSet = new Set(stamps.map((s) => s.city));
   const build = (region: RegionId): RegionalTallyGroup => {
     const cities: TallyCity[] = pack.cities
       .filter((c) => c.region === region)
       .map((c) => ({
         name: c.name,
-        visited: stampedSet.has(c.id) || stampedSet.has(normalizeCityName(c.name)),
+        visited: stampedSet.has(c.id),
       }));
     return {
       region,
