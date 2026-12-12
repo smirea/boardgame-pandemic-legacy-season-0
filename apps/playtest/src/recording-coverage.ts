@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import {
-  parseGameRecording, parseSave, phaseOf,
+  parseGameRecording, parseSave, phaseOf, recoverRecordedDiscard,
   type GameRecording, type World,
 } from "@repo/game";
 import type { AuditState } from "./audit.ts";
@@ -82,7 +82,7 @@ function compareSave(save: Snapshot, runs: Inspection[], positions: Map<GameReco
         if (frame.campaign.results.length !== point.results || frame.campaign.month !== point.month ||
             frame.campaign.attempt !== point.attempt || phaseOf(frame) !== point.phase ||
             (frame.game?.turn ?? null) !== point.turn) continue;
-        if (!difference(world, frame)) return { ...summary, status: "matched", recording: run.file, frame: index };
+        if (!difference(recoverRecordedDiscard(world, frame), frame)) return { ...summary, status: "matched", recording: run.file, frame: index };
         if (index > 0 && (point.phase === "lobby" || point.phase === "finished") &&
             (index === run.verified || phaseOf(run.frames[index - 1]!) !== point.phase)) {
           candidates.push({ run, index });
@@ -94,7 +94,8 @@ function compareSave(save: Snapshot, runs: Inspection[], positions: Map<GameReco
     return { ...summary, status: "unavailable", reason: candidates.length ? "Ambiguous checkpoints" : "No matching replay boundary" };
   }
   const { run, index } = candidates[0]!;
-  const mismatch = difference(world, run.frames[index]);
+  const recorded = run.frames[index]!;
+  const mismatch = difference(recoverRecordedDiscard(world, recorded), recorded);
   if (mismatch) errors.push(`${file}: save differs from ${run.file} frame ${index} at ${mismatch}`);
   return { ...summary, status: mismatch ? "mismatch" : "matched", recording: run.file, frame: index };
 }

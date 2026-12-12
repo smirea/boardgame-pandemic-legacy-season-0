@@ -1,6 +1,6 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { cityOfCard, isCoverPip, phaseOf, visibleResult } from "./helpers";
+import { cityOfCard, isCoverPip, phaseOf, unusedTrialCards, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -151,9 +151,8 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
   const trial = before.game?.objectives.find(o => o.kind === "disrupt-trial" && o.trialCardIds.length);
   const resolved = trial && after.game?.objectives.find(o => o.id === trial.id && o.status !== "active" && !o.trialCardIds.length);
   if (trial && resolved && !(trial.trialRequireAll && resolved.status === "completed")) {
-    // Preventing a September trial takes its City card but leaves its blank in the original supply.
     const written = after.campaign.infectionCards.length - before.campaign.infectionCards.length;
-    const count = (trial.trialCount ?? trial.trialCardIds.length) - written;
+    const count = unusedTrialCards(trial, written);
     if (count > 0) {
       cues.push({
         cue: "card-destroyed", ref: "infection/blanks",

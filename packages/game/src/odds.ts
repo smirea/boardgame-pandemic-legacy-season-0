@@ -135,6 +135,11 @@ export function popThreatBottom(game: Game): ThreatCard | undefined {
   return card;
 }
 
+export function intensifiedCards(discard: readonly Pick<ThreatCard, "kind" | "city">[]) {
+  return discard.map(({ city, kind }) => ({ city, kind }))
+    .sort((a, b) => a.city.localeCompare(b.city) || a.kind.localeCompare(b.kind));
+}
+
 export function pushThreatTopStratum(game: Game, cards: ThreatCard[]): void {
   if (cards.length === 0) return;
   game.threatStrataSizes = normalizeThreatStrataSizes(game);

@@ -16,6 +16,7 @@ import type {
 import type { Command, Save } from "./engine";
 import { createEngineState, gameEngine, parseSave, toSave } from "./engine";
 import { phaseOf } from "./helpers";
+import { recoverRecordedDiscard, restoreTrialHistory } from "./historyUpgrade";
 import type { Phase, World } from "./state";
 import { upgradeRecordingSteps } from "./wardrobeUpgrade";
 
@@ -76,7 +77,12 @@ export function recordingFrames(
   recording: GameRecording,
   options?: { freeze?: boolean },
 ): World[] {
-  return framesOf(recording, options).map((save) => needsMigration(save) ? parseSave(save).world : save.world);
+  let previous: World | undefined;
+  return framesOf(recording, options).map(save => {
+    const world = needsMigration(save) ? parseSave(save).world : restoreTrialHistory(save.world);
+    previous = previous ? recoverRecordedDiscard(world, previous, true) : world;
+    return previous;
+  });
 }
 
 export function parseGameRecording(raw: unknown): GameRecording {

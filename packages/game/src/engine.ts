@@ -1,4 +1,5 @@
 import { upgradeWardrobe } from "./wardrobeUpgrade";
+import { restoreTrialHistory } from "./historyUpgrade";
 import {
   applyFitting,
   defaultAliasEntries,
@@ -1100,7 +1101,7 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     validateWardrobe(campaign.wardrobe);
     if (upgrade && result.game && campaign === result.campaign) recordSharedSections(campaign);
   }
-  return result;
+  return restoreTrialHistory(result);
 }
 
 /** Parses v2 saves natively and upgrades legacy v1 saves into the Effect Stack format. */

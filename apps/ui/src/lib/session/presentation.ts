@@ -7,6 +7,7 @@ import {
   entriesSince,
   exposeCity,
   isCoverPip,
+  needsRecordedDiscard,
   issueBox,
   issueDoor,
   pack,
@@ -14,6 +15,8 @@ import {
   parseSave,
   phaseOf,
   readingForPlayers,
+  recordingFrames,
+  recoverRecordedDiscard,
   toSave,
   topDecision,
   type Affiliation,
@@ -359,11 +362,20 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   const assignments = parseAssignments((raw as CampaignSave).assignments, save.world.table.seats);
   if (assignments.length) save.assignments = assignments;
   const record = (raw as CampaignSave).record;
-  if (record !== undefined) save.record = parseGameRecording(record);
+  let history: World[] | undefined;
+  if (record !== undefined) {
+    save.record = parseGameRecording(record);
+    if (needsRecordedDiscard(save.world)) {
+      history = recordingFrames(save.record);
+      save.world = recoverRecordedDiscard(save.world, history.at(-1)!);
+    }
+  }
   const cursor = (raw as CampaignSave).presentation;
   if (cursor === undefined) return save;
   if (!cursor || !Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
   const before = parseSave(cursor.before);
+  const previous = history?.at(-2);
+  if (previous) before.world = recoverRecordedDiscard(before.world, previous);
   const pending = presentTransition(before.world, save.world);
   const index = readingIndex(pending?.moments ?? [], cursor);
   if (!pending?.moments[index]) throw new Error("This reading is missing from the saved transition");

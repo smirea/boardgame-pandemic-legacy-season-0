@@ -38,6 +38,7 @@ import type {
 } from "./ids";
 import { readDebrief, readLegacySetup } from "./legacy";
 import {
+  intensifiedCards,
   popThreatBottom,
   popThreatTop,
   pushThreatTopStratum,
@@ -1118,8 +1119,7 @@ export function advanceEscalationStep(
   }
 
   if (dec.step === "intensify") {
-    const intensified = game.threatDiscard.map(({ city, kind }) => ({ city, kind }))
-      .sort((a, b) => a.city.localeCompare(b.city) || a.kind.localeCompare(b.kind));
+    const intensified = intensifiedCards(game.threatDiscard);
     const reshuffled = shuffle(world.campaign.rng, game.threatDiscard);
     pushThreatTopStratum(game, reshuffled);
     game.threatDiscard = [];

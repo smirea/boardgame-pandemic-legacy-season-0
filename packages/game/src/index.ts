@@ -15,6 +15,7 @@ export * from "./engine";
 export * from "./options";
 export * from "./invariants";
 export * from "./record";
+export { needsRecordedDiscard, recoverRecordedDiscard } from "./historyUpgrade";
 export * from "./view";
 export * from "./odds";
 export * from "./ui";

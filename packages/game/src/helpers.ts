@@ -489,6 +489,14 @@ export function objectiveCities(world: World, obj: ActiveObjective): CityId[] {
   }
 }
 
+export function unusedTrialCards(trial: ActiveObjective, written: number) {
+  return (trial.trialCount ?? trial.trialCardIds.length) - written;
+}
+
+export function trialBlankSummary(count: number) {
+  return count > 0 ? `; destroyed ${count} unused blank Infection card(s)` : "";
+}
+
 export function trialCoverage(world: World, obj: ActiveObjective) {
   const cities = objectiveCities(world, obj);
   const disrupted: CityId[] = [];

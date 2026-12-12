@@ -12,6 +12,8 @@ import {
   pushReading,
   queueCoverLoss,
   scratchAliasCoverDirect,
+  trialBlankSummary,
+  unusedTrialCards,
 } from "./helpers";
 import type {
   Affiliation,
@@ -633,23 +635,22 @@ function finalizeDisruptTrial(
   const game = world.game!;
   const disruptedSet = new Set(disruptedCities);
   const discardedNames: string[] = [];
-  let destroyedBlankInfectionCards = 0;
+  const issuedBefore = world.campaign.infectionCards.length;
   for (const cardId of obj.trialCardIds) {
     const card = game.playerCards[cardId];
     if (card?.kind === "city") {
       if (!disruptedSet.has(card.city)) {
         exposeCity(world, card.city, intensity);
-      } else {
-        destroyedBlankInfectionCards += 1;
       }
       game.playerDiscard.push(cardId);
       discardedNames.push(cityDef(card.city).name);
     }
   }
   if (discardedNames.length > 0) {
+    const destroyedBlankInfectionCards = unusedTrialCards(obj, world.campaign.infectionCards.length - issuedBefore);
     log(game, {
       t: "note",
-      text: `Disrupt Trial cleanup: moved trial City cards (${discardedNames.join(", ")}) to Player discard${destroyedBlankInfectionCards > 0 ? `; destroyed ${destroyedBlankInfectionCards} unused blank Infection card(s)` : ""}`,
+      text: `Disrupt Trial cleanup: moved trial City cards (${discardedNames.join(", ")}) to Player discard${trialBlankSummary(destroyedBlankInfectionCards)}`,
     });
   }
   obj.trialCardIds = [];
@@ -1593,6 +1594,9 @@ function readLegacyCard(world: World, mode: "setup" | "pause", start?: string) {
   c.legacyIndex++;
   presentLegacyCard(world, cardId);
   if (!divider && applyLegacyCard(world, cardId)) return;
+  // A PAUSE that issues blank cards must supply them before its caller writes or tears them.
+  const next = c.legacyOrder[c.legacyIndex];
+  if (start && next && LEGACY_STOCK_BATCH_HEADS[next]) return readLegacyCard(world, mode);
   // Queue the next card behind anything the group has to do with the current one.
   pushEffect(world, mode === "setup" ? { t: "read-legacy-setup", resume: true } : { t: "read-legacy-pause" });
 }
