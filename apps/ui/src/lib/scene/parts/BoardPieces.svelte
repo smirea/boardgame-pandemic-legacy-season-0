@@ -235,7 +235,7 @@
         const column=i-(count-1)/2;
         const spot=sheetToDesk({
           x:city.x+column*19,
-          y:city.y-Math.sign(labelOffset(entry.city))*(25-3*Math.abs(column)),
+          y:city.y-Math.sign(labelOffset(entry.city))*(28-3*Math.abs(column)),
         });
         out.push({
           key: `${entry.city}-eye-${i}`,
@@ -800,10 +800,10 @@
     }}
   >
     <T.Mesh position.z={-0.0001}>
-      <T.RingGeometry args={[0.0093, 0.014, 42]} />
+      <T.RingGeometry args={[0.011, 0.016, 42]} />
       <T.MeshBasicMaterial color={palette.ink} toneMapped={false}/>
     </T.Mesh>
-    <T.RingGeometry args={[0.0102, 0.0128, 42]} />
+    <T.RingGeometry args={[0.012, 0.0148, 42]} />
     <T.MeshBasicMaterial
       color={palette.attention}
       transparent

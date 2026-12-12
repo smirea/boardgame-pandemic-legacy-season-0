@@ -144,7 +144,7 @@
 <style>
   .hand-dock {
     position: absolute;
-    left: 52%;
+    left: var(--hand-center, 52%);
     bottom: 1.65vh;
     transform: translateX(-50%);
     z-index: var(--z-dock);
@@ -237,7 +237,7 @@
   .card-btn {
     position: relative;
     display: block;
-    width: min(13.65vh, calc(57vw / var(--count)));
+    width: min(12.4vh, calc(var(--hand-span, 57vw) / var(--count) - var(--space-1-5)));
     padding: 0;
     border: 0;
     background: transparent;

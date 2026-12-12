@@ -1,0 +1,31 @@
+<script lang="ts">
+  import { pack } from "@repo/game";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import { paintSingleVisaStamp, type TravelStamp } from "../passportData.ts";
+  import type { Arrival } from "./arrivals.svelte.ts";
+
+  let { visit, palette }: { visit: Arrival; palette: Palette } = $props();
+  const city = $derived(pack.cityById[visit.entry.city]);
+  const stamp = $derived<TravelStamp>({
+    id: city.id,
+    city: city.name.toUpperCase(),
+    region: city.region,
+    date: `${pack.monthNames[visit.entry.month]!.slice(0, 3).toUpperCase()} 62 · ${visit.entry.attempt}`,
+    tilt: (((visit.index * 11) % 13) - 6) * 0.035,
+    shape: (["box", "round", "hex", "oval"] as const)[visit.index % 4]!,
+  });
+
+  function print(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Cannot print the arrival visa");
+    ctx.scale(2, 2);
+    paintSingleVisaStamp(ctx, palette, stamp, visit.index);
+  }
+</script>
+
+<canvas aria-label={city.name + " · " + stamp.date} width="336" height="208"
+  style:rotate={stamp.tilt + "rad"} {@attach print}></canvas>
+
+<style>
+  canvas { display: block; width: 100%; mix-blend-mode: multiply; }
+</style>

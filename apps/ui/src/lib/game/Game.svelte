@@ -43,6 +43,9 @@
   } from "#lib/hud/liveActions.ts";
   import { computeCityCopyPips, liveCardPainter } from "#lib/hud/liveCards.svelte.ts";
   import EventTargetBar, { type MapEventDraft } from "#lib/hud/EventTargetBar.svelte";
+  import { groupActions } from "#lib/hud/actionPrints.ts";
+  import ActionCards from "#lib/hud/ActionCards.svelte";
+  import TravelChoices from "#lib/hud/TravelChoices.svelte";
   import OperativeActionPanel from "#lib/hud/OperativeActionPanel.svelte";
   import OperativeCorner from "#lib/hud/OperativeCorner.svelte";
   import OperativeHandDock from "#lib/hud/OperativeHandDock.svelte";
@@ -50,6 +53,7 @@
   import type { LoosePiece } from "#lib/packages/BoxTray.svelte";
   import PackageVault from "#lib/packages/PackageVault.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
+  import { trackTravel } from "#lib/passports/travel/arrivals.svelte.ts";
   import PassportBooklet from "#lib/passports/PassportBooklet.svelte";
   import PassportForge from "#lib/passports/PassportForge.svelte";
   import type { CoverPip } from "#lib/passports/passportData.ts";
@@ -98,6 +102,8 @@
   let chatOpen = $state(false);
   let logOpen = $state(false);
   let actionsOpen = $state(false);
+  let selectedOrder = $state<{ title: string; anchor: HTMLElement } | null>(null);
+  let previewOrder = $state<string | null>(null);
   let activeEventDraft = $state<MapEventDraft | null>(null);
   let pendingUpkeepCity = $state<UpkeepCityTargetRequest | null>(null);
   let vaultOpen = $state(false);
@@ -142,6 +148,7 @@
 
   const table = new Table();
   const sequencer = new LiveCueSequencer();
+  const travel = trackTravel(() => spectator ? null : session);
   const cornersOrder: readonly SeatCorner[] = ["tl", "tr", "bl", "br"];
 
   onMount(() => {
@@ -475,11 +482,6 @@
 
   const orders = $derived(fieldOrders(view, options));
   const targeting = $derived(pendingOrderId ? orders.groups.get(pendingOrderId) : null);
-  const directMapCommands = $derived(
-    spectator
-      ? new Map()
-      : targeting?.destinations ?? buildDirectMapCommands(view, options),
-  );
 
   const eventMapLegalCities = $derived.by<Set<CityId>>(() => {
     const out = new Set<CityId>();
@@ -565,14 +567,6 @@
     return out;
   });
 
-  const legalCities = $derived(
-    pendingUpkeepCity
-      ? upkeepMapLegalCities
-      : activeEventDraft
-        ? eventMapLegalCities
-        : new Set(directMapCommands.keys()),
-  );
-
   // Paint live hands for every visible operative seat with real copy pips & live engine card uses.
   const paintedHandsByPassport = $derived.by(() => {
     const out = {} as Record<PassportColor, PaintedHandCard[]>;
@@ -603,6 +597,61 @@
     const shown = new Set(liveActionRows.map((r) => r.id));
     return buildAllLiveActionRows(view, orders.choices, shown);
   });
+  const canAct = $derived(
+    view?.phase === "playing.actions" && !spectator && game && !pendingTop &&
+    (session.mode === "solo" || view.viewerSeat === game.active),
+  );
+  const groupedOrders = $derived(groupActions([...liveActionRows, ...extraActionRows]));
+  const handSize = $derived(paintedHandsByPassport[dockPassport].length);
+  const ordersPerPage = 6;
+  const orderPages = $derived(Math.max(1, Math.ceil(groupedOrders.length / ordersPerPage)));
+  let orderPage = $state(0);
+  const firstOrder = $derived((orderPage % orderPages) * ordersPerPage);
+  const visibleOrders = $derived(
+    canAct && !targeting && !activeEventDraft ? groupedOrders.slice(firstOrder, firstOrder + ordersPerPage) : [],
+  );
+  const selectedGroup = $derived(actionsOpen ? visibleOrders.find((group) => group.art.title === selectedOrder?.title) : undefined);
+  const routeGroup = $derived(selectedGroup?.choices[0]?.targetCity ? selectedGroup : undefined);
+  const previewGroup = $derived(actionsOpen ? undefined : visibleOrders.find((g) => g.art.title === previewOrder));
+  const directMapCommands = $derived(
+    spectator
+      ? new Map()
+      : targeting?.destinations ?? buildDirectMapCommands(view, routeGroup
+        ? options.filter((o) => routeGroup.choices.some((row) => row.id === o.key))
+        : options),
+  );
+  const legalCities = $derived(
+    pendingUpkeepCity
+      ? upkeepMapLegalCities
+      : activeEventDraft
+        ? eventMapLegalCities
+        : previewGroup?.choices[0]?.targetCity
+          ? new Set(previewGroup.choices.map((row) => row.targetCity!))
+          : new Set(directMapCommands.keys()),
+  );
+
+  function toggleOrders() {
+    previewOrder = null;
+    actionsOpen = !actionsOpen || Boolean(selectedOrder);
+    selectedOrder = null;
+  }
+
+  function undo() {
+    orderPage = 0;
+    actionsOpen = false;
+    selectedOrder = null;
+    previewOrder = null;
+    pendingOrderId = null;
+    soundscape.playFoley("ui-undo");
+    session.sendAsActive((player) => ({ type: "UNDO", player }));
+  }
+
+  function selectOrder(title: string, anchor: HTMLElement) {
+    previewOrder = null;
+    actionsOpen = !actionsOpen || selectedOrder?.title !== title;
+    selectedOrder = actionsOpen ? { title, anchor } : null;
+    soundscape.playFoley("paper-slide");
+  }
 
   function liveDossierFor(passport: PassportColor): {
     stats: SeatDossierStats;
@@ -692,7 +741,10 @@
         animate: !spectator && v.phase.startsWith("playing"),
       });
       sequencer.syncAtmosphere(v, table, { spectator });
-      if (v.phase !== "playing.actions") {
+      if (v.phase !== "playing.actions" || v.game?.pendingTop) {
+        orderPage = 0;
+        selectedOrder = null;
+        previewOrder = null;
         actionsOpen = false;
         pendingOrderId = null;
       }
@@ -852,6 +904,9 @@
     }
     const direct = directMapCommands.get(city);
     if (direct) {
+      orderPage = 0;
+      actionsOpen = false;
+      previewOrder = null;
       pendingOrderId = null;
       session.send(direct.command);
     } else {
@@ -873,6 +928,8 @@
 
   function handleUseCard(idx: number, offer: CardUseOffer) {
     if (spectator || offer.disabled) return;
+    orderPage = 0;
+    actionsOpen = false;
     const card = paintedHandsByPassport[dockPassport]?.[idx];
     if (offer.actionKind === "unrecorded" && card?.cardId) {
       const key = "unrecorded-flight:" + card.cardId;
@@ -911,7 +968,9 @@
 
   function handleActionRow(row: Season0ActionRow) {
     if (spectator || !row.legal || !row.command) return;
+    orderPage = 0;
     actionsOpen = false;
+    previewOrder = null;
     activeEventDraft = null;
     pendingOrderId = null;
     if (orders.groups.has(row.id)) {
@@ -931,18 +990,18 @@
   }
 
   function onWindowKeydown(event: KeyboardEvent) {
+    if (document.querySelector("dialog:modal")) return;
     if (spectator || !view || view.phase === "lobby") return;
     if (parcel || delivery.length || (overlayModalActive && event.key !== "Escape")) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
     if ((event.key === "z" || event.key === "Z") && view.canUndo) {
       event.preventDefault();
-      soundscape.playFoley("ui-undo");
-      session.sendAsActive((player) => ({ type: "UNDO", player }));
-    } else if ((event.key === "a" || event.key === "A") && view.phase === "playing.actions") {
+      undo();
+    } else if ((event.key === "a" || event.key === "A") && canAct && !activeEventDraft) {
       event.preventDefault();
       pendingOrderId = null;
-      actionsOpen = !actionsOpen;
+      toggleOrders();
     } else if (event.key === "Escape") {
       if (pendingUpkeepCity) {
         pendingUpkeepCity = null;
@@ -1065,7 +1124,12 @@
     {#if view.phase === "lobby"}
       <TableLobby {session} palette={assets.palette} {spectator} {onleave} />
     {:else}
-      <div class="hud-layer" class:tucked={overlayModalActive && !delivery.length}>
+      <div
+        class="hud-layer"
+        class:tucked={overlayModalActive && !delivery.length}
+        class:with-orders={visibleOrders.length > 0}
+        style:--orders-left={handSize > 5 ? "60vw" : handSize === 5 ? "53vw" : handSize < 4 ? "46vw" : "49vw"}
+      >
       <Aftermath {view} {session} palette={assets.palette} />
       <TopTelemetryBar
         {view}
@@ -1177,6 +1241,17 @@
                 }}
                 onopenpassport={() => openDossier(pColor, agentRoster[pColor].affiliation)}
               />
+              {#if travel.current?.book.color === pColor}
+                {#key travel.current}
+                  <TravelNotice
+                    palette={assets.palette}
+                    visit={travel.current}
+                    busy={travel.busy}
+                    paused={overlayModalActive || !!parcel || !!delivery.length || !!table.open || chatOpen || logOpen}
+                    onfinish={travel.advance}
+                  />
+                {/key}
+              {/if}
 
               {#if pColor === featuredPassport && !targeting && !spectator && (session.mode === "solo" || view.viewerSeat === game.active || view.phase === "setup.threat")}
                 <div
@@ -1201,25 +1276,41 @@
                     >
                       Flip Threat ({game.openingThreatsLeft})
                     </button>
-                  {:else if view.phase === "playing.actions" && !pendingTop}
+                  {:else if canAct && !activeEventDraft}
+                    <div class="action-tally">
+                      <span aria-live="polite">{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"} left</span>
+                      {#if orderPages > 1}
+                        <button
+                          type="button"
+                          onclick={() => {
+                            actionsOpen = false;
+                            orderPage = (orderPage + 1) % orderPages;
+                            soundscape.playFoley("paper-slide");
+                          }}
+                        >
+                          {#if firstOrder + ordersPerPage >= groupedOrders.length}
+                            ‹ Back
+                          {:else}
+                            More +{groupedOrders.length - firstOrder - ordersPerPage} ›
+                          {/if}
+                        </button>
+                      {/if}
+                    </div>
                     <button
                       bind:this={actionsBtnEl}
                       type="button"
                       class="turn-btn"
-                      aria-expanded={actionsOpen}
-                      onclick={() => (actionsOpen = !actionsOpen)}
+                      aria-expanded={actionsOpen && !selectedGroup}
+                      onclick={toggleOrders}
                       data-testid="hud-actions-btn"
                     >
-                      Actions
+                      Orders
                     </button>
                     <button
                       type="button"
                       class="turn-btn"
                       disabled={!view.canUndo}
-                      onclick={() => {
-                        soundscape.playFoley("ui-undo");
-                        session.sendAsActive((player) => ({ type: "UNDO", player }));
-                      }}
+                      onclick={undo}
                     >
                       Undo Z
                     </button>
@@ -1330,18 +1421,33 @@
           {/key}
         {/if}
 
-        {#if actionsOpen && !spectator}
-          <OperativeActionPanel
-            palette={assets.palette}
-            anchor={() => actionsBtnEl}
-            surname={activeIdentity.surname}
-            locationName={pack.cityById[table.at[activePassport]]?.name ?? ""}
-            actions={liveActionRows}
-            extraActions={extraActionRows}
-            actionsLeft={game.actionsLeft}
-            onchoose={handleActionRow}
-            onclose={() => (actionsOpen = false)}
+        {#if routeGroup}
+          <TravelChoices group={routeGroup} onchoose={handleActionRow} onclose={() => (actionsOpen = false)} />
+        {:else if visibleOrders.length}
+          <ActionCards
+            groups={visibleOrders}
+            narrow={handSize >= 5}
+            selected={selectedGroup?.art.title}
+            onpick={selectOrder}
+            onpreview={(title) => (previewOrder = title)}
           />
+        {/if}
+
+        {#if actionsOpen && canAct && !overlayModalActive && !routeGroup}
+          {#key selectedGroup?.art.title}
+            <OperativeActionPanel
+              palette={assets.palette}
+              anchor={() => selectedGroup && selectedOrder ? selectedOrder.anchor : actionsBtnEl}
+              order={selectedGroup?.art}
+              surname={activeIdentity.surname}
+              locationName={pack.cityById[table.at[activePassport]]?.name ?? ""}
+              actions={selectedGroup?.choices ?? liveActionRows}
+              extraActions={selectedGroup ? [] : extraActionRows}
+              actionsLeft={game.actionsLeft}
+              onchoose={handleActionRow}
+              onclose={() => (actionsOpen = false)}
+            />
+          {/key}
         {/if}
 
         {#if activeEventDraft && !spectator}
@@ -1684,9 +1790,6 @@
       </TabletopOverlay>
     {/if}
 
-    {#if campaign && !spectator && !openBookletSeat}
-      <TravelNotice wardrobe={campaign.wardrobe} />
-    {/if}
     {#if session.notice}
       <div class="notice-banner" role="status" aria-live="polite">
         <span>{session.notice.text}</span>
@@ -1817,20 +1920,20 @@
     position: fixed;
     z-index: var(--z-hud);
     left: 0.8vw;
-    top: calc(5vh + var(--slot) * 24vh);
+    top: calc(14.5vh + var(--slot) * 20.4vh);
     pointer-events: none;
     transition: top 460ms var(--ease-mechanical);
   }
 
   .corner-slot.featured {
-    top: 77vh;
+    top: 78.7vh;
   }
 
   .turn-controls {
     position: fixed;
-    right: 1.2vw;
-    bottom: 2vh;
-    width: 13.75rem;
+    right: 0.7vw;
+    bottom: 1.6vh;
+    width: 11.1vw;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-1-5);
@@ -1838,13 +1941,38 @@
     transform: rotate(-1.4deg);
   }
 
+  .action-tally {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1-5);
+    background: var(--surface-map-margin);
+    box-shadow: var(--shadow-lifted);
+    font-family: var(--font-display);
+    font-size: var(--font-size-button);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ink-paper);
+    min-height: 3.7vh;
+    text-transform: uppercase;
+  }
+  .action-tally:has(button) { font-size: var(--font-size-label); }
+  .action-tally button {
+    font: inherit;
+    color: var(--ink-stamp-soviet);
+    cursor: pointer;
+    padding: var(--space-1);
+  }
+  .action-tally button:hover, .action-tally button:focus-visible { background: var(--surface-saffron); }
+
   .turn-controls .turn-btn {
     background: var(--surface-desk);
     color: var(--ink-primary);
     border-color: var(--border-strong);
     box-shadow: 0 0.2rem 0 var(--ink-paper), var(--shadow-lifted);
-    padding: var(--space-1-5) var(--space-2);
-    font-size: var(--font-size-card-title);
+    padding: var(--space-2) var(--space-0-5);
+    font-size: var(--font-size-button);
     font-style: italic;
     line-height: 1.08;
     transition: transform 150ms var(--ease-mechanical), background 150ms;
@@ -1856,7 +1984,7 @@
     color: var(--surface-map-margin);
     outline: 1px solid var(--surface-map-margin);
     outline-offset: -0.25rem;
-    font-size: var(--font-size-overlay-title);
+    font-size: var(--font-size-sheet-title);
     padding: var(--space-3) var(--space-2);
     letter-spacing: 0.025em;
   }
@@ -2116,6 +2244,10 @@
 
   .hud-layer {
     transition: opacity var(--duration-fast) var(--ease-mechanical);
+  }
+  .hud-layer.with-orders {
+    --hand-span: calc(var(--orders-left) - 21vw);
+    --hand-center: calc(var(--orders-left) / 2 + 8.8vw);
   }
 
   .hud-layer.tucked {

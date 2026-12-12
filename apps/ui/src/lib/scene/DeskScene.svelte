@@ -560,7 +560,7 @@
           // on its enameled seat wedge while clearing the crimson Surveillance Eye arc underneath.
           const count = group.seats.length;
           const idx = Math.max(0, group.seats.indexOf(seat));
-          const spanStep = count >= 4 ? 0.0172 : count === 3 ? 0.019 : 0.014;
+          const spanStep = 0.027;
           const centerOffset = (idx - (count - 1) / 2) * spanStep;
           const archZ = -Math.abs(idx - (count - 1) / 2) * 0.0022;
           const targetWorldX = group.pos[0] + centerOffset;
@@ -614,9 +614,8 @@
     if (ondeckclick) {
       const {width,height}=$size;
       if(width && height){
-        const zoom = Math.min(width / height * 0.557, 0.932);
-        lens.zoom=zoom;
-        lens.setViewOffset(width,height,-0.054*width,0.048*height,width,height);
+        lens.zoom = Math.min(width / height * 0.653, 1.144);
+        lens.setViewOffset(width, height, -0.038 * width, 0.069 * height, width, height);
       }
     }
     lens.updateMatrixWorld();
@@ -842,13 +841,13 @@
 
 {#each sharedCityStands as group (group.city)}
   {@const ex = groupExpand[group.city] ?? 0}
-  {@const xGain = group.seats.length >= 4 ? 1.02 : group.seats.length === 3 ? 0.72 : 0.48}
+  {@const span = group.seats.length === 4 ? 1.88 : group.seats.length === 3 ? 1.55 : 1.29}
   <SharedStandBase
     position={[group.pos[0], group.pos[1], group.pos[2] - ex * 0.0095]}
     seats={group.seats}
     city={group.city}
     {palette}
-    scale={[1 + ex * xGain, 1, 1 - ex * 0.08]}
+    scale={[span * (1 + ex * 0.42), 1, 0.62]}
     selected={group.seats.includes(table.inHand)}
     onhoverchange={(over) => handleSharedStandHover(group.city, over)}
   />

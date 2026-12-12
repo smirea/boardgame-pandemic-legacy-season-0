@@ -22,6 +22,7 @@ import {
   hasPendingWork,
   hasRule,
   isRestrictionActive,
+  keepsFlightCard,
   isSymptomCard,
   otherRoom,
   phaseOf,
@@ -1147,9 +1148,9 @@ function addActionOptions(
     const destAff = cityDef(dest).affiliation;
     const cardCostNote =
       destAff === "allied"
-        ? isRestrictionActive(game, "unpredictable")
-          ? "Allied/Unpredictable: discards card"
-          : "Allied: reveals & keeps card"
+        ? keepsFlightCard(game, dest)
+          ? "Allied: reveals & keeps card"
+          : "Allied/Unpredictable: discards card"
         : destAff === "neutral"
           ? "Neutral: discards card"
           : "Soviet/Forged Papers: discards card";
