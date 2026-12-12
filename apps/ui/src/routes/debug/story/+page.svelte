@@ -3,6 +3,10 @@
   import { REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { onMount } from "svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import { printedSide } from "#lib/archive.ts";
+  import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { DEFAULT_AUDIO_SNAPSHOT, type AudioPeriod } from "#lib/audio/contract.ts";
   import { FOLEY_CATALOG, STINGER_CATALOG, soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -11,6 +15,7 @@
   import { CAST_ROSTER } from "#lib/characters/cast.ts";
   import { readPalette } from "#lib/scene/palette.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
+  import StoryArt from "#lib/story/StoryArt.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import { getReadingDisposition, normalizeReadingRef } from "#lib/story/dispositions.ts";
   import { sheetCount } from "#lib/story/boxPlan.ts";
@@ -20,6 +25,9 @@
   const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "sound", "recordings"] as const;
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
   let browser = $state<HTMLElement>();
+  let sheet = $state<HTMLDialogElement>();
+  let inspecting = $state(false);
+  const index = printedSide(debriefIndex, "front");
   let query = $state("");
   let history = $state.raw<readonly ReadingEntry[]>([]);
   let reading = $state.raw(readings.find((entry) => entry.ref === "legacy/00-01")!);
@@ -38,14 +46,21 @@
   let requests = $state(0);
   const current = $derived(storyLine(reading.ref, line));
   const position = $derived(history.indexOf(reading));
+  const term = $derived(query.trim().toLowerCase());
+  const matchIndex = $derived(!!term && [debriefIndex.id, "Debrief index sheet", index.text].some(s => s.toLowerCase().includes(term)));
   const matches = $derived(readings.filter((entry) => {
-    const term = query.trim().toLowerCase();
     return [entry.ref, entry.title, entry.text].some((s) => s.toLowerCase().includes(term)) ||
       entry.ref === normalizeReadingRef(term);
   }));
 
   function jump(id: string) {
     browser?.querySelector(`[data-jump="${id}"]`)?.scrollIntoView({ block: "start" });
+  }
+
+  function inspectIndex() {
+    jump(debriefIndex.id);
+    inspecting = true;
+    sheet?.showModal();
   }
 
   function show(entry: ReadingEntry, index = 0, sequence: readonly ReadingEntry[] = []) {
@@ -105,13 +120,14 @@
       <form onsubmit={(event) => {
         event.preventDefault();
         const first = matches.find((entry) => entry.ref === normalizeReadingRef(query)) ?? matches[0];
-        if (first) {
+        if (matchIndex && (!first || term === debriefIndex.id)) inspectIndex();
+        else if (first) {
           jump(first.ref);
           if (getReadingDisposition(first.ref) !== "decoy") show(first);
         }
       }}>
         <input type="search" autocomplete="off" placeholder="Find a reference or phrase" aria-label="Find a reading" bind:value={query} />
-        <button disabled={!matches.length}>Find ({matches.length})</button>
+        <button disabled={!matches.length && !matchIndex}>Find ({matches.length + Number(matchIndex)})</button>
       </form>
       <div class="links">
         {#each sections as section (section)}
@@ -122,6 +138,11 @@
     <div class="browser" bind:this={browser}>
       {#each Object.entries(catalog) as [kind, items] (kind)}
         <h2 data-jump={kind}>{kind} · {items.length}</h2>
+        {#if kind === "debrief"}
+          <div data-jump={debriefIndex.id}>
+            <button type="button" aria-haspopup="dialog" onclick={inspectIndex}><b>{debriefIndex.id}</b> Index sheet</button>
+          </div>
+        {/if}
         {#each items as item (item.ref)}
           {@const disposition = getReadingDisposition(item.ref)}
           {@const decoy = disposition === "decoy"}
@@ -244,7 +265,30 @@
   </div>
 </main>
 
+<dialog bind:this={sheet} aria-label="Debrief index sheet" onclose={() => inspecting = false}>
+  {#if inspecting}
+    <div class="sheet" {@attach feedback("DebriefIndex", () => ({ id: debriefIndex.id }))}>
+      <StoryArt kind="card" load={() => index.url}>
+        {#snippet children(src)}<ArchivePrint {src} label="Original debrief book index" />{/snippet}
+      </StoryArt>
+      <div class="transcript">
+        <header>
+          <strong>{debriefIndex.id}</strong>
+          <button type="button" onclick={() => sheet?.close()}>Close</button>
+        </header>
+        <p tabindex="0">{index.text}</p>
+      </div>
+    </div>
+  {/if}
+</dialog>
+
 <style>
+  dialog { margin: auto; padding: var(--space-4); background: var(--surface-desk); color: var(--ink-primary); }
+  dialog::backdrop { background: var(--signal-attention-halo); }
+  .sheet { display: grid; height: 88vh; grid-template-columns: 59vh 20rem; grid-template-rows: minmax(0, 1fr); gap: var(--space-4); }
+  .transcript { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .transcript header { justify-content: space-between; }
+  .transcript p { white-space: pre-line; overflow: auto; font-variant-numeric: tabular-nums; }
   main { display: grid; grid-template-columns: 21rem minmax(0, 1fr); height: 100%; font-size: var(--font-size-body); }
   aside, .bench { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .filed { place-self: center; width: 44rem; height: 66vh; }
