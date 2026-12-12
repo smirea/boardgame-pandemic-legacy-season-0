@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pack, type CityId } from "@repo/game";
   import { DEFAULT_MODAL_SELECTOR, isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
-  import { untrack } from "svelte";
+  import { on } from "svelte/events";
   import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
@@ -39,10 +39,13 @@
   });
   const margin = $derived(surface?.toScreen({ x: SHEET_W / 2, y: SHEET_H - 65 }));
 
-  // A new pointer hit takes over. A stationary pointer must not cancel arrow navigation.
   $effect(() => {
-    const hover = table.hovered;
-    if (hover && hover !== untrack(() => aimed)) control?.blur();
+    const button = control;
+    if (!aimed || !button?.parentElement) return;
+    // A pawn can cover the keyboard target without changing the hovered city.
+    return on(button.parentElement, "pointermove", event => {
+      if (event.movementX || event.movementY) button.blur();
+    }, { capture: true });
   });
 
   function focus(event: FocusEvent & { currentTarget: HTMLButtonElement }) {
@@ -67,6 +70,10 @@
     if (!aimed || unavailable || blocked()) return;
     if (!cityOnly) selected = aimed;
     oncity(aimed);
+    // A newly opened order focuses its first control after the DOM update.
+    requestAnimationFrame(() => {
+      if (document.activeElement === control) selected = undefined;
+    });
   }
 
   function keydown(event: KeyboardEvent & { currentTarget: HTMLButtonElement }) {

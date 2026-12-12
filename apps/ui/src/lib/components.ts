@@ -1,4 +1,8 @@
 export { default as ArchivePrint } from "./ArchivePrint.svelte";
+export { default as AssessmentSlip } from "./files/AssessmentSlip.svelte";
+export { default as PassportBook } from "./passports/PassportBook.svelte";
+export { default as OrderSheet } from "./game/OrderSheet.svelte";
+export { default as Briefcase } from "./resolution/Briefcase.svelte";
 export { default as FieldFiles } from "./files/FieldFiles.svelte";
 export { default as AgentPortrait } from "./agents/AgentPortrait.svelte";
 export { default as CitySpread } from "./game/CitySpread.svelte";

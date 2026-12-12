@@ -97,7 +97,11 @@
       type="button" class="pile" class:stock={back} aria-label={item.label + " · " + (back ? item.count : print.title)}
       style={position(pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
       onclick={() => back ? item.click() : inspecting = inspecting === print ? undefined : print}
-      onblur={() => inspecting = undefined} onkeydown={(event) => { if (event.key === "Escape") inspecting = undefined; }}
+      onblur={() => inspecting = undefined} onkeydown={(event) => {
+        if (event.key !== "Escape" || !inspecting) return;
+        event.preventDefault();
+        inspecting = undefined;
+      }}
       {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
     >
       <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>

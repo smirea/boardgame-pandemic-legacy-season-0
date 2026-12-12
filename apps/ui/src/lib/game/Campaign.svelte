@@ -77,15 +77,17 @@
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
   let back = $state<HTMLButtonElement>();
-  rememberTrigger(() => aside);
+  rememberTrigger(() => aside, () => back);
+  rememberTrigger(() => !!booklets || inventory);
   $effect(() => {
-    if (aside) back?.focus({ preventScroll: true });
+    if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
   const inspecting = $derived(!!folder || !!communication?.inspecting);
   const inspect = $derived(stage !== null && stage !== "lobby");
   const returnTo = $derived.by(() => {
     if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
+    if (moment?.kind === "ready" && moment.destination === "upkeep") return "debrief";
     if (moment?.kind === "handling") {
       if (moment.task.kind === "expose") return "exposure";
       if (moment.task.kind === "destroy") {
@@ -135,7 +137,7 @@
 
   function key(e: KeyboardEvent) {
     if (paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
-    if (covers.closeTop()) {
+    if (covers.closeTop() || desk?.dismissTop()) {
       e.preventDefault();
       return;
     }
@@ -160,7 +162,7 @@
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" inert={covered || !!folder}>
-        <GameTable bind:this={desk} {marks} {session} {assets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
+        <GameTable bind:this={desk} {marks} {session} {assets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>

@@ -344,35 +344,21 @@
     else detail = { kind: "decks" };
   }
 
-  function key(event: KeyboardEvent) {
-    if (covered || obscured || event.repeat || event.defaultPrevented || event.key !== "Escape") return;
-    if (aiming) {
-      eventSelection?.showMap();
-      event.preventDefault();
-      return;
-    }
-    if (detail) return;
-    if (swap) {
-      swap = undefined;
-      event.preventDefault();
-      return;
-    }
-    if (pinned) {
+  export function dismissTop() {
+    if (covered || obscured) return false;
+    if (aiming) eventSelection?.showMap();
+    else if (detail) return false;
+    else if (swap) swap = undefined;
+    else if (pinned) {
       pinned = undefined;
       preview = undefined;
-      event.preventDefault();
-      return;
-    }
-    if (passive) return;
-    if (choice) choice = choice.previous ?? null;
+    } else if (choice) choice = choice.previous ?? null;
     else if (firstToken) firstToken = "";
     else if (site) showSite();
-    else return;
-    event.preventDefault();
+    else return false;
+    return true;
   }
 </script>
-
-<svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
