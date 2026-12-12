@@ -1,6 +1,6 @@
 import {
   formatSecuritySymbol, pack,
-  type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
+  type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
   type PlayerView, type RoomId,
 } from "@repo/game";
 import { nameOf } from "#lib/game/orders.ts";
@@ -97,16 +97,51 @@ function routeFor(view: PlayerView, route: CorridorReachability) {
   return route;
 }
 
-function cost(view: PlayerView, route: CorridorReachability) {
-  if (route.reason) return route.reason;
+function cardNames(view: PlayerView, ids: CardId[]) {
   const game = view.game!;
   const hand = game.players[game.active].hand;
-  const names = route.suggestedCards.map(id => {
+  return ids.map(id => {
     const card = hand.find(c => c.id === id)?.card;
     return card?.kind === "city" ? pack.cityById[card.city].name : "City card";
-  });
+  }).join(" + ");
+}
+
+function cost(view: PlayerView, route: CorridorReachability) {
+  if (route.reason) return route.reason;
+  const names = cardNames(view, route.suggestedCards);
   const verb = route.kind === "hatchway" && !route.tunnelOpen ? "Unlock · Discard" : "Reveal";
-  return ["1 action", names.length && `${verb} ${names.join(" + ")}`].filter(Boolean).join(" · ");
+  return ["1 action", names && `${verb} ${names}`].filter(Boolean).join(" · ");
+}
+
+function localAction(view: PlayerView, site: InfiltrationSiteId) {
+  const game = view.game!;
+  const current = game.players[game.active].infiltration;
+  if (game.pendingTop || view.phase !== "playing.actions" || (current && current.site !== site)) return;
+  const def = pack.sites[site];
+  const room = current?.room ?? def.entrance;
+  const actions = game.active === view.viewerSeat ? view.options : view.observedActions;
+  for (const { command } of actions) {
+    if (command.type !== "ACTION") continue;
+    const a = command.action;
+    if (a.a === "enter-infiltration" && a.site === site) return { room, legal: true, detail: "Enter · 1 action" };
+    if (a.a === "exit-infiltration") return { room, legal: true, detail: "Exit · 1 action" };
+    if (a.a === "complete-infiltration-objective") {
+      return { room, legal: true, detail: `1 action · Discard ${cardNames(view, a.cards)}` };
+    }
+  }
+  const unavailable = view.unavailableReasons;
+  const actor = game.players[game.active];
+  if (!current) {
+    const now = `${pack.cityById[actor.location].name} · ${actor.activeAlias ? actor.activeAlias + " alias" : "no active alias"}`;
+    return { room, legal: false, detail: `${unavailable["enter-infiltration"] ?? "Entry unavailable."} Now in ${now}.` };
+  }
+  if (room === def.entrance) return { room, legal: false, detail: unavailable["exit-infiltration"] ?? "Exit unavailable." };
+  const mission = game.objectives.find(o => o.infiltrationRoom === room && o.status === "active");
+  if (mission) {
+    const held = actor.hand.flatMap(({ card }) => card.kind === "city" ? [pack.cityById[card.city].name] : []);
+    const detail = unavailable["complete-infiltration-objective"] ?? `City cards in hand · ${held.join(", ") || "none"}`;
+    return { room, legal: false, detail };
+  }
 }
 
 export function planFor(view: PlayerView, site: InfiltrationSiteId, corridors: readonly CorridorReachability[]) {
@@ -120,17 +155,10 @@ export function planFor(view: PlayerView, site: InfiltrationSiteId, corridors: r
     if (!boxes.has(room.id)) throw new Error(`Missing blueprint room: ${room.id}`);
   }
   const current = game.players[game.active].infiltration;
-  const actions = game.active === view.viewerSeat ? view.options : view.observedActions;
-  const local = actions.find(({ command }) => {
-    if (command.type !== "ACTION") return false;
-    const a = command.action;
-    if (a.a === "enter-infiltration") return a.site === site;
-    return current?.site === site && (a.a === "exit-infiltration" || a.a === "complete-infiltration-objective");
-  });
   const paths = def.edges.map(edge => {
-    const match = corridors.find(r => r.edgeId === edge.id && current?.site === site &&
+    const match = !game.pendingTop && corridors.find(r => r.edgeId === edge.id && current?.site === site &&
       ((edge.a === current.room && edge.b === r.toRoom) || (edge.b === current.room && edge.a === r.toRoom)));
-    const route = match && routeFor(view, match);
+    const route = match ? routeFor(view, match) : undefined;
     const tokens = state.tokens.filter(t => t.edgeId === edge.id).sort((a, b) => a.slotIndex - b.slotIndex);
     if (tokens.length !== edge.securitySlots || tokens.some(t => t.revealed && !t.symbol)) {
       throw new Error(`Incomplete security projection on ${edge.id}`);
@@ -145,6 +173,20 @@ export function planFor(view: PlayerView, site: InfiltrationSiteId, corridors: r
       marking: edge.hatchway ? (tunnel ? "Tunnel" : "Closed hatchway") : symbols.join(" + "),
     };
   });
-  const localTarget = local && (current?.room ?? def.entrance);
-  return { def, layout, paths, areas: rooms(view, site), localTarget };
+  const local = localAction(view, site);
+  const areas = rooms(view, site).map(area => {
+    const choices = paths.filter(p => p.route && area.ids.includes(p.route.toRoom));
+    const best = choices.find(p => p.route?.legal) ?? choices[0];
+    const route = best?.route;
+    const here = area.open && local?.room === area.id ? local : undefined;
+    const details = here ? [here.detail] : choices.map(p =>
+      choices.length > 1 ? `${p.marking} · ${p.detail}` : p.detail!,
+    );
+    return {
+      ...area, details,
+      target: route?.legal ? route.toRoom : here?.legal ? area.id : undefined,
+      unlock: route?.legal && route.kind === "hatchway" && !route.tunnelOpen,
+    };
+  });
+  return { def, layout, paths, areas };
 }

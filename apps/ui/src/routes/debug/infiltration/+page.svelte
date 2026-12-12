@@ -4,7 +4,7 @@
   import { roomLabel } from "#lib/infiltration/plan.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
-  import { commandFor, fixture, project, type Scene } from "./fixtures.ts";
+  import { commandFor, examples, fixture, project, type Scene } from "./fixtures.ts";
 
   const palette = readPalette();
   const fonts = loadPaintFonts(palette);
@@ -62,7 +62,8 @@
       {@const command = commandFor(view, selected)}
       {@const pending = view.game!.pendingTop}
       {@const swap = pending?.t === "room-choice" && pending.room === "pearl-access-panel"}
-      {@const choose = swap || pending?.t === "reveal-pearl-tokens"}
+      {@const active = view.game!.players[view.game!.active]}
+      {@const alias = active.passport && active.activeAlias && view.campaign.passports[active.passport].aliases[active.activeAlias]}
       {@const decisions = view.options.filter(o => o.category === "decision")}
       <section id={site.id} aria-label={`${site.name} workbench`}>
         <header>
@@ -72,8 +73,12 @@
           {#if site.id === "pearl"}
             <button type="button" onclick={() => change(i, stage(site.id, "Visit", "pearl-monitoring-room"))}>Reveal</button>
             <button type="button" onclick={() => change(i, stage(site.id, "Visit", "pearl-access-panel"))}>Swap</button>
+            <select aria-label="Scenario" value={examples.find(e => e === board.scene) ?? ""} onchange={event => change(i, stage(site.id, event.currentTarget.value as Scene))}>
+              <option value="" disabled>Scenarios</option>
+              {#each examples as example (example)}<option value={example}>{example}</option>{/each}
+            </select>
           {/if}
-          {#if board.scene !== "Entry" && board.scene !== "Deal" && board.scene !== "Empty hand"}
+          {#if ["Open", "Spent", "Revisit", "Visit", "Crowded"].includes(board.scene)}
             <select aria-label="Visit a room" value="" onchange={(event) => change(i, stage(site.id, "Visit", event.currentTarget.value as RoomId))}>
               <option value="" disabled>Visit a room</option>
               {#each site.rooms as room (room.id)}<option value={room.id}>{room.name}</option>{/each}
@@ -85,11 +90,13 @@
           <Blueprint {view} site={site.id} {palette} {corridors} {selected}
             onroom={readonly || pending ? undefined : id => select(i, id, "Room")}
             onedge={readonly || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "Route")}
-            ontoken={readonly || !choose ? undefined : id => token(i, id)}
+            ontoken={readonly ? undefined : id => token(i, id)}
             onclose={() => change(i, { selected: undefined, output: "Map requested" })}
           />
         </div>
         <footer>
+          {#if alias}<span>Cover scratched · {alias.coverScratched}</span>{/if}
+          {#if board.scene === "Observe"}<span>Watching {view.game!.active} from {view.viewerSeat}</span>{/if}
           <output>{board.output}</output>
           {#if !readonly && selected}
             {#if command}<button type="button" onclick={() => dispatch(i, command)}>Apply {command.type === "ACTION" ? command.action.a : ""}</button>{/if}

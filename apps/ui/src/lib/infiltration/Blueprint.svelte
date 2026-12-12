@@ -18,13 +18,13 @@
   const paper = $derived(paperTextureUrl(palette, "blueprint", { crease: true }));
   const active = $derived(view.game?.active);
   const picking = $derived(view.game?.pendingTop);
+  const acting = $derived(active === view.viewerSeat && !picking);
   const group = $derived(view.campaign.openedBoxes.includes("0003") ? "0003" : "0006");
 
   function tokenPick(token: PublicTokenView) {
-    if (!ontoken) return false;
-    if (picking?.t === "room-choice" && picking.room === "pearl-access-panel") return compound && token.revealed;
-    if (picking?.t === "reveal-pearl-tokens") return compound && !token.revealed;
-    return true;
+    if (!ontoken || !compound || !picking || !("seat" in picking) || picking.seat !== view.viewerSeat) return false;
+    if (picking.t === "room-choice" && picking.room === "pearl-access-panel") return token.revealed;
+    return picking.t === "reveal-pearl-tokens" && !token.revealed;
   }
 </script>
 
@@ -66,31 +66,29 @@
     </svg>
 
     {#each plan.areas as area (area.id)}
-      {@const path = plan.paths.find(p => p.route && area.ids.includes(p.route.toRoom))}
-      {@const route = path?.route}
-      {@const unlock = route?.legal && route.kind === "hatchway" && !route.tunnelOpen}
+      {@const { target, unlock, details } = area}
       {@const current = active && area.seats.includes(active)}
-      {@const target = route?.legal ? route.toRoom : area.open && plan.localTarget === area.id ? area.id : undefined}
       {@const chosen = selected && area.ids.includes(selected)}
       {@const occupants = area.seats.map(s => nameOf(view, s)).join(", ")}
+      {@const mission = area.objective?.status === "active" ? area.objective.description : area.objective?.status}
       <div
         class="area"
         style:left={`${area.x / viewW * 100}%`} style:top={`${area.y / viewH * 100}%`}
         style:width={`${area.w / viewW * 100}%`} style:height={`${area.h / viewH * 100}%`}
       >
         <InspectSlip {palette} headline={area.label} align="center" compact
-          tone={route ? route.legal ? "legal" : "refusal" : "normal"}
-          stamp={area.choice ? "Decide" : current ? "Here" : route?.legal ? "Available" : route ? "Blocked" : undefined}
+          tone={target ? "legal" : details.length ? "refusal" : "normal"}
+          stamp={area.choice ? "Decide" : target ? "Available" : details.length ? "Blocked" : current ? "Here" : undefined}
         >
           {#snippet trigger()}
             <button
               type="button" class="room"
-              class:sealed={!area.open} class:current class:chosen class:legal={route?.legal}
+              class:sealed={!area.open} class:current class:chosen class:legal={!!target}
               class:occupied={occupants} class:sticker={area.replaced}
-              aria-label={[area.label, occupants, area.hazard && area.effect, area.choice && "Choose", path?.detail].filter(Boolean).join(" · ")}
+              aria-label={[area.label, occupants, mission, area.hazard && area.effect, area.choice && "Choose", ...details].filter(Boolean).join(" · ")}
               aria-pressed={!!chosen}
-              aria-disabled={!target || !onroom}
-              onclick={() => target && onroom?.(target)}
+              aria-disabled={!acting || !target || !onroom}
+              onclick={() => acting && target && onroom?.(target)}
             >
               {#if area.open}
                 <span class="label">
@@ -99,12 +97,17 @@
                 </span>
                 {#if area.hazard}
                   <span class="hazard">{area.mopUp ? "Mop up" : "Entry"} −{area.hazard} <InlineSymbol id="cover" /></span>
-                {:else if unlock}
-                  <span class="decision">Unlock</span>
                 {:else if area.choice}
                   <span class="decision">Choose</span>
                 {:else if area.objective}
-                  <span class="objective">{area.objective.status === "active" ? `Discard ${area.objective.infiltrationDiscardCount}` : area.objective.status}</span>
+                  <span class="objective">
+                    {#if area.objective.status === "active"}
+                      Discard {area.objective.infiltrationDiscardCount}
+                      {#if area.objective.infiltrationDiscardAffiliation}
+                        <InlineSymbol id={area.objective.infiltrationDiscardAffiliation} />
+                      {/if}
+                    {:else}{area.objective.status}{/if}
+                  </span>
                 {:else if area.replaced}
                   <span class="decision">{area.spent ? "Filed" : "LION’S TOOTH"}</span>
                 {:else if !compound && !occupants}
@@ -126,11 +129,11 @@
                 {/if}
               {:else}
                 <span class="seal">{area.label}</span>
-                {#if unlock}<span class="decision">Unlock</span>{/if}
               {/if}
+              {#if unlock}<span class="decision">Unlock</span>{/if}
             </button>
           {/snippet}
-          {#if path?.detail}<p><b>{path.detail}</b></p>{/if}
+          {#each details as detail, i (i)}<p><b>{detail}</b></p>{/each}
           {#if area.effect}
             <RulesCopy text={area.effect} />
           {:else}
@@ -147,7 +150,7 @@
     {/each}
 
     {#each plan.paths as path (path.edge.id)}
-      {@const ready = path.route?.legal && onedge}
+      {@const ready = acting && path.route?.legal && onedge}
       <div class="checkpoint" class:vertical={path.edge.id === "p-e7" || path.edge.id === "p-e8"}
         style:left={`${path.x / viewW * 100}%`} style:top={`${path.y / viewH * 100}%`}>
         <InspectSlip {palette} headline={path.name} compact align="center" tone={path.route?.legal ? "legal" : path.route ? "refusal" : "normal"}>
@@ -165,7 +168,7 @@
                   <span inert>
                     <!-- The shared painter only reads the symbol on its front. Keep null on the back, including in feedback. -->
                     <SecurityToken {palette} box={token.revealed && token.symbol?.kind === "keypad" ? "0006" : group}
-                      flipped={token.revealed} symbol={token.symbol!} matched={!!path.route?.legal}
+                      flipped={token.revealed} symbol={token.symbol!} matched={pick || !!path.route?.legal}
                       size={compound ? "blueprint" : "md"} />
                   </span>
                   <button type="button" class="hit"

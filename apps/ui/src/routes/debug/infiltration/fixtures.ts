@@ -1,6 +1,6 @@
 import {
   createMilestoneScenario, enterInfiltrationRoom, infiltrationReachability, optionsFor,
-  pack, phaseOf, toSave, viewFor,
+  isWaitFrame, pack, phaseOf, resolveOneCoverScratch, resolveStack, revealAdjacentSecurityTokens, toSave, viewFor,
   type InfiltrationSiteId, type MilestoneId, type RoomId, type World,
 } from "@repo/game";
 
@@ -29,13 +29,14 @@ function setup(id: MilestoneId) {
   return toSave(session).world;
 }
 
-export function project(world: World) {
+export function project(world: World, observer = false) {
   const game = world.game!;
-  const player = world.table.seats.find(s => s.seat === game.active)!.player;
+  const player = world.table.seats.find(s => (s.seat !== game.active) === observer)!.player;
   return { world, view: viewFor(world, player), corridors: infiltrationReachability(world, game.active) };
 }
 
-export type Scene = "Entry" | "Deal" | "Open" | "Revisit" | "Crowded" | "Empty hand" | "Spent" | "Visit";
+export const examples = ["Rule R", "Computer", "Two routes", "Observe", "Wrong alias"] as const;
+export type Scene = "Entry" | "Deal" | "Open" | "Revisit" | "Crowded" | "Empty hand" | "Spent" | "Visit" | typeof examples[number];
 
 export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.sites[site].entrance) {
   const def = pack.sites[site];
@@ -45,9 +46,34 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
   const player = game.players[game.active];
   const state = game.infiltrationSites[site]!;
   player.location = def.city;
+  if (scene === "Wrong alias") return project(world);
   player.activeAlias = def.requiredAffiliation;
   if (scene === "Deal") return project(world);
 
+  if (scene === "Rule R" || scene === "Computer") {
+    const city = scene === "Rule R" ? "city:santiago" : "city:osaka";
+    const index = game.playerDeck.indexOf(city);
+    if (index < 0) throw new Error(`Missing fixture card ${city}`);
+    game.playerDeck.push(...player.hand.splice(0));
+    player.hand.push(...game.playerDeck.splice(index, 1));
+    if (scene === "Computer") {
+      campaign.passports[player.passport!].aliases.soviet.assets.push({
+        id: "portable-computing-device", city: null, boxesChecked: 0, dead: false,
+      });
+    }
+  }
+  if (scene === "Two routes") {
+    room = "pearl-laboratory";
+    campaign.pearlOpenedDoors = [1, 6, 11, 12, 13, 14];
+    campaign.pearlTunnels = ["p-h4", "p-h5"];
+    campaign.availableTunnels -= campaign.pearlTunnels.length;
+  }
+  if (scene === "Observe") {
+    const partner = game.seats.find(s => s !== game.active)!;
+    game.players[partner].infiltration = { site, room: "pearl-gatehouse" };
+    campaign.pearlOpenedDoors = [1, 2];
+    revealAdjacentSecurityTokens(game, site, "pearl-gatehouse");
+  }
   if (scene === "Empty hand") game.playerDeck.push(...player.hand.splice(0));
   if (scene === "Open" || scene === "Crowded" || scene === "Spent" || scene === "Revisit" || scene === "Visit") {
     if (site === "pearl") {
@@ -88,7 +114,15 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
     }
   }
   enterInfiltrationRoom(world, game.active, site, room);
-  return project(world);
+  resolveStack(world, {
+    getStack: w => w.stack,
+    isWait: isWaitFrame,
+    runAuto(w, frame) {
+      if (frame.t !== "scratch-cover") throw new Error(`Unexpected staged room effect: ${frame.t}`);
+      resolveOneCoverScratch(w, frame.seat, frame.source, frame.more);
+    },
+  });
+  return project(world, scene === "Observe");
 }
 
 export function commandFor(view: ReturnType<typeof project>["view"], id: RoomId | undefined) {
