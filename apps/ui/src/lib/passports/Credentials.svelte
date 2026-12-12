@@ -5,7 +5,7 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { contactPhoto, fitLine, occupationPrint } from "./prints.ts";
-  import { assetDetails, liabilityDetails } from "./identityDetails.ts";
+  import { assetDetails, liabilityDetails, occupationDetails } from "./identityDetails.ts";
   import { getAsset, paintContactStrike } from "./passportData.ts";
   import Impression from "./travel/Impression.svelte";
   import clip from "./art/brass.webp";
@@ -49,7 +49,7 @@
     stamps: EntryStamp[];
     used: readonly string[];
   } = $props();
-  const job = $derived(alias.occupation && pack.occupationById[alias.occupation]);
+  const { occupation: job, occupationStatus } = $derived(occupationDetails(alias.occupation, used));
   const special = $derived(alias.specialization && pack.specializationById[alias.specialization]);
   const crowded = $derived(alias.assets.length + alias.liabilities.length >= 3);
   const threeAcross = $derived(alias.assets.length === 3);
@@ -67,9 +67,7 @@
       <h2><span {@attach fitLine}>{job.name}</span></h2>
       <img class="plate" src={occupationPrint(job.id)} alt="" />
       <p><RulesCopy text={job.text} />
-        {#if used.includes(job.id === "aluminum-salesperson" ? "aluminum-take" : job.id)}
-          <strong>Used this turn</strong>
-        {/if}
+        {#if occupationStatus}<strong>{occupationStatus}</strong>{/if}
       </p>
       <svg width="0" height="0" aria-hidden="true">
         <filter id={id} color-interpolation-filters="sRGB">

@@ -1,7 +1,7 @@
 import {
   AFFILIATIONS, PASSPORT_COLORS, booklets, booklet, createGameSession, createMilestoneScenario,
-  pack, resolveOneCoverScratch, toSave, viewFor,
-  type Affiliation, type EntryStamp, type PassportColor, type PlayerView,
+  pack, removePlayerDeckCard, resolveOneCoverScratch, scratchOneCoverNow, step, toSave, viewFor,
+  type Affiliation, type Command, type EngineState, type EntryStamp, type PassportColor, type PlayerView,
 } from "@repo/game";
 
 export const visits = pack.cities.map(({ id }, i): EntryStamp => ({
@@ -41,10 +41,54 @@ export function inventory() {
 }
 
 export const scenes = [
-  "Crowded", "Regional contacts", "Field kit", "Visas", "Used this turn", "Spent", "Inactive", "Burned", "Awaiting replacement",
+  "Crowded", "Regional contacts", "Field kit", "Visas", "Used this turn", "Aluminum Salesperson", "First Assistant", "Spent", "Inactive", "Burned", "Awaiting replacement",
   "Replacement", "Temporary", "Mitigation", "Scratch", "Batch", "First issue", "No issue", "Prologue", "All entries", "Read only",
 ] as const;
 export type Scene = (typeof scenes)[number];
+
+export function turnFixture(scene: Scene) {
+  if (scene !== "First Assistant" && scene !== "Aluminum Salesperson") return;
+  const assistant = scene === "First Assistant";
+  const { world } = toSave(createMilestoneScenario("december-cia", { playerCount: 4, seed: 42 }));
+  const game = world.game!;
+  const affiliation = assistant ? "soviet" : "neutral";
+  const occupation = assistant ? "first-assistant" : "aluminum-salesperson";
+  const color = assistant ? "green" : "black";
+  const page = world.campaign.passports[color].aliases[affiliation];
+  if (page.occupation !== occupation) throw new Error("Expected the issued " + occupation + " booklet");
+  const { seat, player } = world.table.seats.find(s => game.players[s.seat].passport === color)!;
+  game.active = seat;
+  game.players[seat].activeAlias = affiliation;
+  page.assets = [{ id: "tracking-device", boxesChecked: 0, city: null, dead: false }];
+  if (assistant) {
+    if (!removePlayerDeckCard(game, "city:moscow")) throw new Error("Missing Moscow");
+    game.playerDiscard.push("city:moscow");
+  }
+  return (state: EngineState = { world, undo: [] }) => {
+    const view = viewFor(state.world, player);
+    const active = view.game!.players[seat].activeAlias;
+    const target = active === affiliation ? "allied" : affiliation;
+    const choices = ["tracking-device-peek", "aluminum-take", "first-assistant-draw", "change-alias"].flatMap(kind => {
+      const item = view.options.find(({ command }) => command.type === "ACTION" && command.action.a === kind &&
+        (command.action.a !== "change-alias" || command.action.affiliation === target));
+      return item ? [item] : [];
+    });
+    function send(command: Command) {
+      const result = step(state, command);
+      if (!result.ok) throw new Error(result.error);
+      return result.state;
+    }
+    function burn() {
+      if (!active) throw new Error("No active alias");
+      const copy = toSave(state).world;
+      const alias = copy.campaign.passports[color].aliases[active];
+      alias.coverScratched = alias.coverTrack.indexOf("burned");
+      scratchOneCoverNow(copy, seat, "Surveillance");
+      return { world: copy, undo: [] };
+    }
+    return { player, color, view, choices, send, burn, active, canUndo: !!state.undo.length } as const;
+  };
+}
 
 export function mitigation(color: PassportColor, affiliation: Affiliation) {
   const { world } = toSave(createMilestoneScenario("december-cia", { playerCount: 4, seed: 42 }));

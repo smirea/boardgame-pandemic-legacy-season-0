@@ -16,6 +16,7 @@
   const issued = $derived(AFFILIATIONS.filter((a) => passport.aliases[a].created));
   const seat = $derived(seatForPassport(view, color));
   const player = $derived(seat && view.game?.players[seat]);
+  let desk: HTMLElement;
   const task = $derived(scratch && color + "-" + scratch.affiliation + "-" + scratch.index);
   let completed = $state<string>();
   const pending = $derived(scratch && (task !== completed || passport.aliases[scratch.affiliation].coverScratched <= scratch.index));
@@ -43,6 +44,12 @@
   });
 
   $effect(() => { if (!task) completed = undefined; });
+  export function focusAfterFit() {
+    const target = desk.querySelector<HTMLElement>("[data-change-outfit]") ??
+      desk.querySelector<HTMLElement>('.closed[aria-pressed="true"]') ??
+      desk.querySelector<HTMLElement>(".close");
+    target?.focus({ preventScroll: true });
+  }
   function reveal() {
     if (!scratch || completed === task) return;
     completed = task;
@@ -54,7 +61,7 @@
   }
 </script>
 
-<section aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
+<section bind:this={desk} aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
   {@attach feedback("PassportDesk", () => ({ color, affiliation: selected }))}>
   <aside>
     {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
@@ -100,7 +107,7 @@
         <div class="open">
           <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={aliases[selected]}
             infections={passport.chronicInfections}
-            used={player && active === selected && view.game?.active === player.seat ? player.usedThisTurn : []}
+            used={showStatus && player?.passport === color && view.game?.active === player.seat ? player.usedThisTurn : []}
             onfit={scratch || aliases[selected].burned ? undefined : onfit}
             scratch={scratch && pending ? { ...scratch, onreveal: reveal } : undefined} />
         </div>

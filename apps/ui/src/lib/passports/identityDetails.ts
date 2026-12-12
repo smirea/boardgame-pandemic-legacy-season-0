@@ -1,5 +1,13 @@
 import { pack, type AliasView } from "@repo/game";
 
+export function occupationDetails(id: AliasView["occupation"], used: readonly string[]) {
+  const key = id === "aluminum-salesperson" ? "aluminum-take" : id;
+  return {
+    occupation: id && pack.occupationById[id],
+    occupationStatus: key && used.includes(key) ? "Used this turn" : "",
+  };
+}
+
 export function assetDetails(item: AliasView["assets"][number], used: readonly string[]) {
   const asset = pack.assetById[item.id];
   const city = item.city && pack.cityById[item.city].name;
@@ -14,7 +22,7 @@ export function liabilityDetails(item: AliasView["liabilities"][number]) {
 
 export function identityDetails(alias: AliasView, used: readonly string[] = []) {
   return {
-    occupation: alias.occupation && pack.occupationById[alias.occupation],
+    ...occupationDetails(alias.occupation, used),
     specialty: alias.specialization && pack.specializationById[alias.specialization],
     cover: alias.coverTrackLength - alias.coverScratched,
     assets: alias.assets.map(item => {

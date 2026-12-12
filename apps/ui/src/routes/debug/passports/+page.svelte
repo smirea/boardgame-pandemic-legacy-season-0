@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { AFFILIATIONS, PASSPORT_COLORS, booklets, pack, type Affiliation, type PassportColor } from "@repo/game";
+  import { AFFILIATIONS, PASSPORT_COLORS, booklets, pack, type Affiliation, type Command, type EngineState, type PassportColor } from "@repo/game";
+  import Booklets from "#lib/campaign/Booklets.svelte";
   import PassportDesk from "#lib/passports/PassportDesk.svelte";
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import Impression from "#lib/passports/travel/Impression.svelte";
   import { readPalette } from "#lib/scene/palette.ts";
-  import { example, inventory, mitigation, scenes, visits, type Scene } from "./inventory.ts";
+  import { example, inventory, mitigation, scenes, turnFixture, visits, type Scene } from "./inventory.ts";
 
   const palette = readPalette();
   const source = inventory();
@@ -16,6 +17,11 @@
   let message = $state("");
   let closed = $state(false);
   let advance = $state(false);
+  let away = $state(false);
+  let readOnly = $state(false);
+  let played = $state.raw<EngineState>();
+  const fixture = $derived(turnFixture(scene));
+  const turn = $derived(fixture?.(played));
   const track = $derived(pack.passportTracks[`${color}-${affiliation}`]);
   const last = $derived(scene === "Batch" ? track.indexOf("burned") : Math.min(index, track.indexOf("burned")));
   const mark = $derived(scene === "Batch" && !advance ? last - 1 : last);
@@ -32,7 +38,15 @@
     }
   });
 
+  function send(command: Command) {
+    if (!turn) throw new Error("Missing passport turn");
+    played = turn.send(command);
+    return null;
+  }
+
   function reset() {
+    played = undefined;
+    away = readOnly = false;
     revision++;
     result = undefined;
     message = "";
@@ -45,18 +59,29 @@
     <select aria-label="Example" bind:value={scene} onchange={reset}>
       {#each scenes as label (label)}<option>{label}</option>{/each}
     </select>
-    <select aria-label="Operative" bind:value={color} onchange={reset}>
-      {#each PASSPORT_COLORS as option (option)}<option>{option}</option>{/each}
-    </select>
-    {#if scene !== "First issue" && scene !== "No issue" && scene !== "Prologue"}
-      <select aria-label="Open booklet" bind:value={affiliation} onchange={reset}>
-        {#each AFFILIATIONS as option (option)}<option>{option}</option>{/each}
+    {#if turn}
+      {@const { player, burn } = turn}
+      {#each turn.choices as item (item.key)}
+        <button type="button" onclick={() => send(item.command)}>{item.label}</button>
+      {/each}
+      <button type="button" disabled={!turn.canUndo} onclick={() => send({ type: "UNDO", player })}>Undo</button>
+      <button type="button" onmousedown={event => event.preventDefault()} onclick={() => away = !away}>{away ? "Reclaim control" : "Pass control"}</button>
+      <button type="button" aria-pressed={readOnly} onclick={() => readOnly = !readOnly}>Read only</button>
+      <button type="button" disabled={!turn.active} onmousedown={event => event.preventDefault()} onclick={() => played = burn()}>Burn active alias</button>
+    {:else}
+      <select aria-label="Operative" bind:value={color} onchange={reset}>
+        {#each PASSPORT_COLORS as option (option)}<option>{option}</option>{/each}
       </select>
-    {/if}
-    {#if scene === "Scratch"}
-      <select aria-label="Cover index" value={mark} onchange={(e) => { index = Number(e.currentTarget.value); reset(); }}>
-        {#each track.slice(0, track.indexOf("burned") + 1) as _, n (n)}<option value={n}>Index {n}</option>{/each}
-      </select>
+      {#if scene !== "First issue" && scene !== "No issue" && scene !== "Prologue"}
+        <select aria-label="Open booklet" bind:value={affiliation} onchange={reset}>
+          {#each AFFILIATIONS as option (option)}<option>{option}</option>{/each}
+        </select>
+      {/if}
+      {#if scene === "Scratch"}
+        <select aria-label="Cover index" value={mark} onchange={(e) => { index = Number(e.currentTarget.value); reset(); }}>
+          {#each track.slice(0, track.indexOf("burned") + 1) as _, n (n)}<option value={n}>Index {n}</option>{/each}
+        </select>
+      {/if}
     {/if}
     <button type="button" onclick={reset}>Replay</button>
     {#if loss && !result && !closed}
@@ -71,14 +96,22 @@
       <button type="button" onclick={() => { advance = true; message = ""; }}>Next mark</button>
     {/if}
     <output>{message}</output>
-    {#if !loss}
+    {#if !loss && !turn}
       <a href="/character-builder">Character builder</a>
       <a href="#inventory">All booklets ↓</a>
       <a href="#visas">All visas ↓</a>
     {/if}
   </header>
   {#key revision}
-    {#if closed}
+    {#if turn}
+      {@const { player } = turn}
+      {#if closed}
+        <button type="button" onclick={() => closed = false} {@attach button => { button.focus({ preventScroll: true }); }}>Reopen desk</button>
+      {:else}
+        <Booklets {palette} view={turn.view} color={turn.color} onclose={() => closed = true}
+          session={{ player, localPlayers: away ? [] : [player], readOnly, send }} />
+      {/if}
+    {:else if closed}
       <button type="button" onclick={reset}>Reopen desk</button>
     {:else}
       <PassportDesk {view} {palette} {color} initial={affiliation} onclose={() => closed = true}
@@ -124,6 +157,9 @@
   output, header strong { margin-right: auto; }
   a:hover { text-decoration: underline; }
   button, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
+  .example header { flex-wrap: wrap; }
+  button:disabled { opacity: 0.5; }
+  button[aria-pressed="true"] { outline: 0.1rem solid; }
   section header { position: sticky; top: 0; z-index: 1; }
   .specimen { width: 74rem; height: 49rem; margin: var(--space-3) auto; }
   .stamps {
