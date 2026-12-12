@@ -8,6 +8,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { actionHint, actionRows, decisionTitles, escalationStep, nameOf, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
@@ -29,6 +30,7 @@
     onlog: () => void;
   } = $props();
   const palette = $derived(stock.palette);
+  const guide = getGuide();
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
   const shared = $derived(game.pendingTop?.t === "place-counter-surveillance");
@@ -85,7 +87,7 @@
       {/key}
     {/if}
     {#if view.phase === "playing.actions" && !game.pendingTop}
-      <div class="tally">
+      <div class="tally" {@attach guide?.mark("actions")}>
         <strong>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>
         {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
       </div>

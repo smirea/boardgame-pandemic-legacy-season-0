@@ -188,7 +188,7 @@
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution {session} {palette} {onmenu} />
           {:else if moment}
-            <Briefing {session} {assets} {moment} />
+            <Briefing {session} {assets} {moment} paused={paused || aside || inspecting} />
           {:else if inventory}
             <GameBox {view} {palette} task={{ kind: "inventory" }} />
           {:else if stage === "passports" && booklets}

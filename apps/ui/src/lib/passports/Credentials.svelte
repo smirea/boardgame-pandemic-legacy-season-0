@@ -66,7 +66,7 @@
     <article>
       <h2><span {@attach fitLine}>{job.name}</span></h2>
       <img class="plate" src={occupationPrint(job.id)} alt="" />
-      <p><RulesCopy text={job.text} />
+      <p><RulesCopy help text={job.text} />
         {#if occupationStatus}<strong>{occupationStatus}</strong>{/if}
       </p>
       <svg width="0" height="0" aria-hidden="true">
@@ -78,7 +78,7 @@
     </article>
   {/if}
   {#if special}
-    <p class="special"><strong>{special.name}</strong> <RulesCopy text={special.text} /></p>
+    <p class="special"><strong>{special.name}</strong> <RulesCopy help text={special.text} /></p>
   {/if}
   {#if alias.assets.length || alias.liabilities.length || stamps.length}
     <div class="records">

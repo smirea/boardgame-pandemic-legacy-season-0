@@ -2,8 +2,9 @@ import type { CityId, Phase, PlayerView } from "@repo/game";
 import type { Pile } from "#lib/scene/cardMoves.ts";
 import type { Topic } from "./topics.ts";
 
-type Target = { pile: Pile } | { city: CityId | "last-threat" | "active" };
-type Step = { topic: Topic; target: Target; afterDraw?: number };
+export type Landmark = "objectives" | "actions";
+type Target = { pile: Pile } | { city: CityId | "last-threat" } | { landmark: Landmark };
+type Step = { topic: Topic; target: Target; afterDraw?: number; example?: "known-target" };
 export type Sequence = {
   id: string;
   phase?: Phase;
@@ -29,8 +30,8 @@ export const sequences: readonly Sequence[] = [
   {
     id: "first-turn", phase: "playing.actions", opening: true, actionsLeft: 4,
     steps: [
-      { topic: "turn", target: { city: "active" } },
-      { topic: "objectives", target: { city: "active" } },
+      { topic: "turn", target: { landmark: "actions" } },
+      { topic: "objectives", target: { landmark: "objectives" }, example: "known-target" },
       { topic: "identify", target: { city: "washington" } },
     ],
   },

@@ -1,5 +1,6 @@
 import type { CityId, RuleId } from "@repo/game";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
+import { discoveries } from "./discoveries.ts";
 
 export type Illustration =
   | { kind: "city"; city: CityId; pieces: readonly AnySymbolId[] }
@@ -11,7 +12,7 @@ export type FieldNote = {
   symbol: AnySymbolId;
   figure: Illustration;
   points: readonly [string, string, ...string[]];
-  requires?: RuleId;
+  requires?: RuleId | "briefcase" | "chronic" | "relapse" | "deepCover";
 };
 
 export const notes = {
@@ -20,8 +21,8 @@ export const notes = {
     symbol: "allied",
     figure: { kind: "regions" },
     points: [
-      "Match the patterned region to find hidden targets.",
-      "The badge sets flight costs and which teams work here.",
+      "Pattern = region for clues. Badge = affiliation for teams.",
+      "Flying commercially? Show or discard the destination card as above.",
     ],
   },
   opening: {
@@ -38,8 +39,8 @@ export const notes = {
     symbol: "agent",
     figure: { kind: "city", city: "paris", pieces: ["agent", "agent", "agent"] },
     points: [
-      "Threats place them at setup and turn end.",
-      "A fourth triggers an Incident.",
+      "Threats place them at setup and turn end. A fourth triggers an Incident.",
+      "Starting here is safe unless you see eyes.",
       "One action removes one here. An active team clears all.",
     ],
   },
@@ -49,7 +50,7 @@ export const notes = {
     figure: { kind: "city", city: "paris", pieces: ["agent", "agent", "agent", "incident"] },
     points: [
       "Leave three agents and mark the city. Everyone there loses one cover unless sheltered by a safehouse.",
-      "Resolve the bottom Threat card. No automatic spread.",
+      "Apply the bottom Threat card’s effect. Agents don’t spread to neighbors.",
     ],
   },
   surveillance: {
@@ -106,10 +107,13 @@ export const notes = {
   objectives: {
     title: "Acquire targets",
     symbol: "target",
-    figure: { kind: "city", city: "paris", pieces: ["van-allied", "target"] },
+    figure: { kind: "steps", steps: [
+      { symbol: "allied", label: "City badge" }, { symbol: "van-allied", label: "Matching team" },
+      { symbol: "target", label: "Acquire" },
+    ] },
     points: [
       "Check the objective for the cities and number of teams you need.",
-      "Get matching teams into position. Spend an action to acquire the targets from anywhere.",
+      "Position matching teams. From anywhere, spend one action to acquire one objective’s targets.",
     ],
   },
   identify: {
@@ -188,6 +192,7 @@ export const notes = {
       "Playing one costs no action. Follow the card’s timing, even on another player’s turn.",
     ],
   },
+  ...discoveries,
 } as const satisfies Record<string, FieldNote>;
 
 export type Topic = keyof typeof notes;

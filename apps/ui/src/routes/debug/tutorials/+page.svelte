@@ -4,21 +4,31 @@
   } from "@repo/game";
   import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { groups, type Card } from "#lib/cards/catalog.ts";
+  import HeldCard from "#lib/cards/HeldCard.svelte";
+  import { loadCardStock } from "#lib/cards/print.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { readPalette } from "#lib/scene/palette.ts";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { cardTopics } from "#lib/tutorial/cards.ts";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import RuleCard from "#lib/tutorial/RuleCard.svelte";
+  import PrintNotes from "#lib/tutorial/PrintNotes.svelte";
   import { sequences } from "#lib/tutorial/sequences.ts";
   import { notes, type Topic } from "#lib/tutorial/topics.ts";
   import { lines } from "../story/readings.ts";
   import { lineKey } from "#lib/tutorial/terms.ts";
 
   const palette = readPalette();
+  const stock = loadCardStock();
+  const cards = groups.map(group => ({
+    ...group,
+    cards: group.cards.map(card => ({ card, front: cardTopics(card, false), back: cardTopics(card, true) })),
+  }));
   const topics = Object.keys(notes) as Topic[];
   const examples = lines.filter(l => dialogue[lineKey(l.reading.ref, l.index)]?.length);
   const opener = lines.find(l => l.reading.ref === "legacy/00-01")!;
@@ -26,6 +36,8 @@
   let revision = $state(0);
   let autoplay = $state(false);
   let session = $state.raw<GameSession>();
+  let face = $state.raw<Card>();
+  let reverse = $state(false);
   let desk = $state.raw<ReturnType<typeof loadDeskAssets>>();
   let top = $state<HTMLElement>();
   const guide = provideGuide(() => session?.view?.campaign);
@@ -34,6 +46,14 @@
     soundscape.stopVoice();
     session?.close();
     session = undefined;
+    face = undefined;
+  }
+
+  function inspect(card: Card, back = false) {
+    stop();
+    face = card;
+    reverse = back;
+    top?.scrollIntoView();
   }
 
   function show(entry: typeof current, voice = false) {
@@ -77,10 +97,27 @@
     <button onclick={() => guide.toggle()} aria-pressed={guide.enabled}>Tutorials {guide.enabled ? "on" : "off"}</button>
     <button onclick={() => guide.reset()}>Forget tips</button>
     <button onclick={() => document.getElementById("notes")?.scrollIntoView()}>All notes ↓</button>
+    <button onclick={() => document.getElementById("script")?.scrollIntoView()}>Dialogue ↓</button>
+    <button onclick={() => document.getElementById("cards")?.scrollIntoView()}>Cards ↓</button>
     {#if soundscape.voicePlaying}<output>{soundscape.voiceSeconds.toFixed(1)} s</output>{/if}
   </nav>
   <div class="stage">
-    {#if session && desk}
+    {#if face}
+      {@const id = `${face.id}/${reverse}`}
+      {@const covered = cardTopics(face, reverse)}
+      <div class="spread">
+        {#await stock then assets}
+          <div class="card">
+            <HeldCard stock={assets} card={face} flipped={reverse} onturn={() => reverse = !reverse} />
+          </div>
+        {/await}
+        {#if covered.length && guide.enabled}
+          <PrintNotes {id} topics={covered} {palette} paused={false} />
+        {:else}
+          <p>{face.title} · {reverse ? "Back" : "Front"} · {guide.enabled ? "No applicable notes" : "Tutorials off"}</p>
+        {/if}
+      </div>
+    {:else if session && desk}
       {#await desk}
         Preparing the desk…
       {:then assets}
@@ -110,13 +147,26 @@
   {#each sequences as sequence (sequence.id)}
     <p><strong>{sequence.phase ?? sequence.decision}</strong> · {sequence.steps.map(s => notes[s.topic].title).join(" → ")}</p>
   {/each}
-  <h2>Dialogue references</h2>
-  {#each examples as item (lineKey(item.reading.ref, item.index))}
+  <h2 id="script">Dialogue · {examples.length} annotated of {lines.length}</h2>
+  {#each lines as item (lineKey(item.reading.ref, item.index))}
     {@const key = lineKey(item.reading.ref, item.index)}
     <article>
       <button onclick={() => show(item, true)}>{key} ↗</button>
       <p><RulesCopy text={item.line.text} mentions={dialogue[key]} help quoted /></p>
     </article>
+  {/each}
+  <h2 id="cards">Cards · {cards.reduce((count, group) => count + group.cards.length, 0)}</h2>
+  {#each cards as group (group.id)}
+    <h3>{group.name} · {group.cards.length}</h3>
+    {#each group.cards as { card, front, back } (card.id)}
+      <article>
+        <button onclick={() => inspect(card)}>{card.id} ↗</button>
+        <p>{card.title} · {front.map(topic => notes[topic].title).join(" · ") || "No notes"}</p>
+        {#if card.back}
+          <button onclick={() => inspect(card, true)}>Back · {back.map(topic => notes[topic].title).join(" · ") || "No notes"} ↗</button>
+        {/if}
+      </article>
+    {/each}
   {/each}
   <button onclick={() => top?.scrollIntoView()}>Rehearse ↑</button>
 </section>
@@ -128,9 +178,13 @@
   button:hover, button[aria-pressed=true] { color: var(--signal-attention); }
   output { font-variant-numeric: tabular-nums; }
   .stage { position: relative; min-height: 0; }
+  .spread { display: grid; height: 100%; grid-template-columns: minmax(0, 33rem) minmax(0, 28rem); justify-content: center;
+    align-items: center; gap: var(--space-8); }
+  .card { width: min(100%, 40vh); justify-self: center; }
   section { padding: var(--space-6); display: grid; gap: var(--space-3); }
   .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(27rem, 1fr)); gap: var(--space-4); }
   h1, h2 { font-family: var(--font-display); font-size: var(--font-size-display); }
   article { align-items: start; border-top: 1px solid var(--border-strong); }
   article button { min-width: 12rem; }
+  article p { flex: 1; }
 </style>

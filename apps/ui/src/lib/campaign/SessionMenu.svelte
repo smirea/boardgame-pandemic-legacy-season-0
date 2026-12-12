@@ -8,6 +8,7 @@
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { describePhase } from "#lib/session/saves.ts";
   import type { GameSession } from "#lib/session/session.svelte.ts";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
   let { session, palette, onclose, onexit }: {
     palette: Palette;
@@ -16,6 +17,7 @@
     onexit: (force?: boolean) => void;
   } = $props();
   const inspection = tableInspection(() => true);
+  const guide = getGuide();
   let status = $state("");
   let confirming = $state(false);
   let saving = $state(false);
@@ -44,6 +46,12 @@
     {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}
     {#if session.view}<p>{describePhase(session.view)}</p>{/if}
     <AudioMixer />
+    {#if guide}
+      <div>
+        <button type="button" aria-pressed={guide.enabled} onclick={() => guide.toggle()}>Tutorials {guide.enabled ? "on" : "off"}</button>
+        <button type="button" onclick={() => { guide.reset(); status = "This campaign’s tips will appear again."; }}>Reset tips</button>
+      </div>
+    {/if}
     {#if session.mode !== "join"}
       <div>
         <button type="button" disabled={saving} onclick={save}>{saving ? "Saving…" : "Save now"}</button>

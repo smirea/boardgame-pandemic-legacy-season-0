@@ -8,6 +8,7 @@ import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { getCardArtUrl } from "./artManifest.generated.ts";
 
 type Slip = {
+  rule?: RuleId;
   title: string;
   text: string;
   mark?: string;
@@ -42,12 +43,12 @@ function rule(letter: RuleId): Slip {
   if (letter === "A") {
     const [text, title, example] = entry.text.split(/\n\nThe sticker shows a sample Restriction card, (.+?)\. The card reads: /);
     if (!text || !title || !example) throw new Error("Missing sample restriction in rule A");
-    return { title: entry.title, text, mark, example: { title, text: example } };
+    return { title: entry.title, text, mark, rule: letter, example: { title, text: example } };
   }
   const text = entry.text
     .replace("Add Disease cubes to cities with a starting intensity.", "Add Disease cubes to cities with a starting intensity (1, 2 or 3).")
     .replace("+1 surveillance", "+1 Surveillance");
-  return { title: entry.title, text, icon: symbols[letter], mark };
+  return { title: entry.title, text, icon: symbols[letter], mark, rule: letter };
 }
 
 export function printedFields(ref: string, reverse: boolean, body: string) {

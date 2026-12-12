@@ -20,6 +20,7 @@
   import { getReadingDisposition, normalizeReadingRef } from "#lib/story/dispositions.ts";
   import { sheetCount } from "#lib/story/boxPlan.ts";
   import { storyLine } from "#lib/story/reading.ts";
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { catalog, extras, lines, readings } from "./readings.ts";
 
   const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "sound", "recordings"] as const;
@@ -40,6 +41,7 @@
   let door41 = $state(false);
   const shown = $derived(readingForPlayers(reading, line, door41));
   const palette = readPalette();
+  provideGuide();
   let autoplayVoice = $state(true);
   let complete = $state(false);
   let hold = $state(false);

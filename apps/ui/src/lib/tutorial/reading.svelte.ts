@@ -6,14 +6,22 @@ import { lineKey } from "./terms.ts";
 import type { Topic } from "./topics.ts";
 
 const readingKey = Symbol("Tutorial reading");
-type Line = { id: string; ref: string; line: number; paused: boolean };
+type Line = { id: string; paused: boolean } & (
+  { ref: string; line: number } | { topics: readonly Topic[] }
+);
 
 export function provideReading(source: () => Line) {
   const guide = getGuide();
   const moment = $derived(source().id);
-  const key = $derived(lineKey(source().ref, source().line));
-  const entries = $derived((dialogue[key] ?? []).filter(m => guide?.allows(m.topic)));
-  const topics = $derived([...new Set(entries.map(m => m.topic))]);
+  const entries = $derived.by(() => {
+    const line = source();
+    if ("topics" in line) return [];
+    return (dialogue[lineKey(line.ref, line.line)] ?? []).filter(m => guide?.allows(m.topic));
+  });
+  const topics = $derived.by(() => {
+    const line = source();
+    return "topics" in line ? line.topics.filter(t => guide?.allows(t)) : [...new Set(entries.map(m => m.topic))];
+  });
   let hover = $state<Topic>();
   let picked = $state<Topic>();
   let muted = $state(false);
@@ -24,8 +32,7 @@ export function provideReading(source: () => Line) {
   $effect.pre(() => {
     void moment;
     void guide?.generation;
-    const list = topics;
-    available = list.filter(topic => !guide?.seen(topic));
+    available = untrack(() => topics.filter(topic => !guide?.seen(topic)));
     hover = picked = last = undefined;
     muted = false;
   });
@@ -41,7 +48,8 @@ export function provideReading(source: () => Line) {
     }
   });
 
-  const active = $derived(paused ? undefined : hover ?? picked ?? (muted ? undefined : last));
+  const requested = $derived(hover ?? picked ?? (muted ? undefined : last));
+  const active = $derived(!paused && requested && topics.includes(requested) ? requested : undefined);
   $effect(() => {
     const topic = active;
     if (topic) untrack(() => guide?.remember(topic));
@@ -51,8 +59,9 @@ export function provideReading(source: () => Line) {
     get entries() { return entries; },
     get topics() { return topics; },
     get active() { return active; },
-    get manual() { return !!(picked || hover); },
-    preview(topic?: Topic) { hover = topic; },
+    get description() { return `tutorial-${moment}`; },
+    preview(topic: Topic) { hover = topic; },
+    leave(topic: Topic) { if (hover === topic) hover = undefined; },
     select(topic: Topic) { picked = topic; hover = undefined; },
     dismiss() { hover = picked = undefined; muted = true; },
   };

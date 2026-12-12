@@ -9,7 +9,8 @@
   import RuleCard from "./RuleCard.svelte";
   import { sequenceFor } from "./sequences.ts";
 
-  let { view, palette, table, hidden, guide }: {
+  let { view, palette, table, hidden, guide, frame }: {
+    frame?: HTMLElement;
     guide: Guide;
     view: PlayerView;
     palette: Palette;
@@ -42,14 +43,21 @@
   const visible = $derived(!closed && !hidden && !guide.suspended() && !!step && guide.allows(step.topic));
   const lastCity = $derived(step && "city" in step.target && step.target.city === "last-threat" ?
     view.game?.threatDiscard.at(-1)?.city : undefined);
+  const goal = $derived(step?.example === "known-target" ?
+    view.game?.objectives.find(o => o.status === "active" && o.targetCities?.length === 1)?.positions[0] : undefined);
   const target = $derived.by(() => {
     if (!surface || !step || !view.game) return;
-    const game = view.game;
     const place = step.target;
+    if ("landmark" in place) {
+      const element = guide.landmarks.get(place.landmark);
+      if (!element || !frame) return;
+      const box = element.getBoundingClientRect();
+      const parent = frame.getBoundingClientRect();
+      return { x: box.left - parent.left - 5, y: box.top - parent.top + box.height / 2, radius: 0, box };
+    }
     if ("pile" in place) return { ...surface.toScreen(PILES[place.pile]), radius: 69 };
-    const city = place.city === "active" ? game.players[game.active].location :
-      place.city === "last-threat" ? lastCity : place.city;
-    if (!city) return { ...surface.toScreen(PILES.reserve), radius: 58 };
+    const city = place.city === "last-threat" ? lastCity : place.city;
+    if (!city) return { ...surface.toScreen(PILES.threat), radius: 58 };
     return { ...surface.toScreen(CITY_POS[city]), radius: 44 };
   });
 
@@ -67,21 +75,25 @@
 <svelte:window onkeydown={key} />
 
 {#if visible && sequence && step && target && surface}
-  {@const left = target.x > surface.width * 0.405}
+  {@const left = !target.box && target.x > surface.width * 0.405}
   {@const x = left ? surface.width * 0.025 : surface.width * 0.785 - width}
   {@const y = left ? Math.min(surface.height * 0.45, surface.toScreen(PILES.threat).y - surface.height * 0.1 - height / 2) : surface.height * 0.45}
-  {@const end = left ? x + width : x}
+  {@const end = left || target.box ? x + width : x}
   {@const radius = target.radius * surface.width / 1440}
   {@const angle = Math.atan2(y - target.y, end - target.x)}
   <svg class="pointer" width={surface.width} height={surface.height} aria-hidden="true">
     <g>
-      <circle cx={target.x} cy={target.y} r={radius} />
+      {#if target.box}
+        <rect x={target.x} y={target.y - target.box.height / 2 - 4} width={target.box.width + 10} height={target.box.height + 8} rx="4" />
+      {:else}
+        <circle cx={target.x} cy={target.y} r={radius} />
+      {/if}
       <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={end} y2={y} />
     </g>
   </svg>
   <div class="instruction" bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
     aria-live="polite">
-    <RuleCard {palette} topic={step.topic} group={Math.floor(draws / 3)}
+    <RuleCard {palette} topic={step.topic} group={Math.floor(draws / 3)} {goal}
       city={lastCity} agents={lastCity && view.game ? view.game.cities[lastCity].agents : undefined}>
       {#snippet controls()}
         {#if sequence.steps.length > 1}

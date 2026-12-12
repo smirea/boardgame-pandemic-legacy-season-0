@@ -135,7 +135,7 @@
     </div>
   {/if}
   {#if guide && !session.readOnly}
-    <TableLesson {view} {guide} palette={assets.palette} {table} hidden={!teaching || covered || motion.busy} />
+    <TableLesson {view} {guide} frame={anchor} palette={assets.palette} {table} hidden={!teaching || covered || motion.busy} />
   {/if}
 </div>
 

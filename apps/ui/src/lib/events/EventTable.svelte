@@ -14,6 +14,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import { label, printFor, summary } from "./labels.ts";
   import type { EventSelection } from "./selection.svelte.ts";
 
@@ -130,10 +131,11 @@
       <aside>
         <div class="face"><PlayingCard {stock} card={inspecting ?? card} /></div>
         {#if inspecting}<strong>{inspecting.title}</strong>{/if}
+        {#key inspecting ?? card}<RuleLinks card={inspecting ?? card} />{/key}
       </aside>
       <div class="targets" bind:this={targets} class:hands={groups.length > 1 && groups.every(g => "hand" in g)} style:--hands={groups.length}>
         {#if !onplay || !groups.length}
-          <div class="rule"><RulesCopy text={card.text} /></div>
+          <div class="rule"><RulesCopy help text={card.text} /></div>
         {:else}
           {#each groups as group, i (i)}
             {#if "cities" in group}

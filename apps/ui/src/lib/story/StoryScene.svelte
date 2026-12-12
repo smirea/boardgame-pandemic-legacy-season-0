@@ -15,7 +15,7 @@
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import { provideReading } from "#lib/tutorial/reading.svelte.ts";
-  import RuleCard from "#lib/tutorial/RuleCard.svelte";
+  import NotePanel from "#lib/tutorial/NotePanel.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import ReadingPrint from "./ReadingPrint.svelte";
   import { sheetCount } from "./boxPlan.ts";
@@ -39,6 +39,13 @@
   let portraitInPrint = $state(false);
   let captionInPrint = $state(false);
   let scan = $state(false);
+  $effect(() => {
+    const moment = id;
+    if (autoplayVoice) untrack(() => { if (!sheet && soundscape.unlocked) replay(); });
+    return () => {
+      if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
+    };
+  });
   const reader = provideReading(() => ({ id, ref: reading.ref, line, paused }));
   const annotated = $derived(reader.entries.length > 0);
   const solo = $derived(!assessment && !annotated && (!portrait || portraitInPrint));
@@ -86,12 +93,6 @@
     if (current?.line.voiceUrl) soundscape.playStoryVoice(current.actor.id, id, current.line.voiceUrl);
   }
 
-  function dismissNote(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !reader.active || event.defaultPrevented || paused) return;
-    event.preventDefault();
-    reader.dismiss();
-  }
-
   $effect(() => {
     const moment = id;
     const reduced = soundscape.prefersReduced;
@@ -108,16 +109,7 @@
     });
   });
 
-  $effect(() => {
-    const moment = id;
-    if (autoplayVoice) untrack(() => { if (!sheet && soundscape.unlocked) replay(); });
-    return () => {
-      if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
-    };
-  });
 </script>
-
-<svelte:window onkeydown={dismissNote} />
 
 <section
   class="scene" class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
@@ -126,7 +118,7 @@
 >
   <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
     {#key id}
-      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} bind:captionInPrint bind:portraitInPrint bind:scan />
+      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} {paused} bind:captionInPrint bind:portraitInPrint bind:scan />
     {/key}
   </div>
   <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>
@@ -144,23 +136,7 @@
     {/if}
     {#if current && (portrait || recorded || annotated)}
       <article>
-        {#if reader.active}
-          {@const index = reader.topics.indexOf(reader.active)}
-          <div class="reference" aria-live="polite" aria-atomic="true">
-            <RuleCard {palette} topic={reader.active}>
-              {#snippet controls()}
-                {#if reader.topics.length > 1}
-                  <button type="button" aria-label="Previous explanation" disabled={index < 1}
-                    onclick={() => reader.select(reader.topics[index - 1]!)}>←</button>
-                  <span>{index + 1} / {reader.topics.length}</span>
-                  <button type="button" aria-label="Next explanation" disabled={index + 1 === reader.topics.length}
-                    onclick={() => reader.select(reader.topics[index + 1]!)}>→</button>
-                {/if}
-                <button type="button" class="hide" onclick={() => reader.dismiss()}>Close</button>
-              {/snippet}
-            </RuleCard>
-          </div>
-        {/if}
+        <NotePanel {palette} above />
         {#if recorded}
           <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
             {#each [0, 1] as reel (reel)}
@@ -228,13 +204,6 @@
   .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
   .stage article { grid-row: 2; }
   .stage footer { grid-row: 3; }
-  .reference { position: absolute; bottom: calc(100% + var(--space-3)); right: 0; width: min(100%, 30rem);
-    animation: offer var(--duration-fast) var(--ease-mechanical); }
-  .reference button { font-size: var(--font-size-label); padding: var(--space-1) var(--space-3); color: var(--ink-primary); }
-  .reference button:disabled { opacity: 0.4; }
-  .reference .hide { margin-left: auto; }
-  .reference span { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  @keyframes offer { from { opacity: 0; transform: translateY(0.5rem) rotate(1deg); } }
   .tally { display: grid; align-items: center; justify-content: center; }
   .scoring { grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-4); }
   .scoring article, .scoring footer { grid-column: 1 / -1; }

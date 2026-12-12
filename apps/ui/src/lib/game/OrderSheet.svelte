@@ -81,7 +81,7 @@
         <button type="button" onclick={oncancel} aria-label="Cancel order">×</button>
       </header>
       {#if issued && plan.kind !== "single"}
-        <p class="rule"><RulesCopy text={issued.text} /></p>
+        <p class="rule"><RulesCopy help text={issued.text} /></p>
       {/if}
       {#if plan.kind === "single"}
         {@render confirm(plan.item)}
@@ -176,7 +176,7 @@
   {#if item.symptomsOnArrival}
     <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
   {/if}
-  {#if gear}<RulesCopy text={gear.text} />{/if}
+  {#if gear}<RulesCopy help text={gear.text} />{/if}
   {#if item.passengers?.length}
     <fieldset>
       <legend>Carry teams · {order.carry.length} of {item.passengers.length}</legend>

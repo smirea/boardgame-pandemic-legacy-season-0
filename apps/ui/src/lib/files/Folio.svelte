@@ -8,8 +8,13 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { bookGutterTextureUrl, paperTextureUrl } from "#lib/surfaces/materials.ts";
-  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { dialogue } from "#lib/tutorial/dialogue.ts";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { symbolNotes } from "#lib/tutorial/references.ts";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { passagesFor } from "#lib/tutorial/terms.ts";
   import type { Leaf } from "./documents.ts";
 
   let { title, leaves, palette, section }: {
@@ -45,17 +50,23 @@
     entries.find(entry => entry.key === cursor) ?? entries[0]);
   const index = $derived(current?.position ?? 0);
   const leaf = $derived(current?.item);
+  const guide = getGuide();
   const symbols = $derived(section === "manual" && leaf && !["Page 01", "Page 02", "Page 03"].includes(leaf.source));
   const passages = $derived.by(() => {
     if (!leaf) return [];
     const body = leaf.text.toLowerCase();
     let offset = 0;
-    return leaf.text.split(/(?<=\n|[.!?,;] )/).map(text => {
+    let parts: { text: string; ref?: string }[] = [{ text: leaf.text }];
+    for (const ref of leaf.readingRefs ?? []) {
+      parts = parts.flatMap(part => part.ref ? [part] : passagesFor(part.text, ref, ref.startsWith("legacy/"))
+        .map(p => ({ text: p.text, ref: p.quoted ? ref : undefined })));
+    }
+    return parts.flatMap(part => part.text.split(/(?<=\n|[.!?,;] )/).map(text => {
       const begin = offset;
       offset += text.length;
       const found = term && body.slice(begin, offset + term.length - 1).includes(term);
-      return { text, found };
-    });
+      return { text, found, ref: part.ref };
+    }));
   });
   const key = $derived(current?.key);
   const match = $derived(matches.findIndex(entry => entry.position === index));
@@ -143,13 +154,19 @@
   }
 
   function measure(node: HTMLElement) {
+    void guide?.enabled;
     const observer = new ResizeObserver(() => {
       if (node.clientWidth) {
         columns = Math.round(node.scrollWidth / node.clientWidth);
       }
     });
     observer.observe(node);
-    return () => { observer.disconnect(); columns = 1; };
+    function followFocus(event: FocusEvent) {
+      if (event.target instanceof HTMLElement && columns > 1)
+        part = Math.min(columns - 1, Math.floor(event.target.offsetLeft / node.clientWidth));
+    }
+    node.addEventListener("focusin", followFocus);
+    return () => { observer.disconnect(); node.removeEventListener("focusin", followFocus); columns = 1; };
   }
 </script>
 
@@ -245,6 +262,7 @@
                   {/if}
                 {/await}
               </div>
+              {#key card.id}<RuleLinks {card} />{/key}
             {:else if leaf.faceDown && stock}
               <div class="print">
                 {#await stock then ready}
@@ -255,7 +273,7 @@
               <dl>
                 {#each leaf.stock as item (item.name)}
                   <div>
-                    <dt><InlineSymbol id={item.symbol} /> {item.name}</dt>
+                    <dt><RuleTerm topic={symbolNotes[item.symbol]} symbol={item.symbol} text={item.name} /></dt>
                     <dd>{item.count}</dd>
                   </div>
                 {/each}
@@ -266,8 +284,8 @@
               <div class="pane">
                 <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}
                   style:translate={`${-column * 100}% 0`}>
-                  {#each passages as { text, found }, i (i)}
-                    <span class:found>{#if symbols}<RulesCopy {text} />{:else}{text}{/if}</span>
+                  {#each passages as { text, found, ref }, i (i)}
+                    <span class:found>{#if ref}<RulesCopy {text} quoted help mentions={dialogue[ref]} />{:else if symbols || (guide?.enabled && (card || leaf.readingRefs))}<RulesCopy {text} help />{:else}{text}{/if}</span>
                   {/each}
                 </div>
               </div>

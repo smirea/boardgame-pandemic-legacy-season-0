@@ -5,6 +5,9 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+
+  const guide = getGuide();
 
   let { view, palette, choosing, pinned, onpreview, oninspect }: {
     view: PlayerView;
@@ -30,7 +33,7 @@
   }
 </script>
 
-<nav aria-label="Objectives" {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
+<nav aria-label="Objectives" {@attach guide?.mark("objectives")} {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
     {@const marked = pinned?.id === o.id}
     {@const point = marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : o.positions.length === 1 ? o.positions[0] : undefined}

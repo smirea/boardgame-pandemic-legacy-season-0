@@ -23,8 +23,9 @@
 
   const guide = getGuide();
   const reading = getReading();
+  const interactive = $derived(!!guide?.enabled && help && !text.includes("{"));
   const terms = $derived.by(() => {
-    if (!guide?.enabled || !help || text.includes("{")) return [];
+    if (!guide || !interactive) return [];
     const found = quoted ? mentionsIn(text, mentions ?? reading?.entries ?? []) : ruleTerms(text);
     return found.filter(t => guide.allows(t.topic));
   });
@@ -34,7 +35,7 @@
 {#if quoted}
   {value}
 {:else}
-{#each parseRulesCopy(value) as segment, index (index)}
+{#each parseRulesCopy(value, !interactive) as segment, index (index)}
   {#if segment.kind === "text"}
     {segment.text}
   {:else if segment.kind === "symbol"}

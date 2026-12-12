@@ -40,11 +40,18 @@
   import { packagePrint, printedFields } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
-  import { lineKey } from "#lib/tutorial/terms.ts";
+  import { getReading } from "#lib/tutorial/reading.svelte.ts";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { cardTopics } from "#lib/tutorial/cards.ts";
+  import PrintNotes from "#lib/tutorial/PrintNotes.svelte";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
+  import { lineKey, passagesFor } from "#lib/tutorial/terms.ts";
 
   import type { storyLine } from "./reading.ts";
 
-  let { reading, line, palette, current, sheet, page = $bindable(0), portraitInPrint = $bindable(false), captionInPrint = $bindable(false), scan = $bindable(false) }: {
+  let { reading, line, palette, current, sheet, page = $bindable(0), introduce = false, paused = false, portraitInPrint = $bindable(false), captionInPrint = $bindable(false), scan = $bindable(false) }: {
+    introduce?: boolean;
+    paused?: boolean;
     reading: ReadingEntry;
     line: number;
     page?: number;
@@ -56,6 +63,8 @@
     scan?: boolean;
   } = $props();
   const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
+  const reader = getReading();
+  const guide = getGuide();
   const ref = $derived(normalizeReadingRef(reading.ref));
   const moment = $derived(`${reading.id}/${ref}/${line}`);
   const mentions = $derived(dialogue[lineKey(ref, line)]);
@@ -83,6 +92,9 @@
   const transcript = $derived(localTranscript ?? hasHeadshot(startsBack));
   let flipped = $state(false);
   const reverse = $derived(startsBack !== flipped);
+  const topics = $derived(guide?.enabled && print && !transcript ?
+    cardTopics(print, reverse).filter(t => guide.allows(t) && !reader?.topics.includes(t)) : []);
+  const coaching = $derived(introduce && topics.length > 0);
   const turnLabel = $derived(objective
     ? (reverse ? "Show setup" : "Show objective")
     : (reverse ? "Show front" : "Show back"));
@@ -94,7 +106,7 @@
   const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const fields = $derived(printedFields(ref, reverse, body));
-  const passages = $derived((fields?.intro ?? body).split(/("[^"]*"|“[^”]*”)/g));
+  const passages = $derived(passagesFor(fields?.intro ?? body, ref, reverse));
   let ready = $state(false);
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
@@ -115,13 +127,14 @@
   $effect.pre(() => {
     const legible = !print || transcript ? pages === 1 : !!text;
     scan = !!print && !transcript;
-    const quoted = passages.filter((_, index) => index % 2 === 1).join("");
+    const quoted = passages.filter(p => p.quoted).map(p => p.text).join("");
     portraitInPrint = !!print && !transcript && hasHeadshot(reverse);
     captionInPrint = !!caption && legible &&
       (words(text).includes(words(caption)) || words(quoted).includes(words(caption)));
   });
 
   function measure(element: HTMLElement) {
+    void guide?.enabled;
     const measurePages = () => {
       if (!element.clientWidth) return;
       columns = Math.max(1, Math.round(element.scrollWidth / element.clientWidth));
@@ -129,14 +142,22 @@
     };
     const observer = new ResizeObserver(measurePages);
     observer.observe(element);
+    function followFocus(event: FocusEvent) {
+      if (!(event.target instanceof HTMLElement) || columns < 2) return;
+      const delta = event.target.getBoundingClientRect().left - element.getBoundingClientRect().left;
+      page = Math.min(columns - 1, Math.max(0, Math.floor(delta / element.clientWidth)));
+    }
+    element.addEventListener("focusin", followFocus);
     document.fonts.addEventListener("loadingdone", measurePages);
     return () => {
       observer.disconnect();
+      element.removeEventListener("focusin", followFocus);
       document.fonts.removeEventListener("loadingdone", measurePages);
     };
   }
 
   function turn() {
+    reader?.dismiss();
     flipped = !flipped;
     page = 0;
     columns = 1;
@@ -144,6 +165,7 @@
   }
 
   function togglePrint() {
+    reader?.dismiss();
     if (!transcript && !sides[1]) flipped = false;
     localTranscript = !transcript;
     soundscape.playFoley("paper-slide");
@@ -153,6 +175,7 @@
   function move(delta: -1 | 1) {
     const next = page + delta;
     if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
+    reader?.dismiss();
     page = next;
     if (delta > 0 && page === sheet) previous.focus({ preventScroll: true });
     soundscape.playFoley("paper-slide");
@@ -160,7 +183,7 @@
 </script>
 
 {#key moment}
-<div class="evidence" class:archived={current === undefined} class:plain={!print && pages === 1}
+<div class="evidence" class:coaching class:archived={current === undefined && !introduce} class:plain={!print && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   <div class="object">
     {#if print && !transcript}
@@ -183,7 +206,7 @@
     {:else if inserts}
       <PaperSheet {palette} elevated crease>
         {#key page}
-          <PackageInsert sheet={inserts[page]!} source={reading.title} />
+          <PackageInsert sheet={inserts[page]!} source={reading.title} {mentions} />
         {/key}
       </PaperSheet>
     {:else}
@@ -194,7 +217,7 @@
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
                 {#each passages as passage, index (index)}
-                  <RulesCopy text={passage} help quoted={index % 2 === 1} {mentions} />
+                  <RulesCopy text={passage.text} help quoted={passage.quoted} {mentions} />
                 {/each}
                 {#if fields?.boxes}
                   <div class="marks">
@@ -215,7 +238,13 @@
       </PaperSheet>
     {/if}
   </div>
+  {#if coaching}
+    <PrintNotes id={`${moment}/${reverse}`} {palette} {topics} {paused} />
+  {/if}
   <nav aria-label="Inspect locally">
+    {#if !coaching && topics.length}
+      <RuleLinks {topics} />
+    {/if}
     {#if print}
       {#if !singleSide && (!transcript || sides[1])}
         <button type="button" onclick={turn} disabled={!transcript && !ready}>{turnLabel}</button>
@@ -237,6 +266,8 @@
 
 <style>
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }
+  .coaching { grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); }
+  .coaching nav { grid-column: 1; }
   .archived { padding-top: var(--space-12); }
   .plain { grid-template-rows: minmax(0, 1fr); gap: 0; }
   .plain nav { display: none; }
@@ -260,6 +291,7 @@
   .copy { height: 100%; column-width: 100cqw; column-gap: 0; column-fill: auto; white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--font-size-card-title); line-height: 1.4; transition: transform var(--duration-standard) var(--ease-mechanical); }
   nav { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
+  nav button { flex: none; }
   button, span { color: var(--ink-primary); background: var(--surface-chrome); padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; }
   button:enabled:not([aria-disabled="true"]):hover { color: var(--signal-attention); }

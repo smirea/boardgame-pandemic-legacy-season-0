@@ -5,7 +5,10 @@
   import { NO_MARKS, type CardMarks } from "#lib/cards/cityCard.ts";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
 
+  provideGuide();
   const failures = new PrintFailures();
   const assets = loadCardStock(failures);
   const marks = {
@@ -179,6 +182,7 @@
             </select>
           </label>
         {/if}
+        {#key item.id + reverse}<RuleLinks card={item} {reverse} />{/key}
         <p>{text}</p>
         {#if !original}<small>{item.source}</small>{/if}
       </aside>
@@ -189,7 +193,7 @@
             {@render printNotice(failures, ".tools button:enabled, p[tabindex]")}
             {@render controls()}
             <h2>{item.title}</h2>
-            {#key text}<p tabindex="0">{text}</p>{/key}
+            {#key text}<RuleLinks card={item} {reverse} /><p tabindex="0">{text}</p>{/key}
             <button type="button" onclick={() => inspector?.close()}>Close</button>
           </div>
         </div>

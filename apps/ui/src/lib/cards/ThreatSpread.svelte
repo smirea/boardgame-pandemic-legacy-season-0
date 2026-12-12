@@ -5,6 +5,7 @@
   import { threatCard } from "./catalog.ts";
   import type { CardStock } from "./print.ts";
   import PlayingCard from "./PlayingCard.svelte";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
 
   let { view, stock, onorder, onclose }: {
     view: PlayerView;
@@ -56,6 +57,9 @@
 <section aria-label="Threat deck" {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
   <header>
     <h2>{forecast ? "Forecast" : "Known threats"}</h2>
+    {#if cards.length}
+      <RuleLinks topics={cards.some(c => c.kind === "infection") ? ["threats", "infection"] : ["threats", "incident"]} />
+    {/if}
     {#if onclose}<button type="button" onclick={onclose}>Close</button>{/if}
   </header>
   {#if cards.length}

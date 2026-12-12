@@ -4,6 +4,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
 
@@ -43,7 +44,9 @@
   <aside>
     <h1>Event funding</h1>
     {#if focus}
-      <div class="preview"><PlayingCard stock={assets} card={getCard(`event/${focus}`)} /></div>
+      {@const card = getCard(`event/${focus}`)}
+      <div class="preview"><PlayingCard stock={assets} {card} /></div>
+      {#key card.id}<RuleLinks {card} />{/key}
       <p>{chosen.length} of {limit} funded</p>
     {/if}
     <footer>

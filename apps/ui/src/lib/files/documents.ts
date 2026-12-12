@@ -12,6 +12,7 @@ export type Leaf = {
   source: string;
   text: string;
   card?: string | Card;
+  readingRefs?: string[];
   references?: { card: Card; owner: string }[];
   faceDown?: boolean;
   art?: string;
@@ -105,15 +106,15 @@ export function intelligence(c: Campaign): Leaf[] {
         pack.debriefArchive[Number(r.ref.split("/")[1])]?.edges.some(e => e.targetId === item.id));
       const source = from ? `${title} · ${from.title}` : title;
       if (text.startsWith("FIELD REPORT")) return {
-        order, title: text.split("\n")[1]!, source, text: text.split("\n").slice(2).join("\n").trim(),
+        order, title: text.split("\n")[1]!, source, readingRefs: [id], text: text.split("\n").slice(2).join("\n").trim(),
       };
-      return { order, title, source: from?.title ?? "Intelligence", card: item.id,
+      return { order, title, source: from?.title ?? "Intelligence", card: item.id, readingRefs: from ? [id, from.ref] : [id],
         text: from ? text + "\n\n" + from.text : text };
     }
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
       id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;
     const card = legacy(id);
-    return { order, title, source: `Legacy ${card.code}`, text: mark ? card.backFlavor : text, mark };
+    return { order, title, source: `Legacy ${card.code}`, readingRefs: [id], text: mark ? card.backFlavor : text, mark };
   });
   for (const r of c.readings) {
     if (!["legacy/05-06", "legacy/06-01", "legacy/12-01", "legacy/sealed-12-01"].includes(r.ref)) continue;
@@ -123,7 +124,7 @@ export function intelligence(c: Campaign): Leaf[] {
     const may = c.intelFile.find(item => ["operations/62", "operations/63"].includes(item.id));
     const title = r.ref === "legacy/06-01" ? `May · ${may?.title ?? "No report"}`
       : r.ref === "legacy/05-06" ? "Transmission · Follow-up" : "Deployment · Follow-up";
-    leaves.push({ order: r.id, title, source: `Legacy ${card.code}`, text: debrief(c, found.targetId) });
+    leaves.push({ order: r.id, title, source: `Legacy ${card.code}`, readingRefs: [found.targetId], text: debrief(c, found.targetId) });
   }
   return leaves.sort((a, b) => a.order - b.order);
 }

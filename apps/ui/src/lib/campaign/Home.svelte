@@ -10,6 +10,7 @@
   import { storedName, type ActiveGameSession } from "#lib/session/stored.ts";
   import { LS } from "#lib/storage.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
   type Page = "new" | "host" | "join" | "resume" | "replay";
   type Summary = SavedGameSummary<CampaignSaveMeta>;
@@ -25,6 +26,7 @@
   } = $props();
 
   const palette = readPalette();
+  const guide = getGuide();
   const headings: Record<Page, string> = {
     new: "New campaign", host: "Host a table", join: "Join a table",
     resume: "Saved campaigns", replay: "Recordings",
@@ -194,6 +196,9 @@
                   <label>Your name <input bind:value={name} required autocomplete="off" maxlength="24" /></label>
                   <label>Room password · optional <input type="password" bind:value={password} autocomplete="new-password" maxlength="64" /></label>
                 {/if}
+                {#if guide}
+                  <label class="guide"><input type="checkbox" checked={guide.enabled} onchange={() => guide.toggle()} />Show tutorials on this device</label>
+                {/if}
                 <button type="submit" class="action" disabled={busy || !name.trim() || (page === "join" && !code.trim())}>
                   {busy ? "Opening…" : page === "join" ? "Join table →" : page === "host" ? "Host online →" : selected ? "Continue →" : "Play on one screen →"}
                 </button>
@@ -289,6 +294,8 @@
   form { gap: var(--space-4); padding-top: var(--space-2); }
   input { width: 100%; background: var(--surface-sticker); padding: var(--space-2) var(--space-3); font-family: var(--font-typewriter); font-size: var(--font-size-card-title); }
   input:focus-visible { outline-color: var(--surface-lagoon); }
+  .guide { display: flex; align-items: center; cursor: pointer; }
+  .guide input { width: 1.1rem; height: 1.1rem; padding: 0; accent-color: var(--surface-lagoon); }
   input[type="file"] { font-size: var(--font-size-label); }
   .action { margin-top: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface-desk); color: var(--surface-map-margin); font-size: var(--font-size-overlay-title); }
   .action:enabled:hover { color: var(--surface-saffron); }

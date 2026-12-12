@@ -203,7 +203,7 @@
               {:else if !asset}
                 <span class="symbol"><InlineSymbol id={selected.id === "permanent-safehouse" ? "safehouse" : "surveillance"} /></span>
               {/if}
-              <div><h2>{selected.name}</h2><p><RulesCopy text={selected.text} /></p></div>
+              <div><h2>{selected.name}</h2><p><RulesCopy help text={selected.text} /></p></div>
             </div>
             {#if placed}
               <div class="placed" role="status">

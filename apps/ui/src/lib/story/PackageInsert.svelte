@@ -7,10 +7,16 @@
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { ruleNotes } from "#lib/tutorial/references.ts";
+  import type { Mention } from "#lib/tutorial/dialogue.ts";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { notes } from "#lib/tutorial/topics.ts";
   import type { Insert } from "./inserts.ts";
   import StoryArt from "./StoryArt.svelte";
 
-  let { sheet, source }: { sheet: Insert; source: string } = $props();
+  let { sheet, source, mentions }: { sheet: Insert; source: string; mentions?: readonly Mention[] } = $props();
+  const guide = getGuide();
 </script>
 
 {#snippet blankBoxes(count: number)}
@@ -26,9 +32,13 @@
 {/snippet}
 
 {#snippet copy(text: string)}
-  {#each text.split(/(Cover Occupation|Deep Cover|Counter Surveillance)/gi) as part, i (i)}
-    {#if i % 2}{part}{:else}<RulesCopy text={part} />{/if}
-  {/each}
+  {#if guide?.enabled}
+    <RulesCopy {text} help />
+  {:else}
+    {#each text.split(/(Cover Occupation|Deep Cover|Counter Surveillance)/gi) as part, i (i)}
+      {#if i % 2}{part}{:else}<RulesCopy text={part} />{/if}
+    {/each}
+  {/if}
 {/snippet}
 
 <article {@attach feedback("PackageInsert", () => ({ source, title: sheet.title }))}>
@@ -39,7 +49,7 @@
   {#if sheet.quote}
     <div class="lead">
       {#if sheet.illustration}<div class="photo">{@render print(sheet.illustration)}</div>{/if}
-      <p>{sheet.quote}</p>
+      <p><RulesCopy text={sheet.quote} help quoted {mentions} /></p>
     </div>
   {:else if sheet.illustration}
     <div class="plan">{@render print(sheet.illustration)}</div>
@@ -62,11 +72,18 @@
     </StoryArt>
   {/if}
   {#each sheet.slips ?? [] as slip, index (index)}
+    {@const topic = slip.rule && ruleNotes[slip.rule]}
     <section class:illustrated={!!slip.art}>
       {#if slip.art}<div class="photo">{@render print(slip.art)}</div>{/if}
       <div>
         <div class="label">
-          <h3>{#if slip.icon}<InlineSymbol id={slip.icon} />{/if}{slip.title}</h3>
+          <h3>
+            {#if topic && guide?.allows(topic)}
+              <RuleTerm {topic} symbol={slip.icon ?? notes[topic].symbol} text={slip.title} />
+            {:else}
+              {#if slip.icon}<InlineSymbol id={slip.icon} />{/if}{slip.title}
+            {/if}
+          </h3>
           {#if slip.mark}<small>{slip.mark}</small>{/if}
           {#if slip.cost !== undefined}<b>Cost {slip.cost}{slip.each ? " each" : ""}</b>{/if}
         </div>

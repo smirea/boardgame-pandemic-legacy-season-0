@@ -1,6 +1,7 @@
 <script lang="ts">
   import { identityDetails } from "#lib/passports/identityDetails.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import type { PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -23,6 +24,7 @@
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
   {#if color && choices.length}
     <h2>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
+    <RuleLinks topics={["alias", "cover", "change"]} />
     <div>
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}

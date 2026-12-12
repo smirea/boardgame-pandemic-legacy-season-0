@@ -15,7 +15,8 @@
   import { describe } from "#lib/game/history.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
 
-  let { session, assets, moment }: {
+  let { session, assets, moment, paused = false }: {
+    paused?: boolean;
     session: SessionView;
     assets: DeskAssetBundle;
     moment: Moment;
@@ -49,7 +50,7 @@
   {:else if moment.kind === "handling"}
     <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
   {:else if moment.kind === "reading"}
-    <StoryScene reading={moment.reading} line={moment.line} sheet={moment.sheet} assessment={moment.assessment}
+    <StoryScene reading={moment.reading} line={moment.line} sheet={moment.sheet} assessment={moment.assessment} {paused}
       speed={session.playbackRate} onadvance={step} autoplayVoice={!session.readOnly} />
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
     {@const seat = seatForPassport(view, moment.color)}

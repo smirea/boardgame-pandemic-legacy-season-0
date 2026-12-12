@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type CityId } from "@repo/game";
+  import { pack, type CityId, type ObjectiveView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Snippet } from "svelte";
   import CityMarker from "#lib/board/CityMarker.svelte";
@@ -8,18 +8,23 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { notes, type Topic, type FieldNote } from "./topics.ts";
+  import { notes, type Topic, type FieldNote, type Illustration } from "./topics.ts";
 
-  let { topic, palette, controls, group, city, agents }: {
+  let { topic, palette, controls, group, city, agents, goal }: {
     topic: Topic;
     palette: Palette;
     controls?: Snippet;
     group?: number;
     city?: CityId;
     agents?: number;
+    goal?: ObjectiveView["positions"][number];
   } = $props();
   const note: FieldNote = $derived(notes[topic]);
-  const figure = $derived(note.figure);
+  const figure = $derived.by((): Illustration => {
+    if (!goal?.required) return note.figure;
+    const van = `van-${pack.cityById[goal.city].affiliation}` as const;
+    return { kind: "city", city: goal.city, pieces: [...Array<typeof van>(goal.required).fill(van), "target"] };
+  });
   const prefix = $props.id();
 </script>
 
@@ -32,7 +37,7 @@
           <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
           <div class="badges">
             {#each pack.affiliations as id (id)}
-              <span><InlineSymbol {id} />{palette.affiliation[id].label}<small>{{ allied: "Show", neutral: "Discard", soviet: "No commercial" }[id]}</small></span>
+              <span><InlineSymbol {id} />{palette.affiliation[id].label}<small>{{ allied: "Show card", neutral: "Discard card", soviet: "No service" }[id]}</small></span>
             {/each}
           </div>
           <div class="bands">
@@ -114,9 +119,8 @@
   .triples > div { padding: var(--space-2) 0; gap: var(--space-1); }
   .triples strong { font-size: var(--font-size-label); font-weight: 500; }
   .triples .current { background: var(--surface-saffron); }
-  .example { justify-content: center; min-height: 4.5rem; }
-  .city { width: 9.75rem; height: 4.5rem; overflow: clip; display: grid; place-content: center; }
-  .city :global(canvas) { width: 14rem; transform: translateY(-0.5rem); }
+  .example { justify-content: center; }
+  .city { width: 11rem; }
   .pieces { display: flex; gap: var(--space-1); }
   ul { display: grid; gap: var(--space-1); padding: 0; }
   li { display: grid; grid-template-columns: 0.4rem 1fr; gap: var(--space-2); }
