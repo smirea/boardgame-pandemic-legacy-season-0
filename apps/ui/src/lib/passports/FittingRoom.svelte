@@ -125,30 +125,36 @@
     tile = button;
   }
 
+  function changeModel(color: Booklet["color"], base: Person) {
+    for (const affiliation of AFFILIATIONS) {
+      const other = { color, affiliation };
+      for (const slot of gearSlots) {
+        const id = booklet(wardrobe, other).look[slot];
+        if (id === "none") continue;
+        const required = gearById(id).frame;
+        if (required && required !== people[base].frame) onfit({ ...other, slot, value: "none" });
+      }
+    }
+    onfit({ ...book, color, slot: "baseId", value: base });
+  }
+
   function fit(choice: Choice) {
     if (disabled) return;
     const { slot, value } = choice;
     const change = { ...book, slot, value };
-    if (!workbench && fittingRefusal(wardrobe, change)) return;
     if (fresh.includes(value) && !workbench) onseen([value]);
+    if (!workbench && fittingRefusal(wardrobe, change)) return;
     if (workbench) {
       const base = model(choice);
       if (base !== look.baseId) {
-        for (const affiliation of AFFILIATIONS) {
-          const other = { ...book, affiliation };
-          for (const category of gearSlots) {
-            const id = booklet(wardrobe, other).look[category];
-            if (id === "none") continue;
-            const required = gearById(id).frame;
-            if (required && required !== people[base].frame) onfit({ ...other, slot: category, value: "none" });
-          }
-        }
-        if (slot !== "baseId") onfit({ ...book, slot: "baseId", value: base });
+        const previous = PASSPORT_COLORS.find((color) => wardrobe.operatives[color].person === base);
+        if (previous) changeModel(previous, look.baseId);
+        changeModel(book.color, base);
       }
       const owner = claimed(choice);
       if (owner && choice.gear) onfit({ ...owner, slot, value: "none" });
     }
-    onfit(change);
+    if (!workbench || slot !== "baseId") onfit(change);
     inspect();
   }
 

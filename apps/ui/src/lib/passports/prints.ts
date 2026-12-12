@@ -10,11 +10,9 @@ export const papers = {
   soviet: { scene: moscow, heading: "Service" },
 } satisfies Record<Affiliation, { scene: string; heading: string }>;
 
-const stock = import.meta.glob<string>("./art/*.webp", { import: "default", eager: true });
-const plateNames: Partial<Record<OccupationId, string>> = { "clinic-planner": "clinic", "collective-manager": "farm", "cargo-pilot": "plane" };
+const stock = import.meta.glob<string>("./art/occupations/*.webp", { import: "default", eager: true });
 const plates = new Map(pack.occupations.map(({ id }) => {
-  const name = plateNames[id] ?? id;
-  const print = stock[`./art/${name}.webp`];
+  const print = stock[`./art/occupations/${id}.webp`];
   if (!print) throw new Error("Missing occupation illustration for " + id);
   return [id, print] as const;
 }));

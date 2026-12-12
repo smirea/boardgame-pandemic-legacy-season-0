@@ -151,7 +151,7 @@
     pointer-events: none;
     animation: seal var(--duration-standard) var(--ease-mechanical);
     opacity: 0.86;
-    filter: saturate(1.25) brightness(1.22);
+    filter: brightness(1.1);
   }
   @keyframes seal {
     from { scale: 1.6; opacity: 0; }
