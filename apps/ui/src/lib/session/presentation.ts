@@ -190,6 +190,12 @@ export function presentTransition(
       contamination: after.game?.upkeep?.contaminationAdded ?? cities.filter((id) => to[id].contaminated && !from[id].contaminated),
     };
   }
+  function tally() {
+    if (!report) return;
+    for (const cue of queue) if (cue.cue === "game-ended" && cue.evaluation) signal(cue);
+    moments.push({ kind: "tally", report });
+    report = undefined;
+  }
   function destroy(cue: Extract<AnimationCue, { cue: "card-destroyed" | "box-destroyed" }>) {
     const task: PackageTask = cue.cue === "box-destroyed"
       ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
@@ -229,8 +235,7 @@ export function presentTransition(
     while (entries[cursor] && entries[cursor]!.id <= id) {
       const entry = entries[cursor++]!;
       if (entry.ref === "prologue-end") {
-        if (report) moments.push({ kind: "tally", report });
-        report = undefined;
+        tally();
         continue;
       }
       const score = assessments.some(item => item.id === entry.ref) && assessmentScore(after.campaign, entry.ref);
@@ -280,10 +285,7 @@ export function presentTransition(
 
   for (const entry of entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1)) {
     if (entry.t === "reading") readThrough(entry.readingId);
-    if (report && entry.t === "end" && entry.evaluation) {
-      moments.push({ kind: "tally", report });
-      report = undefined;
-    }
+    if (entry.t === "end" && entry.evaluation) tally();
     if (entry.t === "cover" || entry.t === "reserve-cover") {
       const player = entry.t === "cover" ? before.game?.players[entry.seat] : undefined;
       const color = entry.passport ?? player?.passport;
@@ -294,7 +296,7 @@ export function presentTransition(
   readThrough(Infinity);
   // Older saves record losses on inactive aliases as free text.
   for (const [key, mark] of marks) while (mark.next < mark.end) scratch(key);
-  if (report) moments.push({ kind: "tally", report });
+  tally();
   for (const cue of queue) {
     if (cue.cue === "card-destroyed" || cue.cue === "box-destroyed") destroy(cue);
   }

@@ -252,6 +252,16 @@ function failedTrials(month: "february-play" | "september-pearl" = "february-pla
   return { before, after: engine.state.world, command };
 }
 
+test("the group receives the evaluation cue on its mission report, after outstanding objectives and before the next packet", () => {
+  const { before, after } = failedTrials();
+  const pending = presentTransition(before, after)!;
+  const tally = pending.moments.findIndex(m => m.kind === "tally");
+  const announcements = pending.cues.flatMap((batch, index) =>
+    batch.filter(cue => cue.cue === "game-ended").map(() => index),
+  );
+  expect(announcements).toEqual([tally]);
+});
+
 test("a failed February trial is settled before evaluation and all three new cards count in the mission report", () => {
   const { before, after } = failedTrials();
   const pending = presentTransition(before, after)!;

@@ -311,7 +311,7 @@ export class BoardMotion {
     const start = table.elapsed;
     await change(board);
     if (!context.alive()) return;
-    this.effects.syncAtmosphere(view, table, { spectator });
+    this.effects.syncAtmosphere(view, table);
     if (!reduced && travel > 0) {
       const remaining = travel - (table.elapsed - start);
       if (remaining > 0) await this.#progress("beat", "Arrive", remaining);

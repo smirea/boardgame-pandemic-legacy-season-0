@@ -1,6 +1,6 @@
 import { pack, type AnimationCue, type CityId, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
-import { deriveAudioSnapshot } from "#lib/audio/contract.ts";
+import { evaluationMusic } from "#lib/audio/contract.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { travelMode } from "#lib/scene/board.ts";
 import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
@@ -83,7 +83,16 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "reading-modal": {
     visual: "overlay",
     run: (item, ctx) => {
-      soundscape.playFoley("paper-slide");
+      switch (item.ref) {
+        case "door/14": soundscape.playFoley("briefcase-knock"); break;
+        case "door/19": soundscape.playFoley("briefcase-clasp"); break;
+        case "door/24": soundscape.playFoley("briefcase-blast"); break;
+        case "legacy/05-01": stinger(ctx, "morris-takeover"); break;
+        case "operations/76": stinger(ctx, "sabik-unmask"); break;
+        case "legacy/12-06":
+        case "legacy/sealed-12-06": stinger(ctx, "epilogue"); break;
+        default: soundscape.playFoley("paper-slide");
+      }
       ctx.pushLine(item.title, "story");
     },
   },
@@ -431,7 +440,6 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "branch-chosen": {
     visual: "overlay",
     run: (item, ctx) => {
-      stinger(ctx, "sabik-unmask");
       ctx.pushLine(item.branch === "sabik" ? "Allied with Sabik" : "Remained with Langley", "story");
     },
   },
@@ -460,8 +468,8 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "game-ended": {
     visual: "overlay",
     run: (item, ctx) => {
-      const evaln = ctx.view.game?.outcome?.evaluation;
-      stinger(ctx, evaln === "FAILING" ? "defeat" : "victory");
+      const music = evaluationMusic(item.evaluation);
+      if (music !== "upkeep") stinger(ctx, music);
       ctx.pushLine(item.reason, "story");
     },
   },
@@ -523,14 +531,7 @@ export class LiveCueSequencer {
     ];
   }
 
-  syncAtmosphere(
-    view: PlayerView | null,
-    table: Table,
-    options: { confrontationDrop?: boolean; spectator?: boolean } = {},
-  ): void {
-    const snap = deriveAudioSnapshot(view, options);
-    soundscape.syncState(snap);
-
+  syncAtmosphere(view: PlayerView | null, table: Table): void {
     const g = view?.game;
     const c = view?.campaign;
     if (!g || !c) {

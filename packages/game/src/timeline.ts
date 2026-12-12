@@ -21,7 +21,7 @@ import type {
   TeamId,
 } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
-import type { LogEntry, Phase, ReadingKind, World } from "./state";
+import type { Evaluation, LogEntry, Phase, ReadingKind, World } from "./state";
 
 /**
  * Ordered UI/animation cues derived from a single Effect Stack transition.
@@ -82,7 +82,7 @@ export type AnimationCue =
   | { cue: "relapse-triggered" }
   | { cue: "infiltration-step"; seat: SeatId; site: InfiltrationSiteId; room: RoomId; detail: string }
   | { cue: "objective-resolved"; objective: string; status: "completed" | "failed"; detail: string }
-  | { cue: "game-ended"; reason: string };
+  | { cue: "game-ended"; reason: string; evaluation: Evaluation | null };
 
 /** Computes ordered UI animation cues for a transition from `before` to `after`. */
 export function buildAnimationCues(before: World, after: World): AnimationCue[] {
@@ -369,7 +369,7 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
         }
         break;
       case "end":
-        cues.push({ cue: "game-ended", reason: visibleResult(entry).reason });
+        cues.push({ cue: "game-ended", reason: visibleResult(entry).reason, evaluation: entry.evaluation });
         break;
       default:
         break;

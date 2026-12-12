@@ -1,4 +1,4 @@
-import type { PlayerView } from "@repo/game";
+import type { Evaluation, PlayerView } from "@repo/game";
 
 export type AudioPeriod =
   | "lobby"
@@ -121,27 +121,29 @@ export const DEFAULT_AUDIO_SNAPSHOT: AudioStateSnapshot = {
   confrontationDrop: false,
 };
 
-export function deriveAudioSnapshot(
-  view: PlayerView | null,
-  options: { confrontationDrop?: boolean } = {},
-): AudioStateSnapshot {
+export function evaluationMusic(evaluation: Evaluation | null) {
+  if (evaluation === "SUCCEEDING") return "victory";
+  if (evaluation === "FAILING") return "defeat";
+  return "upkeep";
+}
+
+export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPeriod): AudioStateSnapshot {
   if (!view) return { ...DEFAULT_AUDIO_SNAPSHOT };
   const c = view.campaign;
   const g = view.game;
   const month = c.month;
 
-  let period: AudioPeriod = "lobby";
-  if (view.phase === "finished") {
+  let period: AudioPeriod;
+  if (accent) {
+    period = accent;
+  } else if (view.phase === "finished" || (month === 12 && c.readings.some(r => /^legacy\/(sealed-)?12-06$/.test(r.ref)))) {
     period = "epilogue";
   } else if (view.phase === "upkeep") {
     period = "upkeep";
   } else if (view.phase === "over" || view.phase === "postgame") {
-    const evaln = g?.outcome?.evaluation;
-    period = evaln === "FAILING" ? "defeat" : "victory";
+    period = evaluationMusic(g?.outcome?.evaluation ?? null);
   } else if (view.phase === "lobby") {
     period = "lobby";
-  } else if (options.confrontationDrop) {
-    period = "confrontation";
   } else if (g && Object.values(g.players).some((p) => p.infiltration !== null)) {
     period = "infiltration";
   } else if (month === 0) {
@@ -194,6 +196,6 @@ export function deriveAudioSnapshot(
     satellitesActive,
     inInfiltration,
     escalationActive,
-    confrontationDrop: options.confrontationDrop ?? false,
+    confrontationDrop: period === "confrontation",
   };
 }

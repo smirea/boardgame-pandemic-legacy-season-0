@@ -3,6 +3,9 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack } from "svelte";
+  import { deriveAudioSnapshot, evaluationMusic } from "#lib/audio/contract.ts";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { storyLine } from "#lib/story/reading.ts";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { canRequest, isPresent } from "#lib/session/attendance.ts";
@@ -42,6 +45,13 @@
   const palette = $derived(assets.palette);
   const moment = $derived(session.moment);
   const decision = $derived(view.game?.pendingTop);
+  $effect.pre(() => {
+    const hint = moment?.kind === "reading" && storyLine(moment.reading.ref, moment.line)?.beat.moodHint;
+    const accent = moment?.kind === "tally" ? evaluationMusic(moment.report.result.evaluation)
+      : hint === "confrontation" || hint === "epilogue" ? hint : undefined;
+    const score = deriveAudioSnapshot(view, accent);
+    untrack(() => soundscape.syncState(score));
+  });
   const fileBallot = $derived.by(() => {
     const mine = session.ballots.find(b => b.player === session.player);
     if (mine?.type === "DECIDE" && mine.answer.t === pendingFile(view)?.t) return mine.answer;
