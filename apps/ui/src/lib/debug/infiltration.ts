@@ -1,7 +1,8 @@
 import {
-  createMilestoneScenario, enterInfiltrationRoom, optionsFor,
+  activeAliasOf, canSatisfySecurityTokens, cityOfCard, createMilestoneScenario, decisionOwner,
+  enterInfiltrationRoom, giveActionTokens, openDoor, optionsFor, removePlayerDeckCard, violations,
   isWaitFrame, pack, phaseOf, resolveOneCoverScratch, resolveStack, revealAdjacentSecurityTokens, toSave, viewFor,
-  type InfiltrationSiteId, type MilestoneId, type World,
+  type InfiltrationEdgeDef, type InfiltrationSiteId, type MilestoneId, type RoomId, type World,
 } from "@repo/game";
 
 const milestones: Record<InfiltrationSiteId, MilestoneId> = {
@@ -9,12 +10,13 @@ const milestones: Record<InfiltrationSiteId, MilestoneId> = {
   langley: "november-sabik", pearl: "december-cia",
 };
 
-const cache = new Map<MilestoneId, World>();
+const cache = new Map<string, World>();
 
-function setup(id: MilestoneId) {
-  const previous = cache.get(id);
+function setup(id: MilestoneId, seed = 42) {
+  const key = `${id}:${seed}`;
+  const previous = cache.get(key);
   if (previous) return structuredClone(previous);
-  const session = createMilestoneScenario(id, { playerCount: 4, seed: 42 });
+  const session = createMilestoneScenario(id, { playerCount: 4, seed });
   while (phaseOf(session.state.world) !== "playing.actions") {
     const { world } = session.state;
     const options = world.table.seats.flatMap(s => optionsFor(world, s.player));
@@ -25,23 +27,80 @@ function setup(id: MilestoneId) {
     const result = session.dispatch(pick.command);
     if (!result.ok) throw new Error(result.error);
   }
-  cache.set(id, session.state.world);
+  cache.set(key, session.state.world);
   return toSave(session).world;
 }
 
-export function project(world: World, observer = false) {
+export function project(world: World, observer = false, undo: World[] = []) {
+  const problems = violations(world);
+  if (problems.length) throw new Error(problems.join("\n"));
   const game = world.game!;
-  const player = world.table.seats.find(s => (s.seat !== game.active) === observer)!.player;
-  const view = viewFor(world, player);
-  return { world, view, corridors: view.game!.corridors };
+  const owner = decisionOwner(world) ?? game.active;
+  const player = world.table.seats.find(s => (s.seat !== owner) === observer)!.player;
+  const view = viewFor(world, player, 30, undo.length);
+  return { world, undo, view, corridors: view.game!.corridors };
 }
 
-export const examples = ["Rule R", "Computer", "Two routes", "Observe", "Wrong alias"] as const;
-export type Scene = "Entry" | "Deal" | "Open" | "Revisit" | "Crowded" | "Empty hand" | "Spent" | "Visit" | typeof examples[number];
+export const examples = ["Rule R", "Computer", "No computer", "Two routes", "Observe", "Wrong alias"] as const;
+export const missions = [
+  "september-pearl", "october-play", "november-cia", "november-sabik", "december-cia", "december-sabik",
+] as const satisfies readonly MilestoneId[];
 
-export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.sites[site].entrance) {
+export type Scene = "Approach" | "Mission" | "Exhausted" | "Burn" | "Entry" | "Deal" | "Open" | "Revisit" | "Crowded" | "Empty hand" | "Spent" | "Visit" | typeof examples[number];
+
+export type Scenario = {
+  edge?: InfiltrationEdgeDef;
+  mission?: typeof missions[number];
+  revisit?: World["campaign"];
+};
+
+function prepareHand(world: World, room: RoomId, edge?: InfiltrationEdgeDef) {
+  const game = world.game!;
+  const player = game.players[game.active];
+  const site = pack.roomById[room].site;
+  const objective = game.objectives.find(o => o.infiltrationRoom === room);
+  const draw = (match: (id: string) => boolean) => {
+    const id = game.playerDeck.find(card => cityOfCard(game, card) && match(card));
+    if (!id) throw new Error(`Missing fixture card for ${room}`);
+    removePlayerDeckCard(game, id);
+    return id;
+  };
+  if (edge || objective) {
+    game.playerDeck.push(...player.hand.splice(0));
+    const tokens = game.infiltrationSites[site]!.tokens.filter(t => t.edgeId === edge?.id);
+    // Let the engine match each slot against the available City cards before dealing the rehearsal hand.
+    player.hand = game.playerDeck.filter(id => cityOfCard(game, id));
+    const matches = tokens.map(({ symbol }) => draw(id => canSatisfySecurityTokens(world, game.active, [symbol], [id])));
+    player.hand = matches;
+    const affiliation = objective?.infiltrationDiscardAffiliation;
+    if (affiliation) {
+      for (let i = 0; i < objective.infiltrationDiscardCount!; i++) {
+        player.hand.push(draw(id => pack.cityById[cityOfCard(game, id)!].affiliation === affiliation));
+      }
+    }
+  }
+  while (player.hand.length < 7) player.hand.push(draw(() => true));
+  if (room === "pearl-archives" || room === "pearl-directors-office") {
+    while (game.playerDiscard.length < 18) game.playerDiscard.push(draw(() => true));
+  }
+  if (room === "pearl-control-room") {
+    const satellite = game.playerDeck.map(id => game.playerCards[id]).find(card =>
+      card?.kind === "satellite" && player.hand.some(id => {
+        const city = cityOfCard(game, id);
+        return city && pack.cityById[city].region === card.region;
+      }));
+    if (satellite?.kind !== "satellite") throw new Error("Control Room needs a matching Satellite");
+    removePlayerDeckCard(game, satellite.id);
+    game.playerDiscard.push(satellite.id);
+    game.satellites.push(satellite.region);
+    game.supplies.satellites--;
+  }
+}
+
+export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.sites[site].entrance, scenario: Scenario = {}) {
   const def = pack.sites[site];
-  const world = setup(room === "pearl-loading-dock" ? "september-pearl" : milestones[site]);
+  const { edge, mission, revisit } = scenario;
+  const world = setup(mission ?? (room === "pearl-loading-dock" && scene !== "Exhausted" ? "september-pearl" : milestones[site]), revisit ? 43 : 42);
   const { campaign } = world;
   const game = world.game!;
   const player = game.players[game.active];
@@ -51,7 +110,21 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
   player.activeAlias = def.requiredAffiliation;
   if (scene === "Deal") return project(world);
 
-  if (scene === "Rule R" || scene === "Computer") {
+  if (scene === "Mission") {
+    const target = game.objectives.find(o => o.infiltrationSite === site)?.infiltrationRoom;
+    if (!target) throw new Error(`No infiltration objective for ${site}`);
+    room = target;
+  }
+  if (scene === "Approach") {
+    if (!edge || (edge.a !== room && edge.b !== room)) throw new Error(`Missing corridor to ${room}`);
+    const from = edge.a === room ? edge.b : edge.a;
+    player.infiltration = { site, room: from };
+    if (site === "pearl") campaign.pearlOpenedDoors = [...new Set([1, pack.roomById[from].pearlDoor!] as const)];
+    revealAdjacentSecurityTokens(game, site, from);
+    prepareHand(world, room, edge);
+    return project(world);
+  }
+  if (scene === "Rule R" || scene === "Computer" || scene === "No computer") {
     const city = scene === "Rule R" ? "city:santiago" : "city:osaka";
     const index = game.playerDeck.indexOf(city);
     if (index < 0) throw new Error(`Missing fixture card ${city}`);
@@ -76,16 +149,19 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
     revealAdjacentSecurityTokens(game, site, "pearl-gatehouse");
   }
   if (scene === "Empty hand") game.playerDeck.push(...player.hand.splice(0));
-  if (scene === "Open" || scene === "Crowded" || scene === "Spent" || scene === "Revisit" || scene === "Visit") {
+  if (["Open", "Crowded", "Spent", "Revisit", "Visit", "Mission", "Burn", "Exhausted"].includes(scene)) {
     if (site === "pearl") {
-      campaign.pearlOpenedDoors = [...new Set(def.rooms.map(r => r.pearlDoor!))];
-      campaign.pearlDoor41Placed = scene === "Spent";
-      if (scene !== "Visit") {
+      campaign.pearlOpenedDoors = revisit ? [...revisit.pearlOpenedDoors] : [...new Set(def.rooms.map(r => r.pearlDoor!))];
+      if (scene === "Spent" || revisit?.pearlDoor41Placed) openDoor(world, "41");
+      if (revisit) {
+        campaign.pearlTunnels = [...revisit.pearlTunnels];
+        campaign.availableTunnels -= campaign.pearlTunnels.length;
+      } else if (["Open", "Crowded", "Spent", "Revisit"].includes(scene)) {
         campaign.pearlTunnels = def.edges.filter(e => e.hatchway).map(e => e.id);
         campaign.availableTunnels = 0;
       }
     }
-    if (scene === "Open" || scene === "Spent" || room === "pearl-access-panel") {
+    if (scene === "Open" || scene === "Spent" || (room === "pearl-access-panel" && scene === "Visit") || (room === "pearl-monitoring-room" && scene === "Exhausted")) {
       for (const t of state.tokens) t.revealed = true;
     }
     if (scene === "Spent") {
@@ -98,26 +174,21 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
   if (scene === "Crowded") {
     for (const s of game.seats) game.players[s].infiltration = { site, room };
   }
-  if (scene === "Visit") {
-    while (player.hand.length < 7) {
-      const index = game.playerDeck.findIndex(id => game.playerCards[id]?.kind === "city");
-      if (index < 0) break;
-      player.hand.push(...game.playerDeck.splice(index, 1));
-    }
-    if (room === "pearl-archives" || room === "pearl-directors-office") {
-      while (game.playerDiscard.length < 18) {
-        const index = game.playerDeck.findIndex(id => game.playerCards[id]?.kind === "city");
-        if (index < 0) break;
-        game.playerDiscard.push(...game.playerDeck.splice(index, 1));
-      }
-    }
-    if (room === "pearl-control-room") {
-      const card = player.hand.map(id => game.playerCards[id]).find(c => c?.kind === "city");
-      if (!card) throw new Error("Control Room needs a City card");
-      game.satellites.push(pack.cityById[card.city].region);
-      game.supplies.satellites--;
+  if (scene === "Exhausted") {
+    if (room === "lg-armory") campaign.availableAssets = [];
+    if (room === "lg-briefing-room") campaign.unlockedEvents = [];
+    if (["hq-office", "pearl-courtyard", "pearl-manufacturing-facility", "pearl-records-room"].includes(room)) {
+      const partner = game.seats.find(s => s !== game.active)!;
+      giveActionTokens(game, partner, game.supplies.actionTokens);
     }
   }
+  if (scene === "Burn") {
+    const alias = activeAliasOf(world, game.active)!;
+    const index = alias.coverTrack.indexOf("burned");
+    if (index < 0) throw new Error("Missing burn mark");
+    alias.coverScratched = index;
+  }
+  if (scene === "Visit" || scene === "Mission" || scene === "Burn") prepareHand(world, room);
   enterInfiltrationRoom(world, game.active, site, room);
   resolveStack(world, {
     getStack: w => w.stack,

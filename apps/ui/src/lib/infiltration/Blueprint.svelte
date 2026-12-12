@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appearanceFor, formatSecuritySymbol, pack, type PublicTokenView } from "@repo/game";
+  import { appearanceFor, formatSecuritySymbol, pack } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { nameOf } from "#lib/game/orders.ts";
@@ -13,7 +13,7 @@
   import { onMount, untrack } from "svelte";
   import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { Discovery } from "./discovery.svelte.ts";
-  import { planFor } from "./plan.ts";
+  import { planFor, tokenTargets } from "./plan.ts";
 
   let { view, site, palette, corridors, selected, selectedToken, ontransition, speed = 1, onroom, onedge, ontoken, onclose }: BlueprintProps = $props();
   const plan = $derived(planFor(view, site, corridors));
@@ -22,6 +22,7 @@
   const active = $derived(view.game?.active);
   const picking = $derived(view.game?.pendingTop);
   const acting = $derived(active === view.viewerSeat && !picking);
+  const targets = $derived(tokenTargets(view));
   const group = $derived(view.campaign.openedBoxes.includes("0003") ? "0003" : "0006");
 
   let sheet = $state<HTMLElement>();
@@ -40,10 +41,8 @@
     });
   });
 
-  function tokenPick(token: PublicTokenView) {
-    if (!ontoken || !compound || !picking || !("seat" in picking) || picking.seat !== view.viewerSeat) return false;
-    if (picking.t === "room-choice" && picking.room === "pearl-access-panel") return token.revealed;
-    return picking.t === "reveal-pearl-tokens" && !token.revealed;
+  function focusToken() {
+    sheet?.querySelector<HTMLButtonElement>('.hit[aria-pressed="false"]')?.focus({ preventScroll: true });
   }
 </script>
 
@@ -90,6 +89,11 @@
     {#each plan.areas as area (area.id)}
       {@const { target, unlock, details } = area}
       {@const current = active && area.seats.includes(active)}
+      {@const pickTokens = compound && !!ontoken && targets.size && (
+        (area.choice && area.id === "pearl-access-panel") ||
+        (area.id === "pearl-monitoring-room" && current && picking?.t === "reveal-pearl-tokens")
+      )}
+      {@const available = target && onroom && (acting || area.choice)}
       {@const chosen = selected && area.ids.includes(selected)}
       {@const occupants = area.seats.map(s => nameOf(view, s)).join(", ")}
       {@const overlay = area.replaced ? motion.progress("overlay") : 1}
@@ -106,12 +110,12 @@
           {#snippet trigger()}
             <button
               type="button" class="room"
-              class:sealed={!area.open} class:current class:chosen class:legal={!!target}
+              class:sealed={!area.open} class:current class:chosen class:legal={!!target || !!pickTokens}
               class:occupied={occupants} class:sticker={area.replaced}
-              aria-label={[area.label, occupants, mission, area.hazard && area.effect, area.choice && "Choose", ...details].filter(Boolean).join(" · ")}
+              aria-label={[area.label, occupants, mission, area.reward, area.open && area.effect, (area.choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
               aria-pressed={!!chosen}
-              aria-disabled={!acting || !target || !onroom}
-              onclick={() => acting && target && onroom?.(target)}
+              aria-disabled={!available && !pickTokens}
+              onclick={() => pickTokens ? focusToken() : available && target && onroom?.(target)}
             >
               {#if area.open}
                 {#if area.replaced}
@@ -127,7 +131,7 @@
                 {/if}
                 {#if area.hazard}
                   <span class="hazard">{area.mopUp ? "Mop up" : "Entry"} −{area.hazard} <InlineSymbol id="cover" /></span>
-                {:else if area.choice}
+                {:else if area.choice || pickTokens}
                   <span class="decision">Choose</span>
                 {:else if area.objective}
                   <span class="objective">
@@ -138,6 +142,8 @@
                       {/if}
                     {:else}{area.objective.status}{/if}
                   </span>
+                {:else if area.reward && (compound || occupants)}
+                  <span class="reward">{area.reward}</span>
                 {:else if !compound && !occupants}
                   <span class="note">{area.effect}</span>
                 {/if}
@@ -165,6 +171,7 @@
             </button>
           {/snippet}
           {#each details as detail, i (i)}<p><b>{detail}</b></p>{/each}
+          {#if area.reward}<b>{area.reward}</b>{/if}
           {#if area.effect}
             <RulesCopy text={area.effect} />
           {:else}
@@ -202,16 +209,16 @@
           {#snippet trigger()}
             {#if path.edge.hatchway}
               <button type="button" class="hatch" class:legal={path.route?.legal}
-                aria-label={`${path.marking} · ${path.name}`}
+                aria-label={[path.marking, path.name, path.detail].filter(Boolean).join(" · ")}
                 aria-disabled={!ready} onclick={() => ready && onedge?.(path.edge.id)}>
                 ×
                 {#if path.tunnel}
-                  <span class="tunnel" style:--left={1 - placed}><InlineSymbol id="tunnel" size="lg" /></span>
+                  <span class="tunnel" style:--left={1 - placed}><InlineSymbol id="tunnel" size="fill" /></span>
                 {/if}
               </button>
             {:else}
               {#each path.tokens as token (token.id)}
-                {@const pick = tokenPick(token)}
+                {@const pick = !!ontoken && compound && targets.has(token.id)}
                 {@const front = motion.face(token)}
                 <span class="disc" data-slot={token.id}>
                   <span inert style:transform={motion.transform(token.id)}>
@@ -221,7 +228,7 @@
                       size={compound ? "blueprint" : "md"} />
                   </span>
                   <button type="button" class="hit"
-                    aria-label={`${path.name} · ${marking} · Token ${token.slotIndex + 1}`}
+                    aria-label={[path.name, marking, `Token ${token.slotIndex + 1}`, path.detail].filter(Boolean).join(" · ")}
                     aria-pressed={pick ? selectedToken === token.id : undefined}
                     aria-disabled={!pick && !ready}
                     onclick={() => pick ? ontoken?.(token.id) : ready && onedge?.(path.edge.id)}></button>
@@ -231,6 +238,7 @@
           {/snippet}
           <p>{marking}</p>
           {#if path.detail}<b>{path.detail}</b>{/if}
+          {#each path.notes as note (note)}<p>{note}</p>{/each}
         </InspectSlip>
       </div>
     {/each}
@@ -329,6 +337,7 @@
   .label { font-weight: 800; font-size: var(--font-size-overlay-title); text-transform: uppercase; text-wrap: balance; }
   .compound .label { font-size: var(--font-size-card-title); }
   .compound .occupied .label { font-size: var(--font-size-body); }
+  .reward { font-family: var(--font-ui); font-size: var(--font-size-label); line-height: 1.1; }
   .note { font-family: var(--font-ui); font-size: var(--font-size-body); text-wrap: balance; line-height: 1.2; }
   .hazard, .decision, .objective {
     padding: var(--space-0-5) var(--space-1);
@@ -380,8 +389,8 @@
   .people > span + span { margin-left: calc(-1 * var(--space-2)); }
   .people .acting { outline: 2px solid var(--signal-attention); z-index: 1; }
   .compound .people > span { width: min(2.75cqw, 5.35cqh); }
-  .compound .occupied:has(.hazard, .objective, .decision) .people > span { width: min(2.125cqw, 4cqh); }
-  .compound .occupied { gap: var(--space-1); }
+  .compound .occupied:has(.hazard, .objective, .decision, .reward) .people > span { width: min(2.125cqw, 4cqh); }
+  .compound .occupied { gap: var(--space-0-5); }
   .people .traveling { z-index: var(--z-flight); box-shadow: var(--shadow-lifted); }
   .compound .occupied :is(.hazard,.decision,.objective) { font-size: var(--font-size-label); }
   .checkpoint { transform: translate(-50%, -50%); display: flex; }
@@ -398,16 +407,17 @@
     place-items: center;
     width: 2.5cqw;
     height: 2.5cqw;
+    line-height: 1;
     background: var(--surface-blueprint-deep);
     border: 0.2rem double var(--ink-blueprint);
     box-shadow: var(--shadow-slip);
-    font-size: var(--font-size-sheet-title);
+    font-size: var(--font-size-card-title);
     cursor: help;
   }
   .hatch { position: relative; }
   .hatch .tunnel {
     position: absolute;
-    inset: -0.2rem;
+    inset: 0;
     display: grid;
     place-items: center;
     background: var(--surface-manila);

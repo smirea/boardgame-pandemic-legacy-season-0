@@ -1,28 +1,40 @@
 <script lang="ts">
   import {
-    buildAnimationCues, createGameSession, openDoor, pack, viewFor,
+    buildAnimationCues, openDoor, pack, step, viewFor,
     type AnimationCue, type Command, type InfiltrationSiteId, type PlayerView, type RoomId, type World,
   } from "@repo/game";
   import { tick } from "svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
+  import { drawName, entryText, visibleHistory } from "#lib/game/history.ts";
+  import { decisionTitles } from "#lib/game/orders.ts";
+  import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import OrderSheet from "#lib/game/OrderSheet.svelte";
   import { orderFor, type Order } from "#lib/game/orderPlan.ts";
   import { roomLabel, roomOrders, selectToken } from "#lib/infiltration/plan.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
-  import { examples, fixture, project, type Scene } from "#lib/debug/infiltration.ts";
+  import { examples, fixture, missions, project, type Scenario, type Scene } from "#lib/debug/infiltration.ts";
 
   const palette = readPalette();
   const fonts = loadPaintFonts(palette);
   const sites = Object.values(pack.sites).sort((a, b) => b.rooms.length - a.rooms.length);
   const scenes: Scene[] = ["Entry", "Deal", "Open", "Revisit", "Crowded", "Empty hand", "Spent"];
 
+  const burn = ["pearl-courtyard", "pearl-directors-office", "lg-briefing-room"];
+  const exhausted = [...burn, "lg-armory", "hq-office", "pearl-manufacturing-facility", "pearl-records-room",
+    "pearl-archives", "pearl-loading-dock", "pearl-monitoring-room", "pearl-control-room", "pearl-access-panel"];
+
   type Replay = { before: World; cues: readonly AnimationCue[] };
 
-  function stage(id: InfiltrationSiteId, scene: Scene, room?: RoomId) {
+  function stage(id: InfiltrationSiteId, scene: Scene, room?: RoomId, scenario?: Scenario) {
+    const state = fixture(id, scene, room, scenario);
+    const last = state.view.game!.recentLog.at(-1);
+    const output = scene === "Approach" ? `Approach · ${roomLabel(state.view, room!)}`
+      : scene === "Revisit" ? "Fresh deal · retained discoveries"
+      : last && last.t !== "turn" ? entryText(state.view, last, true) : "";
     return {
-      ...fixture(id, scene, room), scene, selected: undefined as RoomId | undefined, order: undefined as Order | undefined,
-      replay: undefined as Replay | undefined, spectator: undefined as PlayerView | undefined, token: "", output: "",
+      ...state, scene, selected: undefined as RoomId | undefined, order: undefined as Order | undefined,
+      replay: undefined as Replay | undefined, spectator: undefined as PlayerView | undefined, token: "", output,
     };
   }
 
@@ -30,6 +42,22 @@
   let readonly = $state(false);
   let slow = $state(false);
   const listeners = new Map<number, (cues: readonly AnimationCue[], view: PlayerView) => void>();
+
+  rememberTrigger(() => boards.some(board => !!board.order));
+
+  function sceneChange(i: number, scene: Scene) {
+    change(i, stage(sites[i]!.id, scene, undefined, scene === "Revisit" ? { revisit: boards[i]!.world.campaign } : undefined));
+  }
+
+  function cancel(i: number) {
+    change(i, { selected: undefined, order: undefined });
+  }
+
+  function escape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    const i = sites.findIndex((site, i) => boards[i]!.order && document.getElementById(site.id)?.contains(document.activeElement));
+    if (i >= 0) cancel(i);
+  }
 
   function courtyard(i: number) {
     const board = stage("pearl", "Visit", "pearl-courtyard");
@@ -45,27 +73,36 @@
   }
 
   function change(i: number, changes: Partial<(typeof boards)[number]>) {
-    boards = boards.map((board, j) => j === i ? { ...board, ...changes } : board);
+    boards = boards.map((board, j) => {
+      if (j === i) return { ...board, ...changes };
+      return changes.order && board.order ? { ...board, selected: undefined, order: undefined } : board;
+    });
   }
 
-  function select(i: number, id: RoomId, kind: string) {
+  function select(i: number, id: RoomId) {
     const { view } = boards[i]!;
     const label = roomLabel(view, id);
-    change(i, { selected: id, output: `${kind} · ${label}`, order: orderFor(view, label, roomOrders(view, id)) });
+    change(i, { selected: id, order: orderFor(view, label, roomOrders(view, id)) });
   }
 
   function dispatch(i: number, command: Command) {
-    const session = createGameSession({ world: boards[i]!.world });
-    const result = session.dispatch(command);
+    const { world, undo } = boards[i]!;
+    const result = step({ world, undo }, command);
     if (!result.ok) throw new Error(result.error);
-    apply(i, session.state.world, result.cues);
+    const option = boards[i]!.view.options.find(o => o.command === command);
+    apply(i, result.state.world, result.cues, result.state.undo, option?.label ?? command.type);
   }
 
-  function apply(i: number, world: World, cues: readonly AnimationCue[]) {
-    const next = project(world);
+  function apply(i: number, world: World, cues: readonly AnimationCue[], undo: World[] = [], fallback = "Door 41") {
+    const next = project(world, false, undo);
+    const previous = boards[i]!.view.game!.recentLog.at(-1)?.seq ?? -1;
+    const lines = visibleHistory(next.view).filter(line => line.seq > previous).reverse();
+    // The raw tunnel log can name a room behind a closed door. The offer uses the visible door title.
+    const output = lines.map(line => line.t === "action" && line.action === "unlock-hatchway"
+      ? fallback : entryText(next.view, line, true)).join(" · ") || fallback;
     listeners.get(i)?.(cues, next.view);
     const replay = { before: boards[i]!.world, cues };
-    change(i, { ...next, replay, selected: undefined, order: undefined, token: "", output: "Applied" });
+    change(i, { ...next, replay, selected: undefined, order: undefined, token: "", output });
   }
 
   async function replayStep(i: number, replay: Replay) {
@@ -84,6 +121,8 @@
   }
 </script>
 
+<svelte:window onkeydown={escape} />
+
 <main style:background-image={`url(${deskBackdropUrl(palette)})`}>
   <nav>
     {#each sites as site (site.id)}
@@ -100,15 +139,18 @@
       {@const corridors = view.game!.corridors}
       {@const passive = readonly || !!spectator}
       {@const order = board.order}
-      {@const pending = view.game!.pendingTop}
+      {@const game = view.game!}
+      {@const pending = game.pendingTop}
+      {@const end = view.options.find(o => o.command.type === "END_ACTIONS")}
+      {@const undo = view.options.find(o => o.command.type === "UNDO")}
       {@const swap = pending?.t === "room-choice" && pending.room === "pearl-access-panel"}
-      {@const active = view.game!.players[view.game!.active]}
+      {@const active = game.players[game.active]}
       {@const alias = active.passport && active.activeAlias && view.campaign.passports[active.passport].aliases[active.activeAlias]}
       {@const decisions = view.options.filter(o => o.category === "decision")}
       <section id={site.id} aria-label={`${site.name} workbench`}>
         <header>
           {#each scenes as scene (scene)}
-            <button type="button" aria-pressed={board.scene === scene} onclick={() => change(i, stage(site.id, scene))}>{scene}</button>
+            <button type="button" aria-pressed={board.scene === scene} onclick={() => sceneChange(i, scene)}>{scene}</button>
           {/each}
           {#if site.id === "pearl"}
             <button type="button" onclick={() => change(i, stage(site.id, "Visit", "pearl-monitoring-room"))}>Reveal</button>
@@ -120,13 +162,50 @@
               {#each examples as example (example)}<option value={example}>{example}</option>{/each}
             </select>
           {/if}
-          {#if ["Open", "Spent", "Revisit", "Visit", "Crowded"].includes(board.scene)}
-            <select aria-label="Visit a room" value="" onchange={(event) => change(i, stage(site.id, "Visit", event.currentTarget.value as RoomId))}>
-              <option value="" disabled>Visit a room</option>
-              {#each site.rooms as room (room.id)}<option value={room.id}>{room.name}</option>{/each}
+          <button type="button" onclick={() => sceneChange(i, "Entry")}>Reset site</button>
+          <div class="cases">
+            <select aria-label="Visit a room" onchange={event => {
+              const [scene, room] = event.currentTarget.value.split("/");
+              change(i, stage(site.id, scene as Scene, room as RoomId));
+              event.currentTarget.selectedIndex = 0;
+            }}>
+              <option value="" disabled selected>Visit a room</option>
+              {#each ["Visit", "Exhausted", "Burn"] as mode (mode)}
+                {@const rooms = site.rooms.filter(r => mode === "Visit" || (mode === "Burn" ? burn : exhausted).includes(r.id))}
+                {#if rooms.length}
+                  <optgroup label={mode}>
+                    {#each rooms as room (room.id)}
+                      <option value={`${mode}/${room.id}`}>{mode} · {room.name}</option>
+                    {/each}
+                  </optgroup>
+                {/if}
+              {/each}
             </select>
-          {/if}
-          <button type="button" onclick={() => change(i, stage(site.id, "Entry"))}>Reset site</button>
+            <select aria-label="Approach a room" onchange={event => {
+              const [edgeId, room] = event.currentTarget.value.split("/");
+              const edge = site.edges.find(e => e.id === edgeId);
+              change(i, stage(site.id, "Approach", room as RoomId, { edge }));
+              event.currentTarget.selectedIndex = 0;
+            }}>
+              <option value="" disabled selected>Approach a room</option>
+              {#each site.edges as edge (edge.id)}
+                {#each [edge.b, edge.a] as to (to)}
+                  <option value={`${edge.id}/${to}`}>{edge.hatchway ? "Hatchway · " : ""}{pack.roomById[edge.a === to ? edge.b : edge.a].name} → {pack.roomById[to].name}</option>
+                {/each}
+              {/each}
+            </select>
+            {#if site.id === "pearl"}
+              <select aria-label="Objective" onchange={event => {
+                change(i, stage(site.id, "Mission", undefined, { mission: event.currentTarget.value as typeof missions[number] }));
+                event.currentTarget.selectedIndex = 0;
+              }}>
+                <option value="" disabled selected>Objective</option>
+                {#each missions as mission (mission)}<option value={mission}>{mission}</option>{/each}
+              </select>
+            {:else}
+              <button type="button" onclick={() => sceneChange(i, "Mission")}>Objective</button>
+            {/if}
+          </div>
         </header>
         <div class="sheet">
           <Blueprint {view} site={site.id} {palette} {corridors} {selected} selectedToken={board.token}
@@ -135,45 +214,50 @@
               listeners.set(i, listener);
               return () => listeners.delete(i);
             }}
-            onroom={passive || pending ? undefined : id => select(i, id, "Room")}
-            onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "Route")}
+            onroom={passive ? undefined : id => select(i, id)}
+            onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom)}
             ontoken={passive ? undefined : id => token(i, id)}
             onclose={() => change(i, { selected: undefined, order: undefined, output: "Map requested" })}
           />
           {#if !passive && order}
             {#key order.choices}
               <OrderSheet {view} {palette} {order} room={selected}
-                onchoose={(label, items) => change(i, { order: orderFor(view, label, items) })}
+                onchoose={(label, items) => change(i, { order: orderFor(view, label, items, order) })}
                 onchange={order => change(i, { order })}
                 oncommit={command => dispatch(i, command)}
-                oncancel={() => change(i, { selected: undefined, order: undefined, output: "" })}
+                oncancel={() => cancel(i)}
               />
             {/key}
           {/if}
         </div>
         <footer>
+          <span>Actions · {game.actionsLeft}</span>
+          <span>Tokens · {active.actionTokens}</span>
           {#if alias}<span>Cover scratched · {alias.coverScratched}</span>{/if}
           {#if board.scene === "Observe"}<span>Watching {view.game!.active} from {view.viewerSeat}</span>{/if}
-          <output>{spectator ? "Spectating" : board.output}</output>
+          {#if !passive && !order}
+            {#if undo}<button type="button" onclick={() => dispatch(i, undo.command)}>Undo</button>{/if}
+            {#if end}<button type="button" onclick={() => dispatch(i, end.command)}>Mop up</button>{/if}
+          {/if}
           {#if replay}<button type="button" onclick={() => replayStep(i, replay)}>Replay as spectator</button>{/if}
           {#if spectator}<button type="button" onclick={() => change(i, { spectator: undefined })}>Return to seat</button>{/if}
-          {#if site.id === "pearl" && board.scene === "Open" && !view.campaign.pearlDoor41Placed && !passive}
+          {#if site.id === "pearl" && view.campaign.month === 12 && !view.campaign.pearlDoor41Placed && !passive && !pending && !order}
             <button type="button" onclick={() => overlay(i)}>Place Door 41</button>
           {/if}
           {#if pending?.t === "reveal-pearl-tokens"}
             <strong>Reveal {pending.remaining} face down</strong>
-          {:else if pending && !passive}
+          {:else if pending && !passive && !order}
             {#if swap}
               {@const skip = decisions.find(o => o.key === "room:skip")}
               {#if skip}<button type="button" onclick={() => dispatch(i, skip.command)}>{skip.label}</button>{/if}
-            {:else if decisions.length > 5}
-              <button type="button" onclick={() => change(i, { order: orderFor(view, "Room decision", decisions) })}>Choose →</button>
-            {:else}
-              {#each decisions as option (option.key)}
-                <button type="button" onclick={() => dispatch(i, option.command)}>{option.label}</button>
-              {/each}
+            {:else if decisions.length}
+              {@const title = pending.t === "room-choice" ? roomLabel(view, pending.room) : decisionTitles[pending.t]}
+              <button type="button" onclick={() => change(i, { order: orderFor(view, title, decisions) })}>{title} →</button>
             {/if}
           {/if}
+          <span class="line">Hand · {active.hand.map(({ id, card }) => card.kind === "city"
+            ? `${drawName(id)} #${pack.cityById[card.city].keypad}` : drawName(id)).join(", ") || "Empty"}</span>
+          <output class="line">{spectator ? "Spectating" : board.output}</output>
         </footer>
       </section>
     {/each}
@@ -182,10 +266,12 @@
 
 <style>
   main { background-size: cover; background-attachment: fixed; padding-bottom: var(--space-16); }
-  nav, header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); background: var(--surface-chrome); padding: var(--space-2); }
+  .cases, nav, header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); background: var(--surface-chrome); padding: var(--space-2); }
+  .cases, .line { width: 100%; padding: 0; }
+  footer { line-height: 1.15; font-size: var(--font-size-body); }
   nav { justify-content: center; position: sticky; top: 0; z-index: var(--z-bar); }
   section { width: 73rem; margin: var(--space-5) auto; scroll-margin-top: var(--space-14); }
-  .sheet { position: relative; height: 36rem; margin: var(--space-3) auto; }
+  .sheet { position: relative; height: min(36rem, 58vh); margin: var(--space-3) auto; }
   button, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--font-size-control); }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
   footer { min-height: 3rem; }
