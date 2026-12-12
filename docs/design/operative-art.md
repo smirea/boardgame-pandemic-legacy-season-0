@@ -19,16 +19,20 @@ Mark the near ear edge, far cheek, chin, both pupils, top of the ear and lobe on
 | Glasses | Scale to the distance between the pupils and rotate with the eye line. End the near arm at the ear. |
 | Earrings | Set the hook at the lobe. Use a tucked illustration when a curl would hide the ear. |
 | Moustaches | Fit width and angle to the mouth. Leave the lip seam open. |
-| Beards | Measure the lip opening and the drop to the chin independently. Seat the Van Dyke tuft separately. |
-| Sideburns | Connect the temple to the lobe. Choose a matching dark, fair, auburn or silver plate. |
+| Beards | Measure the lip opening and the drop to the chin independently. Join the cheek to the temple behind the ear and front locks. Seat the Van Dyke tuft separately. |
+| Sideburns | Connect the temple to the lobe. Shorten the join on shaved temples. Choose a matching dark, fair, auburn or silver plate. |
 | Mouth props | Put the stem at the corner of the lips. Bubblegum begins at the center. |
 | Marks | Place the impression on the cheek relative to the near eye. |
 
 ## Fit hair and hats
 
-Each cut belongs to one collection. Record the cut’s box in face units. The first two numbers in `seat` mark the ear notch. The third marks the far temple and the optional fourth adjusts its height. The painter aligns those points with the selected face, sets the roots behind the head and reveals the wearer’s own ear where the hair parts. Use `drape` for locks extending past the nape and `coversEar` for a continuous curtain of hair. Shaved uses the actual scalp. A cut can supply separate shapes for tucking behind an ear, wearing a close hat and pinning a small hat above an updo.
+Each cut belongs to one collection. Record the cut’s box in face units. The first two numbers in `seat` mark the ear notch. The third marks the far temple and the optional fourth adjusts its height. The painter aligns those points with the selected face, sets the roots behind the head and reveals the wearer’s own ear where the hair parts. Shaved uses the actual scalp.
 
-Each hat has its own box and angle. Trace its `crown` boundary from left to right on a 100 × 100 local square. Keep the center under opaque fabric and extend both ends beyond the silhouette to preserve the loose hair below. Trace a second `opening` where the back brim passes behind the head. The painter draws the back first, then rear hair, face, front locks and any exposed ear, followed by the front of the hat. Choose the fit from the cut and hat together.
+Short curls turn in behind the ear. Use `drape` for locks extending past the nape, `bun` for a low knot close to the neck and `coversEar` for a continuous curtain of hair. If the root edge still carries the color of the original model, set `feather` in plate pixels and inspect it on light and dark foreheads. The painter softens that edge using the cut’s own transparency.
+
+Choose the hat arrangement first. Each arrangement can supply its own `behindEar` art for earrings. Screen siren has four treatments. The bare waves carry a pearl comb, the hatted waves have no comb, and either can sweep behind the ear for earrings. Putting on a hat and then earrings must give the same result as doing it in reverse. If an individual strand needs trimming, trace `trim` in the arrangement’s coordinates so the edge moves with the cut.
+
+Each hat has its own box and angle. Trace its `crown` boundary from left to right on a 100 × 100 local square. Keep the center under opaque fabric and extend both ends beyond the silhouette to preserve the loose hair below. Trace a second `opening` where the back brim passes behind the head. If a wide curl or tail would be sheared off by the brim, trace its `fall` on the cut in face units so that part stays upright as the hat tilts. The painter draws the back brim first, then rear hair, face, beard, front locks and any exposed ear, followed by the front of the hat.
 
 - A shaved head or paratrooper crest takes the band closer to the skull. Supply a snug box for a tight cuff or cap.
 - A close hat tucks the crown. Use alternate art to bind a topknot lower or remove a kerchief, headband or tiara that would show through.
@@ -49,7 +53,7 @@ A plain lapel uses a staggered group from one anchor. Supply a point for each of
 
 ## Inspect a change
 
-1. Open `/debug/wardrobe` and choose **Compare hats**. Each face shows its 20 cuts across nine hats and a no-hat column. Inspect all 12 faces, 240 hairlines and 2,160 hatted fits. Hover or focus a cell to enlarge it. Click to fit that pair with the other gear in place.
+1. Open `/debug/wardrobe` and choose **Compare hats**. Each face shows its 20 cuts across nine hats and a no-hat column. Inspect all 12 faces, 240 hairlines and 2,160 hatted fits. Hover or focus a cell to enlarge it. Click to fit that pair with the other gear in place. See the [portrait fit review](../playtests/portrait-fit.md) for checks on the joins.
 2. Inspect the mirror at normal size and in close-up. Look for daylight under a rim, hair emerging through the crown, a severed curl, an earring attached to hair, a blocked lip or a neck seam. Include both low and tall hair, glasses, props and facial hair. Check the actual hover preview against the selected result.
 3. Inspect `/debug/travel-rewards` with two travelers to see up to five photos in a full-passport reveal. Check the end of the longest prop, the far lens, the ear and the brim. Try both cuts of every changed outfit.
 4. Check the four standees and change the driver in `/debug/pieces`. Check the regular builder at 1440 × 932 and 1728 × 1117. Confirm the signed seat retains its selections and the next wearer only sees available pieces.

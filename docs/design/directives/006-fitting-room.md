@@ -12,11 +12,19 @@ Design separate collections of hairstyles and hats for men and women. Give each 
 
 **December 12 revision.** Choosing an operative changes the contents of a single Hairstyle shelf and a single Hats shelf. Omit gender labels. Enforce the same compatibility everywhere, including comparisons, previews and rewards. Changing from Jack to Helen returns his fedora and moustache from every alias and keeps compatible gear. Show a shared prize that the traveler cannot wear on felt. This replaces unrestricted debug combinations. Debug still reveals unearned and borrowed pieces locally.
 
+Keep the cast’s complexions. Give the fair faces enough variation in age, expression, nose, jaw and cheekbones that two operatives in the same cut still look like different people. Frank’s broad grin and Otto’s narrow, weathered face should remain recognizable even under matching hats.
+
 ![The running builder at 1280 × 720, previewing bubblegum in close-up with a picture hat, Marcel waves, gold hoops and cat eyes](../reference/character-builder-1280x720.png)
 
 ## Fit first
 
 One face stays in place under every cut. Register the hat to the skull, tame the hair under its brim and preserve visible locks below it. Check the lips and corners of the mouth, ears, nose bridge, jaw and collar. Inspect the entire matrix of hats and hair on the production painter when changing a fit.
+
+**December 12 reference.** With Helen’s French twist, follow the roll over her far temple. It should meet the forehead once. On the near side, the swept hair passes behind her ear and leaves the inner ear clear.
+
+| Owner’s example | Refitted in the dressing room |
+| --- | --- |
+| ![Hair crosses Helen’s ear and forms a second point near her eyebrow](../reference/wardrobe-helen-before.png) | ![Helen’s ear and forehead with the same French twist refitted](../reference/wardrobe-helen-after.png) |
 
 A pillbox can perch on a beehive. A close-fitting cloche calls for a lower arrangement. Preserve the bangs and temple rolls in both. Seat a cap closer to the ear on a shaved head. Removing it restores the entire cut. Spectacles, a pipe and two lapel pins should stay in place through those changes.
 
