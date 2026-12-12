@@ -40,8 +40,8 @@ export const notes = {
     figure: { kind: "city", city: "paris", pieces: ["agent", "agent", "agent"] },
     points: [
       "Threats place them at setup and turn end. A fourth triggers an Incident.",
-      "Starting here is safe unless you see eyes.",
-      "One action removes one here. An active team clears all.",
+      "At turn start, eyes cost cover. Agents alone don’t.",
+      "Remove one here for one action. An active team clears all at Mop Up.",
     ],
   },
   incident: {

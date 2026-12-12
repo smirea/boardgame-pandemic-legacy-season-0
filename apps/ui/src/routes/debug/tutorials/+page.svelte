@@ -117,7 +117,7 @@
         {#if covered.length && guide.enabled}
           <PrintNotes {id} topics={covered} {palette} paused={false} />
         {:else}
-          <p>{face.title} · {reverse ? "Back" : "Front"} · {guide.enabled ? "No applicable notes" : "Tutorials off"}</p>
+          <p>{reverse ? "Back" : `${face.title} · Front`} · {guide.enabled ? "No applicable notes" : "Tutorials off"}</p>
         {/if}
       </div>
     {:else if session && desk}

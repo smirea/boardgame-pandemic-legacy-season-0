@@ -186,8 +186,8 @@ export const discoveries = {
     title: "Disrupt trials", symbol: "target", requires: "L",
     figure: steps(["van-allied", "Position teams"], ["action", "Disrupt together"]),
     points: [
-      "Get a matching team into at least one trial city.",
-      "One action disrupts all trials with active teams in place.",
+      "Meet the objective’s minimum. If it says “all”, cover every remaining trial city.",
+      "You get one Disrupt action. It stops trials wherever you have a matching team.",
     ],
   },
   quarantine: {
