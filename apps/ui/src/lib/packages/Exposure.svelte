@@ -86,7 +86,11 @@
 
   let previous = untrack(() => done);
   $effect.pre(() => {
-    if (!oncomplete) cancel();
+    if (!oncomplete) {
+      drag = undefined;
+      submitted = false;
+      if (!done) pose = source;
+    }
     if (!print) return;
     const target = { x: print.left, y: print.top, scale: 1 };
     if (previous === done) {

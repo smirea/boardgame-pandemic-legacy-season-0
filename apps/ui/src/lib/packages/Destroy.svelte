@@ -174,7 +174,7 @@
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
   .blank {
-    grid-area: 1 / 1; width: 91%; align-self: end;
+    grid-area: 1 / 1; width: 88%; align-self: end;
     transform: translate(calc(var(--depth) * 3%), calc(var(--depth) * -4%));
   }
   .crush { width: 25rem; aspect-ratio: 160/114; }
