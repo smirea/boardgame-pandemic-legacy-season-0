@@ -1,95 +1,59 @@
 <script lang="ts">
+  import "@fontsource/eb-garamond/latin-600.css";
+  import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    AFFILIATIONS,
-    PASSPORT_COLORS,
-    appearanceFor,
-    awardUnlocked,
-    booklet,
-    earned,
-    fittingRefusal,
-    gearById,
-    gearSlots,
-    pack,
-    people,
-    peopleIds,
-    sameBook,
-    starterGear,
-    travelAwards,
-    unlockedGear,
-    unseenGear,
-    wardrobeCatalog,
-    wornBy,
-    type Booklet,
-    type Fitting,
-    type Wardrobe,
-    type Gear,
-    type GearSlot,
-    type Person,
-    type PlayerView,
+    appearanceFor, awardById, fittedLook, fittingRefusal, isWearing, pack, sameBook,
+    unlockedBy, unseenGear, wornBy,
+    type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
-  import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { cabinet, type Choice } from "./cabinet.ts";
   import { fitLine } from "./prints.ts";
   import GearSwatch from "./GearSwatch.svelte";
 
-  type Slot = Fitting["slot"];
-  type Choice = { slot: Slot; value: string; label: string; gear?: Gear };
   let {
-    palette, wardrobe, book, viewer, forging = false, disabled = false, workbench = false,
-    onfit, onseen, header, caption, identity, view, sampleWearer,
+    palette, wardrobe, book, viewer, disabled = false, workbench = false,
+    onfit, onseen, header, identity, view, sampleWearer,
   }: {
     palette: Palette;
     wardrobe: Wardrobe;
     book: Booklet;
     viewer: string;
-    forging?: boolean;
     disabled?: boolean;
     workbench?: boolean;
     onfit: (f: Fitting) => void;
     onseen: (ids: string[]) => void;
     header: Snippet;
-    caption: Snippet;
-    identity?: Snippet;
+    identity: Snippet;
     view?: PlayerView | null;
-    sampleWearer?: (owner: Booklet) => string;
+    sampleWearer: (owner: Booklet) => string;
   } = $props();
 
-  const labels: Record<Slot, string> = {
-    baseId: "Operative", hair: "Hair", wardrobe: "Outfits", hat: "Hats",
-    eyewear: "Eyewear", accessory: "Pins", facialHair: "Facial hair",
-  };
-  const awards = new Map(travelAwards.map((a) => [a.item.id, a]));
-  const starters = new Set(starterGear.map((g) => g.id));
-  const look = $derived(appearanceFor(wardrobe, book));
-  const frame = $derived(people[look.baseId].frame);
-  const canChoose = $derived(!wardrobe.operatives[book.color].fixed || workbench);
-  const catalog = $derived(workbench ? wardrobeCatalog : unlockedGear(wardrobe).filter((g) => !g.frame || g.frame === frame));
-  const fresh = $derived(unseenGear(wardrobe, viewer));
-  const paper = $derived(stickerPaperTextureUrl(palette));
-  const faces = peopleIds.map((id): Choice => ({ value: id, label: id, slot: "baseId" }));
-  const cuts = $derived(people[look.baseId].cuts.map((label, i): Choice => ({ label, value: String(i), slot: "hair" })));
-  const rows = $derived(gearSlots.map((slot) => ({
-    slot,
-    items: catalog.filter((g) => g.slot === slot).map((gear): Choice => ({ value: gear.id, label: gear.label, slot, gear })),
-  })));
-  const grooming = $derived(rows.find(({ slot }) => slot === "facialHair")!);
-  const shelves = $derived(rows.filter(({ slot, items }) => slot !== "facialHair" && items.length));
   let hover = $state.raw<Choice>();
   let tile = $state<HTMLButtonElement>();
-  const award = $derived(hover && awards.get(hover.value));
-  const refusal = $derived(hover && fittingRefusal(wardrobe, { ...book, slot: hover.slot, value: hover.value }));
-  const holder = $derived(hover && claimed(hover));
-  const preview = $derived(hover && !disabled && (!refusal || workbench) ? tryOn(hover) : look);
-  const isSelected = (choice: Choice) => String(look[choice.slot]) === choice.value;
+  let closeup = $state(false);
+  const look = $derived(appearanceFor(wardrobe, book));
+  const shelves = $derived(cabinet(wardrobe, book, workbench));
+  const dense = $derived(shelves.reduce((sum, row) => sum + row.lines, 0) > 6);
+  const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
+  const paper = $derived(stickerPaperTextureUrl(palette));
+  const preview = $derived(hover && !disabled ? fittedLook(look, hover, workbench) : look);
+  const award = $derived(hover && awardById.get(hover.value));
+  const source = $derived(award && unlockedBy(wardrobe, award));
+  const wearer = $derived(workbench && hover?.gear && wornBy(wardrobe, hover.gear));
+
+  function selected(choice: Choice) {
+    return choice.gear ? isWearing(look, choice.gear) : look[choice.slot] === choice.value;
+  }
 
   function wearerName(owner: Booklet) {
-    if (!view) return sampleWearer?.(owner);
+    if (!view) return sampleWearer(owner);
     const { color, affiliation } = owner;
     const page = view.campaign.passports[color].aliases[affiliation];
     if (page.created) return page.name;
@@ -98,42 +62,7 @@
       return decision.signed[color].name;
     }
     const seat = seatForPassport(view, color);
-    return view.table.seats.find((s) => s.seat === seat)?.name;
-  }
-
-  function claimed(choice: Choice) {
-    if (choice.gear) {
-      const holder = wornBy(wardrobe, choice.gear);
-      if (holder && !sameBook(holder, book)) return holder;
-    }
-    if (choice.slot === "baseId") {
-      const color = PASSPORT_COLORS.find((c) => c !== book.color && wardrobe.operatives[c].person === choice.value);
-      if (color) return { color, affiliation: book.affiliation };
-    }
-  }
-
-  function model(choice: Choice) {
-    if (choice.slot === "baseId") return choice.value as Person;
-    if (choice.gear?.frame && choice.gear.frame !== frame) {
-      return peopleIds.find((id) => people[id].frame === choice.gear!.frame)!;
-    }
-    return look.baseId;
-  }
-
-  function tryOn(choice: Choice) {
-    const baseId = model(choice);
-    const next = { ...look, baseId };
-    if (baseId !== look.baseId) {
-      next.hair = 0;
-      for (const slot of gearSlots) {
-        if (next[slot] === "none") continue;
-        const required = gearById(next[slot]).frame;
-        if (required && required !== people[baseId].frame) next[slot] = "none";
-      }
-    }
-    if (choice.slot === "hair") next.hair = Number(choice.value);
-    else if (choice.slot !== "baseId") next[choice.slot] = choice.value;
-    return next;
+    return view.table.seats.find((s) => s.seat === seat)?.name ?? sampleWearer(owner);
   }
 
   function inspect(choice?: Choice, button?: HTMLButtonElement) {
@@ -141,39 +70,36 @@
     tile = button;
   }
 
-  function changeModel(color: Booklet["color"], base: Person) {
-    for (const affiliation of AFFILIATIONS) {
-      const other = { color, affiliation };
-      for (const slot of gearSlots) {
-        const id = booklet(wardrobe, other).look[slot];
-        if (id === "none") continue;
-        const required = gearById(id).frame;
-        if (required && required !== people[base].frame) onfit({ ...other, slot, value: "none" });
-      }
-    }
-    onfit({ ...book, color, slot: "baseId", value: base });
-  }
-
   function fit(choice: Choice) {
     if (disabled) return;
     const { slot, value } = choice;
-    const change = { ...book, slot, value };
-    if (fresh.includes(value) && !workbench) onseen([value]);
-    if (!workbench && fittingRefusal(wardrobe, change)) return;
-    if (workbench) {
-      const base = model(choice);
-      if (base !== look.baseId) {
-        const previous = PASSPORT_COLORS.find((color) => wardrobe.operatives[color].person === base);
-        if (previous) changeModel(previous, look.baseId);
-        changeModel(book.color, base);
-      }
-      const owner = claimed(choice);
-      if (owner && choice.gear) onfit({ ...owner, slot, value: "none" });
+    const change: Fitting = { ...book, slot, value };
+    if (selected(choice)) {
+      if (slot === "hair" || slot === "baseId" || value === "none") return;
+      if (slot === "accessory") change.remove = true;
+      else change.value = "none";
     }
-    if (!workbench || slot !== "baseId") onfit(change);
+    if (!workbench && fittingRefusal(wardrobe, change)) return;
+    if (fresh.includes(value)) onseen([value]);
     inspect();
+    onfit(change);
   }
 
+  function navigate(e: KeyboardEvent & { currentTarget: HTMLButtonElement }, cols: number) {
+    if (e.key === "Escape") {
+      inspect();
+      return;
+    }
+    const buttons = e.currentTarget.parentElement!.querySelectorAll("button");
+    const i = Array.from(buttons).indexOf(e.currentTarget);
+    const keys: Record<string, number> = {
+      ArrowRight: i + 1, ArrowLeft: i - 1, ArrowUp: i - cols,
+      ArrowDown: i + cols, Home: 0, End: buttons.length - 1,
+    };
+    if (!Object.hasOwn(keys, e.key)) return;
+    e.preventDefault();
+    buttons[(keys[e.key]! + buttons.length) % buttons.length]!.focus();
+  }
   let focused = $state(false);
   onMount(() => {
     const update = () => { focused = document.visibilityState === "visible" && document.hasFocus(); };
@@ -201,130 +127,93 @@
   });
 </script>
 
-{#snippet piece(choice: Choice, labeled: boolean)}
-  {@const { slot, value, gear } = choice}
-  {@const taken = claimed(choice)}
-  {@const reason = fittingRefusal(wardrobe, { ...book, slot, value })}
-  {@const origin = awards.get(value)}
-  {@const locked = origin && !awardUnlocked(wardrobe, origin)}
-  {@const selected = isSelected(choice)}
-  <button
-    class="piece"
-    class:labeled
-    type="button"
-    data-piece={value}
-    aria-pressed={selected}
-    aria-label={`${labels[slot]} · ${choice.label}${taken ? " · " + taken.color + " " + taken.affiliation : ""}${reason ? " · " + reason : ""}`}
-    aria-disabled={disabled || (!workbench && !!reason)}
-    onpointermove={(e) => inspect(choice, e.currentTarget)}
-    onmouseleave={() => inspect()}
-    onfocus={(e) => { if (e.currentTarget.matches(":focus-visible")) inspect(choice, e.currentTarget); }}
-    onblur={() => inspect()}
-    onclick={() => fit(choice)}
-  >
-    <GearSwatch {palette} face={model(choice)} {slot} {value} />
-    {#if labeled}<span class="label"><span {@attach fitLine}>{choice.label}</span></span>{/if}
-    {#if selected}<b class="check" aria-hidden="true">✓</b>
-    {:else if taken}
-      <b class="holder" style:--owner={`var(--seat-${taken.color})`}><InlineSymbol id={taken.affiliation} /></b>
-    {:else if workbench && locked}
-      <svg viewBox="0 0 16 18" class="lock" aria-hidden="true">
-        <path d="M4 9V6a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" fill="none" />
-        <rect x="1" y="8" width="14" height="9" rx="2" fill="currentColor" />
-      </svg>
-    {:else if origin && workbench}<b class="earned" aria-hidden="true">★</b>{/if}
-    {#if !workbench && fresh.includes(value)}<b class="new">New</b>
-    {:else if workbench && gear?.frame}<b class="cut">{gear.frame === "male" ? "♂" : "♀"}</b>{/if}
-  </button>
-{/snippet}
-
-{#snippet remove(slot: GearSlot)}
-  {@const label = slot === "wardrobe" ? "Day suit" : "Remove"}
-  <button
-    type="button"
-    class="remove"
-    aria-label={label + " · " + labels[slot]}
-    disabled={look[slot] === "none" || disabled}
-    onclick={() => fit({ slot, value: "none", label })}
-  >{label}</button>
-{/snippet}
-
 <section
   class="fitting"
   style:--paper={`url("${paper}")`}
   {@attach feedback("FittingRoom", () => ({ ...book, slot: hover?.slot, workbench }))}
 >
   <figure>
-    <AgentPortrait {palette} seat={book.color} appearance={preview} poster fill />
-    <figcaption>
-      <div class="inspection">
-        {#if hover}
-          <GearSwatch {palette} face={model(hover)} slot={hover.slot} value={hover.value} />
+    <button type="button" class="mirror" class:closeup aria-label="Close-up" aria-pressed={closeup} onclick={() => (closeup = !closeup)}>
+      <AgentPortrait {palette} seat={book.color} appearance={preview} poster fill />
+      <span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="7" /><path d="M15 15l6 6 M7 10h6" />
+          {#if !closeup}<path d="M10 7v6" />{/if}
+        </svg>
+      </span>
+    </button>
+    <figcaption class="papers">
+      {#if hover}
+        <aside id="provenance" class="tag">
+          <div class="sample">
+            <GearSwatch {palette} face={preview.baseId} slot={hover.slot} value={hover.value} />
+          </div>
           <div>
             <strong>{hover.label}</strong>
             {#if award}
-              <p class="source">
-                {award.region === "world" ? "Full passport" : pack.regionNames[award.region]} ·
-                {award.color} {award.affiliation}
+              <p>
+                {#if source}
+                  {source.books.map(wearerName).join(" & ")} · {pack.monthNames[source.date.month]} 1962{source.date.attempt === 2 ? " (retry)" : ""}
+                {:else}
+                  <span class="book">Locked · <InlineSymbol id={award.affiliation} /> {award.color} {award.affiliation}</span>
+                {/if}
+                · {award.region === "world" ? "Full passport" : pack.regionNames[award.region]}
               </p>
-              <p>{earned(wardrobe, award) ? "Earned" : awardUnlocked(wardrobe, award) ? "Shared by the table" : "Locked"} · {award.cities.length} cities</p>
-            {:else if hover.gear}
-              <p>{starters.has(hover.value) ? "Starting collection" : "Campaign"}{hover.gear.frame ? " · " + hover.gear.frame + " only" : ""}</p>
-            {:else if hover.slot === "baseId"}
-              <p>{people[model(hover)].frame} · {people[model(hover)].cuts.length} cuts</p>
-            {:else}<p>{look.baseId} · Hair</p>{/if}
-            {#if holder}
-              {@const name = wearerName(holder)}
-              <p class="notice">{holder.color} {holder.affiliation}{name ? " · " + name : ""}</p>
-            {:else if workbench && hover.gear?.frame && hover.gear.frame !== frame}<p class="notice">Try on {model(hover)}</p>
-            {:else if refusal && !award}<p class="notice">{refusal}</p>
-            {:else if isSelected(hover)}<p>Selected ✓</p>{/if}
+            {:else if hover.gear || hover.slot === "wardrobe"}
+              <p>Starting collection</p>
+            {/if}
+            {#if wearer && !sameBook(wearer, book)}<p>Worn by {wearerName(wearer)}</p>{/if}
           </div>
-        {:else if identity}
-          {@render identity()}
-        {:else}
-          {@const alias = agentRoster[book.color].aliases[book.affiliation]}
-          <div class="signature"><strong {@attach fitLine}>{alias.given} {alias.surname}</strong></div>
-          <p class="source">{book.affiliation} · {pack.occupationById[alias.occupationId].name}</p>
-        {/if}
-      </div>
-      <div class="actions">{@render caption()}</div>
+        </aside>
+      {/if}
+      <div class="issued">{@render identity()}</div>
     </figcaption>
   </figure>
-  <section class="case" aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
+  <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
     <header>{@render header()}</header>
-    <div class="shelf grooming">
-      {#if canChoose}
-        <section style:flex={faces.length}>
-          <h3>{labels.baseId}{#if !forging}<em>Choose once for all aliases</em>{/if}</h3>
-          <div class="rail" style:--count={faces.length}>
-            {#each faces as choice (choice.value)}{@render piece(choice, false)}{/each}
-          </div>
-        </section>
-      {/if}
-      <section style:flex={cuts.length}>
-        <h3>{labels.hair}</h3>
-        <div class="rail" style:--count={cuts.length}>
-          {#each cuts as choice (choice.value)}{@render piece(choice, false)}{/each}
-        </div>
-      </section>
-      {#if grooming.items.length}
-        <section style:flex={grooming.items.length}>
-          <h3>{labels.facialHair}{@render remove("facialHair")}</h3>
-          <div class="rail" style:--count={grooming.items.length}>
-            {#each grooming.items as choice (choice.value)}{@render piece(choice, false)}{/each}
-          </div>
-        </section>
-      {/if}
-    </div>
-    {#each shelves as { slot, items } (slot)}
-      {@const double = items.length > 16}
-      <section class="shelf" class:double class:outfits={slot === "wardrobe"} data-slot={slot}>
-        <h3>{labels[slot]}{@render remove(slot)}</h3>
-        <div class="rail" style:--count={double ? Math.ceil(items.length / 2) : items.length}>
-          {#each items as item (item.value)}{@render piece(item, items.length <= 7)}{/each}
-        </div>
-      </section>
+    {#each shelves as shelf (shelf.sections[0]!.label)}
+      <div class="shelf" style:flex-grow={shelf.lines}>
+        {#each shelf.sections as { slot, items, cols, lines, label } (label)}
+          {@const anchor = items.find(selected) ?? items[0]}
+          <section class="tray" aria-label={label} style:flex-grow={Math.max(1.5, cols)}>
+            <h3>{label}</h3>
+            <div class="rail" style:--cols={cols} style:--lines={lines}>
+              {#each items as choice (choice.value)}
+                {@const value = choice.value}
+                {@const active = selected(choice)}
+                {@const removable = active && slot !== "baseId" && slot !== "hair" && value !== "none"}
+                {@const inspecting = hover?.value === value}
+                <button
+                  type="button"
+                  class="piece"
+                  class:removable={removable && inspecting}
+                  class:labeled={shelf.labeled}
+                  {disabled}
+                  data-piece={value}
+                  aria-pressed={active}
+                  aria-label={removable ? "Remove " + choice.label : choice.label}
+                  aria-describedby={inspecting ? "provenance" : undefined}
+                  tabindex={choice === anchor ? 0 : -1}
+                  onpointerenter={(e) => inspect(choice, e.currentTarget)}
+                  onpointerleave={() => inspect()}
+                  onfocus={(e) => { if (e.currentTarget.matches(":focus-visible")) inspect(choice, e.currentTarget); }}
+                  onblur={() => { if (inspecting) inspect(); }}
+                  onkeydown={(e) => navigate(e, cols)}
+                  onclick={() => fit(choice)}
+                >
+                  <span class="print"><GearSwatch {palette} face={slot === "baseId" ? value as Person : look.baseId} {slot} {value} /></span>
+                  {#if shelf.labeled}<span class="label"><span {@attach fitLine}>{choice.label}</span></span>{/if}
+                  {#if active}
+                    <b class="check" aria-hidden="true"><span>✓</span></b>
+                  {:else if fresh.includes(value)}
+                    <b class="new">New</b>
+                  {/if}
+                </button>
+              {/each}
+            </div>
+          </section>
+        {/each}
+      </div>
     {/each}
   </section>
 </section>
@@ -341,76 +230,87 @@
     font-family: var(--font-print);
     font-weight: 600;
     background: url("./art/dressing-room.webp") center / 100% 100%;
-    box-shadow: var(--shadow-lifted);
   }
-  figure {
-    position: relative;
-    min-width: 0;
-    overflow: hidden;
-  }
-  figure :global(.agent-portrait) {
+  figure { position: relative; min-width: 0; overflow: hidden; }
+  .mirror {
     position: absolute;
-    top: 2%;
+    inset: 0;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+  .mirror :global(.agent-portrait) {
+    position: absolute;
+    inset: 0;
     height: 107% !important;
     object-position: center top;
+
     filter: drop-shadow(-0.45rem 0.55rem 0.55rem var(--border-paper));
   }
-  figcaption {
+  @media (prefers-reduced-motion: no-preference) {
+    .mirror :global(.agent-portrait) { transition: height 180ms ease-out, top 180ms ease-out, object-position 180ms ease-out; }
+    .piece { transition: transform 100ms ease-out, background-color 100ms; }
+  }
+  .mirror.closeup { cursor: zoom-out; }
+  .mirror.closeup :global(.agent-portrait) { height: min(98cqw, 183cqh) !important; top: 1.8%; object-position: 53% top; }
+  .mirror span {
     position: absolute;
-    bottom: 3.5%;
-    width: 94%;
-    left: 3%;
+    top: 4.5%;
+    right: 6%;
     display: grid;
-    gap: var(--space-2);
-    background: var(--light-lamp) var(--paper);
-    background-blend-mode: multiply;
-    padding: var(--space-4);
-    box-shadow: var(--shadow-lifted);
-    outline: 0.19rem double var(--surface-ashtray);
-    outline-offset: -0.48rem;
-    rotate: -1deg;
-    line-height: 1.08;
+    place-items: center;
+    border-radius: 50%;
+    width: var(--token-size-lg);
+    aspect-ratio: 1;
+    background: var(--surface-panel);
+    color: var(--surface-manila);
+    box-shadow: var(--shadow-document);
+    border: 1px solid var(--border-strong);
   }
-  .inspection, .actions, header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
+  .mirror:is(:hover, :focus-visible) span {
+    background: var(--surface-manila);
+    color: var(--surface-coffee);
   }
-  .inspection {
-    height: 6rem;
-    flex-direction: column;
-    font-size: var(--font-size-card-title);
-    text-align: center;
-    text-transform: capitalize;
-  }
-  .inspection:has(> :global(canvas)) {
-    display: grid;
-    grid-template-columns: 34% minmax(0, 1fr);
-    text-align: left;
-    gap: var(--space-3);
-  }
-  .inspection :global(canvas) {
-    width: 100%;
-    height: 6rem;
-    object-fit: contain;
-  }
-  .inspection strong {
-    font-size: var(--font-size-overlay-title);
-    font-style: italic;
-    color: var(--surface-passport-allied);
-  }
-  .source { text-transform: capitalize; }
-  .inspection > div { min-width: 0; }
-  .inspection p { text-wrap: pretty; }
-  .notice { color: var(--ink-stamp-soviet); }
-  .signature, .label {
+  .papers {
+    position: absolute;
+    bottom: 4.5%;
+    width: 90%;
+    left: 5%;
     display: grid;
     justify-items: center;
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
+    gap: var(--space-3);
+    pointer-events: none;
   }
-  .signature strong, .label span { width: max-content; }
+  .issued, .tag {
+    background: var(--light-lamp) var(--paper);
+    background-blend-mode: multiply;
+    box-shadow: var(--shadow-lifted);
+  }
+  .issued {
+    width: 100%;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-6);
+    outline: 0.19rem double var(--surface-ashtray);
+    outline-offset: -0.45rem;
+    rotate: -1deg;
+    line-height: 1.1;
+    pointer-events: auto;
+  }
+  .tag {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    max-width: 96%;
+    rotate: 1.5deg;
+    background-color: var(--surface-sticker);
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+  }
+  .sample { width: 4rem; height: 3.25rem; flex-shrink: 0; }
+  .tag strong { font-size: var(--font-size-overlay-title); color: var(--surface-passport-allied); font-style: italic; }
+  .tag p { font-family: var(--font-ui); font-weight: 500; font-size: var(--font-size-body); }
+  .book { text-transform: capitalize; }
   .case {
     position: absolute;
     inset: 4.6% 2.85% 4.6% 39.1%;
@@ -419,30 +319,21 @@
     gap: var(--space-2);
     color: var(--ink-primary);
   }
-  header {
-    min-height: 2.2rem;
-  }
-  .shelf, .grooming section {
-    min-height: 0;
+  header, .shelf {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    flex: 1;
-  }
-  .shelf.double { flex: 1.57; }
-  .shelf.outfits { flex: 1.25; }
-  .grooming {
-    flex-direction: row;
     gap: var(--space-4);
+    min-width: 0;
   }
+  header { align-items: center; justify-content: center; gap: var(--space-2); }
+  .shelf, .tray { flex-basis: 0; min-height: 0; }
+  .tray { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; gap: var(--space-1); }
   h3 {
     display: flex;
     align-items: center;
-    color: var(--ink-primary);
     gap: var(--space-2);
-    font-size: var(--font-size-card-title);
+    font-size: var(--font-size-sheet-title);
     font-style: italic;
-    line-height: 1.12;
+    line-height: 1;
   }
   h3::after {
     content: "";
@@ -451,23 +342,12 @@
     opacity: 0.5;
     flex: 1;
   }
-  .remove, em {
-    order: 1;
-    color: var(--surface-saffron);
-    font-family: var(--font-ui);
-    font-size: var(--font-size-label);
-    font-style: normal;
-    font-weight: 500;
-  }
-  .remove:enabled { text-decoration: underline; cursor: pointer; }
-  .remove:disabled { opacity: 0.65; color: var(--ink-primary); }
   .rail {
-    flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-    grid-auto-rows: minmax(0, 1fr);
-    gap: var(--space-1);
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--lines), minmax(0, 1fr));
+    gap: var(--space-1-5);
   }
   .piece {
     position: relative;
@@ -478,82 +358,56 @@
     grid-template-rows: minmax(0, 1fr);
     background: var(--surface-manila-deep) var(--paper);
     background-blend-mode: multiply;
+    border-radius: 0.18rem;
+    padding: var(--space-1-5);
+    border: 1px solid var(--border-paper);
+    box-shadow: inset 0 1px var(--border-blueprint), 0 2px var(--surface-ashtray), 0 3px 4px var(--surface-desk);
     color: var(--surface-coffee);
-    border-radius: 0.24rem;
-    box-shadow: 0 0.1rem 0.2rem var(--surface-valise-well), inset 0 0 0 1px var(--surface-ashtray);
-    padding: var(--space-0-5);
-    transition: translate var(--duration-fast), background-color var(--duration-fast);
   }
-  .piece[aria-disabled="false"] { cursor: pointer; }
-  .piece[aria-disabled="true"] { cursor: help; }
-  .piece[aria-disabled="true"] :global(canvas) { opacity: 0.65; filter: grayscale(0.8); }
+  .print { display: block; min-height: 0; min-width: 0; filter: drop-shadow(0.08rem 0.1rem 0.08rem var(--border-paper)); }
+  .piece.labeled { grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
+  .label { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; font-size: var(--font-size-body); line-height: 1; }
+  .label span { white-space: nowrap; width: max-content; }
   .piece[aria-pressed="true"] {
     background-color: var(--surface-saffron);
-    outline: 0.13rem solid var(--surface-saffron);
+    outline: 2px solid var(--surface-saffron);
+    outline-offset: 1px;
   }
-  .piece:is(:hover, :focus-visible) {
+  .piece:enabled { cursor: pointer; }
+  .piece:is(:hover, :focus-visible):enabled {
     background-color: var(--surface-sticker);
-    outline: 0.15rem solid var(--surface-sticker);
-    translate: 0 -0.13rem;
-    z-index: 1;
+    outline: 2px solid var(--signal-attention);
+    outline-offset: 1px;
+    transform: translateY(-2px);
   }
-  .piece :global(canvas) {
-    filter: drop-shadow(0.04rem 0.09rem 0.05rem var(--border-paper));
-  }
-  .labeled { grid-template-rows: minmax(0, 1fr) auto; }
-  .label {
-    font-size: var(--font-size-button);
-    text-transform: capitalize;
-    line-height: 1.06;
-    padding: var(--space-0-5);
-  }
-  .piece b, .lock {
-    position: absolute;
-    top: 0;
-    right: 0;
+  .check, .new {
     display: grid;
     place-items: center;
-    min-width: 1rem;
-    height: 1rem;
+    position: absolute;
+    top: -0.1rem;
+    right: -0.1rem;
+    min-width: 1.18rem;
+    height: 1.18rem;
+    font-family: var(--font-ui);
     font-size: var(--font-size-label);
     line-height: 1;
-    font-family: var(--font-ui);
-    font-weight: 700;
-    background: var(--surface-passport-allied);
-    color: var(--ink-primary);
-    border-radius: 0 0.2rem 0 0.2rem;
-  }
-  .piece .check { background: var(--ink-stamp-soviet); color: var(--surface-sticker); }
-  .piece .lock {
-    width: 1rem;
-    padding: var(--space-0-5);
-    background: var(--surface-coffee);
-    color: var(--ink-primary);
-  }
-  .piece .cut { top: auto; bottom: 0; color: var(--surface-coffee); background: var(--surface-sticker); }
-  .piece .new {
-    top: auto;
-    bottom: 0;
-    right: auto;
-    left: 0;
-    padding: 0 var(--space-1);
     background: var(--ink-stamp-soviet);
     color: var(--surface-sticker);
+    border-radius: 0 0.18rem 0 0.28rem;
   }
-  .labeled .new { top: 0; bottom: auto; }
-  .piece .holder {
-    height: 1.42rem;
-    width: 1.42rem;
-    background: var(--owner);
-    border-radius: 50%;
-    outline: 1px solid var(--surface-sticker);
-    box-shadow: var(--shadow-document);
-  }
-  @container room (height < 49rem) {
+  .new { padding-inline: var(--space-1); }
+  .removable:enabled:is(:hover, :focus-visible) .check span { display: none; }
+  .removable:enabled:is(:hover, :focus-visible) .check::before { content: "×"; font-size: var(--font-size-card-title); }
+  .dense .piece { padding: var(--space-0-5); }
+  .dense .rail { gap: var(--space-1); }
+  .dense h3 { font-size: var(--font-size-card-title); }
+  @container room (height < 47rem) {
     .case { gap: var(--space-1-5); }
-    h3 { font-size: var(--font-size-button); }
-    .inspection { font-size: var(--font-size-body); }
-    .inspection, .inspection :global(canvas) { height: 5.4rem; }
-    .inspection strong { font-size: var(--font-size-sheet-title); }
+    .case.dense { gap: var(--space-1); }
+    .piece { padding: var(--space-1); }
+    .label { font-size: var(--font-size-label); }
+    h3 { font-size: var(--font-size-card-title); }
+    .issued { padding: var(--space-4) var(--space-5); }
+    .sample { height: 2.5rem; width: 3.25rem; }
   }
 </style>

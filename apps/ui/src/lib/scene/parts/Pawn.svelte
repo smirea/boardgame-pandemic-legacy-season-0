@@ -97,14 +97,7 @@
   let calloutTex = $state.raw<CanvasTexture>();
 
   $effect(() => {
-    const appearance = agentRoster[seat].appearance;
-    void appearance.baseId;
-    void appearance.hair;
-    void appearance.wardrobe;
-    void appearance.hat;
-    void appearance.eyewear;
-    void appearance.facialHair;
-    void appearance.accessory;
+    const appearance = { ...agentRoster[seat].appearance };
     const nextStandee = printed(
       paintStandeeCutout(palette, seat, cutout ?? portrait, disguise, { hovered: isHovered, selected, appearance }),
       anisotropy,
@@ -116,14 +109,7 @@
   });
 
   $effect(() => {
-    const appearance = agentRoster[seat].appearance;
-    void appearance.baseId;
-    void appearance.hair;
-    void appearance.wardrobe;
-    void appearance.hat;
-    void appearance.eyewear;
-    void appearance.facialHair;
-    void appearance.accessory;
+    const appearance = { ...agentRoster[seat].appearance };
     const nextPilot = printed(paintPilotMedallion(palette, seat, portrait, disguise, appearance), anisotropy);
     pilotTex = nextPilot;
     invalidate();

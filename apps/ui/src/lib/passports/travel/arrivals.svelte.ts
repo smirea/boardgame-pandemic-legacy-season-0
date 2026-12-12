@@ -4,6 +4,7 @@ import {
   booklet,
   booklets,
   earned,
+  fittedLook,
   pack,
   sameBook,
   travelAwards,
@@ -71,7 +72,7 @@ export function arrivals(
         : [];
       return [personal, ...extras].map((a) => ({
         item: a.item,
-        look: { ...look, [a.item.slot]: a.item.id },
+        look: fittedLook(a.item.slot === "hair" ? { ...look, hat: "none" } : look, { slot: a.item.slot, value: a.item.id }, true),
         fresh: !awardUnlocked(before, a),
       }));
     }

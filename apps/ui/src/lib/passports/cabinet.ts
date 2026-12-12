@@ -1,0 +1,77 @@
+import {
+  availableGear, fittingRefusal, gearSlots, people, peopleIds, wardrobeCatalog,
+  type BodyFrame, type Booklet, type Fitting, type Gear, type Wardrobe,
+} from "@repo/game";
+
+type Slot = Fitting["slot"];
+export type Choice = Pick<Fitting, "slot" | "value"> & { label: string; gear?: Gear };
+const labels: Record<Slot, string> = {
+  baseId: "Operative", hair: "Hair", wardrobe: "Outfits", hat: "Hats",
+  eyewear: "Eyewear", accessory: "Pins", facialHair: "Facial hair",
+  earrings: "Earrings", mouth: "Props", mark: "Details",
+};
+
+export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean) {
+  const catalog = workbench ? wardrobeCatalog : availableGear(wardrobe, book);
+  const choices = new Map<Slot, Choice[]>();
+  choices.set("baseId", peopleIds
+    .filter((value) => workbench || !fittingRefusal(wardrobe, { ...book, slot: "baseId", value }))
+    .map((value) => ({ value, slot: "baseId", label: people[value].name })));
+  for (const slot of gearSlots) {
+    const items: Choice[] = catalog.filter((g) => g.slot === slot)
+      .map((gear) => ({ slot, value: gear.id, label: gear.label, gear }));
+    if (slot === "wardrobe") items.unshift({ slot, value: "none", label: "Day suit" });
+    choices.set(slot, items);
+  }
+
+  function tray(slot: Slot, frame?: BodyFrame) {
+    const group = choices.get(slot)!;
+    const items = frame ? group.filter((choice) => choice.gear?.frame === frame) : group;
+    const label = frame ? (frame === "male" ? "Men’s " : "Women’s ") + labels[slot].toLowerCase() : labels[slot];
+    const lines = Math.max(1, Math.ceil(items.length / 20));
+    return { slot, label, items, lines, cols: Math.ceil(items.length / lines) };
+  }
+  type Tray = ReturnType<typeof tray>;
+  const rows: Tray[][] = [];
+  function row(...trays: Tray[]) {
+    const visible = trays.filter((section) => section.items.length);
+    if (visible.length) rows.push(visible);
+  }
+  function fits(...slots: Slot[]) {
+    return slots.reduce((n, slot) => n + choices.get(slot)!.length, 0) <= 10;
+  }
+
+  row(tray("baseId"));
+  if (workbench) {
+    row(tray("hair", "male"));
+    row(tray("hair", "female"));
+    row(tray("wardrobe"));
+    row(tray("hat", "male"), tray("hat", "female"));
+    row(tray("eyewear"), tray("facialHair"));
+    row(tray("earrings"), tray("mouth"));
+    row(tray("accessory"), tray("mark"));
+  } else {
+    const grooming = people[wardrobe.operatives[book.color].person].frame === "male" ? "facialHair" : "earrings";
+    const short = fits("hair", grooming);
+    const paired = fits("hat", "eyewear");
+    if (short) row(tray("hair"), tray(grooming));
+    else row(tray("hair"));
+    row(tray("wardrobe"));
+    if (paired) row(tray("hat"), tray("eyewear"));
+    else row(tray("hat"));
+    if (!paired && !short) row(tray("eyewear"), tray(grooming));
+    else if (!paired) row(tray("eyewear"));
+    else if (!short) row(tray(grooming));
+    if (fits("mouth", "accessory", "mark")) row(tray("mouth"), tray("accessory"), tray("mark"));
+    else {
+      row(tray("mouth"));
+      row(tray("accessory"), tray("mark"));
+    }
+  }
+
+  return rows.map((sections) => ({
+    sections,
+    lines: Math.max(...sections.map((s) => s.lines)),
+    labeled: !workbench && sections[0]!.slot !== "baseId" && sections.reduce((n, s) => n + s.cols, 0) <= 10,
+  }));
+}

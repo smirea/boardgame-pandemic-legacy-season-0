@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
-    AFFILIATIONS, PASSPORT_COLORS, SEAT_IDS, appearanceFor, booklet, booklets, createWardrobe, sameBook, travelAwards,
-    defaultAliasEntries, pack, peopleIds, recordSharedSections,
+    AFFILIATIONS, PASSPORT_COLORS, SEAT_IDS, applyFitting, bareLook, booklet, booklets, createWardrobe, sameBook, travelAwards,
+    defaultAliasEntries, pack, people, peopleIds, recordSharedSections,
     type Affiliation, type CityId, type PassportColor, type Person,
   } from "@repo/game";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -24,7 +24,7 @@
   const selected = $derived({ color, affiliation });
   const name = $derived(defaultAliasEntries(affiliation)[color].name);
   const region = $derived(pack.cityById[city].region);
-  const look = $derived({ ...appearanceFor(createWardrobe(), selected), baseId: person });
+  const look = $derived({ ...bareLook(person), baseId: person });
 
   const editions = booklets.map((book) => ({
     ...book, awards: travelAwards.filter((award) => sameBook(award, book)),
@@ -42,8 +42,8 @@
     const before = createWardrobe();
     const op = before.operatives[color];
     const original = PASSPORT_COLORS.find((c) => before.operatives[c].person === person);
-    if (original) before.operatives[original].person = op.person;
-    op.person = person;
+    if (original) applyFitting(before, { color: original, affiliation, slot: "baseId", value: op.person }, "preview");
+    applyFitting(before, { color, affiliation, slot: "baseId", value: person }, "preview");
     const others = PASSPORT_COLORS.filter((c) => c !== color);
     const colors = table === "Already shared" ? others.slice(0, 2)
       : [color, ...others].slice(0, table);
@@ -72,7 +72,7 @@
       {#each AFFILIATIONS as a (a)}<option value={a}>{a}</option>{/each}
     </select></label>
     <label>Model<select bind:value={person}>
-      {#each peopleIds as id (id)}<option value={id}>{id}</option>{/each}
+      {#each peopleIds as id (id)}<option value={id}>{people[id].name}</option>{/each}
     </select></label>
     <label>Arrival<select bind:value={city}>
       {#each pack.cities as c (c)}<option value={c.id}>{c.name}</option>{/each}
