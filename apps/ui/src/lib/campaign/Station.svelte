@@ -158,7 +158,7 @@
     <Replay {assets} replay={playback} onexit={() => leave()} />
   {:else if session && assets}
     <div class="live" inert={menu}>
-      <Campaign {session} {assets} onmenu={() => menu = true} />
+      <Campaign {session} {assets} paused={menu} onmenu={() => menu = true} />
     </div>
     {#if menu}
       <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={() => leave()} />

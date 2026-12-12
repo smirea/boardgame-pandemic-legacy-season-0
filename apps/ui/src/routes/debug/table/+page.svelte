@@ -142,7 +142,7 @@
     {#if instance?.view}
       {#key revision}
         <div inert={open} style="display: contents">
-          <Campaign session={instance} assets={bundle} onmenu={() => open = true} />
+          <Campaign session={instance} assets={bundle} paused={open} onmenu={() => open = true} />
         </div>
       {/key}
     {/if}

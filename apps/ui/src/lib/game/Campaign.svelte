@@ -26,7 +26,8 @@
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { session, assets, onmenu }: {
+  let { session, assets, onmenu, paused = false }: {
+    paused?: boolean;
     session: SessionView;
     assets: DeskAssetBundle;
     onmenu: () => void;
@@ -74,6 +75,7 @@
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
   const covered = $derived(stage !== null && !aside);
+  const inspecting = $derived(!!folder || !!communication?.inspecting);
   const inspect = $derived(stage !== null && stage !== "lobby");
   const returnTo = $derived.by(() => {
     if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
@@ -116,7 +118,7 @@
   }
 
   function key(e: KeyboardEvent) {
-    if (e.defaultPrevented || e.repeat || e.key !== "Escape") return;
+    if (paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
     if (covers.closeTop()) {
       e.preventDefault();
       return;
@@ -131,7 +133,7 @@
 <svelte:window onkeydown={key} />
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
-  <TableTalk {session} {palette} surface={communication?.surface} hidden={!!folder || !!communication?.inspecting}
+  <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" inert={covered || !!folder}>
@@ -201,7 +203,7 @@
   {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} paused={covered || !!folder} busy={travel.busy} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} paused={paused || covered || inspecting} busy={travel.busy} onfinish={travel.advance} />
     {/key}
   {/if}
   {#if session.notice}
