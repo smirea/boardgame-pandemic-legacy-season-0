@@ -321,6 +321,15 @@ export const READING_DISPOSITIONS: Readonly<Record<string, ReadingDisposition>> 
   ...ENGINE_SPECIAL_DISPOSITIONS,
 };
 
+const writtenOnly = new Set([
+  "legacy/11-07", "door/14", "door/19", "door/24",
+  "box/0001", "box/0002", "box/0003", "box/0004", "box/0006", "box/0007", "box/0008",
+]);
+
+export function isWrittenReading(ref: string): boolean {
+  return writtenOnly.has(ref);
+}
+
 export function normalizeReadingRef(ref: string): string {
   const trimmed = ref.trim();
   if (trimmed in READING_DISPOSITIONS) return trimmed;

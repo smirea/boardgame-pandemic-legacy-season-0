@@ -42,7 +42,7 @@ import type {
   VoiceEntry,
 } from "../apps/ui/src/lib/characters/voices.generated.ts";
 import type { BeatPacing, StoryBeatMeta } from "../apps/ui/src/lib/story/contract.ts";
-import { READING_DISPOSITIONS } from "../apps/ui/src/lib/story/dispositions.ts";
+import { isWrittenReading, READING_DISPOSITIONS } from "../apps/ui/src/lib/story/dispositions.ts";
 import { pack } from "../packages/game/src/content/pack.ts";
 
 const ROOT = resolve(dirname(import.meta.path), "..");
@@ -68,6 +68,7 @@ type BeatOverride = SpeakerPose & {
   actLabel?: string;
   line?: string;
   direction?: string;
+  pronounce?: (text: string) => string;
 };
 
 function speakerPoseOf(override: BeatOverride | undefined, fallback: SpeakerPose): SpeakerPose {
@@ -611,6 +612,7 @@ const DEBRIEF_OVERRIDES: Record<number, BeatOverride> = {
     pacing: "showstopper",
     moodHint: "confrontation",
     locationLabel: "SAN FRANCISCO · STANDOFF",
+    pronounce: (text) => text.replace("me! I was set up!", "me. I WAS SET UP!").replace("they'll betray", "they will betray"),
     line: "You have to listen to me! I was set up! The CIA had Cooper this whole time. They told you I killed him so you wouldn't trust me! They betrayed me — they'll betray you too! Look at me! LOOK WHAT THEY DID TO ME!",
   },
   184: {
@@ -627,6 +629,7 @@ const DEBRIEF_OVERRIDES: Record<number, BeatOverride> = {
     pacing: "setpiece",
     moodHint: "act1-espionage",
     locationLabel: "ASIA · UNHEATED BUNKER",
+    pronounce: (text) => text.replaceAll("you're", "you are").replace("you won't", "you will not").replace("Not me, not the CIA,", "Not me. Not the CIA."),
     line: "Coop wants me to come in? Heh, I bet he does. Look, you're new to this, so here's some advice: don't trust anyone. Not me, not the CIA, and definitely, definitely not your buddy Coop. If you're smart, you won't even tell them you found me.",
   },
   223: {
@@ -695,6 +698,7 @@ const OPS_OVERRIDES: Record<number, BeatOverride> = {
     moodHint: "confrontation",
     locationLabel: "OPERATIONS 76 · AN OFFER",
     actLabel: "ACT III · NOVEMBER",
+    pronounce: (text) => text.replace("This? Just", "This? ... Just").replace("chasing me, I can", "chasing me. I can"),
     line: "This? Just a memento of my time in Soviet hands. Look — I'm not your enemy. We all want to stop MEDUSA, so let's work together. You can stop chasing me, I can get you clear of the bureaucrats, and we can focus on what matters: saving the world. We won't always follow the rules, but we'll get the job done.",
   },
   79: {
@@ -710,6 +714,7 @@ const OPS_OVERRIDES: Record<number, BeatOverride> = {
     pacing: "setpiece",
     moodHint: "act2-paranoia",
     locationLabel: "OPERATIONS 81 · HELP FROM SABIK",
+    pronounce: (text) => text.replace("Very smart — I'm", "Very smart. I'm"),
     line: "My eyes and ears at Langley told me you edited your report. Very smart — I'm glad you're looking after yourselves. I like you, and I like what you're doing. If you need a hand sidestepping the bureaucrats, just let me know. No strings attached.",
   },
 };
@@ -811,6 +816,19 @@ function buildCampaignPlan(): {
   const jobs: SynthesisJob[] = [];
   const storyManifest: Record<string, StoryBeatMeta> = {};
 
+  function scheduleReading(ref: string, actor: SpeakerPose, text: string, override?: BeatOverride) {
+    if (isWrittenReading(ref)) return undefined;
+    const id = ref.replace("/", "-");
+    const line = override?.pronounce?.(text) ?? text;
+    jobs.push({
+      id,
+      speaker: actor.speaker,
+      line: line.replace(/\?{3,}/g, "redacted"),
+      direction: override?.direction ?? defaultDirection(actor.speaker, actor.pose),
+    });
+    return voiceUrlIfExists(id);
+  }
+
   // 1. Canonical cast showcase beats (preserve exact IDs in voices.generated.ts)
   for (const actor of CAST_ROSTER) {
     for (const beat of actor.beats) {
@@ -844,15 +862,8 @@ function buildCampaignPlan(): {
       const moodHint: AudioPeriod = override?.moodHint ?? moodForMonth(month);
       const actLabel = override?.actLabel ?? actLabelForMonth(month);
       const locationLabel = override?.locationLabel ?? `LEGACY · ${card.code}`;
-      const slug = ref.replace("/", "-");
-      const voiceUrl = voiceUrlIfExists(slug);
 
-      jobs.push({
-        id: slug,
-        speaker: speakerPose.speaker,
-        line,
-        direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-      });
+      const voiceUrl = scheduleReading(ref, speakerPose, line, override);
 
       if (ref === "legacy/sealed-12-02") {
         const morrisId = "legacy-sealed-12-02-morris";
@@ -896,8 +907,6 @@ function buildCampaignPlan(): {
       const num = Number(ref.slice("debrief/".length));
       const entry = pack.debriefArchive[num];
       if (!entry) throw new Error(`Story disposition "${ref}" missing from pack.debriefArchive`);
-      const slug = `debrief-${num}`;
-      const voiceUrl = voiceUrlIfExists(slug);
       const override = DEBRIEF_OVERRIDES[num];
       const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
       const pacing: BeatPacing =
@@ -909,12 +918,7 @@ function buildCampaignPlan(): {
       const line = cleanSpokenText(override?.line ?? entry.flavor);
       if (!line) throw new Error(`Story debrief ref "${ref}" has empty dialogue`);
 
-      jobs.push({
-        id: slug,
-        speaker: speakerPose.speaker,
-        line,
-        direction: override?.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-      });
+      const voiceUrl = scheduleReading(ref, speakerPose, line, override);
 
       if (num === 123) {
         const coopLine = CAST_BY_ID.coop.beats.find((b) => b.id === "coop-d123")!.line;
@@ -952,8 +956,6 @@ function buildCampaignPlan(): {
       if (!entry) throw new Error(`Story disposition "${ref}" missing from pack.operationsArchive`);
       const override = OPS_OVERRIDES[num];
       if (!override) throw new Error(`Story operations ref "${ref}" missing OPS_OVERRIDES entry`);
-      const slug = `operations-${num}`;
-      const voiceUrl = voiceUrlIfExists(slug);
       const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
       const pacing = override.pacing ?? "beat";
       const moodHint = override.moodHint ?? "act2-paranoia";
@@ -961,12 +963,7 @@ function buildCampaignPlan(): {
       const line = cleanSpokenText(override.line ?? entry.flavor ?? entry.text);
       if (!line) throw new Error(`Story operations ref "${ref}" has empty dialogue`);
 
-      jobs.push({
-        id: slug,
-        speaker: speakerPose.speaker,
-        line,
-        direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-      });
+      const voiceUrl = scheduleReading(ref, speakerPose, line, override);
 
       storyManifest[ref] = {
         ref,
@@ -986,17 +983,10 @@ function buildCampaignPlan(): {
       if (!(boxId in pack.boxArchive)) throw new Error(`Story disposition "${ref}" missing from pack.boxArchive`);
       const override = BOX_OVERRIDES[ref];
       if (!override?.line) throw new Error(`Story box ref "${ref}" missing BOX_OVERRIDES entry`);
-      const slug = ref.replace("/", "-");
-      const voiceUrl = voiceUrlIfExists(slug);
       const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
       const line = cleanSpokenText(override.line);
 
-      jobs.push({
-        id: slug,
-        speaker: speakerPose.speaker,
-        line,
-        direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-      });
+      const voiceUrl = scheduleReading(ref, speakerPose, line, override);
 
       storyManifest[ref] = {
         ref,
@@ -1016,17 +1006,10 @@ function buildCampaignPlan(): {
       if (!(doorId in pack.doorArchive)) throw new Error(`Story disposition "${ref}" missing from pack.doorArchive`);
       const override = DOOR_OVERRIDES[ref];
       if (!override?.line) throw new Error(`Story door ref "${ref}" missing DOOR_OVERRIDES entry`);
-      const slug = ref.replace("/", "-");
-      const voiceUrl = voiceUrlIfExists(slug);
       const speakerPose = speakerPoseOf(override, { speaker: "narrator" });
       const line = cleanSpokenText(override.line);
 
-      jobs.push({
-        id: slug,
-        speaker: speakerPose.speaker,
-        line,
-        direction: override.direction ?? defaultDirection(speakerPose.speaker, speakerPose.pose),
-      });
+      const voiceUrl = scheduleReading(ref, speakerPose, line, override);
 
       storyManifest[ref] = {
         ref,
@@ -1322,18 +1305,10 @@ if (import.meta.main) {
   const manifestOnly = args.includes("--manifest-only");
   const onlyIdx = args.indexOf("--only");
   const onlyId = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
+  if (onlyIdx >= 0 && (!onlyId || onlyId.startsWith("-"))) throw new Error("--only requires a beat id");
 
-  mkdirSync(OUT_DIR, { recursive: true });
-  const state = loadExistingState();
   const { jobs: allJobs, storyManifest } = buildCampaignPlan();
-
-  writeStoryManifest(storyManifest);
-  console.log(`Wrote story manifest (${Object.keys(storyManifest).length} beats) -> ${STORY_MANIFEST_PATH}`);
-
-  if (manifestOnly) {
-    process.exit(0);
-  }
-
+  validateStoryManifest(storyManifest);
   const jobs = onlyId ? allJobs.filter((j) => j.id === onlyId) : allJobs;
   if (!jobs.length) throw new Error(onlyId ? `No beat found with id "${onlyId}"` : "No voice jobs found");
 
@@ -1346,6 +1321,14 @@ if (import.meta.main) {
     process.exit(0);
   }
 
+  if (manifestOnly) {
+    writeStoryManifest(storyManifest);
+    console.log(`Wrote story manifest (${Object.keys(storyManifest).length} beats) -> ${STORY_MANIFEST_PATH}`);
+    process.exit(0);
+  }
+
+  mkdirSync(OUT_DIR, { recursive: true });
+  const state = loadExistingState();
   const apiKey = await resolveGeminiKey();
   const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   const neededSpeakers = new Set(jobs.map((j) => j.speaker));

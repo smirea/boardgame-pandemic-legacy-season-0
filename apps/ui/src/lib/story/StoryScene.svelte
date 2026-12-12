@@ -5,6 +5,7 @@
 
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { useCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { onMount, untrack } from "svelte";
   import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
@@ -31,6 +32,12 @@
   const paper = $derived(stage.poses.paper?.p ?? 0);
   const entrance = $derived(stage.poses.actor?.p ?? 0);
   const mixer = $props.id();
+  const covers = useCovers();
+  let openMixer = $state<HTMLElement>();
+  $effect(() => {
+    const current = openMixer;
+    if (current) return covers?.add(() => current.hidePopover());
+  });
   let submitted = $state<string>();
   let pressedFor: string | undefined;
   let lastAdvance = -Infinity;
@@ -136,7 +143,9 @@
         <button type="button" onclick={() => soundscape.retryRecordings()}>Retry score & effects</button>
       {/if}
       <button type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
-      <div popover="auto" id={mixer}><AudioMixer /></div>
+      <div popover="auto" id={mixer} onbeforetoggle={event => openMixer = event.newState === "open" ? event.currentTarget : undefined}>
+        <AudioMixer />
+      </div>
       {#if onadvance}
         <button type="button" class="advance" aria-disabled={submitted === id}
           onpointerdown={() => pressedFor = id}

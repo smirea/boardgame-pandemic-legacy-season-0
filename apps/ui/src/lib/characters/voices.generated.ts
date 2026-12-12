@@ -622,8 +622,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/debrief-181.mp3",
     "speaker": "sabik",
     "voiceId": "voice_rn6a4kirqcb0",
-    "hash": "ebb4492ce0f258c5",
-    "bytes": 128781
+    "hash": "0972058191253817",
+    "bytes": 151245
   },
   "debrief-182": {
     "src": "/voices/debrief-182.mp3",
@@ -657,8 +657,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/debrief-186.mp3",
     "speaker": "narrator",
     "voiceId": "voice_kyagkjc0c0ud",
-    "hash": "97486f22fb24af9a",
-    "bytes": 116973
+    "hash": "bf2c294e0d20d83d",
+    "bytes": 118701
   },
   "debrief-187": {
     "src": "/voices/debrief-187.mp3",
@@ -825,8 +825,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/debrief-210.mp3",
     "speaker": "sabik",
     "voiceId": "voice_rn6a4kirqcb0",
-    "hash": "482257a27cda6890",
-    "bytes": 157869
+    "hash": "5df9e419e676fbb5",
+    "bytes": 184653
   },
   "debrief-211": {
     "src": "/voices/debrief-211.mp3",
@@ -1539,8 +1539,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/operations-76.mp3",
     "speaker": "sabik",
     "voiceId": "voice_rn6a4kirqcb0",
-    "hash": "f691450ba2ec5c8f",
-    "bytes": 209997
+    "hash": "039e5485c7b81e29",
+    "bytes": 219501
   },
   "operations-77": {
     "src": "/voices/operations-77.mp3",
@@ -1574,8 +1574,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/operations-81.mp3",
     "speaker": "sabik",
     "voiceId": "voice_rn6a4kirqcb0",
-    "hash": "fa35c8cf8239e502",
-    "bytes": 153837
+    "hash": "de8c3d844c639366",
+    "bytes": 157293
   },
   "operations-82": {
     "src": "/voices/operations-82.mp3",
