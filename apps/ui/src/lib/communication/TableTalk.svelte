@@ -7,7 +7,7 @@
   import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Table } from "#lib/scene/table.svelte.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import MapInk from "./MapInk.svelte";
   import RoomChat from "./RoomChat.svelte";
 
@@ -29,7 +29,7 @@
   type Tool = typeof buttons[number]["tool"];
   const online = $derived(session.mode !== "solo");
   let covered = $state(false);
-  const visible = $derived(!hidden && !covered && !session.readOnly && (!online || session.status === "connected"));
+  const visible = $derived(!hidden && !covered && !session.readOnly && (!online || tableConnected(session)));
   const enabled = $derived(visible && !!surface && writing);
   let layer: HTMLDivElement;
   let scope: HTMLDivElement;

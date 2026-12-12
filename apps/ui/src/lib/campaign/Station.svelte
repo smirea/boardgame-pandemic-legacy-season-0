@@ -165,7 +165,7 @@
     {/if}
     {#if session.savingError || (session.mode !== "solo" && session.status !== "connected")}
       <button class="warning" type="button" onclick={() => menu = true}>
-        {session.savingError || `${session.status} · ${session.room}`}
+        {session.savingError || `${session.connectionLabel} · ${session.room}`}
       </button>
     {/if}
   {:else}

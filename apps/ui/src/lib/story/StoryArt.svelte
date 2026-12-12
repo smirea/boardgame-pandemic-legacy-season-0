@@ -10,12 +10,27 @@
   } = $props();
 
   let attempt = $state(0);
-  let failed = $state(false);
+  let failure = $state<number>();
   let delayed = $state(false);
 
   function retry() {
-    failed = delayed = false;
+    delayed = false;
     attempt++;
+  }
+
+  function recover() {
+    if (failure !== attempt) return;
+    const wait = [1000, 3000, 7000, 15000, 30000][attempt];
+    const timer = wait === undefined ? undefined : setTimeout(retry, wait);
+    window.addEventListener("online", retry, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", retry);
+    };
+  }
+
+  function failedLoad() {
+    failure = attempt;
   }
 
   function delayNotice() {
@@ -31,8 +46,12 @@
       image.addEventListener("error", event => event.stopImmediatePropagation(), { capture: true, once: true });
     }
     void Promise.all(images.map(image => image.decode())).then(
-      () => { if (current) ready = true; },
-      () => { if (current) failed = true; },
+      () => {
+        if (!current) return;
+        failure = undefined;
+        ready = true;
+      },
+      () => { if (current) failure = attempt; },
     );
     return () => {
       current = false;
@@ -41,30 +60,26 @@
   }
 </script>
 
-{#snippet unavailable()}
-  <div class="notice">
-    <span role="alert">{kind === "portrait" ? "Portrait unavailable" : "Card unavailable"}</span>
-    {#if fallback}<p>{fallback}</p>{/if}
-    <button type="button" onclick={retry}>Retry {kind}</button>
-  </div>
-{/snippet}
-
-{#key attempt}
-  {#if failed}
-    {@render unavailable()}
-  {:else}
-    <div class="art" {@attach delayNotice}>
-      {#await load()}
-        {#if delayed}<span class="notice" role="status">Loading {kind}…</span>{/if}
-      {:then value}
-        <div class="image" class:waiting={!ready} {@attach watch}>{@render children(value)}</div>
-        {#if !ready && delayed}<span class="notice" role="status">Loading {kind}…</span>{/if}
+<div class="art">
+  {#key attempt}
+    <div class="image" class:waiting={!ready} {@attach delayNotice}>
+      {#await load() then value}
+        <div class="image" {@attach watch}>{@render children(value)}</div>
       {:catch}
-        {@render unavailable()}
+        <span hidden {@attach failedLoad}></span>
       {/await}
     </div>
+  {/key}
+  {#if failure !== undefined}
+    <div class="notice" {@attach recover}>
+      <span role="alert">{kind === "portrait" ? "Portrait unavailable" : "Card unavailable"}</span>
+      {#if fallback}<p>{fallback}</p>{/if}
+      <button type="button" onclick={retry}>Retry {kind}</button>
+    </div>
+  {:else if !ready && delayed}
+    <span class="notice" role="status">Loading {kind}…</span>
   {/if}
-{/key}
+</div>
 
 <style>
   .art, .image { display: grid; width: 100%; height: 100%; min-height: 0; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }

@@ -33,7 +33,7 @@
     {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
     <section>
     <h1>{session.roomTitle}</h1>
-    {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.status}</p>{/if}
+    {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}
     {#if session.view}<p>{describePhase(session.view)}</p>{/if}
     <AudioMixer />
     {#if session.mode !== "join"}

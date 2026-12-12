@@ -7,7 +7,7 @@
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { CHAT_LIMIT } from "#lib/session/protocol.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
 
   let { session, palette, draft = $bindable(""), onclose }: {
     session: SessionView;
@@ -25,7 +25,7 @@
   const capacity = 7;
   const offset = $derived(Math.max(0, end - capacity));
   const start = $derived(boundary(end, -1));
-  const valid = $derived(!!draft.trim() && draft.length <= CHAT_LIMIT && session.status === "connected");
+  const valid = $derived(!!draft.trim() && draft.length <= CHAT_LIMIT && tableConnected(session));
 
   function boundary(cursor: number, direction: -1 | 1) {
     let room = viewport * 0.41;

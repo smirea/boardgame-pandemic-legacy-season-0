@@ -151,6 +151,12 @@ export interface SessionView {
   newCampaign(): void;
 }
 
+export function tableConnected(session: SessionView) {
+  return session.status === "connected" ||
+    (session.mode === "host" && session.status === "reconnecting" &&
+      session.peers.some(p => p.connected && String(p.id) !== session.player));
+}
+
 export function roomAuthor(session: SessionView, id: string) {
   const seats = session.view?.table.seats ?? [];
   const held = voterSeats(seats, session.attendance).filter(s => s.player === id);
@@ -292,7 +298,7 @@ export class GameSession implements SessionView {
     this.#sketch = new SvelteSketch({
       self: this.selfId,
       send: (message) => {
-        if (this.status === "connected") {
+        if (tableConnected(this)) {
           this.#net.send({ t: "sketch", message });
         }
         if (this.mode !== "join" && this.#persist) {
@@ -404,6 +410,13 @@ export class GameSession implements SessionView {
         window.addEventListener("pagehide", this.#onPageHide, true);
       }
     }
+  }
+
+  get connectionLabel(): string {
+    if (this.mode === "host" && this.status === "reconnecting") {
+      return tableConnected(this) ? "Table connected · Restoring invites" : "Restoring room invites";
+    }
+    return this.status;
   }
 
   get playerName(): string { return this.#name; }
@@ -541,7 +554,7 @@ export class GameSession implements SessionView {
 
   sendChat(text: string): void {
     const trimmed = text.trim();
-    if (!trimmed || trimmed.length > CHAT_LIMIT || this.status !== "connected") return;
+    if (!trimmed || trimmed.length > CHAT_LIMIT || !tableConnected(this)) return;
     const entry: ChatEntry = {
       id: crypto.randomUUID(),
       from: this.player,
@@ -562,7 +575,7 @@ export class GameSession implements SessionView {
   }
 
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void {
-    if (this.status !== "connected") return;
+    if (!tableConnected(this)) return;
     this.#net.sendPresence(point);
   }
 
