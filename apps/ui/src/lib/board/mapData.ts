@@ -102,6 +102,19 @@ export const CITY_POS = Object.fromEntries(
   }),
 ) as Record<CityId, SheetPoint>;
 
+export function cityStickers(id: CityId, state?: { exposedIntensity?: number | null; controlCenter?: boolean; trial?: boolean }) {
+  const tile = CITY_TILES[id].box;
+  const y = tile.y - 0.5;
+  const intensity = state?.exposedIntensity;
+  const halfW = intensity ? 16 : 10.5;
+  const exposed = intensity == null ? undefined : { x: tile.x + tile.width - 11 + halfW, y, halfW, halfH: 10.5 };
+  const center = state?.controlCenter ? {
+    x: exposed ? exposed.x + exposed.halfW + 13 : CITY_POS[id].x + 30, y, halfW: 10, halfH: 10,
+  } : undefined;
+  const trial = state?.trial ? { x: tile.x + 14, y: tile.y - 2.5, halfW: 16, halfH: 7.5 } : undefined;
+  return { exposed, center, trial };
+}
+
 export type RouteLine = { a: CityId; b: CityId; edge?: boolean; points: readonly SheetPoint[] };
 
 /** Every route as the line that is drawn. A route that leaves the sheet is two stubs, one from each end. */

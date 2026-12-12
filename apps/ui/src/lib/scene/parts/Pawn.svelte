@@ -307,13 +307,13 @@
 
         <!-- Live passport-disguise face mounted cleanly in the cockpit / wheelhouse, counter-rotated so the face always reads upright toward the seat -->
         {#if pilotTex}
-          <T.Group position={socket.pos} rotation.y={-rad(pose.vehRy ?? 0)}>
-            <T.Mesh rotation.x={socket.tilt} castShadow>
+          <T.Group position={socket.pos} rotation={[socket.tilt, -rad(pose.vehRy ?? 0), 0, "YXZ"]}>
+            <T.Mesh castShadow>
               <T.CircleGeometry args={[socket.radius, 24]} />
               <T.MeshStandardMaterial map={pilotTex} side={DoubleSide} roughness={0.38} />
             </T.Mesh>
-            <T.Mesh position.y={-0.002} rotation.x={socket.tilt}>
-              <T.CylinderGeometry args={[socket.radius * 0.22, socket.radius * 0.28, 0.0045, 10]} />
+            <T.Mesh position={[0, -socket.radius * 0.55, -socket.radius * 0.32]}>
+              <T.CylinderGeometry args={[socket.radius * 0.22, socket.radius * 0.28, socket.radius * 1.1, 10]} />
               <T.MeshStandardMaterial color={seatColor} roughness={0.4} />
             </T.Mesh>
           </T.Group>

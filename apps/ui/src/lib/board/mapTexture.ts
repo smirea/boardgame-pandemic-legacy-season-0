@@ -3,17 +3,17 @@ import type { CityId, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
 import {
   CITY_POS,
-  CITY_TILES,
   drawLand,
   EDGE_SIGNS,
   cityLabel,
+  cityStickers,
   REGION_BORDERS,
   REGION_LABELS,
   ROUTE_LINES,
   SHEET_H,
   SHEET_W,
 } from "./mapData.ts";
-import { makeCanvas, medallion, regionPattern, roundedRect, spaced } from "./paint.ts";
+import { makeCanvas, medallion, paintTracedIcon, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 
 export const CITY_NAME_SIZE = 21;
@@ -179,9 +179,6 @@ export function paintCityMarker(
   sticker?: CityStickerState,
 ) {
   const def = pack.cityById[id];
-  const tile = CITY_TILES[id];
-  const { x, y, width } = tile.box;
-
   const {x:cx,y:cy} = CITY_POS[id];
   const affiliation = palette.affiliation[def.affiliation];
   const rim=sticker?.contaminated ? palette.medusa : sticker?.controlCenter || sticker?.target ? palette.stampDeep : palette.ink;
@@ -236,21 +233,26 @@ export function paintCityMarker(
     safehouse(paint, palette, cx + 23, cy - 12);
   }
 
-  if (sticker?.exposedIntensity && sticker.exposedIntensity > 0) {
-    const bx = x + width - 22;
-    const by = y - 10;
+  const { exposed, center, trial } = cityStickers(id, sticker);
+  if (exposed) {
+    const intensity = sticker!.exposedIntensity;
+    const bx = exposed.x - exposed.halfW;
+    const by = exposed.y - exposed.halfH;
     paint.save();
-    roundedRect(paint, bx, by, 26, 15, 3);
-    paint.fillStyle = palette.classifiedDeep;
+    roundedRect(paint, bx, by, exposed.halfW * 2, exposed.halfH * 2, exposed.halfH);
+    paint.fillStyle = palette.medusa;
     paint.fill();
-    paint.lineWidth = 1.4;
-    paint.strokeStyle = palette.margin;
+    paint.lineWidth = 1.75;
+    paint.strokeStyle = palette.ink;
     paint.stroke();
-    paint.fillStyle = palette.margin;
-    paint.font = `800 10.5px ${palette.font.display}`;
-    paint.textAlign = "center";
-    paint.textBaseline = "middle";
-    paint.fillText(`E${sticker.exposedIntensity}`, bx + 13, by + 8);
+    paintTracedIcon(paint, "exposed", bx + 10.5, by + 10.5, 16, palette.ink);
+    if (intensity) {
+      paint.fillStyle = palette.ink;
+      paint.font = `800 15px ${palette.font.display}`;
+      paint.textAlign = "center";
+      paint.textBaseline = "middle";
+      paint.fillText(String(intensity), bx + 24, by + 11);
+    }
     paint.restore();
   }
 
@@ -272,9 +274,8 @@ export function paintCityMarker(
     paint.restore();
   }
 
-  if (sticker?.controlCenter) {
-    const kx = cx + (sticker.exposedIntensity ? 48 : 30);
-    const ky = cy - 30;
+  if (center) {
+    const { x: kx, y: ky } = center;
     paint.save();
     paint.beginPath();
     paint.arc(kx, ky, 9.5, 0, Math.PI * 2);
@@ -283,19 +284,19 @@ export function paintCityMarker(
     paint.lineWidth = 1.8;
     paint.strokeStyle = palette.margin;
     paint.stroke();
-    paint.fillStyle = sticker.bugged ? palette.foil : palette.margin;
+    paint.fillStyle = sticker?.bugged ? palette.foil : palette.margin;
     paint.font = `800 9px ${palette.font.display}`;
     paint.textAlign = "center";
     paint.textBaseline = "middle";
-    paint.fillText(sticker.bugged ? "BUG" : "CC", kx, ky + 0.5);
+    paint.fillText(sticker?.bugged ? "BUG" : "CC", kx, ky + 0.5);
     paint.restore();
   }
 
-  if (sticker?.trial) {
-    const tx = x + 12;
-    const ty = y - 10;
+  if (trial) {
+    const tx = trial.x - trial.halfW;
+    const ty = trial.y - trial.halfH;
     paint.save();
-    roundedRect(paint, tx - 14, ty, 32, 15, 3);
+    roundedRect(paint, tx, ty, trial.halfW * 2, trial.halfH * 2, 3);
     paint.fillStyle = palette.attention;
     paint.fill();
     paint.lineWidth = 1.4;
@@ -305,7 +306,7 @@ export function paintCityMarker(
     paint.font = `800 9.5px ${palette.font.display}`;
     paint.textAlign = "center";
     paint.textBaseline = "middle";
-    paint.fillText("TRIAL", tx + 2, ty + 8);
+    paint.fillText("TRIAL", trial.x, trial.y + 0.5);
     paint.restore();
   }
 }

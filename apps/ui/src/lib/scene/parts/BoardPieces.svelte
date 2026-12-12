@@ -27,6 +27,7 @@
     incidents?: number;
     outbreaks?: number;
     pursuit?: boolean;
+    exposedIntensity?: number | null;
     controlCenter?: boolean;
     bugged?: boolean;
     trial?: boolean;

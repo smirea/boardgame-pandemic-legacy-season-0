@@ -1,6 +1,35 @@
+import { TRACED_ICONS, type TracedIconId } from "#lib/symbols/tracedIcons.generated.ts";
 import type { AffiliationIconKind, RegionPatternKind } from "#lib/design/tokens.ts";
 
 export type Paint = CanvasRenderingContext2D;
+
+const tracedPathCache = new Map<TracedIconId, Path2D>();
+
+export function paintTracedIcon(
+  ctx: CanvasRenderingContext2D,
+  id: TracedIconId,
+  cx: number,
+  cy: number,
+  drawSize: number,
+  color: string,
+) {
+  const icon = TRACED_ICONS[id];
+  if (!icon) throw new Error("Unknown traced symbol " + id);
+  let path = tracedPathCache.get(id);
+  if (!path) {
+    path = new Path2D(icon.d);
+    tracedPathCache.set(id, path);
+  }
+  ctx.save();
+  ctx.translate(cx - drawSize / 2, cy - drawSize / 2);
+  const scale = drawSize / 512;
+  ctx.scale(scale, scale);
+  ctx.translate(0, 512);
+  ctx.scale(0.1, -0.1);
+  ctx.fillStyle = color;
+  ctx.fill(path);
+  ctx.restore();
+}
 
 // Keep printed faces on the canvas. Encoding a PNG mid-deal synchronously drains the WebGL queue.
 export function printFace(source: HTMLCanvasElement) {

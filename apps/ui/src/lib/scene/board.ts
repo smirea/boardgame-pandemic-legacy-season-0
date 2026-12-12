@@ -49,7 +49,7 @@ export function boardOf(game: Game | null): Board {
         pursuit: c.pursuit, surveillance: c.surveillance,
         safehouse: c.safehouse ? (c.permanentSafehouse ? "permanent" : "temporary") : null,
         vans: teams.map((team) => team.affiliation), teamIds: teams.map((team) => team.id),
-        controlCenter: c.controlCenter, bugged: c.bugged, trial, target,
+        controlCenter: c.controlCenter, bugged: c.bugged, trial, target, exposedIntensity: c.exposedIntensity,
       });
       stickers[id] = {
         permanentSafehouse: c.permanentSafehouse, exposedIntensity: c.exposedIntensity, contaminated: c.contaminated,

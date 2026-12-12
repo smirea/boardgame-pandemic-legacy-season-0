@@ -10,38 +10,9 @@ import {
   type RegionId,
   type SpecializationId,
 } from "@repo/game";
-import { makeCanvas, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
-import { TRACED_ICONS, type TracedIconId } from "#lib/symbols/tracedIcons.generated.ts";
+import { makeCanvas, paintTracedIcon, paperGrain, pencilLine, roundedRect, seeded, spaced } from "#lib/board/paint.ts";
 import type { SymbolId } from "#lib/symbols/symbols.ts";
 import type { Palette } from "#lib/scene/palette.ts";
-
-const tracedPathCache = new Map<TracedIconId, Path2D>();
-
-function paintTracedIcon(
-  ctx: CanvasRenderingContext2D,
-  id: TracedIconId,
-  cx: number,
-  cy: number,
-  drawSize: number,
-  color: string,
-) {
-  const icon = TRACED_ICONS[id];
-  if (!icon) return;
-  let path = tracedPathCache.get(id);
-  if (!path) {
-    path = new Path2D(icon.d);
-    tracedPathCache.set(id, path);
-  }
-  ctx.save();
-  ctx.translate(cx - drawSize / 2, cy - drawSize / 2);
-  const scale = drawSize / 512;
-  ctx.scale(scale, scale);
-  ctx.translate(0, 512);
-  ctx.scale(0.1, -0.1);
-  ctx.fillStyle = color;
-  ctx.fill(path);
-  ctx.restore();
-}
 
 export type CoverPip = AliasView["revealedCoverTrack"][number];
 

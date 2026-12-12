@@ -1,5 +1,5 @@
 import { pack, type CityId } from "@repo/game";
-import { CITY_POS, cityLabel, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
+import { CITY_POS, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import { CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
@@ -27,12 +27,16 @@ const offsets: Offset[] = [
   [30, -26], [49, -25], [41, -35], [53, -34], [33, -49], [57, -48],
   [55, 22], [52, 51], [32, 61], [43, -70],
 ];
-const slots: Offset[] = [[0, -34], [0, 58], [0, -68], [0, 70]];
+const slots: Offset[] = [[0, -34], [-12, -30], [12, -30], [0, 58], [0, -68], [0, 70]];
 for (const [x, y] of offsets) slots.push([-x, y], [x, y]);
 
 export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   const taken: Footprint[] = [...print];
-  for (const { city, pawns, safehouse } of pieces) {
+  for (const item of pieces) {
+    const { city, pawns, safehouse } = item;
+    for (const mark of Object.values(cityStickers(city, item))) {
+      if (mark) taken.push(mark);
+    }
     const { x, y } = CITY_POS[city];
     if (pawns) {
       taken.push({ x, y: y + standOffset(city) - 24, halfW: 26 + (pawns - 1) * 15, halfH: 28 });

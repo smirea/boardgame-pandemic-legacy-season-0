@@ -169,7 +169,7 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
       { name: c.rules.includes("Y") ? "Incidents & outbreaks" : "Incidents", count: s.incidentOutbreakTokens, symbol: "incident" },
     ];
     if (c.rules.includes("Y")) tokens.push({ name: "Disease cubes", count: s.diseaseCubes, symbol: "medusa" });
-    if (c.rules.includes("E")) tokens.push({ name: "Action tokens", count: s.actionTokens, symbol: "action" });
+    if (c.rules.includes("E")) tokens.push({ name: "Action tokens", count: s.actionTokens, symbol: "action-token" });
     if (c.rules.includes("K")) tokens.push({ name: "Pursuit", count: s.pursuitTokens, symbol: "pursuit" });
     if (c.rules.includes("N")) tokens.push({ name: "Checkpoints", count: s.checkpointTokens, symbol: "checkpoint" });
     if (c.rules.includes("W")) tokens.push({ name: "Satellites", count: s.satellites, symbol: "satellite" });
