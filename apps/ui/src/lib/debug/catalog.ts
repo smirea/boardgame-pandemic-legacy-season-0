@@ -24,6 +24,7 @@ export type DebugSlug =
   | "passports"
   | "character-builder"
   | "wardrobe-2d"
+  | "travel-rewards"
   | "characters-3d"
   | "legacy-deck"
   | "packages"
@@ -493,6 +494,20 @@ export const DEBUG_ENDPOINTS: readonly DebugEndpoint[] = [
     ],
     tuningPlan: ["Compare silhouette, facial fit and document legibility across covers."],
     designRefs: ["apps/ui/src/routes/debug/wardrobe-2d/+page.svelte"],
+  },
+  {
+    slug: "travel-rewards",
+    href: "/debug/travel-rewards",
+    group: "agents",
+    kind: "subsystem",
+    title: "Travel rewards",
+    shortTitle: "Travel rewards",
+    status: "ready",
+    summary: "Replay a visa, regional collection or full passport without touching a campaign.",
+    metrics: [{ label: "Travel pieces", value: String(travelAwards.length) }],
+    inventory: ["Passport impression", "Regional editions", "Tailored outfit"],
+    tuningPlan: ["Compare individual and shared releases on every booklet."],
+    designRefs: ["docs/design/directives/003-travel.md"],
   },
   {
     slug: "characters-3d",
