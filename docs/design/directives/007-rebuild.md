@@ -46,3 +46,11 @@ The table council considered two questions about shared information and control.
 - **Escalation.** Keep each mandatory step explicit and show its effect to the whole group. A step with only one outcome needs one gesture. Preserve a genuine opportunity to play an Event before returning the discards.
 - **Consequences.** Distinguish the city that caused an Incident from the bottom card that says what happens. Show when a scarce resource threatens the mission. Name the reason the game stopped and the number of objectives completed before revealing the formal evaluation during debrief.
 - **Rehearsal.** Take a local copy of the recording after each attempt. Reproduce the same situation in Table & Turns. Followers and the acting seat should see the same cause and consequence. Forking an earlier step discards the later history in the rehearsal copy.
+
+## Decisions from January
+
+- Keep the room reachable while handling a shared object or inspecting the map. Distinguish the player who can act from the ones who are waiting. Say what caused a cover loss before the owner scratches it. Keep the mark itself hidden until then.
+- When a plan depends on affiliation, give the medallion a name in the inspection and transfer. Show the exact extra sacrifice to the person asked for consent. Tell the proposer about a declined transfer.
+- Use the objective to answer where, how many teams and what it costs to identify a city. Let the players pin candidate cities, with the same marks used in the dossier. Keep hidden cards indistinguishable in the data as well as in the picture.
+- Keep routine action controls steady when the last action is spent. Let keyboard focus follow the next real choice and return to the control that opened it.
+- Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Keep one shared advance available to any seated person.
