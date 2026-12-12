@@ -192,7 +192,6 @@ function adjustFunding(world: World, delta: number, reason: string): void {
 export function openDoor(world: World, door: DoorId): void {
   const c = world.campaign;
   if (c.openedDoors.includes(door)) return;
-  c.openedDoors.push(door);
 
   const texts = pack.doorArchive[door] ?? [];
   const fallbackText =
@@ -207,32 +206,7 @@ export function openDoor(world: World, door: DoorId): void {
     texts.join("\n\n---\n\n") || fallbackText,
   );
 
-  // Rule doors
-  const ruleDoors: Partial<Record<DoorId, RuleId>> = {
-    A: "A",
-    C: "C",
-    F: "F",
-    G: "G",
-    H: "H",
-    J: "J",
-    L: "L",
-    O: "O",
-    S: "S",
-    T: "T",
-    U: "U",
-  };
-  if (ruleDoors[door]) {
-    addRule(c, ruleDoors[door]!);
-    if (door === "H" && world.game && world.game.supplies.symptoms.length === 0) {
-      world.game.supplies.symptoms = [...pack.symptomNames];
-    }
-  }
-
-  // Asset & Liability doors
-  addAssetsFromDoor(c, door);
-  addLiabilitiesFromDoor(c, door);
-
-  // Special doors
+  issueDoor(world, door);
   switch (door) {
     case "14":
       c.door14State = "pending";
@@ -266,6 +240,39 @@ export function openDoor(world: World, door: DoorId): void {
       }
       break;
     }
+  }
+}
+
+export function issueDoor(world: World, door: DoorId): void {
+  const c = world.campaign;
+  if (c.openedDoors.includes(door)) return;
+  c.openedDoors.push(door);
+
+  const ruleDoors: Partial<Record<DoorId, RuleId>> = {
+    A: "A",
+    C: "C",
+    F: "F",
+    G: "G",
+    H: "H",
+    J: "J",
+    L: "L",
+    O: "O",
+    S: "S",
+    T: "T",
+    U: "U",
+  };
+  if (ruleDoors[door]) {
+    addRule(c, ruleDoors[door]!);
+    if (door === "H" && world.game && world.game.supplies.symptoms.length === 0) {
+      world.game.supplies.symptoms = [...pack.symptomNames];
+    }
+  }
+
+  // Asset & Liability doors
+  addAssetsFromDoor(c, door);
+  addLiabilitiesFromDoor(c, door);
+
+  switch (door) {
     case "30":
       c.availableCounterSurveillance += 12;
       break;
@@ -300,7 +307,6 @@ export const BOX_GRANTS = {
 export function openBox(world: World, box: BoxId): void {
   const c = world.campaign;
   if (c.openedBoxes.includes(box)) return;
-  c.openedBoxes.push(box);
 
   const texts = pack.boxArchive[box] ?? [];
   const fallback =
@@ -315,6 +321,31 @@ export function openBox(world: World, box: BoxId): void {
     texts.join("\n\n---\n\n") || fallback,
   );
 
+  issueBox(world, box);
+  switch (box) {
+    case "0002":
+    case "0007":
+      if (world.game) pushDecision(world, { t: "create-aliases", affiliation: box === "0002" ? "soviet" : "neutral" });
+      break;
+    case "0003":
+      openDoor(world, "47");
+      break;
+    case "0005": {
+      c.branch = "sabik";
+      c.legacyOrder = [...pack.sealedLegacyOrder];
+      c.legacyIndex = 0;
+      c.legacyPause = null;
+      // Immediately read sealed-11-01 onward for November setup
+      readLegacySetup(world);
+      break;
+    }
+  }
+}
+
+export function issueBox(world: World, box: BoxId): void {
+  const c = world.campaign;
+  if (c.openedBoxes.includes(box)) return;
+  c.openedBoxes.push(box);
   const { cubes, rules } = BOX_GRANTS[box];
   c.diseaseCubeSupplyMax += cubes;
   if (world.game) world.game.supplies.diseaseCubes += cubes;
@@ -331,11 +362,6 @@ export function openBox(world: World, box: BoxId): void {
       for (const color of PASSPORT_COLORS) {
         c.passports[color].aliases.soviet.specialization = "deep-cover";
       }
-      if (world.game) pushDecision(world, { t: "create-aliases", affiliation: "soviet" });
-      break;
-    }
-    case "0003": {
-      openDoor(world, "47");
       break;
     }
     case "0004": {
@@ -345,25 +371,12 @@ export function openBox(world: World, box: BoxId): void {
       }
       break;
     }
-    case "0005": {
-      c.branch = "sabik";
-      c.legacyOrder = [...pack.sealedLegacyOrder];
-      c.legacyIndex = 0;
-      c.legacyPause = null;
-      // Immediately read sealed-11-01 onward for November setup
-      readLegacySetup(world);
-      break;
-    }
-    case "0006": {
-      break;
-    }
     case "0007": {
       for (const color of PASSPORT_COLORS) {
         c.passports[color].aliases.neutral.specialization = "transport-crew";
       }
       if (world.game) {
         world.game.supplies.actionTokens = pack.supplies.actionTokens;
-        pushDecision(world, { t: "create-aliases", affiliation: "neutral" });
       }
       break;
     }

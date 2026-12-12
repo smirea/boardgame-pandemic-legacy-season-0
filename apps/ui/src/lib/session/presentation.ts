@@ -1,11 +1,14 @@
 import {
   AFFILIATIONS,
   PASSPORT_COLORS,
+  addIntelCard,
   buildAnimationCues,
   computeFinalScoreBreakdown,
   entriesSince,
   exposeCity,
   isCoverPip,
+  issueBox,
+  issueDoor,
   pack,
   parseGameRecording,
   parseSave,
@@ -27,7 +30,7 @@ import {
   type World,
 } from "@repo/game";
 import { parseAssignments, type Assignment } from "./attendance.ts";
-import { handlingSteps, settled, type HandlingStep } from "#lib/packages/handling.ts";
+import { handlingSteps, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
 import { getStoryBeat } from "#lib/story/storyManifest.generated.ts";
@@ -58,7 +61,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 };
+export type ReadingPosition = { index: number; version?: 2 | 3 };
 export type CampaignSave = Save & { assignments?: readonly Assignment[]; record?: GameRecording; presentation?: ReadingPosition & { before: Save } };
 
 function handling(task: PackageTask): Moment[] {
@@ -215,6 +218,9 @@ export function presentTransition(
         }
         moments.push(moment);
       }
+      if (entry.kind === "operations") {
+        for (const cue of queue) if (cue.cue === "intel-filed" && cue.id === entry.ref) signal(cue);
+      }
       if (entry === trialInstructions) handleTrials();
       if (entry.ref === "legacy/09-10") {
         for (const cue of queue) if (cue.cue === "card-destroyed" && cue.ref === "legacy/09-11") destroy(cue);
@@ -277,34 +283,44 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       const entry = pending.readings.find(r => r.id === moment.reading.id)!;
       campaign.readings.push(entry);
       campaign.nextReadingId = entry.id + 1;
+      if (entry.kind === "operations" && pending.cues[i + 1]?.some(c => c.cue === "intel-filed" && c.id === entry.ref)) {
+        addIntelCard(world, Number(entry.ref.slice("operations/".length)));
+      }
     } else if (moment.kind === "scratch") {
       const alias = campaign.passports[moment.color].aliases[moment.affiliation];
       alias.coverScratched = moment.index + 1;
       alias.burned = alias.coverTrack[moment.index] === "burned";
     } else if (moment.kind === "handling" && moment.task.kind === "expose" && moment.step === "press") {
       exposeCity(world, moment.task.city, moment.task.intensity);
-    } else if (moment.kind === "handling" && settled(moment.step)) {
+    } else if (moment.kind === "handling") {
       const task = moment.task;
-      if (task.kind === "box" && !campaign.openedBoxes.includes(task.id)) campaign.openedBoxes.push(task.id);
-      if (task.kind === "door" && !campaign.openedDoors.includes(task.id)) campaign.openedDoors.push(task.id);
-      if (task.kind === "destroy" && task.item === "box-0005") campaign.destroyedBox0005 = true;
+      if (moment.step === "delivery") {
+        if (task.kind === "box") issueBox(world, task.id);
+        if (task.kind === "door") issueDoor(world, task.id);
+      }
+      if (moment.step === "destroy" && task.kind === "destroy" && task.item === "box-0005") campaign.destroyedBox0005 = true;
     }
   }
   return world;
 }
 
 function position(index: number): ReadingPosition {
-  return { index, version: 2 };
+  return { index, version: 3 };
 }
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 2) return cursor.index;
-  if (cursor.version !== undefined) throw new Error("Unknown reading format");
+  if (cursor.version === 3) return cursor.index;
+  if (cursor.version !== undefined && cursor.version !== 2) throw new Error("Unknown reading format");
 
-  // Unversioned cursors counted neither the trial paperwork nor Relapse.
-  const original = moments.filter(m => m.kind !== "handling" || (m.task.kind !== "expose" &&
-    !(m.task.kind === "destroy" && (m.task.item === "blanks" || (m.task.item === "card" && m.task.ref === "legacy/09-11")))));
+  // Version 2 added trial paperwork. Version 3 added the separate Relapse tear.
+  const original = moments.filter(m => {
+    if (m.kind !== "handling") return true;
+    const task = m.task;
+    if (task.kind === "destroy" && task.item === "card" && task.ref === "legacy/09-11") return false;
+    return cursor.version === 2 || (task.kind !== "expose" && !(task.kind === "destroy" && task.item === "blanks"));
+  });
+  if (cursor.version === 2) return moments.indexOf(original[cursor.index]!);
   const evaluation = original.findIndex(m => m.kind === "tally");
   if (evaluation >= 0) {
     const report = original.splice(evaluation, 1)[0]!;

@@ -171,7 +171,7 @@ test("a player cannot see the final scoring rubric before the annual review", ()
   expect(view.campaignStats.projectedScore).toBeNull();
 });
 
-function disruptFirstSite(month: "february-play" | "june-infiltration") {
+function disruptFirstSite(month: "february-play" | "april-play" | "june-infiltration") {
   const save = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 }));
   const { world } = save;
   const game = world.game!;
@@ -208,6 +208,25 @@ test("each trial site and its Infection card become public together on pressing 
   expect(disclosedWorld(restored, tear).campaign.infectionCards).toEqual(after.campaign.infectionCards);
 });
 
+test("a new rule can be consulted as soon as the group has filed its sticker and stays sealed until then", () => {
+  const { before, engine } = disruptFirstSite("february-play");
+  const sequence = presentTransition(before, engine.state.world)!;
+  const issued = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "door" && m.task.id === "F" && m.step === "filed");
+  const at = (i: number) => viewFor(disclosedWorld(sequence, i), "p2").campaign;
+  expect(at(issued - 1).rules).not.toContain("F");
+  expect(at(issued).rules).toContain("F");
+  expect(at(issued).openedDoors).toContain("F");
+});
+
+test("the April intelligence card is filed after its reading and can be consulted during trial cleanup", () => {
+  const { before, engine } = disruptFirstSite("april-play");
+  const sequence = presentTransition(before, engine.state.world)!;
+  const reading = sequence.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "operations/78");
+  const hasCard = (i: number) => viewFor(disclosedWorld(sequence, i), "p2").campaign.intelFile.some(c => c.id === "operations/78");
+  expect(hasCard(reading)).toBe(false);
+  expect(hasCard(reading + 1)).toBe(true);
+});
+
 test("June waits for the optional Symptom return before issuing the new cards and exposing the remaining sites", () => {
   const { engine, left, player } = disruptFirstSite("june-infiltration");
   const saved = toSave(engine);
@@ -223,8 +242,8 @@ test("June waits for the optional Symptom return before issuing the new cards an
   expect(disclosedWorld(sequence, press).campaign.readings.at(-1)?.ref).toBe("legacy/06-09");
 });
 
-function failedTrials() {
-  const before = toSave(createMilestoneScenario("february-play", { seed: 42, playerCount: 3 })).world;
+function failedTrials(month: "february-play" | "september-pearl" = "february-play") {
+  const before = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 })).world;
   endGameNow(before, "Player deck empty");
   before.stack = stackForPhase("over");
   const engine = createGameSession({ world: before });
@@ -255,4 +274,17 @@ test("saves and recordings interrupted at February’s second debrief before sti
   const moment = pending.moments[pending.index]!;
   expect(moment.kind === "reading" && moment.reading.ref).toBe("debrief/149");
   expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(moment);
+});
+
+test("September saves and recordings from before the Relapse tear resume at the next debrief without repeating the decision", () => {
+  const { before, after, command } = failedTrials("september-pearl");
+  const record = createRecording(toSave(before));
+  recordGameStep(record, before, after, command);
+  const cursor = { version: 2, index: 9 };
+  record.meta.reading = { step: 1, ...cursor };
+  const save = parseCampaignSave({ ...toSave(after), presentation: { before: toSave(before), ...cursor }, record });
+  const sequence = resumePresentation(save)!;
+  const moment = sequence.moments[sequence.index]!;
+  expect(moment.kind === "reading" && moment.reading.ref).toBe("debrief/145");
+  expect(loadReplay(save.record).frames.at(-1)?.moment).toEqual(moment);
 });
