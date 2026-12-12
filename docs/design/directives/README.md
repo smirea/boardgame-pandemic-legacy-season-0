@@ -8,7 +8,7 @@ A design directive records a player experience the project owner has chosen. Rea
 | [001 · Riviera table](001-riviera.md) | Camera, hands, map, tone, physical storytelling and sound | [Production notes](../riviera.md) |
 | [002 · Operatives and passports](002-operatives.md) | Character builder, illustration, clothing fit, passport and debug workbench | [Passport concept](../reference/diplomatic-passport.png) |
 | [003 · Travel wardrobe](003-travel.md) | Shared pieces, rewards, smaller groups, visa stamps and unlock sequences | [House rules](../../wardrobe.md) |
-| [004 · The December table](004-december-table.md) | Four full hands, visible actions, blocked reasons and direct targeting on the map | [Four studies](../december/README.md) |
+| [004 · The December table](004-december-table.md) | Four full hands, visible actions, blocked reasons and direct targeting on the map | — |
 
 ## Keeping the record
 

@@ -1,6 +1,6 @@
 # 004 · The December table
 
-Requested 2026-12-11. Use this scene to judge proposed main screens after the [UI reset](005-reset.md). The four styles are candidates. No replacement layout has been chosen.
+Requested 2026-12-11. Use this scene to judge proposed main screens after the [UI reset](005-reset.md). No replacement layout has been chosen.
 
 Frame a map on a table in a spy office or back room. The player should feel they could reach across it and move a piece. Let the paper run off the screen and overlap empty water with useful objects. Keep every destination and route in reach. A slightly crooked stack, a stain or a half-finished coffee can make this feel like an operation already in progress.
 
@@ -14,4 +14,4 @@ A visible choice can be a piece, card or route. When the operative can discard t
 
 For example, a player should be able to find their partner, choose a route and see whether the trip would cost a card needed for an objective, all while keeping the hand and the map in sight.
 
-The [four studies](../december/README.md) use an illustrative position. The mission branch, exact distribution of actions, aliases, test hands and prop placement are choices for this comparison.
+The owner rejected the December mockups on 2026-12-11. Keep only the requirements above. No visual reference was approved.
