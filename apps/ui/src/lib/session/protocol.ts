@@ -7,7 +7,10 @@ import { parseSketchMsg } from "@stefan.inc/boardgame-engine";
 
 export type { CursorTool, Point2D };
 
+export const CHAT_LIMIT = 360;
+
 export type ChatEntry = {
+  seat?: SeatId;
   id: string;
   from: string;
   name: string;
@@ -126,7 +129,8 @@ export function parseMsg(raw: unknown): Msg {
         typeof entry.id !== "string" ||
         typeof entry.from !== "string" ||
         typeof entry.name !== "string" ||
-        typeof entry.text !== "string" ||
+        typeof entry.text !== "string" || !entry.text.trim() || entry.text.length > CHAT_LIMIT ||
+        (entry.seat !== undefined && !SEAT_IDS.includes(entry.seat as SeatId)) ||
         typeof entry.at !== "number"
       ) {
         throw new Error("Invalid chat entry");

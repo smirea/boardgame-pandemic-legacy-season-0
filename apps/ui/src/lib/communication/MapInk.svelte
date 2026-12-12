@@ -1,11 +1,10 @@
 <script lang="ts">
   import { inkOn, type Point2D } from "@stefan.inc/boardgame-engine";
   import { SketchOverlay2D } from "@stefan.inc/boardgame-engine/svelte";
-  import { voterSeats } from "#lib/session/attendance.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Table } from "#lib/scene/table.svelte.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
 
   let { session, palette, surface, eraser, aim }: {
     session: SessionView;
@@ -16,11 +15,10 @@
   } = $props();
 
   function author(id: string) {
-    const view = session.view!;
-    const seat = voterSeats(view.table.seats, session.attendance).find((s) => s.player === id);
+    const { name, seat } = roomAuthor(session, id);
     return {
-      name: seat?.name ?? session.peers.find((p) => p.id === id)?.name ?? "Guest",
-      color: seat ? palette.seat[passportForSeat(view, seat.seat)].color : palette.attention,
+      name,
+      color: seat ? palette.seat[passportForSeat(session.view, seat)].color : palette.attention,
     };
   }
 

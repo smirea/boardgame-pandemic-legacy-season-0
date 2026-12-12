@@ -45,7 +45,7 @@ import {
   wireSnapshot,
   type TableSnapshot,
   type WireSnapshot,
-  type ChatEntry,
+  CHAT_LIMIT, type ChatEntry,
   type CursorTool,
   type Msg,
   type Presence,
@@ -147,6 +147,16 @@ export interface SessionView {
   exportSave(): Save | null;
   importSave(raw: unknown): void;
   newCampaign(): void;
+}
+
+export function roomAuthor(session: SessionView, id: string) {
+  const seats = session.view?.table.seats ?? [];
+  const held = voterSeats(seats, session.attendance).filter(s => s.player === id);
+  const own = seats.find(s => s.player === id);
+  const seat = held.find(s => s.seat === own?.seat) ?? held[0];
+  const person = session.attendance?.present.find(p => p.id === id);
+  const name = seat?.name ?? person?.name ?? (session.player === id ? session.playerName : session.peers.find(p => p.id === id)?.name) ?? "Guest";
+  return { name, seat: seat?.seat };
 }
 
 function operativeFor(
@@ -507,19 +517,16 @@ export class GameSession implements SessionView {
 
   sendChat(text: string): void {
     const trimmed = text.trim();
-    if (!trimmed) return;
-    const mySeat = this.view?.table.seats.find((s) => s.player === this.activeLocalPlayer);
+    if (!trimmed || trimmed.length > CHAT_LIMIT || this.status !== "connected") return;
     const entry: ChatEntry = {
       id: crypto.randomUUID(),
-      from: this.activeLocalPlayer,
-      name: mySeat?.name || this.#name,
+      from: this.player,
+      ...roomAuthor(this, this.player),
       text: trimmed,
       at: Date.now(),
     };
     this.chat = [...this.chat.slice(-80), entry];
-    if (this.status === "connected") {
-      this.#net.send({ t: "chat", entry });
-    }
+    this.#net.send({ t: "chat", entry });
   }
 
   dismissNotice(): void {
@@ -945,9 +952,7 @@ export class GameSession implements SessionView {
       case "chat": {
         if (this.#host && msg.entry.from !== from) break;
         if (this.chat.some((e) => e.id === msg.entry.id)) break;
-        const name = this.#host && (this.view?.table.seats.find(s => s.player === from)?.name ??
-          this.peers.find(p => p.id === from)?.name);
-        const entry = name ? { ...msg.entry, name } : msg.entry;
+        const entry = this.#host ? { ...msg.entry, ...roomAuthor(this, from) } : msg.entry;
         this.chat = [...this.chat.slice(-80), entry];
         this.#host?.send({ t: "chat", entry }, { except: from });
         break;

@@ -4,6 +4,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import { CHAT_LIMIT } from "#lib/session/protocol.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
 
   let { session, palette, draft = $bindable(""), onclose }: {
@@ -12,19 +13,47 @@
     draft: string;
     onclose: () => void;
   } = $props();
-  let field: HTMLInputElement;
+  let field: HTMLTextAreaElement;
   let through = $state<string>();
+  let viewport = $state(932);
+  const heights = $state<Record<string, number>>({});
   const messages = $derived(session.chat);
-  const pageSize = 2;
   const index = $derived(messages.findIndex((m) => m.id === through));
   const end = $derived(index < 0 ? messages.length : index + 1);
-  const start = $derived(Math.max(0, end - pageSize));
+  const capacity = 7;
+  const offset = $derived(Math.max(0, end - capacity));
+  const start = $derived(boundary(end, -1));
+  const valid = $derived(!!draft.trim() && draft.length <= CHAT_LIMIT && session.status === "connected");
+
+  function boundary(cursor: number, direction: -1 | 1) {
+    let room = viewport * 0.41;
+    for (let i = 0; i < capacity; i++) {
+      const message = messages[direction === -1 ? cursor - 1 : cursor];
+      if (!message) break;
+      const height = heights[message.id] ?? room;
+      if (i && height > room) break;
+      room -= height;
+      cursor += direction;
+    }
+    return cursor;
+  }
+
+  function newer() {
+    const next = boundary(end, 1);
+    through = next === messages.length ? undefined : messages[next - 1]?.id;
+  }
+
+  function submitLine(event: KeyboardEvent) {
+    if (event.key !== "Enter" || event.isComposing || event.shiftKey) return;
+    event.preventDefault();
+    if (!event.repeat && valid) field.form?.requestSubmit();
+  }
 
   onMount(() => field.focus());
 
   function send(event: SubmitEvent) {
     event.preventDefault();
-    if (!draft.trim() || session.status !== "connected") return;
+    if (!valid) return;
     session.sendChat(draft);
     draft = "";
     through = undefined;
@@ -32,42 +61,47 @@
   }
 </script>
 
+<svelte:window bind:innerHeight={viewport} />
+
 <section aria-label="Room chat" {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
     <button type="button" aria-label="Close room chat" onclick={onclose}>×</button>
   </header>
   <div role="log" aria-label="Messages">
-    {#each messages.slice(start, end) as message (message.id)}
-      {@const seat = session.view!.table.seats.find((s) => s.player === message.from)}
-      {@const color = seat && passportForSeat(session.view, seat.seat)}
-      <article>
+    {#each messages.slice(offset, end + capacity) as message, i (message.id)}
+      {@const color = message.seat && passportForSeat(session.view, message.seat)}
+      {@const hidden = i + offset < start || i + offset >= end}
+      <article bind:offsetHeight={heights[message.id]} class:measuring={hidden} aria-hidden={hidden}>
         {#if color}
           <span style:border-color={palette.seat[color].color}><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
         {/if}
-        <p><strong>{seat?.name ?? message.name}</strong> {message.text}</p>
+        <p><strong>{message.name}</strong> {message.text}</p>
       </article>
     {:else}
       <p>Messages stay in this room.</p>
     {/each}
   </div>
-  {#if messages.length > pageSize}
+  {#if start || end < messages.length}
     <footer>
       <button type="button" disabled={!start} onclick={() => through = messages[start - 1]?.id}>← Older</button>
-      <button type="button" disabled={end === messages.length}
-        onclick={() => through = end + pageSize >= messages.length ? undefined : messages[end + pageSize - 1]?.id}>Newer →</button>
+      <button type="button" disabled={end === messages.length} onclick={newer}>Newer →</button>
       {#if end < messages.length}<button type="button" onclick={() => through = undefined}>Latest ({messages.length - end})</button>{/if}
     </footer>
   {/if}
   <form onsubmit={send}>
-    <input bind:this={field} bind:value={draft} aria-label="Message to this room" placeholder="Message the table" autocomplete="off" maxlength="120" />
-    <button type="submit" disabled={!draft.trim() || session.status !== "connected"}>Send</button>
+    <textarea bind:this={field} bind:value={draft} rows="2" onkeydown={submitLine} aria-label="Message to this room"
+      aria-invalid={draft.length > CHAT_LIMIT} placeholder="Message the table" autocomplete="off"></textarea>
+    <button type="submit" disabled={!valid}>Send</button>
   </form>
+  {#if draft.length > CHAT_LIMIT * 0.75}
+    <p class="limit" role="status">{draft.length > CHAT_LIMIT ? `Shorten by ${draft.length - CHAT_LIMIT} to send · ` : ""}{draft.length}/{CHAT_LIMIT}</p>
+  {/if}
 </section>
 
 <style>
   section {
-    position: absolute; left: 0; top: calc(100% + var(--space-2)); width: 24rem;
+    position: absolute; left: 0; top: calc(100% + var(--space-2)); width: 28rem;
     background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-document);
     padding: var(--space-3); font-size: var(--font-size-body); line-height: 1.2;
   }
@@ -77,12 +111,15 @@
   button { cursor: pointer; padding: var(--space-1) var(--space-2); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:enabled:hover { text-decoration: underline; }
+  .measuring { position: absolute; visibility: hidden; top: 0; inset-inline: var(--space-3); }
   article { border-top: 1px solid var(--border-paper); padding-block: var(--space-1-5); }
   span { flex: none; border-bottom: 0.25rem solid; }
   p { overflow-wrap: anywhere; }
   strong { font-family: var(--font-typewriter); }
   footer { font-size: var(--font-size-control); }
   form { margin-top: var(--space-2); }
-  input { flex: 1; min-width: 0; padding: var(--space-2); background: var(--surface-sticker); }
+  .limit { font-size: var(--font-size-label); text-align: right; }
+  textarea[aria-invalid=true] { outline: 2px solid var(--ink-stamp-soviet); }
+  textarea { resize: none; flex: 1; min-width: 0; padding: var(--space-2); background: var(--surface-sticker); }
   form button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2) var(--space-3); }
 </style>
