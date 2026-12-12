@@ -190,7 +190,7 @@
   <div class="order">
     {#key selected?.name}
       <PaperSheet {palette} stock="security" crease elevated>
-        <div class="sheet place">
+        <div class="sheet place" class:many={placing && selected && selected.cities.length > 38}>
           {#if !selected}
             <h2>{view.viewerSeat ? "No upgrades available" : "Shared budget"}</h2>
             <p>{view.viewerSeat ? "Finish upgrades to continue." : "Inspect the upgrades while the seated players decide."}</p>
@@ -209,6 +209,9 @@
               <div class="placed" role="status">
                 <h3>Placed</h3>
                 <strong>{destinationLabel(view, placed)}</strong>
+                {#if placed.t === "counter-surveillance"}
+                  <span>Surveillance remaining · {view.game!.cities[placed.city].surveillance}</span>
+                {/if}
                 {#if view.viewerSeat}
                   <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
                   {#if selected.orders.length}
@@ -236,13 +239,7 @@
                 {@render pages("Passports", aliasPage, Math.ceil(recipients.length / aliasSize) - 1, page => aliasPage = page)}
               {:else}
                 {@render locate(selected)}
-                <div class="preview">
-                  {#if candidate?.t === "counter-surveillance"}
-                    {@const amount = view.game!.cities[candidate.city].surveillance}
-                    <span><InlineSymbol id="surveillance" /> {amount} → {amount - 1}</span>
-                  {/if}
-                  {@render place(selected)}
-                </div>
+                {@render place(selected)}
               {/if}
             {:else}
               <p class="reason">{view.viewerSeat ? unavailable(selected) : "Only seated players can spend"}</p>
@@ -342,12 +339,22 @@
     <h2>{item.name}</h2>
     <button type="button" class="back" onclick={() => showCities(false)}>← Back</button>
   </header>
-  <CitySpread cities={item.cities} selected={city} onpick={(id) => { location = id; showCities(false); }} />
+  <CitySpread cities={item.cities} selected={city} marker={surveillance} onpick={(id) => { location = id; showCities(false); }} />
+{/snippet}
+
+{#snippet surveillance(id: CityId, remove = false)}
+  {@const count = view.game!.cities[id].surveillance}
+  {#if count}
+    <span class="count"><InlineSymbol id="surveillance" labeled /> {remove ? `${count} → ${count - 1}` : count}</span>
+  {/if}
 {/snippet}
 
 {#snippet locate(item: Article)}
   <button class="locate" type="button" data-passport-action onclick={() => { wanted = item.name; showCities(true); }}>
-    {#if city}<span><InlineSymbol id={pack.cityById[city].affiliation} /> {pack.cityById[city].name}</span> <span class="change">Change</span>
+    {#if city}
+      <span><InlineSymbol id={pack.cityById[city].affiliation} labeled /> {pack.cityById[city].name}</span>
+      {@render surveillance(city, item.id === "counter-surveillance")}
+      <span class="change">Change</span>
     {:else}Choose a city <span>→</span>{/if}
   </button>
 {/snippet}
@@ -395,7 +402,7 @@
   h1, h2, h3, .commit { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1; }
   h1, h2 { font-size: var(--font-size-overlay-title); }
   h3 { font-size: var(--font-size-sheet-title); border-top: 0.2rem double; padding-top: var(--space-3); }
-  header, h3, .entry, .buttons, .preview, .product, .locate { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  header, h3, .entry, .buttons, .product, .locate { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   header { border-bottom: 0.2rem solid; padding-bottom: var(--space-2); }
   header b, h3 b { font-size: var(--font-size-overlay-title); }
   button { cursor: pointer; }
@@ -413,7 +420,12 @@
   button.unavailable { color: var(--ink-paper-muted); }
   button:hover, button:focus-visible { background: var(--surface-manila-deep); }
   button[aria-pressed="true"] { background: var(--surface-desk); color: var(--ink-primary); }
-  .order .sheet { --city-width: 9.5rem; gap: var(--space-4); padding: var(--space-5); }
+  .place { --city-width: 13rem; }
+  .order .sheet { gap: var(--space-4); }
+  /* Leave the last row clear of the shared vote strip. */
+  .place.many { --city-width: 10rem; padding-inline: var(--space-2); }
+  .many :global(button[aria-pressed]) { font-size: var(--font-size-label); gap: var(--space-0-5); }
+  .count { margin-left: auto; white-space: nowrap; font-family: var(--font-ui); font-weight: 700; font-variant-numeric: tabular-nums; }
   .product { justify-content: flex-start; gap: var(--space-5); }
   .product h2 { margin-bottom: var(--space-2); }
   .product p { font-size: var(--font-size-card-title); }
@@ -427,7 +439,7 @@
   .back { padding: var(--space-2); }
   .commit { padding: var(--space-3) var(--space-5); font-size: var(--font-size-card-title); color: var(--ink-primary); background: var(--surface-desk); }
   .commit:enabled:hover { background: var(--ink-stamp-neutral); }
-  .preview .commit { margin-left: auto; flex: none; }
+  .order .commit { align-self: flex-end; }
   .placed { display: grid; gap: var(--space-2); }
   .placed strong { font-size: var(--font-size-sheet-title); }
   .another { justify-self: start; padding: var(--space-2) 0; font-weight: 700; }
@@ -435,7 +447,7 @@
   .reason { font-family: var(--font-typewriter); }
   .entry { padding: var(--space-2) 0; border-bottom: thin solid var(--border-paper); }
   .entry p { margin-right: auto; }
-  .entry p, .placed strong, .preview strong { overflow-wrap: anywhere; }
+  .entry p, .placed strong { overflow-wrap: anywhere; }
   .entry button { font-size: var(--font-size-label); padding: var(--space-1); text-decoration: underline; }
   .entry .revisit { margin-right: auto; min-width: 0; font-size: inherit; text-decoration: none; text-align: left; overflow-wrap: anywhere; }
   .entry .revisit small { text-decoration: underline; text-underline-offset: 0.15em; }
