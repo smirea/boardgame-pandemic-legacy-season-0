@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { SecurityBox } from "./inventory.ts";
-  import type { RegionId, SecuritySymbol } from "@repo/game";
+  import { pack, type RegionId, type SecuritySymbol } from "@repo/game";
 
   const REGION_CODE: Record<RegionId, string> = {
     "north-america": "NA",
@@ -139,7 +139,9 @@
   });
 
   const label = $derived(
-    face ? `Security token ${securityTokenLabel(face)} (Box ${box})` : `Flip facedown Box ${box} security token`,
+    face
+      ? `Security token ${face.kind === "region" ? pack.regionNames[face.region] : securityTokenLabel(face)} (Box ${box})`
+      : `Flip facedown Box ${box} security token`,
   );
 </script>
 

@@ -1,4 +1,5 @@
 import {
+  BOX_GRANTS,
   pack,
   PASSPORT_COLORS,
   type Affiliation,
@@ -7,9 +8,11 @@ import {
 } from "@repo/game";
 import objective from "../../../../../docs/game/records/token/objective.json";
 import tracker from "../../../../../docs/game/records/token/tracker.json";
+import threat from "../../../../../docs/game/records/token/threat-marker.json";
 import type { DeskModels, VehicleKey } from "#lib/scene/models.ts";
 
 const supply = pack.supplies;
+export const cubeBoxes = Object.entries(BOX_GRANTS).filter(([, grant]) => grant.cubes);
 const van = (affiliation: Affiliation) =>
   ({
     kind: "van",
@@ -44,7 +47,10 @@ export const miniatures = {
     height: 0.018,
     count: supply.satellites,
   },
-  cube: { kind: "cube", label: "Disease cube", span: 0.02, height: 0.0056 },
+  cube: {
+    kind: "cube", label: "Disease cube", span: 0.02, height: 0.0056,
+    count: cubeBoxes.reduce((count, [, grant]) => count + grant.cubes, 0),
+  },
   surveillance: { kind: "surveillance", label: "Surveillance", span: 0.019, height: 0.002 },
   incident: { kind: "incident", label: "Incident", span: 0.02, height: 0.0015 },
   outbreak: { kind: "outbreak", label: "Outbreak", span: 0.02, height: 0.0015 },
@@ -81,7 +87,7 @@ export const miniatures = {
     height: 0.0015,
     count: supply.actionTokens,
   },
-  threat: { kind: "threat", label: "Threat marker", span: 0.036, height: 0.002 },
+  threat: { kind: "threat", label: "Threat marker", span: 0.036, height: 0.002, count: threat.count },
 } as const;
 
 export type MiniatureId = keyof typeof miniatures;
@@ -101,31 +107,28 @@ const vehicles = { car: "Roadster", ferry: "Launch", plane: "Twin-prop" } satisf
 
 export type TrayPiece =
   | { kind: "operative"; seat: PassportColor; label: string }
-  | { kind: "vehicle"; vehicle: VehicleKey; label: string }
+  | { kind: "vehicle"; vehicle: VehicleKey; seat?: PassportColor; label: string }
   | { kind: "stand"; seats: readonly PassportColor[]; label: string }
   | { kind: "miniature"; id: MiniatureId; label: string };
 
 export function inventory(models: DeskModels): TrayPiece[] {
+  const stands: PassportColor[][] = [[]];
+  for (const seat of PASSPORT_COLORS) {
+    stands.push(...stands.map((group) => [...group, seat]));
+  }
+  const travel = (Object.keys(vehicles) as VehicleKey[]).flatMap((vehicle) => {
+    if (!models.vehicles[vehicle]) throw new Error(`Missing vehicle model: ${vehicle}`);
+    return PASSPORT_COLORS.map((seat) =>
+      ({ kind: "vehicle", vehicle, seat, label: `${seat} ${vehicles[vehicle]}` }) as const,
+    );
+  });
   return [
     ...PASSPORT_COLORS.map(
       (seat) => ({ kind: "operative", seat, label: `${seat} operative` }) as const,
     ),
-    ...(Object.keys(models.vehicles) as VehicleKey[]).map(
-      (vehicle) =>
-        ({
-          kind: "vehicle",
-          vehicle,
-          label: vehicles[vehicle],
-        }) as const,
-    ),
-    ...PASSPORT_COLORS.slice(1).map(
-      (_, i) =>
-        ({
-          kind: "stand",
-          seats: PASSPORT_COLORS.slice(0, i + 2),
-          label: `${i + 2} seats`,
-        }) as const,
-    ),
+    ...travel,
+    ...stands.filter((seats) => seats.length >= 2).sort((a, b) => a.length - b.length)
+      .map((seats) => ({ kind: "stand", seats, label: seats.join(" · ") }) as const),
     ...miniatureIds.map((id) => {
       const item = miniatures[id];
       return {

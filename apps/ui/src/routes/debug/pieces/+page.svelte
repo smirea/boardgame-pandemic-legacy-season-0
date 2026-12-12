@@ -1,161 +1,302 @@
 <script lang="ts">
-  import { pack, PASSPORT_COLORS, type PassportColor } from "@repo/game";
+  import { afterNavigate } from "$app/navigation";
+  import { pack, PASSPORT_COLORS, type CityId } from "@repo/game";
+  import { tick } from "svelte";
+  import PieceTray from "#lib/pieces/PieceTray.svelte";
+  import SecurityToken, { securityTokenLabel } from "#lib/pieces/SecurityToken.svelte";
+  import { cubeBoxes, inventory, securityBoxes, type SecurityBox, type TrayPiece } from "#lib/pieces/inventory.ts";
+  import { loadDeskModels } from "#lib/scene/models.ts";
+  import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import CityMarker from "#lib/board/CityMarker.svelte";
   import type { CityStickerState } from "#lib/board/mapTexture.ts";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { printGroups, type PiecePrint } from "#lib/pieces/prints.ts";
-  import PieceTray from "#lib/pieces/PieceTray.svelte";
-  import SecurityToken from "#lib/pieces/SecurityToken.svelte";
-  import { inventory, securityBoxes, type SecurityBox, type TrayPiece } from "#lib/pieces/inventory.ts";
-  import { loadDeskModels } from "#lib/scene/models.ts";
-  import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
 
   const palette = readPalette();
-  const modelsReady = Promise.all([loadDeskModels(), loadPaintFonts(palette)]);
+  const fonts = loadPaintFonts(palette);
+  const modelsReady = Promise.all([loadDeskModels(), fonts]);
   const boxes = Object.keys(securityBoxes) as SecurityBox[];
   const columns = 9;
-  const example = pack.cities.find((city) => !city.printedSafehouse)!;
-  const states = {
-    permanentSafehouse: ["Permanent safehouse", { permanentSafehouse: true }],
-    exposedIntensity: ["Exposed · 1", { exposedIntensity: 1 }],
-    contaminated: ["Contaminated", { contaminated: true }],
-    counterSurveillance: ["Counter-surveillance", { counterSurveillance: true }],
-    controlCenter: ["Control center", { controlCenter: true }],
-    bugged: ["Bugged", { controlCenter: true, bugged: true }],
-    trial: ["Trial", { trial: true }],
-    target: ["Target", { target: true }],
-    eliminated: ["Eliminated", { eliminated: true }],
-  } satisfies Record<keyof CityStickerState, [string, CityStickerState]>;
-  const variants: [string, CityStickerState][] = [
-    ...Object.values(states), ["Exposed · 2", { exposedIntensity: 2 }], ["Exposed · 3", { exposedIntensity: 3 }],
-  ];
+  const supply = pack.supplies;
   let angle = $state(0);
   let highlighted = $state(false);
-  let pilot = $state<PassportColor>(PASSPORT_COLORS[0]);
+  let matched = $state(false);
   let hidden = $state<Record<string, boolean>>({});
-  let print = $state.raw<PiecePrint>();
-  let inspection = $state<HTMLDialogElement>();
   let selected = $state.raw<TrayPiece>();
   let zoom = $state<HTMLDialogElement>();
+
+  afterNavigate(async ({ to }) => {
+    const hash = to?.url.hash;
+    if (!hash) return;
+    await Promise.allSettled([modelsReady, fonts]);
+    await tick();
+    if (location.href === to.url.href) document.getElementById(hash.slice(1))?.scrollIntoView();
+  });
+
+  function reset() {
+    angle = 0;
+    highlighted = false;
+    matched = false;
+    hidden = {};
+  }
+
+  const example = pack.cities.find((city) => !city.printedSafehouse)!;
+  const flags = {
+    permanentSafehouse: "Permanent safehouse",
+    contaminated: "Contaminated",
+    counterSurveillance: "Counter-surveillance",
+    controlCenter: "Control center",
+    bugged: "Bugged",
+    trial: "Trial",
+    target: "Target",
+    eliminated: "Eliminated",
+  } satisfies Record<Exclude<keyof CityStickerState, "exposedIntensity">, string>;
+  const keys = Object.keys(flags) as (keyof typeof flags)[];
+  const exposures = [0, 1, 2, 3];
+  const variants = [
+    ...keys.map((key) => ({
+      label: flags[key],
+      stickers: key === "bugged" ? { controlCenter: true, bugged: true } : { [key]: true },
+    })),
+    ...exposures.map((exposedIntensity) => ({
+      label: exposedIntensity ? `Exposed · ${exposedIntensity}` : "Exposed · unnumbered",
+      stickers: { exposedIntensity },
+    })),
+  ];
+
+  let markerZoom = $state<HTMLDialogElement>();
+  let markerCity = $state<CityId>(example.id);
+  let marks = $state<CityStickerState>({});
+  const city = $derived(pack.cityById[markerCity]);
+
+  function inspect(id: CityId, stickers: CityStickerState = {}) {
+    markerCity = id;
+    marks = { ...stickers };
+    markerZoom?.showModal();
+  }
+
+  let print = $state.raw<PiecePrint>();
+  let inspection: HTMLDialogElement;
+  let enlarged = $state(false);
+  const groups = printGroups.map((group) => ({ ...group, id: group.title.replaceAll(" ", "-") }));
 </script>
 
 {#snippet viewControls()}
   <label>Rotate <input type="range" min="-180" max="180" step="1" bind:value={angle} /></label>
-  <button type="button" onclick={() => angle = 0}>Reset</button>
-  <label>Driver
-    <select bind:value={pilot}>
-      {#each PASSPORT_COLORS as color (color)}
-        <option value={color}>{color}</option>
-      {/each}
-    </select>
-  </label>
   <label><input type="checkbox" bind:checked={highlighted} /> Highlight</label>
+  <button type="button" onclick={reset}>Reset tray</button>
 {/snippet}
 
-<main id="models">
-  {#await modelsReady}
-    <p>Loading models…</p>
-  {:then [models]}
-    {@const items = inventory(models)}
-    <header>
-      <strong>{items.length} models</strong>
-      <span>{pack.supplies.agents} agents · {pack.supplies.safehouses} safehouses · {pack.supplies.incidentOutbreakTokens} incident / outbreak tokens</span>
-      <a href="#prints">Printed pieces ↓</a>
-      {@render viewControls()}
-    </header>
-    <section aria-label="Pieces and vehicles">
-      <PieceTray {models} {palette} {items} {columns} {pilot} {angle} {highlighted} />
-      <div class="cells" style:grid-template-columns={`repeat(${columns}, 1fr)`}>
-        {#each items as item (item.label)}
-          <button type="button" onclick={() => { selected = item; zoom?.showModal(); }}>{item.label}</button>
-        {/each}
-      </div>
-    </section>
-    <footer>
-      {#each boxes as box (box)}
-        <div class="box">
-          <b>Box {box} · {securityBoxes[box].length}</b>
-          <div class="tokens">
-            {#each securityBoxes[box] as symbol, i (i)}
-              {@const id = `${box}-${i}`}
-              <SecurityToken
-                {palette} {symbol} {box} flipped={!hidden[id]} size="sm"
-                onclick={() => hidden[id] = !hidden[id]}
-              />
-            {/each}
-          </div>
+<main>
+  <nav>
+    <a href="#models">Models</a>
+    <a href="#security">Security tokens</a>
+    <a href="#cities">City markers</a>
+    <a href="#prints">Printed pieces</a>
+    {@render viewControls()}
+  </nav>
+  <section id="models">
+    {#await modelsReady}
+      <p>Loading models…</p>
+    {:then [models]}
+      {@const items = inventory(models)}
+      <header>
+        <strong>{items.length} variants</strong>
+        <span>{supply.agents} agents · {supply.safehouses} safehouses · {supply.incidentOutbreakTokens} shared Incident / Outbreak tokens</span>
+        <span>Disease cubes · {cubeBoxes.map(([box, grant]) => `Box ${box} × ${grant.cubes}`).join(" · ")}</span>
+      </header>
+      <div class="tray" style:height={`${Math.ceil(items.length / columns) * 10.5}rem`}>
+        <PieceTray {models} {palette} {items} {columns} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} />
+        <div class="cells" style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}>
+          {#each items as item (item.label)}
+            <button type="button" onclick={() => { selected = item; zoom?.showModal(); }}>
+              {item.kind === "stand" ? `Stand · ${item.label}` : item.label}
+            </button>
+          {/each}
         </div>
-      {/each}
-      <button type="button" onclick={() => hidden = {}}>Reveal all</button>
-    </footer>
+      </div>
 
-    <dialog bind:this={zoom} onclose={() => selected = undefined} aria-label={selected?.label}>
-      {#if selected}
+      <dialog bind:this={zoom} onclose={() => selected = undefined} aria-label={selected?.label}>
         <header>
-          <strong>{selected.label}</strong>
+          <strong>{selected?.label}</strong>
+          {#if selected?.kind === "vehicle"}
+            {@const model = selected.vehicle}
+            <label>Driver
+              <select value={selected.seat} onchange={(event) => {
+                const driver = event.currentTarget.value;
+                selected = items.find(item => item.kind === "vehicle" && item.vehicle === model && item.seat === driver);
+              }}>
+                {#each PASSPORT_COLORS as seat (seat)}
+                  <option value={seat}>{seat}</option>
+                {/each}
+              </select>
+            </label>
+          {/if}
           <button type="button" onclick={() => zoom?.close()}>Close</button>
         </header>
-        <div class="model">
-          <PieceTray {models} {palette} items={[selected]} columns={1} {pilot} {angle} {highlighted} />
+        {#if selected}
+          <div class="model">
+            <PieceTray {models} {palette} items={[selected]} columns={1} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} />
+          </div>
+          <footer>{@render viewControls()}</footer>
+        {/if}
+      </dialog>
+    {:catch error}
+      <p role="alert">Unable to load pieces · {String(error)}
+        <button type="button" onclick={() => location.reload()}>Retry loading</button>
+      </p>
+    {/await}
+  </section>
+
+  {#await fonts then}
+    <section id="security">
+      <header>
+        <h2>Security tokens</h2>
+        <label><input type="checkbox" bind:checked={matched} /> Matched</label>
+        <button type="button" onclick={() => hidden = Object.fromEntries(boxes.flatMap(box =>
+          securityBoxes[box].map((_, i) => [`${box}-${i}`, true])))}>Hide all</button>
+        <button type="button" onclick={() => hidden = {}}>Reveal all</button>
+      </header>
+      {#each boxes as box (box)}
+        <h3>Box {box} · {securityBoxes[box].length}</h3>
+        <div class="tokens">
+          {#each securityBoxes[box] as symbol, i (i)}
+            {@const id = `${box}-${i}`}
+            <figure>
+              <SecurityToken {palette} symbol={hidden[id] ? null : symbol} {box} flipped={!hidden[id]}
+                {matched} size="lg" onclick={() => hidden[id] = !hidden[id]} />
+              <figcaption>{hidden[id] ? "Facedown" : symbol.kind === "region" ? pack.regionNames[symbol.region] : securityTokenLabel(symbol)}</figcaption>
+            </figure>
+          {/each}
         </div>
-        <footer>{@render viewControls()}</footer>
+      {/each}
+    </section>
+    <section id="cities">
+      <h2>City markings · {variants.length}</h2>
+      <div class="markers">
+        {#each variants as { label, stickers } (label)}
+          <button type="button" onclick={() => inspect(example.id, stickers)}>
+            <CityMarker {palette} city={example.id} {stickers} />
+            {label}
+          </button>
+        {/each}
+      </div>
+      <h2>City markers · {pack.cities.length}</h2>
+      <div class="markers">
+        {#each pack.cities as item (item.id)}
+          <button type="button" aria-label={item.name} onclick={() => inspect(item.id)}>
+            <CityMarker {palette} city={item.id} />
+          </button>
+        {/each}
+      </div>
+
+      <dialog class="marker-zoom" bind:this={markerZoom} aria-label={city.name}>
+        <header>
+          <strong>{city.name} · {city.affiliation} · {pack.regionNames[city.region]}</strong>
+          <button type="button" onclick={() => marks = {}}>Clear markings</button>
+          <button type="button" onclick={() => markerZoom?.close()}>Close</button>
+        </header>
+        <CityMarker {palette} city={markerCity} stickers={marks} />
+        <div class="controls">
+          {#each keys as key (key)}
+            {@const printed = key === "permanentSafehouse" && city.printedSafehouse}
+            <label>
+              <input type="checkbox" checked={printed || !!marks[key]} disabled={printed}
+                onchange={(event) => {
+                  const checked = event.currentTarget.checked;
+                  marks[key] = checked;
+                  if (key === "bugged" && checked) marks.controlCenter = true;
+                  if (key === "controlCenter" && !checked) marks.bugged = false;
+                }} />
+              {flags[key]}
+            </label>
+          {/each}
+          <label>Exposed
+            <select value={marks.exposedIntensity ?? -1} onchange={(event) => {
+              const value = Number(event.currentTarget.value);
+              marks.exposedIntensity = value < 0 ? null : value;
+            }}>
+              <option value={-1}>None</option>
+              {#each exposures as level (level)}
+                <option value={level}>{level || "Unnumbered"}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+      </dialog>
+    </section>
+  {:catch error}
+    <p role="alert">Unable to paint tokens and city markers · {String(error)}</p>
+  {/await}
+  <section id="prints">
+    <h2>Printed pieces</h2>
+    <p>The archive includes {supply.incidentOutbreakTokens} starting Incident tokens and a second set in Box 0001.
+      In play, the Outbreak stickers go on the original tokens. Counts below include duplicate prints in each group.</p>
+    <nav aria-label="Printed collections">
+      {#each groups as group (group.id)}
+        <a href={`#${group.id}`}>{group.title}</a>
+      {/each}
+    </nav>
+    {#each groups as group (group.id)}
+      <section id={group.id}>
+        <h3>{group.title} · {group.prints.length} {group.prints.length === 1 ? "print" : "prints"}</h3>
+        <div class="sheets">
+          {#each group.prints as piece (piece.id)}
+            <button type="button" class="art" aria-label={`${group.title} · ${piece.label} · ${piece.id} × ${piece.count}`}
+              onclick={() => { print = piece; enlarged = false; inspection.showModal(); }}>
+              <ArchivePrint src={piece.url} label={piece.label} lazy />
+              <span>{piece.label.length <= 24 ? piece.label : piece.id.split("/").at(-1)}{piece.count > 1 ? ` × ${piece.count}` : ""}</span>
+            </button>
+          {/each}
+        </div>
+      </section>
+    {/each}
+
+    <dialog class="inspection" bind:this={inspection} aria-label={print?.label} onclose={() => print = undefined}>
+      <header>
+        <strong>{print?.id} × {print?.count}</strong>
+        <button type="button" aria-pressed={enlarged} onclick={() => enlarged = !enlarged}>Enlarge</button>
+        <button type="button" onclick={() => inspection.close()}>Close</button>
+      </header>
+      {#if print}
+        <div class="detail">
+          <div class="scan" tabindex="0" role="region" aria-label="Print">
+            <div class:enlarged><ArchivePrint src={print.url} label={print.label} /></div>
+          </div>
+          <div class="copy" tabindex="0" role="region" aria-label="Archive text">
+            {#if !print.text.startsWith(print.label)}<strong>{print.label}</strong>{/if}
+            {#if print.text}<p>{print.text}</p>{/if}
+            {#if print.records.length > 1}
+              <details>
+                <summary>Archive records · {print.records.length}</summary>
+                <p>{print.records.join(" · ")}</p>
+              </details>
+            {/if}
+          </div>
+        </div>
       {/if}
     </dialog>
-  {/await}
+  </section>
 </main>
-<div id="prints">
-  <a href="#models">Models &amp; tokens ↑</a>
-  {#await modelsReady then}
-    <h2>City markings · {variants.length}</h2>
-    <div class="markers">
-      {#each variants as [label, stickers] (label)}
-        <figure>
-          <CityMarker {palette} city={example.id} {stickers} />
-          <figcaption>{label}</figcaption>
-        </figure>
-      {/each}
-    </div>
-    <h2>City markers · {pack.cities.length}</h2>
-    <div class="markers">
-      {#each pack.cities as city (city.id)}
-        <figure><CityMarker {palette} city={city.id} /></figure>
-      {/each}
-    </div>
-  {/await}
-  {#each printGroups as group (group.title)}
-    <h2>{group.title} · {group.prints.length}</h2>
-    <div class="sheets">
-      {#each group.prints as piece (piece.id)}
-        <button type="button" class="art" onclick={() => { print = piece; inspection?.showModal(); }}>
-          <ArchivePrint src={piece.url} label={piece.label} lazy />
-          <span>{piece.id.split("/").at(-1)}</span>
-        </button>
-      {/each}
-    </div>
-  {/each}
-</div>
-<dialog class="inspection" bind:this={inspection} aria-label={print?.label} onclose={() => print = undefined}>
-  {#if print}
-    <header>
-      <strong>{print.label}</strong>
-      <button type="button" onclick={() => inspection?.close()}>Close</button>
-    </header>
-    <div class="art"><ArchivePrint src={print.url} label={print.label} /></div>
-  {/if}
-</dialog>
 
 <style>
-  main { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-  main > p { padding: var(--space-4); }
-  header, footer, label, .tokens { display: flex; align-items: center; gap: var(--space-2); }
-  header, footer { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); gap: var(--space-4); }
-  header span { color: var(--ink-muted); margin-right: auto; }
-  header, footer, .cells { font-size: var(--font-size-label); }
+  main { font-variant-numeric: tabular-nums; }
+  nav, header, footer, label { display: flex; align-items: center; gap: var(--space-2); }
+  nav, header, footer { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); gap: var(--space-4); flex-wrap: wrap; }
+  main > nav { position: sticky; top: 0; z-index: 1; background: var(--surface-desk); }
+  nav a:last-of-type, h2 { margin-right: auto; }
+  header, footer { justify-content: space-between; }
+  header span, #prints > p { color: var(--ink-muted); }
+  header, footer, .cells, figcaption { font-size: var(--font-size-label); }
   label, input, button, select { cursor: pointer; }
   input { accent-color: var(--signal-attention); }
-  select, header button, footer button { background: var(--surface-desk); padding: var(--space-1) var(--space-2); }
-  button:hover { color: var(--signal-attention); }
-  section { position: relative; min-height: 0; background: var(--surface-desk); }
+  button, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); }
+  nav button { background: var(--surface-chrome); }
+  button:hover, a { color: var(--signal-attention); }
+  a:hover { text-decoration: underline; }
+  main :global(button), section, a { scroll-margin-top: 3.5rem; }
+  main > section:not(#models) { padding: var(--space-4); }
+  .tray { position: relative; }
   .cells { position: absolute; inset: 0; display: grid; grid-auto-rows: 1fr; }
   .cells button {
     display: flex;
@@ -164,38 +305,50 @@
     padding-bottom: var(--space-1);
     border: 1px solid var(--wash-subtle);
     text-transform: capitalize;
+    background: transparent;
     cursor: zoom-in;
   }
-  .cells button:hover { background: var(--wash-subtle); }
-  .tokens { gap: var(--space-0-5); }
-  .box { display: grid; gap: var(--space-1); }
-  footer { justify-content: space-between; }
+  .cells button:hover, .cells button:focus-visible { background: var(--wash-subtle); }
+  .tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--space-3); }
+  figure { display: grid; justify-items: center; gap: var(--space-1); }
+  h2 { font-size: var(--font-size-sheet-title); }
+  h3 { margin-block: var(--space-3); }
   dialog { margin: auto; width: 42rem; background: var(--surface-desk); color: var(--ink-primary); }
-  dialog header { justify-content: space-between; text-transform: capitalize; }
+  dialog header { text-transform: capitalize; }
   dialog::backdrop { background: var(--signal-attention-halo); }
   .model { height: 60vh; }
-  a { color: var(--signal-attention); }
-  a:hover { text-decoration: underline; }
-  #prints { padding: var(--space-4); }
-  #prints a { float: right; }
-  h2 { font-size: var(--font-size-sheet-title); margin-bottom: var(--space-3); }
-  figure { text-align: center; background: var(--surface-chrome); padding-bottom: var(--space-2); }
-  .sheets, .markers {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: var(--space-2);
-    margin-bottom: var(--space-5);
-  }
-  .markers { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .art { background: var(--surface-chrome); padding: var(--space-2); }
-  .sheets .art {
+
+  #cities h2 { margin-bottom: var(--space-3); }
+  .marker-zoom { width: 48rem; }
+  .controls { background: var(--surface-chrome); padding: var(--space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+  .markers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-5); }
+  .markers button { background: var(--surface-chrome); padding: 0 0 var(--space-2); cursor: zoom-in; }
+  .markers button:hover, .art:hover, button:focus-visible { outline: 1px solid var(--signal-attention); }
+
+  #prints nav { margin-block: var(--space-3); font-size: var(--font-size-label); gap: var(--space-3); padding: 0; background: none; }
+  #prints section { padding-top: var(--space-3); }
+  #prints h3 { font-size: var(--font-size-card-title); margin: 0 0 var(--space-2); }
+  .sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-2); }
+  .art {
+    background: var(--surface-chrome);
+    padding: var(--space-2);
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     height: 11rem;
     gap: var(--space-2);
     font-size: var(--font-size-label);
     cursor: zoom-in;
+    overflow-wrap: anywhere;
   }
-  .inspection { width: min(80vw, 68rem); }
-  .inspection .art { height: 78vh; }
+  .inspection { width: 90vw; }
+  .inspection header { text-transform: none; }
+  .inspection header strong { margin-right: auto; }
+  .inspection button[aria-pressed=true], summary { color: var(--signal-attention); }
+  .detail { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; height: 78vh; }
+  .scan, .copy { overflow: auto; }
+  .scan > div { width: 100%; height: 100%; }
+  .scan > .enlarged { width: 200%; height: 200%; }
+  .copy { padding: var(--space-4); overflow-wrap: anywhere; }
+  .copy p { white-space: pre-line; margin-block: var(--space-3); }
+  summary { cursor: pointer; }
 </style>

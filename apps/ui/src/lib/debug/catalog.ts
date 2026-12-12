@@ -29,7 +29,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "pieces", kind: "subsystem", status: "ready", title: "Pieces & Vehicles",
-    principles: ["Distinguish pieces by silhouette.", "Keep colors legible under table light.", "Check both sides of security tokens."],
+    principles: ["Recognize every seat and finish.", "Conceal facedown results.", "Trace each print to its supply."],
   },
   {
     slug: "infiltration", kind: "subsystem", status: "ready", title: "Infiltration",

@@ -48,7 +48,7 @@
 
   const width = $derived($size.width / columns);
   const height = $derived($size.height / Math.ceil(items.length / columns));
-  const diameter = $derived(Math.min(width * 0.78, height * 0.67));
+  const diameter = $derived(Math.min(width * 0.78, height * (columns === 1 ? 0.67 : 0.59)));
 
   function framing(piece: TrayPiece) {
     switch (piece.kind) {
@@ -70,17 +70,17 @@
 {#each items as piece, i (piece.label)}
   {@const spec = framing(piece)}
   {@const x = width * (i % columns + 0.5) - $size.width / 2}
-  {@const y = $size.height / 2 - height * (Math.floor(i / columns) + 0.43)}
+  {@const y = $size.height / 2 - height * (Math.floor(i / columns) + (columns === 1 ? 0.5 : 0.39))}
   <T.Group position={[x, y, 0]} rotation.x={spec.pitch} scale={diameter / spec.span}>
-    <T.Group rotation.y={rad(angle)} position.y={-spec.height}>
+    <T.Group rotation.y={piece.kind === "vehicle" ? 0 : rad(angle)} position.y={-spec.height}>
       {#if piece.kind === "miniature"}
         <Miniature {kit} id={piece.id} {highlighted} />
       {:else if piece.kind === "stand"}
         <SharedStandBase {palette} seats={piece.seats} position={[0, 0, 0]} selected={highlighted} />
       {:else}
-        {@const seat = piece.kind === "operative" ? piece.seat : pilot}
+        {@const seat = piece.seat ?? pilot}
         <Pawn
-          pose={piece.kind === "vehicle" ? { [piece.vehicle]: 1, vehRy: -25 } : {}}
+          pose={piece.kind === "vehicle" ? { [piece.vehicle]: 1, vehRy: angle - 25 } : {}}
           {seat} {palette} {models}
           affiliation={agentRoster[seat].affiliation}
           label={agentRoster[seat].surname}
