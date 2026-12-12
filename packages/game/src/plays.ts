@@ -8,10 +8,11 @@ import {
 import {
   activeAliasOf,
   activeContactsList,
-  areAdjacent,
   availableTempAliases,
   canMitigateCover,
-  canonicalEdge,
+  checkpointRefusal,
+  placeCheckpoint,
+  placeSafehouse,
   cityDef,
   cityOfCard,
   discardFromHand,
@@ -157,19 +158,12 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
 
   switch (play.e) {
     case "a-holdover-from-the-war": {
-      if (play.relocateFrom) {
-        game.locations[play.relocateFrom].safehouse = false;
-      } else {
-        game.supplies.safehouses -= 1;
-      }
-      game.locations[play.city].safehouse = true;
+      const detail = placeSafehouse(game, play.city, play.relocateFrom);
       log(game, {
         t: "event",
         seat,
         event: play.e,
-        detail: play.relocateFrom
-          ? `Moved safehouse from ${cityDef(play.relocateFrom).name} to ${cityDef(play.city).name}`
-          : `Placed safehouse in ${cityDef(play.city).name}`,
+        detail,
       });
       break;
     }
@@ -622,21 +616,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
       if (errA) return errA;
       const errB = badCity(ans.b);
       if (errB) return errB;
-      if (!areAdjacent(ans.a, ans.b)) return `${cityDef(ans.a).name} and ${cityDef(ans.b).name} are not adjacent`;
-      if (hasCheckpoint(game, ans.a, ans.b)) return "Checkpoint already exists on that connection";
-      if (game.supplies.checkpointTokens <= 0) {
-        if (
-          !ans.relocateFrom ||
-          badCity(ans.relocateFrom[0]) ||
-          badCity(ans.relocateFrom[1]) ||
-          !hasCheckpoint(game, ans.relocateFrom[0], ans.relocateFrom[1])
-        ) {
-          return "All 12 Checkpoints are on the board; specify relocateFrom";
-        }
-      } else if (ans.relocateFrom) {
-        return "Checkpoint tokens remain in supply";
-      }
-      return null;
+      return checkpointRefusal(game, ans.a, ans.b, ans.relocateFrom);
     }
 
     case "pick-temp-alias": {
@@ -721,21 +701,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
       if (nbErr) return nbErr;
       const curSeat = top.seatsLeft[0]!;
       const loc = game.players[curSeat].location;
-      if (!areAdjacent(loc, ans.neighbor)) return `${cityDef(ans.neighbor).name} is not adjacent to ${cityDef(loc).name}`;
-      if (hasCheckpoint(game, loc, ans.neighbor)) return "Checkpoint already exists on that connection";
-      if (game.supplies.checkpointTokens <= 0) {
-        if (
-          !ans.relocateFrom ||
-          badCity(ans.relocateFrom[0]) ||
-          badCity(ans.relocateFrom[1]) ||
-          !hasCheckpoint(game, ans.relocateFrom[0], ans.relocateFrom[1])
-        ) {
-          return "All 12 Checkpoints are on the board; specify relocateFrom";
-        }
-      } else if (ans.relocateFrom) {
-        return "Checkpoint tokens remain in supply";
-      }
-      return null;
+      return checkpointRefusal(game, loc, ans.neighbor, ans.relocateFrom);
     }
 
     case "room-choice": {
@@ -1037,17 +1003,10 @@ export function applyDecide(world: World, answer: Answer): void {
     case "place-free-checkpoint": {
       const ans = answer as Extract<Answer, { t: "place-free-checkpoint" }>;
       popFrame(world.stack);
-      if (ans.relocateFrom) {
-        const [rx, ry] = canonicalEdge(ans.relocateFrom[0], ans.relocateFrom[1]);
-        const idx = game.checkpoints.findIndex(([a, b]) => a === rx && b === ry);
-        if (idx !== -1) game.checkpoints.splice(idx, 1);
-      } else {
-        game.supplies.checkpointTokens -= 1;
-      }
-      game.checkpoints.push(canonicalEdge(ans.a, ans.b));
+      const detail = placeCheckpoint(game, ans.a, ans.b, ans.relocateFrom);
       log(game, {
         t: "note",
-        text: `${top.source}: placed Checkpoint between ${cityDef(ans.a).name} and ${cityDef(ans.b).name}`,
+        text: `${top.source} · ${detail}`,
       });
       break;
     }
@@ -1194,18 +1153,11 @@ export function applyDecide(world: World, answer: Answer): void {
         if (top.seatsLeft.length === 0) popFrame(world.stack);
         break;
       }
-      if (ans.relocateFrom) {
-        const [rx, ry] = canonicalEdge(ans.relocateFrom[0], ans.relocateFrom[1]);
-        const idx = game.checkpoints.findIndex(([a, b]) => a === rx && b === ry);
-        if (idx !== -1) game.checkpoints.splice(idx, 1);
-      } else {
-        game.supplies.checkpointTokens -= 1;
-      }
-      game.checkpoints.push(canonicalEdge(loc, ans.neighbor));
+      const detail = placeCheckpoint(game, loc, ans.neighbor, ans.relocateFrom);
       top.placedByCurrent += 1;
       log(game, {
         t: "note",
-        text: `Border Security (${curSeat}): placed Checkpoint between ${cityDef(loc).name} and ${cityDef(ans.neighbor).name}`,
+        text: `Border Security (${curSeat}) · ${detail}`,
       });
       const moreAdj = cityDef(loc).connections.some((nb) => !hasCheckpoint(game, loc, nb));
       if (top.placedByCurrent >= 2 || !moreAdj) {

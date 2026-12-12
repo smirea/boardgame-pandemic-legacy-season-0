@@ -1,5 +1,5 @@
 import { pack } from "./content/pack";
-import { canonicalEdge, cityDef, cityDistance, phaseOf, topDecision } from "./helpers";
+import { cityDef, cityDistance, hasCheckpoint, phaseOf, safehouseRefusal, topDecision } from "./helpers";
 import type { CardId, CityId, EventId, SeatId, TeamId } from "./ids";
 import type { Play } from "./plays";
 import type { GameCity, World } from "./state";
@@ -110,15 +110,7 @@ export function checkEvent(world: EventSource, seat: SeatId, play: Play): string
         const relErr = badCity(play.relocateFrom);
         if (relErr) return relErr;
       }
-      if (locations[play.city].safehouse) return `${cityDef(play.city).name} already has a safehouse`;
-      if (game.supplies.safehouses <= 0) {
-        if (!play.relocateFrom || !locations[play.relocateFrom].safehouse) {
-          return "Choose a safehouse to relocate. All 8 are on the board.";
-        }
-      } else if (play.relocateFrom) {
-        return "Safehouses remain in supply";
-      }
-      return null;
+      return safehouseRefusal(locations, game.supplies.safehouses, play.city, play.relocateFrom);
     }
 
     case "airlift": {
@@ -249,10 +241,7 @@ export function checkEvent(world: EventSource, seat: SeatId, play: Play): string
       const anyEligible = game.seats.some((s) => {
         const p = game.players[s];
         if (p.infiltration) return false;
-        return cityDef(p.location).connections.some((nb) => {
-          const [x, y] = canonicalEdge(p.location, nb);
-          return !game.checkpoints.some(([a, b]) => a === x && b === y);
-        });
+        return cityDef(p.location).connections.some(nb => !hasCheckpoint(game, p.location, nb));
       });
       if (!anyEligible) return "No player has an adjacent connection without a Checkpoint";
       return null;

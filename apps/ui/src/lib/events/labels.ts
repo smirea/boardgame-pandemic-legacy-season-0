@@ -1,9 +1,8 @@
 import { pack, type CityId, type EventChoice, type Play, type PlayerView, type SeatId } from "@repo/game";
 import { getCard, playerCard, threatCard } from "#lib/cards/catalog.ts";
-import { nameOf } from "#lib/game/orders.ts";
+import { nameOf, teamLabel } from "#lib/game/orders.ts";
 
 const city = (id: CityId) => pack.cityById[id].name;
-const team = (id: string) => id.replace("-", " ").replace(/^./, c => c.toUpperCase());
 
 export function printFor(choice: EventChoice) {
   switch (choice.kind) {
@@ -17,7 +16,7 @@ export function printFor(choice: EventChoice) {
 export function label(view: PlayerView, choice: EventChoice) {
   switch (choice.kind) {
     case "pawn": return nameOf(view, choice.seat);
-    case "team": return team(choice.team.id);
+    case "team": return teamLabel(choice.team.id);
     case "token": return city(choice.token.city) + (choice.count > 1 ? ` · ${choice.token.index + 1}` : "");
     case "card": return playerCard(choice.card).title;
     case "threat": return city(choice.card.city) + (choice.card.kind === "infection" ? " · Infection" : "");
@@ -30,16 +29,16 @@ export function summary(view: PlayerView, play: Play) {
   const game = view.game!;
   const person = (seat: SeatId) => nameOf(view, seat);
   const card = (seat: SeatId, id: string) => playerCard(game.players[seat].hand.find(c => c.id === id)!.card).title;
-  const carry = (ids?: string[]) => ids?.length ? " with " + ids.map(team).join(", ") : "";
+  const carry = (ids?: string[]) => ids?.length ? " with " + ids.map(teamLabel).join(", ") : "";
   switch (play.e) {
     case "a-holdover-from-the-war":
       return `Safehouse · ${play.relocateFrom ? city(play.relocateFrom) : "Supply"} → ${city(play.city)}`;
     case "airlift":
-      return (play.target.kind === "team" ? team(play.target.team) : person(play.target.seat)) + carry(play.carryTeams) + " → " + city(play.to);
+      return (play.target.kind === "team" ? teamLabel(play.target.team) : person(play.target.seat)) + carry(play.carryTeams) + " → " + city(play.to);
     case "weekend-rendezvous":
       return play.seats.map(person).join(", ") + carry(play.carryTeams) + " → " + city(play.to);
     case "scramble-teams":
-      return play.moves.map(m => `${team(m.team)} → ${city(m.to)}`).join(" · ");
+      return play.moves.map(m => `${teamLabel(m.team)} → ${city(m.to)}`).join(" · ");
     case "encoded-messages":
       return `${person(play.seatA)} · ${card(play.seatA, play.cardA)} ↔ ${person(play.seatB)} · ${card(play.seatB, play.cardB)}`;
     case "counter-intelligence": {

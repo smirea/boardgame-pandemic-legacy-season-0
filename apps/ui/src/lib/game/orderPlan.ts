@@ -1,24 +1,26 @@
-import { pack, type CardId, type CityId, type OptionItem, type PlayerView } from "@repo/game";
+import { checkpointOptions, pack, paymentOptions, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
 import { orderRoom, roomLabel } from "#lib/infiltration/plan.ts";
-import { destination, nameOf, orders, readable } from "./orders.ts";
-import { drawName } from "./history.ts";
+import { destination, nameOf, orders, readable, teamLabel } from "./orders.ts";
 
 type Group = { label: string; choices: OptionItem[] };
 type Payment = { item: OptionItem; cards: CardId[] };
 type Plan =
   | { kind: "single"; item: OptionItem }
   | { kind: "groups"; groups: Group[] }
-  | { kind: "cities"; cities: Map<CityId, OptionItem[]>; map: boolean }
+  | { kind: "cities"; cities: Map<CityId, OptionItem[]>; map: boolean; prompt?: string }
   | { kind: "cards"; payments: Payment[]; cards: Map<CityId, CardId>; prompt: string };
 
-export type Order = Group & { plan: Plan; picked: CardId[] };
+export type Order = Group & { plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };
 
 function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
   const payments: Payment[] = [];
   let prompt = "Discard";
   for (const item of choices) {
     const c = item.command;
-    if (c.type === "ACTION") {
+    if (item.payment) {
+      if (item.payment.reveal) prompt = "Reveal";
+      payments.push(...paymentOptions(item));
+    } else if (c.type === "ACTION") {
       const a = c.action;
       if ("cards" in a) payments.push({ item, cards: a.cards });
       else if (a.a === "infiltrate") {
@@ -32,6 +34,7 @@ function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
       payments.push({ item, cards: c.answer.choice.cards });
     } else return;
   }
+  if (payments.length === 1) return { kind: "single", item: payments[0]!.item };
   const game = view.game!;
   const candidates = new Set(payments.flatMap(p => p.cards));
   const cards = new Map<CityId, CardId>();
@@ -41,7 +44,8 @@ function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
   if (cards.size !== candidates.size) throw new Error("An order references unavailable City cards");
   const sizes = [...new Set(payments.map(p => p.cards.length))].sort((a, b) => a - b);
   const count = sizes.length > 2 ? `${sizes[0]}–${sizes.at(-1)}` : sizes.join(" or ");
-  return { kind: "cards", cards, payments, prompt: `${prompt} ${count}` };
+  const instruction = choices[0]?.payment?.instruction;
+  return { kind: "cards", cards, payments, prompt: instruction ? readable(view, instruction) : `${prompt} ${count}` };
 }
 
 export function matchingPayments(plan: Extract<Plan, { kind: "cards" }>, selected: CardId[]) {
@@ -55,7 +59,17 @@ export function matchingPayments(plan: Extract<Plan, { kind: "cards" }>, selecte
 
 function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   if (!choices.length) throw new Error("An order needs at least one legal option");
-  if (choices.length === 1) return { kind: "single", item: choices[0]! };
+  if (choices.length === 1) {
+    const first = choices[0]!;
+    if (first.moveCheckpoint) {
+      const sources = checkpointOptions(first, view.game!.checkpoints);
+      return { kind: "groups", groups: sources.map((item, i) => {
+        const source = view.game!.checkpoints[i]!;
+        return { label: `Move from ${source.map(id => pack.cityById[id].name).join(" ↔ ")}`, choices: [item] };
+      }) };
+    }
+    return first.payment ? payments(view, choices)! : { kind: "single", item: first };
+  }
   const game = view.game!;
   const by = (group: (item: OptionItem) => string | undefined): Plan | null => {
     const bins = Map.groupBy(choices, group);
@@ -74,7 +88,6 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
     if (c.type === "ACTION") {
       const a = c.action;
       if ("objective" in a) return game.objectives.find(o => o.id === a.objective)?.title;
-      if (a.a === "shop-owner-swap") return `Take ${drawName(a.takeCard)}`;
       if (a.a === "share-intel") return a.direction === "give" ? `Give to ${nameOf(view, a.target)}` : `Take from ${nameOf(view, a.target)}`;
       if (a.a === "politician-give") return `Give to ${nameOf(view, a.to)}`;
       if (a.a === "aluminum-take") return `Take from ${nameOf(view, a.from)}`;
@@ -83,7 +96,7 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
         : a.a === "coordinator-move" && a.target.kind === "team" ? a.target.team : null;
       if (team) {
         const piece = game.teams.find(t => t.id === team)!;
-        return `${piece.affiliation} team · ${piece.city && pack.cityById[piece.city].name}`;
+        return `${teamLabel(piece.id)} · ${piece.city && pack.cityById[piece.city].name}`;
       }
     }
     if (c.type === "DECIDE" && c.answer.t === "room-choice") {
@@ -94,17 +107,60 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
     }
   });
   if (goal) return goal;
-  const costs = payments(view, choices);
-  if (costs) return costs;
-  const cities = Map.groupBy(choices, o => destination(view, o.command));
-  if (cities.size > 1 && !cities.has(undefined)) {
-    return { kind: "cities", cities: cities as Map<CityId, OptionItem[]>, map: choices.every(o => o.command.type === "ACTION") };
+  const byCity = (locate: (item: OptionItem) => CityId | undefined, map: boolean, prompt?: string): Plan | undefined => {
+    const cities = Map.groupBy(choices, locate);
+    if (cities.size < 2 || cities.has(undefined)) return;
+    return { kind: "cities", cities: cities as Map<CityId, OptionItem[]>, map, prompt };
+  };
+  const checkpoint = (item: OptionItem) => item.command.type === "DECIDE" && item.command.answer.t === "place-free-checkpoint"
+    ? item.command.answer : undefined;
+  if (choices.every(checkpoint)) {
+    const edges = new Map<CityId, OptionItem[]>();
+    for (const item of choices) {
+      const { a, b } = checkpoint(item)!;
+      for (const id of [a, b]) edges.set(id, [...(edges.get(id) ?? []), item]);
+    }
+    const center = [...edges].find(([, items]) => items.length === choices.length)?.[0];
+    if (center) edges.delete(center);
+    return { kind: "cities", map: true, cities: edges, prompt: center ? `Connect ${pack.cityById[center].name} to` : "Choose one end of the route" };
+  }
+  const cardsInPlay = new Map<CardId, CityId>();
+  for (const { id, card } of [...game.seats.flatMap(s => game.players[s].hand), ...game.playerDiscard]) {
+    if (card.kind === "city") cardsInPlay.set(id, card.city);
+  }
+  const cardTarget = byCity(({ command: c, payment }) => {
+    if (c.type !== "ACTION") return;
+    const a = c.action;
+    if (a.a === "shop-owner-swap") return cardsInPlay.get(a.takeCard);
+    if (a.a === "share-intel" || a.a === "politician-give" || a.a === "aluminum-take" || a.a === "first-assistant-draw") {
+      return cardsInPlay.get(a.card);
+    }
+    if (payment?.discardAfterReveal) return cardsInPlay.get(payment.discardAfterReveal);
+  }, false, choices[0]!.payment?.discardAfterReveal ? "Discard for Evasive" : "Choose the City card");
+  if (cardTarget) return cardTarget;
+  const cities = byCity(o => destination(view, o.command), choices.every(o => o.command.type === "ACTION" ||
+    (o.command.type === "DECIDE" && o.command.answer.t === "border-security")));
+  if (cities) return cities;
+  const source = byCity(({ command: c }) => c.type === "ACTION" &&
+    (c.action.a === "black-book-safehouse" || c.action.a === "build-safehouse") ? c.action.relocateFrom : undefined, true, "Move a safehouse from");
+  if (source) return source;
+  if (!choices.some(o => o.payment || o.moveCheckpoint)) {
+    const costs = payments(view, choices);
+    if (costs) return costs;
   }
   return { kind: "groups", groups: choices.map(item => ({ label: readable(view, item.label), choices: [item] })) };
 }
 
-export function orderFor(view: PlayerView, label: string, choices: OptionItem[]): Order {
-  return { label, choices, plan: planFor(view, choices), picked: [] };
+export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard): Order {
+  const plan = planFor(view, choices);
+  const picked = fromCard && plan.kind === "cards" && plan.payments.some(p => p.cards.includes(fromCard)) ? [fromCard] : [];
+  return { label, choices, plan, picked, carry: [], fromCard, previous };
+}
+
+export function selectedOrder(order: Order) {
+  const { plan } = order;
+  if (plan.kind === "single") return plan.item;
+  if (plan.kind === "cards") return matchingPayments(plan, order.picked).item;
 }
 
 export function pickCard(order: Order, id: CardId) {

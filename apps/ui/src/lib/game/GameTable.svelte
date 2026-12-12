@@ -27,7 +27,7 @@
   import PlayerHand from "./PlayerHand.svelte";
   import { destination, immediate, involves, nameOf } from "./orders.ts";
   import { entryText, historyCard, visibleHistory } from "./history.ts";
-  import { orderFor, pickCard, type Order } from "./orderPlan.ts";
+  import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
@@ -86,13 +86,25 @@
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const choosing = $derived(!!choice || !!detail);
-  const aimed = $derived(choice
-    ? choice.plan.kind === "groups" ? [] : choice.choices
-    : offers.filter((o) => o.command.type === "ACTION" && o.command.action.a === "drive"));
-  const legal = $derived(new Set(aimed.flatMap((o) => destination(view, o.command) ?? [])));
-  const selected = $derived(choice?.choices.length === 1 && game
-    ? game.seats.flatMap((id) => game.players[id].hand.filter((c) => involves(choice!.choices[0]!, c.id)).map((c) => c.id))
-    : choice?.picked ?? []);
+  const legal = $derived.by(() => {
+    if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
+    const options = choice
+      ? choice.plan.kind === "groups" ? [] : choice.choices
+      : offers.filter(o => o.command.type === "ACTION" && o.command.action.a === "drive");
+    return new Set(options.flatMap(o => destination(view, o.command) ?? []));
+  });
+  const selected = $derived.by(() => {
+    if (!choice || !game) return [];
+    const current = selectedOrder(choice);
+    if (current) return game.seats.flatMap(seat => game.players[seat].hand.filter(h => involves(current, h.id)).map(h => h.id));
+    if (choice.plan.kind === "cards" && choice.choices.length === 1) {
+      const item = choice.choices[0]!;
+      const fixed = game.seats.flatMap(seat => game.players[seat].hand
+        .filter(h => involves(item, h.id) && !item.payment?.pool.includes(h.id)).map(h => h.id));
+      return [...fixed, ...choice.picked];
+    }
+    return choice.picked;
+  });
 
   const pending = $derived(game?.pendingTop);
   const tokenChoice = $derived(pending?.t === "reveal-pearl-tokens" || (pending?.t === "room-choice" && pending.room === "pearl-access-panel"));
@@ -147,16 +159,21 @@
     });
   });
 
-  function choose(label: string, options: OptionItem[]) {
+  function choose(label: string, options: OptionItem[], fromCard?: string) {
     if (!options.length || passive) return;
     detail = null;
     if (options.length === 1 && immediate(options[0]!, choice?.plan.kind === "cities")) {
       commit(options[0]!.command);
       return;
     }
-    choice = orderFor(view, label, options);
+    choice = orderFor(view, label, options, choice ?? undefined, fromCard);
     const target = orderRoom(view, options[0]!);
     if (target) showSite(pack.roomById[target].site);
+  }
+
+  function begin(label: string, items: OptionItem[], id?: string) {
+    choice = null;
+    choose(label, items, id);
   }
 
   function commit(command: Command) {
@@ -166,8 +183,10 @@
   }
 
   function city(id: CityId) {
-    const routes = (choice ? aimed : offers).filter((o) => destination(view, o.command) === id);
-    if (routes.length && !passive) choose(pack.cityById[id].name, routes);
+    const routes = choice
+      ? choice.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined
+      : offers.filter(o => destination(view, o.command) === id);
+    if (routes?.length && !passive) choose(pack.cityById[id].name, routes);
     else detail = { kind: "city", id };
   }
 
@@ -185,9 +204,16 @@
         return;
       }
     }
-    const choices = choice?.choices.filter((o) => involves(o, id));
-    if (choices?.length) choose(item.title, choices);
-    else detail = { kind: "card", card: item, id, seat };
+    if (choice && choice.plan.kind !== "single") {
+      const primary = choice.choices.filter(({ command: c }) => c.type === "ACTION" &&
+        "card" in c.action && c.action.card === id && c.action.a !== "clinic-planner-flight" && c.action.a !== "create-checkpoint");
+      const choices = primary.length ? primary : choice.choices.filter(o => involves(o, id));
+      if (choices.length && choices.length < choice.choices.length) {
+        choose(item.title, choices, id);
+        return;
+      }
+    }
+    detail = { kind: "card", card: item, id, seat };
   }
 
   function uses(id: string, seat: SeatId) {
@@ -216,7 +242,7 @@
   function key(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape") return;
     if (detail || passive) return;
-    if (choice) choice = null;
+    if (choice) choice = choice.previous ?? null;
     else if (firstToken) firstToken = "";
     else if (site) showSite();
     else return;
@@ -258,7 +284,7 @@
     </div>
     <div class="right">
       <FieldNotes {view} {palette} {choosing} oninspect={(objective) => detail = { kind: "objective", objective }} />
-      <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={choose} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom">
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
@@ -277,7 +303,9 @@
     </div>
     {#if choice}
       {#key choice.choices}
-        <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+        {#key choice.plan}
+          <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+        {/key}
       {/key}
     {/if}
     {#if detail?.kind === "card" && detail.card.face.kind === "event"}
@@ -315,7 +343,7 @@
                     <h2>{item.card.title}</h2>
                     {#if item.card.face.kind !== "city"}<p>{item.card.text}</p>{/if}
                     {#if choices.length}
-                      <button class="primary" type="button" onclick={() => choose(item.card.title, choices)}>Use card →</button>
+                      <button class="primary" type="button" onclick={() => begin(item.card.title, choices, item.id)}>Use card →</button>
                     {/if}
                   </div>
                 </div>

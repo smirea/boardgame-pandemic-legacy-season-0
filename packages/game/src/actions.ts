@@ -9,7 +9,10 @@ import {
   activeTeamsInCity,
   areAdjacent,
   canSatisfySecurityTokens,
-  canonicalEdge,
+  checkpointRefusal,
+  placeCheckpoint,
+  placeSafehouse,
+  safehouseRefusal,
   cityDef,
   cityDistance,
   cityOfCard,
@@ -23,7 +26,6 @@ import {
   giveActionTokens,
   giveSymptomCard,
   hasAsset,
-  hasCheckpoint,
   hasLiability,
   hasPendingWork,
   hasRule,
@@ -125,7 +127,9 @@ export function actionReveals(world: World, action: Action): boolean {
 }
 
 function checkCarryTeams(world: World, seat: SeatId, carryTeams?: TeamId[]): string | null {
-  if (!carryTeams || carryTeams.length === 0) return null;
+  if (carryTeams === undefined) return null;
+  if (!Array.isArray(carryTeams)) return "Choose teams from your city";
+  if (!carryTeams.length) return null;
   if (currentSpecialization(world, seat) !== "transport-crew") {
     return "Only Transport Crew specialization may carry teams when moving";
   }
@@ -151,12 +155,28 @@ function checkUniqueCityCardsInHand(
   cards: readonly CardId[],
 ): string | null {
   const game = world.game!;
+  if (!Array.isArray(cards)) return "Choose City cards from your hand";
   if (new Set(cards).size !== cards.length) return "Duplicate cards specified";
   for (const id of cards) {
     if (!game.players[seat].hand.includes(id)) return `Card ${id} is not in your hand`;
     if (game.playerCards[id]?.kind !== "city") return `Card ${id} is not a City card`;
   }
   return null;
+}
+
+export function actionCost(world: World, seat: SeatId, action: "identify-target-city" | "assemble-team") {
+  const identify = action === "identify-target-city";
+  const matching = identify
+    ? hasAsset(world, seat, "code-book") ? 2 : 3
+    : currentOccupation(world, seat) === "hospital-administrator" ? 4 : 5;
+  const extra = isRestrictionActive(world.game!, identify ? "evasive" : "arrogant");
+  return { matching, extra, total: matching + Number(extra), reveal: identify && currentOccupation(world, seat) === "electrician" };
+}
+
+export function priceText(cost: ReturnType<typeof actionCost>, match: string): string {
+  const spend = cost.reveal ? "Reveal" : "Discard";
+  const extra = cost.reveal ? " and discard one extra City card" : " plus one extra City card";
+  return `${spend} ${cost.matching} ${match[0]!.toUpperCase()}${match.slice(1)} City cards${cost.extra ? extra : ""}`;
 }
 
 /** Validates whether `seat` may execute `action` right now. Returns null if legal, else reason string. */
@@ -285,7 +305,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
         const symptoms = player.hand.filter((id) => isSymptomCard(game, id)).length;
         if (symptoms >= 2) return "Symptomatic liability prevents Neutralize Agent with 2 or more Symptom cards";
       }
-      const want = action.count ?? 1;
+      const want = action.count === undefined ? 1 : action.count;
+      if (want !== 1 && want !== 2) return "Choose one or two agents";
       if (want === 2 && !hasAsset(world, seat, "gunbrella") && spec !== "deep-cover") {
         return "Need Gunbrella or Deep Cover to remove more than 1 agent";
       }
@@ -330,9 +351,10 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
     }
 
     case "build-safehouse": {
-      if (gameLoc.safehouse) return "This city already has a safehouse";
+      const placement = safehouseRefusal(game.locations, game.supplies.safehouses, loc, action.relocateFrom);
+      if (placement) return placement;
       const needsOwnCard = occ !== "clinic-planner";
-      if (needsOwnCard) {
+      if (needsOwnCard || action.card !== undefined) {
         if (!action.card || !player.hand.includes(action.card) || cityOfCard(game, action.card) !== loc) {
           return "Must discard the City card matching your current city";
         }
@@ -345,18 +367,10 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       } else if (action.extraCard) {
         return "No extra card required";
       }
-      if (game.supplies.safehouses <= 0) {
-        if (!action.relocateFrom || !game.locations[action.relocateFrom].safehouse) {
-          return "All 8 safehouses are placed; choose a city to relocate a safehouse from";
-        }
-      } else if (action.relocateFrom) {
-        return "Safehouses remain in supply; no relocation needed";
-      }
       return null;
     }
 
     case "identify-target-city": {
-      if (!gameLoc.safehouse) return "Must be at a safehouse to Identify Target City";
       if (hasLiability(world, seat, "suspected-identify")) {
         return "Suspected liability prevents Identify Target City";
       }
@@ -365,45 +379,37 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (obj.targetRevealed) return "Target city is already known";
       if (obj.noIdentifyAction) return "Identify Target City cannot be used on this objective";
       if (!obj.unknownRegion) return "Objective does not specify a region";
-      if (!hasAsset(world, seat, "shortwave-radio") && locDef.region !== obj.unknownRegion) {
-        return `Must be at a safehouse in ${pack.regionNames[obj.unknownRegion]} (or hold Shortwave Radio)`;
+      const cost = actionCost(world, seat, action.a);
+      const price = `${priceText(cost, pack.regionNames[obj.unknownRegion])}.`;
+      const remote = hasAsset(world, seat, "shortwave-radio");
+      if (!gameLoc.safehouse || (!remote && locDef.region !== obj.unknownRegion)) {
+        const where = remote ? "any safehouse" : `a safehouse in ${pack.regionNames[obj.unknownRegion]}`;
+        return `Go to ${where}. ${price}`;
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
-      const baseRequired = hasAsset(world, seat, "code-book") ? 2 : 3;
-      const extraRequired = isRestrictionActive(game, "evasive") ? 1 : 0;
-      const totalRequired = baseRequired + extraRequired;
-      if (action.cards.length !== totalRequired) {
-        return `Requires ${totalRequired} cards (${baseRequired} matching ${pack.regionNames[obj.unknownRegion]}${extraRequired ? " + 1 any City card for Evasive" : ""})`;
-      }
+      if (action.cards.length !== cost.total) return price;
       const matchingRegionCount = action.cards.filter(
         (id) => cityDef(cityOfCard(game, id)!).region === obj.unknownRegion,
       ).length;
-      if (matchingRegionCount < baseRequired) {
-        return `At least ${baseRequired} cards must match ${pack.regionNames[obj.unknownRegion]}`;
-      }
+      if (matchingRegionCount < cost.matching) return price;
       return null;
     }
 
     case "assemble-team": {
-      if (!gameLoc.safehouse) return "Must be at a safehouse to Assemble a Team";
+      const cost = actionCost(world, seat, action.a);
+      const price = `${priceText(cost, locDef.affiliation)}.`;
+      if (!gameLoc.safehouse) return `Go to a safehouse. ${price}`;
       if (isRestrictionActive(game, "too-cautious") && loc === "washington") {
         return "Restriction Too Cautious prevents Assemble Team in Washington";
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
-      const baseRequired = occ === "hospital-administrator" ? 4 : 5;
-      const extraRequired = isRestrictionActive(game, "arrogant") ? 1 : 0;
-      const totalRequired = baseRequired + extraRequired;
-      if (action.cards.length !== totalRequired) {
-        return `Requires ${totalRequired} City cards (${baseRequired} ${locDef.affiliation}${extraRequired ? " + 1 any for Arrogant" : ""})`;
-      }
+      if (action.cards.length !== cost.total) return price;
       const matchingAff = action.cards.filter(
         (id) => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation,
       ).length;
-      if (matchingAff < baseRequired) {
-        return `At least ${baseRequired} cards must be ${locDef.affiliation}`;
-      }
+      if (matchingAff < cost.matching) return price;
       const unused = Object.values(game.teams).find(
         (t) => t.affiliation === locDef.affiliation && t.city === null,
       );
@@ -453,7 +459,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
         const req = obj.requiredTeamsPerCity ?? 1;
         for (const target of obj.targetCities ?? []) {
           if (activeTeamsInCity(game, target).length < req) {
-            return `Need ${req} active team(s) in ${cityDef(target).name}`;
+            return `Need ${req} active ${req === 1 ? "team" : "teams"} in ${cityDef(target).name}`;
           }
         }
         return null;
@@ -545,21 +551,12 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       }
       const cityErr = badCity(action.neighbor);
       if (cityErr) return cityErr;
-      if (!areAdjacent(loc, action.neighbor)) return `${cityDef(action.neighbor).name} is not adjacent`;
-      if (hasCheckpoint(game, loc, action.neighbor)) return "Checkpoint already exists on that connection";
       if (!player.hand.includes(action.card)) return "Card not in hand";
       const cardCity = cityOfCard(game, action.card);
       if (!cardCity || cityDef(cardCity).affiliation !== locDef.affiliation) {
         return `Must discard a ${locDef.affiliation} City card matching your city's affiliation`;
       }
-      if (game.supplies.checkpointTokens <= 0) {
-        if (!action.relocateFrom || !hasCheckpoint(game, action.relocateFrom[0], action.relocateFrom[1])) {
-          return "All 12 Checkpoint tokens are on the board; specify one to relocate";
-        }
-      } else if (action.relocateFrom) {
-        return "Checkpoint tokens remain in supply";
-      }
-      return null;
+      return checkpointRefusal(game, loc, action.neighbor, action.relocateFrom);
     }
 
     case "get-treatment": {
@@ -758,6 +755,9 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       const contact = findAsset(world, seat, "shop-owner");
       if (!contact || !contact.city) return "Requires active Shop Owner contact";
       if (loc !== contact.city) return `Must be in Shop Owner's city (${cityDef(contact.city).name})`;
+      if (!Array.isArray(action.discardCards) || action.discardCards.length !== 2) {
+        return "Exchange exactly two City cards";
+      }
       const err = checkUniqueCityCardsInHand(world, seat, action.discardCards);
       if (err) return err;
       if (!game.playerDiscard.includes(action.takeCard) || !cityOfCard(game, action.takeCard)) {
@@ -877,15 +877,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (!player.hand.includes(action.card)) return "Card not in hand";
       const target = cityOfCard(game, action.card);
       if (!target) return "Must discard a City card";
-      if (game.locations[target].safehouse) return `${cityDef(target).name} already has a safehouse`;
-      if (game.supplies.safehouses <= 0) {
-        if (!action.relocateFrom || !game.locations[action.relocateFrom].safehouse) {
-          return "All 8 safehouses are placed; choose one to relocate";
-        }
-      } else if (action.relocateFrom) {
-        return "Safehouses remain in supply";
-      }
-      return null;
+      return safehouseRefusal(game.locations, game.supplies.safehouses, target, action.relocateFrom);
     }
 
     case "experimental-medicine-treat":
@@ -1051,17 +1043,12 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
     case "build-safehouse": {
       if (action.card) discardFromHand(game, seat, action.card);
       if (action.extraCard) discardFromHand(game, seat, action.extraCard);
-      if (action.relocateFrom) {
-        game.locations[action.relocateFrom].safehouse = false;
-      } else {
-        game.supplies.safehouses -= 1;
-      }
-      game.locations[loc].safehouse = true;
+      const detail = placeSafehouse(game, loc, action.relocateFrom);
       log(game, {
         t: "action",
         seat,
         action: action.a,
-        detail: `Built safehouse in ${cityDef(loc).name}`,
+        detail,
         cost,
       });
       break;
@@ -1069,11 +1056,11 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "identify-target-city": {
       const obj = game.objectives.find((o) => o.id === action.objective)!;
-      const isElectrician = currentOccupation(world, seat) === "electrician";
+      const { reveal, extra } = actionCost(world, seat, action.a);
       let cardNote = "";
-      if (!isElectrician) {
+      if (!reveal) {
         for (const id of action.cards) discardFromHand(game, seat, id);
-      } else if (isRestrictionActive(game, "evasive") && action.cards.length > 0) {
+      } else if (extra) {
         // Electrician replaces discarding the required region cards with revealing them,
         // but Evasive's additional City card must still be discarded.
         const extraCard =
@@ -1242,19 +1229,12 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "create-checkpoint": {
       discardFromHand(game, seat, action.card);
-      if (action.relocateFrom) {
-        const [rx, ry] = canonicalEdge(action.relocateFrom[0], action.relocateFrom[1]);
-        const idx = game.checkpoints.findIndex(([a, b]) => a === rx && b === ry);
-        if (idx !== -1) game.checkpoints.splice(idx, 1);
-      } else {
-        game.supplies.checkpointTokens -= 1;
-      }
-      game.checkpoints.push(canonicalEdge(loc, action.neighbor));
+      const detail = placeCheckpoint(game, loc, action.neighbor, action.relocateFrom);
       log(game, {
         t: "action",
         seat,
         action: action.a,
-        detail: `Placed Checkpoint between ${cityDef(loc).name} and ${cityDef(action.neighbor).name}`,
+        detail,
         cost,
       });
       break;
@@ -1621,17 +1601,12 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
     case "black-book-safehouse": {
       const target = cityOfCard(game, action.card)!;
       discardFromHand(game, seat, action.card);
-      if (action.relocateFrom) {
-        game.locations[action.relocateFrom].safehouse = false;
-      } else {
-        game.supplies.safehouses -= 1;
-      }
-      game.locations[target].safehouse = true;
+      const detail = placeSafehouse(game, target, action.relocateFrom);
       log(game, {
         t: "action",
         seat,
         action: action.a,
-        detail: `Black Book placed safehouse in ${cityDef(target).name}`,
+        detail: `Black Book · ${detail}`,
         cost,
       });
       break;

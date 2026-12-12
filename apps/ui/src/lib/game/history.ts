@@ -3,7 +3,7 @@ import {
   type PlayerView, type RegionId,
 } from "@repo/game";
 import { getCard, infection, threatCard } from "#lib/cards/catalog.ts";
-import { nameOf, readable } from "./orders.ts";
+import { nameOf, readable, teamLabel } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
 
 const moveActions: Record<string, Action["a"]> = {
@@ -15,9 +15,11 @@ const moveActions: Record<string, Action["a"]> = {
   "auth-405": "auth-405-move-team",
 };
 
+type HistoryLine = LogEntry & { passengers?: string[] };
+
 export function visibleHistory(view: PlayerView) {
   let event: EventId | undefined;
-  return (view.game?.recentLog ?? []).filter((entry, i, log) => {
+  const entries = (view.game?.recentLog ?? []).filter((entry, i, log) => {
     const prior = log[i - 1];
     if (entry.t === "phase") return false;
     if (entry.t === "event") event = entry.event;
@@ -48,7 +50,16 @@ export function visibleHistory(view: PlayerView) {
       return prior.action !== "acquire-targets" && prior.action !== "complete-infiltration-objective";
     }
     return true;
-  }).reverse();
+  });
+  const lines: HistoryLine[] = [];
+  for (const entry of entries) {
+    const last = lines.at(-1);
+    if (entry.t === "team-move" && entry.by === "transport-crew" &&
+      last?.t === "team-move" && last.by === entry.by && last.from === entry.from && last.to === entry.to) {
+      lines[lines.length - 1] = { ...last, passengers: [...(last.passengers ?? [last.team]), entry.team] };
+    } else lines.push(entry);
+  }
+  return lines.reverse();
 }
 
 export function drawName(id: string) {
@@ -75,14 +86,6 @@ function teamName(view: PlayerView, id: string) {
 
 function describe(view: PlayerView, text: string) {
   return readable(view, text
-    .replace(/\b(black|green|pink|white)(?:\/| \(| )(Allied|Neutral|Soviet)\b(?:\)| alias)?/g, (_, color: PassportColor, label: string) => {
-      const alias = view.campaign.passports[color].aliases[label.toLowerCase() as Affiliation];
-      return alias.name || `${label} alias`;
-    })
-    .replace(/\b(black|green|pink|white) passport\b/g, (_, color: PassportColor) => {
-      const seat = seatForPassport(view, color);
-      return seat ? `${nameOf(view, seat)}’s passport` : `${capitalize(color)} passport`;
-    })
     .replace(/\b(?:city|event|satellite):[a-z-]+\b/g, drawName)
     .replace(/ team \((?:allied|neutral|soviet)-\d+\)/g, " team")
     .replace(/\b(?:team )?((?:allied|neutral|soviet)-\d+)\b/g, (_, id) => teamName(view, id))
@@ -93,7 +96,17 @@ function describe(view: PlayerView, text: string) {
     .replace(/revealed PEARL Security token \S+ /, "revealed a security token ")
     .replace(/Swapped Security tokens \S+ and \S+/, "Swapped two security tokens")
     .replace(/^Mop Up: active team removed/, "Mop-up · team removed")
-    .replaceAll("RECOGNIZED", "Recognized"));
+    .replaceAll("RECOGNIZED", "Recognized"))
+    .replace(/\b(black|green|pink|white) passport\b/g, (_, color: PassportColor) => {
+      const seat = seatForPassport(view, color);
+      return seat ? `${nameOf(view, seat)}’s passport` : `${capitalize(color)} passport`;
+    })
+    .replace(/\b(black|green|pink|white)(?:\/(Allied|Neutral|Soviet)\b| \((Allied|Neutral|Soviet)\)| (Allied|Neutral|Soviet)(?: alias)?\b)/g,
+      (_, color: PassportColor, slash: string, parenthesized: string, plain: string) => {
+        const label = slash ?? parenthesized ?? plain;
+        const alias = view.campaign.passports[color].aliases[label.toLowerCase() as Affiliation];
+        return alias.name || `${label} alias`;
+      });
 }
 
 function noteText(view: PlayerView, text: string, detail: boolean) {
@@ -183,12 +196,16 @@ function coverResult(view: PlayerView, result: string) {
   }
 }
 
-export function entryText(view: PlayerView, entry: LogEntry, detail = false): string {
+export function entryText(view: PlayerView, entry: HistoryLine, detail = false): string {
   const who = "seat" in entry ? nameOf(view, entry.seat) : "";
   switch (entry.t) {
     case "turn": return `Turn ${entry.turn} · ${who}`;
     case "move": return `${who} → ${pack.cityById[entry.to].name}`;
-    case "team-move": return `${teamName(view, entry.team)} → ${pack.cityById[entry.to].name}`;
+    case "team-move": {
+      const party = entry.passengers;
+      const label = !party ? teamLabel(entry.team) : detail ? party.map(teamLabel).join(", ") : `${party.length} teams`;
+      return `${label} → ${pack.cityById[entry.to].name}`;
+    }
     case "threat": {
       const effect = entry.effect.replace("opening setup: ", "").replace("INCIDENT (4th agent)", "4th agent triggered an incident")
         .replace("INFECTION -> OUTBREAK", "Infection triggered an outbreak").replace("INFECTION (+1 Disease cube)", "+1 disease cube")

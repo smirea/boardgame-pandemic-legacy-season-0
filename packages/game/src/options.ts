@@ -1,6 +1,6 @@
 import { defaultAliasEntries } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import type { Action } from "./actions";
+import { actionCost, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
@@ -37,6 +37,8 @@ import type {
   CardId,
   CityId,
   InfiltrationSiteId,
+  ObjectiveId,
+  TeamId,
   PlayerId,
   SeatId,
 } from "./ids";
@@ -53,6 +55,9 @@ export type OptionItem = {
   category: "setup" | "turn" | "action" | "event" | "decision" | "upkeep" | "lobby";
   command: Command;
   symptomsOnArrival?: number;
+  payment?: CityPayment;
+  passengers?: TeamId[];
+  moveCheckpoint?: boolean;
 };
 
 function addIfLegal(
@@ -62,6 +67,11 @@ function addIfLegal(
   item: OptionItem,
 ): void {
   if (reject(world, item.command, undoDepth) === null) {
+    const c = item.command;
+    if ((c.type === "ACTION" && c.action.a === "create-checkpoint" && c.action.relocateFrom)
+      || (c.type === "DECIDE" && (c.answer.t === "place-free-checkpoint" || c.answer.t === "border-security") && c.answer.relocateFrom)) {
+      item.moveCheckpoint = true;
+    }
     out.push(item);
   }
 }
@@ -80,6 +90,114 @@ function* selections<T>(items: readonly T[], min: number, max = min): Generator<
     }
   }
   for (let count = min; count <= Math.min(items.length, max); count++) yield* choose(0, count);
+}
+
+export type CityPayment = {
+  pool: CardId[];
+  count: number;
+  /** One card may be outside this set under Arrogant or Evasive. */
+  matching?: CardId[];
+  reveal?: boolean;
+  discardAfterReveal?: CardId;
+  instruction?: string;
+};
+
+type PricedAction =
+  | { a: "identify-target-city"; objective: ObjectiveId }
+  | { a: "assemble-team"; relocateTeam?: TeamId }
+  | { a: "cobbler-convert"; team: TeamId }
+  | { a: "shop-owner-swap"; takeCard: CardId }
+  | { a: "clinic-planner-flight"; to: CityId }
+  | { a: "create-checkpoint"; neighbor: CityId; relocateFrom?: [CityId, CityId] }
+  | Extract<Action, { a: "commercial-flight" | "build-safehouse" | "share-intel" }>;
+
+function pay(action: PricedAction | Action, cards: CardId[], discardAfterReveal?: CardId): Action {
+  switch (action.a) {
+    case "commercial-flight":
+    case "build-safehouse": return { ...action, extraCard: cards[0]! };
+    case "share-intel": return { ...action, extraDiscard: cards[0]! };
+    case "create-checkpoint":
+    case "clinic-planner-flight": return { ...action, card: cards[0]! };
+    case "shop-owner-swap": return { ...action, discardCards: [cards[0]!, cards[1]!] };
+    case "identify-target-city": return { ...action, cards: discardAfterReveal ? [...cards, discardAfterReveal] : cards };
+    case "assemble-team":
+    case "cobbler-convert": return { ...action, cards };
+    default: throw new Error(`No card selection for ${action.a}`);
+  }
+}
+
+function* eligiblePayments({ count, pool, matching }: CityPayment) {
+  for (const cards of selections(pool, count)) {
+    if (matching && cards.filter(id => !matching.includes(id)).length > 1) continue;
+    yield cards;
+  }
+}
+
+function paidKey(key: string, action: Action, cards: CardId[], first: boolean) {
+  const cities = cards.map(id => id.slice("city:".length));
+  if (action.a === "clinic-planner-flight") return `clinic-fly:${cities[0]}:${action.to}`;
+  if (action.a === "create-checkpoint") return `${key}:${cities[0]}`;
+  return first ? key : `${key}:pay:${cities.join("+")}`;
+}
+
+/** Expand a single chosen order after its recipient, destination and any relocation are known. */
+export function paymentOptions(item: OptionItem) {
+  const { payment, command, key, label, ...rest } = item;
+  if (!payment || command.type !== "ACTION") throw new Error("Order has no City payment");
+  const choices: { cards: CardId[]; item: OptionItem }[] = [];
+  const title = (id: CardId) => cityDef(id.slice("city:".length) as CityId).name;
+  for (const cards of eligiblePayments(payment)) {
+    const action = pay(command.action, cards, payment.discardAfterReveal);
+    const spend = payment.reveal ? "Reveal" : "Discard";
+    const price = `${spend} ${cards.map(title).join(" + ")}`;
+    choices.push({
+      cards,
+      item: {
+        ...rest, key: paidKey(key, action, cards, choices.length === 0),
+        label: `${label} · ${price}`,
+        command: { ...command, action },
+      },
+    });
+  }
+  return choices;
+}
+
+function canCarry(action: Action): action is Extract<Action, { carryTeams?: TeamId[] }> {
+  return action.a === "drive" || action.a === "commercial-flight" || action.a === "unrecorded-flight" ||
+    action.a === "cargo-pilot-flight" || action.a === "visa-move";
+}
+
+export function withPassengers(item: OptionItem, teams: TeamId[]): OptionItem {
+  if (!teams.length) return item;
+  const { command, passengers } = item;
+  if (command.type !== "ACTION" || !canCarry(command.action) ||
+      new Set(teams).size !== teams.length || !teams.every(id => passengers?.includes(id))) {
+    throw new Error("Unavailable passenger");
+  }
+  const key = item.key.replace(":", "-carry:");
+  return {
+    ...item,
+    key: teams.length === passengers?.length ? key : `${key}:with:${teams.join("+")}`,
+    label: `${item.label} · Carry ${teams.join(" + ")}`,
+    command: { ...command, action: { ...command.action, carryTeams: teams } },
+  };
+}
+
+export function checkpointOptions(item: OptionItem, checkpoints: [CityId, CityId][]): OptionItem[] {
+  if (!item.moveCheckpoint) return [item];
+  const { moveCheckpoint: _move, command, ...order } = item;
+  return checkpoints.map((from, index) => {
+    const [a, b] = from;
+    const key = index ? `${order.key}:from:${a}:${b}` : order.key;
+    const label = `${order.label} · Move from ${cityDef(a).name} ↔ ${cityDef(b).name}`;
+    if (command.type === "ACTION" && command.action.a === "create-checkpoint") {
+      return { ...order, key, label, command: { ...command, action: { ...command.action, relocateFrom: from } } };
+    }
+    if (command.type === "DECIDE" && (command.answer.t === "place-free-checkpoint" || command.answer.t === "border-security")) {
+      return { ...order, key, label, command: { ...command, answer: { ...command.answer, relocateFrom: from } } };
+    }
+    throw new Error("Only checkpoint placement can relocate a checkpoint");
+  });
 }
 
 function cityCardShort(world: World, cardId: CardId): string {
@@ -963,14 +1081,41 @@ function addActionOptions(
   const loc = p.location;
   const locDef = cityDef(loc);
   const handCityCards = p.hand.filter((id) => cityOfCard(game, id) !== null);
-  const pushAct = (key: string, label: string, action: Action) =>
+  const passengers = currentSpecialization(world, seat) === "transport-crew"
+    ? Object.values(game.teams).filter(t => t.city === loc).map(t => t.id)
+    : [];
+  const pushAct = (key: string, label: string, action: Action, payment?: CityPayment) => {
+    let to: CityId | null | undefined;
+    let traveler = seat;
+    switch (action.a) {
+      case "coordinator-move":
+        if (action.target.kind === "pawn") {
+          to = action.to;
+          traveler = action.target.seat;
+        }
+        break;
+      case "commercial-flight": to = cityOfCard(game, action.card); break;
+      case "visa-move": to = findAsset(world, seat, action.asset)?.city; break;
+      case "drive":
+      case "unrecorded-flight":
+      case "clinic-planner-flight":
+      case "cargo-pilot-flight": to = action.to; break;
+    }
     addIfLegal(out, world, undoDepth, {
       key,
       label,
       category: "action",
       command: { type: "ACTION", player, action },
-      ...(action.a === "drive" && { symptomsOnArrival: cityEntrySymptomEffect(world, seat, action.to).symptomsGained }),
+      ...(payment && { payment }),
+      ...(to && { symptomsOnArrival: cityEntrySymptomEffect(world, traveler, to).symptomsGained }),
+      ...(passengers.length && canCarry(action) && { passengers }),
     });
+  };
+
+  const priced = (key: string, label: string, action: PricedAction, payment: CityPayment) => {
+    const cards = eligiblePayments(payment).next().value;
+    if (cards) pushAct(key, label, pay(action, cards, payment.discardAfterReveal), payment);
+  };
 
   // Free actions
   pushAct("spend-action-token", "Spend 1 Action token (+1 action, free)", {
@@ -1039,55 +1184,22 @@ function addActionOptions(
   }
 
   // Regular map actions
-  const carryAll =
-    currentSpecialization(world, seat) === "transport-crew"
-      ? Object.values(game.teams)
-          .filter((t) => t.city === loc)
-          .map((t) => t.id)
-      : undefined;
-
   for (const nb of locDef.connections) {
     pushAct(`drive:${nb}`, `Drive/Ferry to ${cityDef(nb).name}`, { a: "drive", to: nb });
-    if (carryAll && carryAll.length > 0) {
-      pushAct(
-        `drive-carry:${nb}`,
-        `Drive/Ferry to ${cityDef(nb).name} carrying ${carryAll.join("+")}`,
-        { a: "drive", to: nb, carryTeams: carryAll },
-      );
-    }
   }
 
   for (const id of handCityCards) {
     const dest = cityOfCard(game, id)!;
     if (dest === loc) continue;
     const destAff = cityDef(dest).affiliation;
-    const cardCostNote =
-      destAff === "allied"
-        ? keepsFlightCard(game, dest)
-          ? "Allied: reveals & keeps card"
-          : "Allied/Unpredictable: discards card"
-        : destAff === "neutral"
-          ? "Neutral: discards card"
-          : "Soviet/Forged Papers: discards card";
-    const extraNeeded = destAff === "neutral" && isRestrictionActive(game, "hesitant");
-    const extraCard = extraNeeded
-      ? handCityCards.find((cid) => cid !== id)
-      : undefined;
-    const hesitantNote = extraCard
-      ? `; Hesitant also discards ${cityCardShort(world, extraCard)} or 'fly:${dest} extra:<card>'`
-      : "";
-    pushAct(`fly:${dest}`, `Commercial Flight to ${cityDef(dest).name} (${cardCostNote}${hesitantNote})`, {
-      a: "commercial-flight",
-      card: id,
-      extraCard,
-    });
-    if (carryAll && carryAll.length > 0) {
-      pushAct(
-        `fly-carry:${dest}`,
-        `Commercial Flight to ${cityDef(dest).name} carrying ${carryAll.join("+")} (${cardCostNote}${hesitantNote})`,
-        { a: "commercial-flight", card: id, extraCard, carryTeams: carryAll },
-      );
-    }
+    const cost = keepsFlightCard(game, dest) ? "Reveal and keep" : "Discard";
+    const price = `${cost} ${cityDef(dest).name} to fly there`;
+    const hesitant = destAff === "neutral" && isRestrictionActive(game, "hesitant");
+    const key = `fly:${dest}`;
+    const action = { a: "commercial-flight" as const, card: id };
+    if (hesitant) {
+      priced(key, `${price} · Hesitant`, action, { pool: handCityCards.filter(cid => cid !== id), count: 1 });
+    } else pushAct(key, price, action);
   }
 
   const ownCityCard = handCityCards.find((id) => cityOfCard(game, id) === loc);
@@ -1099,135 +1211,97 @@ function addActionOptions(
         card: ownCityCard,
         to: ct.id,
       });
-      if (carryAll && carryAll.length > 0) {
-        pushAct(
-          `unrecorded-carry:${ct.id}`,
-          `Unrecorded Flight to ${ct.name} carrying ${carryAll.join("+")} (discard ${loc})`,
-          { a: "unrecorded-flight", card: ownCityCard, to: ct.id, carryTeams: carryAll },
-        );
-      }
     }
   }
 
   if (game.locations[loc].agents > 0) {
-    const removeCount =
-      currentSpecialization(world, seat) === "deep-cover"
-        ? game.locations[loc].agents
-        : hasAsset(world, seat, "gunbrella")
-          ? Math.min(2, game.locations[loc].agents)
-          : 1;
-    pushAct(
-      "neutralize",
-      `Neutralize Agent in ${locDef.name} (remove ${removeCount})`,
-      { a: "neutralize-agent" },
-    );
+    const agents = game.locations[loc].agents;
+    const deep = currentSpecialization(world, seat) === "deep-cover";
+    const choose = !deep && hasAsset(world, seat, "gunbrella") && agents > 1;
+    const count = deep ? agents : choose ? 2 : 1;
+    pushAct("neutralize", `Neutralize ${count} ${count === 1 ? "agent" : "agents"} in ${locDef.name}`,
+      choose ? { a: "neutralize-agent", count: 2 } : { a: "neutralize-agent" });
+    if (choose) pushAct("neutralize:1", `Neutralize 1 agent in ${locDef.name}`, { a: "neutralize-agent", count: 1 });
   }
 
-  // Share Intel
-  for (const otherSeat of game.seats) {
-    if (otherSeat === seat) continue;
-    const other = game.players[otherSeat];
+  for (const target of game.seats) {
+    if (target === seat) continue;
+    const other = game.players[target];
     if (other.infiltration || other.location !== loc) continue;
-    const soft = isRestrictionActive(game, "soft");
-    for (const id of handCityCards) {
-      const extraDiscard = soft ? handCityCards.find((cid) => cid !== id) : undefined;
-      const cityId = cityOfCard(game, id)!;
-      const softNote = extraDiscard
-        ? ` (Soft: also discards ${cityCardShort(world, extraDiscard)}; or 'share-give:${otherSeat}:${cityId} extra:<card>')`
-        : "";
-      pushAct(
-        `share-give:${otherSeat}:${cityId}`,
-        `Give ${cityDef(cityId).name} to ${otherSeat}${softNote}`,
-        { a: "share-intel", target: otherSeat, card: id, direction: "give", extraDiscard },
-      );
-    }
-    for (const id of other.hand) {
-      const ct = cityOfCard(game, id);
-      if (!ct) continue;
-      const extraDiscard = soft ? handCityCards[0] : undefined;
-      const softNote = extraDiscard
-        ? ` (Soft: also discards ${cityCardShort(world, extraDiscard)}; or 'share-take:${otherSeat}:${ct} extra:<card>')`
-        : "";
-      pushAct(
-        `share-take:${otherSeat}:${ct}`,
-        `Take ${cityDef(ct).name} from ${otherSeat}${softNote}`,
-        { a: "share-intel", target: otherSeat, card: id, direction: "take", extraDiscard },
-      );
+    for (const direction of ["give", "take"] as const) {
+      const giving = direction === "give";
+      for (const card of giving ? handCityCards : other.hand) {
+        const city = cityOfCard(game, card);
+        if (!city) continue;
+        const key = `share-${direction}:${target}:${city}`;
+        const label = giving ? `Give ${cityDef(city).name} to ${target}` : `Take ${cityDef(city).name} from ${target}`;
+        const action = { a: "share-intel" as const, target, card, direction };
+        if (isRestrictionActive(game, "soft")) {
+          priced(key, `${label} · Soft`, action, { pool: handCityCards.filter(id => !giving || id !== card), count: 1 });
+        } else pushAct(key, label, action);
+      }
     }
   }
 
-  // Build Safehouse
-  const relSafehouse =
-    game.supplies.safehouses <= 0
-      ? pack.cities.find((ct) => game.locations[ct.id].safehouse && !world.campaign.cities[ct.id].permanentSafehouse)?.id ??
-        pack.cities.find((ct) => game.locations[ct.id].safehouse)?.id
-      : undefined;
-  const passiveCard = isRestrictionActive(game, "passive")
-    ? handCityCards.find((id) => id !== ownCityCard)
-    : undefined;
-  const passiveNote = passiveCard
-    ? ` (Passive: also discards ${cityCardShort(world, passiveCard)}; or 'build-safehouse extra:<card>')`
-    : "";
-  pushAct("build-safehouse", `Build Safehouse in ${locDef.name}${passiveNote}`, {
-    a: "build-safehouse",
-    card: currentOccupation(world, seat) === "clinic-planner" ? undefined : ownCityCard,
-    extraCard: passiveCard,
-    relocateFrom: relSafehouse,
-  });
+  const relocations = game.supplies.safehouses <= 0
+    ? pack.cities.filter(c => game.locations[c.id].safehouse)
+      .sort((a, b) => Number(world.campaign.cities[a.id].permanentSafehouse) - Number(world.campaign.cities[b.id].permanentSafehouse))
+      .map(c => c.id)
+    : [undefined];
+  const buildCard = currentOccupation(world, seat) === "clinic-planner" ? undefined : ownCityCard;
+  for (const [index, source] of relocations.entries()) {
+    const key = index ? `build-safehouse:from:${source}` : "build-safehouse";
+    const move = source ? `Move the safehouse from ${cityDef(source).name} to` : "Build a safehouse in";
+    const label = `${move} ${locDef.name}${buildCard ? ` · Discard ${locDef.name}` : ""}`;
+    const action = { a: "build-safehouse" as const, ...(buildCard && { card: buildCard }), ...(source && { relocateFrom: source }) };
+    if (isRestrictionActive(game, "passive")) {
+      priced(key, `${label} · Passive`, action, { pool: handCityCards.filter(id => id !== buildCard), count: 1 });
+    } else pushAct(key, label, action);
+  }
 
-  // Identify Target City
   for (const obj of game.objectives) {
-    if (obj.kind === "unknown-city" && obj.status === "active" && !obj.targetRevealed && obj.unknownRegion) {
-      const baseNeed = hasAsset(world, seat, "code-book") ? 2 : 3;
-      const evasive = isRestrictionActive(game, "evasive") ? 1 : 0;
-      const matching = handCityCards.filter(
-        (id) => cityDef(cityOfCard(game, id)!).region === obj.unknownRegion,
-      );
-      if (matching.length >= baseNeed) {
-        const picked = matching.slice(0, baseNeed);
-        if (evasive > 0) {
-          const extra = handCityCards.find((id) => !picked.includes(id));
-          if (extra) picked.push(extra);
-        }
-        if (picked.length === baseNeed + evasive) {
-          pushAct(
-            `identify:${obj.id}`,
-            `Identify Target City for ${obj.title} (${picked.map((id) => cityCardShort(world, id)).join("+")})`,
-            { a: "identify-target-city", objective: obj.id, cards: picked },
-          );
-        }
+    if (obj.kind !== "unknown-city" || obj.status !== "active" || obj.targetRevealed || !obj.unknownRegion) continue;
+    const cost = actionCost(world, seat, "identify-target-city");
+    const matching = handCityCards.filter(id => cityDef(cityOfCard(game, id)!).region === obj.unknownRegion);
+    if (matching.length < cost.matching) continue;
+    const action = { a: "identify-target-city" as const, objective: obj.id };
+    const key = `identify:${obj.id}`;
+    const label = `Identify the target for ${obj.title}`;
+    if (cost.extra && cost.reveal) {
+      let first = true;
+      for (const card of handCityCards) {
+        const pool = matching.filter(id => id !== card);
+        if (pool.length < cost.matching) continue;
+        const discard = cityDef(cityOfCard(game, card)!).name;
+        priced(first ? key : `${key}:${card}`, `${label} · Discard ${discard} for Evasive`, action,
+          {
+            pool, count: cost.matching, reveal: true, discardAfterReveal: card,
+            instruction: priceText({ ...cost, extra: false }, pack.regionNames[obj.unknownRegion]),
+          });
+        first = false;
       }
+    } else {
+      priced(key, label, action, {
+        count: cost.total, pool: cost.extra ? handCityCards : matching,
+        instruction: priceText(cost, pack.regionNames[obj.unknownRegion]),
+        ...(cost.extra && { matching }), ...(cost.reveal && { reveal: true }),
+      });
     }
   }
 
-  // Assemble Team
-  {
-    const baseNeed = currentOccupation(world, seat) === "hospital-administrator" ? 4 : 5;
-    const arrogant = isRestrictionActive(game, "arrogant") ? 1 : 0;
-    const matching = handCityCards.filter(
-      (id) => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation,
-    );
-    if (matching.length >= baseNeed) {
-      const picked = matching.slice(0, baseNeed);
-      if (arrogant > 0) {
-        const extra = handCityCards.find((id) => !picked.includes(id));
-        if (extra) picked.push(extra);
-      }
-      if (picked.length === baseNeed + arrogant) {
-        const unused = Object.values(game.teams).find(
-          (t) => t.affiliation === locDef.affiliation && t.city === null,
-        );
-        const relTeam = unused
-          ? undefined
-          : Object.values(game.teams).find(
-              (t) => t.affiliation === locDef.affiliation && t.city !== null && t.city !== loc,
-            )?.id;
-        pushAct(
-          `assemble-team:${locDef.affiliation}`,
-          `Assemble ${locDef.affiliation} Team in ${locDef.name} (${picked.map((id) => cityCardShort(world, id)).join("+")}${arrogant ? "; or 'assemble-team:<c1>,<c2>,...' to pick exact cards" : ""})`,
-          { a: "assemble-team", cards: picked, relocateTeam: relTeam },
-        );
-      }
+  const matchingAffCards = handCityCards.filter(id => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation);
+  const assembly = actionCost(world, seat, "assemble-team");
+  if (matchingAffCards.length >= assembly.matching) {
+    const teams = Object.values(game.teams).filter(t => t.affiliation === locDef.affiliation);
+    const sources = teams.some(t => t.city === null) ? [undefined] : teams.filter(t => t.city !== loc);
+    for (const [index, team] of sources.entries()) {
+      const key = `assemble-team:${locDef.affiliation}${index ? `:${team!.id}` : ""}`;
+      const piece = team?.city ? `Relocate ${team.id} from ${cityDef(team.city).name} to` : `Assemble a ${locDef.affiliation} team in`;
+      priced(key, `${piece} ${locDef.name}`, { a: "assemble-team", ...(team && { relocateTeam: team.id }) }, {
+        pool: assembly.extra ? handCityCards : matchingAffCards,
+        instruction: priceText(assembly, locDef.affiliation),
+        count: assembly.total, ...(assembly.extra && { matching: matchingAffCards }),
+      });
     }
   }
 
@@ -1282,20 +1356,12 @@ function addActionOptions(
   for (const aff of ["allied", "neutral", "soviet"] as const) {
     pushAct(`change-alias:${aff}`, `Change Alias to ${aff}`, { a: "change-alias", affiliation: aff });
   }
-  const matchingAffCards = handCityCards.filter(
-    (id) => cityDef(cityOfCard(game, id)!).affiliation === locDef.affiliation,
-  );
-  if (matchingAffCards.length > 0) {
-    const relCp = game.supplies.checkpointTokens <= 0 ? game.checkpoints[0] : undefined;
-    for (const nb of locDef.connections) {
-      for (const cardId of matchingAffCards) {
-        const short = cityCardShort(world, cardId);
-        pushAct(
-          `checkpoint:${nb}:${short}`,
-          `Create Checkpoint ${locDef.name} <-> ${cityDef(nb).name} (discard ${short})`,
-          { a: "create-checkpoint", card: cardId, neighbor: nb, relocateFrom: relCp },
-        );
-      }
+  if (matchingAffCards.length && hasRule(world.campaign, "N")) {
+    for (const neighbor of locDef.connections) {
+      priced(`checkpoint:${neighbor}`, `Create checkpoint · ${locDef.name} ↔ ${cityDef(neighbor).name}`, {
+        a: "create-checkpoint", neighbor,
+        ...(game.supplies.checkpointTokens <= 0 && { relocateFrom: game.checkpoints[0] }),
+      }, { pool: matchingAffCards, count: 1 });
     }
   }
   for (const id of p.hand) {
@@ -1352,16 +1418,10 @@ function seatDisplayName(world: World, seat: SeatId): string {
     }
   }
   if (currentOccupation(world, seat) === "clinic-planner" && handCityCards.length > 0 && game.locations[loc].safehouse) {
-    for (const cardId of handCityCards) {
-      const cardCity = cityOfCard(game, cardId)!;
-      for (const ct of pack.cities) {
-        if (ct.id === loc) continue;
-        pushAct(
-          `clinic-fly:${cardCity}:${ct.id}`,
-          `Clinic Planner Flight to ${ct.name} (discard ${cityCardShort(world, cardId)})`,
-          { a: "clinic-planner-flight", card: cardId, to: ct.id },
-        );
-      }
+    for (const ct of pack.cities) {
+      if (ct.id === loc) continue;
+      priced(`clinic-fly:${ct.id}`, `Clinic Planner flight to ${ct.name}`,
+        { a: "clinic-planner-flight", to: ct.id }, { pool: handCityCards, count: 1 });
     }
   }
   if (currentOccupation(world, seat) === "aluminum-salesperson") {
@@ -1386,13 +1446,6 @@ function seatDisplayName(world: World, seat: SeatId): string {
           a: "cargo-pilot-flight",
           to: ct.id,
         });
-        if (carryAll && carryAll.length > 0) {
-          pushAct(
-            `cargo-fly-carry:${ct.id}`,
-            `Cargo Pilot: fly to safehouse in ${ct.name} carrying ${carryAll.join("+")}`,
-            { a: "cargo-pilot-flight", to: ct.id, carryTeams: carryAll },
-          );
-        }
       }
     }
   }
@@ -1417,27 +1470,13 @@ function seatDisplayName(world: World, seat: SeatId): string {
         a: "visa-move",
         asset: visaId,
       });
-      if (carryAll && carryAll.length > 0) {
-        pushAct(
-          `visa-carry:${visaId}`,
-          `Use Visa to move to ${cityDef(v.city).name} carrying ${carryAll.join("+")}`,
-          { a: "visa-move", asset: visaId, carryTeams: carryAll },
-        );
-      }
     }
   }
-  if (findAsset(world, seat, "shop-owner") && handCityCards.length >= 2) {
-    const pair: [CardId, CardId] = [handCityCards[0]!, handCityCards[1]!];
-    const pairNames = `${cityCardShort(world, pair[0])}+${cityCardShort(world, pair[1])}`;
-    for (const id of game.playerDiscard) {
-      const ct = cityOfCard(game, id);
-      if (ct) {
-        pushAct(
-          `shop-owner:${ct}`,
-          `Shop Owner: discard ${pairNames} for ${cityDef(ct).name} (or 'shop-owner:<c1>,<c2>-><discardCity>')`,
-          { a: "shop-owner-swap", discardCards: pair, takeCard: id },
-        );
-      }
+  if (findAsset(world, seat, "shop-owner")?.city === loc && handCityCards.length >= 2) {
+    for (const takeCard of game.playerDiscard) {
+      const ct = cityOfCard(game, takeCard);
+      if (ct) priced(`shop-owner:${ct}`, `Take ${cityDef(ct).name} from the discard pile`,
+        { a: "shop-owner-swap", takeCard }, { pool: handCityCards, count: 2 });
     }
   }
   const crimeBoss = findAsset(world, seat, "crime-boss");
@@ -1476,16 +1515,8 @@ function seatDisplayName(world: World, seat: SeatId): string {
       if (team.city !== cobbler.city) continue;
       for (const aff of ["allied", "neutral", "soviet"] as const) {
         if (team.affiliation === aff) continue;
-        const cards = handCityCards
-          .filter((id) => cityDef(cityOfCard(game, id)!).affiliation === aff)
-          .slice(0, 3);
-        if (cards.length === 3) {
-          pushAct(
-            `cobbler:${team.id}:${aff}`,
-            `Cobbler: convert ${team.id} to ${aff}`,
-            { a: "cobbler-convert", cards, team: team.id },
-          );
-        }
+        const pool = handCityCards.filter(id => cityDef(cityOfCard(game, id)!).affiliation === aff);
+        priced(`cobbler:${team.id}:${aff}`, `Convert ${team.id} to ${aff}`, { a: "cobbler-convert", team: team.id }, { pool, count: 3 });
       }
     }
   }
@@ -1526,11 +1557,15 @@ function seatDisplayName(world: World, seat: SeatId): string {
   }
   if (hasAsset(world, seat, "black-book")) {
     for (const id of handCityCards) {
-      pushAct(
-        `black-book:${cityOfCard(game, id)}`,
-        `Black Book: place safehouse in ${cityDef(cityOfCard(game, id)!).name}`,
-        { a: "black-book-safehouse", card: id, relocateFrom: relSafehouse },
-      );
+      const target = cityOfCard(game, id)!;
+      for (const [i, source] of relocations.entries()) {
+        const origin = source ? ` · Move from ${cityDef(source).name}` : "";
+        pushAct(
+          `black-book:${target}${i ? `:${source}` : ""}`,
+          `Discard ${cityDef(target).name} to place a safehouse there${origin}`,
+          { a: "black-book-safehouse", card: id, ...(source && { relocateFrom: source }) },
+        );
+      }
     }
   }
   pushAct("exp-medicine", `Experimental Medicine: remove all Disease cubes in ${locDef.name}`, {
@@ -1636,6 +1671,13 @@ export function optionsFor(
   player: PlayerId,
   undoDepth = 0,
 ): OptionItem[] {
+  return offersFor(world, player, undoDepth)
+    .flatMap(item => checkpointOptions(item, world.game?.checkpoints ?? []))
+    .flatMap(item => item.payment ? paymentOptions(item).map(p => p.item) : [item])
+    .flatMap(item => item.passengers ? [item, withPassengers(item, item.passengers)] : [item]);
+}
+
+export function offersFor(world: World, player: PlayerId, undoDepth = 0): OptionItem[] {
   const out: OptionItem[] = [];
   const phase = phaseOf(world);
   const seat = seatOfPlayer(world, player);

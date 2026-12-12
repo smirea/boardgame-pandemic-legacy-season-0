@@ -55,11 +55,16 @@ export function nameOf(view: PlayerView, seat: SeatId) {
   return view.table.seats.find((p) => p.seat === seat)?.name ?? seat;
 }
 
+export function teamLabel(id: string) {
+  return id.replace("-", " ").replace(/^./, c => c.toUpperCase());
+}
+
 export function readable(view: PlayerView, text: string) {
   return text
     .replace(/\s*\(or\s+['"][^)]*\)?/gi, "")
     .replace(/;\s*or\s+['"][^'"]*['"]/gi, "")
     .replaceAll(" <-> ", " ↔ ").replaceAll(" -> ", " → ")
+    .replace(/\b(?:allied|neutral|soviet)-\d+\b/g, teamLabel)
     .replace(/\b(?:city:|event:)?([a-z]+(?:-[a-z]+)*)\b/g, (word, key) => pack.cityById[key as CityId]?.name ?? pack.eventById[key as EventId]?.name ?? word)
     .replace(/\b(?:seat-|Agent )([1-4])\b/g, (_, num) => nameOf(view, `seat-${num}` as SeatId));
 }
@@ -78,7 +83,7 @@ export function actionRows(view: PlayerView) {
 export function destination(view: PlayerView, cmd: Command): CityId | undefined {
   if (cmd.type === "ACTION") {
     const act = cmd.action;
-    if (act.a === "commercial-flight" && view.game) {
+    if ((act.a === "commercial-flight" || act.a === "black-book-safehouse" || act.a === "auth-405-move-team") && view.game) {
       const card = view.game.players[view.game.active].hand.find((h) => h.id === act.card)?.card;
       return card?.kind === "city" ? card.city : undefined;
     }
@@ -98,6 +103,7 @@ export function destination(view: PlayerView, cmd: Command): CityId | undefined 
   }
   if (cmd.type === "DECIDE") {
     if ("city" in cmd.answer) return cmd.answer.city;
+    if (cmd.answer.t === "border-security") return cmd.answer.neighbor;
     if (cmd.answer.t === "room-choice") {
       const pick = cmd.answer.choice;
       if ("city" in pick) return pick.city;
@@ -112,6 +118,7 @@ export function destination(view: PlayerView, cmd: Command): CityId | undefined 
 
 export function involves(option: OptionItem, card: string) {
   const cmd = option.command;
+  if (option.payment?.pool.includes(card)) return true;
   const inputs = cmd.type === "ACTION" ? cmd.action : cmd.type === "PLAY" ? cmd.play : cmd.type === "DECIDE" ? cmd.answer : null;
   return inputs && Object.values(inputs).some((v) => v === card || (Array.isArray(v) && v.includes(card)));
 }
@@ -120,7 +127,7 @@ export function immediate(item: OptionItem, aimed: boolean): boolean {
   const cmd = item.command;
   if (cmd.type !== "ACTION") return false;
   if (cmd.action.a === "neutralize-agent") return true;
-  return aimed && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
+  return aimed && !item.passengers?.length && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
 }
 
 export function verb(cmd: Command) {

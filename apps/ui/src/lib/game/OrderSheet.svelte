@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type Command, type OptionItem, type PlayerView, type RoomId } from "@repo/game";
+  import { pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
@@ -7,7 +7,8 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
-  import { readable, verb } from "./orders.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { decisionTitles, orders, readable, teamLabel, verb } from "./orders.ts";
   import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -35,7 +36,18 @@
   });
   const plan = $derived(order.plan);
   const picked = $derived(order.picked);
+  const heading = $derived.by(() => {
+    const first = order.choices[0]!.command;
+    if (first.type === "DECIDE" && first.answer.t === "place-free-checkpoint") return decisionTitles[first.answer.t];
+    if (first.type !== "ACTION" || !order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === first.action.a)) return order.label;
+    return orders[first.action.a][0];
+  });
   let list = $state(false);
+  function carry(id: TeamId) {
+    const selected = order.carry;
+    onchange({ ...order, carry: selected.includes(id) ? selected.filter(team => team !== id) : [...selected, id] });
+  }
+
   const spread = $derived(
     (plan.kind === "groups" && plan.groups.length > 8)
     || (plan.kind === "cards" && plan.cards.size > 8)
@@ -47,7 +59,7 @@
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>
-        <h2>{order.label}</h2>
+        <h2>{heading}</h2>
         <button type="button" onclick={oncancel} aria-label="Cancel order">×</button>
       </header>
       {#if plan.kind === "single"}
@@ -56,22 +68,33 @@
         {@const { item, available } = matchingPayments(plan, picked)}
         {@const cards = plan.cards}
         {@const cities = [...cards.keys()]}
-        <p>{plan.prompt} · {picked.length} selected</p>
-        <CitySpread {cities}
-          selected={cities.filter(city => picked.includes(cards.get(city)!))}
-          unavailable={new Set(cities.filter(city => !available.has(cards.get(city)!)))}
-          onpick={city => onchange(pickCard(order, cards.get(city)!)!)}
-        />
+        {#if !item && order.choices.length === 1}
+          <p>{readable(view, order.choices[0]!.label)}</p>
+        {/if}
+        {#if item?.passengers?.length}
+          <button class="cancel" type="button" onclick={() => onchange({ ...order, picked: [] })}>Change payment</button>
+        {:else}
+          <p>{plan.prompt} · {picked.length} selected</p>
+          <CitySpread {cities}
+            selected={cities.filter(city => picked.includes(cards.get(city)!))}
+            unavailable={new Set(cities.filter(city => !available.has(cards.get(city)!)))}
+            onpick={city => onchange(pickCard(order, cards.get(city)!)!)}
+          />
+        {/if}
         {#if item}{@render confirm(item)}{/if}
       {:else if plan.kind === "cities"}
         {@const cities = plan.cities}
         {#if plan.map && !list && cities.size > 8}
-          <p>Choose one of the {cities.size} marked cities.</p>
+          <p>{plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}</p>
           <button class="choice" type="button" onclick={() => list = true}>List destinations</button>
         {:else}
+          {#if plan.prompt}<p>{plan.prompt}</p>{/if}
           <CitySpread cities={[...cities.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)} />
         {/if}
       {:else}
+        {#if order.choices[0]?.moveCheckpoint && order.choices.length === 1}
+          <p>{readable(view, order.choices[0]!.label)} · Choose a checkpoint to move.</p>
+        {/if}
         <div class="choices">
           {#each plan.groups as group (group.choices[0]!.key)}
             {@const gear = asset(group.choices[0]!)}
@@ -86,7 +109,13 @@
           {/each}
         </div>
       {/if}
-      <button class="cancel" type="button" onclick={oncancel}>Cancel</button>
+      <footer>
+        {#if order.previous}
+          {@const previous = order.previous}
+          <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>
+        {/if}
+        <button class="cancel" type="button" onclick={oncancel}>Cancel</button>
+      </footer>
     </div>
   </PaperSheet>
 </section>
@@ -98,7 +127,21 @@
     <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
   {/if}
   {#if gear}<RulesCopy text={gear.text} />{/if}
-  <button type="button" class="commit" onclick={() => oncommit(item.command)}>{verb(item.command)} →</button>
+  {#if item.passengers?.length}
+    <fieldset>
+      <legend>Carry teams · {order.carry.length} of {item.passengers.length}</legend>
+      <div class="passengers">
+        {#each item.passengers as id (id)}
+          {@const team = view.game!.teams.find(t => t.id === id)!}
+          <button class="choice" type="button" aria-pressed={order.carry.includes(id)} onclick={() => carry(id)}>
+            <InlineSymbol id={`van-${team.affiliation}`} />{teamLabel(id)}
+            {#if order.carry.includes(id)}<span aria-hidden="true">✓</span>{/if}
+          </button>
+        {/each}
+      </div>
+    </fieldset>
+  {/if}
+  <button type="button" class="commit" onclick={() => oncommit(withPassengers(item, order.carry).command)}>{verb(item.command)} →</button>
 {/snippet}
 
 <style>
@@ -119,5 +162,11 @@
   .choice, .commit { padding: var(--space-2); background: var(--surface-manila); font-weight: 500; text-align: left; line-height: 1.25; }
   .commit { background: var(--ink-stamp-allied); color: var(--ink-primary); text-align: center; }
   .choice:hover, .commit:hover { color: var(--signal-attention); background: var(--ink-paper); }
+  footer { display: flex; justify-content: center; gap: var(--space-6); }
+  fieldset { min-width: 0; border-top: 1px solid var(--border-paper); }
+  legend { font-size: var(--font-size-label); }
+  .passengers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+  .passengers .choice { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); padding: var(--space-1); }
+  .passengers .choice[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }
   .cancel { text-decoration: underline; font-size: var(--font-size-label); justify-self: center; }
 </style>

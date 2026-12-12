@@ -181,9 +181,57 @@ export function canonicalEdge(a: CityId, b: CityId): [CityId, CityId] {
   return a < b ? [a, b] : [b, a];
 }
 
-export function hasCheckpoint(game: Game, a: CityId, b: CityId): boolean {
+export function hasCheckpoint(game: Pick<Game, "checkpoints">, a: CityId, b: CityId): boolean {
+  return checkpointIndex(game, a, b) >= 0;
+}
+
+function checkpointIndex(game: Pick<Game, "checkpoints">, a: CityId, b: CityId) {
   const [x, y] = canonicalEdge(a, b);
-  return game.checkpoints.some(([ca, cb]) => ca === x && cb === y);
+  return game.checkpoints.findIndex(([ca, cb]) => ca === x && cb === y);
+}
+
+export function checkpointRefusal(game: Game, a: CityId, b: CityId, source?: [CityId, CityId]) {
+  if (!areAdjacent(a, b)) return `${cityDef(a).name} and ${cityDef(b).name} are not adjacent`;
+  if (hasCheckpoint(game, a, b)) return "A checkpoint already covers that route";
+  if (!game.supplies.checkpointTokens) {
+    if (!Array.isArray(source) || source.length !== 2 || !hasCheckpoint(game, source[0], source[1])) {
+      return "Choose a checkpoint to move. All 12 are on the board.";
+    }
+  } else if (source) return "Checkpoint tokens remain in supply";
+  return null;
+}
+
+export function placeCheckpoint(game: Game, a: CityId, b: CityId, source?: [CityId, CityId]) {
+  const problem = checkpointRefusal(game, a, b, source);
+  if (problem) throw new Error(problem);
+  if (source) game.checkpoints.splice(checkpointIndex(game, ...source), 1);
+  else game.supplies.checkpointTokens--;
+  game.checkpoints.push(canonicalEdge(a, b));
+  const route = `${cityDef(a).name} ↔ ${cityDef(b).name}`;
+  return source
+    ? `Moved checkpoint from ${cityDef(source[0]).name} ↔ ${cityDef(source[1]).name} to ${route}`
+    : `Placed checkpoint · ${route}`;
+}
+
+export function safehouseRefusal(
+  locations: Record<CityId, { safehouse: boolean }>, supply: number, target: CityId, source?: CityId,
+) {
+  if (locations[target].safehouse) return `${cityDef(target).name} already has a safehouse`;
+  if (!supply) {
+    if (!source || !locations[source]?.safehouse) return "Choose a safehouse to move. All 8 are on the board.";
+  } else if (source) return "Safehouses remain in supply";
+  return null;
+}
+
+export function placeSafehouse(game: Game, target: CityId, source?: CityId) {
+  const problem = safehouseRefusal(game.locations, game.supplies.safehouses, target, source);
+  if (problem) throw new Error(problem);
+  if (source) game.locations[source].safehouse = false;
+  else game.supplies.safehouses--;
+  game.locations[target].safehouse = true;
+  return source
+    ? `Moved safehouse from ${cityDef(source).name} to ${cityDef(target).name}`
+    : `Placed safehouse in ${cityDef(target).name}`;
 }
 
 export function areAdjacent(a: CityId, b: CityId): boolean {

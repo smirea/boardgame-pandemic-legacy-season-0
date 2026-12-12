@@ -38,6 +38,7 @@
     }
   });
   const rows = $derived(actionRows(view));
+  const crowded = $derived(rows.length + (alert ? 2 : 0) > 17);
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
@@ -45,7 +46,7 @@
     const entries = visibleHistory(view);
     if (game.pendingTop || view.phase !== "playing.actions") return entries.slice(0, 3);
     const count = rows.length + (alert ? 1 : 0);
-    const lines = count > 15 ? 3 : count > 12 ? 5 : 8;
+    const lines = crowded ? 2 : count > 15 ? 3 : count > 12 ? 5 : 8;
     let remaining = lines;
     return entries.slice(0, 3).filter((item, index) => {
       remaining -= Math.ceil(entryText(view, item).length / 29);
@@ -64,10 +65,10 @@
   });
 </script>
 
-<aside aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+<aside class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
-      <h2>{nameOf(view, game.active)}</h2>
+      <h2 class:long={nameOf(view, game.active).length > 12}>{nameOf(view, game.active)}</h2>
       <span>Turn {game.turn}</span>
     </header>
     {#if alert}
@@ -102,7 +103,9 @@
                 {row.reason}
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
-                <p>{readable(view, row.choices[0]!.label)}</p>
+                {@const item = row.choices[0]!}
+                <p>{readable(view, item.label)}</p>
+                {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
                 {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
               {/if}
             </InspectSlip>
@@ -209,6 +212,10 @@
     font-size: var(--font-size-label); font-variant-numeric: tabular-nums; pointer-events: none;
   }
   aside > :global(*) { pointer-events: auto; }
+  aside > :global(.paper-sheet) { display: flex; flex-direction: column; min-height: 0; }
+  header, .tally, footer, .alert, .history { flex: none; }
+  .crowded header, .crowded .tally, .crowded footer, .crowded .history { padding-block: var(--space-1); }
+  h2.long { font-size: var(--font-size-card-title); }
   header, footer, .tally, .row, .history strong { display: flex; align-items: center; }
   header, footer { justify-content: space-between; padding: var(--space-2) var(--space-3); }
   header { background: var(--ink-paper); color: var(--surface-manila); gap: var(--space-2); }
@@ -217,12 +224,13 @@
   h2 { overflow-wrap: anywhere; }
   .tally { padding: var(--space-2) var(--space-3); gap: var(--space-1); color: var(--ink-stamp-soviet); }
   .tally strong { flex: 1; font-family: var(--font-typewriter); }
-  .list { padding: 0 var(--space-2); }
-  .order { border-top: 1px solid var(--border-paper); }
-  .order :global(.inspect-anchor) { display: block; width: 100%; }
+  .list { padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
+  .order { border-top: 1px solid var(--border-paper); height: 2.125rem; min-height: 1.1875rem; }
+  .order :global(.inspect-anchor) { display: block; width: 100%; height: 100%; }
   button { cursor: pointer; }
-  .row { width: 100%; text-align: left; gap: var(--space-2); padding: var(--space-1-5) var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
-  .dense .row { padding-block: var(--space-1); font-size: var(--font-size-label); }
+  .row { width: 100%; height: 100%; text-align: left; gap: var(--space-2); padding-inline: var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
+  .dense .order { height: 1.625rem; }
+  .dense .row { font-size: var(--font-size-label); }
   .row > span:first-of-type:last-child { flex: 1; }
   .row > span:nth-last-child(2) { flex: 1; }
   .row small { font-size: var(--font-size-label); }
