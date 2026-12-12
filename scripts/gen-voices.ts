@@ -376,7 +376,8 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
   },
   "legacy/11-01": {
     speaker: "sabik",
-    pose: "bitter",
+    pose: "shadowed",
+    direction: defaultDirection("sabik", "bitter"),
     pacing: "showstopper",
     moodHint: "confrontation",
     locationLabel: "SAFEHOUSE DESK · MIDNIGHT",
@@ -398,12 +399,11 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     line: "Operation Lion's Tooth — that's the Soviet deployment plan for MEDUSA. A Soviet spy posing as a businessman in Sydney has the details. Find him. Second, infiltrate PEARL Compound and sabotage their manufacturing equipment. Finally, Sabik's allies are abandoning him — find one. One more thing.",
   },
   "legacy/11-07": {
-    speaker: "morris",
-    pose: "stern",
+    speaker: "narrator",
     pacing: "setpiece",
     moodHint: "act3-schism",
-    locationLabel: "LANGLEY · BOX 0005 DISPOSAL",
-    line: "You held your line and declined Sabik's offer. Safe Deposit Box 0005 is to be destroyed unopened — whatever counter-operation he sealed inside stays buried.",
+    locationLabel: "BOX 0005 DISPOSAL",
+    line: "Open Door 28. Then destroy 0005 without opening it.",
   },
   "legacy/12-01": {
     speaker: "morris",
@@ -566,7 +566,8 @@ const DEBRIEF_OVERRIDES: Record<number, BeatOverride> = {
   },
   123: {
     speaker: "sabik",
-    pose: "intense",
+    pose: "shadowed",
+    direction: defaultDirection("sabik", "intense"),
     pacing: "showstopper",
     moodHint: "confrontation",
     locationLabel: "LENINGRAD · SABIK'S HQ",
@@ -701,7 +702,7 @@ const OPS_OVERRIDES: Record<number, BeatOverride> = {
     pacing: "beat",
     moodHint: "act2-paranoia",
     locationLabel: "FREIGHT BILL · LENINGRAD",
-    line: "Original Freight Bill. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores.",
+    line: "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores. Cross-reference Debrief 104.",
   },
   81: {
     speaker: "sabik",
@@ -873,7 +874,7 @@ function buildCampaignPlan(): {
           actLabel,
           dialogue: [
             { speaker: "morris", pose: "stern", text: morrisLine, ...(morrisVoiceUrl ? { voiceUrl: morrisVoiceUrl } : {}) },
-            { speaker: "sabik", pose: "intense", text: line, ...(voiceUrl ? { voiceUrl } : {}) },
+            { ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) },
           ],
         };
       } else {
@@ -920,16 +921,15 @@ function buildCampaignPlan(): {
         const coopVoiceUrl = voiceUrlIfExists("coop-d123");
         storyManifest[ref] = {
           ref,
-          speaker: "sabik",
-          pose: "intense",
-          pacing: "showstopper",
+          ...speakerPose,
+          pacing,
           ...(voiceUrl ? { voiceUrl } : {}),
           moodHint: "confrontation",
           locationLabel,
           actLabel: "ACT II · AUGUST",
           dialogue: [
             { speaker: "coop", pose: "grim", text: coopLine, ...(coopVoiceUrl ? { voiceUrl: coopVoiceUrl } : {}) },
-            { speaker: "sabik", pose: "intense", text: line, ...(voiceUrl ? { voiceUrl } : {}) },
+            { ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) },
           ],
         };
       } else {

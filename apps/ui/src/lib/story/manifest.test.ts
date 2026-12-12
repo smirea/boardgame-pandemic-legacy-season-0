@@ -29,6 +29,19 @@ function allCampaignReadingRefs(): string[] {
 }
 
 describe("cast and story asset contracts", () => {
+  test("Sabik stays covered until the encounter on Operations 76", () => {
+    for (const ref of ["D210", "D223", "Ops81", "D123", "11-01"]) {
+      const beat = getStoryBeat(ref);
+      expect(beat.pose).toBe("shadowed");
+      for (const line of beat.dialogue) {
+        if (line.speaker === "sabik") expect(line.pose).toBe("shadowed");
+      }
+    }
+    const encounter = getStoryBeat("Ops76").dialogue[0]!;
+    expect(encounter.speaker).toBe("sabik");
+    expect(encounter.pose === "bitter" || encounter.pose === "intense").toBe(true);
+  });
+
   test("every cast profile has distinct identity/stationery and brisk pacing, and every cast, story beat, and card art asset exists on disk with valid speaker poses", () => {
     const ids = new Set<string>();
     const stationeries = new Set<string>();

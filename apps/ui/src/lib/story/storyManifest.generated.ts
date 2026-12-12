@@ -480,7 +480,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
   "debrief/123": {
     "ref": "debrief/123",
     "speaker": "sabik",
-    "pose": "intense",
+    "pose": "shadowed",
     "pacing": "showstopper",
     "voiceUrl": "/voices/debrief-123.mp3",
     "moodHint": "confrontation",
@@ -495,7 +495,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
       },
       {
         "speaker": "sabik",
-        "pose": "intense",
+        "pose": "shadowed",
         "text": "You understand now why I can't go back. Your buddy Coop left me for dead, expecting I'd still be on mission. Do you get it now? The CIA isn't any better than the damn Soviets, and you waste your time chasing me instead of fighting MEDUSA! Look — I don't want to keep fighting you. As a sign of good faith, I know where they're making MEDUSA. PEARL Compound. That's where I was held captive.",
         "voiceUrl": "/voices/debrief-123.mp3"
       }
@@ -3065,7 +3065,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
   "legacy/11-01": {
     "ref": "legacy/11-01",
     "speaker": "sabik",
-    "pose": "bitter",
+    "pose": "shadowed",
     "pacing": "showstopper",
     "voiceUrl": "/voices/legacy-11-01.mp3",
     "moodHint": "confrontation",
@@ -3074,7 +3074,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
     "dialogue": [
       {
         "speaker": "sabik",
-        "pose": "bitter",
+        "pose": "shadowed",
         "text": "Please meet me. I'd like to talk. Sabik.",
         "voiceUrl": "/voices/legacy-11-01.mp3"
       }
@@ -3118,17 +3118,15 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
   },
   "legacy/11-07": {
     "ref": "legacy/11-07",
-    "speaker": "morris",
-    "pose": "stern",
+    "speaker": "narrator",
     "pacing": "setpiece",
     "moodHint": "act3-schism",
-    "locationLabel": "LANGLEY · BOX 0005 DISPOSAL",
+    "locationLabel": "BOX 0005 DISPOSAL",
     "actLabel": "ACT III · NOVEMBER",
     "dialogue": [
       {
-        "speaker": "morris",
-        "pose": "stern",
-        "text": "You held your line and declined Sabik's offer. Safe Deposit Box 0005 is to be destroyed unopened — whatever counter-operation he sealed inside stays buried."
+        "speaker": "narrator",
+        "text": "Open Door 28. Then destroy 0005 without opening it."
       }
     ]
   },
@@ -3532,7 +3530,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
     "dialogue": [
       {
         "speaker": "narrator",
-        "text": "Original Freight Bill. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores.",
+        "text": "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores. Cross-reference Debrief 104.",
         "voiceUrl": "/voices/operations-79.mp3"
       }
     ]
