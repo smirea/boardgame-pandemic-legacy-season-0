@@ -2,8 +2,7 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, awardById, fittedLook, fittingRefusal, isWearing, pack, people,
-    unlockedBy, unseenGear,
+    appearanceFor, fittedLook, fittingRefusal, isWearing, people, unseenGear,
     type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -11,16 +10,14 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
-  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import GearTag from "./GearTag.svelte";
   import { cabinet, type Choice } from "./cabinet.ts";
-  import { fitLine } from "./prints.ts";
   import GearSwatch from "./GearSwatch.svelte";
 
   let {
     palette, wardrobe, book, viewer, disabled = false, workbench = false,
-    onfit, onseen, header, identity, view, sampleWearer,
+    onfit, onseen, header, onpassport, view, sampleWearer,
   }: {
     palette: Palette;
     wardrobe: Wardrobe;
@@ -31,11 +28,13 @@
     onfit: (f: Fitting) => void;
     onseen: (ids: string[]) => void;
     header: Snippet;
-    identity: Snippet;
+    onpassport: () => void;
     view?: PlayerView | null;
     sampleWearer?: (owner: Booklet) => string;
   } = $props();
 
+  const hintId = $props.id();
+  let pointed: HTMLButtonElement | undefined;
   let tile = $state<HTMLButtonElement>();
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
@@ -68,9 +67,6 @@
   const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
   const paper = $derived(stickerPaperTextureUrl(palette));
   const preview = $derived(hover && !disabled && (workbench || !hover.wearer) ? fittedLook(look, hover) : look);
-  const award = $derived(hover && awardById.get(hover.value));
-  const source = $derived(award && unlockedBy(wardrobe, award));
-
   function selected(choice: Choice) {
     return choice.gear ? isWearing(look, choice.gear) : look[choice.slot] === choice.value;
   }
@@ -90,13 +86,6 @@
     const seat = seatForPassport(view, color);
     return view.table.seats.find((s) => s.seat === seat)?.name ?? people[wardrobe.operatives[color].person].name;
   }
-
-  $effect(() => {
-    if (!hover || disabled) return;
-    const dismiss = () => { tile = undefined; };
-    claimActiveSlip(dismiss);
-    return () => releaseActiveSlip(dismiss);
-  });
 
   function fit(choice: Choice) {
     if (disabled) return;
@@ -181,36 +170,21 @@
         </svg>
       </span>
     </button>
-    <figcaption class="papers">
-      {#if hover}
-        <aside id="provenance" class="tag">
-          <div class="sample">
-            <GearSwatch {palette} face={preview.baseId} slot={hover.slot} value={hover.value} />
-          </div>
-          <div>
-            <strong>{hover.label}</strong>
-            {#if fresh.includes(hover.value)}<b class="new">New</b>{/if}
-            {#if award}
-              <p>
-                {#if source}
-                  {source.books.map(wearerName).join(" & ")} · <span class="date">{pack.monthNames[source.date.month]} 1962{source.date.attempt === 2 ? " (retry)" : ""}</span>
-                {:else}
-                  <span class="book">Locked · <InlineSymbol id={award.affiliation} /> {award.color} {award.affiliation}</span>
-                {/if}
-              </p>
-              <p>{award.region === "world" ? "Full passport" : `All ${award.cities.length} ${pack.regionNames[award.region]} stamps`}</p>
-            {:else if hover.gear || hover.slot === "wardrobe"}
-              <p>Starting collection</p>
-            {/if}
-            {#if hover.wearer}<p>Worn by {wearerName(hover.wearer)}</p>{/if}
-          </div>
-        </aside>
-      {/if}
-      <div class="issued">{@render identity()}</div>
-    </figcaption>
   </figure>
   <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
-    <header>{@render header()}</header>
+    <header>
+      {@render header()}
+      <button type="button" class="passport" data-open-passport onclick={onpassport}>
+        <svg aria-hidden="true" viewBox="0 0 22 24" width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="2" y="1.5" width="17.5" height="21" rx="2" />
+          <path d="M5 1.5v21M8.5 18h8M8 10.5h8.5" />
+          <circle cx="12.25" cy="10.5" r="4.25" />
+          <ellipse cx="12.25" cy="10.5" rx="1.65" ry="4.25" />
+        </svg>
+        Passport
+        <span aria-hidden="true">→</span>
+      </button>
+    </header>
     {#each shelves as shelf (shelf.sections[0]!.label)}
       <div class="shelf" style:flex-grow={shelf.lines}>
         {#each shelf.sections as { slot, items, cols, lines, label } (label)}
@@ -223,32 +197,39 @@
                 {@const active = selected(choice)}
                 {@const isNew = fresh.includes(value)}
                 {@const taken = !workbench && choice.wearer}
-                {@const removable = active && slot !== "baseId" && slot !== "hair" && value !== "none"}
+                {@const removable = !disabled && active && slot !== "baseId" && slot !== "hair" && value !== "none"}
                 {@const inspecting = hover?.value === value}
                 <button
                   type="button"
                   class="piece"
                   class:removable={removable && inspecting}
-                  class:labeled={shelf.labeled}
-                  {disabled}
-                  aria-disabled={taken ? true : undefined}
+                  aria-disabled={taken || disabled ? true : undefined}
                   data-piece={value}
                   aria-pressed={active}
                   aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · Worn by " + wearerName(taken) : "")}
-                  aria-describedby={inspecting ? "provenance" : undefined}
+                  aria-describedby={inspecting ? hintId : undefined}
                   tabindex={choice === anchor ? 0 : -1}
-                  onpointerenter={(e) => tile = e.currentTarget}
-                  onpointerleave={() => tile = undefined}
-                  onfocus={(e) => { if (e.currentTarget.matches(":focus-visible")) tile = e.currentTarget; }}
+                  onpointermove={(e) => {
+                    if (e.currentTarget !== pointed && !e.buttons) tile = pointed = e.currentTarget;
+                  }}
+                  onpointerleave={(e) => {
+                    if (pointed === e.currentTarget) pointed = undefined;
+                    if (tile === e.currentTarget) tile = undefined;
+                  }}
+                  onfocus={(e) => {
+                    if (e.currentTarget.matches(":focus-visible")) {
+                      pointed = undefined;
+                      tile = e.currentTarget;
+                    }
+                  }}
                   onblur={() => { if (inspecting) tile = undefined; }}
                   onkeydown={(e) => navigate(e, cols)}
                   onclick={() => fit(choice)}
                 >
                   <span class="print"><GearSwatch {palette} face={slot === "baseId" ? value as Person : look.baseId} {slot} {value} /></span>
                   {#if taken}
-                    <span class="label taken" aria-hidden="true"><span {@attach fitLine}>Taken</span></span>
+                    <span class="taken" aria-hidden="true">Taken</span>
                   {/if}
-                  {#if shelf.labeled}<span class="label"><span {@attach fitLine}>{choice.label}</span></span>{/if}
                   {#if active}
                     <b class="check" aria-hidden="true"><span>✓</span></b>
                   {:else if isNew}
@@ -262,6 +243,12 @@
       </div>
     {/each}
   </section>
+  {#if hover && tile}
+    {#key tile}
+      <GearTag id={hintId} anchor={tile} item={hover} {wardrobe} {workbench} {wearerName}
+        fresh={fresh.includes(hover.value)} ondismiss={() => tile = undefined} />
+    {/key}
+  {/if}
 </section>
 
 <style>
@@ -287,7 +274,7 @@
   .mirror :global(.agent-portrait) {
     position: absolute;
     inset: 0;
-    height: 107% !important;
+    height: 100% !important;
     object-position: center top;
     filter: drop-shadow(-0.45rem 0.55rem 0.55rem var(--border-paper));
   }
@@ -315,48 +302,6 @@
     background: var(--surface-manila);
     color: var(--surface-coffee);
   }
-  .papers {
-    position: absolute;
-    bottom: 4.5%;
-    width: 90%;
-    left: 5%;
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-    pointer-events: none;
-  }
-  .issued, .tag {
-    background: var(--light-lamp) var(--paper);
-    background-blend-mode: multiply;
-    box-shadow: var(--shadow-lifted);
-  }
-  .issued {
-    width: 100%;
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-5) var(--space-6);
-    outline: 0.19rem double var(--surface-ashtray);
-    outline-offset: -0.45rem;
-    rotate: -1deg;
-    line-height: 1.1;
-    pointer-events: auto;
-  }
-  .tag {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
-    max-width: 96%;
-    rotate: 1.5deg;
-    background-color: var(--surface-sticker);
-    line-height: 1.16;
-    overflow-wrap: anywhere;
-  }
-  .sample { width: 4rem; height: 3.25rem; flex-shrink: 0; }
-  .tag strong { font-size: var(--font-size-overlay-title); color: var(--surface-passport-allied); font-style: italic; }
-  .tag p { font-family: var(--font-ui); font-weight: 500; font-size: var(--font-size-body); text-wrap: balance; }
-  .book { text-transform: capitalize; }
-  .date { white-space: nowrap; }
   .case {
     position: absolute;
     inset: 4.6% 2.85% 4.6% 39.1%;
@@ -371,6 +316,25 @@
     min-width: 0;
   }
   header { align-items: center; justify-content: center; gap: var(--space-2); }
+  .passport {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-left: auto;
+    padding: var(--space-2) var(--space-4);
+    box-shadow: var(--shadow-document);
+    background: var(--surface-saffron) var(--paper);
+    background-blend-mode: multiply;
+    color: var(--surface-coffee);
+    font-size: var(--font-size-sheet-title);
+    border-radius: 0.2rem;
+    line-height: 1.1;
+    cursor: pointer;
+    flex: none;
+  }
+  .passport:is(:hover, :focus-visible) { background-color: var(--surface-sticker); }
+  .passport span { font-family: var(--font-ui); }
   .shelf, .tray { flex-basis: 0; min-height: 0; }
   .tray { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; gap: var(--space-1); }
   h3 {
@@ -411,9 +375,6 @@
     color: var(--surface-coffee);
   }
   .print { display: block; min-height: 0; min-width: 0; filter: drop-shadow(0.08rem 0.1rem 0.08rem var(--border-paper)); }
-  .piece.labeled { grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
-  .label { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; font-size: var(--font-size-body); line-height: 1; }
-  .label span { white-space: nowrap; width: max-content; }
   .piece[aria-pressed="true"] {
     background-color: var(--surface-saffron);
     outline: 2px solid var(--surface-saffron);
@@ -421,8 +382,10 @@
   }
   .piece:enabled { cursor: pointer; }
   .piece[aria-disabled="true"] { cursor: not-allowed; }
-  .piece[aria-disabled="true"] .print { opacity: 0.65; filter: grayscale(1); }
+  .piece:has(.taken) .print { opacity: 0.65; filter: grayscale(1); }
   .taken {
+    position: absolute;
+    inset: auto 0 0;
     font-family: var(--font-ui);
     font-size: var(--font-size-label);
     font-weight: 600;
@@ -435,12 +398,6 @@
     outline: 2px solid var(--signal-attention);
     outline-offset: 1px;
     transform: translateY(-2px);
-  }
-  .new {
-    margin-left: var(--space-1);
-    font-family: var(--font-ui);
-    font-size: var(--font-size-label);
-    color: var(--ink-stamp-soviet);
   }
   .corner {
     position: absolute;
@@ -476,9 +433,6 @@
     .case { gap: var(--space-1-5); }
     .case.dense { gap: var(--space-1); }
     .piece { padding: var(--space-1); }
-    .label { font-size: var(--font-size-label); }
     h3 { font-size: var(--font-size-card-title); }
-    .issued { padding: var(--space-4) var(--space-5); }
-    .sample { height: 2.5rem; width: 3.25rem; }
   }
 </style>

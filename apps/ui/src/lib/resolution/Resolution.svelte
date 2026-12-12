@@ -30,7 +30,7 @@
 {:else if view.phase === "over"}
   <MissionReport {view} {palette} onadvance={close && !session.readOnly ? () => close && session.send(close.command) : undefined} />
 {:else if view.phase === "upkeep"}
-  <Budget {view} {palette} {approvals} oncommand={(cmd) => session.send(cmd)} />
+  <Budget {session} {view} {palette} {approvals} />
 {:else if view.phase === "finished"}
   <AnnualReview {view} {palette} score={view.campaignStats.projectedScore!} final onadvance={session.readOnly ? undefined : onmenu} />
 {/if}

@@ -37,11 +37,11 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "wardrobe", kind: "subsystem", status: "ready", title: "Wardrobe",
-    principles: ["Show every piece that fits the selected operative.", "Check the hairline, ear and brim together.", "Keep ownership clear."],
+    principles: ["Keep the portrait clear and show names on hover or focus.", "Compare every compatible hairline, ear and brim.", "Edit the alias in its passport and return to the same outfit."],
   },
   {
     slug: "passports", kind: "subsystem", status: "ready", title: "Passports",
-    principles: ["Browse without switching identities.", "Reveal only the authorized mark.", "Keep visits with their booklet."],
+    principles: ["Browse and dress an alias without switching identities.", "Reveal only the authorized mark.", "Keep visits with their booklet."],
   },
   {
     slug: "travel-rewards", kind: "subsystem", status: "ready", title: "Travel Rewards",

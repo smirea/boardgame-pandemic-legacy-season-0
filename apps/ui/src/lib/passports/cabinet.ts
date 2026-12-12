@@ -90,6 +90,5 @@ export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean, o
   return rows.map((sections) => ({
     sections,
     lines: Math.max(...sections.map((s) => s.lines)),
-    labeled: !workbench && sections[0]!.slot !== "baseId" && columns(sections) <= 11,
   }));
 }

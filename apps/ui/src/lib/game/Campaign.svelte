@@ -9,7 +9,7 @@
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { canRequest, isPresent } from "#lib/session/attendance.ts";
-  import Booklets from "#lib/campaign/Booklets.svelte";
+  import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
   import Lobby from "#lib/campaign/Lobby.svelte";
@@ -192,7 +192,8 @@
           {:else if inventory}
             <GameBox {view} {palette} task={{ kind: "inventory" }} />
           {:else if stage === "passports" && booklets}
-            <Booklets {session} {view} {palette} color={booklets} onclose={() => booklets = undefined} />
+            <Booklets {view} {palette} color={booklets} controls={wardrobeControls(session, view, booklets)}
+              onclose={() => booklets = undefined} />
           {:else if stage === "briefcase"}
             <Briefcase {view} {palette} initial oncommand={!session.readOnly && view.viewerSeat ? cmd => session.send(cmd) : undefined} />
           {:else if stage === "forecast"}

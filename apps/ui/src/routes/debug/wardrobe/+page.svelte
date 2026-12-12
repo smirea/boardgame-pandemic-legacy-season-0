@@ -34,15 +34,16 @@
   const hats = $derived([{ id: "none", label: "No hat" }, ...collection("hat")]);
   const outfits = [{ id: "none", label: "Day suit" }, ...wardrobeCatalog.filter((item) => item.slot === "wardrobe")];
   let dialog: HTMLDialogElement;
-  let mode = $state<"hats" | "outfits">();
+  const modes = ["hats", "outfits"] as const;
+  let mode = $state<(typeof modes)[number]>();
   let sample = $state.raw<AgentAppearance>();
   const preview = $derived(sample ?? look);
   const columns = $derived(mode === "outfits" ? peopleIds.length : hats.length);
 
-  async function compare(selected: Booklet, group: "hats" | "outfits") {
+  async function compare(selected: Booklet) {
     book = selected;
     model = workbench.operatives[selected.color].person;
-    mode = group;
+    mode = "hats";
     await tick();
     dialog.showModal();
     dialog.querySelector<HTMLButtonElement>('.matrix [aria-pressed="true"]')?.focus();
@@ -59,8 +60,12 @@
 
 <CharacterBuilder {palette} {workbench}>
   {#snippet workbenchTools(selected)}
-    <button type="button" class="compare" aria-haspopup="dialog" onclick={() => compare(selected, "hats")}>Compare hats</button>
-    <button type="button" class="compare" aria-haspopup="dialog" onclick={() => compare(selected, "outfits")}>Compare outfits</button>
+    <button type="button" class="compare" aria-haspopup="dialog" onclick={() => compare(selected)}>
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="1" y="1" width="18" height="18" rx="1.5"/><path d="M10 1v18M1 10h18"/>
+      </svg>
+      Compare
+    </button>
   {/snippet}
 </CharacterBuilder>
 
@@ -103,6 +108,14 @@
           <strong>{people[preview.baseId].name}</strong>
           <button type="button" aria-label="Close" onclick={() => dialog.close()}>×</button>
         </header>
+        <div class="modes" role="group" aria-label="Compare">
+          {#each modes as group (group)}
+            <button type="button" aria-pressed={mode === group}
+              onclick={() => { mode = group; sample = undefined; }}>
+              {group}
+            </button>
+          {/each}
+        </div>
         {#if mode === "hats"}
           <div class="models" role="group" aria-label="Operatives">
             {#each peopleIds as id (id)}
@@ -137,12 +150,16 @@
 <style>
   button { cursor: pointer; }
   .compare {
-    padding: var(--space-2) var(--space-1-5);
-    color: var(--surface-passport-allied);
-    border: 1px solid currentColor;
-    font-size: var(--font-size-body);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-card-title);
   }
-  .compare:hover { background-color: var(--surface-sticker); }
+  .compare:hover { color: var(--surface-saffron); }
+  .modes { display: flex; gap: var(--space-1); }
+  .modes button { flex: 1; text-transform: capitalize; padding: var(--space-2); background: var(--surface-chrome); }
+  .modes button[aria-pressed="true"] { background: var(--surface-saffron); color: var(--surface-coffee); }
   dialog {
     width: 98dvw;
     height: 95dvh;

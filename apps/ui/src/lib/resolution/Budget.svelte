@@ -5,21 +5,24 @@
   import { tick, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import CitySpread from "#lib/game/CitySpread.svelte";
   import { contactPhoto } from "#lib/passports/prints.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import Briefcase from "./Briefcase.svelte";
   import { destinationLabel, itemLabel, priceList, type Article } from "./budget.ts";
 
-  let { view, palette, oncommand, approvals }: {
+  let { session, view, palette, approvals }: {
+    session: SessionView;
     view: PlayerView;
     palette: Palette;
-    oncommand: (cmd: Command) => void;
     approvals?: { count: number; total: number; mine: boolean };
   } = $props();
+  const oncommand = (cmd: Command) => session.send(cmd);
   const ledger = $derived(view.game!.upkeep!);
   const award = $derived(briefcaseAward(view.campaign, view.game!));
   const balance = $derived(ledger.budget - ledger.spent);
@@ -28,6 +31,9 @@
   const latest = $derived(ledger.bought.at(-1)?.purchase);
   const finish = $derived(view.options.find(o => o.command.type === "FINISH_UPKEEP"));
   let sheet: HTMLElement;
+  let update = $state<HTMLElement>();
+  let opener: HTMLButtonElement | undefined;
+  let receiptIndex = $state<number>();
   let receiptPage = $state(0);
   let aliasPage = $state(0);
   let wanted = $state<string>();
@@ -42,6 +48,9 @@
   const recipients = $derived(selected?.orders.filter(o => o.t === "asset") ?? []);
   const aliasSize = $derived(recipients.some(o => view.campaign.passports[o.passport].aliases[o.affiliation].name.length > 16) ? 6 : 12);
   const recipientIndex = $derived(recipients.findIndex(order => key(order) === recipient));
+  const order = $derived(recipients[recipientIndex]);
+  const applied = $derived(receiptIndex !== undefined ? ledger.bought[receiptIndex]?.purchase : undefined);
+  const passport = $derived(order ?? (applied?.t === "asset" ? applied : undefined));
   const entries = $derived(ledger.bought.map(({ purchase, cost }, index) => ({
     index, purchase, cost, name: itemLabel(purchase), destination: destinationLabel(view, purchase),
     refund: view.options.find(o => o.command.type === "REFUND" && o.command.index === index)?.command,
@@ -51,7 +60,6 @@
   const city = $derived(location && selected?.cities.includes(location) ? location : undefined);
   const candidate = $derived.by((): Purchase | undefined => {
     if (!asset) return selected?.orders.find(o => o.city === city);
-    const order = recipients[recipientIndex];
     if (!order || (asset.needsCity && !city)) return;
     return asset.needsCity ? { ...order, city } : order;
   });
@@ -65,7 +73,8 @@
     untrack(() => {
       const bought = submitted && isEqual(ledger.bought[submitted.index]?.purchase, submitted.order);
       submitted = undefined;
-      const focused = sheet?.contains(document.activeElement);
+      const focused = (update ?? sheet)?.contains(document.activeElement);
+      receiptIndex = undefined;
       confirm = false;
       receiptPage = lastPage;
       if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
@@ -80,7 +89,7 @@
   async function focusAfterChange(selector: string) {
     await tick();
     if (document.activeElement === document.body || document.activeElement?.matches(":disabled")) {
-      sheet?.querySelector<HTMLButtonElement>(selector)?.focus();
+      (update ?? sheet)?.querySelector<HTMLButtonElement>(selector)?.focus();
     }
   }
 
@@ -94,7 +103,15 @@
     placing = false;
     wanted = undefined;
     recipient = undefined;
+    receiptIndex = undefined;
     location = undefined;
+  }
+
+  function closePassport() {
+    if (recipient) location = undefined;
+    recipient = undefined;
+    receiptIndex = undefined;
+    void tick().then(() => opener?.focus({ preventScroll: true }));
   }
 
   function choose(item: Article, keyboard: boolean) {
@@ -117,7 +134,7 @@
   }
 
   function escape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || event.defaultPrevented || event.repeat || sheet.closest("[inert]")) return;
+    if (event.key !== "Escape" || event.defaultPrevented || event.repeat || applied || (update ?? sheet).closest("[inert]")) return;
     if (placing) showCities(false);
     else if (confirm) review(false);
     else if (event.target instanceof Element && sheet.contains(event.target) && event.target.closest(".order")) {
@@ -152,7 +169,7 @@
 
 <svelte:document onkeydown={escape} />
 
-<section bind:this={sheet} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
+<section bind:this={sheet} inert={!!passport} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
   <div class="catalog">
     <PaperSheet {palette} tilt={-1.3} stock="manila" elevated seed={6}>
       <div class="sheet">
@@ -177,12 +194,8 @@
           {#if !selected}
             <h2>{view.viewerSeat ? "No upgrades available" : "Shared budget"}</h2>
             <p>{view.viewerSeat ? "Finish upgrades to continue." : "Inspect the upgrades while the seated players decide."}</p>
-          {:else if placing && selected.orders.length && selected.cities.length}
-            <header>
-              <h2>{selected.name}</h2>
-              <button type="button" class="back" onclick={() => showCities(false)}>← Back</button>
-            </header>
-            <CitySpread cities={selected.cities} selected={city} onpick={(id) => { location = id; showCities(false); }} />
+          {:else if placing && !asset && selected.orders.length && selected.cities.length}
+            {@render cities(selected)}
           {:else}
             <div class="product">
               {#if asset?.category === "contact"}
@@ -205,37 +218,32 @@
               </div>
             {:else if selected.orders.length}
               {#if recipients.length}
+                <h3>Choose a passport</h3>
                 <div class="recipients">
-                  {#each recipients.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as order (key(order))}
-                    {@const alias = view.campaign.passports[order.passport].aliases[order.affiliation]}
-                    <button type="button" aria-pressed={recipient === key(order)} onclick={() => { wanted = selected.name; recipient = key(order); }}
-                      style:--seat={palette.seat[order.passport].color}>
-                      <AgentPortrait {palette} seat={order.passport} affiliation={order.affiliation} size="xs" transparent />
-                      <span>{alias.name}<small><InlineSymbol id={order.affiliation} labeled /> {alias.occupation && pack.occupationById[alias.occupation].name}</small></span>
+                  {#each recipients.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as target (key(target))}
+                    {@const alias = view.campaign.passports[target.passport].aliases[target.affiliation]}
+                    <button type="button" onclick={event => {
+                      opener = event.currentTarget;
+                      wanted = selected.name;
+                      recipient = key(target);
+                      confirm = false;
+                    }} style:--seat={palette.seat[target.passport].color}>
+                      <AgentPortrait {palette} seat={target.passport} affiliation={target.affiliation} size="xs" transparent />
+                      <span>{alias.name}<small><InlineSymbol id={target.affiliation} labeled /> {alias.occupation && pack.occupationById[alias.occupation].name}</small></span>
                     </button>
                   {/each}
                 </div>
-                {@render pages("Passports", aliasPage, Math.ceil(recipients.length / aliasSize) - 1, page => {
-                  aliasPage = page;
-                  recipient = undefined;
-                })}
-              {/if}
-              {#if selected.cities.length}
-                <button class="locate" type="button" onclick={() => { wanted = selected.name; showCities(true); }}>
-                  {#if city}<span><InlineSymbol id={pack.cityById[city].affiliation} /> {pack.cityById[city].name}</span> Change
-                  {:else}Choose a city <span>→</span>{/if}
-                </button>
-              {/if}
-              <div class="preview">
-                {#if candidate}
-                  {#if candidate.t === "asset"}<strong>{destinationLabel(view, candidate)}</strong>{/if}
-                  {#if candidate.t === "counter-surveillance"}
+                {@render pages("Passports", aliasPage, Math.ceil(recipients.length / aliasSize) - 1, page => aliasPage = page)}
+              {:else}
+                {@render locate(selected)}
+                <div class="preview">
+                  {#if candidate?.t === "counter-surveillance"}
                     {@const amount = view.game!.cities[candidate.city].surveillance}
                     <span><InlineSymbol id="surveillance" /> {amount} → {amount - 1}</span>
                   {/if}
-                {/if}
-                <button class="commit" type="button" disabled={!candidate} onclick={() => candidate && buy(candidate)}>Place · {selected.cost}</button>
-              </div>
+                  {@render place(selected)}
+                </div>
+              {/if}
             {:else}
               <p class="reason">{view.viewerSeat ? unavailable(selected) : "Only seated players can spend"}</p>
             {/if}
@@ -255,7 +263,14 @@
         <div class="bought" aria-live="polite">
           {#each entries.slice(receiptPage * pageSize, (receiptPage + 1) * pageSize) as item (JSON.stringify([item.index, item.purchase]))}
             <div class="entry">
-              <p>{item.name}<small>{item.destination}</small></p>
+              {#if item.purchase.t === "asset"}
+                <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
+                  onclick={event => { opener = event.currentTarget; receiptIndex = item.index; confirm = false; }}>
+                  {item.name}<small>{item.destination} →</small>
+                </button>
+              {:else}
+                <p>{item.name}<small>{item.destination}</small></p>
+              {/if}
               <b>{item.cost ? `−${item.cost}` : "Free"}</b>
               {#if item.refund}
                 <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && oncommand(item.refund)}>Refund</button>
@@ -292,8 +307,78 @@
   </div>
 </section>
 
+{#if passport}
+  <div class="update" bind:this={update} class:group={!!approvals}>
+    {#if placing && order && selected}
+      <div class="city-picker">
+        <PaperSheet {palette} stock="security" crease elevated>
+          <div class="sheet place">{@render cities(selected)}</div>
+        </PaperSheet>
+      </div>
+    {:else}
+      <Booklets {view} {palette} color={passport.passport} onclose={closePassport}
+        controls={wardrobeControls(session, view, passport.passport)}
+        upgrade={{
+          affiliation: passport.affiliation,
+          preview: order && { id: order.asset, city: city ?? null, dead: false, boxesChecked: 0 },
+          action: order ? placement : undefined,
+        }} />
+    {/if}
+  </div>
+{/if}
+
+{#snippet placement()}
+  {#if selected}
+    <div class="placement">
+      <div><small>Preview · {balance} available</small><strong>{selected.name}</strong></div>
+      {#if selected.cities.length}{@render locate(selected)}{/if}
+      {@render place(selected)}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet cities(item: Article)}
+  <header>
+    <h2>{item.name}</h2>
+    <button type="button" class="back" onclick={() => showCities(false)}>← Back</button>
+  </header>
+  <CitySpread cities={item.cities} selected={city} onpick={(id) => { location = id; showCities(false); }} />
+{/snippet}
+
+{#snippet locate(item: Article)}
+  <button class="locate" type="button" data-passport-action onclick={() => { wanted = item.name; showCities(true); }}>
+    {#if city}<span><InlineSymbol id={pack.cityById[city].affiliation} /> {pack.cityById[city].name}</span> <span class="change">Change</span>
+    {:else}Choose a city <span>→</span>{/if}
+  </button>
+{/snippet}
+
+{#snippet place(item: Article)}
+  <button class="commit" type="button" data-passport-action disabled={!candidate}
+    onkeydown={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}
+    onclick={event => candidate && event.detail < 2 && buy(candidate)}>Place · {item.cost}</button>
+{/snippet}
+
 <style>
   section { display: flex; align-items: center; justify-content: center; gap: var(--space-5); font-variant-numeric: tabular-nums; }
+  section[inert] { display: none; }
+  .update { position: absolute; inset: 2.6rem 0 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .update.group { bottom: 6.25rem; }
+  .city-picker { width: min(72rem, 90vw); }
+  .placement {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    border-top: 0.18rem double var(--surface-ashtray);
+    padding-top: var(--space-3);
+    line-height: 1.1;
+    font-family: var(--font-ui);
+  }
+  .placement small { font-weight: 500; }
+  .placement strong { display: block; font-style: italic; font-size: var(--font-size-sheet-title); line-height: 1.12; font-family: var(--font-print); }
+  .placement div { margin-right: auto; }
+  .placement .commit { white-space: nowrap; }
+  .placement .locate { font-size: var(--font-size-body); }
+  .change { font-family: var(--font-ui); font-size: var(--font-size-label); text-decoration: underline; text-underline-offset: 0.15em; }
   .catalog { width: 19rem; }
   .order { width: 35rem; }
   .receipt { width: 20rem; }
@@ -352,6 +437,8 @@
   .entry p { margin-right: auto; }
   .entry p, .placed strong, .preview strong { overflow-wrap: anywhere; }
   .entry button { font-size: var(--font-size-label); padding: var(--space-1); text-decoration: underline; }
+  .entry .revisit { margin-right: auto; min-width: 0; font-size: inherit; text-decoration: none; text-align: left; overflow-wrap: anywhere; }
+  .entry .revisit small { text-decoration: underline; text-underline-offset: 0.15em; }
   .entry b, nav small { white-space: nowrap; }
   .briefcase { display: flex; gap: var(--space-1); }
   .briefcase:empty { display: none; }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appearanceFor, gearById, gearSlots, type AliasView, type PassportColor, type Wardrobe } from "@repo/game";
+  import type { Snippet } from "svelte";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -12,7 +13,7 @@
   import seal from "./art/seal.webp";
   import diplomatic from "./art/diplomatic.webp";
 
-  let { alias, palette, wardrobe, color, draft, infections, scratch, onfit }: {
+  let { alias, palette, wardrobe, color, draft, infections, scratch, nameField, signature }: {
     alias: AliasView;
     palette: Palette;
     wardrobe: Wardrobe;
@@ -20,7 +21,8 @@
     draft: boolean;
     infections: number;
     scratch?: PassportDeskProps["scratch"];
-    onfit?: PassportDeskProps["onfit"];
+    nameField?: Snippet;
+    signature?: Snippet;
   } = $props();
   const affiliation = $derived(alias.affiliation);
   const appearance = $derived(appearanceFor(wardrobe, { color, affiliation }));
@@ -50,22 +52,24 @@
         <img src={crown} alt="" />
         {papers[affiliation].heading} <br />Passport
       </header>
-      <div class="name">
-        <strong {@attach fitLine}>{parts.at(-1)}</strong>
-        {#if parts.length > 1}<em {@attach fitLine}>{parts.slice(0, -1).join(" ")}</em>{/if}
-      </div>
+      {#if nameField}
+        {@render nameField()}
+      {:else}
+        <div class="name">
+          <strong {@attach fitLine}>{parts.at(-1)}</strong>
+          {#if parts.length > 1}<em {@attach fitLine}>{parts.slice(0, -1).join(" ")}</em>{/if}
+        </div>
+      {/if}
       <div class="origin"><InlineSymbol id={affiliation} />{affiliation}</div>
       {#if draft}<strong class="status">Unsigned</strong>
       {:else if alias.burned}<strong class="status">Burned<br />Permanently</strong>
-      {:else if !onfit}<img class="compass" src={compass} alt="" />{/if}
-      {#if onfit && alias.created && !alias.burned && !draft && !scratch}
-        <button type="button" data-change-outfit onclick={() => onfit?.(affiliation)}>Change outfit</button>
-      {/if}
+      {:else}<img class="compass" src={compass} alt="" />{/if}
       {#if infections}<strong class="illness">Chronic infection × {infections}</strong>{/if}
     </div>
   </div>
   <div class="signature">
-    {#if !draft}<span {@attach fitLine}>{alias.name}</span>{/if}
+    {#if signature}{@render signature()}
+    {:else if !draft}<span {@attach fitLine}>{alias.name}</span>{/if}
   </div>
   <CoverStrip {alias} {palette} {scratch} />
 </section>

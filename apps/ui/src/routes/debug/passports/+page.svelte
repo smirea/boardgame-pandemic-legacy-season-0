@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { AFFILIATIONS, PASSPORT_COLORS, booklets, pack, type Affiliation, type Command, type EngineState, type PassportColor } from "@repo/game";
-  import Booklets from "#lib/campaign/Booklets.svelte";
+  import {
+    AFFILIATIONS, PASSPORT_COLORS, applyFitting, booklets, markSeen, pack,
+    type Affiliation, type Command, type EngineState, type PassportColor, type Wardrobe,
+  } from "@repo/game";
+  import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import PassportDesk from "#lib/passports/PassportDesk.svelte";
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import Impression from "#lib/passports/travel/Impression.svelte";
@@ -27,7 +30,7 @@
   const mark = $derived(scene === "Batch" && !advance ? last - 1 : last);
   const loss = $derived(scene === "Mitigation" ? mitigation(color, affiliation) : undefined);
   let result = $state.raw<typeof source>();
-  const view = $derived(loss ? result ?? loss.view : example(source, scene, color, affiliation, last));
+  const view = $derived(result ?? loss?.view ?? example(source, scene, color, affiliation, last));
   const scratch = $derived.by(() => {
     const pending = loss;
     if (pending && !result) {
@@ -51,6 +54,12 @@
     result = undefined;
     message = "";
     closed = advance = false;
+  }
+
+  function edit(change: (wardrobe: Wardrobe) => void) {
+    const wardrobe = structuredClone(view.campaign.wardrobe);
+    change(wardrobe);
+    result = { ...view, campaign: { ...view.campaign, wardrobe } };
   }
 </script>
 
@@ -109,14 +118,20 @@
         <button type="button" onclick={() => closed = false} {@attach button => { button.focus({ preventScroll: true }); }}>Reopen desk</button>
       {:else}
         <Booklets {palette} view={turn.view} color={turn.color} onclose={() => closed = true}
-          session={{ player, localPlayers: away ? [] : [player], readOnly, send }} />
+          controls={wardrobeControls({ player, localPlayers: away ? [] : [player], readOnly, send }, turn.view, turn.color)} />
       {/if}
     {:else if closed}
       <button type="button" onclick={reset}>Reopen desk</button>
+    {:else if loss || scratch}
+      <PassportDesk {view} {palette} {color} initial={affiliation} onclose={() => closed = true} {scratch} />
     {:else}
-      <PassportDesk {view} {palette} {color} initial={affiliation} onclose={() => closed = true}
-        onfit={scene === "Read only" || loss ? undefined : (id) => message = "Outfit requested · " + id}
-        {scratch} />
+      <Booklets {view} {palette} {color} initial={affiliation} onclose={() => closed = true}
+        controls={scene === "Read only" ? undefined : {
+          owner: view.viewer,
+          viewer: view.viewer,
+          onfit: fit => edit(wardrobe => applyFitting(wardrobe, fit, "wardrobe")),
+          onseen: items => edit(wardrobe => markSeen(wardrobe, view.viewer, items)),
+        }} />
     {/if}
   {/key}
 </div>
