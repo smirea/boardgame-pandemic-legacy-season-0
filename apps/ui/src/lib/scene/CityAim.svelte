@@ -1,0 +1,132 @@
+<script lang="ts">
+  import { pack, type CityId } from "@repo/game";
+  import { DEFAULT_MODAL_SELECTOR, isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
+  import { CITY_POS } from "#lib/board/mapData.ts";
+  import { pxToRem } from "#lib/design/tokens.ts";
+  import { cityContext } from "#lib/game/orders.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { arrowCity, typedCity } from "./cityAim.ts";
+  import { MONTH_TRACK } from "./layout.ts";
+  import type { Table } from "./table.svelte.ts";
+
+  let { table, legalCities, cityOnly, oncity }: {
+    table: Table;
+    legalCities?: ReadonlySet<CityId>;
+    cityOnly: boolean;
+    oncity: (city: CityId) => void;
+  } = $props();
+
+  const help = $props.id();
+  let aimed = $state<CityId>();
+  let previous: HTMLElement | undefined;
+  let prefix = "";
+  let lastKey = 0;
+  const surface = $derived(table.surface);
+  const city = $derived(aimed ?? table.hovered ?? table.at[table.inHand]);
+  const target = $derived(pack.cityById[city]);
+  const marked = $derived(legalCities?.has(city));
+  const unavailable = $derived(cityOnly && !marked);
+  const label = $derived([target.name, cityContext(city), marked ? "Marked" : unavailable ? "Unavailable" : ""].filter(Boolean).join(" · "));
+  const position = $derived(surface?.toScreen(CITY_POS[city]));
+  const diameter = $derived.by(() => {
+    if (!surface || !position) return 0;
+    const { x, y } = CITY_POS[city];
+    return (surface.toScreen({ x: x + 26, y }).x - position.x) * 2;
+  });
+  const margin = $derived(surface?.toScreen({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY / 2 }));
+
+  function focus(event: FocusEvent & { currentTarget: HTMLButtonElement }) {
+    previous = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : undefined;
+    if (event.currentTarget.matches(":focus-visible")) {
+      aimed = unavailable ? legalCities?.values().next().value ?? city : city;
+    }
+    prefix = "";
+  }
+
+  function blocked() {
+    return document.hidden || isModalOpen(`:is(${DEFAULT_MODAL_SELECTOR}):not([inert], [inert] *)`);
+  }
+
+  function activate() {
+    if (aimed && !unavailable && !blocked()) oncity(aimed);
+  }
+
+  function keydown(event: KeyboardEvent & { currentTarget: HTMLButtonElement }) {
+    if (!surface || event.defaultPrevented || event.isComposing || event.metaKey ||
+        event.ctrlKey || event.altKey || isTyping(event) || blocked()) return;
+    if (event.key === "Escape") {
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      if (document.activeElement === event.currentTarget) event.currentTarget.blur();
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (!aimed) aimed = city;
+      else if (!event.repeat) activate();
+      return;
+    }
+    const next = arrowCity(city, event.key, surface);
+    if (next) {
+      aimed = next;
+      prefix = "";
+    } else {
+      const match = typedCity(city, event.timeStamp - lastKey < 900 ? prefix : "", event.key);
+      if (!match) return;
+      aimed = match.id;
+      prefix = match.prefix;
+      lastKey = event.timeStamp;
+    }
+    event.preventDefault();
+  }
+</script>
+
+{#if position && margin}
+  <button type="button" class="aim" aria-label={`Map · ${label}`} aria-disabled={unavailable}
+    aria-describedby={aimed ? help : undefined}
+    style:width={pxToRem(diameter)} style:left={pxToRem(position.x)} style:top={pxToRem(position.y)}
+    onfocus={focus} onblur={() => aimed = undefined} onkeydown={keydown} onclick={activate}></button>
+  {#if aimed || table.hovered}
+    <div class="place" style:left={pxToRem(margin.x)} style:top={pxToRem(margin.y)}>
+      <InlineSymbol id={target.affiliation} size="lg" />
+      <div>
+        <span aria-live={aimed ? "polite" : "off"}>{label}</span>
+        {#if aimed}<small id={help}>Arrows or type a city · Enter or Space to select · Esc to return</small>{/if}
+      </div>
+    </div>
+  {/if}
+{/if}
+
+<style>
+  .aim, .place {
+    position: absolute;
+    pointer-events: none;
+  }
+  .aim {
+    transform: translate(-50%, -50%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  .aim:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px var(--surface-map-margin), 0 0 0 5px var(--ink-paper), inset 0 0 0 2px var(--ink-paper);
+    clip-path: inset(18% -6px);
+  }
+  .place {
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-radius: 4px;
+    color: var(--surface-map-margin);
+    background: var(--ink-paper);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  small {
+    display: block;
+    font-size: var(--font-size-label);
+    font-weight: 400;
+  }
+</style>

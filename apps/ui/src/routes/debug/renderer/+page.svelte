@@ -52,7 +52,7 @@
   });
 
   function keydown(event: KeyboardEvent) {
-    if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
+    if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return;
     if (fixture !== "Free play") return;
     if (event.key.toLowerCase() === "z") table.undo();
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

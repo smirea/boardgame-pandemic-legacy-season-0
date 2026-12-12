@@ -74,7 +74,7 @@
     showGameBox?: boolean;
     boxAlert?: boolean;
     openedBoxesCount?: number;
-    oncityclick?: (city: CityId) => void;
+    oncityclick: (city: CityId) => void;
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
     onpawnclick?: (seat: PassportColor) => void;
     ondeckclick?: () => void;
@@ -395,6 +395,10 @@
 
   let lens = $state<PerspectiveCamera>();
   onDestroy(() => { table.surface = undefined; });
+  $effect(() => {
+    const city = table.hovered;
+    oncityhover?.(city, city && table.surface ? table.surface.toScreen(CITY_POS[city]) : null);
+  });
   let hoveredSeat = $state<PassportColor | null>(null);
   let hoveredGroupCity = $state<string | null>(null);
   let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -440,7 +444,8 @@
     invalidate();
   }
 
-  function handleSharedStandHover(city: string, over: boolean) {
+  function handleSharedStandHover(city: CityId, over: boolean) {
+    if (over || table.hovered === city) table.hover(over ? city : null);
     if (over) {
       clearGroupTimer();
       hoveredGroupCity = city;
@@ -574,7 +579,7 @@
 
   $effect(() => {
     if (!onhovercallout) return;
-    if (!hoveredSeat || !lens) {
+    if (!hoveredSeat || !lens || !table.surface) {
       onhovercallout(null);
       return;
     }
@@ -723,24 +728,8 @@
 
 <FoldedMap
   {sheet}
-  onhover={(city) => {
-    table.hover(city);
-    if (oncityhover) {
-      if (!city || !lens) {
-        oncityhover(null, null);
-      } else {
-        const at = CITY_POS[city];
-        const spot = sharedStandSpot(city, 1);
-        projectVec.set(spot.x, spot.y + 0.015, spot.z);
-        projectVec.project(lens);
-        const x = ((projectVec.x + 1) / 2) * $size.width;
-        const y = ((1 - projectVec.y) / 2) * $size.height;
-        void at;
-        oncityhover(city, { x, y });
-      }
-    }
-  }}
-  oncity={(city) => (oncityclick ? oncityclick(city) : table.clickCity(city))}
+  onhover={(city) => table.hover(city)}
+  oncity={oncityclick}
 />
 <HoverRing pose={poses.ring!} color={palette.attention} />
 

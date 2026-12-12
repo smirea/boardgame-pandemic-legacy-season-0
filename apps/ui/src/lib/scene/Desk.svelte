@@ -9,6 +9,7 @@
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import CityAim from "./CityAim.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
@@ -32,6 +33,7 @@
     satellites?: readonly BoardSatellite[];
     checkpoints?: readonly [CityId, CityId][];
     mapStickers?: MapStickerState;
+    cityOnly?: boolean;
     legalCities?: ReadonlySet<CityId>;
     riskSpotlights?: readonly BoardRiskSpotlight[];
     explosions?: readonly ExplosionSpec[];
@@ -62,6 +64,7 @@
     satellites,
     checkpoints,
     mapStickers,
+    cityOnly = false,
     legalCities,
     riskSpotlights,
     explosions,
@@ -81,6 +84,11 @@
     preserveDrawingBuffer = false,
     onready,
   }: Props = $props();
+
+  function selectCity(city: CityId) {
+    if (oncityclick) oncityclick(city);
+    else table.clickCity(city);
+  }
 
   let hot = $state(false);
   let attended = $state(false);
@@ -186,7 +194,7 @@
         {showGameBox}
         {boxAlert}
         {openedBoxesCount}
-        {oncityclick}
+        oncityclick={selectCity}
         {oncityhover}
         {onpawnclick}
         {ondeckclick} {onmonth} {onthreat}
@@ -197,6 +205,7 @@
       />
     </div>
   </Canvas>
+  <CityAim {table} {cityOnly} {legalCities} oncity={selectCity} />
 
   <div
     bind:this={calloutEl}

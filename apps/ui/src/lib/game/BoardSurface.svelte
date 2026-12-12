@@ -40,6 +40,10 @@
 
   function ignore() {}
 
+  function selectCity(city: CityId) {
+    if (!cityOnly || legalCities.has(city)) oncity(city);
+  }
+
   function inspect() {
     if (cityOnly) return;
     if (oninspect) return oninspect();
@@ -103,11 +107,11 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
-    oncityclick={oncity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? ignore : onbox}
+    {cityOnly} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? ignore : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
-      if (seat && cityOnly && view.game) oncity(view.game.players[seat].location);
+      if (seat && cityOnly && view.game) selectCity(view.game.players[seat].location);
       else if (seat) onperson(seat);
     }}
   />

@@ -55,7 +55,7 @@
     models: DeskModels;
     palette: Palette;
     onhot?: (hot: boolean) => void;
-    oncityclick?: (city: CityId) => void;
+    oncityclick: (city: CityId) => void;
   };
   let {
     table,
@@ -73,7 +73,9 @@
   let hoveredKey = $state<string | null>(null);
   let hoverZoom = $state<Record<string, number>>({});
 
-  function setHovered(key: string, over: boolean) {
+  function setHovered(piece: Placement, over: boolean) {
+    const { key, city } = piece;
+    if (city && piece.scale === undefined && (over || table.hovered === city)) table.hover(over ? city : null);
     if (over) {
       hoveredKey = key;
       if (hoverZoom[key] === undefined) hoverZoom = { ...hoverZoom, [key]: 1 };
@@ -323,25 +325,17 @@
       id, location: piece.location,
     }))}
     onclick={(event) => {
-      if (!piece.city || !oncityclick || piece.scale !== undefined) return;
+      if (!piece.city || piece.scale !== undefined) return;
       event.stopPropagation();
       oncityclick(piece.city);
     }}
     onpointerenter={(event) => {
       event.stopPropagation();
-      setHovered(key, true);
+      setHovered(piece, true);
     }}
-    onpointermove={(event) => {
-      if (!piece.city || !oncityclick || piece.scale !== undefined) return;
-      event.stopPropagation();
-      table.hover(piece.city);
-    }}
-    onpointerleave={() => {
-      if (piece.city && table.hovered === piece.city) table.hover(null);
-      setHovered(key, false);
-    }}
+    onpointerleave={() => setHovered(piece, false)}
   >
-    <Miniature {kit} {id} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(key, over)} />
+    <Miniature {kit} {id} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
     {#if id === "satellite"}
       <T.Mesh position.y={-0.056}>
         <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />
@@ -357,7 +351,7 @@
     rotation.x={-Math.PI / 2}
     onclick={(event) => {
       event.stopPropagation();
-      oncityclick?.(lr.city);
+      oncityclick(lr.city);
     }}
   >
     <T.Mesh position.z={-0.0001}>
