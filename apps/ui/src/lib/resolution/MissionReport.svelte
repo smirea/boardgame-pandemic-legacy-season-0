@@ -5,7 +5,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Tally } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
 
   let { view, palette, report, onadvance }: {
     view: PlayerView;
@@ -56,13 +56,13 @@
           <p>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
         {:else}
           <div class="ledger">
-            <p>Funding <b>{result.fundingBefore === result.fundingAfter ? `unchanged at ${result.fundingAfter}` : `${result.fundingBefore} → ${result.fundingAfter}`}</b></p>
+            <p><RuleTerm topic="funding" text="Funding" /> <b>{result.fundingBefore === result.fundingAfter ? `unchanged at ${result.fundingAfter}` : `${result.fundingBefore} → ${result.fundingAfter}`}</b></p>
             {#if retry}<p>{campaign.monthName} continues with a second attempt.</p>{/if}
             {#if report.surveillance.length}
-              <p><InlineSymbol id="surveillance" /> +1 surveillance{report.surveillance.length > 1 ? " each" : ""} · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
+              <p><RuleTerm topic="surveillance" symbol="surveillance" text="+1 surveillance" />{report.surveillance.length > 1 ? " each" : ""} · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
             {#if report.contamination.length}
-              <p><InlineSymbol id="medusa" /> Contaminated · {report.contamination.map((id) => pack.cityById[id].name).join(", ")}</p>
+              <p><RuleTerm topic="contamination" symbol="medusa" text="Contaminated" /> · {report.contamination.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
           </div>
         {/if}
@@ -74,8 +74,8 @@
         {/if}
       {/if}
       <footer>
-        <span><InlineSymbol id="incident" /> {stats.incidents} incident{stats.incidents === 1 ? "" : "s"}</span>
-        {#if stats.outbreaks}<span><InlineSymbol id="medusa" /> {stats.outbreaks} outbreak{stats.outbreaks === 1 ? "" : "s"}</span>{/if}
+        <span><RuleTerm topic="incident" symbol="incident" text={`${stats.incidents} incident${stats.incidents === 1 ? "" : "s"}`} /></span>
+        {#if stats.outbreaks}<span><RuleTerm topic="outbreak" symbol="medusa" text={`${stats.outbreaks} outbreak${stats.outbreaks === 1 ? "" : "s"}`} /></span>{/if}
         <button type="button" disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
       </footer>
     </article>

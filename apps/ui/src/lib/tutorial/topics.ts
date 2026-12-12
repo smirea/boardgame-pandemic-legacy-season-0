@@ -53,6 +53,7 @@ export const notes = {
     points: [
       "Leave three agents and mark the city. Everyone there loses one cover unless sheltered by a safehouse.",
       "Apply the bottom Threat card’s effect. Agents don’t spread to neighbors.",
+      "The mission ends if you need an agent or an Incident token and none are left.",
     ],
   },
   surveillance: {
