@@ -7,19 +7,19 @@
   import PlayingCard from "./PlayingCard.svelte";
 
   let {
-    cards, stock, count = $bindable(0), flipped = $bindable(false),
+    cards, stock, count = $bindable(0), flipped = $bindable(false), dealing = $bindable(false),
   }: {
     cards: readonly Card[];
     stock: CardStock;
     count?: number;
     flipped?: boolean;
+    dealing?: boolean;
   } = $props();
 
   const top = $derived(cards[count]);
   const held = $derived(cards[count - 1]);
   const remaining = $derived(cards.length - count);
   const faceUp = (card: Card) => card.face.kind === "legacy" || !card.back;
-  let dealing = $state(false);
 
   export function draw() {
     if (!top || dealing) return;
@@ -86,11 +86,13 @@
     display: grid;
     place-items: center;
     aspect-ratio: 250 / 350;
-    border: 1px dashed var(--border-strong);
     border-radius: 3.5% / 2.5%;
     color: var(--ink-muted);
   }
+  .slot:has(> span) { border: 1px dashed var(--border-strong); }
   .stock, .slide { width: 100%; display: block; }
+  .piles :global(.playing-card:has(img)) { aspect-ratio: auto; }
+  .piles :global(img) { height: auto; }
   .stock {
     border-radius: inherit;
     background: var(--surface-manila);

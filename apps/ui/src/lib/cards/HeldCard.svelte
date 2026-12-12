@@ -12,9 +12,9 @@
 </script>
 
 <button type="button" class:flipped disabled={!onturn || !card.back} aria-label="Flip drawn card" aria-pressed={flipped} onclick={onturn}>
-  <span class="front"><PlayingCard {stock} {card} /></span>
+  <span class="front" aria-hidden={flipped}><PlayingCard {stock} {card} /></span>
   {#if card.back}
-    <span class="back"><PlayingCard {stock} {card} reverse /></span>
+    <span class="back" aria-hidden={!flipped}><PlayingCard {stock} {card} reverse /></span>
   {/if}
 </button>
 
@@ -22,6 +22,7 @@
   button { width: 100%; display: block; position: relative; transform-style: preserve-3d; transition: transform 440ms var(--ease-mechanical); }
   button:enabled { cursor: pointer; }
   button.flipped { transform: rotateY(180deg); }
-  .front, .back { display: block; backface-visibility: hidden; }
-  .back { position: absolute; inset: 0; transform: rotateY(180deg); }
+  .front, .back { display: grid; align-items: center; backface-visibility: hidden; }
+  [aria-hidden="true"] { position: absolute; inset: 0; }
+  .back { transform: rotateY(180deg); }
 </style>

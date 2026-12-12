@@ -83,7 +83,7 @@ export async function printCard(
         resolution,
       );
     case "reference":
-      return paintReferenceCard(palette, face.seat, resolution);
+      return paintReferenceCard(palette, face.seat, resolution, face.stickers);
     case "extra":
     case "legacy":
     case "operations":

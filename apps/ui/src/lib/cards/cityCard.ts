@@ -55,7 +55,8 @@ function cardFrame(id: CityId) {
   const width = view;
   const height = CARD.height / scale;
   const x = Math.max(INNER.left, Math.min(INNER.right - width, at.x - CITY_AT.x / scale));
-  const y = Math.max(INNER.top, Math.min(INNER.bottom - height, at.y - CITY_AT.y / scale));
+  // The nameplate hides the top of the crop. Leave the northernmost cities below it.
+  const y = Math.max(INNER.top - PLATE / scale, Math.min(INNER.bottom - height, at.y - CITY_AT.y / scale));
   return {
     area: { x, y, width, height },
     scale,
@@ -188,7 +189,7 @@ function furniture(paint: Paint, palette: Palette, id: CityId) {
     paint.font = `800 ${size}px ${palette.font.display}`;
     spaced(paint, 1);
   } while (paint.measureText(name).width > room && size > 22);
-  paint.fillText(name, SPINE + 12, 36);
+  paint.fillText(name, SPINE + 12, 36, room);
   let small = 16;
   do {
     small -= 1;
@@ -196,7 +197,7 @@ function furniture(paint: Paint, palette: Palette, id: CityId) {
     spaced(paint, 0.3);
   } while (paint.measureText(city.country).width > room && small > 11);
   paint.fillStyle = palette.inkMuted;
-  paint.fillText(city.country, SPINE + 12, 54);
+  paint.fillText(city.country, SPINE + 12, 54, room);
 
   const tabHeight = 30;
   const tabY = CARD.height - 46;
@@ -292,9 +293,10 @@ function paperClip(paint: Paint, palette: Palette, x: number, y: number, turn: n
   paint.restore();
 }
 
-function stamp(paint: Paint, palette: Palette, text: string, color: string, x: number, y: number, turn: number) {
+function stamp(paint: Paint, palette: Palette, text: string, color: string, x: number, y: number, turn: number, scale = 1) {
   paint.save();
   paint.translate(x, y);
+  paint.scale(scale, scale);
   paint.rotate(turn);
   paint.globalAlpha = 0.86;
   paint.font = `800 31px ${palette.font.display}`;
@@ -365,7 +367,7 @@ function reportSlip(paint: Paint, palette: Palette, report: CityReport) {
   lines.forEach((line, index) => {
     const y = 16 + index * pitch;
     paint.fillStyle = line.alarm ? palette.stamp : palette.ink;
-    paint.fillText(line.text, 8, y);
+    paint.fillText(line.text, 8, y, width - 16);
     if (line.pips === undefined) return;
     for (let pip = 0; pip < 3; pip++) {
       paint.beginPath();
@@ -392,7 +394,7 @@ function reportSlip(paint: Paint, palette: Palette, report: CityReport) {
 function herePin(paint: Paint, palette: Palette, seat: PassportColor, at: { x: number; y: number }) {
   const color = palette.seat[seat].color;
   const dir = at.x > 165 ? -1 : 1;
-  const head = { x: at.x + 13 * dir, y: at.y - 33 };
+  const head = { x: at.x + 13 * dir, y: at.y < 169 ? at.y + 36 : at.y - 33 };
   paint.save();
   paint.lineCap = "round";
   paint.strokeStyle = palette.ink;
@@ -445,7 +447,10 @@ function herePin(paint: Paint, palette: Palette, seat: PassportColor, at: { x: n
 }
 
 function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot: { x: number; y: number }) {
-  if (marks.report) reportSlip(paint, palette, marks.report);
+  paint.save();
+  paint.beginPath();
+  paint.rect(SPINE, PLATE, CARD.width - SPINE, CARD.height - PLATE - 55);
+  paint.clip();
   if (marks.ruledOut) {
     const red = { color: palette.stamp, width: 9 };
     pencilLine(paint, [[SPINE + 22, PLATE + 26], [CARD.width - 24, CARD.height - 30]], { ...red, seed: 71 });
@@ -453,9 +458,13 @@ function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot:
   }
   if (marks.target) {
     pencilLoop(paint, targetSpot.x, targetSpot.y, 40, 34, { color: palette.stamp, width: 6, seed: 17 });
-    stamp(paint, palette, "TARGET", palette.stamp, 122, 266, -0.13);
   }
-  if (marks.shown) stamp(paint, palette, "SHOWN", palette.stampBlue, 126, marks.target ? 132 : 266, 0.09);
+  paint.restore();
+  const stampY = targetSpot.y > 235 ? 200 : 265;
+  const paired = marks.target && marks.shown;
+  if (marks.target) stamp(paint, palette, "TARGET", palette.stamp, paired ? 80 : 122, stampY, -0.13, paired ? 0.68 : 1);
+  if (marks.shown) stamp(paint, palette, "SHOWN", palette.stampBlue, paired ? 188 : 126, stampY, 0.09, paired ? 0.68 : 1);
+  if (marks.report) reportSlip(paint, palette, marks.report);
   if (marks.here) herePin(paint, palette, marks.here, targetSpot);
   if (marks.counted) countedTag(paint, palette, marks.counted);
 }

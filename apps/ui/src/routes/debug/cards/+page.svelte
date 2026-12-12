@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createMilestoneScenario, effectiveSurveillance, pack, PASSPORT_COLORS, type CityId, type PassportColor } from "@repo/game";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { groups, infection, type Card } from "#lib/cards/catalog.ts";
+  import { groups, infection, inspectionCopy, intensities, markReference, originalSide, referenceStickers, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS, type CardMarks } from "#lib/cards/cityCard.ts";
   import { loadCardStock } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
@@ -16,10 +16,13 @@
   let query = $state("");
   let picked = $state("");
   let reverse = $state(false);
+  let original = $state(false);
+  let stickers = $state<string[]>([]);
   let pin = $state<PassportColor>("green");
   let flags = $state<(keyof CardMarks)[]>([]);
   let intensity = $state(0);
   let gallery = $state<HTMLElement>();
+  let details = $state<HTMLElement>();
   let inspector = $state<HTMLDialogElement>();
 
   const needle = $derived(query.toLowerCase().trim());
@@ -27,6 +30,7 @@
     ...group,
     cards: group.cards.filter((card) =>
       !needle || [card.id, card.source, card.title, card.text,
+        card.face.kind === "reference" && referenceStickers.map(s => s.title).join(" "),
         typeof card.back === "object" && card.back?.text, group.name,
         "city" in card.face && pack.regionNames[pack.cityById[card.face.city].region],
       ].some((field) => field && field.toLowerCase().includes(needle)),
@@ -37,9 +41,10 @@
   const selected = $derived(cards.find((item) => item.id === picked) ?? cards[0]);
   const active = $derived(picked && visible.find((group) => group.cards.includes(selected!))?.id);
   const item = $derived(selected && updated(selected));
-  const text = $derived(reverse && item?.back ? (item.back === "player" ? "" : item.back.text) : item?.text);
+  const text = $derived(item && (original ? originalSide(item, reverse).text : inspectionCopy(item, reverse)));
 
   function updated(card: Card) {
+    if (card.face.kind === "reference") return markReference(card, referenceStickers.filter(s => stickers.includes(s.title)));
     return card.face.kind === "infection" && intensity ? infection(card.face.city, intensity) : card;
   }
 
@@ -68,6 +73,8 @@
   function select(id: string) {
     picked = id;
     reverse = false;
+    original = false;
+    details?.scrollTo(0, 0);
   }
 
   function jump(id: string) {
@@ -78,7 +85,7 @@
 
   function keydown(event: KeyboardEvent) {
     if (event.metaKey || event.altKey || event.ctrlKey || isEditableTarget(event.target)) return;
-    if (event.key.toLowerCase() === "f" && item?.back) reverse = !reverse;
+    if (!event.repeat && event.key.toLowerCase() === "f" && item?.back) reverse = !reverse;
   }
 </script>
 
@@ -87,6 +94,9 @@
 {#snippet controls()}
   <div class="tools">
     <button type="button" disabled={!item?.back} onclick={() => reverse = !reverse}>{reverse ? "Show front" : "Show back"} (F)</button>
+    {#if item && !("url" in item.face)}
+      <button type="button" aria-pressed={original} onclick={() => original = !original}>{original ? "Table card" : "Original print"}</button>
+    {/if}
     {#if item?.copies && item.copies > 1}<span>{item.copies} copies</span>{/if}
   </div>
 {/snippet}
@@ -120,7 +130,7 @@
                 aria-pressed={selected === card}
                 onclick={() => select(card.id)}
               >
-                <PlayingCard {stock} card={updated(card)} marks={stateOf(card)} thumbnail />
+                <PlayingCard {stock} card={updated(card)} marks={stateOf(card)} thumbnail="gallery" />
                 <span>{card.title}{card.copies > 1 ? ` ×${card.copies}` : ""}</span>
               </button>
             {/each}
@@ -132,13 +142,24 @@
     </div>
 
     {#if item}
-      <aside>
+      <aside bind:this={details}>
         {@render controls()}
         <button type="button" class="focus" class:wide={item.face.kind === "reference"} aria-label="Enlarge card" onclick={() => inspector?.showModal()}>
-          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} />
+          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} {original} />
         </button>
         <h2>{item.title}</h2>
-        {#if item.face.kind === "city"}
+        {#if original}
+          <small>{item.face.kind === "infection" ? "Blank stock · " : ""}{item.source}</small>
+        {:else if item.face.kind === "reference"}
+          <fieldset>
+            <legend>Reference stickers</legend>
+            {#each referenceStickers as sticker (sticker.title)}
+              <label><input type="checkbox" bind:group={stickers} value={sticker.title} />{sticker.title}</label>
+            {/each}
+            <button type="button" onclick={() => stickers = referenceStickers.map(s => s.title)}>Apply all</button>
+            <button type="button" disabled={!stickers.length} onclick={() => stickers = []}>Clear</button>
+          </fieldset>
+        {:else if item.face.kind === "city"}
           <fieldset>
             {#each keys as key (key)}
               <label><input type="checkbox" bind:group={flags} value={key} />{marks[key]}</label>
@@ -152,20 +173,20 @@
         {:else if item.face.kind === "infection"}
           <label>Starting intensity
             <select bind:value={intensity}>
-              {#each [0, 1, 2, 3] as level (level)}<option value={level}>{level}</option>{/each}
+              {#each intensities as level (level)}<option value={level}>{level}</option>{/each}
             </select>
           </label>
         {/if}
         <p>{text}</p>
-        <small>{item.source}</small>
+        {#if !original}<small>{item.source}</small>{/if}
       </aside>
       <dialog bind:this={inspector} aria-label="Card inspection">
-        <div class="closeup" class:wide={item.face.kind === "reference"}>
-          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} />
+        <div class="closeup" class:wide={!original && item.face.kind === "reference"}>
+          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} {original} />
           <div>
             {@render controls()}
             <h2>{item.title}</h2>
-            <p>{text}</p>
+            {#key text}<p tabindex="0">{text}</p>{/key}
             <button type="button" onclick={() => inspector?.close()}>Close</button>
           </div>
         </div>
@@ -210,7 +231,7 @@
   .focus { display: block; width: min(100%, 32vh); margin: 0 auto; cursor: zoom-in !important; }
   .focus.wide { width: 100%; }
   .tools, fieldset, label { display: flex; gap: var(--space-2); align-items: center; }
-  .tools { justify-content: space-between; }
+  .tools { justify-content: space-between; flex-wrap: wrap; }
   .tools button, fieldset button, select, .closeup button {
     background: var(--surface-desk);
     padding: var(--space-1) var(--space-2-5);
@@ -226,7 +247,12 @@
     color: var(--ink-primary);
   }
   dialog::backdrop { background: var(--signal-attention-halo); }
-  .closeup { display: grid; gap: var(--space-6); grid-template-columns: 62vh 22rem; }
-  .closeup.wide { grid-template-columns: min(54vw, 52rem) 22rem; }
-  .closeup > div { display: grid; align-content: start; gap: var(--space-4); max-height: 87vh; overflow: auto; }
+  .closeup { display: grid; align-items: start; gap: var(--space-6); grid-template-columns: 62vh 22rem; }
+  .closeup.wide { grid-template-columns: min(54vw, 72vh) 22rem; }
+  .closeup:has(:global(img)) { grid-template-columns: max-content 22rem; }
+  .closeup :global(.playing-card:has(img)) { aspect-ratio: auto; width: max-content; }
+  .closeup :global(img) { width: auto; height: auto; max-width: 64vw; max-height: 87vh; }
+  .closeup > div { display: flex; flex-direction: column; gap: var(--space-4); max-height: 87vh; }
+  .closeup > div > :not(p) { flex: none; }
+  .closeup p { overflow: auto; }
 </style>

@@ -15,31 +15,33 @@ export function send(world: World, command: Command) {
 }
 
 export function spreadScenario(kind: "Forecast" | "Tracking" | "Infection" | "Last card") {
-  const world = structuredClone(createMilestoneScenario("january-play", { playerCount: 2, seed: 7 }).state.world);
+  const point = kind === "Infection" ? "september-pearl" : "january-play";
+  const world = structuredClone(createMilestoneScenario(point, { playerCount: 2, seed: 7 }).state.world);
   const game = world.game!;
   if (kind === "Tracking") {
     activeAliasOf(world, game.active)!.assets.push({ id: "tracking-device", city: null, dead: false, boxesChecked: 0 });
     return send(world, { type: "ACTION", player: "p2", action: { a: "tracking-device-peek" } });
   }
 
-  if (kind === "Infection" || kind === "Last card") {
-    game.threatDeck = game.threatDeck.slice(0, kind === "Infection" ? 3 : 1);
-    if (kind === "Infection") {
-      game.threatDeck.splice(1, 0, {
-        kind: "infection", id: "infection-1", infectionId: "infection-1",
-        city: game.threatDeck[0]!.city, startingIntensity: 2,
-      });
-    }
+  if (kind === "Infection") {
+    const index = game.threatDiscard.findIndex(card => card.kind === "infection" && card.startingIntensity === 2
+      && game.threatDeck.some(threat => threat.city === card.city));
+    if (index === -1) throw new Error("Missing paired Infection and Threat cards");
+    const infection = game.threatDiscard.splice(index, 1)[0]!;
+    const city = game.threatDeck.findIndex(threat => threat.city === infection.city);
+    game.threatDeck.unshift(...game.threatDeck.splice(city, 1), infection);
+    game.threatStrataSizes = [game.threatDeck.length];
+  } else if (kind === "Last card") {
+    game.threatDiscard.push(...game.threatDeck.splice(1));
     game.threatStrataSizes = [game.threatDeck.length];
   }
-  removePlayerDeckCard(game, "event:forecast");
+  if (!removePlayerDeckCard(game, "event:forecast")) throw new Error("Missing Forecast in rehearsal deck");
   game.players["seat-1"].hand.push("event:forecast");
   return send(world, { type: "PLAY", player: "p1", play: { e: "forecast" } });
 }
 
 export function intensify(world: World) {
   const staged = stagePhase(world, "playing.actions", [{ t: "escalation", step: "intensify", escalationsLeft: 1 }]);
-  staged.game!.threatDiscard = staged.game!.threatDiscard.slice(0, 2);
   return send(staged, { type: "DECIDE", player: "p2", answer: { t: "escalation" } });
 }
 

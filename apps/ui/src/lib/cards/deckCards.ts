@@ -12,6 +12,7 @@ import {
 } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
+import type { ReferenceSticker } from "./catalog.ts";
 import { CARD } from "./cityCard.ts";
 
 /** Draws the canonical Surveillance Eye glyph inline at `(cx, cy)` matching `player/1803`. */
@@ -268,7 +269,7 @@ export function paintThreatCard(
   } while (cityFontSize > 16);
   paint.textAlign = "left";
   paint.textBaseline = "middle";
-  paint.fillText(upperCity, 0, -5);
+  paint.fillText(upperCity, 0, -5, maxPlateSpan);
 
   paint.fillStyle = palette.inkMuted;
   const upperCountry = city.country.toUpperCase();
@@ -280,7 +281,7 @@ export function paintThreatCard(
     countryFontSize -= 0.75;
     if (countryFontSize < 9.5) spaced(paint, 0);
   } while (countryFontSize > 7.5);
-  paint.fillText(upperCountry, 0, 16);
+  paint.fillText(upperCountry, 0, 16, maxPlateSpan);
   paint.restore();
 
   // Top-right Enemy Agent medallion.
@@ -316,7 +317,7 @@ export function paintThreatCard(
   } while (incTitleSize > 12);
   paint.textAlign = "left";
   paint.textBaseline = "top";
-  paint.fillText(upperInc, 34, barY + 10);
+  paint.fillText(upperInc, 34, barY + 10, CARD.width - 44);
 
   paint.fillStyle = palette.manila;
   spaced(paint, 0);
@@ -437,14 +438,14 @@ export function paintInfectionCard(
   paint.fillStyle = palette.inkMuted;
   paint.font = `700 10.5px ${palette.font.typewriter}`;
   spaced(paint, 0.5);
-  paint.fillText(city.country.toUpperCase(), CARD.width / 2, 177);
+  paint.fillText(city.country.toUpperCase(), CARD.width / 2, 177, CARD.width - 42);
 
   if (intensity > 0) {
     paint.fillStyle = palette.ink;
     paint.fillRect(16, 200, CARD.width - 32, 30);
     paint.fillStyle = palette.margin;
     paint.font = `800 14px ${palette.font.display}`;
-    paint.fillText(`STARTING INTENSITY · ${intensity}`, CARD.width / 2, 206);
+    paint.fillText(`SETUP · ${intensity} DISEASE ${intensity === 1 ? "CUBE" : "CUBES"}`, CARD.width / 2, 206);
   }
 
   // Bottom dark OUTBREAK band (Rules Y & Z)
@@ -464,7 +465,7 @@ export function paintInfectionCard(
   spaced(paint, 0);
   const outLines = wrapLines(
     paint,
-    "If 3 cubes are present, trigger an Outbreak: add 1 cube to each connected city and place an Outbreak token (max once per card).",
+    "At 3 cubes, place an Outbreak token here and add 1 cube to each connected city. Each city can outbreak once per card.",
     CARD.width - 32,
   );
   outLines.forEach((line, idx) => {
@@ -960,9 +961,11 @@ export function paintReferenceCard(
   palette: Palette,
   seat: PassportColor,
   resolution = 3,
+  stickers: readonly ReferenceSticker[] = [],
 ): HTMLCanvasElement {
   const W = 436;
-  const H = 270;
+  const stickerPitch = 63;
+  const H = 270 + Math.ceil(stickers.length / 2) * stickerPitch;
   const { canvas, context: paint } = makeCanvas(W, H, resolution);
   paint.fillStyle = palette.referenceCard;
   paint.fillRect(0, 0, W, H);
@@ -1002,7 +1005,7 @@ export function paintReferenceCard(
     ["agent", "NEUTRALIZE AGENT", "Remove 1 enemy agent here."],
     ["safehouse", "BUILD SAFEHOUSE", "Discard current city card here."],
     ["share", "SHARE INTEL", "Give/take current city card here."],
-    ["team", "DRIVE / FERRY TEAM", "Move an active team 1 city."],
+    ["team", "DRIVE / FERRY TEAM", "Move a team to an adjacent city."],
     ["identify", "IDENTIFY TARGET", "At safehouse: 3 cards of region."],
     ["assemble", "ASSEMBLE TEAM", "At safehouse: 5 of affiliation."],
     ["acquire", "ACQUIRE TARGETS", "Teams in targets complete op."],
@@ -1038,7 +1041,19 @@ export function paintReferenceCard(
     paint.fillStyle = palette.manila;
     paint.font = `500 10px ${palette.font.ui}`;
     spaced(paint, 0);
-    paint.fillText(sub, x + 31, y + 21);
+    paint.fillText(sub, x + 31, y + 21, colW - 36);
+  });
+
+  stickers.forEach(({ title, text }, index) => {
+    const x = 16 + (index % 2) * (colW + 8);
+    const y = 261 + Math.floor(index / 2) * stickerPitch;
+    roundedRect(paint, x, y, colW, stickerPitch - 5, 3);
+    paint.fillStyle = palette.manila;
+    paint.fill();
+    paint.fillStyle = palette.ink;
+    paint.font = `800 11.5px ${palette.font.display}`;
+    paint.fillText(title, x + 6, y + 4, colW - 12);
+    fitCopy(paint, text, `500 %px ${palette.font.ui}`, x + 6, y + 18, colW - 12, 38, 10);
   });
 
   paperGrain(paint, W, H, 191, 0.26);

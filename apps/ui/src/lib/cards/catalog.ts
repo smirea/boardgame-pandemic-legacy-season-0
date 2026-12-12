@@ -37,7 +37,7 @@ type Face =
   | { kind: "event" | "symptom" | "relapse" | "escalation"; art: string }
   | { kind: "satellite"; region: RegionId; art: string }
   | { kind: "alias"; affiliation: Affiliation; ability: string; cover: string }
-  | { kind: "reference"; seat: PassportColor }
+  | { kind: "reference"; seat: PassportColor; stickers: readonly ReferenceSticker[] }
   | { kind: "legacy" | "operations" | "extra"; url: string };
 
 export type Card = {
@@ -51,6 +51,18 @@ export type Card = {
 };
 
 export type CardGroup = { id: string; name: string; cards: readonly Card[] };
+
+export function originalSide(card: Card, reverse: boolean) {
+  return print(record(card.source), reverse ? "back" : "front");
+}
+
+export function inspectionCopy(card: Card, reverse: boolean) {
+  if (reverse) return card.back && card.back !== "player" ? card.back.text : "";
+  if (card.face.kind === "infection") {
+    return [card.text, pack.ruleByLetter.Y!.text, pack.ruleByLetter.Z!.text].join("\n\n");
+  }
+  return card.text;
+}
 
 function card(
   id: string,
@@ -78,14 +90,26 @@ const threats = pack.cities.map(({ id, name, incidentTitle, incidentText }) => {
   );
 });
 
+const legacyRecords = Object.values(pack.legacyArchive);
+const blanks = new Map<number, PrintRecord>();
+for (const item of legacyRecords) {
+  if (!/^(?:INFECTION|STARTING INTENSITY)\b/.test(item.front)) continue;
+  const level = Number(/STARTING INTENSITY\s+(\d+)/.exec(item.front)?.[1] ?? 0);
+  if (!blanks.has(level)) blanks.set(level, record(item.id));
+}
+export const intensities = [...blanks.keys()].sort((a, b) => a - b);
+
 export function infection(city: CityId, intensity: number): Card {
+  const blank = blanks.get(intensity);
+  if (!blank) throw new Error(`Missing Infection print for intensity ${intensity}`);
   const { name } = pack.cityById[city];
   return {
     id: `infection/${city}`,
     title: name,
     face: { kind: "infection", city, intensity },
-    text: `Starting intensity ${intensity}. Add one disease cube to ${name} when drawn.`,
-    source: "Write-in infection card",
+    text: [intensity ? print(blank, "front").text.split("\n").at(-1) : "No starting intensity.",
+      `Add one disease cube to ${name} when drawn.`].join(" "),
+    source: blank.id,
     copies: 1,
     back: print(record(`threat/${city}`), "back"),
   };
@@ -121,7 +145,6 @@ const satellites = pack.satellites.map(({ id, region, text }) =>
   ),
 );
 
-const legacyRecords = Object.values(pack.legacyArchive);
 const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const symptoms = pack.symptomNames.map((name) => {
@@ -158,7 +181,9 @@ function archived(id: string, kind: "legacy" | "operations", title: string): Car
 
 function legacy(id: string) {
   const item = pack.legacyArchive[id]!;
-  const label = item.marker === "continue" ? item.code : `${item.code} · ${item.marker}`;
+  const code = id.startsWith("legacy/sealed-") && !item.code.startsWith("sealed-")
+    ? `0005 · ${item.code}` : item.code;
+  const label = item.marker === "continue" ? code : `${code} · ${item.marker}`;
   return archived(id, "legacy", label);
 }
 
@@ -208,6 +233,32 @@ const aliases = entries
     );
   });
 
+function sticker(title: string, source: readonly string[] | undefined) {
+  const text = source?.find(line => line.startsWith(title) && !line.includes("\nRULE "));
+  if (!text) throw new Error(`Missing reference sticker: ${title}`);
+  return { title, text: text.slice(title.length).trim() };
+}
+
+export const referenceStickers = [
+  sticker("DISRUPT TRIAL", pack.doorArchive[35]),
+  sticker("CHANGE ALIAS", pack.boxArchive["0007"]),
+  sticker("CREATE CHECKPOINT", pack.boxArchive["0004"]),
+  sticker("ENTER/EXIT INFILTRATION SITE", pack.boxArchive["0006"]),
+  sticker("INFILTRATE", pack.boxArchive["0006"]),
+  sticker("GET TREATMENT", pack.doorArchive[36]),
+  sticker("DISABLE SATELLITE", pack.doorArchive[37]),
+  sticker("UNLOCK HATCHWAY", pack.doorArchive[39]),
+];
+export type ReferenceSticker = typeof referenceStickers[number];
+
+export function markReference(card: Card, stickers: readonly ReferenceSticker[]): Card {
+  if (card.face.kind !== "reference") throw new Error(`Cannot add reference stickers to ${card.id}`);
+  return {
+    ...card, face: { ...card.face, stickers },
+    text: [card.text, ...stickers.map(s => `${s.title}\n${s.text}`)].join("\n\n"),
+  };
+}
+
 const references = entries
   .filter((entry) => entry.id.startsWith("reference/"))
   .map((entry) => {
@@ -221,7 +272,7 @@ const references = entries
       entry.id,
       entry,
       `${seat[0]!.toUpperCase()}${seat.slice(1)} · Actions`,
-      { kind: "reference", seat },
+      { kind: "reference", seat, stickers: [] },
       null,
     );
   });
@@ -273,7 +324,9 @@ for (const group of groups) {
   for (const item of group.cards) {
     if (index.has(item.id)) throw new Error(`Duplicate card ${item.id}`);
     index.set(item.id, item);
-    sources.add(item.source);
+    originalSide(item, false);
+    if (item.back) originalSide(item, true);
+    if (item.id === item.source) sources.add(item.source);
   }
 }
 for (const entry of entries) {
@@ -321,7 +374,11 @@ export const stacks: CardGroup[] = entries
       cards.every((piece) => candidate.cards.includes(piece)),
     );
     if (!group || !cards.length) throw new Error(`Unknown card deck ${entry.id}`);
-    if (group.id === "operations" || group.id.startsWith("legacy-")) return group;
+    if (group.id === "operations" || group.id.startsWith("legacy-")) {
+      if (cards.length !== group.cards.length || new Set(cards).size !== cards.length)
+        throw new Error(`Incomplete or duplicate deck membership for ${entry.id}`);
+      return group;
+    }
     return {
       ...group,
       id: entry.id,

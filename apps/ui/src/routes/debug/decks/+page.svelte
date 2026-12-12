@@ -5,7 +5,7 @@
   import { draw, intensify, send, spreadScenario } from "./threat.ts";
   import DrawPile from "#lib/cards/DrawPile.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { drawPiles, stacks, type CardGroup } from "#lib/cards/catalog.ts";
+  import { drawPiles, inspectionCopy, stacks, type CardGroup } from "#lib/cards/catalog.ts";
   import { loadCardStock } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
 
@@ -17,6 +17,7 @@
   let selected = $state.raw<CardGroup>();
   let count = $state(0);
   let flipped = $state(false);
+  let dealing = $state(false);
   let pile = $state<DrawPile>();
   let dialog = $state<HTMLDialogElement>();
   let gallery = $state<HTMLElement>();
@@ -28,6 +29,7 @@
   let world = $state.raw<World>();
   let viewer = $state("p1");
   const view = $derived(world && viewFor(world, viewer));
+  const paused = $derived(!!view?.game?.pendingTop || !!view?.game?.outcome);
 
   function reset(kind: Parameters<typeof spreadScenario>[0]) {
     world = spreadScenario(kind);
@@ -48,6 +50,7 @@
     selected = deck;
     count = index ?? 0;
     flipped = false;
+    dealing = false;
     await tick();
     dialog?.showModal();
     if (index !== undefined) pile!.draw();
@@ -56,7 +59,7 @@
   function keydown(event: KeyboardEvent) {
     if (!dialog?.open || !pile || event.ctrlKey || event.altKey || event.metaKey || isEditableTarget(event.target)) return;
     if (event.key === "ArrowRight" && !event.repeat) pile.draw();
-    else if (event.key.toLowerCase() === "f") pile.turn();
+    else if (event.key.toLowerCase() === "f" && !event.repeat) pile.turn();
     else return;
     event.preventDefault();
   }
@@ -111,7 +114,7 @@
                   {#each deck.cards as card, i (i)}
                     <li>
                       <button type="button" class="tile" onclick={() => play(deck, i)}>
-                        <PlayingCard {stock} {card} thumbnail />
+                        <PlayingCard {stock} {card} thumbnail="gallery" />
                         <span><b>{i + 1}</b> {card.title}</span>
                       </button>
                     </li>
@@ -139,9 +142,13 @@
             <option value="spectator">Spectator</option>
           </select>
           <button type="button" onclick={() => world = structuredClone(world!)}>Refresh view</button>
-          <button type="button" disabled={!!view.game?.pendingTop || !view.game?.threatDiscard.length} onclick={() => world = intensify(world!)}>Intensify</button>
-          <button type="button" disabled={!!view.game?.pendingTop || !view.game?.threatDeckCount} onclick={() => world = draw(world!)}>Draw threat</button>
+          <button type="button" disabled={paused || !view.game?.threatDiscard.length} onclick={() => world = intensify(world!)}>Intensify</button>
+          <button type="button" disabled={paused || !view.game?.threatDeckCount} onclick={() => world = draw(world!)}>Draw threat</button>
+          {#if view.game}
+            <output>Deck {view.game.threatDeckCount} · Discard {view.game.threatDiscard.length}</output>
+          {/if}
         </div>
+        {#if view.game?.outcome}<p>{view.game.outcome.reason}</p>{/if}
         <div class="spread">
           <ThreatSpread {view} {stock} onorder={order} onclose={() => experiment?.close()} />
         </div>
@@ -155,20 +162,25 @@
           <button type="button" onclick={() => dialog?.close()}>Close</button>
         </div>
         <div class="stage">
-          <DrawPile cards={selected.cards} {stock} bind:this={pile} bind:count bind:flipped />
-          <div class="copy" aria-live="polite">
-            {#if held}
-              <h2>{held.title}{flipped ? " · Reverse" : ""}</h2>
-              <p>{flipped ? (held.back && held.back !== "player" ? held.back.text : "") : held.text}</p>
-            {:else}
+          <DrawPile cards={selected.cards} {stock} bind:this={pile} bind:count bind:flipped bind:dealing />
+          <div aria-live="polite">
+            {#if held && !dealing}
+              {#key flipped}
+                <div class="copy" tabindex="0">
+                  <h2>{held.title}{flipped ? " · Reverse" : ""}</h2>
+                  <p>{inspectionCopy(held, flipped)}</p>
+                </div>
+              {/key}
+            {:else if !held}
               <p>Draw the top card. Click the drawn card to flip it.</p>
             {/if}
           </div>
         </div>
         <div class="controls">
           <button type="button" disabled={!count} onclick={() => pile?.seek(0)}>Reset</button>
-          <button type="button" class="play" disabled={count === selected.cards.length} onclick={() => pile?.draw()}>Draw one →</button>
-          <button type="button" disabled={!held?.back} onclick={() => pile?.turn()}>Flip (F)</button>
+          <button type="button" class="play" disabled={dealing || count === selected.cards.length} onclick={() => pile?.draw()}>Draw one →</button>
+          <button type="button" disabled={dealing || !held?.back} onclick={() => pile?.turn()}>Flip (F)</button>
+          <button type="button" disabled={count >= selected.cards.length - 1} onclick={() => pile?.seek(selected!.cards.length - 1)}>Leave one</button>
         </div>
       {/if}
     </dialog>
@@ -211,7 +223,7 @@
   dialog { margin: auto; padding: var(--space-3) var(--space-6) var(--space-6); background: var(--surface-desk); color: var(--ink-primary); }
   dialog::backdrop { background: var(--signal-attention-halo); }
   .experiment { width: 94vw; }
-  .experiment .controls { margin-bottom: var(--space-3); }
+  .experiment .controls { margin-bottom: var(--space-3); flex-wrap: wrap; }
   .spread { height: 66vh; }
   .stage { display: grid; grid-template-columns: min(58vw, 94vh) 21rem; align-items: center; gap: var(--space-6); padding: var(--space-6) 0 var(--space-10); }
   .copy { max-height: 56vh; overflow: auto; line-height: 1.35; }
