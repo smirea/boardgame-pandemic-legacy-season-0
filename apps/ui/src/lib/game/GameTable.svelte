@@ -4,6 +4,7 @@
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
+  import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
   import { orderRoom, roomLabel, roomOrders, selectToken } from "#lib/infiltration/plan.ts";
@@ -61,6 +62,14 @@
   const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
+  const eventSelection = $derived(detail?.kind === "card" && detail.card.face.kind === "event"
+    ? new EventSelection(() => view, detail.seat, detail.id) : null);
+  const eventPlayer = $derived.by(() => {
+    if (passive || !eventSelection || !eventSelection.aim.event) return;
+    const holder = view.table.seats.find(s => s.seat === eventSelection.seat)?.player;
+    return holder && session.localPlayers.includes(holder) ? holder : undefined;
+  });
+  const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
   let preview = $state<string>();
   let pinned = $state.raw<{ id: string; city?: CityId }>();
@@ -121,6 +130,7 @@
   }
 
   const legal = $derived.by(() => {
+    if (aiming) return new Set(aiming.cities);
     if (tracking && !choice) return new Set<CityId>();
     if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
     const options = choice
@@ -177,6 +187,7 @@
   }
 
   let lastLog: number | undefined;
+  let lastTurn: string | undefined;
   $effect(() => {
     void session.revision;
     const hidden = covered;
@@ -185,10 +196,14 @@
       firstToken = "";
       pinned = undefined;
       preview = undefined;
+      const turn = [view.campaign.month, view.campaign.attempt, game?.turn, game?.active, view.viewer].join("/");
+      const sameTurn = lastTurn === turn;
+      lastTurn = turn;
       const latest = game?.recentLog.at(-1);
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
       lastLog = latest?.seq;
+      if (sameTurn && eventPlayer && !hidden) return;
       if (detail?.kind === "log" && game && !hidden) {
         const selectedPage = inspectedEntry === undefined ? -1 : spreads.findIndex(s => s.some(e => e.seq === inspectedEntry));
         page = selectedPage >= 0 ? selectedPage : Math.max(0, Math.min(page, spreads.length - 1));
@@ -225,6 +240,10 @@
   }
 
   function city(id: CityId) {
+    if (aiming) {
+      eventSelection?.pickCity(id);
+      return;
+    }
     if (pinned && !choice) {
       detail = { kind: "city", id };
       return;
@@ -294,6 +313,11 @@
 
   function key(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape") return;
+    if (aiming) {
+      eventSelection?.showMap();
+      event.preventDefault();
+      return;
+    }
     if (detail) return;
     if (pinned) {
       pinned = undefined;
@@ -313,10 +337,10 @@
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface covered={!!site} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
+  <BoardSurface covered={!!site && !aiming} cityOnly={!!aiming} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
   {@render marks()}
   {#if game && viewer}
-    {#if site}
+    {#if site && !aiming}
       {#key site}
         <div class="blueprint" transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
           <Blueprint {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
@@ -329,7 +353,7 @@
         </div>
       {/key}
     {/if}
-    <div class="top">
+    <div class="top" inert={!!aiming}>
       <button class="date" type="button" onclick={onmenu}>
         <span>{view.campaign.monthName}</span>
         <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
@@ -340,11 +364,11 @@
         {/each}
       </div>
     </div>
-    <div class="right">
+    <div class="right" inert={!!aiming}>
       <FieldNotes {view} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
       <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
-    <div class="bottom">
+    <div class="bottom" inert={!!aiming}>
       <PlayerHand {view} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
@@ -359,22 +383,27 @@
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
       </nav>
     </div>
-    {#if choice}
+    {#if choice && !aiming}
       {#key choice.choices}
         {#key choice.plan}
           <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
         {/key}
       {/key}
     {/if}
-    {#if detail?.kind === "card" && detail.card.face.kind === "event"}
+    {#if aiming && detail?.kind === "card"}
+      <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
+        <strong>{detail.card.title}</strong>
+        <span>{aiming.title}…</span>
+        <button type="button" {@attach el => { el.focus({ preventScroll: true }); }} onclick={() => eventSelection?.showMap()}>Back to card · Esc</button>
+      </section>
+    {:else if eventSelection && detail?.kind === "card"}
       {@const event = detail}
-      {@const holder = view.table.seats.find(s => s.seat === event.seat)?.player}
+      {@const holder = eventPlayer}
       {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
       <Scrim label={event.card.title} onclose={() => detail = null} clickaway rise>
         <div class="event">
-          <EventTable {view} stock={assets} seat={event.seat} cardId={event.id} revision={session.revision}
-            onplay={!passive && holder && session.localPlayers.includes(holder)
-              ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
+          <EventTable selection={eventSelection} stock={assets} allowMap
+            onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
             ondiscard={discard ? () => choose("Discard", [discard]) : undefined}
             onclose={() => detail = null} />
         </div>
@@ -582,6 +611,14 @@
   .targets strong { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .targets .ready { font-weight: 800; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
+  .aim {
+    position: absolute; z-index: var(--z-pick); left: calc(50% - 8rem); top: 5.65rem; translate: -50%;
+    display: flex; gap: var(--space-3); align-items: center; box-shadow: var(--shadow-slip);
+    background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-body);
+  }
+  .aim button { padding: var(--space-1) var(--space-2); background: var(--surface-desk); }
+  .aim button:hover { color: var(--signal-attention); }
   .event { width: min(95vw, 106rem); height: min(90vh, 62rem); }
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .stored { height: 66vh; }

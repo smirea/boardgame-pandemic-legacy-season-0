@@ -9,9 +9,10 @@
   import TableCards from "#lib/scene/TableCards.svelte";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, covered = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
+  let { table, covered = false, cityOnly = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
     covered?: boolean;
+    cityOnly?: boolean;
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
@@ -37,7 +38,10 @@
   let viewer: PlayerView["viewer"] | undefined;
   let disconnected: PlayerView | undefined;
 
+  function ignore() {}
+
   function inspect() {
+    if (cityOnly) return;
     if (oninspect) return oninspect();
     if (view.options.some((o) => o.command.type === "DRAW_PLAYER_CARDS")) onthreat();
     else ondeck();
@@ -99,14 +103,18 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {legalCities} riskSpotlights={targets} {onmonth} onthreat={inspect} oncityclick={oncity} ondeckclick={ondeck} ongameboxclick={onbox}
+    {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    oncityclick={oncity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? ignore : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
-      if (seat) onperson(seat);
+      if (seat && cityOnly && view.game) oncity(view.game.players[seat].location);
+      else if (seat) onperson(seat);
     }}
   />
   {#if root && table.surface && view.game}
-    <TableCards {root} {motion} {assets} {ondeck} {onthreat} oninspect={inspect} />
+    <div style="display: contents" inert={cityOnly}>
+      <TableCards {root} {motion} {assets} {ondeck} {onthreat} oninspect={inspect} />
+    </div>
   {/if}
 </div>
 

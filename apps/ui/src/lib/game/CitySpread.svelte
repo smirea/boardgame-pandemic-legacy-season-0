@@ -20,7 +20,7 @@
 <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
 <div {@attach feedback("CitySpread", () => ({ selected, cities }))}>
   {#each entries as city (city.id)}
-    <button type="button" disabled={unavailable?.has(city.id)} aria-pressed={typeof selected === "string" ? selected === city.id : selected?.includes(city.id)} onclick={() => onpick(city.id)}>
+    <button type="button" disabled={unavailable?.has(city.id)} aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
         <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
       </svg>

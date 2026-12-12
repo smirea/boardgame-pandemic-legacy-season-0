@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { eventTargets, pack, type CardId, type EventChoice, type EventDraft, type Play, type PlayerView, type SeatId } from "@repo/game";
+  import { pack, type EventChoice, type EventDraft, type Play, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -15,32 +15,34 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { label, printFor, summary } from "./labels.ts";
+  import type { EventSelection } from "./selection.svelte.ts";
 
-  let { view, stock, seat, cardId, revision, onplay, ondiscard, onclose }: {
-    view: PlayerView;
+  let { selection, stock, allowMap = false, onplay, ondiscard, onclose }: {
+    selection: EventSelection;
     stock: CardStock;
-    seat: SeatId;
-    cardId: CardId;
-    revision?: string;
+    allowMap?: boolean;
     onplay?: (play: Play) => void;
     ondiscard?: () => void;
     onclose: () => void;
   } = $props();
 
+  const { view, seat, cardId, aim } = $derived(selection);
   const tokenSymbols = { diseaseCubes: "medusa", incidents: "incident", agents: "agent" } as const;
   const prefix = $props.id();
   let targets = $state<HTMLDivElement>();
   const palette = $derived(stock.palette);
   const owner = $derived(view.game?.players[seat]);
-  const context = $derived({ revision: revision ?? view, seat, cardId, editable: !!onplay });
-  let draft = $derived.by((): EventDraft => { void context; return {}; });
-  let choosingCity = $derived.by(() => { void context; return false; });
-  let inspecting = $derived.by((): Card | null => { void context; return null; });
-  const aim = $derived(eventTargets(view, seat, cardId, draft));
+  let choosingCity = $state(false);
+  let inspecting = $derived.by((): Card | null => { void view; return null; });
+  $effect(() => selection.refresh());
   const card = $derived(aim.event && getCard("event/" + aim.event));
   const large = $derived(aim.groups.find(g => "cities" in g && g.cities.length > 8));
   const showCities = $derived(large && (choosingCity || aim.groups.length === 1));
   const groups = $derived(showCities ? [large!] : aim.groups.filter(g => g !== large));
+
+  $effect(() => {
+    if (selection.changed || !large) choosingCity = false;
+  });
 
   async function cityList(open: boolean) {
     choosingCity = open;
@@ -51,7 +53,7 @@
   }
 
   function choose(next: EventDraft) {
-    draft = next;
+    selection.choose(next);
     inspecting = null;
     if (choosingCity || !Object.keys(next).length) void cityList(false);
   }
@@ -133,6 +135,9 @@
             {#if "cities" in group}
               <div class="row">
                 <h3>{group.title}</h3>
+                {#if allowMap && group.cities.length}
+                  <button type="button" onclick={() => selection.showMap(group.title)}>Choose on map</button>
+                {/if}
                 {#if showCities && aim.groups.length > 1}
                   <button type="button" onclick={() => cityList(false)}>Back</button>
                 {/if}
@@ -159,9 +164,12 @@
             {/if}
           {/each}
           {#if !showCities && large && "cities" in large}
-            <button class="destination" type="button" onclick={() => cityList(true)}>
-              {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
-            </button>
+            <div class="row">
+              <button class="destination" type="button" onclick={() => cityList(true)}>
+                {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
+              </button>
+              {#if allowMap}<button type="button" onclick={() => selection.showMap(large.title)}>Choose on map</button>{/if}
+            </div>
           {/if}
         {/if}
       </div>
@@ -172,6 +180,8 @@
       {#if onplay && card}<small>Discard Event · No action</small>{/if}
       {#if !onplay}
         Inspection only{!aim.groups.length && aim.reason ? " · " + readable(view, aim.reason) : ""}
+      {:else if selection.changed}
+        The target changed. Choose again.
       {:else if aim.play}
         {summary(view, aim.play)}
       {:else if aim.reason}
@@ -180,8 +190,8 @@
     </div>
     {#if ondiscard}<button type="button" onclick={ondiscard}>Discard without playing</button>{/if}
     {#if onplay && card}
-      {#if Object.keys(draft).length}<button type="button" onclick={() => choose({})}>Clear</button>{/if}
-      <button class="play" type="button" disabled={!aim.play || choosingCity} onclick={() => aim.play && onplay?.(aim.play)}>Play Event</button>
+      {#if selection.picked || selection.changed}<button type="button" onclick={() => choose({})}>Clear</button>{/if}
+      <button class="play" type="button" disabled={!aim.play || choosingCity || selection.changed} onclick={() => aim.play && onplay?.(aim.play)}>Play Event</button>
     {/if}
   </footer>
 </section>
@@ -197,7 +207,7 @@
   header, footer, .row { display: flex; align-items: center; gap: var(--space-3); }
   header { border-bottom: 1px solid var(--border-strong); padding-bottom: var(--space-3); }
   footer { border-top: 1px solid var(--border-strong); padding-top: var(--space-3); }
-  header button, .row button { margin-left: auto; }
+  header button, .row button:first-of-type:not(.destination) { margin-left: auto; }
   footer div { flex: 1; font-size: var(--font-size-card-title); line-height: 1.25; }
   h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.1; text-transform: uppercase; }
   h2 { font-size: var(--font-size-display); }

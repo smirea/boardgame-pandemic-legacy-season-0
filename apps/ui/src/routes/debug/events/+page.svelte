@@ -3,6 +3,7 @@
   import { getCard } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock } from "#lib/cards/print.ts";
+  import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
   import { nameOf } from "#lib/game/orders.ts";
   import { entryText } from "#lib/game/history.ts";
@@ -19,10 +20,22 @@
   let closed = $state(false);
   let result = $state.raw<World>();
   let revision = $state(0);
-  const world = $derived(deal(base, event, holder, timing, crowded));
+  let staged = $state.raw<World>();
+  const initial = $derived(deal(base, event, holder, timing, crowded));
+  const world = $derived(staged ?? initial);
   const view = $derived(viewFor(result ?? world, observer ? "observer" : "p2"));
   const game = $derived(view.game!);
   const cardId = $derived("event:" + event);
+  const selection = $derived.by(() => {
+    void revision;
+    return new EventSelection(() => view, holder, cardId);
+  });
+  const sample = $derived.by(() => {
+    const actor = world.table.seats.find(s => s.seat === game.active)!;
+    const options = viewFor(world, actor.player).options;
+    return options.filter(({ command: c }) => c.type === "END_ACTIONS" || c.type === "DRAW_PLAYER_CARDS" ||
+      c.type === "ACTION" && (c.action.a === "drive" || c.action.a === "drive-team" || c.action.a === "neutralize-agent"));
+  });
   const payment = $derived(game.playerDiscard.find(c => c.id === cardId));
   const logs = $derived(game.recentLog.slice(-(game.totalLogCount - world.game!.log.length)));
   $effect(() => syncRosterFromView(view));
@@ -30,6 +43,7 @@
   function reset(id: EventId = event) {
     event = id;
     closed = false;
+    staged = undefined;
     result = undefined;
     revision++;
   }
@@ -66,6 +80,16 @@
         </label>
         <label><input type="checkbox" bind:checked={crowded} onchange={() => reset()} /> All pieces out</label>
         <label><input type="checkbox" bind:checked={observer} onchange={() => reset()} /> Read only</label>
+        {#if !result && !closed && sample.length}
+          <select aria-label="Advance the table" onchange={e => {
+            const picked = sample.find(s => s.key === e.currentTarget.value);
+            e.currentTarget.value = "";
+            if (picked) staged = send(world, picked.command);
+          }}>
+            <option value="">Advance the table…</option>
+            {#each sample as action (action.key)}<option value={action.key}>{action.label}</option>{/each}
+          </select>
+        {/if}
         <button type="button" onclick={() => reset()}>Deal again</button>
       </header>
       {#if closed || result}
@@ -85,7 +109,7 @@
         </section>
       {:else}
         {#key revision}
-          <EventTable {view} {stock} seat={holder} {cardId} onplay={observer ? undefined : play} onclose={() => closed = true} />
+          <EventTable {selection} {stock} onplay={observer ? undefined : play} onclose={() => closed = true} />
         {/key}
       {/if}
       <footer>
@@ -108,6 +132,8 @@
   header, footer, label, section { display: flex; align-items: center; gap: var(--space-4); }
   label { gap: var(--space-2); cursor: pointer; }
   header button { margin-left: auto; }
+  header { flex-wrap: wrap; gap: var(--space-3); }
+  select { max-width: 14rem; }
   footer { justify-content: space-between; font-variant-numeric: tabular-nums; }
   section { overflow: auto; justify-content: center; gap: var(--space-10); }
   section p { margin-block: var(--space-2); }

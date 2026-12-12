@@ -68,6 +68,10 @@ function eventWindow(world: EventSource, seat: SeatId, event: EventId): string |
     // 2. Playing an Event card from hand to satisfy a hand-limit check
     const isHandLimitWindow = topPending.t === "hand-limit" && topPending.seat === seat;
     if (!isCounterIntelWindow && !isHandLimitWindow) {
+      if (topPending.t === "escalation") {
+        return event === "counter-intelligence" ? "Wait for the Intensify step" : "Finish resolving Escalation first";
+      }
+      if (topPending.t === "hand-limit") return "Wait until the other hand is within its limit";
       return "Resolve the pending choice before playing an Event card";
     }
   }

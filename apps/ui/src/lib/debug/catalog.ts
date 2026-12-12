@@ -13,7 +13,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "events", kind: "subsystem", status: "ready", title: "Events",
-    principles: ["Play from the holder’s hand.", "Choose every passenger and destination.", "Keep hidden cards sealed until play."],
+    principles: ["Play from the holder’s hand.", "Keep valid picks when a teammate acts.", "Keep hidden cards sealed until play."],
   },
   {
     slug: "files", kind: "subsystem", status: "ready", title: "Field Files",
