@@ -8,11 +8,12 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning } from "./orders.ts";
-  import { entryText, visibleHistory } from "./history.ts";
+  import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning, teamLabel } from "./orders.ts";
+  import { entryText, type visibleHistory } from "./history.ts";
 
-  let { view, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, history, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
+    history: ReturnType<typeof visibleHistory>;
     localPlayers: readonly PlayerId[];
     passive: boolean;
     presenting: boolean;
@@ -50,13 +51,14 @@
     .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
+  const logId = $props.id();
   const log = $derived.by(() => {
-    const entries = visibleHistory(view);
-    if (game.pendingTop || view.phase !== "playing.actions") return entries.slice(0, 3);
+    if (game.pendingTop || view.phase !== "playing.actions") return history.slice(0, history[0]?.recalls ? 1 : 3);
+    if (history[0]?.t === "turn" && history[1]?.recalls) return [history[1]];
     const count = rows.length + (alert ? 1 : 0);
     const lines = crowded ? 2 : count > 15 ? 3 : count > 12 ? 5 : 8;
     let remaining = lines;
-    return entries.slice(0, 3).filter((item, index) => {
+    return history.slice(0, 3).filter((item, index) => {
       remaining -= Math.ceil(entryText(view, item).length / 29);
       return !index || remaining >= 0;
     });
@@ -251,10 +253,16 @@
       </footer>
     {/if}
   </PaperSheet>
-  <button class="history" type="button" onclick={onlog} aria-label="Open full action log">
+  <button class="history" type="button" onclick={onlog} aria-label="Open full action log" aria-describedby={log.length ? logId : undefined}>
     <strong>Action log <span>↗</span></strong>
-    {#each log as item (item.seq)}
-      <span class="line">{entryText(view, item)}</span>
+    {#each log as item, index (item.seq)}
+      <span class="line" id={index === 0 ? logId : undefined} class:recalling={!!item.recalls}>{entryText(view, item)}
+        {#if item.recalls && view.phase !== "playing.actions"}
+          {#each item.recalls as move}
+            <span class="recall">{teamLabel(move.team)} from {pack.cityById[move.from].name}</span>
+          {/each}
+        {/if}
+      </span>
     {/each}
   </button>
 </aside>
@@ -308,6 +316,8 @@
     padding: var(--space-3); box-shadow: var(--shadow-slip); line-height: 1.22; overflow-wrap: anywhere;
   }
   .history strong { justify-content: space-between; color: var(--signal-attention); font-size: var(--font-size-card-title); }
+  .recalling { color: var(--signal-attention); }
+  .recall { display: block; color: var(--ink-primary); margin-top: var(--space-1); }
   .line { border-top: 1px solid var(--border-strong); padding-top: var(--space-1); animation: enter var(--duration-standard) var(--ease-mechanical); }
   @keyframes enter { from { opacity: 0; translate: 0 -0.35rem; } }
 </style>

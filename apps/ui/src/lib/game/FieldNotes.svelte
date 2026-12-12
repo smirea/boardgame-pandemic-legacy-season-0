@@ -8,8 +8,9 @@
   import { pursuitWarning } from "./orders.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
-  let { view, palette, choosing, pinned, onpreview, oninspect }: {
+  let { view, recalled, palette, choosing, pinned, onpreview, oninspect }: {
     view: PlayerView;
+    recalled: ReadonlyMap<CityId, number>;
     palette: Palette;
     choosing: boolean;
     pinned?: { id: string; city?: CityId };
@@ -41,6 +42,7 @@
     {@const target = marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : undefined}
     {@const locations = target ? [target] : o.positions}
     {@const needsTeams = o.status === "active" && (locations.length === 1 || o.kind === "known-cities") && locations.some(p => p.required)}
+    {@const lost = o.status === "active" ? o.positions.filter(p => p.required && p.active < p.required && p.active + (recalled.get(p.city) ?? 0) >= p.required) : []}
     {@const warning = o.pursuit && pursuitWarning(o.pursuit)}
     <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || marked || o.status !== "active"}>
       {#snippet trigger()}
@@ -67,6 +69,9 @@
                   {#if marked}<b aria-label="Clear map marks">×</b>{/if}
                 </span>
                 {#if warning}<span class="danger">Pursuit fails on next spread</span>{/if}
+              {/if}
+              {#if lost.length}
+                <span class="danger">{lost.length === 1 ? pack.cityById[lost[0]!.city].name : lost.length + " cities"} uncovered</span>
               {/if}
             </div>
           </PaperSheet>

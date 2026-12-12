@@ -1,6 +1,6 @@
 import {
-  pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
-  type PlayerView, type RegionId,
+  isTeamActive, pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
+  type PlayerView, type RegionId, type TeamId,
 } from "@repo/game";
 import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { nameOf, readable, teamLabel, threatNames } from "./orders.ts";
@@ -15,7 +15,18 @@ const moveActions: Record<string, Action["a"]> = {
   "auth-405": "auth-405-move-team",
 };
 
-type HistoryLine = LogEntry & { passengers?: string[] };
+type Recall = { team: TeamId; from: CityId };
+type HistoryLine = LogEntry & { passengers?: string[]; recalls?: Recall[] };
+
+export function recalledCities(view: PlayerView, line?: HistoryLine) {
+  const cities = new Map<CityId, number>();
+  if (!line?.recalls || !view.game) return cities;
+  for (const move of line.recalls) {
+    const team = view.game.teams.find(t => t.id === move.team);
+    if (team && isTeamActive(team, move.from)) cities.set(move.from, 1 + (cities.get(move.from) ?? 0));
+  }
+  return cities;
+}
 
 export function visibleHistory(view: PlayerView) {
   let event: EventId | undefined;
@@ -26,7 +37,7 @@ export function visibleHistory(view: PlayerView) {
     if (entry.t === "action" || entry.t === "turn") event = undefined;
     if (entry.t === "move" || entry.t === "team-move") {
       // Group events can interleave several moves with symptoms and pursuit. Carried teams have their own source.
-      if (event === entry.by || entry.by === "teams-compromised") return false;
+      if (event === entry.by) return false;
       if (prior?.t !== "action" || prior.action !== (moveActions[entry.by] ?? entry.by)) return true;
       return entry.t === "move" && prior.seat !== entry.seat && entry.by !== "coordinator";
     }
@@ -52,7 +63,17 @@ export function visibleHistory(view: PlayerView) {
     return true;
   });
   const lines: HistoryLine[] = [];
+  let recalls: Recall[] = [];
   for (const entry of entries) {
+    if (entry.t === "team-move" && entry.by === "teams-compromised") {
+      if (entry.from && entry.from !== entry.to) recalls.push({ team: entry.team, from: entry.from });
+      continue;
+    }
+    if (entry.t === "incident" && recalls.length) {
+      lines.push({ ...entry, recalls });
+      recalls = [];
+      continue;
+    }
     const last = lines.at(-1);
     if (entry.t === "team-move" && entry.by === "transport-crew" &&
       last?.t === "team-move" && last.by === entry.by && last.from === entry.from && last.to === entry.to) {
@@ -165,7 +186,7 @@ export function historyCard(view: PlayerView, entry: LogEntry) {
   if (known && game.cities[known].exposedIntensity !== null) return infection(known, game.cities[known].exposedIntensity);
 }
 
-function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident" }>, detail: boolean) {
+function incidentText(view: PlayerView, entry: Extract<HistoryLine, { t: "incident" }>, detail: boolean) {
   const trigger = (entry.cities ?? [entry.city]).map(id => pack.cityById[id].name).join(" + ");
   const bottom = historyCard(view, entry)?.face;
   const city = bottom && "city" in bottom ? bottom.city : recordedInfection(entry.bottomCard);
@@ -198,6 +219,11 @@ function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident"
       return detail ? full(change) : `${source} · ${change}`;
     }
     case "teams-compromised": {
+      if (entry.recalls) {
+        const moves = entry.recalls.map(({ team, from }) => `${teamLabel(team)} from ${pack.cityById[from].name}`);
+        if (detail) return full(`Teams under surveillance outside safehouses return to Washington. ${moves.join(" · ")}`);
+        return `${source} · ${moves.length} ${moves.length === 1 ? "team" : "teams"} recalled to Washington`;
+      }
       const shifted = outcome.replace(/^shifted: /, "");
       if (detail) return full(`Teams under surveillance outside safehouses return to Washington. ${shifted === "none" ? "No teams moved." : shifted}`);
       return `${source} · ${shifted === "none" ? "No teams moved" : "Teams sent to Washington"}`;

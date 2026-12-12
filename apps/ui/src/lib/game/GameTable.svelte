@@ -34,7 +34,7 @@
   import PlayerHand from "./PlayerHand.svelte";
   import { cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
-  import { entryText, historyCard, visibleHistory } from "./history.ts";
+  import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -70,6 +70,9 @@
   $effect(() => { table.stage.speed = session.playbackRate; });
   const view = $derived(session.view!);
   const game = $derived(view.game);
+  const reported = $derived(board?.beforeIncident() ?? view);
+  const history = $derived(visibleHistory(reported));
+  const recalled = $derived(recalledCities(reported, history[0]?.t === "turn" ? history[1] : history[0]));
   const issued = $derived(operations(view));
   const viewer = $derived(view.viewerSeat ?? game?.active);
   const readings = $derived(view.campaign.readings
@@ -110,8 +113,8 @@
   let inspectedEntry = $state<number>();
   const spreads = $derived.by(() => {
     if (detail?.kind !== "log") return [];
-    const lines = visibleHistory(view).map(entry => ({
-      seq: entry.seq, card: historyCard(view, entry), text: entryText(view, entry, true),
+    const lines = history.map(entry => ({
+      seq: entry.seq, card: historyCard(reported, entry), text: entryText(reported, entry, true),
     }));
     const pages: (typeof lines)[] = [];
     let remaining = 0;
@@ -438,8 +441,8 @@
       </div>
     </div>
     <div class="right" inert={!!detail}>
-      <FieldNotes {view} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders {view} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
+      <Orders {view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand {view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
@@ -529,7 +532,8 @@
                   <p><InlineSymbol id={fact.icon} /> {fact.text}</p>
                 {/each}
               {:else if detail.kind === "objective"}
-                {@const o = detail.objective}
+                {@const selectedObjective = detail.objective}
+                {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
                 <h2>{o.title}</h2>
                 <p>{o.description}</p>
                 {#if o.acquireRule}<p><strong>{o.acquireRule}</strong></p>{/if}

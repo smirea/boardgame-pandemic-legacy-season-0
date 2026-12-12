@@ -46,6 +46,10 @@
     untrack(() => table.hover(null));
   });
 
+  export function beforeIncident() {
+    return motion.pendingReports[0]?.before;
+  }
+
   export function resolving() {
     return motion.busy;
   }

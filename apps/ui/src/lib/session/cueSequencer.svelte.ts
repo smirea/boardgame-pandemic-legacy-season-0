@@ -126,7 +126,8 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       soundscape.playFoley("van-roll");
-      ctx.table?.pulseCity(item.to, `Team deployed to ${cityName(item.to)}`);
+      const verb = item.by === "teams-compromised" ? "recalled" : "deployed";
+      ctx.table?.pulseCity(item.to, `Team ${verb} to ${cityName(item.to)}`);
     },
   },
   "card-drawn": {
@@ -570,6 +571,7 @@ export class LiveCueSequencer {
   }
 
   ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false): void {
+    const bindings = cues.map(item => bindingFor(item?.cue));
     const reduced = table?.reduced;
     const ctx: CueHandlerContext = {
       view, cues,
@@ -579,9 +581,7 @@ export class LiveCueSequencer {
       triggerExplosion: (city, kind) => { if (!reduced) this.#triggerExplosion(city, kind); },
       triggerShake: (amp, durationMs) => { if (!reduced) this.#triggerShake(amp, durationMs); },
     };
-    for (const item of cues) {
-      bindingFor(item?.cue).run(item, ctx);
-    }
+    bindings.forEach((binding, i) => binding.run(cues[i]!, ctx));
   }
 
   #pushLine(text: string, kind: LiveLogLine["kind"]): void {

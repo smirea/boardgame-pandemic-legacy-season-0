@@ -217,3 +217,9 @@ On a private copy of July after `d74d15c`, I opened the objective from Inspect b
 - On turn 6, Spread pursuit opened Debrief 112. Continuing marked the objective failed and removed the forecast.
 
 I also placed five Satellites at a time in two staged layouts covering all six regions. In the built workbench at both sizes, Peking and its neighbors stayed readable. A second shadow from the elevated model had obscured distant labels, so only the light cone and region ring now mark its reach. No document scroll. No changes to the shared room. A fresh player has yet to judge how readily they spot the new tokens.
+
+### Paris and the recalled teams
+
+Replayed the July position immediately before the Paris draw on private copies, in Table and Turns and through Continue. The live campaign stayed on the July result. The bottom card was São Paulo. Neither the Paris flight nor the following face-down card disclosed a lost lead. The objective still showed one covered possibility until the card landed. The action log then named both recalls to Washington, Neutral 1 from Buenos Aires and Soviet 1 from Cairo. The African objective said “Cairo uncovered” without identifying the hidden target. Opening the full log gave the cause and both origins together.
+
+At 1440×932 and 1728×1117 the report survived a quick Begin turn and saving and reopening. Jo's drive to Atlanta cleared the temporary reminder and the full log retained the Incident. Normal and reduced motion both kept the explanation with no document overflow. This was a repeat of a recorded draw on isolated clients. The seats in July had played without that reminder.

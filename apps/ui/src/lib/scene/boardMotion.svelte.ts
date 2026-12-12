@@ -45,6 +45,7 @@ export class BoardMotion {
   flight = $state.raw<Flight>();
   reserved = $state.raw<Flight[]>([]);
   waiting = $state.raw<Flight[]>([]);
+  pendingReports = $state.raw<{ before: PlayerView; until: Flight }[]>([]);
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #backlog = $state(0);
@@ -81,6 +82,7 @@ export class BoardMotion {
     this.flight = undefined;
     this.reserved = [];
     this.waiting = [];
+    this.pendingReports = [];
   }
 
   restore(view: PlayerView) {
@@ -110,8 +112,8 @@ export class BoardMotion {
 
   accept(cues: readonly AnimationCue[], view: PlayerView, root: HTMLElement, spectator: boolean) {
     const before = this.#last;
-    if (before === view) return;
     const { overlay, sequenced } = partitionCues(cues);
+    if (before === view) return;
     const prev = before?.game;
     const game = view.game;
     // Shared readings can open doors and boxes before there is a board to animate.
@@ -140,12 +142,13 @@ export class BoardMotion {
       if (card && this.flight) returning = { id: this.flight.id, source: card.getBoundingClientRect() };
       this.#cancel(!!this.table.previousBoard && samePieces(this.table.previousBoard, boardOf(game)));
     }
-    if (this.#backlog >= 12) this.restore(before);
     this.#last = view;
     const flights = cardMoves(before, view, cues).map((move): Flight => ({
       ...move,
       source: returning?.id === move.id ? returning.source : typeof move.from === "object" ? handSlot(root, move.from, move.id)?.getBoundingClientRect() : undefined,
     }));
+    const incident = flights.findLast(move => move.cue?.cue === "incident");
+    if (incident) this.pendingReports = [...this.pendingReports, { before, until: incident }];
     this.waiting = [...this.waiting, ...flights.filter((move) => move.source && typeof move.from === "object" &&
       !this.reserved.some((arrival) => arrival.id === move.id))];
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
@@ -202,17 +205,18 @@ export class BoardMotion {
   async #perform(cues: readonly AnimationCue[], batch: Batch, context: CueRunContext) {
     const { view, flights, spectator } = batch;
     const table = this.table;
-    const reduced = context.reduceMotion();
+    const catchingUp = this.#backlog >= 12;
+    const reduced = context.reduceMotion() || catchingUp;
     const pending = new Set(cues);
     const deliver = (cue?: AnimationCue) => {
       if (cue && pending.delete(cue)) this.effects.ingest([cue], view, table, spectator);
     };
     const board = boardOf(view.game);
-    const change = async (target: Board) => {
+    const change = async (target: Board, duration = 480) => {
       if (!reduced && !samePieces(this.board, target)) {
         table.previousBoard = this.board;
         this.board = target;
-        await this.#progress("transfer", "Move the affected pieces", 480);
+        await this.#progress("transfer", "Move the affected pieces", duration);
         if (!context.alive()) return;
         table.previousBoard = undefined;
       }
@@ -287,7 +291,7 @@ export class BoardMotion {
         table.stage.poses.flight!.p = 0.5;
         focus();
         table.stage.tick(100_000);
-        if (reveal) await this.#progress("beat", "Read " + print.title, readingTime);
+        if (reveal && !catchingUp) await this.#progress("beat", "Read " + print.title, readingTime);
       } else {
         const steps: Step[] = [];
         if (reveal) steps.push(
@@ -303,6 +307,7 @@ export class BoardMotion {
         this.stock = { ...this.stock, [to]: [...this.stock[to], { id: flight.id, print }] };
       }
       this.flight = undefined;
+      if (cue?.cue === "incident") this.pendingReports = this.pendingReports.filter(item => item.until !== flight);
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
     this.stock = stockOf(view.game);
@@ -316,7 +321,8 @@ export class BoardMotion {
     for (const cue of pending) if (cue.cue !== "turn-changed") deliver(cue);
     const travel = this.#sync(view, !reduced, batch.modes);
     const start = table.elapsed;
-    await change(board);
+    const recall = cues.some(item => item.cue === "team-move" && item.by === "teams-compromised");
+    await change(board, recall ? 900 : 480);
     if (!context.alive()) return;
     this.effects.syncAtmosphere(view, table);
     if (!reduced && travel > 0) {

@@ -963,6 +963,7 @@ export class GameSession implements SessionView {
   #receive(snapshot: TableSnapshot): void {
     const { view, revision, moment, ballots, cues } = snapshot;
     const changed = !!this.revision && this.revision !== revision;
+    const presenting = !!(this.moment || moment);
     this.view = view;
     this.moment = moment;
     this.revision = revision;
@@ -977,7 +978,7 @@ export class GameSession implements SessionView {
       if (this.#persist) LS.set({ name });
       this.#net.setName(name);
     }
-    if (changed && cues.length) {
+    if (changed && (cues.length || presenting)) {
       this.lastCues = [...cues];
       this.cueEpoch++;
       for (const listener of this.#transitionListeners) listener(cues, view);
