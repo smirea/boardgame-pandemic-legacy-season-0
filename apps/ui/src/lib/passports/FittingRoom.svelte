@@ -543,6 +543,7 @@
     background: var(--ink-stamp-soviet);
     color: var(--surface-sticker);
   }
+  .labeled .new { top: 0; bottom: auto; }
   .piece .holder {
     height: 1.42rem;
     width: 1.42rem;

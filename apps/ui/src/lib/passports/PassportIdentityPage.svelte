@@ -4,6 +4,7 @@
   import "@fontsource/mrs-saint-delafield/latin-400.css";
   import type { Affiliation, AgentAppearance, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { resolveAppearanceLayers } from "#lib/agents/builderCatalog.ts";
   import { preloadAppearanceAssets, paintLayeredAppearance } from "#lib/agents/identity.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -40,6 +41,11 @@
   } = $props();
   let editing = $state(false);
   const parts = $derived(name.trim().split(/\s+/));
+  const pinSide = $derived.by(() => {
+    if (appearance.accessory === "none") return null;
+    const [collar, , , , pin] = resolveAppearanceLayers(appearance).fit;
+    return pin < collar ? "left" : "right";
+  });
   function photograph(look: AgentAppearance) {
     return (canvas: HTMLCanvasElement) => {
       let mounted = true;
@@ -54,7 +60,7 @@
   }
 </script>
 
-<header {@attach feedback("PassportPhotograph", () => ({ seat, affiliation }))}>
+<header data-lapel={pinSide} {@attach feedback("PassportPhotograph", () => ({ seat, affiliation }))}>
   <div class="photo"><div class="crop" class:hatted={appearance.hat !== "none"}>
     <canvas width="800" height="960" aria-label={name} {@attach photograph(appearance)}></canvas>
   </div></div>
@@ -145,6 +151,12 @@
     scale: 1.08;
     object-position: center top;
   }
+  [data-lapel] canvas {
+    scale: 1;
+    object-position: 20% center;
+  }
+  [data-lapel="right"] canvas { object-position: 90% center; }
+  [data-lapel="right"] .seal { left: -3%; }
   .seal,
   .details,
   .signature {
