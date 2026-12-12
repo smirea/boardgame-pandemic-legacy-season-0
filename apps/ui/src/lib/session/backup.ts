@@ -3,9 +3,14 @@ import { parseAssignments } from "./attendance.ts";
 import { presentTransition, readingIndex, readingPosition, type CampaignSave } from "./presentation.ts";
 import { loadReplay } from "./replay.ts";
 
-function recording(raw: unknown) {
+function recording(raw: unknown, source: string) {
   const parsed = parseGameRecording(raw);
   if (!parsed.id.trim() || typeof parsed.meta !== "object" || Array.isArray(parsed.meta)) throw new Error("Invalid recording");
+  try {
+    loadReplay(parsed);
+  } catch (cause) {
+    throw new Error(`The ${source} recording in this backup cannot be opened.`, { cause });
+  }
   return parsed;
 }
 
@@ -16,7 +21,7 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   const record = (raw as CampaignSave).record;
   let history: World[] | undefined;
   if (record !== undefined) {
-    save.record = recording(record);
+    save.record = recording(record, "current");
     if (needsRecordedDiscard(save.world)) {
       history = recordingFrames(save.record);
       save.world = recoverRecordedDiscard(save.world, history.at(-1)!);
@@ -27,13 +32,8 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
     if (!Array.isArray(pendingReplays)) throw new Error("Invalid pending recordings");
     const ids = new Set([save.record?.id]);
     save.pendingReplays = pendingReplays.map((rawRecord) => {
-      const pending = recording(rawRecord);
+      const pending = recording(rawRecord, "earlier");
       if (ids.has(pending.id)) throw new Error("Duplicate recording in backup");
-      try {
-        loadReplay(pending);
-      } catch (cause) {
-        throw new Error("An earlier recording in this backup cannot be opened.", { cause });
-      }
       ids.add(pending.id);
       return pending;
     });

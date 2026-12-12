@@ -249,6 +249,7 @@ export class GameSession implements SessionView {
   readonly #persist: boolean;
   readonly #temporary?: GameSessionOptions["temporary"];
   #name: string;
+  #requestedName: string | null = null;
   readonly #cursors = new CursorTracker();
   readonly #unsubCursors: () => void;
   readonly #sketch: SvelteSketch;
@@ -665,12 +666,9 @@ export class GameSession implements SessionView {
     const seats = this.#engine?.state.world.table.seats ?? this.view?.table.seats ?? [];
     const seat = seats.find((s) => s.player === playerId);
     if (!seat) return;
-    this.send({ type: "TAKE_SEAT", player: playerId, name: trimmed, seat: seat.seat });
-    if (playerId === this.player) {
-      this.#name = trimmed;
-      if (this.#persist) LS.set({ name: trimmed });
-      this.#net.setName(trimmed);
-    }
+    if (playerId === this.player) this.#requestedName = trimmed;
+    const reason = this.send({ type: "TAKE_SEAT", player: playerId, name: trimmed, seat: seat.seat });
+    if (reason && playerId === this.player) this.#requestedName = null;
   }
 
   exportSave(): CampaignSave | null {
@@ -966,6 +964,13 @@ export class GameSession implements SessionView {
     this.ballots = ballots;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
+    const name = this.#requestedName;
+    if (name && view.table.seats.some(seat => seat.player === this.player && seat.name === name)) {
+      this.#requestedName = null;
+      this.#name = name;
+      if (this.#persist) LS.set({ name });
+      this.#net.setName(name);
+    }
     if (changed && cues.length) {
       this.lastCues = [...cues];
       this.cueEpoch++;

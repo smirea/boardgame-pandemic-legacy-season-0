@@ -134,3 +134,7 @@ The shared library also recovered a failed write on the same instance, held conc
 Two reviews of the shared save library led to checks for overlapping writes, rename, delete, a reload on the same clock tick and an unavailable database. A rename now keeps the later turn, and queued writes cannot resurrect a deleted save. I pushed the shared patch as `9088e97` after all 56 engine checks and both laptop rehearsals passed. I restored 339 local fixtures, including 98 recordings. I rejected two deliberately bad files for a duplicate recording ID and an unreadable earlier attempt. All 1,456 earned commands through the first June result still replayed.
 
 The package inventory at the top describes the original audit. I installed the published `@stefan.inc/boardgame-engine@0.4.2` in the root, UI and game package. I compared the installed browser save library with release `86f0513` byte for byte. The other three shared packages still matched the registry.
+
+## Current recording validation
+
+After `11fdfe1`, tried importing a save with a null initial recording state from Continue. Both laptop sizes reported that the current recording could not be opened. Save and replay counts remained at 13 and 11 in one isolated browser and 24 and 18 in the other. The public backup parser also rejected an empty identifier, malformed step and invalid disclosure point in either recording slot. It accepted eight earned recordings covering 1,456 commands, and the restore sweep covered 345 staged saves and 98 recordings. The three intentionally invalid backups failed as expected.

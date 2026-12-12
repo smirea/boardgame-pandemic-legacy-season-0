@@ -50,3 +50,7 @@ I exercised a January report vote with the guest at 1440×932. During a host dis
 In a four-seat game on one screen I reproduced two Player 4 labels after removing Player 2 and adding a new person. With the fix the replacement took the open name Player 2. After I gave a different seat the name “player 2”, the new seat took Player 3. Both sizes kept all four identities distinct without document scroll. The one-seat January decision belongs to D03.
 
 On the result sheet at 1728×1117 the guest's Begin debrief button was enabled while connected, disabled during host loss and enabled again when the same room came back. Local signaling covered these cases. This did not exercise a production relay or a host takeover.
+
+## Host confirmation of names
+
+With the integrated fixes after `11fdfe1`, I hosted a January lobby and opened a second browser as Martin. Before the fix, leaving the host and editing the disconnected guest's name saved the refused name in the browser. After the fix, typed a new name without submitting it, interrupted the host, then reopened it. The guest field reverted to Martin while disabled, local storage stayed Martin and the field became editable again. Submitted Accepted after reconnecting and saw the new name on the host's passport controls and in guest storage. Changed it back. Repeated with the laptop sizes reversed, 1440×932 and 1728×1117. Neither document overflowed.

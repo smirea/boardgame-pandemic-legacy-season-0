@@ -414,12 +414,14 @@ test("a backup keeps an earlier unarchived attempt separate from the current rec
   expect(() => parseCampaignSave({ ...raw, pendingReplays: [next] })).toThrow();
 });
 
-test("backups reject unplayable archived attempts before they can replace a campaign", () => {
+test("backups reject unplayable current and archived attempts before they can replace a campaign", () => {
   const initial = createMilestoneScenario("prologue-play", { seed: 42, playerCount: 2 }).state.world;
   const saved = saveCampaign(initial, null);
   const earlier = createRecording(toSave(initial), { id: "previous", startedAt: 1 });
   for (const broken of [{ initial: null }, { id: " " }, { steps: [{}] }, { meta: { reading: { step: 5, index: 0 } } }]) {
-    expect(() => parseCampaignSave({ ...saved, pendingReplays: [{ ...earlier, ...broken }] })).toThrow();
+    const record = { ...earlier, ...broken };
+    expect(() => parseCampaignSave({ ...saved, record })).toThrow();
+    expect(() => parseCampaignSave({ ...saved, pendingReplays: [record] })).toThrow();
   }
 });
 
