@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  export { blankBoxes };
+</script>
+
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
@@ -8,6 +12,12 @@
 
   let { sheet, source }: { sheet: Insert; source: string } = $props();
 </script>
+
+{#snippet blankBoxes(count: number)}
+  <span class="boxes" aria-label={count === 1 ? "Empty box" : `${count} empty boxes`} role="img">
+    {#each Array(count) as _, i (i)}<i></i>{/each}
+  </span>
+{/snippet}
 
 {#snippet print(url: string)}
   <StoryArt kind="card" load={() => url}>
@@ -67,12 +77,17 @@
             <p>{@render copy(paragraph)}</p>
           {/if}
         {/each}
-        {#if slip.city}<small class="city">City</small>{/if}
-        {#if slip.boxes}
-          <span class="boxes" aria-label="{slip.boxes} boxes" role="img">
-            {#each Array(slip.boxes) as _, i (i)}<i></i>{/each}
-          </span>
+        {#if slip.example}
+          <figure>
+            <figcaption>Restriction · Example only</figcaption>
+            <blockquote>
+              <strong>{slip.example.title}</strong>
+              <p>{slip.example.text}</p>
+            </blockquote>
+          </figure>
         {/if}
+        {#if slip.city}<small class="city">City</small>{/if}
+        {#if slip.boxes}<div class="marks">{@render blankBoxes(slip.boxes)}</div>{/if}
       </div>
     </section>
   {/each}
@@ -112,8 +127,12 @@
   p + p { margin-top: var(--space-2); }
   b { white-space: nowrap; padding: var(--space-1) var(--space-3); background: var(--ink-paper); color: var(--surface-sticker); }
   .city { display: block; width: 10rem; margin-top: var(--space-2); border-bottom: 1px solid; }
-  .boxes { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
-  i { width: 1rem; height: 1rem; border: 1px solid; }
+  figure { margin: var(--space-4) auto 0; max-width: 26rem; font-size: var(--font-size-body); }
+  figcaption { color: var(--ink-stamp-allied); font-family: var(--font-typewriter); font-weight: 700; text-transform: uppercase; }
+  blockquote { padding: var(--space-3); border: 1px solid var(--border-paper); background: var(--surface-manila); }
+  .marks { margin-top: var(--space-2); }
+  .boxes { display: flex; gap: var(--space-2); }
+  i { width: 1em; height: 1em; border: 1px solid; background: var(--surface-sticker); }
   @container (width < 38rem) or (height < 34rem) {
     article { padding: var(--space-4); font-size: var(--font-size-body); line-height: 1.28; }
     section { padding: var(--space-2) var(--space-3); }

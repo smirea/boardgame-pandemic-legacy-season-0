@@ -35,8 +35,8 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import StoryArt from "./StoryArt.svelte";
-  import PackageInsert from "./PackageInsert.svelte";
-  import { packagePrint } from "./inserts.ts";
+  import PackageInsert, { blankBoxes } from "./PackageInsert.svelte";
+  import { packagePrint, printedFields } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
   import type { storyLine } from "./reading.ts";
@@ -78,14 +78,15 @@
   const turnLabel = $derived(objective
     ? (reverse ? "Show setup" : "Show objective")
     : (reverse ? "Show front" : "Show back"));
-  const face = $derived(reverse && sides[1] ? sides[1] : sides[0]!);
+  const face = $derived(reverse && !singleSide ? sides[1] ?? "" : sides[0]!);
   const text = $derived(face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
     .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
     .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
     .replace(/Open the following door(s?):\n/g, "Open door$1 ").trim());
   const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
-  const passages = $derived(body.split(/("[^"]*"|“[^”]*”)/g));
+  const fields = $derived(printedFields(ref, reverse, body));
+  const passages = $derived((fields?.intro ?? body).split(/("[^"]*"|“[^”]*”)/g));
   let ready = $state(false);
   let page = $state(0);
   let columns = $state(1);
@@ -96,7 +97,7 @@
   }
 
   $effect.pre(() => {
-    const legible = !print || transcript ? pages === 1 : !reverse || singleSide || !!sides[1];
+    const legible = !print || transcript ? pages === 1 : !!text;
     const quoted = passages.filter((_, index) => index % 2 === 1).join("");
     portraitInPrint = !!print && !transcript && hasHeadshot(reverse);
     captionInPrint = !!caption && legible &&
@@ -143,6 +144,11 @@
       <StoryArt kind="card" load={cardStock} bind:ready fallback={captionInPrint ? caption : undefined}>
         {#snippet children(assets)}
           <div class="card">
+            {#if text}
+              <p class="sr-only">{text}
+                {#if fields?.boxes}{fields.boxes} empty boxes.{:else if fields?.choices}All choices unmarked.{/if}
+              </p>
+            {/if}
             {#if singleSide}
               <PlayingCard stock={assets} card={print} {reverse} />
             {:else}
@@ -167,6 +173,18 @@
                 {#each passages as passage, index (index)}
                   {#if index % 2 === 1}{passage}{:else}<RulesCopy text={passage} />{/if}
                 {/each}
+                {#if fields?.boxes}
+                  <div class="marks">
+                    {@render blankBoxes(fields.boxes)}
+                    <RulesCopy text={fields.footer} />
+                  </div>
+                {:else if fields?.choices}
+                  <ul>
+                    {#each fields.choices as choice (choice)}
+                      <li>{@render blankBoxes(1)}{choice}</li>
+                    {/each}
+                  </ul>
+                {/if}
               </div>
             {/key}
           </div>
@@ -210,6 +228,9 @@
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); white-space: nowrap; }
   .mask { overflow: clip; }
   .briefing .copy { font-size: var(--font-size-sheet-title); }
+  .marks, ul { break-inside: avoid; margin-top: var(--space-2); }
+  .marks { display: grid; gap: var(--space-2); }
+  li { display: flex; align-items: center; gap: var(--space-2); border-top: 1px solid var(--border-paper); }
   .copy { height: 100%; column-width: 100cqw; column-gap: 0; column-fill: auto; white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--font-size-card-title); line-height: 1.4; transition: transform var(--duration-standard) var(--ease-mechanical); }
   nav { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }

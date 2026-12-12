@@ -16,6 +16,7 @@ type Slip = {
   city?: boolean;
   boxes?: number;
   each?: boolean;
+  example?: { title: string; text: string };
 };
 
 export type Insert = {
@@ -36,10 +37,31 @@ const symbols: Partial<Record<RuleId, AnySymbolId>> = {
 function rule(letter: RuleId): Slip {
   const entry = pages.find(page => page.rule === letter);
   if (!entry) throw new Error(`Missing rule insert ${letter}`);
-  const text = entry.text.replace("The sticker shows a sample Restriction card, EVALUATION: CURIOUS. The card reads: ", "Sample restriction · Evaluation: Curious\n")
+  const mark = `Rule ${letter} · p. ${pack.ruleByLetter[letter].page}`;
+  if (letter === "A") {
+    const [text, title, example] = entry.text.split(/\n\nThe sticker shows a sample Restriction card, (.+?)\. The card reads: /);
+    if (!text || !title || !example) throw new Error("Missing sample restriction in rule A");
+    return { title: entry.title, text, mark, example: { title, text: example } };
+  }
+  const text = entry.text
     .replace("Add Disease cubes to cities with a starting intensity.", "Add Disease cubes to cities with a starting intensity (1, 2 or 3).")
     .replace("+1 surveillance", "+1 Surveillance");
-  return { title: entry.title, text, icon: symbols[letter], mark: `Rule ${letter} · p. ${pack.ruleByLetter[letter].page}` };
+  return { title: entry.title, text, icon: symbols[letter], mark };
+}
+
+export function printedFields(ref: string, reverse: boolean, body: string) {
+  if ((ref === "legacy/03-07" && reverse) || (ref === "operations/81" && !reverse)) {
+    const count = body.match(/all (\d+) boxes are checked/)?.[1];
+    const boundary = body.indexOf(ref === "legacy/03-07" ? "\nKeep this card" : "\nWhen all");
+    if (!count || boundary < 0) throw new Error(`Missing printed boxes on ${ref}`);
+    return { intro: body.slice(0, boundary), boxes: Number(count), footer: body.slice(boundary + 1) };
+  }
+  if (reverse && (ref === "legacy/04-01" || ref === "legacy/08-10")) {
+    const boundary = body.lastIndexOf(":\n");
+    const choices = body.slice(boundary + 2).split("\n");
+    if (boundary < 0 || choices.length !== 4) throw new Error(`Missing report choices on ${ref}`);
+    return { intro: body.slice(0, boundary + 1), choices };
+  }
 }
 
 function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {

@@ -26,7 +26,6 @@
   let revision = $state(0);
   let readOnly = $state(false);
   let filed = $state(false);
-  const isPackage = $derived(reading.kind === "box" || reading.kind === "door");
   const palette = readPalette();
   let autoplayVoice = $state(true);
   let complete = $state(false);
@@ -191,9 +190,7 @@
       <strong>{reading.ref} · line {line}</strong>
       <label><input type="checkbox" bind:checked={autoplayVoice} /> Autoplay voice</label>
       <label><input type="checkbox" bind:checked={readOnly} /> Read only</label>
-      {#if isPackage}
-        <label><input type="checkbox" bind:checked={filed} /> Filed copy</label>
-      {/if}
+      <label><input type="checkbox" bind:checked={filed} /> Filed copy</label>
       <label><input type="checkbox" bind:checked={soundscape.prefersReduced} disabled={prefersReducedMotion()} /> Reduced motion</label>
       <button type="button" onclick={() => { revision++; complete = false; requests = 0; }}>Rejoin</button>
       <label><input type="checkbox" bind:checked={hold} disabled={requests > 0} /> Hold advances</label>
@@ -205,8 +202,8 @@
       {#if complete}<strong>Advance received</strong>{/if}
     </header>
     {#key revision}
-      {#if filed && isPackage}
-        {#key reading}
+      {#if filed}
+        {#key `${reading.id}/${reading.ref}/${line}`}
           <div class="filed"><ReadingPrint reading={readingForPlayers(reading, line)} {line} {palette} /></div>
         {/key}
       {:else}
