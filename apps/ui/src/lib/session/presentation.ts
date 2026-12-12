@@ -6,6 +6,7 @@ import {
   applyDecide,
   assessmentScore,
   buildAnimationCues,
+  clearGameEndArea,
   clearRestrictions,
   computeFinalScoreBreakdown,
   entriesSince,
@@ -242,7 +243,9 @@ export function presentTransition(
   }
   function tally() {
     if (!report) return;
-    for (const cue of queue) if (cue.cue === "game-ended" && cue.evaluation) signal(cue);
+    for (const cue of queue) {
+      if ((cue.cue === "game-ended" && cue.evaluation) || cue.cue === "funding-changed") signal(cue);
+    }
     moments.push({ kind: "tally", report });
     for (const cue of queue) {
       if (cue.cue === "card-destroyed" && cue.objectives && !cue.objectives.beforeReading) destroy(cue);
@@ -326,6 +329,12 @@ export function presentTransition(
         if (moment.kind === "reading" && score) moment.assessment = score;
         if (moment.kind === "reading" && moment.line === 0) {
           for (const cue of queue) {
+            if (cue.cue === "objective-resolved") {
+              const goal = before.game?.objectives.find(o => o.id === cue.objective);
+              if (!goal) continue;
+              const failure = before.campaign.attempt === 2 ? goal.debriefFailAttempt2 ?? goal.debriefFail : goal.debriefFail;
+              if (entry.ref === "debrief/" + (cue.status === "completed" ? goal.debriefComplete : failure)) signal(cue);
+            }
             if (cue.cue === "reading-modal" && cue.readingId === entry.id) signal(cue);
           }
         } else if (moment.kind === "handling" && moment.step === "destroyed" &&
@@ -393,7 +402,10 @@ export function presentTransition(
   const phase = phaseOf(after);
   if (phase !== phaseOf(before)) {
     if (phase === "setup.threat") moments.push({ kind: "ready", destination: "setup" });
-    if (phase === "upkeep") moments.push({ kind: "ready", destination: "upkeep" });
+    if (phase === "upkeep") {
+      for (const cue of queue) if (cue.cue === "phase-change" && cue.to === phase) signal(cue);
+      moments.push({ kind: "ready", destination: "upkeep" });
+    }
   }
   if (!moments.length) return null;
   for (const cue of queue) {
@@ -404,7 +416,9 @@ export function presentTransition(
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
   const initial = pending.filed ?? pending.before;
-  if (!index) return initial;
+  const current = pending.moments[index];
+  const cleared = current?.kind === "ready" && current.destination === "upkeep";
+  if (!index && !cleared && current?.kind !== "tally") return initial;
   const world = structuredClone(initial);
   const campaign = world.campaign;
   for (let i = 0; i < index; i++) {
@@ -462,6 +476,25 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       }
     }
   }
+  const report = pending.moments.findIndex(m => m.kind === "tally");
+  const grade = pending.moments[report];
+  if (grade?.kind === "tally" && report <= index) {
+    const { result, surveillance, contamination } = grade.report;
+    campaign.results.push(result);
+    campaign.funding = result.fundingAfter;
+    if (world.game?.outcome) {
+      world.game.outcome.evaluation = result.evaluation;
+      for (const objective of world.game.objectives) {
+        if (objective.status === "active") objective.status = "failed";
+      }
+    }
+    for (const city of surveillance) campaign.cities[city].surveillance++;
+    for (const city of contamination) {
+      campaign.cities[city].contaminated = true;
+      campaign.availableContaminationStickers--;
+    }
+  }
+  if (cleared && world.game) clearGameEndArea(world.game);
   return world;
 }
 

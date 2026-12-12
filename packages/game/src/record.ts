@@ -156,7 +156,10 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       !patch.some(({ p }) => p[2] === "escalationsInPlay")) rules.earlyEscalationDiscard = true;
     const readings = new Set<string>();
     for (const { p, v } of patch) {
-      if (p[1] !== "game" || !v || typeof v !== "object") continue;
+      if (!v || typeof v !== "object") continue;
+      if (p[2] === "readings" && "ref" in v && v.ref === "prologue-end" &&
+        "text" in v && typeof v.text === "string" && v.text.includes("card(s) to the Threat deck.")) rules.originalTrainingText = true;
+      if (p[1] !== "game") continue;
       if (p.length === 2 && "threatDiscard" in v && Array.isArray(v.threatDiscard) &&
         v.threatDiscard.some(card => card?.kind === "infection")) rules.earlyInfections = true;
       if (p[2] !== "log" || !("t" in v)) continue;

@@ -109,6 +109,11 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     const bottom = !cue && cues.some((c) => c.cue === "escalation" && c.step === "add-agents");
     moves.push({ id: card.id, print: threatCard(card), from: "threat", to: "threatDiscard", city: card.city, bottom, cue });
   }
+  if (setAside.size && !game.gameEndArea.length && cues.some(c => c.cue === "phase-change" && c.to === "upkeep")) {
+    const retained = prev.gameEndArea.filter(card => card.kind === "infection");
+    const top = retained.at(-1);
+    if (top) moves.push({ id: top.id, print: threatCard(top), from: "end", to: "reserve", infections: retained.length });
+  }
   for (const card of game.gameEndArea) {
     if (setAside.has(card.id)) continue;
     if (discarded.has(card.id)) {

@@ -1,8 +1,8 @@
-import type { AnimationCue, CityId, PassportColor, PlayerView } from "@repo/game";
+import { getsLateAttempt, type AnimationCue, type CityId, type PassportColor, type PlayerView } from "@repo/game";
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
-import { LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
+import { CUE_BINDINGS, LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
 import { boardOf, samePieces, travelMode, type Board, type Game } from "./board.ts";
 import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
 import type { Table } from "./table.svelte.ts";
@@ -65,7 +65,8 @@ export class BoardMotion {
     return this.table.syncFromView({
       at, activeSeats: game.seats.map((id) => passportForSeat(view, id)),
       inHand: passportForSeat(view, game.active),
-      crossedMonths: Array.from({ length: 12 }, (_, i) => i + 1 < view.campaign.month),
+      crossedMonths: Array.from({ length: 12 }, (_, i) => i + 1 < view.campaign.month ||
+        view.campaign.results.some(r => r.month === i + 1 && !getsLateAttempt(r, r.evaluation))),
       threatSlot: game.threatLevelIndex, animate, modes,
     });
   }
@@ -149,7 +150,11 @@ export class BoardMotion {
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    this.#queue.enqueue(cues, { view, flights, spectator, modes }, async (items, batch, context) => {
+    // A shared page can advance again before a previous card flight has landed.
+    const overlay = cues.filter(cue => CUE_BINDINGS[cue.cue].visual === "overlay");
+    if (overlay.length) this.effects.ingest(overlay, view, this.table, spectator);
+    const sequenced = cues.filter(cue => CUE_BINDINGS[cue.cue].visual !== "overlay");
+    this.#queue.enqueue(sequenced, { view, flights, spectator, modes }, async (items, batch, context) => {
       try {
         await this.#perform(items, batch, context);
       } catch (error) {
@@ -267,9 +272,10 @@ export class BoardMotion {
       this.flight = flight;
       if (from === "player" || from === "threat") this.stock = { ...this.stock, [from]: Math.max(0, this.stock[from] - 1) };
       if (!flight.source && (from === "first" || from === "end" || from === "playerDiscard" || from === "threatDiscard")) {
-        this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter((c) => c.id !== flight.id) };
+        const liftedPile = to === "threat" || (from === "end" && flight.infections);
+        this.stock = { ...this.stock, [from]: liftedPile ? [] : this.stock[from].filter((c) => c.id !== flight.id) };
       }
-      const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve");
+      const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve" || !!flight.infections);
       let focused = false;
       const focus = () => {
         if (focused || !flight.city) return;

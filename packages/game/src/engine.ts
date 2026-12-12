@@ -631,6 +631,7 @@ export interface RecordedRules {
   simultaneousPassports?: boolean;
   earlyInfections?: boolean;
   earlyEscalationDiscard?: boolean;
+  originalTrainingText?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
 }
@@ -718,7 +719,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       else evaluatePsych2(world);
       break;
     case "resolve-postgame":
-      resolveGameEndSteps(world);
+      resolveGameEndSteps(world, rules.originalTrainingText);
       break;
     case "clear-end-area":
       finishGameEndSteps(world, frame.surveillance, frame.contamination);

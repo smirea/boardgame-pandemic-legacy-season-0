@@ -66,8 +66,8 @@
     const end = endpoint(to, id);
     const p = Math.max(0, Math.min(1, motion.table.stage.poses.flight!.p!));
     if (to === "threat") end.flip = 180;
-    if (from !== "player" && from !== "threat" && from !== "reserve") return between(start, end, p);
-    if (from !== "reserve") start.flip = -180;
+    if (from === "player" || from === "threat") start.flip = -180;
+    else if (from !== "reserve" && !flight.infections) return between(start, end, p);
     if (flight.deal) return between(start, end, p);
     const target = city ? surface.toScreen(CITY_POS[city]) : null;
     const read = {
@@ -137,7 +137,7 @@
       {#if flight.infections}
         <div class="bottom-card">
           <strong>{flight.infections} Infection {flight.infections === 1 ? "card" : "cards"}</strong>
-          To Threat discard
+          {flight.to === "reserve" ? "Keep for future games" : "To Threat discard"}
         </div>
       {:else if flight.cue?.cue === "incident"}
         <div class="bottom-card">

@@ -91,6 +91,9 @@ test("a saved Prologue keeps its recording through the last debrief even after t
   const recording = createRecording(toSave(before));
   recordGameStep(recording, before, after, command);
   const pending = presentTransition(before, after)!;
+  const tally = pending.moments.findIndex(m => m.kind === "tally");
+  expect(pending.cues[tally]?.filter(cue => cue.cue === "game-ended").map(cue => cue.evaluation))
+    .toEqual([after.campaign.results.at(-1)!.evaluation]);
   const save = parseCampaignSave(saveCampaign(after, pending, recording));
   expect(save.record).toBeDefined();
   expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(pending.moments[0]!);
@@ -254,6 +257,26 @@ function failedTrials(month: "february-play" | "june-infiltration" | "september-
   engine.dispatch(command);
   return { before, after: engine.state.world, command };
 }
+
+test("the report publishes the grade, then the Legacy check returns Game End cards before the budget vote", () => {
+  const before = toSave(createMilestoneScenario("january-play", { seed: 42, playerCount: 3 })).world;
+  const card = before.game!.threatDiscard.pop()!;
+  before.game!.gameEndArea.push(card);
+  endGameNow(before, "Player deck empty");
+  before.stack = stackForPhase("over");
+  const engine = createGameSession({ world: before });
+  engine.dispatch({ type: "CONTINUE", player: "p1" });
+  const pending = presentTransition(before, engine.state.world)!;
+  const report = pending.moments.findIndex(m => m.kind === "tally");
+  expect(disclosedWorld(pending, report - 1).game!.outcome!.evaluation).toBeNull();
+  const during = disclosedWorld(pending, report + 1);
+  expect(during.game!.outcome!.evaluation).toBe("FAILING");
+  expect(during.game!.gameEndArea).toEqual([card]);
+  const ready = disclosedWorld(pending, pending.moments.findIndex(m => m.kind === "ready"));
+  expect(ready.game!.gameEndArea).toEqual([]);
+  expect(ready.game!.threatDiscard.at(-1)).toEqual(card);
+  expect(ready.campaign.results).toEqual(engine.state.world.campaign.results);
+});
 
 test("a failed June retires only the missed objectives being replaced, in the order prescribed by the debrief", () => {
   const { before, after } = failedTrials("june-infiltration");

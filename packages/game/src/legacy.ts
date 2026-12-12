@@ -40,6 +40,7 @@ import type {
   CampaignCity,
   EffectFrame,
   Evaluation,
+  Game,
   Passport,
   Purchase,
   World,
@@ -2918,7 +2919,7 @@ export function getsLateAttempt(c: Pick<Campaign, "month" | "attempt">, evaluati
   return evaluation === "FAILING" && c.attempt === 1 && c.month > 0 && c.month < 12;
 }
 
-export function resolveGameEndSteps(world: World): void {
+export function resolveGameEndSteps(world: World, originalTrainingText = false): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -2971,7 +2972,7 @@ export function resolveGameEndSteps(world: World): void {
       [
         `Step 1 (Check Objectives): ${completedCount} completed, ${failedCount} failed -> ${evaluation}.`,
         `${fundingNote} Because this is the Prologue (Rulebook p. 16), Steps 2 (Check Cities), 3 (Check Legacy Deck), and 5 (Prepare/Spend Budget) are skipped: no permanent changes are made, no Surveillance stickers are added, and January starts at Funding 5.`,
-        `Step 4 (Check Game End Area): Returned ${game.gameEndArea.length} card(s) to the Threat deck.`,
+        `Step 4 (Check Game End Area): Returned ${game.gameEndArea.length} card(s) to the Threat ${originalTrainingText ? "deck" : "discard pile"}.`,
         `Step 6 (Clean Up): Ready to play the Prologue again or advance to January.`,
       ].join("\n"),
     );
@@ -3116,14 +3117,18 @@ export function resolveGameEndSteps(world: World): void {
   pushEffect(world, { t: "clear-end-area", surveillance: surveillanceAdded, contamination: contaminationAdded });
 }
 
-export function finishGameEndSteps(world: World, surveillanceAdded: CityId[], contaminationAdded: CityId[]) {
-  const c = world.campaign;
-  const game = world.game!;
-  // Step 4: Check Game End Area (return Threat cards; Infection cards stay in campaign.infectionCards for future games)
-  const threatBack = game.gameEndArea.filter((t) => t.kind === "city");
+export function clearGameEndArea(game: Game) {
+  const threatBack = game.gameEndArea.filter(t => t.kind === "city");
   const infectionCount = game.gameEndArea.length - threatBack.length;
   game.threatDiscard.push(...threatBack);
   game.gameEndArea = [];
+  return { threatBack, infectionCount };
+}
+
+export function finishGameEndSteps(world: World, surveillanceAdded: CityId[], contaminationAdded: CityId[]) {
+  const c = world.campaign;
+  const game = world.game!;
+  const { threatBack, infectionCount } = clearGameEndArea(game);
   log(game, {
     t: "note",
     text: `Step 4 (Check Game End Area): returned ${threatBack.length} Threat card(s) to Threat discard${infectionCount > 0 ? `; retained ${infectionCount} Infection card(s) for future games` : ""}`,

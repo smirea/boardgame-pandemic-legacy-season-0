@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `9b0e3dc`, verified both draw formats, paired Escalations, Forecast through Intensify and restored interruptions Six checks passed with 167 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `ea289a3`, verified grade disclosure, Prologue judgment, calendar closure and Game End transfers before the budget vote Six checks passed with 168 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -100,7 +100,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Event and interruption audit | E07 E09 E10 B01–04 V01 | docs/playtests/event-check.md only | existing | Integrated `229ad1e`. Verified both corrections and resolved the short-deck interpretation. |
 | Print and collection audit | A04 A05 A08 V02 | docs/playtests/census-check.md only | existing | Integrated `c06b0c9`. [Census](docs/playtests/census-check.md) covers all 27 families. Asset failures still need recovery. |
 | Shared rooms and recovery | D02 D04 D05 B09 B10 | docs/playtests/network-check.md only | existing | Integrated. [Room evidence](docs/playtests/network-check.md) covers local signaling. The lead fixed and rechecked both reported failures. |
-| Draw and Threat matrix | E08 E10 E11 C09 V01 V03 | docs/playtests/threat-check.md only | existing | Integrated `db4ee7c`. [Draw matrix](docs/playtests/threat-check.md) records 24 pairings and 48 Threat faces. Escalation timing and pile labels verified. Check the budget handoff. |
+| Draw and Threat matrix | E08 E10 E11 C09 V01 V03 | docs/playtests/threat-check.md only | existing | Integrated `db4ee7c`. [Draw matrix](docs/playtests/threat-check.md) records 24 pairings and 48 Threat faces. Escalation timing, pile labels and the budget handoff verified. |
 | City stickers | G05–07 M04–09 B05 D07 V04 | PackageTask union in lib/game/surfaces.ts, lib/packages/{GameBox,Exposure,exposure,handling} and related sticker helpers, routes/debug/box, docs/playtests/center-check.md | existing | Integrated through `82431ec` with [rehearsal notes](docs/playtests/center-check.md). Verified shared order, disclosure and restore. Listening remains in G04. |
 | Reading affiliation in four hands | C02–04 C10 B03 F04 V04 | lib/game/PlayerHand.svelte, docs/playtests/hand-check.md | existing | Integrated `427ad24` through `a58d8d6`. Verified [stacks](docs/playtests/hand-check.md), printed affiliation, Undo focus and non-acting seats. Renderer expands upward. |
 | Printed faces and retry | A04 A05 A08 V02 | routes/debug/{cards,decks,story}, lib/cards/{print.ts,PlayingCard.svelte,DrawPile.svelte,ThreatSpread.svelte}, loadImageAsset in lib/agents/identity.svelte.ts, docs/playtests/print-recovery.md | existing | Integrated through `f4f47a8`. [Print recovery](docs/playtests/print-recovery.md). |
@@ -401,6 +401,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `857b598` | M11S G09 B04 H03 · [November setup](docs/playtests/november-check.md#immediate-setup-on-the-sealed-route) | Both sizes. Verified 96 controlled setups, 576 commands and 1,056 public positions through the Checkpoint and fourth reveal. Earlier and current replay timing preserved. |
 | 2026-12-12 · after `295c496` | E01 E10–11 M03 · [Setup order](docs/playtests/spring-check.md) and [loss timing](docs/playtests/threat-check.md) | Restored all 60 positions on both sides of the timing change. Both laptops showed the ninth city, named infections and funding in sequence. |
 | 2026-12-12 · after `9b0e3dc` | E08 E10 · [Escalations through the last step](docs/playtests/threat-check.md#escalations-through-the-last-step) | 96 pair histories, 304 resumptions, six additional recordings and both built laptop sizes. Game End timing at the budget handoff remains open. |
+| 2026-12-12 · after `ea289a3` | B05–07 G04 H06 M00 M10 · [Grade and calendar](docs/playtests/sound-check.md#evaluation-and-month-handoff), [Game End](docs/playtests/threat-check.md#game-end-before-the-budget-vote) | 89 positions matched on restore and replay. Verified meter changes, calendar poses, fast advances and the held piles in the built app. Listening remains open. |
 
 ### Milestone follow-through
 
@@ -423,16 +424,17 @@ Use this format for results and keep the current checkpoint above short enough t
 - [ ] A08, V02. Reconcile the older board transcription with the scan.
 - [x] E01, E10–11, M03. Finish the opening nine reveals before Rule B and starting intensity. Preserve resumed opening piles.
 - [x] E08, E10. Keep both Escalations faceup until resolution. Describe the forthcoming Game End transfer on the report.
-- [ ] E11, H06. Show cleared Game End piles when inspecting at Debrief complete, before voting to review the budget.
+- [x] E11, H06. Show cleared Game End piles when inspecting at Debrief complete, before voting to review the budget.
 
 - [x] M05, B09, H05. Verify named recipients, upgrade confirmations, budget pencil marks and the completed result.
 - [x] M05, C02–04, G06. Share pursuit booklet pages and handle Control Center and Bug placement.
-- [ ] B05–07, G04, M00, M10. Restore Prologue judgment cues, correct D241 music, protect fast cues and keep the grade stable after tally.
+- [x] B05–07, G04, M00, M10. Restore Prologue judgment cues, correct D241 music, protect fast cues and keep the grade stable after tally.
 - [x] E12, M03, M07, M10, M11. Offer the printed choice to decline D114, D180 and 10-06. D141 and sealed 11-04 remain mandatory.
 - [x] E07, B04. Document short Threat decks for Forecast and Tracking Device. Keep the full printed counts when available.
 - [x] B10–11, D02, D05. Save campaign before publishing a replay. Retain failed writes through reload, isolate imports and make exit single-use. Recover handovers, names and offline controls.
 - [x] B11, D05–06. Preserve and report failed replay writes, including a previous recording across a new attempt.
-- [ ] D04, B05–07, V04. Check production signaling configuration, unify calendar motion and match map feedback to rendered pieces.
+- [x] B05–07, V04. Unify calendar motion and match map feedback to rendered pieces.
+- [ ] D04. Check production signaling configuration and exercise a remote room.
 - [x] B02–03, E09, F02, F04, G01, V04. Offer legal Undo during overflow, mark locked Symptoms and show treatment names. Retain keyboard focus after returning to a shared page and when the selected alias burns.
 - [x] E12, G07, M06. Clear Undo on tearing the last Call Sabik box.
 - [x] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases.

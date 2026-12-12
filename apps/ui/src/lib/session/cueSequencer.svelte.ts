@@ -60,13 +60,7 @@ function stinger(ctx: CueHandlerContext, kind: Parameters<typeof soundscape.play
 export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "phase-change": {
     visual: "overlay",
-    run: (item, ctx) => {
-      if (item.to === "upkeep" && ctx.table) {
-        const monthIdx = ctx.view.campaign.month - 1;
-        if (monthIdx >= 0 && monthIdx < 12) {
-          ctx.table.animateMonthCross(monthIdx, true);
-        }
-      }
+    run: (item) => {
       if (item.to === "playing.draw") {
         soundscape.playFoley("paper-slide");
       }

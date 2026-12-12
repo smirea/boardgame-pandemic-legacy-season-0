@@ -285,6 +285,17 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     }
   }
 
+  // The Prologue closes the game and its log in the same command that grades it.
+  const report = after.campaign.results[before.campaign.results.length];
+  if (report?.month === 0 && before.game && !after.game) {
+    for (const objective of before.game.objectives) {
+      if (objective.status === "active") cues.push({
+        cue: "objective-resolved", objective: objective.id, status: "failed", detail: objective.title,
+      });
+    }
+    cues.push({ cue: "game-ended", reason: visibleResult(report).reason, evaluation: report.evaluation });
+  }
+
   const prevSeq = before.game?.log.at(-1)?.seq ?? -1;
   const newLogs: LogEntry[] = after.game ? entriesSince(after.game.log, prevSeq) : [];
 

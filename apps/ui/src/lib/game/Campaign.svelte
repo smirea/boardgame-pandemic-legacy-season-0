@@ -71,8 +71,10 @@
     folder = section;
   }
   let booklets = $state<PassportColor>();
-  const settling = $derived((view.phase === "setup.events" || view.phase === "over") && desk?.resolving());
+  const settling = $derived((view.phase === "setup.events" || view.phase === "over" ||
+    (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   const stage = $derived.by(() => {
+    if (moment?.kind === "ready" && settling) return null;
     if (moment?.kind === "tally" || moment?.kind === "annual") return moment.kind;
     if (moment) return "briefing";
     if (inventory) return "inventory";
