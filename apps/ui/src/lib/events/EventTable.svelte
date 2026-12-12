@@ -43,14 +43,15 @@
   async function cityList(open: boolean) {
     choosingCity = open;
     await tick();
-    const selector = open ? 'button[aria-pressed="true"], button[aria-pressed]' : ".destination";
-    targets?.querySelector<HTMLButtonElement>(selector)?.focus();
+    const preferred = open ? 'button[aria-pressed="true"]' : ".destination";
+    const first = open ? "button[aria-pressed]" : 'button:not([aria-disabled="true"])';
+    (targets?.querySelector<HTMLButtonElement>(preferred) ?? targets?.querySelector<HTMLButtonElement>(first))?.focus();
   }
 
   function choose(next: EventDraft) {
     draft = next;
     inspecting = null;
-    if (choosingCity) void cityList(false);
+    if (choosingCity || !Object.keys(next).length) void cityList(false);
   }
 </script>
 
@@ -61,18 +62,22 @@
 {#snippet pick(item: EventChoice)}
   {@const art = printFor(item)}
   {@const name = label(view, item)}
+  {@const origin = item.kind === "pawn" ? view.game!.players[item.seat].location : item.kind === "team" ? item.team.city : null}
+  {@const location = origin && pack.cityById[origin].name}
+  {@const destination = item.kind === "team" && item.to && pack.cityById[item.to].name}
   {@const reason = item.reason && readable(view, item.reason)}
   <InspectSlip {palette} headline={name} disabled={!reason} tone="refusal" compact>
     {#snippet trigger()}
       <button type="button" class="pick" class:picture={!!art}
-        aria-label={[item.kind === "card" && nameOf(view, item.seat), item.kind === "team" && item.passenger && "Carry", name, reason].filter(Boolean).join(" · ")}
+        aria-label={[item.kind === "card" && nameOf(view, item.seat), item.kind === "team" && item.passenger && "Carry", name, location, destination && "to " + destination, reason].filter(Boolean).join(" · ")}
         aria-pressed={item.selected} aria-disabled={!!reason}
+        aria-current={item.kind === "team" && item.editing ? "true" : undefined}
         onpointerenter={() => inspecting = art} onpointerleave={() => inspecting = null}
         onfocus={() => inspecting = art} onblur={() => inspecting = null}
         onclick={() => { if (!reason) choose(item.next); }}
       >
         {#if art}
-          <span class="mini"><PlayingCard {stock} card={art} thumbnail /></span>
+          <span class="mini"><span><PlayingCard {stock} card={art} thumbnail /></span></span>
         {:else if item.kind === "pawn"}
           {@render portrait(item.seat)}
         {:else if item.kind === "team"}
@@ -86,12 +91,12 @@
           <InlineSymbol id="satellite" size="xl" />
         {/if}
         <span>
-          {name}
-          {#if item.kind === "pawn"}
-            <small>{pack.cityById[view.game!.players[item.seat].location].name}</small>
-          {:else if item.kind === "team"}
-            <small>{pack.cityById[item.team.city!].name}{item.to ? " → " + pack.cityById[item.to].name : ""}</small>
+          {#if item.kind === "threat" && item.card.kind === "infection"}
+            {pack.cityById[item.card.city].name}<small>Infection</small>
+          {:else}
+            {name}
           {/if}
+          {#if location}<small>{location}{destination ? " → " + destination : ""}</small>{/if}
         </span>
         {#if item.selected}<b aria-hidden="true">✓</b>{/if}
       </button>
@@ -134,14 +139,16 @@
             {:else}
               {@const kind = group.choices[0]?.kind}
               {@const printed = kind === "threat" || kind === "restriction"}
-              {@const columns = kind === "restriction" ? 5 : Math.ceil(Math.sqrt(group.choices.length * 2.4))}
+              {@const count = group.choices.length}
+              {@const columns = kind === "restriction" ? 5 : Math.min(7, Math.ceil(Math.sqrt(count * 2.4)))}
               <div class:hand={!!group.hand} class:collection={printed}>
                 {#if group.hand}
                   <h3>{@render portrait(group.hand)}{nameOf(view, group.hand)}</h3>
                 {:else}
                   <h3>{group.title}</h3>
                 {/if}
-                <div class="pieces" class:printed style:--columns={columns} style:--rows={Math.ceil(group.choices.length / columns)}>
+                <div class="pieces" class:printed class:dense={kind === "threat" && count > 35} class:tokens={kind === "token"}
+                  style:--columns={columns} style:--rows={Math.ceil(count / columns)}>
                   {#each group.choices as item, j (j)}
                     {@render pick(item)}
                   {/each}
@@ -178,9 +185,9 @@
 
 <style>
   section {
-    display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%;
-    background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-4) var(--space-5);
-    font-variant-numeric: tabular-nums; gap: var(--space-3); box-shadow: var(--shadow-document);
+    container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%;
+    background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-3) var(--space-5);
+    font-variant-numeric: tabular-nums; gap: var(--space-2); box-shadow: var(--shadow-document);
   }
   .portrait { display: block; width: var(--portrait-width-xs); flex: none; }
   .defs { position: absolute; }
@@ -210,19 +217,35 @@
     width: 100%; position: relative; display: flex; align-items: center; padding: var(--space-2);
     text-align: left; gap: var(--space-2); line-height: 1.1; overflow-wrap: anywhere;
   }
+  .pick[aria-current="true"] { background: var(--ink-stamp-allied); }
   .pick b { position: absolute; top: 0; right: 0; padding: var(--space-0-5) var(--space-1); background: var(--signal-attention); color: var(--ink-paper); }
   .pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--signal-attention); }
   button:disabled, button[aria-disabled="true"] { opacity: 0.58; cursor: default; }
+  .tokens { gap: var(--space-1); }
+  .tokens .pick { padding-block: var(--space-1); }
   .collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .printed { flex: 1; min-height: 0; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
   .picture {
-    container-type: size; flex-direction: column; justify-content: center; text-align: center; font-size: var(--font-size-label);
-    gap: var(--space-1); padding: var(--space-1);
+    flex-direction: column; justify-content: center; text-align: center; font-size: var(--font-size-label);
+    gap: var(--space-1); padding: var(--space-1); overflow-wrap: normal; font-family: var(--font-display); font-weight: 600;
   }
-  .mini { width: min(90cqw, max(1rem, (100cqh - 2.25rem) * 5 / 7), var(--card-width-md)); }
+  .mini { flex: 1; align-self: stretch; display: grid; place-items: center; container-type: size; }
+  .mini > span { width: min(100cqw, 71cqh, var(--card-width-md)); }
+  .dense { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); grid-template-rows: none; grid-auto-rows: 1fr; gap: var(--space-1); }
+  .dense .picture { flex-direction: row; padding-block: 0; line-height: 1; }
+  .dense .mini { order: 1; }
+  .dense small { font-weight: 600; }
+  .dense .picture b { padding: 0; }
   .hands { display: grid; grid-template-rows: repeat(var(--hands), minmax(0, 1fr)); grid-template-columns: minmax(0, 1fr); }
   .hand { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: stretch; gap: var(--space-2); }
   .hand h3 { display: grid; align-content: center; justify-items: center; text-align: center; font-size: var(--font-size-card-title); }
-  .hand .pieces { display: flex; }
-  .hand .pieces :global(.inspect-anchor) { flex: 1; max-width: var(--card-width-sm); }
+  .hand .pieces { display: flex; gap: var(--space-1); }
+  .hand .pieces :global(.inspect-anchor) { flex: 1; min-width: min-content; max-width: var(--card-width-sm); }
+  @container (height < 40rem) {
+    header, footer { padding-block: 0; }
+    h2 { font-size: var(--font-size-overlay-title); }
+    .targets, .pieces { gap: var(--space-1); }
+    .pick:not(.picture) { padding-block: var(--space-1); }
+    .dense { row-gap: var(--space-0-5); }
+  }
 </style>

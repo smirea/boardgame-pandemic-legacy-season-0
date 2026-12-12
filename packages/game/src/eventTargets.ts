@@ -31,7 +31,7 @@ export type EventChoice = {
   next: EventDraft;
 } & (
   | { kind: "pawn"; seat: SeatId }
-  | { kind: "team"; team: TeamPiece; to?: CityId; passenger?: boolean }
+  | { kind: "team"; team: TeamPiece; to?: CityId; passenger?: boolean; editing?: boolean }
   | { kind: "token"; piece: "agents" | "incidents" | "diseaseCubes"; token: Token; count: number }
   | { kind: "card"; card: PlayerCard; seat: SeatId }
   | { kind: "threat"; card: ThreatCard }
@@ -145,10 +145,14 @@ export function eventTargets(view: PlayerView, seat: SeatId, cardId: CardId, dra
       const selected = draft.team;
       groups.push({
         title: "Choose a team · select it again to clear its route",
-        choices: teams.map(team => ({
-          kind: "team", team, selected: selected === team.id, to: moves.find(m => m.team === team.id)?.to,
-          next: selected === team.id ? { moves: moves.filter(m => m.team !== team.id) } : { moves, team: team.id },
-        })),
+        choices: teams.map(team => {
+          const to = moves.find(m => m.team === team.id)?.to;
+          const editing = selected === team.id;
+          return {
+            kind: "team", team, to, editing, selected: editing || !!to,
+            next: editing ? { moves: moves.filter(m => m.team !== team.id) } : { moves, team: team.id },
+          };
+        }),
       });
       if (selected) {
         const route = (city: CityId) => ({ team: selected, to: city });

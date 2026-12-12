@@ -39,6 +39,24 @@ export function deal(base: World, event: EventId, seat: SeatId, timing: Window, 
   game.teams["soviet-1"]!.city = "paris";
   game.teams["neutral-1"]!.city = "lima";
   if (crowded) {
+    if (event === "counter-intelligence") {
+      game.threatDiscard.push(...game.threatDeck.splice(0));
+      game.threatStrataSizes = [];
+    }
+    if (event === "encoded-messages") {
+      const longCard = "event:bureaucratic-entanglements";
+      if (!removePlayerDeckCard(game, longCard)) throw new Error("Missing Bureaucratic Entanglements");
+      game.players[seat].hand.push(longCard);
+      activeAliasOf(world, seat)!.assets.push({ id: "prescription-pills", city: null, dead: false, boxesChecked: 0 });
+    }
+    if (event === "bureaucratic-entanglements") {
+      for (const city of pack.cities) {
+        const here = game.locations[city.id];
+        const add = Math.min(3 - here.agents, game.supplies.agents);
+        here.agents += add;
+        game.supplies.agents -= add;
+      }
+    }
     for (const team of Object.values(game.teams)) team.city ??= home;
     for (const city of pack.cities) {
       if (!game.supplies.safehouses) break;
