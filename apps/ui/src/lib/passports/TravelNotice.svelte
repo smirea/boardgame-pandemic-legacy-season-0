@@ -5,7 +5,7 @@
   import AgentPortrait, { retryDrawings } from "#lib/agents/AgentPortrait.svelte";
   import { loosePiece } from "#lib/agents/builderCatalog.ts";
   import { ImageAssetError, loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
-  import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
+  import { rememberTrigger, restoreTrigger } from "#lib/game/tableFocus.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintWoodenStampHandle } from "./passportData.ts";
   import book from "./art/book.webp";
@@ -15,13 +15,14 @@
   import Reveal from "./travel/Reveal.svelte";
   import { play, visa } from "./travel/motion.svelte.ts";
 
-  let { visit, palette, featured = false, paused = false, busy = false, reduced = false, onfinish }: {
+  let { visit, palette, featured = false, paused = false, busy = false, reduced = false, focusMenu, onfinish }: {
     visit: Arrival;
     palette: Palette;
     featured?: boolean;
     paused?: boolean;
     busy?: boolean;
     reduced?: boolean;
+    focusMenu?: () => void;
     onfinish: () => void;
   } = $props();
 
@@ -38,7 +39,8 @@
   const writing = $derived(active instanceof HTMLElement &&
     (active.isContentEditable || active.matches("textarea, input:not([type=checkbox], [type=radio], [type=range]), [data-feedback-engine]")));
 
-  rememberTrigger(() => reveal);
+  const focus = { fallback: () => focusMenu?.() };
+  rememberTrigger(() => reveal, focus);
 
   function rememberOrigin(target: EventTarget | null) {
     if (target instanceof HTMLElement && target !== document.body && !recovery?.contains(target)) {
@@ -50,16 +52,9 @@
   $effect.pre(() => {
     const panel = recovery;
     if (!panel?.contains(active)) return;
-    const scope = panel.parentElement;
     return () => {
       void tick().then(() => {
-        if (panel.isConnected || document.activeElement !== document.body) return;
-        if (origin?.isConnected && !origin.closest("[inert]")) origin.focus({ preventScroll: true });
-        if (document.activeElement !== document.body) return;
-        const controls = scope?.querySelectorAll<HTMLButtonElement>("button:enabled");
-        const next = Array.from(controls ?? []).find(button =>
-          !button.closest("[inert]") && button.checkVisibility({ visibilityProperty: true }));
-        next?.focus({ preventScroll: true });
+        if (!panel.isConnected) restoreTrigger(origin, focus);
       });
     };
   });

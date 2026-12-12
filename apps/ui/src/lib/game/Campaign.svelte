@@ -89,7 +89,7 @@
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let aside = $state(false);
   let back = $state<HTMLButtonElement>();
-  rememberTrigger(() => aside, () => back);
+  rememberTrigger(() => aside, { returnButton: () => back });
   rememberTrigger(() => !!booklets || inventory);
   $effect(() => {
     if (aside || inventory) back?.focus({ preventScroll: true });
@@ -239,7 +239,7 @@
   {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} paused={paused || stage !== null || inspecting} busy={travel.busy} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} paused={paused || stage !== null || inspecting} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
     {/key}
   {/if}
   {#if session.notice}

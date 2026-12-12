@@ -1,19 +1,25 @@
 import { tick } from "svelte";
 
-export function rememberTrigger(open: () => boolean, returnButton?: () => HTMLElement | undefined) {
+type RestoreOptions = {
+  returnButton?: () => HTMLElement | undefined;
+  fallback?: () => void;
+};
+
+export function restoreTrigger(origin: Element | null | undefined, options: RestoreOptions = {}) {
+  const focus = document.activeElement;
+  if (focus !== document.body && !focus?.closest("[inert]") && focus !== options.returnButton?.()) return;
+  if (origin instanceof HTMLElement && origin.isConnected && !origin.closest("[inert]")) {
+    origin.focus({ preventScroll: true });
+  }
+  if (document.activeElement === document.body) options.fallback?.();
+}
+
+export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   const active = $derived(open());
   $effect.pre(() => {
     if (!active) return;
     const origin = document.activeElement;
-    return () => {
-      void tick().then(() => {
-        const focus = document.activeElement;
-        if (origin instanceof HTMLElement && origin.isConnected && !origin.closest("[inert]") &&
-            (focus === document.body || focus?.closest("[inert]") || focus === returnButton?.())) {
-          origin.focus({ preventScroll: true });
-        }
-      });
-    };
+    return () => { void tick().then(() => restoreTrigger(origin, options)); };
   });
 }
 

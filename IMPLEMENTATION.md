@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `b42ec14`, rejected 40 damaged backups and reopened 432 staged saves. Six checks passed with 163 tests. The three players reached July identity selection on `8434698`. Keep their save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `f20b707`, verified stamps in both crowded December setups and remote Undo in a separate three-client rehearsal. Six checks passed with 163 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -112,7 +112,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Upgrade city counts | H07 C03 F02 M05–06 | lib/resolution/{Budget.svelte,budget.ts}, docs/playtests/upgrade-city-check.md | existing | Integrated `f92fa7f`. [City choices and refunds](docs/playtests/upgrade-city-check.md). |
 | November fork rehearsal | M11 M11C M11S H08 G09 B04 | docs/playtests/november-check.md only | existing | Integrated. [Branch rehearsal](docs/playtests/november-check.md) reached December both ways. See open November findings below. |
 | Scene feedback sources | A02 C03 C07 D04 V04 | lib/scene/{DeskScene.svelte,feedback3d.ts,parts/}, docs/playtests/scene-feedback-check.md | existing | Integrated. [Local capture and focus](docs/playtests/scene-feedback-check.md). |
-| Arrival stamps under load | F05 F06 C02 D07 V04 | lib/passports/{TravelNotice.svelte,travel/}, debug/travel-rewards, docs/playtests/arrival-check.md | existing | Assigned. Exercise stamps and awards on crowded tables through interruption, rejoin and Undo. |
+| Arrival stamps under load | F05 F06 C02 D07 V04 | lib/passports/{TravelNotice.svelte,travel/}, debug/travel-rewards, docs/playtests/arrival-check.md | existing | Integrated. [Crowded stamps and interrupted rewards](docs/playtests/arrival-check.md). |
 
 Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
 
@@ -395,6 +395,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `474b847` | G07 G09 H08 M01–12 D05–06 · [Retiring objectives](docs/playtests/summer-check.md#retiring-objectives) | 46 staged results, 44 stacks, 88 new and 350 older save positions. A reconnected guest confirmed the tear for three clients without repeating the draw. Six checks and 163 tests passed. |
 | 2026-12-12 · after `8434698` | A02 C03 C07 D04 V04 · [Scene targets](docs/playtests/scene-feedback-check.md#keyboard-aim-and-capture) | Both built sizes picked the shared stand, Delhi text and marker, and portrait separately. Keyboard focus and city survived capture. No external submission. |
 | 2026-12-12 · after `b42ec14` | D05 · [Whole backup validation](docs/playtests/contracts-check.md#whole-backup-validation) | All 40 damaged variants blocked before persistence. Standing save and replay counts held on both laptops. Valid May backup advanced and resumed after refresh. |
+| 2026-12-12 · after `f20b707` | F05–06 C02 D07 V04 · [Crowded arrivals](docs/playtests/arrival-check.md#integrated-spectator-recovery) | Both December starts at both sizes. Remote Undo from a reward or art retry returned to Send, Field files or the table menu with a draft preserved. |
 
 ### Milestone follow-through
 
@@ -436,7 +437,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [ ] F01, F05. Resolve claimed faces in the builder.
 - [ ] B04, B05, B08, G04, G07. Scope scores and peeks, disclose finished readings, make scratches follow their cause, read box 0005 before destroying the deck, bind handling cues at the gesture and pause for January signing at 01-02.
 - [x] B02, C02, C04, C10. Keep passive orders readable, close the spread on map entry and return to the selected card by keyboard.
-- [ ] F05. Check arrival stamps clear of other people and objectives at maximum load.
+- [x] F05. Check arrival stamps clear of other people and objectives at maximum load.
 - [x] D02. Keep the actual player name through rejoining and avoid assigning a duplicate name when replacing an operative.
 - [ ] B09, D06, F04. Deduplicate by person, handle changes of scratch owner without a foil flash, preserve between-game actions, delay the recording result and give replay handling a visible path.
 - [ ] B01, D07. Fill in remaining precise engine refusals and recover visibly when required media fails.

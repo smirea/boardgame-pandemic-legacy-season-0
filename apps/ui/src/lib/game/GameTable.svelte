@@ -86,6 +86,11 @@
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
   let swap = $state.raw<SwapHand>();
+  let menuButton: HTMLButtonElement | undefined;
+  export function focusMenu() {
+    menuButton?.focus({ preventScroll: true });
+  }
+
   export function editSwap(hand?: SwapHand) {
     if (passive) return;
     choice = null;
@@ -395,7 +400,7 @@
     {/if}
     <div class="top" inert={!!detail}>
       <div class="period">
-        <button class="date" type="button" onclick={onmenu}>
+        <button bind:this={menuButton} class="date" type="button" onclick={onmenu}>
           <span>{view.campaign.monthName}</span>
           <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
         </button>
