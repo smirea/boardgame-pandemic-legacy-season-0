@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getContext } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { scan } from "#lib/cards/print.ts";
@@ -7,6 +8,7 @@
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import DepositBox from "./DepositBox.svelte";
+  import InfectionSlip from "./InfectionSlip.svelte";
   import type { Destruction } from "./openings.ts";
 
   let { view, palette, task, done, oncomplete }: Pick<GameBoxProps, "view" | "palette" | "oncomplete"> & {
@@ -16,11 +18,14 @@
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
   const print = $derived(face?.card ? scan(face.card, face.reverse) : undefined);
   const crush = $derived(task.item === "box-0005");
+  const motion = getContext<(() => number) | undefined>("package-motion");
+  const speed = $derived(motion?.() ?? 1);
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
   const warning = {
     "box-0005": "The box will be crushed unopened.",
     "legacy-deck": "All remaining cards will be destroyed unread.",
+    blanks: "Only the unused Infection cards will be destroyed.",
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
   };
@@ -28,6 +33,14 @@
   let progress = $state(0);
   let armed = $state(false);
   let submitted = $state(false);
+
+  $effect.pre(() => {
+    if (!done && oncomplete) return;
+    drag = undefined;
+    armed = false;
+    submitted = false;
+    progress = 0;
+  });
 
   function commit() {
     if (!oncomplete || done || submitted) return;
@@ -88,11 +101,14 @@
 <svelte:document onkeydown={disarm} />
 <svelte:window onblur={cancel} />
 
-<section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
+<section aria-label="Permanent loss" style:--time-scale={speed ? 1 / speed : 0} {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
-  <button type="button" bind:this={handle} class:deck={task.item === "legacy-deck"} class:report={!!face?.report} class:print={!!print} disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete} class:crush class:done style:--pull={done ? 1 : progress}
-    aria-label={`${verb} ${task.label}`} aria-describedby={face ? "handling loss-text" : "handling"}
+  <button type="button" bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
+    class:report={!!face?.report} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
+    disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
+    aria-label={`${verb} ${task.label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
+    aria-describedby={face ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
     onclick={activate} onkeydown={(event) => { if (event.repeat) event.preventDefault(); }} onblur={cancel}>
@@ -101,7 +117,11 @@
     {:else}
       {#each ["left", "right"] as side (side)}
         <span class={side} aria-hidden="true">
-          {#if face?.report}
+          {#if task.item === "blanks"}
+            {#each Array(task.count) as _, i (i)}
+              <span class="blank" style:--depth={task.count - i - 1}><InfectionSlip {task} /></span>
+            {/each}
+          {:else if face?.report}
             <FieldReport {palette} number={face.report} stamp="Destroy" />
           {:else if print}
             <ArchivePrint src={print} label={task.label} />
@@ -152,6 +172,11 @@
   .deck strong { border: 1rem double var(--ink-stamp-allied); }
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
+  .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
+  .blank {
+    grid-area: 1 / 1; width: 91%; align-self: end;
+    transform: translate(calc(var(--depth) * 3%), calc(var(--depth) * -4%));
+  }
   .crush { width: 25rem; aspect-ratio: 160/114; }
   .metal { display: block; transform-origin: bottom; transform: scaleY(calc(1 - var(--pull) * 0.65)) skewX(calc(var(--pull) * -12deg)); }
   .done .metal { transform: scaleY(0.6) rotate(-8deg); }
@@ -180,7 +205,7 @@
     clip-path: polygon(100% 0, 52% 0, 47% 17%, 54% 24%, 49% 29%, 52% 46%, 47% 51%, 54% 71%, 48% 80%, 53% 100%, 100% 100%);
     transform: translateY(calc(var(--pull) * 4%)) rotate(calc(var(--pull) * 24deg));
   }
-  .done > span { filter: saturate(0.5); transition: filter 360ms ease-out, transform 420ms var(--ease-mechanical); }
+  .done > span { filter: saturate(0.5); transition: filter calc(360ms * var(--time-scale)) ease-out, transform calc(420ms * var(--time-scale)) var(--ease-mechanical); }
   @media (prefers-reduced-motion: reduce) {
     .done > span { transition: none; }
   }

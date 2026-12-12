@@ -25,7 +25,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "box", kind: "subsystem", status: "ready", title: "Box & Dossiers",
-    principles: ["Keep seals intact until handled.", "Follow each item to its destination.", "Require a deliberate gesture for a permanent loss."],
+    principles: ["Keep seals intact until handled.", "Follow each item to its destination.", "Match the city sticker to its Infection card.", "Require a deliberate gesture for a permanent loss."],
   },
   {
     slug: "pieces", kind: "subsystem", status: "ready", title: "Pieces & Vehicles",

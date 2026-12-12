@@ -4,10 +4,19 @@
   import { handlingSteps, settled } from "./handling.ts";
   import OpeningDesk from "./OpeningDesk.svelte";
   import Destroy from "./Destroy.svelte";
+  import Exposure from "./Exposure.svelte";
 
   let { view, task, palette, step, oncomplete }: GameBoxProps = $props();
-  const key = $derived(task.kind === "destroy" ? (task.item === "card" ? task.ref : task.item) :
-    task.kind === "inventory" ? task.kind : task.kind + task.id);
+  const key = $derived.by(() => {
+    switch (task.kind) {
+      case "inventory": return task.kind;
+      case "box": case "door": return task.kind + task.id;
+      case "expose": return `expose/${task.city}/${task.intensity}`;
+      case "destroy":
+        if (task.item === "blanks") return `blanks/${task.count}/${task.intensity}`;
+        return task.item === "card" ? task.ref : task.item;
+    }
+  });
   const steps = $derived(handlingSteps(task));
   let local = $state({ key: "", index: 0 });
   const index = $derived(local.key === key ? local.index : 0);
@@ -27,6 +36,8 @@
   {#key key}
     {#if task.kind === "destroy"}
       <Destroy {view} {palette} {task} done={complete} oncomplete={advance} />
+    {:else if task.kind === "expose"}
+      <Exposure {palette} {task} done={complete} oncomplete={advance} />
     {:else}
       <OpeningDesk {view} {task} {palette} step={position} oncomplete={advance} />
     {/if}

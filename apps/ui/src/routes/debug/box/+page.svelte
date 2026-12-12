@@ -2,7 +2,9 @@
   import { setContext } from "svelte";
   import { createMilestoneScenario, pack, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import type { PackageTask } from "#lib/game/surfaces.ts";
+  import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
+  import { handlingSteps, settled, type HandlingStep } from "#lib/packages/handling.ts";
   import { boxes, contents, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
   import { BOX_METADATA, DESTINATIONS } from "#lib/packages/packageData.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
@@ -46,14 +48,38 @@
   let readonly = $state(false);
   let dropNext = $state(false);
   let speed = $state(1);
+  let intensity = $state(0);
+  let step = $state<HandlingStep>();
+  const trials = $derived(task.kind === "expose" || (task.kind === "destroy" && task.item === "blanks"));
+  const steps = $derived(handlingSteps(task));
   setContext("package-motion", () => speed);
 
-  function replay(next: PackageTask = task, staged: PlayerView = view) {
+  function replay(next: PackageTask = task, staged: PlayerView = view, restore?: HandlingStep) {
     completions = 0;
     dropNext = false;
     task = next;
     view = staged;
+    step = restore;
     revision++;
+  }
+
+  function advance() {
+    if (dropNext) {
+      dropNext = false;
+      return;
+    }
+    if (step) step = steps[steps.indexOf(step) + 1];
+    if (!step || settled(step)) completions++;
+  }
+
+  function blanks(count: number) {
+    stage({ kind: "destroy", item: "blanks", count, intensity, label: count === 1 ? "1 unused Infection card" : `${count} unused Infection cards` });
+  }
+
+  function stock(level: number) {
+    intensity = level;
+    if (task.kind === "destroy" && task.item === "blanks") blanks(task.count);
+    else stage({ kind: "expose", city: task.kind === "expose" ? task.city : "johannesburg", intensity });
   }
 
   function stage(next: PackageTask) {
@@ -77,8 +103,8 @@
   <div class="work">
     <header>
       <button type="button" onclick={() => replay()}>Replay</button>
-      <label><input type="checkbox" bind:checked={readonly} onchange={() => replay()} /> Read only</label>
-      {#if task.kind === "destroy" && !readonly && !completions}
+      <label><input type="checkbox" bind:checked={readonly} /> Read only</label>
+      {#if (task.kind === "destroy" || task.kind === "expose") && !readonly && !completions && !settled(step ?? steps[0]!)}
         <label><input type="checkbox" bind:checked={dropNext} /> Drop next confirmation</label>
       {/if}
       <select aria-label="Motion" bind:value={speed} onchange={() => replay()}>
@@ -87,12 +113,20 @@
         <option value={0}>Reduced motion</option>
       </select>
       <output>Completions · {completions}</output>
+      {#if trials}
+        <div class="cases">
+          Restore
+          {#each steps as position (position)}
+            <button type="button" aria-pressed={step === position} onclick={() => replay(task, view, position)}>{position}</button>
+          {/each}
+        </div>
+      {/if}
     </header>
     <div class="desk" style:background-image={`url(${desk})`}>
       {#await fonts then}
         {#key revision}
-          <GameBox {view} {task} {palette} step={dropNext ? "destroy" : undefined}
-            oncomplete={readonly ? undefined : () => { if (dropNext) dropNext = false; else completions++; }} />
+          <GameBox {view} {task} {palette} step={step ?? (dropNext ? steps[0] : undefined)}
+            oncomplete={readonly ? undefined : advance} />
         {/key}
       {/await}
     </div>
@@ -112,6 +146,34 @@
       <button type="button" onclick={() => fixture(surveillance, "lobby", { openedDoors: ["14", "24"], door14State: "blown-24", door24CounterSurvPending: 6 })}>Placement pending</button>
       <button type="button" onclick={() => fixture(inventory, "lobby", { openedDoors: ["30", "42", "43"], availableCounterSurveillance: 0, availableTunnels: 0, availableChronicInfections: 0 })}>Spent stickers</button>
       <button type="button" onclick={() => fixture({ kind: "door", id: "41" }, "lobby", { pearlOpenedDoors: [1, 8] })}>Room found</button>
+    </div>
+    <h2>Trial exposure</h2>
+    <div class="cases">
+      Intensity
+      {#each intensities as level (level)}
+        <button type="button" aria-label={`Intensity ${level}`} aria-pressed={intensity === level} onclick={() => stock(level)}>{level}</button>
+      {/each}
+    </div>
+    <div class="cases">
+      Unused cards
+      {#each [1, 2, 3, 4] as count (count)}
+        <button type="button" aria-label={`Unused cards · ${count}`} aria-pressed={task.kind === "destroy" && task.item === "blanks" && task.count === count}
+          onclick={() => blanks(count)}>{count}</button>
+      {/each}
+    </div>
+    {#if task.kind === "expose"}
+      {@const card = infection(task.city, task.intensity)}
+      <details>
+        <summary>Infection · original and rules</summary>
+        <p>{originalSide(card, false).text}</p>
+        <p>{inspectionCopy(card, false)}</p>
+      </details>
+    {/if}
+    <div class="cases">
+      {#each pack.cities as city (city.id)}
+        <button type="button" aria-pressed={task.kind === "expose" && task.city === city.id}
+          onclick={() => stage({ kind: "expose", city: city.id, intensity })}>{city.name}</button>
+      {/each}
     </div>
     <h2>Destruction</h2>
     <div class="cases">
@@ -149,7 +211,8 @@
   .desk { background-size: cover; }
   h2 { font-size: var(--font-size-sheet-title); margin: var(--space-2) 0; }
   button, select, summary { cursor: pointer; background: var(--surface-desk); padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); }
-  button:hover, summary:hover { color: var(--signal-attention); }
+  button:hover, summary:hover, button[aria-pressed=true] { color: var(--signal-attention); }
+  aside .cases { margin-block: var(--space-2); }
   article { margin-bottom: var(--space-2); }
   article button, span { display: block; width: 100%; text-align: left; }
   strong { color: var(--signal-attention); font-size: var(--font-size-body); }
