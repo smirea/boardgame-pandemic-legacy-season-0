@@ -141,10 +141,11 @@
               aria-label={workbench ? `Select ${color} operative` : undefined}
               onclick={() => (focus = color)}
             >
-              <i style:background={`var(--seat-${color})`}></i>
+              <i class:light={color === "white" || color === "pink"} style:background={`var(--seat-${color})`}>
+                {#if signed[color]}<span aria-label="Signed">✓</span>{/if}
+              </i>
               {#if !workbench}
                 <span class="label" class:long={label.length > 15}>{label}</span>
-                {#if signed[color]}<span aria-label="Signed">✓</span>{/if}
               {/if}
             </button>
           {/each}
@@ -171,9 +172,9 @@
         {:else}
           <div class="identity">
             <label class="alias">
-              <input
+              <textarea
                 aria-label="Alias"
-                type="text"
+                rows="1"
                 autocomplete="off"
                 placeholder="Enter alias"
                 maxlength="36"
@@ -183,8 +184,13 @@
                 readonly={!canEdit}
                 value={name}
                 onfocus={(e) => e.currentTarget.select()}
-                oninput={(e) => (drafts[key] = { name: e.currentTarget.value, occupation })}
-              />
+                onkeydown={(e) => {
+                  if (e.key !== "Enter" || e.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }}
+                oninput={(e) => (drafts[key] = { name: e.currentTarget.value.replace(/[\r\n]+/g, " "), occupation })}
+              ></textarea>
               {#if canEdit}
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
                   <path d="m4 15-1 6 6-1L21 8l-5-5z M13 6l5 5" />
@@ -264,6 +270,7 @@
     white-space: nowrap;
   }
   .seat { flex: 1; }
+  .seat:has(.long) { flex-grow: 1.7; padding-inline: var(--space-2); }
   .seat[aria-label] { padding-inline: var(--space-2-5); }
   .affiliations button { text-transform: capitalize; }
   .seat:is(:hover, [aria-pressed="true"]), .affiliations button:is(:hover, [aria-pressed="true"]), .inspect:hover, a {
@@ -278,7 +285,22 @@
     overflow-wrap: anywhere;
   }
   .label.long { font-size: var(--font-size-body); }
-  i { width: 1.12rem; flex: none; aspect-ratio: 1; border: 1px solid var(--border-strong); border-radius: 50%; }
+  i {
+    display: grid;
+    place-items: center;
+    width: 1.18rem;
+    flex: none;
+    aspect-ratio: 1;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    color: var(--surface-sticker);
+    font-size: var(--font-size-label);
+    font-family: var(--font-ui);
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+  }
+  i.light { color: var(--surface-coffee); }
   .seat:is(:hover, [aria-pressed="true"]) i { border-color: var(--surface-manila); }
   .identity {
     display: grid;
@@ -297,17 +319,24 @@
     border-bottom: 1px solid var(--surface-ashtray);
     cursor: text;
   }
-  .alias input {
+  .alias textarea {
+    resize: none;
+    field-sizing: content;
     width: 100%;
     min-width: 0;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
     font-size: var(--font-size-display);
     font-family: var(--font-print);
     font-weight: 600;
     font-style: italic;
   }
-  .alias input.extended { font-size: var(--font-size-sheet-title); }
-  .alias input.long { font-size: var(--font-size-card-title); }
-  .alias input:focus { outline: none; }
+  .alias textarea.extended { font-size: var(--font-size-sheet-title); }
+  .alias textarea.long { font-size: var(--font-size-card-title); }
+  .alias textarea:focus { outline: none; }
+  @supports not (field-sizing: content) {
+    .alias textarea.extended { height: 2lh; }
+  }
   .alias:focus-within { border-color: var(--ink-stamp-soviet); box-shadow: 0 2px var(--ink-stamp-soviet); }
   .authorize, .stamp {
     background-color: var(--ink-stamp-soviet);
@@ -384,7 +413,7 @@
   .occupations button:hover:enabled { border-color: var(--ink-stamp-soviet); }
   .occupations button:disabled:not([aria-pressed="true"]) { opacity: 0.67; }
   @container room (height < 47rem) {
-    .alias input { font-size: var(--font-size-overlay-title); }
+    .alias textarea { font-size: var(--font-size-overlay-title); }
     .job { font-size: var(--font-size-card-title); }
     .authorize { padding: var(--space-2) var(--space-3); }
   }

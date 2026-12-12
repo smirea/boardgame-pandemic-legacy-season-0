@@ -92,11 +92,26 @@
       inspect();
       return;
     }
-    const buttons = e.currentTarget.parentElement!.querySelectorAll("button");
+    const button = e.currentTarget;
+    const buttons = button.parentElement!.querySelectorAll("button");
     const i = Array.from(buttons).indexOf(e.currentTarget);
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const down = e.key === "ArrowDown";
+      const next = buttons[i + (down ? cols : -cols)];
+      if (next) return next.focus();
+      const shelf = button.closest(".shelf")!;
+      const neighbor = down ? shelf.nextElementSibling : shelf.previousElementSibling;
+      const choices = neighbor?.querySelectorAll<HTMLButtonElement>(".piece:enabled");
+      if (!choices?.length) return;
+      const center = (tile: HTMLElement) => tile.offsetLeft + tile.offsetWidth / 2;
+      const x = center(button);
+      const distance = (tile: HTMLElement) => Math.abs(center(tile) - x);
+      Array.from(choices).reduce((a, b) => distance(a) <= distance(b) ? a : b).focus();
+      return;
+    }
     const keys: Record<string, number> = {
-      ArrowRight: i + 1, ArrowLeft: i - 1, ArrowUp: i - cols,
-      ArrowDown: i + cols, Home: 0, End: buttons.length - 1,
+      ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: buttons.length - 1,
     };
     if (!Object.hasOwn(keys, e.key)) return;
     e.preventDefault();
