@@ -5,11 +5,14 @@ import {
 import { tableFixture } from "#lib/debug/table.ts";
 import type { LoadedReplay } from "#lib/session/replay.ts";
 
-export const cases = ["Opening", "Split draw", "Combined draw", "Escalation", "Relapse", "Incident", "Outbreak", "End area", "Travel", "Exchange"] as const;
+export const cases = [
+  "Opening", "Deal", "Split draw", "Combined draw", "Escalation", "Escalation incident", "Relapse",
+  "Incident", "Outbreak", "End area", "Travel", "Exchange", "Discard", "Missed draw",
+] as const;
 export type Case = typeof cases[number];
 
 export function frames(example: Case): LoadedReplay["frames"] {
-  const { world } = tableFixture(example === "Opening" ? "prologue-play" : "december-cia", 4, 42, false);
+  const { world } = tableFixture(example === "Opening" || example === "Deal" ? "prologue-play" : "december-cia", 4, 42, false);
   const game = world.game!;
   const seat = game.active;
   const other = game.seats.find((s) => s !== seat)!;
@@ -37,6 +40,19 @@ export function frames(example: Case): LoadedReplay["frames"] {
       }
       for (let i = 0; i < game.openingThreatsLeft; i++) steps.push(() => flipOpeningThreat(world));
       break;
+    case "Deal": {
+      const hands = game.seats.map((id) => ({ id, cards: game.players[id].hand.splice(0) }));
+      const deck = game.playerDeck.splice(0);
+      steps.push(() => {
+        game.playerDeck.push(...deck);
+        for (const { id, cards } of hands) game.players[id].hand.push(...cards);
+      });
+      break;
+    }
+    case "Missed draw":
+      game.threatsLeft = 1;
+      steps.push(draw, () => drawOneThreatCard(world));
+      break;
     case "Split draw":
       steps.push(() => revealFirstPlayerCard(world), draw);
       break;
@@ -44,6 +60,12 @@ export function frames(example: Case): LoadedReplay["frames"] {
       steps.push(draw);
       break;
     case "Escalation":
+    case "Escalation incident":
+      if (example === "Escalation incident") {
+        const city = game.locations[game.threatDeck.at(-1)!.city];
+        game.supplies.agents += city.agents - 1;
+        city.agents = 1;
+      }
       top("satellite");
       top("escalation");
       steps.push(draw);
@@ -80,6 +102,9 @@ export function frames(example: Case): LoadedReplay["frames"] {
         log(game, { t: "team-move", team: "allied-1", from: "washington", to: "atlanta", by: "drive-team" });
       }, () => move(seat, "tokyo"));
       break;
+    case "Discard":
+      steps.push(() => game.playerDiscard.push(...player.hand.splice(0, 2)));
+      break;
     case "Exchange":
       steps.push(() => game.players[other].hand.push(player.hand.pop()!), () => game.playerDiscard.push(game.players[other].hand.pop()!));
       break;
@@ -90,5 +115,6 @@ export function frames(example: Case): LoadedReplay["frames"] {
     const after: World = structuredClone(world);
     result.push({ world: after, moment: null, step: result.length, cues: buildAnimationCues(result.at(-1)!.world, after) });
   }
+  if (example === "Missed draw") result.splice(1, 1);
   return result;
 }

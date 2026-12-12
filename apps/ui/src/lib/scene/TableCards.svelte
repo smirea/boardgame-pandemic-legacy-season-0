@@ -67,6 +67,7 @@
     if (to === "threat") end.flip = 180;
     if (from !== "player" && from !== "threat" && from !== "reserve") return between(start, end, p);
     if (from !== "reserve") start.flip = -180;
+    if (flight.deal) return between(start, end, p);
     const target = city ? surface.toScreen(CITY_POS[city]) : null;
     const read = {
       x: surface.width * (target && target.x > surface.width * 0.41 ? 0.31 : 0.51),
@@ -85,7 +86,7 @@
   function position(pose: Pose) {
     return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) rotateY(${pose.flip}deg)`;
   }
-  let inspecting = $state<Card>();
+  let inspecting = $state.raw<Card>();
 </script>
 
 {#each piles as item (item.key)}
@@ -118,6 +119,11 @@
 {#if inspecting && piles.some((p) => p.print === inspecting)}
   <div class="inspection"><PlayingCard stock={assets} card={inspecting} /></div>
 {/if}
+{#each motion.waiting as held (held)}
+  <div class="flight" data-waiting={held.id} style={position(endpoint(held.from, held.id, held.source))} aria-hidden="true">
+    <PlayingCard stock={assets} card={held.print} />
+  </div>
+{/each}
 {#if moving && flight}
   <div class="flight" data-in-flight={flight.id} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
     <div class="side"><PlayingCard stock={assets} card={flight.print} /></div>

@@ -22,6 +22,7 @@ export type CardMove = {
   to: Destination;
   city?: CityId;
   bottom?: boolean;
+  deal?: boolean;
   cue?: AnimationCue;
 };
 type FaceUp = { id: string; print: Card };
@@ -73,12 +74,12 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     const current = next.get(id);
     const draw = draws.get(id);
     if (draw && !current) throw new Error("Drawn player card missing from projection: " + id);
-    const dealing = !prior && current?.print.face.kind !== "symptom" && game.playerDeckCount > prev.playerDeckCount;
+    const dealing = !prior && !draw && current?.print.face.kind !== "symptom" && !prev.playerDeckCount && game.playerDeckCount > 0;
     const from = prior?.place ?? (draw || dealing ? "player" : "reserve");
     const to = current?.place ?? "reserve";
     if (from === to || (typeof from === "object" && typeof to === "object" && from.seat === to.seat)) continue;
     const print = current?.print ?? prior!.print;
-    moves.push({ id, print, from, to, cue: draw });
+    moves.push({ id, print, from, to, cue: draw, deal: dealing && typeof to === "object" });
   }
 
   const discarded = new Set(prev.threatDiscard.map((c) => c.id));

@@ -29,6 +29,8 @@
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
   let revision: string | undefined;
+  let viewer: PlayerView["viewer"] | undefined;
+  let disconnected: PlayerView | undefined;
 
   function inspect() {
     if (oninspect) return oninspect();
@@ -41,7 +43,11 @@
     const element = root;
     return session.onTransition((cues, next) => {
       revision = session.revision;
-      motion.accept(cues, next, element, !!session.readOnly);
+      viewer = next.viewer;
+      if (disconnected) {
+        disconnected = undefined;
+        motion.restore(next);
+      } else motion.accept(cues, next, element, !!session.readOnly);
     });
   });
 
@@ -49,9 +55,18 @@
     const next = view;
     const current = session.revision;
     const element = root;
-    if (!element || (revision === current && !session.readOnly)) return;
+    if (!element) return;
+    if (session.mode === "join" && session.status !== "connected") {
+      disconnected = next;
+      untrack(() => motion.restore(next));
+      return;
+    }
+    const reconnect = disconnected && disconnected !== next;
+    if (!reconnect && revision === current && viewer === next.viewer && !session.readOnly) return;
     revision = current;
-    untrack(() => motion.reconcile(next, element, !!session.readOnly));
+    viewer = next.viewer;
+    disconnected = undefined;
+    untrack(() => reconnect ? motion.restore(next) : motion.reconcile(next, element, !!session.readOnly));
   });
 
   $effect(() => {

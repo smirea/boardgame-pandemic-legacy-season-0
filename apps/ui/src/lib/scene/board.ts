@@ -26,6 +26,11 @@ export type Board = {
   supplies: Game["supplies"] | null;
 };
 
+export function samePieces(a: Board, b: Board) {
+  const physical = ({ pieces, satellites, checkpoints }: Board) => JSON.stringify([pieces, satellites, checkpoints]);
+  return physical(a) === physical(b);
+}
+
 export const RESERVE = { x: 616, y: 758 };
 
 export function boardOf(game: Game | null): Board {

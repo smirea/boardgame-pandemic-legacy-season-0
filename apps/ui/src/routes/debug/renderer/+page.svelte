@@ -103,6 +103,12 @@
       <button type="button" disabled={index === 0} onclick={() => go(index - 1, false)}>Seek back</button>
       <button type="button" disabled={index + 1 === sequence.length} onclick={next}>Next · {index}/{sequence.length - 1}</button>
       <button type="button" disabled={index + 1 === sequence.length} onclick={() => { while (index + 1 < sequence.length) next(); }}>Burst</button>
+      {#if fixture === "Travel"}
+        <button type="button" disabled={!index} onclick={() => {
+          const previous = sequence[--index]!;
+          session.setFrame({ ...previous, cues: [] }, index, true);
+        }}>Undo</button>
+      {/if}
       <button type="button" onclick={() => go(index, false)}>Reconnect</button>
       <label><input type="checkbox" bind:checked={table.reduceMotion} /> Reduced motion</label>
       <output>{inspected || table.stage.recent[0]?.name || "Ready"}</output>
