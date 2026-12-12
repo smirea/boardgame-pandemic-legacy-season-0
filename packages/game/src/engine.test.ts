@@ -547,6 +547,12 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     });
     expect(pearlSession.state.world.campaign.pearlTunnels).toContain("p-h1");
     expect(pearlSession.state.world.campaign.availableTunnels).toBe(4);
+    const hidden = pack.roomById["pearl-monitoring-room"];
+    for (const viewer of ["p1", "p2", "spectator"]) {
+      const wire = JSON.stringify(viewFor(pearlSession.state.world, viewer));
+      expect(wire).not.toContain(hidden.name);
+      expect(wire).not.toContain(hidden.text);
+    }
 
     // Infiltrate through tunnel p-h1 revealing 1 City card
     send(pearlSession, {

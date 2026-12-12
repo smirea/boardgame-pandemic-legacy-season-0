@@ -17,6 +17,7 @@ import {
   hasRule,
   pendingDecisions,
   phaseOf,
+  roomTitle,
   seatOfPlayer,
   surveillanceMarks,
   topDecision,
@@ -411,6 +412,18 @@ export function pendingTopFor(world: World, viewer: PlayerId): Decision | null {
     : top;
 }
 
+function publicEntry(campaign: Campaign, entry: LogEntry): LogEntry {
+  if (entry.t === "end") return visibleResult(entry);
+  if (entry.t !== "action" || entry.action !== "unlock-hatchway") return entry;
+
+  // The original names stay in the host's command history for exact replay of older saves.
+  let detail = entry.detail;
+  for (const room of pack.sites.pearl.rooms) {
+    if (detail.includes(room.name)) detail = detail.replaceAll(room.name, roomTitle(campaign, room.id));
+  }
+  return { ...entry, detail };
+}
+
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */
 export function viewFor(
   world: World,
@@ -648,7 +661,7 @@ export function viewFor(
           outcome: g.outcome && visibleResult(g.outcome),
           upkeep: g.upkeep,
           totalLogCount: g.log.length,
-          recentLog: g.log.slice(-recentLogLimit).map(e => e.t === "end" ? visibleResult(e) : e),
+          recentLog: g.log.slice(-recentLogLimit).map(e => publicEntry(c, e)),
         }
       : null,
   };
