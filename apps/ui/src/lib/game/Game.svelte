@@ -933,7 +933,7 @@
   }
 
   function onWindowKeydown(event: KeyboardEvent) {
-    if (event.target instanceof Element && event.target.closest("dialog")) return;
+    if (document.querySelector("dialog:modal")) return;
     if (spectator || !view || view.phase === "lobby") return;
     if (parcel || delivery.length || (overlayModalActive && event.key !== "Escape")) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
