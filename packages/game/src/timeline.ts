@@ -21,6 +21,7 @@ import type {
   TeamId,
 } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
+import { getsLateAttempt } from "./legacy";
 import type { Evaluation, LogEntry, Phase, ReadingKind, World } from "./state";
 
 /**
@@ -67,7 +68,11 @@ export type AnimationCue =
   | { cue: "asset-acquired"; passport: PassportColor; alias: Affiliation; asset: AssetId; city: CityId | null }
   | { cue: "liability-added"; passport: PassportColor; alias: Affiliation; liability: LiabilityId }
   | { cue: "restriction-changed"; restriction: RestrictionId; action: "added" | "removed" }
-  | { cue: "card-destroyed"; ref: string; title: string; blanks?: { count: number; intensity: number } }
+  | {
+      cue: "card-destroyed"; ref: string; title: string;
+      blanks?: { count: number; intensity: number };
+      objectives?: { cards: string[]; beforeReading?: number };
+    }
   | { cue: "intel-filed"; id: string; title: string }
   | { cue: "personnel-filed"; id: string; title: string }
   | { cue: "security-token-revealed"; site: InfiltrationSiteId; tokenId: string }
@@ -83,6 +88,33 @@ export type AnimationCue =
   | { cue: "infiltration-step"; seat: SeatId; site: InfiltrationSiteId; room: RoomId; detail: string }
   | { cue: "objective-resolved"; objective: string; status: "completed" | "failed"; detail: string }
   | { cue: "game-ended"; reason: string; evaluation: Evaluation | null };
+
+type CardLoss = Extract<AnimationCue, { cue: "card-destroyed" }>;
+
+function objectiveLosses(before: World, after: World): CardLoss[] {
+  const goals = before.game?.objectives;
+  if (!goals?.length || before.campaign.month === 0) return [];
+  const result = after.campaign.results[before.campaign.results.length];
+  function retire(cards: string[], beforeReading?: number): CardLoss {
+    return {
+      cue: "card-destroyed", ref: `objectives/${cards.join("+")}`,
+      title: cards.length === 1 ? "1 objective" : `${cards.length} objectives`,
+      objectives: { cards, beforeReading },
+    };
+  }
+  if (result && !getsLateAttempt(result, result.evaluation)) return [retire(goals.map(o => o.cardCode))];
+  const retry = after.campaign.replayObjectives;
+  if (!retry) return [];
+  const swaps = after.campaign.readings.slice(before.campaign.readings.length).flatMap(reading => {
+    if (reading.kind !== "operations") return [];
+    const code = reading.ref.replace("operations/", "ops-");
+    const current = goals[retry.findIndex(o => o.cardCode === code)];
+    return current && current.cardCode !== code ? [{ card: current.cardCode, id: reading.id }] : [];
+  });
+  // April's instructions retire both originals before drawing either successor.
+  if (swaps.length === goals.length) return [retire(swaps.map(s => s.card), swaps[0]!.id)];
+  return swaps.map(s => retire([s.card], s.id));
+}
 
 /** Computes ordered UI animation cues for a transition from `before` to `after`. */
 export function buildAnimationCues(before: World, after: World): AnimationCue[] {
@@ -116,8 +148,11 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
 
   // Emit reading modals cleanly in BOTH lobby (`game === null`) and in-game transitions
   const prevMaxReading = before.campaign.readings.at(-1)?.id ?? 0;
+  const losses = objectiveLosses(before, after);
+  cues.push(...losses.filter(cue => !cue.objectives?.beforeReading));
   for (const r of after.campaign.readings) {
     if (r.id > prevMaxReading) {
+      cues.push(...losses.filter(cue => cue.objectives?.beforeReading === r.id));
       cues.push({
         cue: "reading-modal",
         readingId: r.id,

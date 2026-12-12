@@ -5,7 +5,7 @@
   import type { PackageTask } from "#lib/game/surfaces.ts";
   import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
-  import { handlingSteps, restrictionLoss, settled, type HandlingStep } from "#lib/packages/handling.ts";
+  import { handlingSteps, objectiveLoss, restrictionLoss, settled, type HandlingStep } from "#lib/packages/handling.ts";
   import { boxes, contents, disclosed, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
   import { BOX_METADATA, DESTINATIONS } from "#lib/packages/packageData.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
@@ -22,6 +22,8 @@
   ];
   const archive = structuredClone(createMilestoneScenario("december-sabik", { seed: 42 }).state.world);
   const november = projection("november-offer");
+  const june = projection("june-infiltration");
+  const objectives = june.game!.objectives.map(o => o.cardCode);
   const losses: Destruction[] = [
     { kind: "destroy", item: "box-0005", label: "Box 0005" },
     restrictionLoss(november.campaign.restrictions.slice(0, 1)),
@@ -302,7 +304,10 @@
       {/each}
     </div>
     <h2>Destruction</h2>
+    <p>Retire a finished month together. For a retry, keep every objective the debrief leaves in play.</p>
     <div class="cases">
+      <button type="button" onclick={() => replay(objectiveLoss(objectives), june)}>June · All objectives</button>
+      <button type="button" onclick={() => replay(objectiveLoss(objectives.slice(2)), june)}>June · Replace one</button>
       {#each losses as item (item.label)}
         <button type="button" onclick={() => replay(item, item.item === "restrictions" ? november : item.item === "card" ? revealed : projection())}>{item.label}</button>
       {/each}

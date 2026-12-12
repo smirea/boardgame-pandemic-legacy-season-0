@@ -2,7 +2,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import PencilMarks from "#lib/cards/PencilMarks.svelte";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { originalSide } from "#lib/cards/catalog.ts";
+  import { getCard, originalSide } from "#lib/cards/catalog.ts";
   import FieldReport from "#lib/files/FieldReport.svelte";
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -28,11 +28,24 @@
     return { card: task.ref, count: remaining === null ? 3 : 3 - remaining + spent } as const;
   });
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
-  const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
-    const loss = disclosedLoss(view.campaign, `operations/${number}`);
-    if (!loss?.card) throw new Error(`No issued restriction at Operations ${number}`);
-    return { number, text: loss.text, src: originalSide(loss.card, false).url };
-  }) : []);
+  const stack = $derived.by(() => {
+    if (task.item === "objectives") return task.cards.map(code => {
+      const objective = view.game?.objectives.find(o => o.cardCode === code);
+      if (!objective) throw new Error(`Unissued objective ${code}`);
+      const replacement = code.startsWith("ops-");
+      const ref = replacement ? `operations/${code.slice(4)}` : `legacy/${code}`;
+      const card = replacement ? disclosedLoss(view.campaign, ref)?.card : getCard(ref);
+      if (!card) throw new Error(`Missing objective ${code}`);
+      const side = originalSide(card, !replacement);
+      return { label: objective.title, text: side.text, src: side.url };
+    });
+    if (task.item !== "restrictions") return [];
+    return task.cards.map(number => {
+      const loss = disclosedLoss(view.campaign, `operations/${number}`);
+      if (!loss?.card) throw new Error(`No issued restriction at Operations ${number}`);
+      return { label: `Operations ${number}`, text: loss.text, src: originalSide(loss.card, false).url };
+    });
+  });
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
@@ -40,7 +53,8 @@
     "box-0005": "The box will be crushed unopened.",
     "legacy-deck": "All remaining cards will be destroyed unread.",
     blanks: "Only the unused Infection cards will be destroyed.",
-    restrictions: "The restrictions will be permanently lifted.",
+    restrictions: stack.length === 1 ? "The restriction will be permanently lifted." : "The restrictions will be permanently lifted.",
+    objectives: stack.length === 1 ? "This objective will be replaced." : "These objectives will be destroyed permanently.",
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
   };
@@ -118,12 +132,12 @@
 
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
-  <p>{restrictions.length === 1 ? "The restriction will be permanently lifted." : warning[face?.report ? "report" : task.item]}</p>
+  <p>{warning[face?.report ? "report" : task.item]}</p>
   <button type="button" bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
-    class:restrictions={!!restrictions.length} style:--behind={restrictions.length - 1} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
+    class:stack={!!stack.length} style:--behind={stack.length - 1} style:--offset={task.item === "objectives" ? "26cqw" : "12.5cqw"} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
     aria-label={`${verb} ${task.label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
-    aria-describedby={face || restrictions.length ? "handling loss-text" : "handling"}
+    aria-describedby={face || stack.length ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
     onclick={activate} onkeydown={(event) => { if (event.repeat) event.preventDefault(); }} onblur={cancel}>
@@ -136,10 +150,10 @@
             {#each Array(task.count) as _, i (i)}
               <span class="blank" style:--depth={task.count - i - 1}><InfectionSlip {task} /></span>
             {/each}
-          {:else if restrictions.length}
-            {#each restrictions as card, i (card.number)}
+          {:else if stack.length}
+            {#each stack as card, i (card.src)}
               <span class="order" style:--tilt={i % 2 === 0 ? -1 : 1}>
-                <ArchivePrint src={card.src} label={`Operations ${card.number}`} />
+                <ArchivePrint src={card.src} label={card.label} />
               </span>
             {/each}
           {:else if face?.report}
@@ -158,8 +172,8 @@
       {/each}
     {/if}
   </button>
-  {#if face || restrictions.length}
-    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{marks ? ` ${marks.count} of 3 boxes checked.` : ""}</span>
+  {#if face || stack.length}
+    <span hidden id="loss-text">{face?.text ?? stack.map(card => card.text).join(" ")}{marks ? ` ${marks.count} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}
@@ -203,8 +217,8 @@
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
-  .restrictions { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
-  .restrictions > span { grid-template-rows: repeat(var(--behind), 12.5cqw) auto; }
+  .stack { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
+  .stack > span { grid-template-rows: repeat(var(--behind), var(--offset)) auto; }
   .order {
     width: 96%;
     aspect-ratio: 1022 / 725;

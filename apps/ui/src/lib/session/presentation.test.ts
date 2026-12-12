@@ -243,7 +243,7 @@ test("June waits for the optional Symptom return before issuing the new cards an
   expect(disclosedWorld(sequence, press).campaign.readings.at(-1)?.ref).toBe("legacy/06-09");
 });
 
-function failedTrials(month: "february-play" | "september-pearl" = "february-play") {
+function failedTrials(month: "february-play" | "june-infiltration" | "september-pearl" = "february-play") {
   const before = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 })).world;
   endGameNow(before, "Player deck empty");
   before.stack = stackForPhase("over");
@@ -252,6 +252,19 @@ function failedTrials(month: "february-play" | "september-pearl" = "february-pla
   engine.dispatch(command);
   return { before, after: engine.state.world, command };
 }
+
+test("a failed June retires only the missed objectives being replaced, in the order prescribed by the debrief", () => {
+  const { before, after } = failedTrials("june-infiltration");
+  const sequence = presentTransition(before, after)!;
+  const replaced = sequence.moments.flatMap(m => {
+    if (m.kind === "handling" && m.step === "destroyed" && m.task.kind === "destroy" && m.task.item === "objectives") {
+      return m.task.cards;
+    }
+    return m.kind === "reading" && m.reading.kind === "operations" ? [m.reading.ref] : [];
+  });
+  expect(replaced).toEqual(["06-05", "operations/66", "06-03", "operations/89"]);
+  expect(after.campaign.replayObjectives?.map(o => o.cardCode)).toEqual(["ops-89", "06-04", "ops-66"]);
+});
 
 test("the group receives the evaluation cue on its mission report, after outstanding objectives and before the next packet", () => {
   const { before, after } = failedTrials();

@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `c32144d`, integrated the staged November rehearsal. Rechecked branch secrecy, replay seeking and contact loss across 240 save positions. Six checks passed with 162 tests. Reconcile objective disposal before the next live debrief. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `f018d81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `474b847`, verified retiring objectives and retry replacements on two staged campaigns plus a three-person June rehearsal. Six checks passed with 163 tests. Resume the earned group at June's debrief. Keep the original save and the alternative rehearsals separate. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `f018d81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -392,12 +392,13 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `4492e27` | D05 · [Backup validation](docs/playtests/contracts-check.md#current-recording-validation) | Checked intermediate frames in addition to the start and end states. Neither profile wrote any damaged backup. Both resumed the next page of a valid one on reload. Six checks and 162 tests passed. |
 | 2026-12-12 · after `d90c611` | G02–04 M06 M10 · [Narration and grading](docs/playtests/sound-check.md#june-errata-and-october-grade) | D190 now gives the same four cities in print, subtitles and speech. D241 no longer starts the epilogue score. Both sizes and all six checks passed, 162 tests. |
 | 2026-12-12 · `6d4b3be` and follow-through | M11 M11C M11S B04 G09 H08 · [November](docs/playtests/november-check.md) | Staged 104 recordings, 840 commands, 2,093 presentation positions and 404 replay stops. Lead verified the marker, contact and unopened deck across both branches. Six checks and 162 tests passed. Earned choices remain open. |
+| 2026-12-12 · after `474b847` | G07 G09 H08 M01–12 D05–06 · [Retiring objectives](docs/playtests/summer-check.md#retiring-objectives) | 46 staged results, 44 stacks, 88 new and 350 older save positions. A reconnected guest confirmed the tear for three clients without repeating the draw. Six checks and 163 tests passed. |
 
 ### Milestone follow-through
 
 - [x] B04, M11. Hide later markers on replay and rewind. Keep the contact crossed out and replace the deck at the tear.
 - [ ] M11S, G09. Resolve the four sealed 11-03 reveals and the 11-04 Checkpoint before drawing 11-05.
-- [ ] G07, H08, M01–12. Destroy the completed month's objective cards together. On a retry destroy only the cards being replaced, in printed order.
+- [x] G07, H08, M01–12. Destroy the completed month's objective cards together. On a retry destroy only the cards being replaced, in printed order.
 
 - [x] D02, D05. Preserve identity after a refused rename and reject malformed primary recordings before importing a backup.
 
@@ -424,7 +425,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] E12, G07, M06. Clear Undo on tearing the last Call Sabik box.
 - [ ] E12, G07, M06, M11C. Check D192 and D231 discards, liability ownership and region for inactive aliases.
 - [x] G09, M07, M09, M12S. Retire Operations 70–75 before the new briefing.
-- [ ] G09, M05, M07, H04. Check D223 timing, replacement of the previous objective at D108, D116 order and cover protection on a PEARL room reward.
+- [ ] G09, M05, H04. Check D223 timing and cover protection on a PEARL room reward.
 - [ ] M00–01, D03, B09. Check the one-seat skip, repeated training totals, replacement names, occupation and unassigned passport choices, and the exact Prologue cleanup instructions.
 - [x] H03, M12C. Respect D144’s distinct instructions and keep Door 41 visible when Area 8 opens later.
 - [x] F02, F04. Keep the inactive booklet’s spent powers and close the fitting when its owner loses control or the alias burns.

@@ -35,7 +35,7 @@ import {
   type World,
 } from "@repo/game";
 import type { Assignment } from "./attendance.ts";
-import { handlingSteps, restrictionLoss, type HandlingStep } from "#lib/packages/handling.ts";
+import { handlingSteps, objectiveLoss, restrictionLoss, type HandlingStep } from "#lib/packages/handling.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import { sheetCount } from "#lib/story/boxPlan.ts";
 import { getReadingDisposition } from "#lib/story/dispositions.ts";
@@ -59,7 +59,7 @@ export type Moment =
   | { kind: "ready"; destination: "setup" | "upkeep" };
 
 export type Presentation = {
-  version: 5 | 6;
+  version: 5 | 6 | 7;
   before: World;
   filed?: World;
   assessments?: World["campaign"]["personnelFile"];
@@ -69,7 +69,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 };
 export type CampaignSave = Save & {
   assignments?: readonly Assignment[];
   record?: GameRecording;
@@ -165,9 +165,9 @@ export function presentTransition(
   cues: readonly AnimationCue[] = buildAnimationCues(before, after),
   resume?: ReadingPosition,
 ): Presentation | null {
-  const version = resume && resume.version !== 6 ? 5 : 6;
+  const version = !resume || resume.version === 7 ? 7 : resume.version === 6 ? 6 : 5;
   const moments: Moment[] = [];
-  const queue = new Set(cues);
+  const queue = new Set(cues.filter(cue => version >= 7 || cue.cue !== "card-destroyed" || !cue.objectives));
   const scheduled: AnimationCue[][] = [];
   function signal(cue: AnimationCue) {
     if (queue.delete(cue)) (scheduled[moments.length] ??= []).push(cue);
@@ -216,11 +216,15 @@ export function presentTransition(
     if (!report) return;
     for (const cue of queue) if (cue.cue === "game-ended" && cue.evaluation) signal(cue);
     moments.push({ kind: "tally", report });
+    for (const cue of queue) {
+      if (cue.cue === "card-destroyed" && cue.objectives && !cue.objectives.beforeReading) destroy(cue);
+    }
     report = undefined;
   }
   function destroy(cue: Extract<AnimationCue, { cue: "card-destroyed" | "box-destroyed" }>) {
     const task: PackageTask = cue.cue === "box-destroyed"
       ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
+      : cue.objectives ? objectiveLoss(cue.objectives.cards)
       : cue.blanks ? { kind: "destroy", item: "blanks", ...cue.blanks, label: cue.title }
       : { kind: "destroy", item: "card", ref: cue.ref, label: cue.title };
     tear(task, [cue]);
@@ -234,7 +238,7 @@ export function presentTransition(
   }
 
   // An interrupted pre-v6 briefing still owes the table its tears at the end.
-  if (version === 6) {
+  if (version >= 6) {
     for (const cue of queue) {
       if (cue.cue === "card-destroyed" && /^operations\/7[0-5]$/.test(cue.ref)) destroy(cue);
     }
@@ -284,6 +288,9 @@ export function presentTransition(
       if (entry.ref === "prologue-end") {
         tally();
         continue;
+      }
+      for (const cue of queue) {
+        if (cue.cue === "card-destroyed" && cue.objectives?.beforeReading === entry.id) destroy(cue);
       }
       const score = assessments.some(item => item.id === entry.ref) && assessmentScore(after.campaign, entry.ref);
       const sheets = sheetCount(entry);
@@ -436,7 +443,7 @@ export function readingPosition(index: number, version: Presentation["version"])
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 6 || cursor.version === 5) return cursor.index;
+  if (cursor.version === 7 || cursor.version === 6 || cursor.version === 5) return cursor.index;
   if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3 && cursor.version !== 4) throw new Error("Unknown reading format");
 
   // V2 added trials, V3 Relapse, V4 restrictions and V5 shared booklet turns and city marks.
