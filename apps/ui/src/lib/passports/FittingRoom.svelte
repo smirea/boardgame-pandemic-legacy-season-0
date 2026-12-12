@@ -226,8 +226,6 @@
               <img
                 alt=""
                 class="pin"
-                class:rio={gear.finish === 1}
-                class:kyoto={gear.finish === 2}
                 src={resolveAppearanceLayers(preview).brooch!.src}
               />
             {:else}
@@ -381,12 +379,6 @@
     width: 80%;
     height: 80%;
     object-fit: contain;
-  }
-  .rio {
-    filter: hue-rotate(305deg) saturate(1.25);
-  }
-  .kyoto {
-    filter: hue-rotate(165deg);
   }
   .coat :global(canvas) {
     transform: scale(1.1);
