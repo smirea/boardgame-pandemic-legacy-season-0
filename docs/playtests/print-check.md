@@ -26,3 +26,9 @@ Partial A05, G01–03, G09, V02 and M03–05. Built Story & Sound and Table & Tu
 - Compared the scans with Read print. Legacy 03-07 and Operations 81 each showed three blank squares before the closing instructions. Both reports (04-01 and 08-10) paired a blank square with each of four choices. Clicking a budget square in Readings left the copy unchanged. Door 23 retained three boxes. The four card transcripts fit one page at both sizes.
 - Checked the box and door texts and all 27 manual stickers for other sample instructions. Door A alone embeds a sample card. Its instruction stands above a figure labeled “Restriction · Example only” containing the original evaluation and wording. Door C already calls Paris an example. Door G gives the sticker intensities.
 - Used pointer and keyboard, reload and restaging, reduced motion and the landscape 00-03. Blocked the 03-08 scan, restored it and clicked Retry card. The scan and accessible text returned. Sealed 12-02 exposed one face at a time through Next line. No clipping or document scroll observed. Checked Chrome semantics without a spoken screen reader. All six project checks passed, including 145 tests.
+
+### Review follow-up · Direct reuse
+
+Neon found one gap in `281fb7a`. Removing the outer key in Filed copy exposed a stale flip from 03-08 to 03-09 and a 500 error going from Box 0007 page 3 to Door A. Neither occurred in the keyed Story or Table callers. Kept Filed copy unkeyed and reset inspection and artwork inside ReadingPrint per entry, reference and line.
+
+Repeated both transitions in the rebuilt workbench at both sizes. The Event opened face up and Door A showed the example. Returning from a flipped 03-07 transcript to 03-08 opened the front scan, including accessible instructions. Rechecked the April table, reduced motion, reload, card retry and all six project checks. Opened feedback on the 04-01 heading, confirmed ReadingPrint and dismissed without submitting.

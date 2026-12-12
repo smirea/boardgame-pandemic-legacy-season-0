@@ -29,6 +29,7 @@
 </script>
 
 <script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import HeldCard from "#lib/cards/HeldCard.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -51,6 +52,7 @@
   } = $props();
   const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
   const ref = $derived(normalizeReadingRef(reading.ref));
+  const moment = $derived(`${reading.id}/${ref}/${line}`);
   const print = $derived(printedCard(reading));
   const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
@@ -91,6 +93,15 @@
   let page = $state(0);
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
+
+  $effect.pre(() => {
+    void moment;
+    localTranscript = undefined;
+    flipped = false;
+    ready = false;
+    page = 0;
+    columns = 1;
+  });
 
   function words(value: string) {
     return value.toLowerCase().replace(/\bprojekt medusa\b/g, "project medusa").replace(/[^a-z0-9]/g, "");
@@ -138,7 +149,9 @@
   }
 </script>
 
-<div class="evidence" class:archived={current === undefined} class:plain={!print && pages === 1}>
+{#key moment}
+<div class="evidence" class:archived={current === undefined} class:plain={!print && pages === 1}
+  {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   <div class="object">
     {#if print && !transcript}
       <StoryArt kind="card" load={cardStock} bind:ready fallback={captionInPrint ? caption : undefined}>
@@ -208,6 +221,7 @@
     {/if}
   </nav>
 </div>
+{/key}
 
 <style>
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }

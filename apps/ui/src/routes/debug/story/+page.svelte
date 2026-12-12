@@ -203,9 +203,7 @@
     </header>
     {#key revision}
       {#if filed}
-        {#key `${reading.id}/${reading.ref}/${line}`}
-          <div class="filed"><ReadingPrint reading={readingForPlayers(reading, line)} {line} {palette} /></div>
-        {/key}
+        <div class="filed"><ReadingPrint reading={readingForPlayers(reading, line)} {line} {palette} /></div>
       {:else}
         <StoryScene reading={readingForPlayers(reading, line)} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
       {/if}
