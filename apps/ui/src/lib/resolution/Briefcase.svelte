@@ -1,17 +1,165 @@
 <script lang="ts">
   import type { Command, PlayerView } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { tick } from "svelte";
+  import { contents } from "#lib/packages/openings.ts";
+  import { readPalette, type Palette } from "#lib/scene/palette.ts";
+  import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import { centeredTopLayer } from "#lib/surfaces/portal.ts";
 
-  let { view, oncommand }: { view: PlayerView; oncommand: (cmd: Command) => void } = $props();
-  const choices = $derived(view.options.filter((o) => o.command.type === "RESOLVE_DOOR_14"));
+  let { view, palette, initial = false, oncommand }: {
+    view: PlayerView;
+    palette?: Palette;
+    initial?: boolean;
+    oncommand?: (command: Command) => void;
+  } = $props();
+
+  const photo = contents({ kind: "door", id: "14" })[0]?.art;
+  if (!photo) throw new Error("Missing New Zealand briefcase artwork");
+  const paper = $derived(palette ?? readPalette());
+  const id = $props.id();
+  const choices = $derived(view.options.flatMap(({ command, key, label }) => {
+    const choice = initial
+      ? command.type === "DECIDE" && command.answer.t === "door14-briefcase" && command.answer.choice
+      : command.type === "RESOLVE_DOOR_14" && command.choice;
+    return choice ? [{ command, key, label, choice }] : [];
+  }));
+  let trigger = $state<HTMLButtonElement>();
+  let sheet = $state<HTMLElement>();
+  let open = $state(false);
+  let mark = $state<string>();
+  const selected = $derived(choices.find(option => option.key === mark));
+  const context = $derived(JSON.stringify([view.viewer, view.viewerSeat, view.phase, !!oncommand, choices.map(o => o.key)]));
+  $effect.pre(() => {
+    void context;
+    open = false;
+    mark = undefined;
+  });
+
+  function close() {
+    if (initial) sheet?.querySelector<HTMLInputElement>("input:checked")?.focus({ preventScroll: true });
+    else trigger?.focus({ preventScroll: true });
+    mark = undefined;
+    open = false;
+  }
+
+  function submit() {
+    if (!selected || !oncommand) return;
+    const command = selected.command;
+    close();
+    oncommand(command);
+  }
+
+  function inspect(node: HTMLElement) {
+    void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
+    function outside(event: Event) {
+      if (event.target instanceof Node && !node.contains(event.target) && !trigger?.contains(event.target)) {
+        open = false;
+        mark = undefined;
+      }
+    }
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside, true);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside, true);
+      document.removeEventListener("keydown", key, true);
+    };
+  }
+
+  function key(event: KeyboardEvent) {
+    if (event.key !== "Escape" || event.defaultPrevented || sheet?.closest("[inert]") || (initial && !mark)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) close();
+  }
 </script>
 
-{#each choices as option (option.key)}
-  <button type="button" onclick={() => oncommand(option.command)}>
-    {option.command.type === "RESOLVE_DOOR_14" && option.command.choice === "open" ? "Open briefcase" : "Destroy briefcase"}
+{#snippet decision()}
+  <section bind:this={sheet} aria-label="New Zealand briefcase" onkeydown={initial ? key : undefined}
+    {@attach feedback("Briefcase", () => ({ initial, choice: selected?.choice }))}>
+    <div class="print">
+      <img src={photo} alt="A black briefcase bearing the New Zealand flag, left outside the door" />
+    </div>
+    <div class="slip">
+      <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
+        <div class="sheet">
+          <h1>The briefcase</h1>
+          {#if choices.length}
+            <fieldset disabled={!oncommand}>
+              <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>
+              {#each choices as option (option.key)}
+                <label>
+                  <input type="radio" name={id} value={option.key} bind:group={mark} />
+                  <span>{option.label}</span>
+                </label>
+              {/each}
+            </fieldset>
+            <div class="review" aria-live="polite">
+              {#if selected}
+                <p>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>
+                <button type="button" class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} disabled={!oncommand}>
+                  {selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
+                </button>
+              {/if}
+            </div>
+          {:else}
+            <p>The team is deciding.</p>
+          {/if}
+          {#if !initial}
+            <button type="button" class="close" onclick={close}>Leave in reserve · Esc</button>
+          {/if}
+        </div>
+      </PaperSheet>
+    </div>
+  </section>
+{/snippet}
+
+{#if initial && view.game?.pendingTop?.t === "door14-briefcase"}
+  <div class="stage" style:background-image={`url(${deskBackdropUrl(paper)})`}>
+    {@render decision()}
+  </div>
+{:else if !initial && choices.length}
+  <button type="button" class="return" bind:this={trigger} aria-expanded={open}
+    onclick={() => { if (open) close(); else open = true; }}>
+    <img alt="" src={photo} />Revisit briefcase
   </button>
-{/each}
+  {#if open}
+    <div class="inspection" popover="manual" {@attach centeredTopLayer()} {@attach inspect}>
+      {@render decision()}
+    </div>
+  {/if}
+{/if}
 
 <style>
-  button { font-weight: 600; padding: var(--space-3) var(--space-4); background: var(--surface-desk); color: var(--ink-primary); cursor: pointer; }
-  button:hover, button:focus-visible { color: var(--surface-saffron); }
+  .stage { width: 100%; height: 100%; background-size: cover; display: grid; place-items: center; padding-bottom: var(--space-8); }
+  .inspection { position: fixed; inset: 0; margin: auto; background: transparent; overflow: visible; border: none; }
+  .inspection::backdrop { pointer-events: none; background: color-mix(in srgb, var(--surface-desk) 42%, transparent); }
+  section { display: flex; align-items: center; justify-content: center; width: 59rem; }
+  .print { flex: 1; background: var(--surface-sticker); padding: var(--space-3); box-shadow: var(--shadow-document); transform: rotate(-5deg); }
+  img { width: 100%; display: block; }
+  .slip { width: 24rem; margin-left: calc(-1 * var(--space-12)); }
+  .sheet { padding: var(--space-6) var(--space-7); }
+  h1, .seal { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1; }
+  h1 { font-size: var(--font-size-hero); padding-bottom: var(--space-3); border-bottom: 0.25rem double; }
+  legend, p { font-family: var(--font-typewriter); line-height: 1.25; }
+  legend { padding-block: var(--space-4); }
+  label { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-3); border-bottom: thin solid var(--border-paper); font-size: var(--font-size-card-title); font-weight: 600; }
+  label:has(:enabled), button { cursor: pointer; }
+  label:has(:checked), label:has(:enabled):hover { color: var(--ink-stamp-allied); }
+  input { appearance: none; width: 1.25rem; height: 1.25rem; border: thin solid var(--ink-paper); display: grid; place-items: center; cursor: inherit; }
+  input:checked::after { content: ""; width: 0.8rem; height: 1.6rem; border: solid var(--ink-stamp-allied); border-width: 0 0.25rem 0.25rem 0; transform: translate(0.18rem, -0.65rem) rotate(38deg); }
+  label:has(:focus-visible), .sheet button:focus-visible { outline: 0.16rem solid var(--ink-stamp-allied); outline-offset: 0.125rem; }
+  input:focus-visible { outline: none; }
+  .review { min-height: 6.5rem; padding-top: var(--space-4); }
+  .seal { width: 100%; margin-top: var(--space-3); background: var(--surface-desk); color: var(--ink-primary); padding: var(--space-3); font-size: var(--font-size-sheet-title); }
+  .seal.danger { background: var(--ink-stamp-soviet); }
+  .seal:hover { box-shadow: var(--shadow-slip); }
+  .seal:active { transform: translateY(0.125rem); }
+  .close { width: 100%; padding-block: var(--space-1); font-size: var(--font-size-body); text-decoration: underline; }
+  .return { background: var(--surface-desk); color: var(--ink-primary); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); font-weight: 600; font-size: var(--font-size-body); }
+  .return img { width: 2.75rem; border: thin solid var(--surface-sticker); transform: rotate(-4deg); }
+  .return:hover, .return[aria-expanded="true"] { color: var(--signal-attention); }
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import { labelsFor } from "#lib/packages/pocketPrints.ts";
-  import { createMilestoneScenario, pack, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import { createMilestoneScenario, pack, parseSave, toSave, type World, type Command, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import type { PackageTask } from "#lib/game/surfaces.ts";
   import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
@@ -10,6 +10,8 @@
   import { BOX_METADATA, DESTINATIONS } from "#lib/packages/packageData.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
+  import Briefcase from "#lib/resolution/Briefcase.svelte";
+  import { apply, debrief, finishBudget, fundingCases, nextBudget, type FundingCase } from "./briefcase.ts";
 
   const palette = readPalette();
   const fonts = loadPaintFonts(palette);
@@ -35,7 +37,6 @@
   }
   const revealed = viewFor(archive, "p1");
   const inventory: PackageTask = { kind: "inventory" };
-  const briefcase: Opening = { kind: "door", id: "14" };
   const budget: Opening = { kind: "door", id: "19" };
   const surveillance: Opening = { kind: "door", id: "24" };
 
@@ -44,6 +45,13 @@
   }
 
   let view = $state.raw(projection());
+  let scenario = $state.raw<FundingCase>();
+  let world: World;
+  let restored = $state(0);
+  const campaign = $derived(view.campaign);
+  const pending = $derived(view.game?.pendingTop);
+  const start = $derived(view.options.find(o => o.command.type === "START_GAME"));
+  const placements = $derived(view.options.filter(o => o.command.type === "DECIDE" && o.command.answer.t === "place-counter-surveillance"));
   let task = $state.raw<PackageTask>(inventory);
   let revision = $state(0);
   let completions = $state(0);
@@ -57,11 +65,34 @@
   setPackageRate(() => speed);
 
   function replay(next: PackageTask = task, staged: PlayerView = view, restore?: HandlingStep) {
+    scenario = undefined;
     completions = 0;
     dropNext = false;
     task = next;
     view = staged;
     step = restore ?? (opening ? steps[0] : undefined);
+    revision++;
+  }
+
+  function rehearse(next: FundingCase) {
+    replay(inventory);
+    scenario = next;
+    restored = 0;
+    project(debrief(next));
+  }
+
+  function project(next: World) {
+    world = next;
+    view = viewFor(world, "p1");
+  }
+
+  function send(command: Command) {
+    project(apply(world, command));
+  }
+
+  function restore() {
+    project(parseSave(toSave(world)).world);
+    restored++;
     revision++;
   }
 
@@ -111,37 +142,79 @@
 <main>
   <div class="work">
     <header>
-      <button type="button" onclick={() => replay()}>Replay</button>
+      <button type="button" onclick={() => scenario ? rehearse(scenario) : replay()}>Replay</button>
       <label><input type="checkbox" bind:checked={readonly} /> Read only</label>
-      {#if (task.kind === "destroy" || task.kind === "expose" || step === "delivery") && !readonly && !completions && !settled(step ?? steps[0]!)}
-        <label><input type="checkbox" bind:checked={dropNext} /> Drop next confirmation</label>
-      {/if}
-      <select aria-label="Motion" bind:value={speed}>
-        <option value={8}>8× replay</option>
-        <option value={1}>Normal motion</option>
-        <option value={0.25}>Quarter speed</option>
-        <option value={0}>Reduced motion</option>
-      </select>
-      <output>Completions · {completions}</output>
-      {#if opening || task.kind === "expose" || task.kind === "destroy"}
-        <div class="cases">
-          Restore
-          {#each steps as position (position)}
-            <button type="button" aria-pressed={step === position} onclick={() => replay(task, view, position)}>{position}</button>
-          {/each}
-        </div>
+      {#if scenario}
+        <span>{scenario.label} · Review the choice. Keep the outcome sealed.</span>
+        <output>Funding {campaign.funding} · {campaign.door14State}</output>
+        <button type="button" onclick={restore}>Save &amp; restore · {restored}</button>
+      {:else}
+        {#if (task.kind === "destroy" || task.kind === "expose" || step === "delivery") && !readonly && !completions && !settled(step ?? steps[0]!)}
+          <label><input type="checkbox" bind:checked={dropNext} /> Drop next confirmation</label>
+        {/if}
+        <select aria-label="Motion" bind:value={speed}>
+          <option value={8}>8× replay</option>
+          <option value={1}>Normal motion</option>
+          <option value={0.25}>Quarter speed</option>
+          <option value={0}>Reduced motion</option>
+        </select>
+        <output>Completions · {completions}</output>
+        {#if opening || task.kind === "expose" || task.kind === "destroy"}
+          <div class="cases">
+            Restore
+            {#each steps as position (position)}
+              <button type="button" aria-pressed={step === position} onclick={() => replay(task, view, position)}>{position}</button>
+            {/each}
+          </div>
+        {/if}
       {/if}
     </header>
-    <div class="desk" style:background-image={`url(${desk})`}>
+    <div class="desk" class:rehearsal={!!scenario} style:background-image={`url(${desk})`}>
       {#await fonts then}
         {#key revision}
-          <GameBox {view} {task} {palette} step={step ?? (dropNext ? steps[0] : undefined)}
-            oncomplete={readonly ? undefined : advance} />
+          {#if scenario}
+            {#if pending?.t === "door14-briefcase"}
+              <Briefcase {view} {palette} initial oncommand={readonly ? undefined : send} />
+            {:else}
+              <div class="result">
+                <h2>{view.campaign.monthName} · {view.phase}</h2>
+                {#if view.game?.upkeep}<p>Budget · {view.game.upkeep.budget}</p>{/if}
+                {#if campaign.door19BonusPending}<p>Bonus held for next budget</p>{/if}
+                {#if campaign.door24CounterSurvPending}<p>Placements held · {campaign.door24CounterSurvPending}</p>{/if}
+                {#if pending?.t === "place-counter-surveillance"}
+                  <p>Remaining · {pending.remaining}</p>
+                  <div class="targets">
+                    {#each placements as option (option.key)}
+                      <button type="button" disabled={readonly} onclick={() => send(option.command)}>{option.label}</button>
+                    {/each}
+                  </div>
+                {:else}
+                  <Briefcase {view} {palette} oncommand={readonly ? undefined : send} />
+                  {#if view.phase === "upkeep" && campaign.door14State === "ignored"}
+                    <button type="button" disabled={readonly} onclick={() => project(finishBudget(world))}>Finish upgrades for all → Lobby</button>
+                  {:else if start && campaign.door19BonusPending}
+                    <button type="button" disabled={readonly} onclick={() => project(nextBudget(world))}>Simulate to next budget</button>
+                  {:else if start && campaign.door24CounterSurvPending}
+                    <button type="button" disabled={readonly} onclick={() => start && send(start.command)}>Start next attempt</button>
+                  {/if}
+                {/if}
+              </div>
+            {/if}
+          {:else}
+            <GameBox {view} {task} {palette} step={step ?? (dropNext ? steps[0] : undefined)}
+              oncomplete={readonly ? undefined : advance} />
+          {/if}
         {/key}
       {/await}
     </div>
   </div>
   <aside aria-label="Package registry">
+    <h2>Briefcase · January debrief</h2>
+    <div class="cases">
+      {#each fundingCases as item (item.label)}
+        <button type="button" aria-pressed={scenario === item} onclick={() => rehearse(item)}>{item.label}</button>
+      {/each}
+    </div>
     <h2>Last addition · issued cards</h2>
     <div class="cases">
       {#each openings.filter(item => labelsFor(item).length) as item (item.id)}
@@ -153,8 +226,6 @@
       <button type="button" onclick={() => stage(inventory)}>New box</button>
       <button type="button" onclick={() => fixture(inventory, "december-sabik")}>Opened 0005</button>
       <button type="button" onclick={() => fixture(inventory, "december-cia", { destroyedBox0005: true })}>Crushed 0005</button>
-      <button type="button" onclick={() => fixture(inventory, "lobby", { funding: 10 })}>Exactly 10</button>
-      <button type="button" onclick={() => fixture(briefcase, "lobby", { funding: 10 })}>Over 10</button>
       <button type="button" onclick={() => fixture(inventory, "lobby", { openedDoors: ["14"], door14State: "ignored" })}>Ignored · lobby</button>
       <button type="button" onclick={() => fixture(budget, "january-upkeep", { openedDoors: ["14"], door14State: "pending" })}>Current budget</button>
       <button type="button" onclick={() => stage(budget)}>Next budget</button>
@@ -226,12 +297,16 @@
   header, aside { padding: var(--space-3); }
   aside { overflow-y: auto; background: var(--surface-chrome); }
   .desk { background-size: cover; }
+  .desk.rehearsal { display: grid; place-items: center; }
+  .result { display: grid; justify-items: center; gap: var(--space-3); background: var(--surface-chrome); padding: var(--space-5); }
+  .targets { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
+  button:disabled { opacity: 0.6; }
   h2 { font-size: var(--font-size-sheet-title); margin: var(--space-2) 0; }
   button, select, summary { cursor: pointer; background: var(--surface-desk); padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); }
   button:hover, summary:hover, button[aria-pressed=true] { color: var(--signal-attention); }
   aside .cases { margin-block: var(--space-2); }
   article { margin-bottom: var(--space-2); }
-  article button, span { display: block; width: 100%; text-align: left; }
+  article button, article span { display: block; width: 100%; text-align: left; }
   strong { color: var(--signal-attention); font-size: var(--font-size-body); }
   summary { color: var(--ink-muted); }
   p { white-space: pre-line; margin: var(--space-3); }
