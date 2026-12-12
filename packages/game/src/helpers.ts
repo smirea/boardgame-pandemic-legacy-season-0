@@ -85,6 +85,7 @@ const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
   "check-objectives-resolved",
   "eval-psych",
   "read-legacy-pause",
+  "june-trial",
 ]);
 
 /** Derives the coarse gameplay phase from the highest base frame on `world.stack`. */

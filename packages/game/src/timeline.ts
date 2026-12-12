@@ -67,7 +67,7 @@ export type AnimationCue =
   | { cue: "asset-acquired"; passport: PassportColor; alias: Affiliation; asset: AssetId; city: CityId | null }
   | { cue: "liability-added"; passport: PassportColor; alias: Affiliation; liability: LiabilityId }
   | { cue: "restriction-changed"; restriction: RestrictionId; action: "added" | "removed" }
-  | { cue: "card-destroyed"; ref: string; title: string }
+  | { cue: "card-destroyed"; ref: string; title: string; blanks?: { count: number; intensity: number } }
   | { cue: "intel-filed"; id: string; title: string }
   | { cue: "personnel-filed"; id: string; title: string }
   | { cue: "security-token-revealed"; site: InfiltrationSiteId; tokenId: string }
@@ -146,6 +146,20 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
   for (const r of before.campaign.restrictions) {
     if (!after.campaign.restrictions.includes(r)) {
       cues.push({ cue: "restriction-changed", restriction: r, action: "removed" });
+    }
+  }
+  const trial = before.game?.objectives.find(o => o.kind === "disrupt-trial" && o.trialCardIds.length);
+  const resolved = trial && after.game?.objectives.find(o => o.id === trial.id && o.status !== "active" && !o.trialCardIds.length);
+  if (trial && resolved && !(trial.trialRequireAll && resolved.status === "completed")) {
+    // Preventing a September trial takes its City card but leaves its blank in the original supply.
+    const written = after.campaign.infectionCards.length - before.campaign.infectionCards.length;
+    const count = (trial.trialCount ?? trial.trialCardIds.length) - written;
+    if (count > 0) {
+      cues.push({
+        cue: "card-destroyed", ref: "infection/blanks",
+        title: `${count} unused Infection card${count === 1 ? "" : "s"}`,
+        blanks: { count, intensity: trial.trialIntensity ?? 0 },
+      });
     }
   }
   for (const opsNum of after.campaign.destroyedOpsCards) {

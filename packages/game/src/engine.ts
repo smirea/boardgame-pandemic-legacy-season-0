@@ -59,6 +59,7 @@ import {
   finishGameEndSteps,
   newCampaign,
   readLegacyPause,
+  resolveJuneTrial,
   refundPurchase,
   resolveGameEndSteps,
 } from "./legacy";
@@ -625,6 +626,9 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
 function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
   const world = draft.world;
   switch (frame.t) {
+    case "june-trial":
+      resolveJuneTrial(world, frame);
+      break;
     case "read-legacy-pause":
       readLegacyPause(world, frame.start);
       break;

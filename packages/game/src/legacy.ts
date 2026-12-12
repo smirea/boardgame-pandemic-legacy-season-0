@@ -33,6 +33,7 @@ import type {
   AliasPage,
   Campaign,
   CampaignCity,
+  EffectFrame,
   Evaluation,
   Passport,
   Purchase,
@@ -598,6 +599,18 @@ export function exposeCity(world: World, city: CityId, intensity: number): void 
   }
 }
 
+export function resolveJuneTrial(world: World, frame: Extract<EffectFrame, { t: "june-trial" }>) {
+  openDoor(world, "38");
+  openDoor(world, "G");
+  openDoor(world, "C");
+  readLegacyPause(world, "legacy/06-08");
+  if (frame.objective) {
+    const trial = world.game?.objectives.find(o => o.id === frame.objective);
+    if (!trial) throw new Error("Missing June trial for debrief");
+    finalizeDisruptTrial(world, trial, frame.disrupted, 1);
+  }
+}
+
 function finalizeDisruptTrial(
   world: World,
   obj: ActiveObjective,
@@ -932,25 +945,14 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
     case 221:
       break;
-    case 206: // Jun Obj 1 complete: 1 player returns 1 Symptom, open Doors 38, G, C, Pause 06-08, expose undisrupted (intensity 1)
-      if (
-        game &&
+    case 206:
+    case 190:
+      if (num === 206 && game &&
         game.seats.some((s) => game.players[s].hand.some((id) => game.playerCards[id]?.kind === "symptom"))
       ) {
         pushDecision(world, { t: "choose-return-symptom", source: "Debrief 206" });
       }
-      openDoor(world, "38");
-      openDoor(world, "G");
-      openDoor(world, "C");
-      pushEffect(world, { t: "read-legacy-pause", start: "legacy/06-08" });
-      if (obj) finalizeDisruptTrial(world, obj, ctx.disruptedCities ?? [], 1);
-      break;
-    case 190: // Jun Obj 1 failed
-      openDoor(world, "38");
-      openDoor(world, "G");
-      openDoor(world, "C");
-      pushEffect(world, { t: "read-legacy-pause", start: "legacy/06-08" });
-      if (obj) finalizeDisruptTrial(world, obj, [], 1);
+      pushEffect(world, { t: "june-trial", objective: obj?.id, disrupted: ctx.disruptedCities ?? [] });
       break;
     case 104: // Jun Obj 2 complete (Sabik's Safehouse): return pawn to Mexico City + Ops 79 to Intel
       if (game) {

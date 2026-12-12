@@ -109,6 +109,16 @@ export function describe(view: PlayerView, text: string) {
 }
 
 function noteText(view: PlayerView, text: string, detail: boolean) {
+  const exposed = text.match(/^(.+) became an Exposed City \(intensity (\d+)\)/);
+  if (exposed) {
+    const level = exposed[2] === "0" ? "" : ` · Intensity ${exposed[2]}`;
+    return `${exposed[1]} exposed${level}${detail ? " · Infection card filed in Game End" : ""}`;
+  }
+  const trial = text.match(/^Disrupt Trial cleanup: moved trial City cards \((.+)\) to Player discard(?:; destroyed (\d+))?/);
+  if (trial) {
+    const cards = detail ? `Discarded ${trial[1]}` : "Trial cards discarded";
+    return trial[2] ? `${cards} · Tore ${trial[2]} blank${trial[2] === "1" ? "" : "s"}` : cards;
+  }
   if (text.startsWith("Recorded Psych answers")) {
     return detail ? text.replace(/^Recorded Psych answers \([^)]+\): /, "Psych answers · ").replaceAll("=", " — ") : "Psych answers recorded";
   }
@@ -238,6 +248,7 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
     case "burned": return `${who} · ${capitalize(entry.alias)} cover blown`;
     case "symptom": return `${who} ${entry.action} ${entry.name}`;
     case "reading": return entry.title.replace(/^Legacy Card sealed-/, "Legacy Card ")
+      .replace(/ \(Infection Card Stock\)$/, detail ? " · Blank Infection cards" : "")
       .replace("Legacy Card end-of-legacy-deck", "End of the Legacy deck")
       .replace("Legacy Card end-of-part-1", "End of part one");
     case "event": {

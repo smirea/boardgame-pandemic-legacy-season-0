@@ -6,6 +6,8 @@ import {
   createMilestoneScenario,
   createRecording,
   endGameNow,
+  giveSymptomCard,
+  objectiveCities,
   openBox,
   optionsFor,
   pack,
@@ -167,4 +169,90 @@ test("opening box 0005 reveals its instructions before a player destroys the rem
 test("a player cannot see the final scoring rubric before the annual review", () => {
   const view = viewFor(createGameSession().state.world, "p1");
   expect(view.campaignStats.projectedScore).toBeNull();
+});
+
+function disruptFirstSite(month: "february-play" | "june-infiltration") {
+  const save = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 }));
+  const { world } = save;
+  const game = world.game!;
+  const trial = game.objectives.find(o => o.kind === "disrupt-trial")!;
+  const [first, ...left] = objectiveCities(world, trial);
+  const affiliation = pack.cityById[first!].affiliation;
+  Object.values(game.teams).find(t => t.affiliation === affiliation)!.city = first!;
+  if (month === "june-infiltration") giveSymptomCard(world, game.active);
+  const player = world.table.seats.find(s => s.seat === game.active)!.player;
+  const engine = createGameSession({ save });
+  const before = engine.state.world;
+  engine.dispatch({ type: "ACTION", player, action: { a: "disrupt-trial", objective: trial.id } });
+  return { before, engine, left, player };
+}
+
+test("each trial site and its Infection card become public together on pressing its sticker, even after a reload", () => {
+  const { before, engine, left } = disruptFirstSite("february-play");
+  const after = engine.state.world;
+  const sequence = presentTransition(before, after)!;
+  const filed = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "expose" && m.step === "filed");
+  expect(filed).toBeGreaterThan(0);
+  const save = saveCampaign(after, { ...sequence, index: filed });
+  const restored = resumePresentation(parseCampaignSave(save))!;
+  const prior = viewFor(disclosedWorld(restored, filed - 1), "p2");
+  expect(prior.campaign.readings.at(-1)?.ref).toBe("legacy/02-06");
+  expect(prior.game!.cities[left[0]!].exposedIntensity).toBeNull();
+  const visible = viewFor(disclosedWorld(restored), "p2").game!;
+  expect(visible.cities[left[0]!].exposedIntensity).toBe(0);
+  expect(visible.cities[left[1]!].exposedIntensity).toBeNull();
+  expect(visible.gameEndArea.filter(c => c.kind === "infection").map(c => c.city)).toEqual(left.slice(0, 1));
+  const tear = restored.moments.findIndex(m => m.kind === "handling" && m.step === "destroy" &&
+    m.task.kind === "destroy" && m.task.item === "blanks" && m.task.count === 1);
+  expect(tear).toBeGreaterThan(filed);
+  expect(disclosedWorld(restored, tear).campaign.infectionCards).toEqual(after.campaign.infectionCards);
+});
+
+test("June waits for the optional Symptom return before issuing the new cards and exposing the remaining sites", () => {
+  const { engine, left, player } = disruptFirstSite("june-infiltration");
+  const saved = toSave(engine);
+  const pending = viewFor(saved.world, "p2");
+  expect(pending.game!.pendingTop?.t).toBe("choose-return-symptom");
+  expect(left.map(id => pending.game!.cities[id].exposedIntensity)).toEqual([null, null, null]);
+  const resumed = createGameSession({ save: saved });
+  resumed.dispatch({ type: "DECIDE", player, answer: { t: "choose-return-symptom", skip: true } });
+  const after = resumed.state.world;
+  expect(left.map(id => after.campaign.cities[id].exposedIntensity)).toEqual([1, 1, 1]);
+  const sequence = presentTransition(saved.world, after)!;
+  const press = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "expose");
+  expect(disclosedWorld(sequence, press).campaign.readings.at(-1)?.ref).toBe("legacy/06-09");
+});
+
+function failedTrials() {
+  const before = toSave(createMilestoneScenario("february-play", { seed: 42, playerCount: 3 })).world;
+  endGameNow(before, "Player deck empty");
+  before.stack = stackForPhase("over");
+  const engine = createGameSession({ world: before });
+  const command = { type: "CONTINUE", player: "p1" } as const;
+  engine.dispatch(command);
+  return { before, after: engine.state.world, command };
+}
+
+test("a failed February trial is settled before evaluation and all three new cards count in the mission report", () => {
+  const { before, after } = failedTrials();
+  const pending = presentTransition(before, after)!;
+  const tally = pending.moments.findIndex(m => m.kind === "tally");
+  expect(disclosedWorld(pending, tally).campaign.infectionCards).toHaveLength(3);
+  const evaluation = pending.moments[tally]!;
+  if (evaluation.kind !== "tally") throw new Error("Missing evaluation");
+  expect(evaluation.report.retained).toBe(3);
+});
+
+test("saves and recordings interrupted at February’s second debrief before sticker handling still end on that reading", () => {
+  const { before, after, command } = failedTrials();
+  const record = createRecording(toSave(before));
+  recordGameStep(record, before, after, command);
+  // An unversioned save at Debrief 149 from f29966e, including the early tally.
+  const index = 14;
+  record.meta.reading = { step: 1, index };
+  const save = parseCampaignSave({ ...toSave(after), presentation: { before: toSave(before), index }, record });
+  const pending = resumePresentation(save)!;
+  const moment = pending.moments[pending.index]!;
+  expect(moment.kind === "reading" && moment.reading.ref).toBe("debrief/149");
+  expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(moment);
 });

@@ -4,6 +4,7 @@ import {
   buildAnimationCues,
   computeFinalScoreBreakdown,
   entriesSince,
+  exposeCity,
   isCoverPip,
   pack,
   parseGameRecording,
@@ -57,7 +58,8 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type CampaignSave = Save & { assignments?: readonly Assignment[]; record?: GameRecording; presentation?: { before: Save; index: number } };
+export type ReadingPosition = { index: number; version?: 2 };
+export type CampaignSave = Save & { assignments?: readonly Assignment[]; record?: GameRecording; presentation?: ReadingPosition & { before: Save } };
 
 function handling(task: PackageTask): Moment[] {
   return handlingSteps(task).map(step => ({ kind: "handling", task, step }));
@@ -150,13 +152,14 @@ export function presentTransition(
   const result = after.campaign.results[before.campaign.results.length];
   const endArea = before.game?.gameEndArea ?? [];
   const returned = endArea.filter((card) => card.kind === "city").length;
+  const added = after.campaign.infectionCards.filter(card => !before.campaign.infectionCards.some(old => old.id === card.id));
   let report: Tally | undefined;
   if (result) {
     const cities = pack.cities.map((city) => city.id);
     const from = before.campaign.cities;
     const to = after.campaign.cities;
     report = {
-      result, returned, retained: endArea.length - returned,
+      result, returned, retained: endArea.length - returned + added.length,
       surveillance: after.game?.upkeep?.surveillanceAdded ?? cities.filter((id) => to[id].surveillance > from[id].surveillance),
       contamination: after.game?.upkeep?.contaminationAdded ?? cities.filter((id) => to[id].contaminated && !from[id].contaminated),
     };
@@ -164,6 +167,7 @@ export function presentTransition(
   function destroy(cue: Extract<AnimationCue, { cue: "card-destroyed" | "box-destroyed" }>) {
     const task: PackageTask = cue.cue === "box-destroyed"
       ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
+      : cue.blanks ? { kind: "destroy", item: "blanks", ...cue.blanks, label: cue.title }
       : { kind: "destroy", item: "card", ref: cue.ref, label: cue.title };
     for (const stage of handling(task)) {
       if (stage.kind === "handling" && stage.step === "destroyed") signal(cue);
@@ -171,14 +175,32 @@ export function presentTransition(
     }
   }
 
+  const trial = before.game?.objectives.find(o => o.kind === "disrupt-trial" && o.trialCardIds.length);
+  const trialInstructions = trial && entries.findLast(r =>
+    r.ref === `debrief/${trial.debriefComplete}` || r.ref === `debrief/${trial.debriefFail}` ||
+    r.ref === "legacy/02-06" || r.ref === "operations/78" || r.ref === "legacy/06-09");
+
+  function handleTrials() {
+    // Use the order in which the city names were written, independent of map order.
+    for (const card of added) {
+      const cue = [...queue].find(c => c.cue === "city-exposed" && c.city === card.city);
+      if (cue?.cue !== "city-exposed") continue;
+      for (const moment of handling({ kind: "expose", city: cue.city, intensity: cue.intensity })) {
+        if (moment.kind === "handling" && moment.step === "filed") signal(cue);
+        moments.push(moment);
+      }
+    }
+    for (const cue of queue) if (cue.cue === "card-destroyed" && cue.blanks) destroy(cue);
+  }
+
   let cursor = 0;
   function readThrough(id: number) {
     while (entries[cursor] && entries[cursor]!.id <= id) {
       const entry = entries[cursor++]!;
-      if (report && (entry.kind === "legacy" || entry.ref === "prologue-end")) {
-        moments.push({ kind: "tally", report });
+      if (entry.ref === "prologue-end") {
+        if (report) moments.push({ kind: "tally", report });
         report = undefined;
-        if (entry.ref === "prologue-end") continue;
+        continue;
       }
       for (const moment of readingMoments(entry)) {
         if (moment.kind === "reading" && moment.line === 0) {
@@ -192,6 +214,10 @@ export function presentTransition(
           }
         }
         moments.push(moment);
+      }
+      if (entry === trialInstructions) handleTrials();
+      if (entry.ref === "legacy/09-10") {
+        for (const cue of queue) if (cue.cue === "card-destroyed" && cue.ref === "legacy/09-11") destroy(cue);
       }
       if (entry.ref === "legacy/05-01" || entry.ref === "door/28") {
         for (const cue of queue) {
@@ -207,6 +233,10 @@ export function presentTransition(
 
   for (const entry of entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1)) {
     if (entry.t === "reading") readThrough(entry.readingId);
+    if (report && entry.t === "end" && entry.evaluation) {
+      moments.push({ kind: "tally", report });
+      report = undefined;
+    }
     if (entry.t === "cover" || entry.t === "reserve-cover") {
       const player = entry.t === "cover" ? before.game?.players[entry.seat] : undefined;
       const color = entry.passport ?? player?.passport;
@@ -251,6 +281,8 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       const alias = campaign.passports[moment.color].aliases[moment.affiliation];
       alias.coverScratched = moment.index + 1;
       alias.burned = alias.coverTrack[moment.index] === "burned";
+    } else if (moment.kind === "handling" && moment.task.kind === "expose" && moment.step === "press") {
+      exposeCity(world, moment.task.city, moment.task.intensity);
     } else if (moment.kind === "handling" && settled(moment.step)) {
       const task = moment.task;
       if (task.kind === "box" && !campaign.openedBoxes.includes(task.id)) campaign.openedBoxes.push(task.id);
@@ -261,13 +293,38 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
   return world;
 }
 
+function position(index: number): ReadingPosition {
+  return { index, version: 2 };
+}
+
+export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
+  if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
+  if (cursor.version === 2) return cursor.index;
+  if (cursor.version !== undefined) throw new Error("Unknown reading format");
+
+  // Unversioned cursors counted neither the trial paperwork nor Relapse.
+  const original = moments.filter(m => m.kind !== "handling" || (m.task.kind !== "expose" &&
+    !(m.task.kind === "destroy" && (m.task.item === "blanks" || (m.task.item === "card" && m.task.ref === "legacy/09-11")))));
+  const evaluation = original.findIndex(m => m.kind === "tally");
+  if (evaluation >= 0) {
+    const report = original.splice(evaluation, 1)[0]!;
+    const firstDraw = original.findIndex(m => m.kind === "draw" && m.source === "legacy");
+    const lastReading = original.findLastIndex(m => m.kind !== "ready" && !(m.kind === "handling" && m.task.kind === "destroy"));
+    const oldIndex = firstDraw < 0 ? lastReading + 1 : firstDraw;
+    // The old tally could interrupt a trial. Resume before its still unread instructions.
+    if (oldIndex < evaluation && cursor.index === oldIndex) return moments.indexOf(original[oldIndex]!);
+    original.splice(oldIndex, 0, report);
+  }
+  return moments.indexOf(original[cursor.index]!);
+}
+
 export function markReading(record: GameRecording, pending: Presentation | null) {
   if (!pending) {
     delete record.meta.reading;
     return;
   }
   const existing = record.meta.reading as { step: number } | undefined;
-  record.meta.reading = { step: existing?.step ?? record.steps.length, index: pending.index };
+  record.meta.reading = { step: existing?.step ?? record.steps.length, ...position(pending.index) };
 }
 
 export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null, assignments?: readonly Assignment[]): CampaignSave {
@@ -277,7 +334,7 @@ export function saveCampaign(world: World, pending: Presentation | null, record?
     save.record = structuredClone(record);
     markReading(save.record, pending);
   }
-  if (pending) save.presentation = { before: toSave(pending.before), index: pending.index };
+  if (pending) save.presentation = { before: toSave(pending.before), ...position(pending.index) };
   return save;
 }
 
@@ -292,14 +349,15 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   if (!cursor || !Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
   const before = parseSave(cursor.before);
   const pending = presentTransition(before.world, save.world);
-  if (!pending?.moments[cursor.index]) throw new Error("This reading is missing from the saved transition");
-  return { ...save, presentation: { before, index: cursor.index } };
+  const index = readingIndex(pending?.moments ?? [], cursor);
+  if (!pending?.moments[index]) throw new Error("This reading is missing from the saved transition");
+  return { ...save, presentation: { before, ...position(index) } };
 }
 
 export function resumePresentation(save: CampaignSave): Presentation | null {
   if (!save.presentation) return null;
-  const { before, index } = save.presentation;
-  const pending = presentTransition(before.world, save.world);
+  const pending = presentTransition(save.presentation.before.world, save.world);
+  const index = readingIndex(pending?.moments ?? [], save.presentation);
   if (!pending?.moments[index]) throw new Error("Cannot resume this reading");
   return { ...pending, index };
 }

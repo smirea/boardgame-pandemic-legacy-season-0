@@ -1,6 +1,6 @@
 import { buildAnimationCues, parseGameRecording, recordingFrames, type AnimationCue, type GameRecording, type World } from "@repo/game";
 import type { ReplayMarker } from "@stefan.inc/boardgame-engine";
-import { disclosedWorld, presentTransition, type Moment } from "./presentation.ts";
+import { disclosedWorld, presentTransition, readingIndex, type Moment, type ReadingPosition } from "./presentation.ts";
 
 export type LoadedReplay = {
   record: GameRecording;
@@ -13,7 +13,7 @@ export function loadReplay(raw: unknown): LoadedReplay {
   const states = recordingFrames(record);
   const frames: LoadedReplay["frames"] = [{ world: states[0]!, moment: null, step: 0, cues: [] }];
   const markers: ReplayMarker[] = [];
-  const limit = record.meta.reading as { step: number; index: number } | undefined;
+  const limit = record.meta.reading as (ReadingPosition & { step: number }) | undefined;
   if (limit && (!Number.isSafeInteger(limit.step) || limit.step < 1 || limit.step > record.steps.length ||
     !Number.isSafeInteger(limit.index) || limit.index < 0)) throw new Error("Invalid disclosure point in recording");
 
@@ -24,10 +24,11 @@ export function loadReplay(raw: unknown): LoadedReplay {
     const cues = buildAnimationCues(before, after);
     const sequence = step.command?.type === "UNDO" ? null : presentTransition(before, after, cues);
     const moments = sequence?.moments ?? [];
-    if (limit?.step === i + 1 && !moments[limit.index]) throw new Error("This recording stops at an unknown reading");
+    const stop = limit?.step === i + 1 ? readingIndex(moments, limit) : undefined;
+    if (stop !== undefined && !moments[stop]) throw new Error("This recording stops at an unknown reading");
     for (const [index, moment] of moments.entries()) {
       frames.push({ world: disclosedWorld(sequence!, index), step: i + 1, moment, cues: sequence!.cues[index] ?? [] });
-      if (limit?.step === i + 1 && index === limit.index) return { record, frames, markers };
+      if (index === stop) return { record, frames, markers };
     }
     const frameIndex = frames.length;
     frames.push({ world: after, moment: null, step: i + 1, cues: sequence ? sequence.cues[moments.length] ?? [] : cues });
