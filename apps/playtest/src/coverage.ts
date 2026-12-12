@@ -385,7 +385,7 @@ export function recordStepCoverage(
     }
     if (a.a === "neutralize-agent") {
       const removed = gBefore.locations[locBefore].agents - gAfter.locations[locBefore].agents;
-      if (spec === "deep-cover") hit(cov.specializations, "deep-cover");
+      if (spec === "deep-cover" && removed >= 2) hit(cov.specializations, "deep-cover");
       else if (hasAsset(worldBefore, seat, "gunbrella") && removed >= 2) hit(cov.assets, "gunbrella");
     }
     if (a.a === "treat") {
@@ -608,6 +608,9 @@ export function recordStepCoverage(
       }
       case "note": {
         const t = entry.text;
+        if (t.endsWith("reward after being burned during cover scratch")) {
+          hit(cov.systems, "infiltration:cover-before-reward");
+        }
         if (t.startsWith("Plastics Technician gained")) hit(cov.occupations, "plastics-technician");
         if (t.startsWith("Dr. Robert granted")) hit(cov.assets, "dr-robert");
         if (t.startsWith("Street Cleaner removed")) hit(cov.occupations, "street-cleaner");

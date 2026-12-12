@@ -63,10 +63,9 @@ function alternatives(world: World, command: Command) {
   const chosen = options.find(o => isDeepStrictEqual(o.command, command))?.key;
   const others = new Set<string>();
   for (const option of options) {
-    if (command.type === "SIGN_PASSPORT" && option.command.type === "DECIDE") continue;
     const id = mechanic(option.command);
     if (id !== mechanic(command)) others.add(id);
-    else if (chosen && chosen !== option.key && command.type === "DECIDE") others.add(id + "/" + option.key);
+    else if (chosen !== option.key && command.type === "DECIDE") others.add(id + "/" + option.key);
   }
   return { chosen, alternatives: [...others] };
 }
@@ -90,17 +89,23 @@ function hits(snapshot: CoverageSnapshot): string[] {
 }
 
 export function inspectRecording(record: GameRecording) {
-  const frames = recordingFrames(record);
+  let state = createEngineState({ save: record.initial });
+  let frames = recordingFrames(record);
+  // Some older patches start from a normalized save, without carrying the migration themselves.
+  if (difference(state.world, frames[0])) {
+    frames = recordingFrames({ ...record, initial: { version: 2, world: state.world } });
+  }
   const moves: Move[] = [];
   const warnings: string[] = [];
   const errors: string[] = [];
   const undo: Move[] = [];
-  let state = createEngineState({ save: record.initial });
   const start = boundary(state.world);
   if (state.world.game) warnings.push("Starts in progress. Earlier actions and prior undo history unavailable.");
   if (record.meta.reading) warnings.push("Presentation pending. Engine changes do not prove player discovery.");
   if (!record.steps.length) warnings.push("No recorded commands.");
-  const legacy = record.initial.world.campaign.wardrobe?.version === undefined;
+  const wardrobe = record.initial.world.campaign.wardrobe;
+  const firstCurrent = typeof record.meta.wardrobeUpgradeAt === "number" ? record.meta.wardrobeUpgradeAt : record.steps.length;
+  let migratedUndo = false;
   let verified = 0;
   for (const [index, entry] of record.steps.entries()) {
     try {
@@ -122,14 +127,22 @@ export function inspectRecording(record: GameRecording) {
       }
       const before = state.world;
       const coverage = createCoverageSnapshot();
-      if (legacy && (command.type === "FIT" || command.type === "SEEN_GEAR")) {
+      if (wardrobe && wardrobe.version === undefined && index < firstCurrent &&
+          (command.type === "FIT" || command.type === "SEEN_GEAR")) {
         // A legacy fitting can expand to several commands. Only the game replay knows that migration.
         const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });
         state = { ...state, world: replay.world };
+        migratedUndo = state.undo.length > 0;
       } else {
         const result = step(state, command);
         if (!result.ok) throw new Error(`replay rejected ${command.type} in ${phaseOf(before)}: ${result.error}`);
         state = result.state;
+        // Legacy gear also changes the snapshots inside the engine's private undo stack.
+        if (migratedUndo && command.type === "UNDO") {
+          const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });
+          state = { ...state, world: replay.world };
+        }
+        if (!state.undo.length) migratedUndo = false;
         recordStepCoverage(coverage, before, command, state.world, result.events);
       }
       const mismatch = difference(state.world, frame);
