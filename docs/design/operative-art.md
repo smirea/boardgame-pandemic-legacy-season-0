@@ -6,13 +6,13 @@ Follow [the fitting room directive](directives/006-fitting-room.md) and [travel 
 
 Use the original [Riviera plates](../../apps/ui/src/lib/agents/riviera/) as the reference for the three-quarter pose, deep ink contours, amber rim light and reflected sky. Separate the silhouette on transparent stock. Keep a clear edge around individual curls, hat feathers, open hoops and the mouth end of a pipe. The 1962 office cast wears restrained day clothes. Regional rewards can be theatrical.
 
-The [prompt set](reference/wardrobe-prompts.json) records the built-in image generation requests for the [new plates](../../apps/ui/src/lib/agents/riviera/atelier/). Inputs are relative to the Riviera directory. An input beginning with `sheet/` refers to an earlier generation in the same set, optionally followed by the name of an extracted piece before a later redraw. Trim each illustration separately, preserve alpha, then measure the final WebP. Use the checked-in artwork for the game. A fresh generation needs a fresh fit.
+The [prompt set](reference/wardrobe-prompts.json) records the built-in image generation requests for the [new plates](../../apps/ui/src/lib/agents/riviera/atelier/). Inputs are relative to the Riviera directory. The prefix `git:<commit>/` names the revision of the input before a redraw. An input beginning with `sheet/` refers to an earlier generation in the same set, optionally followed by the name of an extracted piece before a later redraw. Trim each illustration separately, preserve alpha, then measure the final WebP. Use the checked-in artwork for the game. A fresh generation needs a fresh fit.
 
 ## Register a face
 
 Keep one clean head for each person, including the scalp and visible ear. Register it as `atelier/face-<id>.webp` on 627 × 627 stock. Give the person a starting cut and a complexion. Keep saved IDs stable when changing a display name.
 
-Mark the near ear edge, far cheek, chin, both pupils, top of the ear and lobe on the face plate. Mark both mouth corners, the center of the lips, the seam and its tilt. The painter normalizes the ear-to-cheek span to 116 units, with the near eye at height zero. This keeps the pose steady when a player goes from shaved to a pompadour.
+Mark the near ear edge, far cheek, chin, both pupils, top of the ear and lobe on the face plate. Mark both mouth corners, the center of the lips, the seam and its tilt. The painter normalizes the ear-to-cheek span to 116 units, with the near eye at height zero. In these units, measure the far temple 20 units above the eye and the height of the bare crown above it. This keeps the pose steady when a player goes from shaved to a pompadour.
 
 | Piece | Anchor and fit |
 | --- | --- |
@@ -26,9 +26,9 @@ Mark the near ear edge, far cheek, chin, both pupils, top of the ear and lobe on
 
 ## Fit hair and hats
 
-Each cut belongs to one collection. Record the cut’s box in face units and align its near ear notch and far temple. Shaved uses the actual scalp. A cut can supply separate shapes for tucking behind an ear, wearing a close hat and pinning a small hat above an updo.
+Each cut belongs to one collection. Record the cut’s box in face units. The first two numbers in `seat` mark the ear notch. The third marks the far temple and the optional fourth adjusts its height. The painter aligns those points with the selected face, sets the roots behind the head and reveals the wearer’s own ear where the hair parts. Use `drape` for locks extending past the nape and `coversEar` for a continuous curtain of hair. Shaved uses the actual scalp. A cut can supply separate shapes for tucking behind an ear, wearing a close hat and pinning a small hat above an updo.
 
-Each hat has its own box and angle. Trace a brim opening in a 100 × 100 local square wherever the back edge needs to pass behind the head. The painter draws the back first, then rear hair, face and front locks, followed by the front of the hat. Choose the fit from the cut and hat together.
+Each hat has its own box and angle. Trace its `crown` boundary from left to right on a 100 × 100 local square. Keep the center under opaque fabric and extend both ends beyond the silhouette to preserve the loose hair below. Trace a second `opening` where the back brim passes behind the head. The painter draws the back first, then rear hair, face, front locks and any exposed ear, followed by the front of the hat. Choose the fit from the cut and hat together.
 
 - A shaved head or paratrooper crest takes the band closer to the skull. Supply a snug box for a tight cuff or cap.
 - A close hat tucks the crown. Use alternate art to bind a topknot lower or remove a kerchief, headband or tiara that would show through.

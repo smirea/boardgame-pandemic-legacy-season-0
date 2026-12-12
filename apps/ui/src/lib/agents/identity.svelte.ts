@@ -289,61 +289,122 @@ function paintNeck(p: Paint, [rim, light, mid, shade, deep]: Complexion, back: n
   p.globalAlpha = 0.66;
   p.fillStyle = underEar;
   p.fillRect(-60, -90, 120, 110);
-  const cast = p.createLinearGradient(0, -10, -7, 19);
+  const cast = p.createLinearGradient(3, -12, -15, 14);
   cast.addColorStop(0, deep);
   cast.addColorStop(0.44, shade);
   cast.addColorStop(1, shade + "00");
-  p.globalAlpha = 0.94;
+  p.globalAlpha = 0.89;
   p.fillStyle = cast;
-  p.fill(new Path2D(`M${back + 9} -39 Q-22 -2 46 36 V-50Z`));
+  p.fillRect(-66, -96, 132, 164);
   p.globalAlpha = 0.85;
   p.globalCompositeOperation = "multiply";
   p.drawImage(grain(), -50, -70, 100, 155);
   p.restore();
 }
 
-function drawHat(p: Paint, cap: NonNullable<Layers["cap"]>, front: boolean) {
+type Hat = NonNullable<Layers["cap"]>;
+const brims = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+
+function brim(cap: Hat) {
+  const plate = stock(cap);
+  if (!cap.opening) return plate;
+  const cached = brims.get(plate);
+  if (cached) return cached;
+  const { canvas, context } = makeCanvas(plate.width, plate.height, 1);
+  context.scale(plate.width / 100, plate.height / 100);
+  context.clip(new Path2D(`${cap.opening} L101 -1 H-1Z`));
+  context.drawImage(plate, 0, 0, 100, 100);
+  brims.set(plate, canvas);
+  return canvas;
+}
+
+function hatSpace(p: Paint, cap: Hat) {
   const [x, y, width, height] = cap.box;
-  p.save();
   p.translate(x + width / 2, y + height / 2);
   p.rotate(cap.angle);
-  p.translate(-width / 2, -height / 2);
   p.scale(width / 100, height / 100);
-  if (front) {
-    if (cap.opening) p.clip(new Path2D(`${cap.opening} L101 -1 H-1Z`));
-    shadow(p, "87", 3, 3);
-  }
-  p.drawImage(stock(cap), 0, 0, 100, 100);
+  p.translate(-50, -50);
+}
+
+function tuckCrown(p: Paint, cap: Hat) {
+  const original = p.getTransform();
+  hatSpace(p, cap);
+  if (cap.opening) p.drawImage(stock(cap), 0, 0, 100, 100);
+  p.clip(new Path2D(`${cap.crown} L290 340 H-170Z`));
+  p.setTransform(original);
+}
+
+function drawHat(p: Paint, cap: Hat) {
+  p.save();
+  shadow(p, "93", 3.2, 2.1);
+  hatSpace(p, cap);
+  p.drawImage(brim(cap), 0, 0, 100, 100);
   p.restore();
 }
 
-function coiffure(p: Paint, face: Face, hair: NonNullable<Layers["hair"]>, front: boolean) {
+type Hair = NonNullable<Layers["hair"]>;
+
+function coiffure(p: Paint, face: Face, hair: Hair, front: boolean) {
   const [earX, earY] = face.ear;
-  const [x, y, w, h] = hair.box;
-  const plate = stock(hair);
+  const [x, y, temple, lift = 0] = hair.seat;
+  const span = temple - x;
+  const width = (face.temple - earX) / span;
+  const height = 1 + (face.crown - 52) / 175;
+  const slope = (lift + y * height - earY - 1) / span;
   p.save();
-  p.translate((earX + 51) * .5, (earY - 4) * .30);
   if (front) {
-    // Keep the far locks behind the cheek, including when the headwear tucks in the crown.
-    p.clip(new Path2D(hair.swept
-      ? "M-122 -132 H120 V-63 C50 -62 24 -54 17 -47 L8 180 H-122Z"
-      : "M-122 -132 H120 V-9 L52 -6 Q37 -14 12 5 L4 180 H-122Z"));
-    shadow(p, "72", 1.2, .9);
-  } else {
-    if (hair.temple) {
-      p.save();
-      p.clip(new Path2D(hair.temple === "long"
-        ? "M-6 -56 Q50 -66 54 -20 Q58 12 44 32 L26 17 Z"
-        : "M-6 -56 C50 -64 57 -32 50 -4 Q49 2 40 9 L26 2Z"));
-      p.drawImage(plate, .21 * plate.width, .23 * plate.height, .17 * plate.width, .18 * plate.height, -12, -70, 70, 109);
-      p.fillStyle = "#37170955";
-      p.fillRect(-12, -70, 70, 109);
-      p.restore();
-    }
-    p.clip(new Path2D("M0 -65 H120 V180 H0Z"));
+    p.clip(new Path2D(`M-150 -190 H140 V-15 L${face.temple + 4} -13
+      Q${face.temple - 2} -8 11 -4 L4 180 H-150Z`));
+    shadow(p, "73", 1.3, .85);
   }
-  if (hair.lift) p.transform(1, -hair.lift, 0, 1, 0, earX * hair.lift);
-  p.drawImage(plate, x, y, w, h);
+  if (!hair.drape) {
+    const [lx, ly] = face.lobe;
+    p.clip(new Path2D(`M-152 -190 H140 V180 H0 V${ly + 5} H${lx + 4}
+      C${lx - 13} ${ly - 1} -64 ${earY + 22} -78 ${earY} L-152 -10Z`));
+  }
+  function draw(scale: number) {
+    p.save();
+    p.scale(scale, scale);
+    p.translate(earX, earY + 1);
+    p.transform(width, slope, 0, height, 0, 0);
+    p.translate(-x, -y);
+    p.drawImage(stock(hair), ...hair.box);
+    p.restore();
+  }
+  if (!front) {
+    // The hair opening is wider than the skull on swept cuts. Recede the same
+    // strands into the shadow under the part and into the notch behind the ear.
+    p.save();
+    const lobe = face.lobe[1];
+    p.clip(new Path2D(`M-58 -23 C-49 -81 43 -80 53 -19
+      Q56 -10 54 23 L35 28 H-38 L-42 ${lobe + 9}
+      Q-70 ${lobe + 8} -64 ${earY - 1}Z`));
+    p.filter = "brightness(.68)";
+    draw(.75);
+    draw(.86);
+    draw(.94);
+    if (hair.drape && hair.earVisible) {
+      p.clip(new Path2D("M-80 -20 H-27 V62 H-80Z"));
+      p.translate(8, 0);
+      draw(1);
+    }
+    p.restore();
+    p.clip(new Path2D("M0 -75 H140 V180 H0Z"));
+  }
+  draw(1);
+  p.restore();
+}
+
+function revealEar(p: Paint, face: Face, image: HTMLImageElement) {
+  const [x, y] = face.ear;
+  const [lx, ly] = face.lobe;
+  p.save();
+  p.clip(new Path2D(`M-65 ${y + 11}
+    Q${x - 8} ${y} ${x} ${y}
+    C${x + 6} ${y} ${lx + 5} ${y + 6} ${lx + 6} ${y + 15}
+    L${lx + 6} ${ly} Q${lx + 5} ${ly + 6} ${lx - 1} ${ly + 5}
+    Q-56 ${ly + 4} -65 ${ly - 12}Z`));
+  p.drawImage(image, ...face.plate);
   p.restore();
 }
 
@@ -351,26 +412,23 @@ function head(p: Paint, layers: Layers) {
   const { head, face, hair, cap } = layers;
   const [lx, ly] = face.lobe;
   const jaw = face.chin;
-  if (cap?.opening) drawHat(p, cap, false);
   p.save();
-  if (cap) {
-    if (cap.raised) p.translate(0, cap.drop);
-    p.clip(new Path2D(cap.raised
-      ? "M-125 180 V-27 C-96 -43 -86 -60 -67 -75 Q-11 -96 39 -75 Q54 -65 58 -43 L104 -15 V180Z"
-      : "M-125 180 V-3 C-91 -12 -89 -28 -66 -39 Q-11 -55 26 -45 C52 -41 52 -23 67 -9 Q82 -3 106 -1 V180Z"));
-    if (cap.raised) p.translate(0, -cap.drop);
-  }
+  if (cap) tuckCrown(p, cap);
   if (hair) coiffure(p, face, hair, false);
   p.save();
-  p.clip(new Path2D(`M-90 -100 H100 V${jaw + 1} H33 Q-4 ${jaw - 2} -26 ${jaw - 14}
+  const edge = face.jaw?.edge ?? `V${jaw + 1} H33 Q-4 ${jaw - 2} -26 ${jaw - 14}`;
+  p.clip(new Path2D(`M-90 -100 H100 ${edge}
     Q${lx + 10} ${jaw - 18} ${lx + 7} ${ly + 2}
     Q${lx} ${ly + 10} ${lx - 12} ${ly - 2} L-90 ${ly - 16}Z`));
   p.drawImage(stock(head), ...face.plate);
   p.restore();
 
-  if (hair) coiffure(p, face, hair, true);
+  if (hair) {
+    coiffure(p, face, hair, true);
+    if (hair.earVisible) revealEar(p, face, stock(head));
+  }
   p.restore();
-  if (cap) drawHat(p, cap, true);
+  if (cap) drawHat(p, cap);
 }
 type Frame = {
   shape: string;
@@ -506,27 +564,31 @@ function facialHair(p: Paint, face: Face, beard: NonNullable<Layers["beard"]>) {
   if (beard.filter) p.filter = beard.filter;
   shadow(p, "73", .9, .8);
   if (fit === "sideburns") {
-    const length = face.lobe[1] - face.ear[1] + 32;
-    p.translate(face.lobe[0] + 2, face.lobe[1] + 7);
+    const length = face.lobe[1] - face.ear[1] + 22;
+    p.translate(face.lobe[0] + 5, face.lobe[1] + 6);
     p.rotate(-.115);
     p.drawImage(plate, -1, -length, 24, length);
   } else {
     const chin = face.chin - mouth.y;
     p.translate(mouth.x, mouth.y);
-    p.rotate(mouth.tilt);
+    const span = Math.min(mouth.width, 33);
     if (fit === "split") {
-      const w = mouth.width * 1.2;
+      p.rotate(mouth.tilt);
+      const w = span * 1.2;
       p.drawImage(plate, 0, 0, plate.width, 112, -.64 * w, -14, w, 13);
       p.drawImage(plate, 0, 112, plate.width, plate.height - 112, -.57 * w, 4, w, chin * .86);
     } else if (!Array.isArray(fit)) {
       // The mouth opening stays on the lip seam while the bulk of the beard follows the jaw.
-      const width = (mouth.x - face.lobe[0] - 12) / .67;
+      const tilt = face.jaw?.tilt ?? mouth.tilt;
+      p.transform(1, tilt, face.jaw?.flare ?? -tilt * .55, 1, 0, 0);
+      const width = (mouth.x - face.lobe[0] - 11) / .67;
       const height = (chin + 3) / fit.jaw;
-      p.drawImage(plate, -fit.part * width, -fit.lip * height, width, height);
+      p.drawImage(plate, -fit.part * width, -fit.lip * height + (beard.design === "braid" ? 2 : 0), width, height);
     } else {
       const [width, height, part, lip] = fit;
+      p.rotate(mouth.tilt);
       p.translate(0, -3.3);
-      p.scale(mouth.width, mouth.width);
+      p.scale(span, span);
       p.drawImage(plate, -part * width, -lip * height, width, height);
     }
   }
