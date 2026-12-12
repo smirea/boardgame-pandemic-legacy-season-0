@@ -1,10 +1,22 @@
-import { decisionOwner, findEventCardInHand, type Command, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
+import { decisionOwner, findEventCardInHand, type Command, type Decision, type PassportColor, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
 import { allReady, createTableState, setReady } from "@stefan.inc/boardgame-engine";
 import { isEqual } from "es-toolkit";
 
 export type Advance = { type: "ADVANCE"; player: PlayerId };
 export type Proposal = Command | Advance;
 export type Ballots = readonly Proposal[];
+
+export function signingOrder(source: World | PlayerView) {
+  return source.table.seats.map(({ seat }) => {
+    const color = source.campaign.seating.find((s) => s.seat === seat)?.passport;
+    if (!color) throw new Error(`Missing passport for seat ${seat} during alias creation`);
+    return color;
+  });
+}
+
+export function nextPassport(order: readonly PassportColor[], signed: Extract<Decision, { t: "create-aliases" }>["signed"]) {
+  return order.find((color) => !signed?.[color]);
+}
 
 export function exchangeOffer(choice?: Proposal) {
   if (choice?.type === "ACTION" && choice.action.a === "share-intel") return choice.action;

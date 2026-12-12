@@ -30,6 +30,7 @@
   import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
+  import { signingOrder } from "#lib/session/agreement.ts";
 
   let { session, assets, onmenu, paused = false }: {
     paused?: boolean;
@@ -210,7 +211,7 @@
           {:else if decision?.t === "create-aliases"}
             <CharacterBuilder {palette} live={{
               session, decision,
-              seats: view.table.seats.map((s) => passportForSeat(view, s.seat)),
+              seats: signingOrder(view),
               onstepaside: () => aside = true,
             }} />
           {:else if stage === "setup.events"}

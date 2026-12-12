@@ -8,6 +8,7 @@ import {
   recordGameStep,
   recordingFrames,
   reject,
+  topDecision,
   toSave,
   viewFor,
   type AnimationCue,
@@ -54,7 +55,7 @@ import {
 } from "./protocol.ts";
 import { requestMessage } from "./eventRequest.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { exchangeOffer, exchangeSource, participants, requiresAgreement, sameProposal, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { exchangeOffer, exchangeSource, nextPassport, participants, requiresAgreement, sameProposal, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
@@ -898,6 +899,12 @@ export class GameSession implements SessionView {
         : reject(world, cmd, undo.length);
     if (reason) {
       return this.#refuse(actor, reason);
+    }
+    if (cmd.type === "SIGN_PASSPORT" || cmd.type === "FIT") {
+      const decision = topDecision(world);
+      if (decision?.t === "create-aliases" && cmd.color !== nextPassport(signingOrder(world), decision.signed)) {
+        return this.#refuse(actor, "Wait for your turn to create an alias");
+      }
     }
     if (requiresAgreement(world, cmd) && !this.#agreed({ ...cmd, player: actor })) return null;
     if (cmd.type === "FINISH_UPKEEP") {
