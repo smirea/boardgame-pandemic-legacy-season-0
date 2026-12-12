@@ -6,7 +6,7 @@ import {
 } from "@repo/game";
 import type { AuditState } from "./audit.ts";
 import {
-  createCoverageSnapshot, summarizeCoverage,
+  createCoverageSnapshot, refusalCoverage, summarizeCoverage,
   type CoverageSnapshot,
 } from "./coverage.ts";
 import { boundary, difference, inspectRecording, type Move } from "./recording-evidence.ts";
@@ -260,6 +260,7 @@ export function recordingCoverage(files: string[]) {
   return {
     errors, warnings, duplicates, recordings, checkpoints,
     audits, refusals: audits.length ? [...refusals.values()] : null,
+    refusalRules: audits.length ? refusalCoverage(refusals.values()) : null,
     ...totals,
   };
 }

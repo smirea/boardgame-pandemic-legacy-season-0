@@ -1,5 +1,6 @@
 import type { Command, LogEntry, Phase, World } from "@repo/game";
 import { hasRule, pack } from "@repo/game";
+import { refusalCoverage, type CoverageSnapshot } from "./coverage";
 
 export type AuditState = {
   totalCommands: number;
@@ -101,6 +102,7 @@ export function recordCommandAudit(
   world: World,
   newLogEntries: LogEntry[],
   violationErrors: string[],
+  retained: CoverageSnapshot,
 ): void {
   audit.totalCommands += 1;
   bump(audit.phases, phaseAfter);
@@ -108,58 +110,21 @@ export function recordCommandAudit(
 
   if (cmd.type === "ACTION") {
     bump(audit.actions, cmd.action.a);
-    if (cmd.action.a === "treat") bump(audit.specializationsUsed, "treat");
-    if (cmd.action.a === "drive" && cmd.action.carryTeams?.length) {
-      bump(audit.specializationsUsed, "transport-crew");
-    }
-    if (cmd.action.a === "commercial-flight" && cmd.action.carryTeams?.length) {
-      bump(audit.specializationsUsed, "transport-crew");
-    }
-    if (cmd.action.a === "unrecorded-flight" && cmd.action.carryTeams?.length) {
-      bump(audit.specializationsUsed, "transport-crew");
-    }
-    if (cmd.action.a === "cargo-pilot-flight" && cmd.action.carryTeams?.length) {
-      bump(audit.specializationsUsed, "transport-crew");
-    }
-    if (cmd.action.a === "visa-move" && cmd.action.carryTeams?.length) {
-      bump(audit.specializationsUsed, "transport-crew");
-    }
-    if (cmd.action.a === "visa-move") bump(audit.assetsUsed, cmd.action.asset);
-    const assetActionMap: Record<string, string> = {
-      "shop-owner-swap": "shop-owner",
-      "crime-boss-remove": "crime-boss",
-      "politician-give": "politician",
-      "field-medic-treat": "field-medic",
-      "cobbler-convert": "cobbler",
-      "test-pilot-remove-satellite": "test-pilot",
-      "spy-camera-draw": "spy-camera",
-      "auth-424-remove": "auth-424",
-      "auth-715-clear": "auth-715",
-      "auth-405-move-team": "auth-405",
-      "black-book-safehouse": "black-book",
-      "experimental-medicine-treat": "experimental-medicine",
-      "unapproved-supplements-treat": "unapproved-supplements",
-      "tracking-device-peek": "tracking-device",
-    };
-    const mappedAsset = assetActionMap[cmd.action.a];
-    if (mappedAsset) bump(audit.assetsUsed, mappedAsset);
   } else if (cmd.type === "PLAY") {
     bump(audit.events, cmd.play.e);
   } else if (cmd.type === "DECIDE") {
     bump(audit.decisions, cmd.answer.t);
-    if (cmd.answer.t === "choose-liability") {
-      bump(audit.liabilitiesGained, cmd.answer.liability);
-    }
-    if (cmd.answer.t === "cover-mitigation" && cmd.answer.choice === "suitcase") {
-      bump(audit.assetsUsed, "suitcase-full-of-money");
-    }
   } else if (cmd.type === "UNDO") {
     audit.undoCount += 1;
   } else if (cmd.type === "REFUND") {
     audit.refundCount += 1;
   }
 
-  // Sync campaign unlocks & active player occupations/assets
+  audit.occupationsUsed = retained.occupations;
+  audit.specializationsUsed = retained.specializations;
+  audit.assetsUsed = retained.assets;
+  audit.liabilitiesGained = retained.liabilitiesGained;
+
   const c = world.campaign;
   if (!audit.legacyCardsRead) audit.legacyCardsRead = [];
   if (!audit.debriefsRead) audit.debriefsRead = [];
@@ -179,13 +144,6 @@ export function recordCommandAudit(
   if (world.game) {
     for (const res of world.game.activeRestrictions) {
       if (!audit.restrictionsSeen[res]) audit.restrictionsSeen[res] = 1;
-    }
-    if (cmd.type === "ACTION" && cmd.action.a === "neutralize-agent") {
-      const seat = world.table.seats.find((ts) => ts.player === cmd.player)?.seat;
-      const p = seat ? world.game.players[seat] : undefined;
-      if (p?.passport && p.activeAlias && c.passports[p.passport].aliases[p.activeAlias].specialization === "deep-cover") {
-        bump(audit.specializationsUsed, "deep-cover");
-      }
     }
   }
 
@@ -294,6 +252,8 @@ export function formatAuditSummary(audit: AuditState, world: World): string {
     `Games recorded: ${c.results.length} (${Object.entries(audit.evaluations).map(([k, v]) => `${k}=${v}`).join(", ") || "none"}) | Final Score: ${c.finalScore ?? "n/a"}`,
   );
   lines.push(`Invariant violations: ${audit.invariantViolations.length} | Rejected commands: ${audit.rejections.length}`);
+  const refused = Object.keys(refusalCoverage(audit.rejections));
+  if (refused.length) lines.push("Rules named in refusals (excluded): " + refused.join(", "));
   lines.push(`Phases hit (${Object.keys(audit.phases).length}/13): ${Object.keys(audit.phases).sort().join(", ")}`);
   lines.push(`Commands hit (${Object.keys(audit.commands).length}/23): ${Object.keys(audit.commands).sort().join(", ")}`);
   lines.push(`Boxes opened (${audit.boxesOpened.length}/8): ${audit.boxesOpened.join(", ") || "none"}`);

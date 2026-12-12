@@ -36,10 +36,15 @@ if (args.includes("--json")) {
   console.log("Offered but unused (engine options):", report.offeredUnused.join(", ") || "none observed");
   console.log("Documented refusals:", report.refusals?.length ?? "unavailable");
   for (const row of report.refusals ?? []) console.log(`  ${row.player} · ${row.expr} · ${row.reason}`);
+  if (report.refusalRules) {
+    const rules = Object.entries(report.refusalRules).map(([id, n]) => id + "×" + n);
+    console.log("Rules named in refusals (excluded):", rules.join(", ") || "none");
+  }
   console.log(`Registry excluding undone moves · ${report.registry.coveredTotal}/${report.registry.grandTotal}`);
   for (const category of report.registry.categories) {
     const observed = Object.keys(report.coverage[category.key]);
     console.log(`  ${category.key} ${category.covered}/${category.total} · observed ${observed.join(", ") || "none"} · missing ${category.missing.join(", ") || "none"}`);
+    if (category.refusalOnly.length) console.log("    Observable only in refusals:", category.refusalOnly.join(", "));
   }
   for (const warning of report.warnings) console.log("Warning:", warning);
   for (const error of report.errors) console.log("Error:", error);

@@ -20,6 +20,7 @@ import {
 } from "@repo/game";
 import type { AuditState } from "./audit";
 import { createAuditState, formatAuditSummary, recordCommandAudit } from "./audit";
+import { RunCoverage } from "./coverage";
 import { parseDoCommand } from "./commands";
 import type { DaemonMeta, PlaytestConfig } from "./config";
 import { ACTIVE_RUN_FILE, ensureRunDirs, loadConfig } from "./config";
@@ -81,6 +82,14 @@ let audit: AuditState =
   !fresh && existsSync(auditPath)
     ? (JSON.parse(readFileSync(auditPath, "utf8")) as AuditState)
     : createAuditState();
+
+const runCoverage = new RunCoverage();
+Object.assign(runCoverage.totals, {
+  occupations: audit.occupationsUsed,
+  specializations: audit.specializationsUsed,
+  assets: audit.assetsUsed,
+  liabilitiesGained: audit.liabilitiesGained,
+});
 
 let cursors: Cursors =
   !fresh && existsSync(cursorsPath)
@@ -308,7 +317,8 @@ function executeSingleCommand(
   }
 
   const errs = violations(worldAfter);
-  recordCommandAudit(audit, phaseAfter, command, worldAfter, newLogs, errs);
+  runCoverage.record(worldBefore, command, worldAfter, newLogs, result.state.undo.length);
+  recordCommandAudit(audit, phaseAfter, command, worldAfter, newLogs, errs, runCoverage.totals);
 
   appendFileSync(
     actionsPath,

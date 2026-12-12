@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type {
   Action,
+  AssetId,
+  CityId,
   Command,
   Decision,
   EventId,
@@ -12,24 +14,30 @@ import type {
   RestrictionId,
   RoomId,
   RuleId,
+  SeatId,
   SpecializationId,
   World,
 } from "@repo/game";
 import {
   AFFILIATIONS,
   PASSPORT_COLORS,
+  actionCost,
+  activeAliasOf,
+  checkAction,
   cityDef,
+  cityEntrySymptomEffect,
   cityOfCard,
   currentOccupation,
   currentSpecialization,
   discardableHandCards,
+  findAsset,
+  findInfiltrationEdge,
   hasAsset,
-  hasEscalationOnStack,
+  hasFrame,
   hasLiability,
   hasRule,
   isRestrictionActive,
   pack,
-  pendingDecisions,
   seatOfPlayer,
   topDecision,
 } from "@repo/game";
@@ -110,10 +118,8 @@ export const ALL_DECISION_IDS: readonly Decision["t"][] = [
   "room-choice",
 ];
 
-export const ALL_DISTINCT_ASSET_IDS: readonly string[] = [
-  "visa",
-  ...pack.assets.filter((a) => a.category !== "visa").map((a) => a.id),
-];
+export const ALL_DISTINCT_ASSET_IDS: readonly AssetId[] = pack.assets.map(a => a.id);
+export const ALL_SYMPTOM_IDS: readonly string[] = pack.symptomNames;
 
 export const ALL_EVENT_IDS: readonly EventId[] = pack.events.map((e) => e.id);
 export const ALL_OCCUPATION_IDS: readonly OccupationId[] = pack.occupations.map((o) => o.id);
@@ -217,6 +223,9 @@ export type CoverageSnapshot = {
   liabilitiesGained: CoverageBucket;
   liabilitiesTriggered: CoverageBucket;
   restrictions: CoverageBucket;
+  symptomsGained: CoverageBucket;
+  symptomsReturned: CoverageBucket;
+  legacy: CoverageBucket;
   sites: CoverageBucket;
   rooms: CoverageBucket;
   pearlDoors: CoverageBucket;
@@ -245,6 +254,9 @@ export function createCoverageSnapshot(): CoverageSnapshot {
     liabilitiesGained: {},
     liabilitiesTriggered: {},
     restrictions: {},
+    symptomsGained: {},
+    symptomsReturned: {},
+    legacy: {},
     sites: {},
     rooms: {},
     pearlDoors: {},
@@ -260,8 +272,7 @@ function hit(bucket: CoverageBucket, key: string, by = 1): void {
   bucket[key] = (bucket[key] ?? 0) + by;
 }
 
-const ASSET_ACTION_MAP: Partial<Record<Action["a"], string>> = {
-  "visa-move": "visa",
+const ASSET_ACTION_MAP: Partial<Record<Action["a"], AssetId>> = {
   "shop-owner-swap": "shop-owner",
   "crime-boss-remove": "crime-boss",
   "politician-give": "politician",
@@ -277,6 +288,19 @@ const ASSET_ACTION_MAP: Partial<Record<Action["a"], string>> = {
   "unapproved-supplements-treat": "unapproved-supplements",
   "tracking-device-peek": "tracking-device",
 };
+
+function unprotectedEntry(world: World, seat: SeatId, to: CityId): boolean {
+  const withoutDoctor = structuredClone(world);
+  const player = withoutDoctor.game!.players[seat];
+  player.activeAlias = null;
+  player.tempAlias = null;
+  return cityEntrySymptomEffect(withoutDoctor, seat, to).symptomsGained > 0;
+}
+
+function awaitingDrawLimit(world: World): boolean {
+  return hasFrame(world.stack, f => f.t === "check-hand-limit") &&
+    !hasFrame(world.stack, f => f.t === "wait-draw-cards");
+}
 
 /**
  * Records strictly VERIFIED mechanic executions (never passive presence on an alias!)
@@ -325,7 +349,7 @@ export function recordStepCoverage(
     const locBefore = gBefore.players[seat].location;
 
     // Active asset actions
-    const mappedAsset = ASSET_ACTION_MAP[a.a];
+    const mappedAsset = a.a === "visa-move" ? a.asset : ASSET_ACTION_MAP[a.a];
     if (mappedAsset) hit(cov.assets, mappedAsset);
 
     // Active occupation actions
@@ -341,11 +365,9 @@ export function recordStepCoverage(
       if (isRestrictionActive(gBefore, "passive") && a.extraCard) hit(cov.restrictions, "passive");
     }
     if (a.a === "assemble-team") {
-      if (occ === "hospital-administrator" && a.cards.length <= 5) {
-        const expectedWithArrogant = isRestrictionActive(gBefore, "arrogant") ? 5 : 4;
-        if (a.cards.length === expectedWithArrogant) hit(cov.occupations, "hospital-administrator");
-      }
-      if (isRestrictionActive(gBefore, "arrogant")) hit(cov.restrictions, "arrogant");
+      const cost = actionCost(worldBefore, seat, a.a);
+      if (cost.administrator) hit(cov.occupations, "hospital-administrator");
+      if (cost.extra) hit(cov.restrictions, "arrogant");
     }
     if (a.a === "share-intel") {
       const cardCity = cityOfCard(gBefore, a.card);
@@ -356,7 +378,8 @@ export function recordStepCoverage(
       if (isRestrictionActive(gBefore, "soft") && a.extraDiscard) hit(cov.restrictions, "soft");
     }
     if (a.a === "identify-target-city") {
-      if (occ === "electrician") hit(cov.occupations, "electrician");
+      const cost = actionCost(worldBefore, seat, a.a);
+      if (cost.reveal) hit(cov.occupations, "electrician");
       if (hasAsset(worldBefore, seat, "code-book")) hit(cov.assets, "code-book");
       const obj = gBefore.objectives.find((o) => o.id === a.objective);
       if (
@@ -366,7 +389,7 @@ export function recordStepCoverage(
       ) {
         hit(cov.assets, "shortwave-radio");
       }
-      if (isRestrictionActive(gBefore, "evasive")) hit(cov.restrictions, "evasive");
+      if (cost.extra) hit(cov.restrictions, "evasive");
     }
     if (a.a === "commercial-flight") {
       const dest = cityOfCard(gBefore, a.card);
@@ -391,17 +414,6 @@ export function recordStepCoverage(
     if (a.a === "treat") {
       if (spec === "treat") hit(cov.specializations, "treat");
     }
-    if (
-      (a.a === "drive" ||
-        a.a === "commercial-flight" ||
-        a.a === "unrecorded-flight" ||
-        a.a === "cargo-pilot-flight" ||
-        a.a === "visa-move") &&
-      a.carryTeams &&
-      a.carryTeams.length > 0
-    ) {
-      hit(cov.specializations, "transport-crew");
-    }
     if (a.a === "create-checkpoint") {
       hit(cov.systems, "checkpoint:created");
       if (a.relocateFrom) hit(cov.systems, "checkpoint:relocated");
@@ -410,7 +422,6 @@ export function recordStepCoverage(
       hit(cov.systems, "satellite:removed-test-pilot");
     }
     if (a.a === "use-help-from-sabik") {
-      hit(cov.restrictions, a.restriction);
       if (gAfter.ignoredRestrictionsThisTurn.length >= 2) {
         hit(cov.systems, "campaign:help-from-sabik-multi");
       }
@@ -418,30 +429,26 @@ export function recordStepCoverage(
     if (a.a === "infiltrate") {
       const inf = gBefore.players[seat].infiltration;
       if (inf) {
-        const edge = pack.sites[inf.site].edges.find(
-          (e) => (e.a === inf.room && e.b === a.to) || (e.b === inf.room && e.a === a.to),
-        );
+        const edge = findInfiltrationEdge(inf.site, inf.room, a.to);
         if (edge && !edge.hatchway) {
           const tokens = gBefore.infiltrationSites[inf.site]!.tokens.filter((t) => t.edgeId === edge.id);
           if (hasRule(worldBefore.campaign, "R") && tokens.length > a.revealCards.length) {
             hit(cov.systems, "infiltration:rule-r-multi-symbol");
           }
           if (hasAsset(worldBefore, seat, "portable-computing-device")) {
-            const keypads = tokens
-              .filter((t) => t.symbol.kind === "keypad")
-              .map((t) => (t.symbol as { kind: "keypad"; value: number }).value);
-            const revealedKeypads = a.revealCards
-              .map((id) => cityOfCard(gBefore, id))
-              .filter((c): c is NonNullable<typeof c> => c !== null)
-              .map((c) => cityDef(c).keypad);
-            if (keypads.some((k) => !revealedKeypads.includes(k))) {
+            // The same card may satisfy several symbols. Let the engine try the full assignment without the device.
+            const withoutDevice = structuredClone(worldBefore);
+            const alias = activeAliasOf(withoutDevice, seat)!;
+            alias.assets = alias.assets.filter(asset => asset.id !== "portable-computing-device");
+            if (checkAction(withoutDevice, seat, a)) {
               hit(cov.assets, "portable-computing-device");
             }
           }
         }
       }
     }
-    if (a.a === "disrupt-trial" && hasLiability(worldBefore, seat, "incautious")) {
+    if (a.a === "disrupt-trial" && hasLiability(worldBefore, seat, "incautious") &&
+        newLogEntries.some(e => e.t === "symptom" && e.seat === seat && e.action === "gained")) {
       hit(cov.liabilitiesTriggered, "incautious");
     }
   }
@@ -454,17 +461,11 @@ export function recordStepCoverage(
     if (topBefore?.t === "hand-limit") {
       hit(cov.systems, "event:hand-limit-play");
     }
-    if (cmd.play.e === "airlift" && cmd.play.carryTeams?.length) {
-      hit(cov.specializations, "transport-crew");
-      hit(cov.systems, "event:airlift-carry");
-    }
-    if (cmd.play.e === "weekend-rendezvous" && cmd.play.carryTeams?.length) {
-      hit(cov.specializations, "transport-crew");
-      hit(cov.systems, "event:weekend-rendezvous-carry");
-    }
-    if (cmd.play.e === "undocumented-actions") {
-      hit(cov.restrictions, cmd.play.restriction);
-    }
+  }
+
+  if (newLogEntries.some(e => e.t === "team-move" && e.by === "transport-crew" && e.from !== e.to)) {
+    hit(cov.specializations, "transport-crew");
+    if (cmd.type === "PLAY") hit(cov.systems, `event:${cmd.play.e}-carry`);
   }
 
   if (cmd.type === "SIGN_PASSPORT" && topDecision(worldAfter)?.t !== "create-aliases") {
@@ -472,6 +473,11 @@ export function recordStepCoverage(
   }
   if (cmd.type === "DECIDE") {
     hit(cov.decisions, cmd.answer.t);
+    if (cmd.answer.t === "discard-card" && topBefore?.t === "discard-card") {
+      for (const aff of AFFILIATIONS) {
+        if (topBefore.source === `Hassled (${aff}) liability`) hit(cov.liabilitiesTriggered, `hassled-${aff}`);
+      }
+    }
     if (cmd.answer.t === "sabik-offer") {
       hit(cov.systems, `campaign:branch-${worldAfter.campaign.branch}`);
     }
@@ -499,12 +505,12 @@ export function recordStepCoverage(
     }
   }
 
-  if (gBefore && gAfter && !gAfter.outcome && !hasEscalationOnStack(worldAfter)) {
+  if (gBefore && gAfter && !gAfter.outcome && !awaitingDrawLimit(worldAfter)) {
     for (const s of gAfter.seats) {
       if (
         gAfter.players[s].hand.length === 8 && hasAsset(worldAfter, s, "prescription-pills") &&
         (gBefore.players[s].hand.length !== 8 || !hasAsset(worldBefore, s, "prescription-pills") ||
-          hasEscalationOnStack(worldBefore)) && discardableHandCards(gAfter, s).length > 0
+          (gBefore.active === s && awaitingDrawLimit(worldBefore))) && discardableHandCards(gAfter, s).length > 0
       ) {
         hit(cov.assets, "prescription-pills");
       }
@@ -519,6 +525,7 @@ export function recordStepCoverage(
     hit(cov.systems, "incident:multi-city-wave");
   }
 
+  let availableSymptoms = gBefore?.supplies.symptoms.length ?? 0;
   for (const entry of newLogEntries) {
     switch (entry.t) {
       case "incident": {
@@ -533,24 +540,29 @@ export function recordStepCoverage(
         hit(cov.systems, "disease:outbreak");
         if (entry.chain) hit(cov.systems, "disease:chain-outbreak");
         break;
+      case "move": {
+        if (entry.by === "burned" || !gBefore) break;
+        const { seat: traveler, to } = entry;
+        const doctor = currentOccupation(worldBefore, traveler) === "red-army-doctor" && cityDef(to).affiliation === "soviet";
+        const contact = findAsset(worldBefore, traveler, "army-doctor")?.city === to;
+        // Both protections can apply. A shared outcome cannot establish which one mattered.
+        if (doctor === contact) break;
+        const returned = newLogEntries.some(e => e.t === "symptom" && e.seat === traveler && e.action === "returned");
+        if (returned || (availableSymptoms > 0 && unprotectedEntry(worldBefore, traveler, to))) {
+          if (doctor) hit(cov.occupations, "red-army-doctor");
+          else hit(cov.assets, "army-doctor");
+        }
+        break;
+      }
       case "symptom":
         if (entry.action === "gained") {
+          availableSymptoms--;
+          hit(cov.symptomsGained, entry.name);
           hit(cov.systems, "disease:symptom-gained");
-        }
-        if (entry.action === "returned") {
+        } else {
+          availableSymptoms++;
+          hit(cov.symptomsReturned, entry.name);
           hit(cov.systems, "disease:symptom-returned");
-          if (gBefore && gAfter && newLogEntries.some(e => e.t === "move" && e.seat === entry.seat)) {
-            const pAfter = gAfter.players[entry.seat];
-            const toCity = pAfter.location;
-            if (currentOccupation(worldAfter, entry.seat) === "red-army-doctor" && cityDef(toCity).affiliation === "soviet") {
-              hit(cov.occupations, "red-army-doctor");
-            }
-            const passport = pAfter.passport;
-            const alias = passport && pAfter.activeAlias ? worldAfter.campaign.passports[passport].aliases[pAfter.activeAlias] : null;
-            if (alias?.assets.some((a) => !a.dead && a.id === "army-doctor" && a.city === toCity)) {
-              hit(cov.assets, "army-doctor");
-            }
-          }
         }
         break;
       case "satellite":
@@ -644,16 +656,6 @@ export function recordStepCoverage(
     }
   }
 
-  const prior = pendingDecisions(worldBefore);
-  for (const dec of pendingDecisions(worldAfter)) {
-    if (dec.t === "discard-card") {
-      if (prior.some(d => d.t === dec.t && d.source === dec.source && d.seat === dec.seat)) continue;
-      if (dec.source.includes("Hassled (soviet)")) hit(cov.liabilitiesTriggered, "hassled-soviet");
-      if (dec.source.includes("Hassled (neutral)")) hit(cov.liabilitiesTriggered, "hassled-neutral");
-      if (dec.source.includes("Hassled (allied)")) hit(cov.liabilitiesTriggered, "hassled-allied");
-    }
-  }
-
   const cBefore = worldBefore.campaign;
   const cAfter = worldAfter.campaign;
   for (const b of cAfter.openedBoxes) if (!cBefore.openedBoxes.includes(b)) hit(cov.boxes, b);
@@ -670,54 +672,94 @@ export function recordStepCoverage(
   }
 }
 
-/**
- * Records verified enforcement of blocking Liabilities & Restrictions when a player's attempted
- * command is legally rejected by that exact rule!
- */
-export function recordRejectionCoverage(cov: CoverageSnapshot, reason: string): void {
-  const lower = reason.toLowerCase();
-  const liabilityChecks: [LiabilityId, string][] = [
-    ["authorities-watching", "authorities watching"],
-    ["cipher-decoded", "cipher decoded"],
-    ["tracked", "tracked liability"],
-    ["airports-alerted-soviet", "airports alerted liability prevents unrecorded flight from soviet"],
-    ["airports-alerted-neutral", "airports alerted liability prevents unrecorded flight from neutral"],
-    ["airports-alerted-allied", "airports alerted liability prevents unrecorded flight from allied"],
-    ["symptomatic", "symptomatic"],
-    ["suspected-identify", "suspected liability prevents identify target city"],
-    ["watch-list", "watch list"],
-    ["careless", "careless"],
-    ["suspected-allied-team", "suspected liability prevents moving an allied team"],
-    ["bad-cover-story", "bad cover story"],
-    ["marginalized", "marginalized"],
-  ];
-  for (const [id, needle] of liabilityChecks) {
-    if (lower.includes(needle)) hit(cov.liabilitiesTriggered, id);
+// Audit rows can identify the rule that refused a command, but cannot prove a retained effect.
+const blockingReasons = new Map<string, LiabilityId | RestrictionId>([
+  ["Authorities Watching liability prevents Neutralize Agent in a city with an Incident token", "authorities-watching"],
+  ["Cipher Decoded liability prevents Share Intel in this region", "cipher-decoded"],
+  ["Tracked liability prevents Drive/Ferry Team while in this region", "tracked"],
+  ["Symptomatic liability prevents Neutralize Agent with 2 or more Symptom cards", "symptomatic"],
+  ["Suspected liability prevents Identify Target City", "suspected-identify"],
+  ["Watch List liability prevents Commercial Flight into or out of a city with an Incident token", "watch-list"],
+  ["Careless liability prevents Neutralize Agent in a city with a Control Center", "careless"],
+  ["Suspected liability prevents moving an Allied team", "suspected-allied-team"],
+  ["Bad Cover Story liability prevents Disable Satellite", "bad-cover-story"],
+  ["Marginalized liability prevents Create Checkpoint", "marginalized"],
+  ["Restriction Oversight Required: must be in Washington to Acquire Targets", "oversight-required"],
+  ["Restriction Erratic prevents Share Intel in Washington", "erratic"],
+  ["Restriction Too Cautious prevents Assemble Team in Washington", "too-cautious"],
+  ["Restriction Callous requires being in a safehouse to Drive/Ferry a team", "callous"],
+]);
+for (const aff of AFFILIATIONS) {
+  blockingReasons.set(`Airports Alerted liability prevents Unrecorded Flight from ${aff} cities`, `airports-alerted-${aff}`);
+}
+
+const costReasons = new Map<string, RestrictionId>([
+  ["Restriction Passive requires discarding an additional City card", "passive"],
+  ["Restriction Hesitant requires discarding an additional City card", "hesitant"],
+  ["Extra card for Hesitant must be a City card in your hand", "hesitant"],
+  ["Restriction Soft requires discarding a City card", "soft"],
+  ["Extra discard for Soft must be a City card in your hand", "soft"],
+]);
+
+export const REFUSAL_ONLY_IDS: ReadonlySet<string> = new Set(blockingReasons.values());
+
+export function refusalCoverage(rows: Iterable<{ reason: string }>): CoverageBucket {
+  const counts: CoverageBucket = {};
+  for (const row of rows) {
+    const rule = blockingReasons.get(row.reason) ?? costReasons.get(row.reason);
+    if (rule) hit(counts, rule);
   }
-  const restrictionChecks: [RestrictionId, string][] = [
-    ["oversight-required", "oversight required"],
-    ["erratic", "erratic"],
-    ["too-cautious", "too cautious"],
-    ["passive", "passive"],
-    ["evasive", "evasive"],
-    ["arrogant", "arrogant"],
-    ["hesitant", "hesitant"],
-    ["unpredictable", "unpredictable"],
-    ["soft", "soft"],
-    ["callous", "callous"],
-  ];
-  for (const [id, needle] of restrictionChecks) {
-    if (lower.includes(needle)) hit(cov.restrictions, id);
+  return counts;
+}
+
+function normalizeCoverage(raw: Partial<CoverageSnapshot>): CoverageSnapshot {
+  const cov = { ...createCoverageSnapshot(), ...raw, legacy: { ...raw.legacy } };
+  if (!raw.symptomsGained) {
+    // Old ledgers combined ignored and enforced restrictions, and refusals and triggers.
+    for (const key of ["restrictions", "liabilitiesTriggered"] as const) {
+      for (const [id, n] of Object.entries(cov[key])) cov.legacy[key + "/" + id] = n;
+      cov[key] = {};
+    }
   }
+  if (cov.assets.visa) {
+    hit(cov.legacy, "assets/visa", cov.assets.visa);
+    cov.assets = { ...cov.assets };
+    delete cov.assets.visa;
+  }
+  return cov;
 }
 
 export function mergeCoverageSnapshots(target: CoverageSnapshot, delta: CoverageSnapshot): void {
-  const keys = Object.keys(target) as (keyof CoverageSnapshot)[];
-  for (const k of keys) {
-    const src = delta[k];
-    const dst = target[k];
-    for (const [id, count] of Object.entries(src)) {
-      if (count > 0) dst[id] = (dst[id] ?? 0) + count;
+  const source = normalizeCoverage(delta);
+  for (const key of Object.keys(target) as (keyof CoverageSnapshot)[]) {
+    for (const [id, count] of Object.entries(source[key])) {
+      if (count > 0) hit(target[key], id, count);
+    }
+  }
+}
+
+export class RunCoverage {
+  readonly totals = createCoverageSnapshot();
+  private readonly undo: CoverageSnapshot[] = [];
+
+  record(before: World, command: Command, after: World, events: readonly LogEntry[], undoDepth: number) {
+    const delta = createCoverageSnapshot();
+    recordStepCoverage(delta, before, command, after, events);
+    if (command.type === "UNDO") {
+      const original = this.undo.pop();
+      if (!original) throw new Error("Missing coverage for an undone action");
+      for (const key of Object.keys(original) as (keyof CoverageSnapshot)[]) {
+        for (const id of Object.keys(original[key])) {
+          if (--this.totals[key][id] === 0) delete this.totals[key][id];
+        }
+      }
+    } else if (command.type === "ACTION" && undoDepth) {
+      this.undo.push(delta);
+    }
+    this.undo.length = undoDepth;
+    // As in offline recordings, count steps with an effect, even when multiple pieces moved.
+    for (const key of Object.keys(delta) as (keyof CoverageSnapshot)[]) {
+      for (const id of Object.keys(delta[key])) hit(this.totals[key], id);
     }
   }
 }
@@ -729,7 +771,7 @@ export function loadGlobalLedger(path = GLOBAL_LEDGER_PATH): GlobalCoverageLedge
       return {
         updatedAt: parsed.updatedAt ?? new Date().toISOString(),
         runs: Array.isArray(parsed.runs) ? parsed.runs : [],
-        coverage: { ...createCoverageSnapshot(), ...parsed.coverage },
+        coverage: normalizeCoverage(parsed.coverage ?? {}),
       };
     } catch {
       // fall through to fresh ledger
@@ -759,18 +801,21 @@ export function saveRunToGlobalLedger(
 export type CoverageCategorySummary = {
   key: keyof CoverageSnapshot;
   unregistered: string[];
+  refusalOnly: string[];
   name: string;
   covered: number;
   total: number;
   missing: string[];
 };
 
-export function summarizeCoverage(cov: CoverageSnapshot): {
+export function summarizeCoverage(raw: CoverageSnapshot): {
+  legacy: CoverageBucket;
   categories: CoverageCategorySummary[];
   coveredTotal: number;
   grandTotal: number;
   percent: number;
 } {
+  const cov = normalizeCoverage(raw);
   const spec: [string, readonly (string | number)[], keyof CoverageSnapshot][] = [
     ["Actions", ALL_ACTION_IDS, "actions"],
     ["Events", ALL_EVENT_IDS, "events"],
@@ -780,7 +825,9 @@ export function summarizeCoverage(cov: CoverageSnapshot): {
     ["Assets (used/triggered)", ALL_DISTINCT_ASSET_IDS, "assets"],
     ["Liabilities (gained)", ALL_LIABILITY_IDS, "liabilitiesGained"],
     ["Liabilities (triggered)", ALL_LIABILITY_IDS, "liabilitiesTriggered"],
-    ["Restrictions (enforced/ignored/removed)", ALL_RESTRICTION_IDS, "restrictions"],
+    ["Restrictions (cost paid)", ALL_RESTRICTION_IDS, "restrictions"],
+    ["Symptoms (gained)", ALL_SYMPTOM_IDS, "symptomsGained"],
+    ["Symptoms (returned)", ALL_SYMPTOM_IDS, "symptomsReturned"],
     ["Infiltration Sites", ALL_SITE_IDS, "sites"],
     ["Infiltration Rooms", ALL_ROOM_IDS, "rooms"],
     ["PEARL Doors", ALL_PEARL_DOORS, "pearlDoors"],
@@ -805,12 +852,15 @@ export function summarizeCoverage(cov: CoverageSnapshot): {
       if ((bucket[k] ?? 0) > 0) covered += 1;
       else missing.push(k);
     }
-    categories.push({ key, unregistered, name, covered, total: universe.length, missing });
+    const refusalOnly = key === "liabilitiesTriggered" || key === "restrictions"
+      ? [...ids].filter(id => REFUSAL_ONLY_IDS.has(id)) : [];
+    categories.push({ key, unregistered, refusalOnly, name, covered, total: universe.length, missing });
     coveredTotal += covered;
     grandTotal += universe.length;
   }
 
   return {
+    legacy: cov.legacy,
     categories,
     coveredTotal,
     grandTotal,
@@ -828,8 +878,12 @@ export function formatCoverageReport(cov: CoverageSnapshot, title = "MECHANIC CO
     const missStr =
       cat.missing.length === 0
         ? "ALL COVERED"
-        : `missing(${cat.missing.length}): ${cat.missing.slice(0, 12).join(", ")}${cat.missing.length > 12 ? ", ..." : ""}`;
+        : `missing(${cat.missing.length}): ${cat.missing.join(", ")}`;
     lines.push(`  ${cat.name.padEnd(40)} ${String(cat.covered).padStart(3)}/${String(cat.total).padEnd(3)} (${String(pct).padStart(3)}%) | ${missStr}`);
+    if (cat.refusalOnly.length) lines.push("    Observable only in refusals: " + cat.refusalOnly.join(", "));
+  }
+  for (const [id, count] of Object.entries(s.legacy)) {
+    lines.push(`  Legacy aggregate (excluded): ${id} ×${count}`);
   }
   return lines.join("\n");
 }

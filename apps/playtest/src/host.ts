@@ -39,10 +39,10 @@ import { createAuditState, formatAuditSummary, recordCommandAudit } from "./audi
 import { parseDoCommand } from "./commands";
 import type { CoverageSnapshot, GlobalCoverageLedger } from "./coverage";
 import {
-  createCoverageSnapshot,
+  REFUSAL_ONLY_IDS,
+  RunCoverage,
   formatCoverageReport,
-  recordRejectionCoverage,
-  recordStepCoverage,
+  refusalCoverage,
   saveRunToGlobalLedger,
 } from "./coverage";
 import type { PlayerSpec } from "./harnesses";
@@ -161,7 +161,8 @@ export class GameHost {
   readonly players: HostPlayer[];
   readonly session: GameSession;
   readonly audit: AuditState;
-  readonly coverage: CoverageSnapshot;
+  private readonly runCoverage = new RunCoverage();
+  readonly coverage: CoverageSnapshot = this.runCoverage.totals;
   readonly scenario: PlaytestScenario | null;
   readonly chatLog: ChatMessage[] = [];
   readonly completedGames: CompletedGameRecord[] = [];
@@ -223,7 +224,6 @@ export class GameHost {
     }));
 
     this.audit = createAuditState();
-    this.coverage = createCoverageSnapshot();
 
     if (options.world) {
       this.rebindSaveSeats(options.world);
@@ -599,7 +599,6 @@ export class GameHost {
 
     const result = this.session.dispatch(command);
     if (!result.ok) {
-      recordRejectionCoverage(this.coverage, result.error);
       this.audit.rejections.push({
         at: new Date().toISOString(),
         player,
@@ -635,8 +634,8 @@ export class GameHost {
     }
 
     const errs = violations(worldAfter);
-    recordCommandAudit(this.audit, phaseAfter, command, worldAfter, result.events, errs);
-    recordStepCoverage(this.coverage, worldBefore, command, worldAfter, result.events);
+    this.runCoverage.record(worldBefore, command, worldAfter, result.events, result.state.undo.length);
+    recordCommandAudit(this.audit, phaseAfter, command, worldAfter, result.events, errs, this.coverage);
 
     appendFileSync(
       this.actionsPath,
@@ -900,8 +899,15 @@ export class GameHost {
 
   remainingScenarioTargets(): string[] {
     if (!this.scenario || this.scenario.focusTargets.length === 0) return [];
-    const buckets = Object.values(this.coverage);
-    return this.scenario.focusTargets.filter((target) => !buckets.some((b) => (b[target] ?? 0) > 0));
+    if (this.scenario.id === "lab-liabilities-gain") {
+      return this.scenario.focusTargets.filter(id => !this.coverage.liabilitiesGained[id]);
+    }
+    const { liabilitiesGained: _gained, legacy: _legacy, ...retained } = this.coverage;
+    const buckets = Object.values(retained);
+    const refused = refusalCoverage(this.audit.rejections);
+    return this.scenario.focusTargets.filter(target => REFUSAL_ONLY_IDS.has(target)
+      ? !refused[target]
+      : !buckets.some(b => (b[target] ?? 0) > 0));
   }
 
   private persistAudit(): void {
