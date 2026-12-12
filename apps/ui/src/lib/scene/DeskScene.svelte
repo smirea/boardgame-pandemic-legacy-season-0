@@ -190,8 +190,10 @@
     renderer.shadowMap.needsUpdate = true;
     invalidate();
   };
+  untrack(() => { table.renderedFrames = () => renderer.info.render.frame; });
   stage.onwake = moved;
   onDestroy(() => {
+    table.renderedFrames = undefined;
     stage.onwake = null;
     renderer.shadowMap.autoUpdate = true;
   });
@@ -771,9 +773,8 @@
 <ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => onthreat ? onthreat() : table.selectThreat(index)} {onhot} />
 
 {#if !ondeckclick}
-<CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
-<Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
-
+  <CoffeeCup position={[CUP.x, CUP.y, CUP.z]} turn={CUP.turn} model={models.cup} {palette} {ambient} {clockSec} />
+  <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
 {/if}
 
 {#each sharedCityStands as group (group.city)}

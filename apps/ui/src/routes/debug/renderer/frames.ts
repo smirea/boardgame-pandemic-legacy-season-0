@@ -5,7 +5,7 @@ import {
 import { tableFixture } from "#lib/debug/table.ts";
 import type { LoadedReplay } from "#lib/session/replay.ts";
 
-export const cases = ["Opening", "Split draw", "Combined draw", "Escalation", "Relapse", "Incident", "Outbreak", "Travel", "Exchange"] as const;
+export const cases = ["Opening", "Split draw", "Combined draw", "Escalation", "Relapse", "Incident", "Outbreak", "End area", "Travel", "Exchange"] as const;
 export type Case = typeof cases[number];
 
 export function frames(example: Case): LoadedReplay["frames"] {
@@ -67,6 +67,9 @@ export function frames(example: Case): LoadedReplay["frames"] {
       game.threatDeck[0] = { id: "infection-paris", kind: "infection", city: "paris", infectionId: "paris", startingIntensity: 1 };
       game.locations.paris.diseaseCubes = game.locations.london.diseaseCubes = 3;
       steps.push(() => drawOneThreatCard(world));
+      break;
+    case "End area":
+      steps.push(() => game.gameEndArea.push(game.threatDiscard.pop()!), () => game.threatDiscard.push(game.gameEndArea.pop()!));
       break;
     case "Travel":
       game.teams["allied-1"]!.city = "washington";

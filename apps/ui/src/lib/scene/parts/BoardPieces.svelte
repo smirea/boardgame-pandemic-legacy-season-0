@@ -17,6 +17,7 @@
 
   export type BoardCityPieces = {
     city: CityId;
+    pawns?: number;
     agents?: number;
     cubes?: number;
     surveillance?: number;
@@ -159,22 +160,24 @@
     for (const item of pieces) {
       const at = CITY_POS[item.city];
       const offset = (x: number, y: number) => ({ x: at.x + x, y: at.y + y });
+      const crowded = (item.pawns ?? 0) > 1;
+      const west = at.x < 120;
       const eyes = item.surveillance ?? 0;
       for (let i = 0; i < eyes; i++) {
         const dx = i - (eyes - 1) / 2;
-        place("surveillance", item.city, offset(dx * 19, -Math.sign(labelOffset(item.city)) * (28 - 3 * Math.abs(dx))), 0, 0, i);
+        place("surveillance", item.city, offset((crowded ? 72 : 0) + dx * 19, -Math.sign(labelOffset(item.city)) * (28 - 3 * Math.abs(dx))), 0, 0, i);
       }
       if (item.agents) {
         const id = ("agent-" + item.agents) as MiniatureId;
         if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        place(id, item.city, offset(-53, 6), 0, 0, 0, "agents:" + item.city);
+        place(id, item.city, offset(west ? 36 : crowded ? -92 : -53, west && item.cubes ? 28 : 6), 0, 0, 0, "agents:" + item.city);
       }
       for (let i = 0; i < (item.cubes ?? 0); i++) {
         const slot = CUBE_SLOTS[i]!;
         place("cube", item.city, offset(slot.dx, slot.dy), slot.rot, 0, i);
       }
       if (item.safehouse) {
-        place(item.safehouse === "permanent" ? "safehouse" : "temporary", item.city, offset(-29, -15));
+        place(item.safehouse === "permanent" ? "safehouse" : "temporary", item.city, offset(crowded ? -73 : -29, -18));
       }
       item.vans?.forEach((affiliation, i) => {
         const slot = VAN_SLOTS[i % VAN_SLOTS.length]!;
@@ -261,7 +264,8 @@
     return paths.map(({ piece, from, to, returning }) => {
       const distance = Math.hypot(from.x - to.x, from.z - to.z);
       if (!distance) return piece;
-      const u = Math.min(1, Math.max(0, (p - Math.min(0.24, stagger++ * 0.06)) / 0.76));
+      const delay = Math.min(0.24, stagger++ * 0.06);
+      const u = Math.min(1, Math.max(0, (p - delay) / (1 - delay)));
       const t = u * u * (3 - 2 * u);
       const height = Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
       const scale = returning ? Math.min(1, (1 - t) * 5) : from === supply ? Math.min(1, t * 5) : 1;

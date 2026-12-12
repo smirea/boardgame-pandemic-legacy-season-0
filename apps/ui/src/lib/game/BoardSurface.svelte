@@ -9,7 +9,7 @@
   import TableCards from "#lib/scene/TableCards.svelte";
   import type { Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat }: {
+  let { table, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
     assets: DeskAssetBundle;
     session: SessionView;
@@ -21,6 +21,7 @@
     onmonth: (month: number) => void;
     onthreat: () => void;
     onbox: () => void;
+    oninspect?: () => void;
   } = $props();
 
   const motion = untrack(() => new BoardMotion(table));
@@ -30,6 +31,7 @@
   let revision: string | undefined;
 
   function inspect() {
+    if (oninspect) return oninspect();
     if (view.options.some((o) => o.command.type === "DRAW_PLAYER_CARDS")) onthreat();
     else ondeck();
   }
@@ -47,7 +49,7 @@
     const next = view;
     const current = session.revision;
     const element = root;
-    if (!element || revision === current) return;
+    if (!element || (revision === current && !session.readOnly)) return;
     revision = current;
     untrack(() => motion.reconcile(next, element, !!session.readOnly));
   });
@@ -89,6 +91,6 @@
 </div>
 
 <style>
-  .board { width: 100%; height: 100%; }
+  .board { position: absolute; inset: 0; }
   :global(button[data-arriving]) { visibility: hidden; }
 </style>

@@ -28,7 +28,7 @@
 
   onDestroy(() => lidTex.dispose());
 
-  const BOX_POS: [number, number, number] = [-0.437, 0.021, 0.053];
+  const BOX_POS: [number, number, number] = [-0.427, 0.021, 0.053];
 </script>
 
 <T.Group

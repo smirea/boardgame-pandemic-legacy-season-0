@@ -3,18 +3,17 @@ import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/s
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
 import { LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
-import { boardOf, type Board } from "./board.ts";
+import { boardOf, travelMode, type Board } from "./board.ts";
 import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
 import type { Table } from "./table.svelte.ts";
 
 export function handSlot(root: HTMLElement, hand: Hand, id: string) {
-  const label = CSS.escape(hand.owner + "'s hand");
-  const section = root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"], section[aria-label="${label}"]`);
-  return section?.querySelector<HTMLElement>(`[data-hand-card="${CSS.escape(id)}"], button[aria-label="${CSS.escape(hand.label)}"]`);
+  return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] [data-hand-card="${CSS.escape(id)}"]`);
 }
 
 type Flight = CardMove & { source?: DOMRect };
-type Batch = { view: PlayerView; flights: Flight[]; spectator: boolean };
+type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
+type Batch = { view: PlayerView; flights: Flight[]; spectator: boolean; modes: Modes };
 
 export class BoardMotion {
   readonly effects = new LiveCueSequencer();
@@ -24,7 +23,7 @@ export class BoardMotion {
   flight = $state.raw<Flight>();
   reserved = $state.raw<Flight[]>([]);
   #last?: PlayerView;
-  #queue = new CueSequencer<AnimationCue, Batch>();
+  #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #backlog = 0;
   #release?: () => void;
 
@@ -35,7 +34,7 @@ export class BoardMotion {
     table.stage.add("beat", { p: 1 });
   }
 
-  #sync(view: PlayerView, animate: boolean) {
+  #sync(view: PlayerView, animate: boolean, modes: Modes = {}) {
     const game = view.game;
     if (!game) return 0;
     const at: Partial<Record<PassportColor, CityId>> = {};
@@ -44,16 +43,16 @@ export class BoardMotion {
       at, activeSeats: game.seats.map((id) => passportForSeat(view, id)),
       inHand: passportForSeat(view, game.active),
       crossedMonths: Array.from({ length: 12 }, (_, i) => i + 1 < view.campaign.month),
-      threatSlot: game.threatLevelIndex, animate,
+      threatSlot: game.threatLevelIndex, animate, modes,
     });
   }
 
-  #cancel() {
+  #cancel(keepTransfer = false) {
     this.#queue.cancel();
     this.#release?.();
     this.#backlog = 0;
     this.table.catchUp = 1;
-    this.table.previousBoard = undefined;
+    if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
     this.flight = undefined;
     this.reserved = [];
@@ -62,6 +61,7 @@ export class BoardMotion {
   restore(view: PlayerView) {
     this.#cancel();
     this.table.resetMotion();
+    for (const actor of ["transfer", "flight", "beat"]) this.table.stage.poses[actor]!.p = 1;
     this.#last = view;
     this.board = boardOf(view.game);
     this.stock = stockOf(view.game);
@@ -93,20 +93,37 @@ export class BoardMotion {
       this.restore(view);
       return;
     }
+    const modes: Modes = {};
+    let returning: { id: string; source: DOMRect } | undefined;
+    for (const cue of cues) {
+      if (cue.cue === "pawn-move") modes[passportForSeat(view, cue.seat)] = travelMode(cue);
+    }
     if (game.totalLogCount < prev.totalLogCount || (game.turn === prev.turn && game.actionsLeft > prev.actionsLeft)) {
-      this.#cancel();
+      for (const entry of prev.recentLog) {
+        if (entry.t === "move" && entry.from === game.players[entry.seat].location && entry.to === prev.players[entry.seat].location) {
+          modes[passportForSeat(view, entry.seat)] = travelMode(entry);
+        }
+      }
+      const card = root.querySelector("[data-in-flight]");
+      if (card && this.flight) returning = { id: this.flight.id, source: card.getBoundingClientRect() };
+      this.#cancel(!!this.table.previousBoard && JSON.stringify(this.table.previousBoard) === JSON.stringify(boardOf(game)));
     }
     if (this.#backlog >= 12) this.restore(before);
     this.#last = view;
     const flights = cardMoves(before, view, cues).map((move): Flight => ({
       ...move,
-      source: typeof move.from === "object" ? handSlot(root, move.from, move.id)?.getBoundingClientRect() : undefined,
+      source: returning?.id === move.id ? returning.source : typeof move.from === "object" ? handSlot(root, move.from, move.id)?.getBoundingClientRect() : undefined,
     }));
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    this.#queue.enqueue(cues, { view, flights, spectator }, async (items, batch, context) => {
-      await this.#perform(items, batch, context);
+    this.#queue.enqueue(cues, { view, flights, spectator, modes }, async (items, batch, context) => {
+      try {
+        await this.#perform(items, batch, context);
+      } catch (error) {
+        if (context.alive()) this.restore(this.#last!);
+        throw error;
+      }
       if (context.alive()) {
         this.#backlog--;
         this.#pace();
@@ -119,9 +136,9 @@ export class BoardMotion {
   }
 
   // Advance on the very frame the shared desk stage lands, even at inspection speed or after a GPU stall.
-  #play(actor: "beat" | "transfer" | "flight", name: string, steps: Step[], onframe?: (p: number) => void) {
+  #play(actor: "beat" | "transfer" | "flight", name: string, steps: Step[], onframe?: (p: number) => void, reverse = false) {
     const table = this.table;
-    table.stage.poses[actor]!.p = 0;
+    if (!reverse) table.stage.poses[actor]!.p = 0;
     table.stage.play({ name, steps }, "passing");
     return new Promise<void>((resolve) => {
       const finish = () => {
@@ -133,7 +150,7 @@ export class BoardMotion {
       table.onframe = () => {
         const p = table.stage.poses[actor]!.p!;
         onframe?.(p);
-        if (p >= 1) finish();
+        if (reverse ? p <= 0 : p >= 1) finish();
       };
     });
   }
@@ -162,6 +179,16 @@ export class BoardMotion {
       this.board = target;
     };
 
+    if (table.previousBoard) {
+      this.#sync(view, !reduced, batch.modes);
+      if (!reduced) {
+        const ms = Math.max(220, 420 * table.stage.poses.transfer!.p!);
+        await this.#play("transfer", "Return the pieces", [{ move: "transfer", to: { p: 0 }, ms, ease: "glide" }], undefined, true);
+        if (!context.alive()) return;
+      }
+      this.board = board;
+      table.previousBoard = undefined;
+    }
     for (const item of cues) {
       if (item.cue === "event-played" || item.cue === "escalation") deliver(item);
     }
@@ -175,11 +202,23 @@ export class BoardMotion {
         });
         if (!context.alive()) return;
       }
-      if (cue?.cue === "card-drawn") deliver(cue);
+      if (cue?.cue === "card-drawn") {
+        pending.delete(cue);
+        this.effects.ingest([{ ...cue, cards: [flight.id] }], view, table, spectator);
+      }
+      if (print.face.kind === "symptom") {
+        for (const item of pending) {
+          if (item.cue === "relapse-triggered") deliver(item);
+          if (item.cue === "symptom-changed" && item.name === print.title) {
+            deliver(item);
+            break;
+          }
+        }
+      }
       this.flight = flight;
       if (from === "player" || from === "threat") this.stock = { ...this.stock, [from]: Math.max(0, this.stock[from] - 1) };
-      if (from === "first" || from === "playerDiscard" || from === "threatDiscard") {
-        this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].slice(0, -1) };
+      if (!flight.source && (from === "first" || from === "end" || from === "playerDiscard" || from === "threatDiscard")) {
+        this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter((c) => c.id !== flight.id) };
       }
       const reveal = from === "player" || from === "threat" || from === "reserve";
       let focused = false;
@@ -206,7 +245,7 @@ export class BoardMotion {
       }
       if (!context.alive()) return;
       if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
-        this.stock = { ...this.stock, [to]: [...this.stock[to], print] };
+        this.stock = { ...this.stock, [to]: [...this.stock[to], { id: flight.id, print }] };
       }
       this.flight = undefined;
       this.reserved = this.reserved.filter((move) => move !== flight);
@@ -223,13 +262,13 @@ export class BoardMotion {
       }
     }
     for (const cue of pending) if (cue.cue !== "turn-changed") deliver(cue);
-    const travel = this.#sync(view, !reduced);
-    const start = performance.now();
+    const travel = this.#sync(view, !reduced, batch.modes);
+    const start = table.elapsed;
     await change(board);
     if (!context.alive()) return;
     this.effects.syncAtmosphere(view, table, { spectator });
     if (!reduced && travel > 0) {
-      const remaining = travel - (performance.now() - start) * table.catchUp * table.stage.speed;
+      const remaining = travel - (table.elapsed - start);
       if (remaining > 0) await this.#progress("beat", "Arrive", remaining);
       if (!context.alive()) return;
     }

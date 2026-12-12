@@ -1,6 +1,7 @@
+import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { pack } from "@repo/game";
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, classifyTravelMode, computeSeaRoute, type SheetPoint } from "#lib/board/mapData.ts";
+import { CITY_POS, classifyTravelMode, computeSeaRoute, type SheetPoint, type TravelMode } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
 import type { Board } from "./board.ts";
@@ -74,11 +75,17 @@ type Snapshot = {
 export class Table {
   stage = new Stage();
   previousBoard = $state.raw<Board>();
+  reduceMotion = $state(false);
+  get reduced() { return this.reduceMotion || prefersReducedMotion(); }
+  renderedFrames?: () => number;
   onframe?: () => void;
   catchUp = 1;
 
+  elapsed = 0;
   tick(ms: number) {
-    const moved = this.stage.tick(Math.min(85, ms) * this.catchUp);
+    const step = Math.min(85, ms) * this.catchUp;
+    this.elapsed += step * this.stage.speed;
+    const moved = this.stage.tick(step);
     this.onframe?.();
     return moved;
   }
@@ -169,6 +176,7 @@ export class Table {
     crossedMonths?: readonly boolean[];
     threatSlot?: number;
     animate?: boolean;
+    modes?: Partial<Record<PassportColor, TravelMode>>;
   }) {
     let travelMs = 0;
     const prevPool = this.activeSeats;
@@ -204,7 +212,7 @@ export class Table {
                   ? `slides over to make room in ${cityName(destCity)}`
                   : `takes the space left in ${cityName(prevAt[other])}`,
             }));
-          const mode = classifyTravelMode(originCity, destCity);
+          const mode = options.modes?.[seat] ?? classifyTravelMode(originCity, destCity);
           const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, destCity, CITY_POS) : null;
           const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
           if (here) {
@@ -299,7 +307,7 @@ export class Table {
     this.stage.play(monthToggled(index, month.name, crossed), "passing");
   }
 
-  frameCity(city: CityId, strength=0.26) {
+  frameCity(city: CityId, strength=0.1) {
     const spot=sheetToDesk(CITY_POS[city]);
     const home=CAMERA.home;
     const x=spot.x*strength;
@@ -370,6 +378,7 @@ export class Table {
   hover(city: CityId | null) {
     if (city === this.hovered) return;
     this.hovered = city;
+    if (this.reduced) return;
     const at = city && CITY_POS[city];
     this.stage.play(ringTo(at ? sheetToDesk({ x: at.x, y: at.y + 3 }) : null, city && cityName(city)), "passing");
   }

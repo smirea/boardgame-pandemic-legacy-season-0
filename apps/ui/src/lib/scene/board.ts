@@ -1,6 +1,20 @@
-import { pack, type CityId, type PlayerView } from "@repo/game";
+import { pack, type AnimationCue, type CityId, type PlayerView } from "@repo/game";
+import { classifyTravelMode, type TravelMode } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
 import type { BoardCityPieces, BoardSatellite } from "./parts/BoardPieces.svelte";
+
+export function travelMode(move: Pick<Extract<AnimationCue, { cue: "pawn-move" }>, "from" | "to" | "by">): TravelMode {
+  switch (move.by) {
+    case "airlift":
+    case "commercial-flight":
+    case "unrecorded-flight":
+    case "cargo-pilot":
+    case "visa":
+      return "air";
+    default:
+      return classifyTravelMode(move.from, move.to);
+  }
+}
 
 export type Game = NonNullable<PlayerView["game"]>;
 
@@ -25,6 +39,7 @@ export function boardOf(game: Game | null): Board {
       const target = missions.some((o) => o.revealedTargetCity === id || o.targetCities?.includes(id));
       const teams = game.teams.filter((team) => team.city === id);
       pieces.push({
+        pawns: game.seats.filter((s) => game.players[s].location === id).length,
         city: id, agents: c.agents, cubes: c.diseaseCubes, incidents: c.incidents, outbreaks: c.outbreaks,
         pursuit: c.pursuit, surveillance: c.surveillance,
         safehouse: c.permanentSafehouse ? "permanent" : c.safehouse ? "temporary" : null,

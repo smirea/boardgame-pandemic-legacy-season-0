@@ -2,7 +2,7 @@ import { pack, type AnimationCue, type CityId, type PassportColor, type PlayerVi
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { deriveAudioSnapshot } from "#lib/audio/contract.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
-import { classifyTravelMode } from "#lib/board/mapData.ts";
+import { travelMode } from "#lib/scene/board.ts";
 import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
 import { CALM_DREAD, type DreadState } from "#lib/scene/dread.ts";
 import type { ExplosionKind, ExplosionSpec } from "#lib/scene/parts/ExplosionBurst.svelte";
@@ -114,9 +114,9 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "pawn-move": {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      const mode = classifyTravelMode(item.from, item.to);
+      const mode = travelMode(item);
       foley(ctx, mode === "air" ? "vehicle-plane" : mode === "sea" ? "vehicle-boat" : "vehicle-car");
-      ctx.table?.frameCity(item.to, mode === "air" ? 0.2 : 0.135);
+      ctx.table?.frameCity(item.to, mode === "air" ? 0.1 : 0.065);
       ctx.pushLine(`${cityName(item.to)} arrival`, "routine");
     },
   },
@@ -131,14 +131,13 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "stage-sequence",
     run: (_item, ctx) => {
       foley(ctx, "card-deal");
-
     },
   },
   "threat-drawn": {
     visual: "stage-sequence",
     run: (item, ctx) => {
       foley(ctx, "card-flip");
-      ctx.table?.frameCity(item.city, 0.12);
+      ctx.table?.frameCity(item.city, 0.075);
       ctx.table?.pulseCity(item.city, `Threat drawn: ${cityName(item.city)}`);
     },
   },
@@ -146,7 +145,6 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "stage-sequence",
     run: (item, ctx) => {
       foley(ctx, "card-play");
-
       ctx.pushLine(`Event: ${item.detail}`, "routine");
     },
   },
@@ -586,13 +584,14 @@ export class LiveCueSequencer {
   }
 
   ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false): void {
+    const reduced = table?.reduced;
     const ctx: CueHandlerContext = {
       view,
-      table,
+      table: reduced ? null : table,
       spectator,
       pushLine: (text, kind) => this.#pushLine(text, kind),
-      triggerExplosion: (city, kind) => this.#triggerExplosion(city, kind),
-      triggerShake: (amp, durationMs) => this.#triggerShake(amp, durationMs),
+      triggerExplosion: (city, kind) => { if (!reduced) this.#triggerExplosion(city, kind); },
+      triggerShake: (amp, durationMs) => { if (!reduced) this.#triggerShake(amp, durationMs); },
     };
     for (const item of cues) {
       dispatchCue(item, ctx);

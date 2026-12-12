@@ -28,10 +28,10 @@
   const piles = $derived([
     { key: "player", label: "Player deck", print: backs.player, count: stock.player, click: ondeck },
     { key: "threat", label: "Threat deck", print: backs.threat, count: stock.threat, click: onthreat },
-    { key: "playerDiscard", label: "Player discard", print: stock.playerDiscard.at(-1), count: stock.playerDiscard.length },
-    { key: "threatDiscard", label: "Threat discard", print: stock.threatDiscard.at(-1), count: stock.threatDiscard.length },
-    { key: "end", label: "Game end area", print: stock.end.at(-1), count: stock.end.length },
-    { key: "first", label: "First draw", print: stock.first.at(-1), count: stock.first.length },
+    { key: "playerDiscard", label: "Player discard", print: stock.playerDiscard.at(-1)?.print, count: stock.playerDiscard.length },
+    { key: "threatDiscard", label: "Threat discard", print: stock.threatDiscard.at(-1)?.print, count: stock.threatDiscard.length },
+    { key: "end", label: "Game end area", print: stock.end.at(-1)?.print, count: stock.end.length },
+    { key: "first", label: "First draw", print: stock.first.at(-1)?.print, count: stock.first.length },
   ] as const);
 
   type Pose = { x: number; y: number; width: number; turn: number; flip: number };
@@ -42,10 +42,10 @@
     return { x, y, turn: spot.turn, width, flip: 0 };
   }
   function endpoint(place: Destination, id: string, source?: DOMRect): Pose {
-    if (typeof place === "string") return pile(place);
+    if (typeof place === "string" && !source) return pile(place);
     const bounds = root.getBoundingClientRect();
-    const slot = handSlot(root, place, id);
-    const rect = source ?? slot?.getBoundingClientRect() ?? root.querySelector(`[data-seat="${place.seat}"]`)?.getBoundingClientRect();
+    const rect = source ?? (typeof place === "object" ? handSlot(root, place, id)?.getBoundingClientRect()
+      ?? root.querySelector(`[data-seat="${place.seat}"]`)?.getBoundingClientRect() : undefined);
     if (!rect) return { x: surface.width * 0.41, y: surface.height * 0.94, width: 76, turn: 0, flip: 0 };
     return { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top,
       width: rect.width, turn: 0, flip: 0 };
@@ -73,7 +73,7 @@
       y: surface.height * 0.45, turn: 0, width: Math.min(218, surface.height * 0.235), flip: 0,
     };
     if (p < 0.5) {
-      const pull = { ...start, x: start.x - start.width * 1.1, y: start.y - 12, turn: -10 };
+      const pull = { ...start, x: start.x + start.width * 0.4, y: start.y - start.width * 1.1, turn: -10 };
       if (!bottom) return between(start, read, p * 2);
       return p < 0.1 ? between(start, pull, p * 10) : between(pull, read, (p - 0.1) / 0.4);
     }
@@ -119,7 +119,7 @@
   <div class="inspection"><PlayingCard stock={assets} card={inspecting} /></div>
 {/if}
 {#if moving && flight}
-  <div class="flight" class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
+  <div class="flight" data-in-flight={flight.id} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
     <div class="side"><PlayingCard stock={assets} card={flight.print} /></div>
     {#if flight.print.back}
       <div class="side reverse"><PlayingCard stock={assets} card={flight.print} reverse /></div>

@@ -75,7 +75,7 @@
         {@const view = session.view}
         <BoardSurface {table} assets={bundle} {session} {view} legalCities={new Set()}
           oncity={(city) => show(pack.cityById[city].name)} onperson={person} ondeck={next} onthreat={next}
-          onmonth={(month) => show(pack.monthNames[month]!)} onbox={() => show("Box")} />
+          onmonth={(month) => show(pack.monthNames[month]!)} onbox={() => show("Box")} oninspect={() => show("Supplies")} />
         <div class="hands">
           {#each view.game!.seats as seat, i (seat)}
             <PlayerHand {view} {seat} stock={bundle} small position={Math.min(i, 2)} onportrait={person} oncard={(card) => show(card.title)} />
@@ -103,7 +103,8 @@
       <button type="button" disabled={index === 0} onclick={() => go(index - 1, false)}>Seek back</button>
       <button type="button" disabled={index + 1 === sequence.length} onclick={next}>Next · {index}/{sequence.length - 1}</button>
       <button type="button" disabled={index + 1 === sequence.length} onclick={() => { while (index + 1 < sequence.length) next(); }}>Burst</button>
-      <button type="button" onclick={() => load(fixture)}>Restage</button>
+      <button type="button" onclick={() => go(index, false)}>Reconnect</button>
+      <label><input type="checkbox" bind:checked={table.reduceMotion} /> Reduced motion</label>
       <output>{inspected || table.stage.recent[0]?.name || "Ready"}</output>
     {/if}
     <select aria-label="Motion speed" bind:value={speed}>
