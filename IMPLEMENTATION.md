@@ -4,9 +4,9 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `71a4a7b`, retested imported saves, replay frames and older lobby and Prologue data. Six checks passed with 173 tests. July resumed from identity selection on `8434698` with the same three players. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `9f1a3b0`. Verify D05 again after the save changes. Recheck the shared production relay, first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `2bb3c26`, verified shared signaling and the July archive. Six checks passed with 173 tests. The same three players stopped on the July result. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `9f1a3b0`. Verify D05 again after the save changes. Recheck first-player timing, reserve signatures, inactive burns, mission cleanup, vote focus and interrupted cues. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
-**Earned campaign.** June was Adequate. After a quota interruption the original three players resumed July at identity selection. Kit chose Dr. Bennett and began the first turn. The archived identity checkpoint covers 1,482 verified commands through June's full debrief and July's first 20 commands. Later live moves are outside that count. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
+**Earned campaign.** July attempt one ended at 2/3 on turn 19, with three Incidents and one Outbreak. All three stopped before the debrief vote. The host archived the result. All 1,699 commands through that point verified. Address the July findings before resuming with Morgan leading. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
 | Area | Verified in the integrated game | Still to resolve or prove |
 | --- | --- | --- |
@@ -113,6 +113,8 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | November fork rehearsal | M11 M11C M11S H08 G09 B04 | docs/playtests/november-check.md only | existing | Integrated. [Branch rehearsal](docs/playtests/november-check.md) reached December both ways. See open November findings below. |
 | Scene feedback sources | A02 C03 C07 D04 V04 | lib/scene/{DeskScene.svelte,feedback3d.ts,parts/}, docs/playtests/scene-feedback-check.md | existing | Integrated. [Local capture and focus](docs/playtests/scene-feedback-check.md). |
 | Arrival stamps under load | F05 F06 C02 D07 V04 | lib/passports/{TravelNotice.svelte,travel/}, debug/travel-rewards, docs/playtests/arrival-check.md | existing | Integrated. [Crowded stamps and interrupted rewards](docs/playtests/arrival-check.md). |
+| Scratch motion | F04 G07 D07 V04 | `lib/passports/CoverStrip.svelte`, pip painter and debug/passports | existing | In progress. Reveal the coating under the actual stroke. |
+| Box pieces | G05–06 C08 M07 | `lib/packages/Delivery.svelte`, opening data and debug/box | existing | In progress. Give each introduced piece a recognizable arrival. |
 
 Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
 
@@ -143,7 +145,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 ## A · Foundation and reference pages
 
 - [x] A01 Resolve and record the four owner decisions. Keep the reset assets and current direction. Do not resurrect a deleted screen to save time.
-- [ ] A02 Inventory existing public contracts and consumers against the installed shared packages. Assign each behavior one owner. Update the package first for reusable gaps and prove its consumers before adopting it.
+- [x] A02 Inventory existing public contracts and consumers against the installed shared packages. Assign each behavior one owner. Update the package first for reusable gaps and prove its consumers before adopting it.
 - [x] A03 Extend the existing debug catalog with concise, checkable principles at the top of **every** page, including the retained seven. Keep the index, routes and component exports synchronized. Make navigation fit both widths as new groups arrive.
 - [ ] A04 Make all items browsable at once by default, grouped from their real source. Offer jumps, optional search, inspection, state combinations, reset and repeatable playback without obscuring the original collection. Never let a debug action change a real save or read a player's new item.
 - [ ] A05 Cover Cards, Decks, Pieces & Vehicles, Wardrobe, Travel Rewards, Symbology and Renderer end to end. Check both faces, markings, piles, empty and exhausted states, every miniature and security token, every fit, reward tier, glyph, draw, move and undo.
@@ -183,7 +185,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [x] D01 Keep the poster and the standalone builder. Compose new campaign, continue, host, join and replay entry points with one clear route back. Avoid reinstating the retired form and grid designs.
 - [x] D02 Exercise solo multi-hand, local pass-and-play and networked games for two, three and four seats. Name, claim, leave, reclaim, assign a passport, invite, join a listed or protected room and handle errors. Prove identity separation across browser profiles.
 - [ ] D03 Validate who can start, repeat the Prologue or begin January, choose a starting alias and resume a later month. Preserve campaign ownership, seating changes, available identities and personal wardrobe notices.
-- [ ] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
+- [x] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
 - [ ] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
 - [ ] D06 Record setup through the final consequence of each attempt, including out-of-turn decisions and between-game events. Run replay through the same table and conductor, with pause, seek, speed, progress and inspection. Seeking cannot alter a save, confirm a choice or repeat a reward.
 - [ ] D07 Handle unavailable assets, network failure, loading, incompatible versions and interrupted recovery with a specific way forward. Do not let a blank or misleading table become the first sign of a problem.
@@ -415,11 +417,16 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `7d805e2` | D04 · [Production room](docs/playtests/network-check.md#production-room-recheck) | Both WebSocket paths worked, the room delivered chat once and guests recovered the same turn and marks. Erasing crossed strokes preserved the other player’s ink. Earlier rehearsals covered replacement tabs and version mismatch. No public deployment or internet traversal was tested. |
 | 2026-12-12 · after `9f1a3b0` | B04 D06 · [Replay hints](docs/playtests/november-check.md#rewind-past-the-offer) | Hover, rewind, forward seek and keyboard selection on boardgame-engine 0.4.3. |
 | 2026-12-12 · after `71a4a7b` | D05 E10 · [Import at the phase boundary](docs/playtests/contracts-check.md#import-at-the-phase-boundary) | Preserved two older campaigns. Rejected incomplete choices, phases, objectives and Escalation discards before storage. |
+| 2026-12-12 · after `2bb3c26` | A02 D04 M07 P05 · [Shared relay](docs/playtests/network-check.md#shared-signaling-in-production) and [July](docs/playtests/seaside.md#july-result-before-debrief) | Two version mismatches, both tab replacements and a lost host in production. Verified all 1,699 campaign commands. |
 
 ### Milestone follow-through
 
+- [ ] M07, C03–09. Resolve [July's table findings](docs/playtests/seaside.md#decisions-from-july) on pursuit, affiliations, team recall and the Peking label.
+- [ ] B02, B09, D04, E07, M07. Review missed consent, interrupted Events and unsent chat.
+- [ ] G01, G03, F07, M07. Verify the floor plan and part divider in accessible print and the route back to a missed reading.
+
 - [ ] D05. Recheck the unified save reader, replay patches and older training and travel data after integration.
-- [ ] D04. Repeat host replacement, version mismatch, room recovery and tab replacement through the shared production relay.
+- [x] D04. Repeat host replacement, version mismatch, room recovery and tab replacement through the shared production relay.
 - [ ] A08, B05–07. Reject an entire invalid cue batch before playback and preserve scheduled arrivals on a quiet next page.
 - [ ] E10–11, H06. Finish Intensify before discarding Escalations. Move revealed targets and Game End cards at cleanup, including December.
 - [ ] M00–06. Retain the earned record. Check the revised deal, signing, report handling and first-player sequence separately. Include May’s 05-06 and D132.

@@ -188,3 +188,22 @@ On December 12 at `792afda`, I ran the recording CLI on the latest copy of each 
 In isolated Table & Turns at 1440×932 and 1728×1117 I also restarted a successful training game. It skipped the five introductory cards, restored both objectives, revealed nine opening cities and dealt. Chose Clinic Planner, Medical Conference Coordinator and Hospital Administrator. Agent 2 began with the Coordinator in Washington and four actions. A separate save with Adequate and Failing training results started January with five funding and zero campaign games or turns. Drew 01-01 and reached the fitting room at both sizes.
 
 The first seven month rows combine the earned route with the referenced alternative rehearsals. They do not imply the group replayed the amended first deal or additional signatures. Review of the corrections and the rest of the earned campaign remains open.
+
+## July result before debrief
+
+All three players stopped on the result sheet on Turn 19. No one voted. July finished with two objectives out of three, three Incidents, one Outbreak and four Escalations. The archived host record confirms four agents in supply. The CLI verified all 237 July commands and 1,699 across the nine histories through this point. July alone opened as 277 replay frames. This replaces the interim 20-command identity checkpoint in the total.
+
+Kit led setup and took Dr Bennett. A quota interruption paused play at identities. A returning player and a second session both opened Kit briefly. The second stopped on seeing concurrent use and the original continued. There was a single campaign and no restart. Jo and Morgan played at 1440×932 and Kit at 1728×1117.
+
+| Turn | What the table learned |
+| --- | --- |
+| 5–6 | The Pursuit spread from Los Angeles to Atlanta, Mexico City, San Francisco and Sydney. Seven spare tokens could not cover the next spread. The defector escaped and the players received Debrief 112. |
+| 15 | Morgan sent a Soviet team to Warsaw. Kit assembled a Neutral team in Khartoum. Morgan played Scramble Teams to put it in Madrid. Jo acquired both from Washington. The log confirms Debrief 198 and Operations 80. |
+| 17–19 | The Paris Incident drew São Paulo and recalled both exposed teams to Washington. Jo moved the Soviet team back to Cairo. Kit covered Algiers, acquired the hidden Cairo target and received Debrief 186. The Control Center and Bug went onto Cairo. |
+
+### Decisions from July
+
+- **Pursuit.** In Kit's frame 1938 the five small arrows are present but blend into the map. The printed objective uses a different emblem. Keep the remaining supply on the objective, make the marks easy to match and withhold the spread forecast until the start token is on the board. The players used `8434698`, before the new rule text.
+- **Planning and consent.** Multiple players misread Madrid and missed the Khartoum offer. Add the affiliation beside a named target at rest, emphasize incoming requests and keep the player's choice visible while waiting. Review temporary Event interruptions and unsent chat. Retain explicit destinations and the ability to switch teams.
+- **Consequences.** Morgan missed the two recalls under the Threat card at frame 2528. Make the bottom card's effect and the affected teams apparent before returning to play.
+- **Reading.** Check Operations 80's visual clue and the part divider with accessible reading enabled. Keep any seated player able to advance. Preserve the route back to skipped text. Check the new box pieces, the Peking label and the action log at full load.
