@@ -173,7 +173,7 @@
   {#if stage}
     <div class="cover" class:aside inert={aside || !!folder}>
       {#key stage}
-        <div class="surface" inert={session.readOnly && !moment && !inventory && !booklets}>
+        <div class="surface" inert={session.readOnly && !moment && !inventory && !booklets && stage !== "finished"}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution {session} {palette} {onmenu} />
           {:else if moment}
