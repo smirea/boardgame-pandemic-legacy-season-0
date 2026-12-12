@@ -20,3 +20,10 @@ Full spoilers. H01–04, B03, E12, M06–12, V03. Base `a241ab2`, branch `infilt
 | Physical · Table & Turns · 1728×1117 | Director’s Office → room → London + Washington, then Two routes | Confirmed one passport scratch before the nine-card hand, discarded Tokyo and San Francisco to seven. Tokyo opened both rooms under Door 10. No document scroll at either size. |
 
 **Lead handoff.** At the base revision the shared unlock log names Monitoring Room while Door 7 is sealed. Reproduce with p-h1 from Gatehouse and only doors 1 and 2 open. The workbench uses the projected offer for that receipt. The engine owner was asked to use visible room titles in the shared history. Timed site retirement across actual months, a network interruption and full campaign debrief pacing remain integration checks.
+
+## Neon follow-up on `e8f23a3`
+
+- Reproduced the lost Director’s Office selection and Escape after focus moved to the desk. After correction, at both laptop sizes, Return to map → Choose reopened the blueprint with the room pressed and the order sheet on the left. At 1440×932 the direct room control did the same. London + Washington still led through the scratch to nine cards. All 553 offers across the seven sheet-driven rooms identified their source. Access Panel still uses the tokens.
+- Visit a room → Shortfall now stages one Action token, one City discard or a failed trial with three cards still attached. The engine offered no grant in each case. Read the corresponding stock labels in the built workbench at 1440×932 (Courtyard and Director’s Office) and 1728×1117 (Loading Dock).
+- At 1440×932, Observe stayed on seat 1 watching seat 3 without Door 41 or mop-up controls. Escape after a desk click closed the order and focused Door 6. Open → Place Door 41 → Revisit twice retained the sticker and changed the Entrance–Gatehouse pair from Soviet + Allied on seed 43 to Europe + Allied on 44.
+- A sealed paired door defaults to one legal route. Its individual corridor and hatchway remain separate controls for choosing a particular path.

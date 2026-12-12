@@ -24,16 +24,23 @@
   const exhausted = [...burn, "lg-armory", "hq-office", "pearl-manufacturing-facility", "pearl-records-room",
     "pearl-archives", "pearl-loading-dock", "pearl-monitoring-room", "pearl-control-room", "pearl-access-panel"];
 
+  const visitModes = {
+    Visit: undefined,
+    Exhausted: exhausted,
+    Shortfall: ["pearl-courtyard", "pearl-directors-office", "pearl-loading-dock"],
+    Burn: burn,
+  };
+
   type Replay = { before: World; cues: readonly AnimationCue[] };
 
   function stage(id: InfiltrationSiteId, scene: Scene, room?: RoomId, scenario?: Scenario) {
     const state = fixture(id, scene, room, scenario);
     const last = state.view.game!.recentLog.at(-1);
     const output = scene === "Approach" ? `Approach · ${roomLabel(state.view, room!)}`
-      : scene === "Revisit" ? "Fresh deal · retained discoveries"
+      : scene === "Revisit" ? `Fresh deal · seed ${scenario?.seed} · retained discoveries`
       : last && last.t !== "turn" ? entryText(state.view, last, true) : "";
     return {
-      ...state, scene, selected: undefined as RoomId | undefined, order: undefined as Order | undefined,
+      ...state, scene, seed: scenario?.seed ?? 42, selected: undefined as RoomId | undefined, order: undefined as Order | undefined,
       replay: undefined as Replay | undefined, spectator: undefined as PlayerView | undefined, token: "", output,
     };
   }
@@ -46,7 +53,9 @@
   rememberTrigger(() => boards.some(board => !!board.order));
 
   function sceneChange(i: number, scene: Scene) {
-    change(i, stage(sites[i]!.id, scene, undefined, scene === "Revisit" ? { revisit: boards[i]!.world.campaign } : undefined));
+    const board = boards[i]!;
+    const next = scene === "Revisit" ? { revisit: board.world.campaign, seed: board.seed + 1 } : undefined;
+    change(i, stage(sites[i]!.id, scene, undefined, next));
   }
 
   function cancel(i: number) {
@@ -55,7 +64,7 @@
 
   function escape(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
-    const i = sites.findIndex((site, i) => boards[i]!.order && document.getElementById(site.id)?.contains(document.activeElement));
+    const i = boards.findIndex(board => !!board.order);
     if (i >= 0) cancel(i);
   }
 
@@ -94,7 +103,7 @@
   }
 
   function apply(i: number, world: World, cues: readonly AnimationCue[], undo: World[] = [], fallback = "Door 41") {
-    const next = project(world, false, undo);
+    const next = project(world, boards[i]!.scene === "Observe", undo);
     const previous = boards[i]!.view.game!.recentLog.at(-1)?.seq ?? -1;
     const lines = visibleHistory(next.view).filter(line => line.seq > previous).reverse();
     // The raw tunnel log can name a room behind a closed door. The offer uses the visible door title.
@@ -137,7 +146,7 @@
       {@const { selected, replay, spectator } = board}
       {@const view = spectator ?? board.view}
       {@const corridors = view.game!.corridors}
-      {@const passive = readonly || !!spectator}
+      {@const passive = readonly || !!spectator || board.scene === "Observe"}
       {@const order = board.order}
       {@const game = view.game!}
       {@const pending = game.pendingTop}
@@ -170,8 +179,8 @@
               event.currentTarget.selectedIndex = 0;
             }}>
               <option value="" disabled selected>Visit a room</option>
-              {#each ["Visit", "Exhausted", "Burn"] as mode (mode)}
-                {@const rooms = site.rooms.filter(r => mode === "Visit" || (mode === "Burn" ? burn : exhausted).includes(r.id))}
+              {#each Object.entries(visitModes) as [mode, ids] (mode)}
+                {@const rooms = site.rooms.filter(r => !ids || ids.includes(r.id))}
                 {#if rooms.length}
                   <optgroup label={mode}>
                     {#each rooms as room (room.id)}

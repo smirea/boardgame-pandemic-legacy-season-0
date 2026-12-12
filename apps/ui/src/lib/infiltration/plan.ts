@@ -45,7 +45,9 @@ export function roomLabel(view: PlayerView, id: RoomId) {
 }
 
 export function orderRoom(view: PlayerView, { command }: OptionItem): RoomId | undefined {
-  if (!view.game || command.type !== "ACTION") return;
+  if (!view.game) return;
+  if (command.type === "DECIDE" && command.answer.t === "room-choice") return command.answer.choice.room;
+  if (command.type !== "ACTION") return;
   const a = command.action;
   const here = view.game.players[view.game.active].infiltration;
   switch (a.a) {
@@ -61,13 +63,8 @@ export function orderRoom(view: PlayerView, { command }: OptionItem): RoomId | u
 }
 
 export function roomOrders(view: PlayerView, room: RoomId) {
-  return view.options.filter(option => {
-    const c = option.command;
-    if (c.type === "DECIDE" && c.answer.t === "room-choice") {
-      return c.answer.choice.room === room && room !== "pearl-access-panel";
-    }
-    return orderRoom(view, option) === room;
-  });
+  if (room === "pearl-access-panel" && view.game?.pendingTop?.t === "room-choice") return [];
+  return view.options.filter(option => orderRoom(view, option) === room);
 }
 
 export function selectToken(view: PlayerView, first: string, id: string) {
@@ -104,6 +101,7 @@ function rewardLabel(view: PlayerView, id: RoomId) {
     case "pearl-manufacturing-facility":
       return game.supplies.actionTokens ? "+1 Action token" : "No tokens left";
     case "pearl-courtyard":
+      if (game.supplies.actionTokens === 1) return "Only 1 token left";
       return game.supplies.actionTokens ? "−1 cover · 2 tokens" : "No tokens left";
     case "pearl-monitoring-room":
       return game.infiltrationSites.pearl!.tokens.every(t => t.revealed) ? "All revealed" : "Reveal security";
@@ -114,13 +112,16 @@ function rewardLabel(view: PlayerView, id: RoomId) {
     case "lg-armory":
       return view.campaign.availableAssets.length ? "Free Asset" : "No Assets left";
     case "pearl-archives":
-    case "pearl-directors-office":
-      if (!game.playerDiscard.some(c => c.card.kind === "city")) return "No City discards";
-      return id === "pearl-archives" ? "Recover 1 City" : "−1 cover · 2 Cities";
+    case "pearl-directors-office": {
+      const cities = game.playerDiscard.filter(c => c.card.kind === "city").length;
+      if (!cities) return "No City discards";
+      if (id === "pearl-archives") return "Recover 1 City";
+      return cities === 1 ? "Only 1 City discard" : "−1 cover · 2 Cities";
+    }
     case "pearl-control-room":
       return game.satellites.length ? "Destroy Satellite" : "No Satellites";
     case "pearl-loading-dock":
-      return game.objectives.some(o => o.trialCities.length) ? "Trial card" : "No trial cards";
+      return game.objectives.some(o => o.status === "active" && o.trialCities.length) ? "Trial card" : "No active trial cards";
   }
 }
 

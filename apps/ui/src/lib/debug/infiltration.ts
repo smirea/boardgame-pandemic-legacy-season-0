@@ -10,11 +10,10 @@ const milestones: Record<InfiltrationSiteId, MilestoneId> = {
   langley: "november-sabik", pearl: "december-cia",
 };
 
-const cache = new Map<string, World>();
+const cache = new Map<MilestoneId, World>();
 
 function setup(id: MilestoneId, seed = 42) {
-  const key = `${id}:${seed}`;
-  const previous = cache.get(key);
+  const previous = seed === 42 && cache.get(id);
   if (previous) return structuredClone(previous);
   const session = createMilestoneScenario(id, { playerCount: 4, seed });
   while (phaseOf(session.state.world) !== "playing.actions") {
@@ -27,7 +26,7 @@ function setup(id: MilestoneId, seed = 42) {
     const result = session.dispatch(pick.command);
     if (!result.ok) throw new Error(result.error);
   }
-  cache.set(key, session.state.world);
+  if (seed === 42) cache.set(id, session.state.world);
   return toSave(session).world;
 }
 
@@ -46,12 +45,13 @@ export const missions = [
   "september-pearl", "october-play", "november-cia", "november-sabik", "december-cia", "december-sabik",
 ] as const satisfies readonly MilestoneId[];
 
-export type Scene = "Approach" | "Mission" | "Exhausted" | "Burn" | "Entry" | "Deal" | "Open" | "Revisit" | "Crowded" | "Empty hand" | "Spent" | "Visit" | typeof examples[number];
+export type Scene = "Shortfall" | "Approach" | "Mission" | "Exhausted" | "Burn" | "Entry" | "Deal" | "Open" | "Revisit" | "Crowded" | "Empty hand" | "Spent" | "Visit" | typeof examples[number];
 
 export type Scenario = {
   edge?: InfiltrationEdgeDef;
   mission?: typeof missions[number];
   revisit?: World["campaign"];
+  seed?: number;
 };
 
 function prepareHand(world: World, room: RoomId, edge?: InfiltrationEdgeDef) {
@@ -99,8 +99,8 @@ function prepareHand(world: World, room: RoomId, edge?: InfiltrationEdgeDef) {
 
 export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.sites[site].entrance, scenario: Scenario = {}) {
   const def = pack.sites[site];
-  const { edge, mission, revisit } = scenario;
-  const world = setup(mission ?? (room === "pearl-loading-dock" && scene !== "Exhausted" ? "september-pearl" : milestones[site]), revisit ? 43 : 42);
+  const { edge, mission, revisit, seed } = scenario;
+  const world = setup(mission ?? (room === "pearl-loading-dock" && scene !== "Exhausted" ? "september-pearl" : milestones[site]), seed);
   const { campaign } = world;
   const game = world.game!;
   const player = game.players[game.active];
@@ -149,7 +149,7 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
     revealAdjacentSecurityTokens(game, site, "pearl-gatehouse");
   }
   if (scene === "Empty hand") game.playerDeck.push(...player.hand.splice(0));
-  if (["Open", "Crowded", "Spent", "Revisit", "Visit", "Mission", "Burn", "Exhausted"].includes(scene)) {
+  if (["Open", "Crowded", "Spent", "Revisit", "Visit", "Mission", "Burn", "Exhausted", "Shortfall"].includes(scene)) {
     if (site === "pearl") {
       campaign.pearlOpenedDoors = revisit ? [...revisit.pearlOpenedDoors] : [...new Set(def.rooms.map(r => r.pearlDoor!))];
       if (scene === "Spent" || revisit?.pearlDoor41Placed) openDoor(world, "41");
@@ -174,12 +174,24 @@ export function fixture(site: InfiltrationSiteId, scene: Scene, room = pack.site
   if (scene === "Crowded") {
     for (const s of game.seats) game.players[s].infiltration = { site, room };
   }
-  if (scene === "Exhausted") {
+  if (scene === "Shortfall") {
+    if (room === "pearl-loading-dock") {
+      const trial = game.objectives.find(o => o.kind === "disrupt-trial" && o.trialCardIds.length);
+      if (!trial) throw new Error("Loading Dock needs a trial");
+      trial.status = "failed";
+    } else if (room === "pearl-directors-office") {
+      const city = game.playerDeck.find(id => cityOfCard(game, id));
+      if (!city) throw new Error("Director’s Office needs a City discard");
+      removePlayerDeckCard(game, city);
+      game.playerDiscard.push(city);
+    }
+  }
+  if (scene === "Exhausted" || scene === "Shortfall") {
     if (room === "lg-armory") campaign.availableAssets = [];
     if (room === "lg-briefing-room") campaign.unlockedEvents = [];
     if (["hq-office", "pearl-courtyard", "pearl-manufacturing-facility", "pearl-records-room"].includes(room)) {
       const partner = game.seats.find(s => s !== game.active)!;
-      giveActionTokens(game, partner, game.supplies.actionTokens);
+      giveActionTokens(game, partner, game.supplies.actionTokens - (scene === "Shortfall" ? 1 : 0));
     }
   }
   if (scene === "Burn") {
