@@ -4,7 +4,7 @@
   import { normalizeReadingRef } from "./dispositions.ts";
   import { loadCardStock } from "#lib/cards/print.ts";
 
-  export function isObjective(reading: ReadingEntry) {
+  function isObjective(reading: ReadingEntry) {
     return reading.kind === "legacy" && /\n\n\[BACK\]\n\w+ OBJECTIVE \d+\b/.test(reading.text);
   }
 
@@ -37,14 +37,17 @@
   import StoryArt from "./StoryArt.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
-  let { reading, line, palette, transcript = $bindable(false), caption, captionInPrint = $bindable(false) }: {
+  import type { storyLine } from "./reading.ts";
+
+  let { reading, line, palette, current, portraitInPrint = $bindable(false), captionInPrint = $bindable(false) }: {
     reading: ReadingEntry;
     line: number;
     palette: Palette;
-    transcript?: boolean;
-    caption?: string;
+    current?: ReturnType<typeof storyLine>;
+    portraitInPrint?: boolean;
     captionInPrint?: boolean;
   } = $props();
+  const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
   const ref = $derived(normalizeReadingRef(reading.ref));
   const print = $derived(printedCard(reading));
   const legacy = $derived(pack.legacyArchive[ref]);
@@ -57,6 +60,16 @@
     return objective || legacy.marker !== "continue" || (!legacy.frontFlavor && !!legacy.backFlavor) ||
       ref === "legacy/00-01" || (ref === "legacy/00-05" && !!caption);
   });
+
+  function hasHeadshot(back: boolean) {
+    const speaker = current?.actor.id;
+    if (!legacy || (speaker !== "coop" && speaker !== "morris")) return false;
+    // The pink follow-up is the only quoted handler report without a clipped photograph.
+    return ref !== "legacy/05-06" && /^["“]/.test(back ? legacy.backFlavor : legacy.frontFlavor);
+  }
+
+  let localTranscript = $state<boolean>();
+  const transcript = $derived(localTranscript ?? hasHeadshot(startsBack));
   let flipped = $state(false);
   const reverse = $derived(startsBack !== flipped);
   const turnLabel = $derived(objective
@@ -66,17 +79,21 @@
   const text = $derived(face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n").trim());
   const heading = $derived(legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
+  const passages = $derived(body.split(/("[^"]*"|“[^”]*”)/g));
   let ready = $state(false);
   let page = $state(0);
   let pages = $state(1);
 
   function words(value: string) {
-    return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return value.toLowerCase().replace(/\bprojekt medusa\b/g, "project medusa").replace(/[^a-z0-9]/g, "");
   }
 
   $effect.pre(() => {
     const legible = !print || transcript ? pages === 1 : !reverse || singleSide || !!sides[1];
-    captionInPrint = !!caption && legible && words(text).includes(words(caption));
+    const quoted = passages.filter((_, index) => index % 2 === 1).join("");
+    portraitInPrint = !!print && !transcript && hasHeadshot(reverse);
+    captionInPrint = !!caption && legible &&
+      (words(text).includes(words(caption)) || words(quoted).includes(words(caption)));
   });
 
   function measure(element: HTMLElement) {
@@ -103,7 +120,7 @@
 
   function togglePrint() {
     if (!transcript && !sides[1]) flipped = false;
-    transcript = !transcript;
+    localTranscript = !transcript;
     soundscape.playFoley("paper-slide");
   }
 
@@ -113,7 +130,7 @@
   }
 </script>
 
-<div class="evidence" class:plain={!print && pages === 1}>
+<div class="evidence" class:archived={current === undefined} class:plain={!print && pages === 1}>
   <div class="object">
     {#if print && !transcript}
       <StoryArt kind="card" load={cardStock} bind:ready fallback={captionInPrint ? caption : undefined}>
@@ -134,7 +151,9 @@
           <div class="mask">
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
-                {#if legacy && caption && !objective}{body}{:else}<RulesCopy text={body} />{/if}
+                {#each passages as passage, index (index)}
+                  {#if index % 2 === 1}{passage}{:else}<RulesCopy text={passage} />{/if}
+                {/each}
               </div>
             {/key}
           </div>
@@ -161,6 +180,7 @@
 
 <style>
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }
+  .archived { padding-top: var(--space-12); }
   .plain { grid-template-rows: minmax(0, 1fr); gap: 0; }
   .plain nav { display: none; }
   .object { display: grid; place-items: center; container-type: size; }
@@ -180,7 +200,7 @@
   .copy { height: 100%; column-width: 100cqw; column-gap: 0; column-fill: auto; white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--font-size-card-title); line-height: 1.4; transition: transform var(--duration-standard) var(--ease-mechanical); }
   nav { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
-  button, span { background: var(--surface-chrome); padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
+  button, span { color: var(--ink-primary); background: var(--surface-chrome); padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; }
   button:enabled:hover { color: var(--signal-attention); }
   button:disabled { color: var(--ink-muted); cursor: default; }

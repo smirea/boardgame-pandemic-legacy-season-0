@@ -12,7 +12,7 @@
   import type { StorySceneProps } from "#lib/game/surfaces.ts";
   import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
-  import ReadingPrint, { isObjective } from "./ReadingPrint.svelte";
+  import ReadingPrint from "./ReadingPrint.svelte";
   import { storyLine } from "./reading.ts";
 
   let { reading, line, onadvance, autoplayVoice = true }: StorySceneProps = $props();
@@ -21,12 +21,9 @@
   const id = $derived(`${reading.id}/${reading.ref}/${line}`);
   const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
   const recorded = $derived(!portrait && !!current?.line.voiceUrl);
-  const spokenCard = $derived(!!portrait && reading.kind === "legacy" && !isObjective(reading));
-  let mode = $state<{ id: string; transcript: boolean }>();
+  let portraitInPrint = $state(false);
   let captionInPrint = $state(false);
-  const transcript = $derived(mode?.id === id ? mode.transcript : spokenCard);
-  const inspecting = $derived(spokenCard && !transcript);
-  const solo = $derived(!portrait || inspecting);
+  const solo = $derived(!portrait || portraitInPrint);
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
   const stage = new Stage();
@@ -40,7 +37,6 @@
   onMount(() => attachStageRaf(stage));
 
   $effect.pre(() => {
-    if (mode?.id !== id) mode = undefined;
     if (!onadvance || submitted !== id) submitted = undefined;
   });
 
@@ -91,12 +87,11 @@
 >
   <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
     {#key id}
-      <ReadingPrint {reading} {line} {palette} caption={current?.line.voiceUrl ? current.line.text : undefined} bind:captionInPrint
-        bind:transcript={() => transcript, value => mode = { id, transcript: value }} />
+      <ReadingPrint {reading} {line} {palette} {current} bind:captionInPrint bind:portraitInPrint />
     {/key}
   </div>
   <div class="stage">
-    {#if current && portrait && !inspecting}
+    {#if current && portrait && !portraitInPrint}
       <div class="picture" class:written={current.medium !== null} style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
         {#key id}
           <CastPortrait pose={portrait} name={current.actor.name} />
