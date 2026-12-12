@@ -1,5 +1,5 @@
 import {
-  isFreeAction, pack,
+  isFreeAction, isRestrictionActive, pack, type RestrictionId,
   type Action, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
@@ -98,6 +98,19 @@ export function readable(view: PlayerView, text: string) {
     .replace(/\b(?:seat-|Agent )([1-4])\b/g, (_, num) => nameOf(view, `seat-${num}` as SeatId));
 }
 
+const affectedOrder: Record<RestrictionId, Kind> = {
+  "oversight-required": "acquire-targets",
+  erratic: "share-intel",
+  "too-cautious": "assemble-team",
+  passive: "build-safehouse",
+  evasive: "identify-target-city",
+  arrogant: "assemble-team",
+  hesitant: "commercial-flight",
+  unpredictable: "commercial-flight",
+  soft: "share-intel",
+  callous: "drive-team",
+};
+
 export function actionRows(view: PlayerView) {
   const options = view.game?.active === view.viewerSeat ? view.options : view.observedActions;
   return (Object.keys(orders) as Kind[]).flatMap((kind) => {
@@ -105,7 +118,10 @@ export function actionRows(view: PlayerView) {
     const reason = view.unavailableReasons[kind];
     if (!choices.length && !reason) return [];
     const [name, symbol] = orders[kind];
-    return [{ kind, name, symbol, choices, reason }];
+    const restrictions = view.game?.activeRestrictions
+      .filter(id => affectedOrder[id] === kind && isRestrictionActive(view.game!, id))
+      .map(id => pack.restrictionById[id]) ?? [];
+    return [{ kind, name, symbol, choices, reason, restrictions }];
   });
 }
 

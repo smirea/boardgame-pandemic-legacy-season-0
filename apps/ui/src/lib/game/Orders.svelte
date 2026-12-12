@@ -93,7 +93,10 @@
                   onclick={() => { if (mine && row.choices.length) onchoose(row.name, row.choices); }}
                 >
                   <InlineSymbol id={row.symbol} />
-                  <span>{row.name}</span>
+                  <span class="order-name">{row.name}</span>
+                  {#if row.restrictions.length}
+                    <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
+                  {/if}
                   {#if row.reason}<span aria-label="Unavailable">—</span>
                   {:else if free}<small>Free</small>
                   {:else}<span aria-hidden="true">›</span>{/if}
@@ -108,6 +111,9 @@
                 {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
                 {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
               {/if}
+              {#each row.restrictions as restriction (restriction.id)}
+                <p><strong>Operations {restriction.opsNumber}</strong> · {restriction.text}</p>
+              {/each}
             </InspectSlip>
           </div>
         {/each}
@@ -231,8 +237,8 @@
   .row { width: 100%; height: 100%; text-align: left; gap: var(--space-2); padding-inline: var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
   .dense .order { height: 1.625rem; }
   .dense .row { font-size: var(--font-size-label); }
-  .row > span:first-of-type:last-child { flex: 1; }
-  .row > span:nth-last-child(2) { flex: 1; }
+  .order-name { flex: 1; }
+  .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
   .row small { font-size: var(--font-size-label); }
   .blocked .row { color: var(--ink-paper-muted); cursor: help; }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }

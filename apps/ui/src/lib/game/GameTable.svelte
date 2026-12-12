@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { isRestrictionActive, pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { untrack, type Snippet } from "svelte";
@@ -20,6 +20,7 @@
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import BoardSurface from "./BoardSurface.svelte";
   import type { SwapHand } from "./VoteStrip.svelte";
@@ -399,10 +400,28 @@
       {/key}
     {/if}
     <div class="top" inert={!!detail}>
-      <button class="date" type="button" onclick={onmenu}>
-        <span>{view.campaign.monthName}</span>
-        <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
-      </button>
+      <div class="period">
+        <button class="date" type="button" onclick={onmenu}>
+          <span>{view.campaign.monthName}</span>
+          <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
+        </button>
+        {#if game.activeRestrictions.length}
+          <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
+            {#snippet trigger()}
+              <button class="operations" onclick={() => onfiles("operations")} type="button" aria-label="Inspect Operations cards">
+                Ops
+                {#each game.activeRestrictions as id (id)}
+                  <b class:waived={!isRestrictionActive(game, id)}>{pack.restrictionById[id].opsNumber}</b>
+                {/each}
+              </button>
+            {/snippet}
+            {#each game.activeRestrictions as id (id)}
+              {@const item = pack.restrictionById[id]}
+              <p><strong>{item.opsNumber}{isRestrictionActive(game, id) ? "" : " · Ignored this turn"}</strong> · {item.text}</p>
+            {/each}
+          </InspectSlip>
+        {/if}
+      </div>
       <div class="team">
         {#each team as seat, i (seat)}
           <PlayerHand {view} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
@@ -628,8 +647,14 @@
   .bottom { bottom: 0; height: 11.625rem; justify-content: space-between; z-index: var(--z-hud); }
   .right { right: var(--space-3); top: var(--space-3); width: 15.25rem; bottom: var(--space-3); gap: var(--space-3); flex-direction: column; }
   .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
-  .team > :global(*), .bottom > :global(*), .right > :global(nav), .date { pointer-events: auto; }
+  .team > :global(*), .bottom > :global(*), .right > :global(nav), .period { pointer-events: auto; }
   .bottom > :global(section) { flex: 1; }
+  .period { display: grid; justify-items: start; align-content: center; }
+  .period:has(.operations) .date { padding-block: 0; }
+  .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; margin-left: var(--space-3); }
+  .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
+  .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
+  .operations:hover b, .operations:focus-visible b { background: var(--signal-attention); }
   .date { display: grid; text-align: left; color: var(--surface-manila); padding: var(--space-2) var(--space-3); text-shadow: var(--shadow-slip); }
   .date span, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   .date span { font-size: var(--font-size-display); }

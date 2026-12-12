@@ -2,7 +2,7 @@
   import type { FieldFilesProps } from "#lib/game/surfaces.ts";
   import DecisionSheet from "./DecisionSheet.svelte";
   import Folio from "./Folio.svelte";
-  import { discarded, intelligence, personnel, reserve, pendingFile } from "./documents.ts";
+  import { discarded, operations, intelligence, personnel, reserve, pendingFile } from "./documents.ts";
   import { manual } from "./manual.ts";
 
   let { view, section, palette, solo, ballot, onnavigate, onanswer, onclose }: FieldFilesProps = $props();
@@ -11,12 +11,12 @@
   let inspecting = $state("");
   const files = $derived(section === "decision" && inspecting === identity ? "intelligence" : section);
   const titles = {
-    intelligence: "Intelligence", personnel: "Personnel", reserve: "Reserve", manual: "Field manual",
+    operations: "Operations", intelligence: "Intelligence", personnel: "Personnel", reserve: "Reserve", manual: "Field manual",
     player: "Player discard", threat: "Threat discard", end: "Game end area",
   };
   const library = ["intelligence", "personnel", "reserve", "manual"] as const;
   const piles = ["player", "threat", "end"] as const;
-  const sections = $derived(view.game ? [...library, ...piles] : library);
+  const sections = $derived(view.game?.activeRestrictions.length ? [...library, "operations" as const, ...piles] : view.game ? [...library, ...piles] : library);
   const leaves = $derived.by(() => {
     switch (files) {
       case "decision": return [];
@@ -24,6 +24,7 @@
       case "intelligence": return intelligence(view.campaign).reverse();
       case "personnel": return personnel(view.campaign).reverse();
       case "reserve": return reserve(view);
+      case "operations": return operations(view);
       case "manual": return manual(view);
     }
   });

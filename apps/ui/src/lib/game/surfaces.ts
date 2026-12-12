@@ -70,7 +70,7 @@ export type FileAnswer = Extract<Answer, {
   t: "psych-questions" | "transmission-report" | "deployment-report" | "file-report";
 }>;
 
-export type Folder = "intelligence" | "personnel" | "manual" | "reserve" | "player" | "threat" | "end";
+export type Folder = "operations" | "intelligence" | "personnel" | "manual" | "reserve" | "player" | "threat" | "end";
 
 export type FieldFilesProps = {
   view: PlayerView;

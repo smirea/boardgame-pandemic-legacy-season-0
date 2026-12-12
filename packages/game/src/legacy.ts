@@ -399,6 +399,10 @@ export function readOperationsCard(world: World, num: number): void {
 
 export function addRestriction(world: World, opsNumber: number): void {
   readOperationsCard(world, opsNumber);
+  issueRestriction(world, opsNumber);
+}
+
+export function issueRestriction(world: World, opsNumber: number): void {
   const restrictionId = pack.restrictionByOps[opsNumber];
   if (!restrictionId) throw new Error(`Operations card ${opsNumber} is not a restriction`);
   if (!world.campaign.restrictions.includes(restrictionId)) {

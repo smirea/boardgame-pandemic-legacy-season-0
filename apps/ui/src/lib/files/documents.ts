@@ -1,4 +1,4 @@
-import { pack, type Decision, type PlayerView } from "@repo/game";
+import { isRestrictionActive, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
 import { getCard, infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
@@ -159,6 +159,18 @@ export function discarded(view: PlayerView, section: "player" | "threat" | "end"
     cardLeaf(threatCard(card), card.kind === "infection" ? "Infection" : "Threat", card.id));
 }
 
+function restriction(id: RestrictionId, suspended = false): Leaf {
+  const item = pack.restrictionById[id];
+  const source = `Operations ${item.opsNumber}`;
+  const title = item.name.replace(/^Evaluation: /, "");
+  return { title: suspended ? `${title} · Ignored this turn` : title, source, text: item.text, card: operation(item.opsNumber).id };
+}
+
+export function operations(view: PlayerView): Leaf[] {
+  const game = view.game;
+  return game ? game.activeRestrictions.map(id => restriction(id, !isRestrictionActive(game, id))) : [];
+}
+
 export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
   const stock: NonNullable<Leaf["stock"]> = [
     { name: "Permanent safehouses", count: c.availablePermanentSafehouses, symbol: "safehouse" },
@@ -210,8 +222,7 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
   }
   for (const id of c.restrictions) {
     if (game?.activeRestrictions.includes(id)) continue;
-    const item = pack.restrictionById[id];
-    leaves.push({ title: item.name, source: `Operations ${item.opsNumber}`, text: item.text, card: operation(item.opsNumber).id });
+    leaves.push(restriction(id));
   }
   for (const id of c.availableAssets) {
     const item = pack.assetById[id];

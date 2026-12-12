@@ -11,6 +11,7 @@ import {
   needsRecordedDiscard,
   issueBox,
   issueDoor,
+  issueRestriction,
   pack,
   parseGameRecording,
   parseSave,
@@ -231,7 +232,11 @@ export function presentTransition(
         for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
       }
       if (entry.kind === "operations") {
-        for (const cue of queue) if (cue.cue === "intel-filed" && cue.id === entry.ref) signal(cue);
+        for (const cue of queue) {
+          if (cue.cue === "intel-filed" && cue.id === entry.ref) signal(cue);
+          if (cue.cue === "restriction-changed" && cue.action === "added" &&
+            entry.ref === `operations/${pack.restrictionById[cue.restriction].opsNumber}`) signal(cue);
+        }
       }
       if (entry === trialInstructions) handleTrials();
       if (entry.ref === "legacy/09-10") {
@@ -300,8 +305,13 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         if (!sheet) throw new Error(`Missing assessment ${entry.ref}`);
         campaign.personnelFile.push(sheet);
       }
-      if (entry.kind === "operations" && pending.cues[i + 1]?.some(c => c.cue === "intel-filed" && c.id === entry.ref)) {
-        addIntelCard(world, Number(entry.ref.slice("operations/".length)));
+      if (entry.kind === "operations") {
+        const number = Number(entry.ref.slice("operations/".length));
+        for (const cue of pending.cues[i + 1] ?? []) {
+          if (cue.cue === "intel-filed" && cue.id === entry.ref) addIntelCard(world, number);
+          if (cue.cue === "restriction-changed" && cue.action === "added" &&
+            cue.restriction === pack.restrictionByOps[number]) issueRestriction(world, number);
+        }
       }
     } else if (moment.kind === "scratch") {
       const alias = campaign.passports[moment.color].aliases[moment.affiliation];
