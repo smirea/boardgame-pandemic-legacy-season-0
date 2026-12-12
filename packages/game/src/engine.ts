@@ -3,6 +3,7 @@ import { restoreSavedWorld } from "./historyUpgrade";
 import {
   applyFitting,
   canPreparePassport,
+  signatureRefusal,
   defaultAliasEntries,
   createWardrobe,
   fittingRefusal,
@@ -363,10 +364,8 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
         return "Passport office closed";
       if (!canPreparePassport(c.seating, top.decision.signed, seat, cmd.color)) return "This is not your passport";
       if (top.decision.signed?.[cmd.color]) return "Already signed";
-      if (typeof cmd.name !== "string" || !cmd.name.trim() || cmd.name.length > 36)
-        return "Enter an alias name of up to 36 characters";
-      if (!pack.occupations.some((o) => o.id === cmd.occupation && o.affiliation === cmd.affiliation))
-        return "Invalid occupation";
+      const issue = signatureRefusal(cmd.affiliation, cmd.name, cmd.occupation);
+      if (issue) return issue;
       if (Object.values(top.decision.signed ?? {}).some((s) => s.occupation === cmd.occupation))
         return "Occupation already assigned";
       return null;
@@ -1121,17 +1120,17 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
       game.removedSatellites = 0;
     }
     const typedGame = game as unknown as NonNullable<World["game"]>;
-    typedGame.playerDeckPiles = normalizePlayerDeckPiles(typedGame);
-    typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
+    if (game.playerDeckPiles === undefined) typedGame.playerDeckPiles = normalizePlayerDeckPiles(typedGame);
+    if (game.threatStrataSizes === undefined) typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
     const legacyPeek = game.peekedThreatCards;
     delete game.peekedThreatCards;
-    if (Array.isArray(legacyPeek) && legacyPeek.length <= 2 &&
+    if (Array.isArray(typedGame.threatStrataSizes) && Array.isArray(legacyPeek) && legacyPeek.length <= 2 &&
         legacyPeek.every((card, i) => card?.id === typedGame.threatDeck[i]?.id)) {
       peekThreatTop(typedGame, legacyPeek.length);
     }
     const pending = topDecision(result);
-    if (pending?.t === "forecast") {
-      pending.cards = peekThreatTop(typedGame, 6).map(card => ({ ...card }));
+    if (pending?.t === "forecast" && Array.isArray(pending.cards) && Array.isArray(typedGame.threatStrataSizes)) {
+      peekThreatTop(typedGame, pending.cards.length);
     }
     for (const entry of typedGame.log) {
       if (entry.t === "action" && entry.action === "tracking-device-peek") {

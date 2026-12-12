@@ -481,7 +481,7 @@ function atlantaTrial(g: Game): ActiveObjective {
   return {
     id: "lab-trial", cardCode: "04-03", title: "Disrupt the Atlanta trial",
     description: "Disrupt the trial with an active team in Atlanta.",
-    kind: "disrupt-trial", status: "active", targetCities: ["atlanta"],
+    kind: "disrupt-trial", status: "active", trialRegion: "north-america", targetCities: ["atlanta"],
     hiddenCardId: null, targetRevealed: true, trialCardIds: [takeCard(g, "city:atlanta")],
     eliminatedCities: [], debriefComplete: 154, debriefFail: 202,
   };
@@ -1942,6 +1942,7 @@ const scenarios: PlaytestScenario[] = [
           id: "lab-pursuit",
           cardCode: "07-04",
           title: "Stop the defector in Paris",
+          pursuitStartCity: "paris",
           description: "Remove the last Pursuit token before the defector reaches a Soviet city.",
           kind: "pursuit",
           status: "active",
@@ -2116,6 +2117,7 @@ const scenarios: PlaytestScenario[] = [
           title: "Disrupt the Atlanta trial",
           description: "Disrupt the trial with an active team in Atlanta.",
           kind: "disrupt-trial",
+          trialRegion: "north-america",
           status: "active",
           targetCities: ["atlanta"],
           hiddenCardId: null,
@@ -2129,6 +2131,7 @@ const scenarios: PlaytestScenario[] = [
           id: "lab-jul-pursuit",
           cardCode: "07-04",
           title: "Stop the defector in Washington",
+          pursuitStartCity: "washington",
           description: "Move an active team into Washington to remove the last Pursuit token.",
           kind: "pursuit",
           status: "active",

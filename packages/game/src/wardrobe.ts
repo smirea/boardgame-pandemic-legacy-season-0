@@ -23,6 +23,12 @@ import type { Campaign, Decision } from "./state";
 
 type Signatures = Extract<Decision, { t: "create-aliases" }>["signed"];
 
+export function signatureRefusal(affiliation: Affiliation, name: string, occupation: OccupationId) {
+  if (typeof name !== "string" || !name.trim() || name.length > 36) return "Enter an alias name of up to 36 characters";
+  if (!pack.occupations.some(o => o.id === occupation && o.affiliation === affiliation)) return "Invalid occupation";
+  return null;
+}
+
 export function signingStage(seating: Campaign["seating"], signed: Signatures) {
   if (PASSPORT_COLORS.every(color => signed?.[color])) return "ready";
   return seating.some(s => s.passport && !signed?.[s.passport]) ? "personal" : "reserve";

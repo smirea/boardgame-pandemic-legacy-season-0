@@ -162,3 +162,13 @@ At 1440×932 and 1728×1117 I selected six damaged files through Continue on the
 I imported a Prologue with an older practice snapshot and missing deck metadata, drove to Atlanta and reloaded with three actions remaining. I also imported an older February lobby without shared travel receipts. I started February, set up the board, reloaded and revealed the first Threat. Both profiles retained the January attempt-one Allied Asia award for black and green, the two extra editions and the first viewer's existing receipt. Neither size scrolled.
 
 The local sweep opened and projected 1,776 staged saves, including 1,287 with a current recording and 657 with a reading in progress. It also opened 13 standalone recordings. Alongside deliberately damaged examples, three old hand-built inputs failed validation. Two omitted the required filing prompt and one had an empty stack. Neither shape came from the save writer. This sweep excluded the players' private data.
+
+### Before setup and after the deal
+
+After `79db47a` I reproduced the rejection of four built-in starts in the save reader, including a visible “Invalid save” on the blocking liabilities button. The prepared trials now specify North America and the two Pursuits name Paris or Washington. Older rehearsals can resume from dealt trial cards and placed Pursuit tokens. Before placement the reader still requires a valid starting point.
+
+- The 25 scenario builders produced 192 valid imports and projections across every supported seat count and seeds 1, 42 and 71. Each of the four affected buttons loaded in the built Table & Turns at 1440×932 and 1728×1117. The local sweep also opened all four older rehearsals alongside the prior 1,776 staged saves and 13 separate recordings.
+- Through Continue, both sizes refused an empty result on an active turn, a null passport signature, an empty Forecast choice and null Player and Threat deck metadata. Missing fields from prior formats still migrate. The same rejection contract covers current and earlier recordings.
+- I opened an older final decisions rehearsal from backup at each size. Washington's Pursuit and Atlanta's active team remained on the board. I inspected both, discarded Moscow and Warsaw for the Greenhouse hatchway and reloaded. The open tunnel, log and both objectives persisted, with no page scroll. The separate campaign recordings still verified through July.
+
+These checks use private profiles and damaged copies. They establish the listed cases. They do not exhaust every possible malformed save.

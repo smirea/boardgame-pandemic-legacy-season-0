@@ -103,3 +103,20 @@ test("An older Prologue recording and a resumed save restore the same training c
   const record = createRecording(save, { startedAt: 0 });
   expect(recordingFrames(record)[0]).toEqual(createGameSession({ save }).state.world);
 });
+
+test("An older attempt can resume and replay a dealt trial and a placed Pursuit without their setup instructions", () => {
+  const save = toSave(createMilestoneScenario("april-play", { seed: 42, playerCount: 2 }));
+  const game = save.world.game!;
+  const trial = game.objectives.find(o => o.kind === "disrupt-trial")!;
+  delete trial.trialRegion;
+  const objective = game.objectives.find(o => o.kind === "unknown-city")!;
+  game.objectives.push({
+    ...objective, id: "pursuit", kind: "pursuit", hiddenCardId: null, targetRevealed: true,
+  });
+  game.locations.paris.pursuit = true;
+  game.supplies.pursuitTokens--;
+  const resumed = createGameSession({ save }).state.world;
+  expect(resumed.game!.locations.paris.pursuit).toBe(true);
+  expect(resumed.game!.objectives.find(o => o.id === trial.id)?.trialCardIds).toEqual(trial.trialCardIds);
+  expect(recordingFrames(createRecording(save, { startedAt: 0 }))[0]).toEqual(resumed);
+});

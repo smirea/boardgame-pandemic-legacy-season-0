@@ -2,7 +2,7 @@ import { pack } from "./content/pack";
 import { framePhases, phaseOf } from "./helpers";
 import { PASSPORT_COLORS, SEAT_IDS } from "./ids";
 import type { ActiveObjective, Campaign, Decision, Game, PlayerCard, Table, ThreatCard, World } from "./state";
-import { validateWardrobe } from "./wardrobe";
+import { signatureRefusal, validateWardrobe } from "./wardrobe";
 
 function invalid(detail: string): never {
   throw new Error(`Invalid save: ${detail}`);
@@ -64,7 +64,7 @@ function validPlayerCard(card: PlayerCard): boolean {
   }
 }
 
-function validObjective(o: ActiveObjective): boolean {
+function validObjective(o: ActiveObjective, game: Game): boolean {
   if (!o || typeof o.id !== "string" || !["active", "completed", "failed"].includes(o.status) ||
     !cities(o.eliminatedCities) || !Array.isArray(o.trialCardIds) ||
     (o.revealedTargetCity !== undefined && !isCity(o.revealedTargetCity)) ||
@@ -73,8 +73,12 @@ function validObjective(o: ActiveObjective): boolean {
     case "known-cities": return !!o.targetCities?.length;
     case "unknown-city": return (o.unknownRegion === undefined || pack.regions.includes(o.unknownRegion)) &&
       (o.unknownAffiliation === undefined || pack.affiliations.includes(o.unknownAffiliation));
-    case "disrupt-trial": return !!o.trialRegion && pack.regions.includes(o.trialRegion);
-    case "pursuit": return isCity(o.pursuitStartCity);
+    case "disrupt-trial": return o.trialRegion === undefined
+      ? o.status !== "active" || o.trialCardIds.length > 0
+      : pack.regions.includes(o.trialRegion);
+    case "pursuit": return o.pursuitStartCity === undefined
+      ? o.status !== "active" || pack.cities.some(city => game.locations[city.id]?.pursuit)
+      : isCity(o.pursuitStartCity);
     case "infiltration": return !!o.infiltrationRoom && !!o.infiltrationSite &&
       pack.roomById[o.infiltrationRoom]?.site === o.infiltrationSite;
     case "quarantine-exposed":
@@ -86,7 +90,18 @@ function validDecision(d: Decision, game: Game): boolean {
   if (!d || typeof d !== "object" ||
     ("source" in d && typeof d.source !== "string")) return false;
   switch (d.t) {
-    case "create-aliases": return pack.affiliations.includes(d.affiliation);
+    case "create-aliases": {
+      if (!pack.affiliations.includes(d.affiliation)) return false;
+      if (d.signed === undefined) return true;
+      if (!d.signed || typeof d.signed !== "object" || Array.isArray(d.signed)) return false;
+      const taken = new Set<string>();
+      for (const [color, entry] of Object.entries(d.signed)) {
+        if (!PASSPORT_COLORS.some(c => c === color) || !entry || taken.has(entry.occupation) ||
+          signatureRefusal(d.affiliation, entry.name, entry.occupation)) return false;
+        taken.add(entry.occupation);
+      }
+      return true;
+    }
     case "psych-questions": return typeof d.cardId === "string" && Array.isArray(d.questions) && d.questions.length > 0 &&
       d.questions.every(q => Number.isInteger(q?.number) && typeof q.prompt === "string" &&
         (q.kind === "agree-disagree" || q.kind === "scale-1-5"));
@@ -112,7 +127,12 @@ function validDecision(d: Decision, game: Game): boolean {
       Number.isInteger(d.escalationsLeft) && (d.drawnBottomCity === undefined || isCity(d.drawnBottomCity));
     case "remove-safehouse": return pack.regions.includes(d.region);
     case "forecast": return game.seats.includes(d.seat) && Array.isArray(d.cards) &&
-      d.cards.length > 0 && d.cards.length <= 6 && d.cards.every((card, i) => validThreat(card) && card.id === game.threatDeck[i]?.id);
+      d.cards.length > 0 && d.cards.length <= 6 && d.cards.every((card, i) => {
+        const drawn = game.threatDeck[i];
+        return validThreat(card) && card.id === drawn?.id && card.kind === drawn.kind && card.city === drawn.city &&
+          (card.kind === "city" || (drawn.kind === "infection" &&
+            card.infectionId === drawn.infectionId && card.startingIntensity === drawn.startingIntensity));
+      });
     case "border-security": return Array.isArray(d.seatsLeft) && d.seatsLeft.length > 0 &&
       d.seatsLeft.every(seat => game.seats.includes(seat)) && Number.isInteger(d.placedByCurrent);
     case "room-choice": return game.seats.includes(d.seat) && Object.hasOwn(pack.roomById, d.room);
@@ -164,7 +184,7 @@ function checkGame(g: Game, table: Table, prior?: Game | null) {
       !Array.isArray(player.hand) || !Array.isArray(player.usedThisTurn)) invalid(`missing player ${seat}`);
   }
 
-  if (g.objectives !== prior?.objectives && !g.objectives.every(validObjective)) invalid("invalid objective");
+  if (!g.objectives.every(o => validObjective(o, g))) invalid("invalid objective");
   if (g.playerCards !== prior?.playerCards) {
     for (const [id, card] of Object.entries(g.playerCards)) {
       if (card?.id !== id || !validPlayerCard(card)) invalid(`invalid Player card ${id}`);
@@ -207,8 +227,13 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
   const phase = phaseOf({ table, stack, campaign, game });
   if (phase === "lobby" || stack.some(f => f.t === "lobby")) invalid("missing mission phase");
   if (phase === "upkeep" && !game.upkeep) invalid("missing upgrade budget");
-  if (["over", "postgame", "upkeep", "finished"].includes(phase) &&
-    (!game.outcome?.ended || typeof game.outcome.reason !== "string")) invalid("missing mission result");
+  const completed = ["over", "postgame", "upkeep", "finished"].includes(phase);
+  const result = game.outcome;
+  if (completed !== (result !== null)) invalid("mission result does not match phase");
+  if (result !== null && (result?.ended !== true || typeof result.reason !== "string" ||
+    (result.evaluation !== null && !["SUCCEEDING", "ADEQUATE", "FAILING"].includes(result.evaluation)))) {
+    invalid("invalid mission result");
+  }
   for (const frame of stack) {
     if (frame.t === "decide" && !validDecision(frame.decision, game)) invalid("invalid pending decision");
     if (frame.t === "june-trial" && !cities(frame.disrupted)) invalid("invalid trial");

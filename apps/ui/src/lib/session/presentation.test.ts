@@ -463,6 +463,13 @@ test("backups reject unplayable current and archived attempts before they can re
     { ...initial, game: null, stack: stackForPhase("upkeep") },
     { ...initial, stack: [...initial.stack, { t: "decide" }] },
     { ...initial, stack: [...initial.stack, { t: "discard-escalations" }] },
+    { ...initial, game: { ...game, outcome: {} } },
+    { ...initial, game: { ...game, playerDeckPiles: null } },
+    { ...initial, game: { ...game, threatStrataSizes: null } },
+    { ...initial, stack: [...initial.stack, { t: "decide", decision: { t: "forecast", seat: "seat-1", cards: [] } }] },
+    { ...initial, stack: [...initial.stack, {
+      t: "decide", decision: { t: "create-aliases", affiliation: "allied", signed: { black: null } },
+    }] },
     { ...initial, game: { ...game, playerCards: {} } },
     { ...initial, game: { ...game, ignoredRestrictionsThisTurn: null } },
     { ...initial, game: { ...game, upkeep: {} } },
