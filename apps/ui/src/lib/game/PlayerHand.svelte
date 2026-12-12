@@ -66,9 +66,11 @@
     };
   }));
   const groups = $derived(AFFILIATIONS.filter(id => owner.assembly.cards[id].length));
+  const tokens = $derived(view.campaign.rules.includes("E")
+    ? `${owner.actionTokens} Action token${owner.actionTokens === 1 ? "" : "s"}` : null);
   const description = $derived([
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
-    cityName, duty && (active ? duty : `${duty} in turn order`),
+    cityName, tokens, duty && (active ? duty : `${duty} in turn order`),
     `${hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
     cover && `Cover: ${cover.coverScratched} of ${cover.coverTrackLength} marks scratched`,
   ].filter(Boolean).join(". "));
@@ -84,7 +86,14 @@
 >
   <span hidden id={handId}>{description}</span>
   <button class="person" type="button" onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
-    <span class="portrait"><AgentPortrait palette={stock.palette} seat={color} transparent fill /></span>
+    <span class="portrait">
+      <AgentPortrait palette={stock.palette} seat={color} transparent fill />
+      {#if tokens}
+        <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
+          <InlineSymbol id="action-token" />{owner.actionTokens}
+        </span>
+      {/if}
+    </span>
     <span class="identity">
       <strong class:long={name.length > 10}>{name}</strong>
       <span>{cityName}</span>
@@ -143,10 +152,20 @@
   .person:hover strong, .person:focus-visible strong { color: var(--signal-attention); }
   .portrait {
     display: block;
+    position: relative;
     width: 8.5rem;
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
     transition: translate var(--duration-standard) var(--ease-mechanical);
   }
+  .coins {
+    display: inline-flex; align-items: center; gap: var(--space-0-5);
+    position: absolute; right: var(--space-1); bottom: 0;
+    padding: var(--space-0-5) var(--space-1); border-radius: 1rem;
+    background: var(--surface-chrome); color: var(--signal-attention);
+    font-size: var(--font-size-body); font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .coins.empty { color: var(--ink-primary); }
+  .small .coins { font-size: var(--font-size-label); right: 0; }
   .person:hover .portrait { translate: 0 -0.25rem; }
   .identity {
     display: grid; gap: var(--space-1); line-height: 1.05; width: 8.5rem;
