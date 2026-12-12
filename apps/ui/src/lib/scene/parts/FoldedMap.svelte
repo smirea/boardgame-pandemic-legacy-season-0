@@ -53,7 +53,7 @@
 <T.Mesh
   name="FoldedMap"
   rotation.y={rad(MAP_YAW)}
-  userData={tag3D("FoldedMap", "src/lib/scene/parts/FoldedMap.svelte:52", undefined, { occludes: false })}
+  userData={tag3D("FoldedMap", "src/lib/scene/parts/FoldedMap.svelte", undefined, { occludes: false })}
   castShadow
   receiveShadow
   onpointermove={(event) => onhover(cityUnder(event.uv))}

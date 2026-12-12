@@ -73,7 +73,7 @@
 <T.Group
   {position}
   {scale}
-  userData={tag3D("SharedStand", "src/lib/scene/parts/SharedStandBase.svelte:73", () => ({
+  userData={tag3D("SharedStand", "src/lib/scene/parts/SharedStandBase.svelte", () => ({
     city: city ?? null,
     seats,
     selected,

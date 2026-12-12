@@ -36,7 +36,7 @@
 </script>
 
 <T.Group {position} rotation.y={turn}>
-  <T.Group userData={tag3D("Ashtray", "src/lib/scene/parts/Ashtray.svelte:38")}>
+  <T.Group userData={tag3D("Ashtray", "src/lib/scene/parts/Ashtray.svelte")}>
     <T is={model.object} dispose={false} />
   </T.Group>
   <T.PointLight bind:ref={light} position={[x, y + 0.012, z]} color={palette.ember} intensity={0.012} distance={0.3} />

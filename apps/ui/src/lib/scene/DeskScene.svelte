@@ -9,7 +9,8 @@
   import { pack } from "@repo/game";
   import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
-  import { cityAt, CITY_POS, CITY_TILES, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
+  import { cityAt, cityLabel, cityStickers, CITY_POS, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
+  import { makeCanvas, spaced } from "#lib/board/paint.ts";
   import {
     CITY_NAME_SIZE,
     mapStickerKey,
@@ -137,37 +138,42 @@
           seatsByCity.set(cityId, list);
         }
         const cityTargets: ProjectedTarget[] = [];
+        const { context } = makeCanvas(1, 1, 1);
+        context.font = `800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
+        spaced(context, 0.15);
         for (const city of pack.cities) {
-          const tile = CITY_TILES[city.id];
-          const rect = projectSheetRect(
-            tile.box.x - 4,
-            tile.box.y,
-            tile.box.x + tile.box.width + 4,
-            Math.max(tile.box.y + tile.box.height, tile.plateTop + CITY_NAME_SIZE + 3),
-            activeCamera,
-            width,
-            height,
-          );
-          if (!rect) continue;
           const entry = piecesByCity.get(city.id);
-          const operatives = seatsByCity.get(city.id) ?? [];
-          cityTargets.push({
-            name: `City · ${city.name}`,
-            source: "src/lib/board/mapTexture.ts:151",
-            ...rect,
-            data: {
-              id: city.id,
-              name: city.name,
-              region: city.region,
-              affiliation: city.affiliation,
-              surveillance: entry?.surveillance ?? 0,
-              agents: entry?.agents ?? 0,
-              cubes: entry?.cubes ?? 0,
-              safehouse: entry?.safehouse ?? null,
-              vans: entry?.vans ?? [],
-              operatives,
-            },
-          });
+          const sticker = mapStickers?.[city.id];
+          const data = {
+            painter: "paintCityMarker" satisfies keyof typeof import("#lib/board/mapTexture.ts"),
+            id: city.id,
+            name: city.name,
+            region: city.region,
+            affiliation: city.affiliation,
+            surveillance: entry?.surveillance ?? 0,
+            agents: entry?.agents ?? 0,
+            cubes: entry?.cubes ?? 0,
+            safehouse: entry?.safehouse ?? null,
+            vans: entry?.vans ?? [],
+            operatives: seatsByCity.get(city.id) ?? [],
+            ...(sticker?.exposedIntensity != null ? { exposedIntensity: sticker.exposedIntensity } : {}),
+            ...(sticker?.controlCenter ? { controlCenter: true, bugged: !!sticker.bugged } : {}),
+          };
+          function printTarget(part: string, { x, y }: SheetPoint, halfW: number, halfH: number) {
+            const rect = projectSheetRect(x - halfW, y - halfH, x + halfW, y + halfH, activeCamera, width, height);
+            if (rect) cityTargets.push({ name: `${part} · ${city.name}`, source: "src/lib/board/mapTexture.ts", ...rect, data });
+          }
+          // Labels can sit beyond another piece. A single enclosing box claims the intervening map.
+          const at = CITY_POS[city.id];
+          printTarget("City", at, 19, 19);
+          printTarget("City label", cityLabel(city.id), context.measureText(city.name.toUpperCase()).width / 2 + 3.5, 12);
+          const { exposed, center, trial } = cityStickers(city.id, sticker);
+          if (exposed) printTarget("Exposed", exposed, exposed.halfW, exposed.halfH);
+          if (center) printTarget("Control center", center, center.halfW, center.halfH);
+          if (trial) printTarget("Trial", trial, trial.halfW, trial.halfH);
+          if (city.printedSafehouse || sticker?.permanentSafehouse) {
+            printTarget("Printed safehouse", { x: at.x + 33, y: at.y }, 11, 14);
+          }
         }
         const mapNode = targets.find((node) => node.name === "FoldedMap");
         if (mapNode) {
@@ -348,27 +354,28 @@
 
   const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
   function cardFeedbackTag(index: number): Feedback3DTag | undefined {
-    const liveMode = Boolean(ondeckclick);
+    const source = "src/lib/scene/parts/CardMesh.svelte";
     const cityId = CITY_DECK[index]!;
-    const cityName = pack.cityById[cityId].name;
-    if (!liveMode && table.held === index) {
+    if (table.held === index) {
+      if (poses[`card-${index}`]!.rz !== 0) return { name: "HeldCard", source };
+      const cityName = pack.cityById[cityId].name;
       return {
         name: `HeldCard · ${cityName}`,
-        source: "src/lib/scene/parts/CardMesh.svelte:29",
+        source,
         data: () => ({ city: cityId, cityName, location: "held" }),
       };
     }
     if (table.deck.at(-1) === index) {
       return {
         name: "PlayerDeck",
-        source: "src/lib/scene/parts/CardMesh.svelte:29",
-        data: () => (liveMode ? { location: "deck" } : { count: table.deck.length, topCity: cityId, location: "deck" }),
+        source,
+        data: () => ({ count: table.deck.length, location: "deck" }),
       };
     }
-    if (!liveMode && table.pile.at(-1) === index) {
+    if (table.pile.at(-1) === index) {
       return {
         name: "DiscardPile",
-        source: "src/lib/scene/parts/CardMesh.svelte:29",
+        source,
         data: () => ({ count: table.pile.length, topCity: cityId, location: "discard" }),
       };
     }

@@ -186,7 +186,7 @@
 
 <T.Group
   position={groupPos}
-  userData={tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte:197", () => ({
+  userData={tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte", () => ({
     seat,
     surname: label,
     affiliation,
@@ -256,7 +256,7 @@
       >
         {#if standeeTex}
           <T.Mesh
-            userData={{ standeeCity: city, coversMap }}
+            userData={{ standeeCity: city, coversMap, feedbackMask: hideBase ? coversMap : undefined }}
             position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
             renderOrder={5}
             castShadow

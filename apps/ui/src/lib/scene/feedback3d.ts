@@ -5,9 +5,12 @@ import type { Camera, Mesh, Object3D, Scene, WebGLRenderer } from "three";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 import { sheetToDesk } from "./layout.ts";
 
+// Projected objects have no Svelte DOM attachment for Vite to locate. Keep file paths stable across edits.
+type SceneSource = `src/lib/scene/parts/${string}.svelte` | "src/lib/board/mapTexture.ts";
+
 export type Feedback3DTag = {
   name: string;
-  source: string;
+  source: SceneSource;
   data?: () => unknown;
   minSize?: number;
   /** Set `false` on flat background surfaces (e.g. `FoldedMap`, `InspectionMat`) that should not occlude foreground pieces. */
@@ -23,7 +26,7 @@ export type ScreenRect = {
 
 export type ProjectedTarget = ScreenRect & {
   name: string;
-  source: string;
+  source: SceneSource;
   data?: unknown;
   children?: ProjectedTarget[];
   /** Internal projection depth metadata used for 3D-on-3D occlusion culling during capture. */
@@ -68,7 +71,7 @@ export function registerSceneFeedback(provider: SceneFeedbackProvider): () => vo
 /** Convenience helper for Threlte `userData` on a `<T.Group>` or `<T.Mesh>`. */
 export function tag3D(
   name: string,
-  source: string,
+  source: SceneSource,
   data?: () => unknown,
   options?: { minSize?: number; occludes?: boolean },
 ): { feedback: Feedback3DTag } {
@@ -328,11 +331,12 @@ function apply3DOcclusion(
   const rayOccludedAt = (px: number, py: number, occluderMeshes: Object3D[], targetMeshes: Object3D[]): boolean => {
     tmpNdc.set((px / width) * 2 - 1, -(py / height) * 2 + 1);
     raycaster.setFromCamera(tmpNdc, camera);
-    const occHits = raycaster.intersectObjects(occluderMeshes, false);
-    if (occHits.length === 0) return false;
+    const hit = raycaster.intersectObjects(occluderMeshes, false)
+      .find(({ object, uv }) => !object.userData.feedbackMask || object.userData.feedbackMask(uv));
+    if (!hit) return false;
     if (targetMeshes.length === 0) return true;
     const targetHits = raycaster.intersectObjects(targetMeshes, false);
-    return targetHits.length > 0 && occHits[0]!.distance < targetHits[0]!.distance - 0.0005;
+    return targetHits.length > 0 && hit.distance < targetHits[0]!.distance - 0.0005;
   };
 
   const trimAgainst3D = (

@@ -17,7 +17,7 @@
 </script>
 
 <T.Group {position}>
-  <T.Group userData={tag3D("CoffeeCup", "src/lib/scene/parts/CoffeeCup.svelte:19")}>
+  <T.Group userData={tag3D("CoffeeCup", "src/lib/scene/parts/CoffeeCup.svelte")}>
     <T is={model.object} rotation.y={turn} dispose={false} />
   </T.Group>
   <Wisp

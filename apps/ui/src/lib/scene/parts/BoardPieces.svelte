@@ -7,7 +7,7 @@
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import { RESERVE } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
-  import { tag3D } from "../feedback3d.ts";
+  import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
   import { SHEET_SCALE, sheetToDesk } from "../layout.ts";
   import type { DeskModels } from "../models.ts";
   import type { Palette } from "../palette.ts";
@@ -335,6 +335,8 @@
     scale={tokenZoom(key) * (piece.scale ?? 1)}
     userData={tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
+      ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
+      ...(piece.team ? { team: piece.team } : {}),
     }))}
     onclick={(event) => {
       if (!piece.city || piece.scale !== undefined) return;
@@ -349,7 +351,7 @@
   >
     <Miniature {kit} {id} cubeCount={piece.cubeCount} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
     {#if id === "satellite"}
-      <T.Mesh position.y={-0.056}>
+      <T.Mesh position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
         <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />
         <T.MeshBasicMaterial color={palette.blueprint} transparent opacity={0.14} side={DoubleSide} depthWrite={false} toneMapped={false} />
       </T.Mesh>

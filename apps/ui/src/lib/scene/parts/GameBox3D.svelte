@@ -34,7 +34,7 @@
   position={[GAME_BOX.x, GAME_BOX.y + (hovered ? 0.006 : 0), GAME_BOX.z]}
   rotation.y={0.205}
   scale={0.81}
-  userData={tag3D("GameBox3D", "src/lib/scene/parts/GameBox3D.svelte:55", () => ({
+  userData={tag3D("GameBox3D", "src/lib/scene/parts/GameBox3D.svelte", () => ({
     openedCount,
     alert,
   }))}

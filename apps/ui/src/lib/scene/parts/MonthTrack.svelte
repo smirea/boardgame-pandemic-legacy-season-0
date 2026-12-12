@@ -39,14 +39,14 @@
   });
 </script>
 
-<T.Group rotation.y={rad(MAP_YAW)} userData={tag3D("MonthTrack", "src/lib/scene/parts/MonthTrack.svelte:42")}>
+<T.Group rotation.y={rad(MAP_YAW)} userData={tag3D("MonthTrack", "src/lib/scene/parts/MonthTrack.svelte")}>
   {#each tiles as tile (tile.short)}
     {@const crossed = poses[`month-${tile.index}`]?.crossed ?? 0}
     <T.Group
       position={[tile.localX, tile.y, tile.localZ]}
       rotation.x={tile.rx}
       rotation.z={tile.rz}
-      userData={tag3D(`Month · ${tile.short}`, "src/lib/scene/parts/MonthTrack.svelte:45", () => ({
+      userData={tag3D(`Month · ${tile.short}`, "src/lib/scene/parts/MonthTrack.svelte", () => ({
         month: tile.name,
         short: tile.short,
         stars: tile.stars,
