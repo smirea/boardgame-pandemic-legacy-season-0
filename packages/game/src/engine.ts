@@ -385,8 +385,9 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
         top.decision.signed?.[cmd.color]
       )
         return "Already signed";
-      if (!forging && !c.passports[cmd.color]?.aliases[cmd.affiliation]?.created)
-        return "Passport not issued";
+      const alias = c.passports[cmd.color]?.aliases[cmd.affiliation];
+      if (!forging && !alias?.created) return "Passport not issued";
+      if (alias?.burned) return "That alias is burned";
       return fittingRefusal(c.wardrobe, cmd);
     }
     case "SEEN_GEAR": {

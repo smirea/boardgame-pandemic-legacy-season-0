@@ -34,7 +34,7 @@ import {
 } from "./index";
 import type { GameSession } from "./engine";
 import { prepareThreatAndBoardSetup, setupPlayerDeck } from "./flow";
-import { scratchAliasCoverDirect } from "./helpers";
+import { burnActiveAlias, scratchAliasCoverDirect } from "./helpers";
 import type { SecuritySymbol } from "./ids";
 import { exposeCity, openBox, readLegacyPause } from "./legacy";
 
@@ -650,6 +650,16 @@ describe("Pandemic Legacy: Season 0 rules", () => {
       }),
     ).toContain("burned");
     expect(violations(w)).toEqual([]);
+  });
+
+  test("burning a booklet permanently closes it to further outfit changes", () => {
+    const w = toSave(createMilestoneScenario("january-play", { playerCount: 2 })).world;
+    const fit = {
+      type: "FIT", player: "p1", color: "black", affiliation: "allied", slot: "baseId", value: "otto",
+    } as const;
+    expect(reject(w, fit)).toBeNull();
+    burnActiveAlias(w, "seat-1");
+    expect(reject(w, fit)).not.toBeNull();
   });
 
   test("Pursuit spread (Rule X) respects Checkpoints and active teams, fails on Soviet city, and completes when last token is removed", () => {
