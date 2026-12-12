@@ -36,10 +36,6 @@
     if (offers) handRoot.querySelector<HTMLElement>("[data-hand-card]:not(:disabled)")?.focus({ preventScroll: true });
   });
 
-  function browse() {
-    if (small) lastStack = handId;
-  }
-
   const game = $derived(view.game!);
   const owner = $derived(game.players[seat]);
   const color = $derived(passportForSeat(view, seat));
@@ -76,10 +72,37 @@
     `${hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
     cover && `Cover: ${cover.coverScratched} of ${cover.coverTrackLength} marks scratched`,
   ].filter(Boolean).join(". "));
+
+  const browsing = $derived(small && lastStack === handId && hand.length > 0);
+  let keyboard = $state(false);
+
+  function browse(event: FocusEvent | PointerEvent) {
+    if (!small) return;
+    lastStack = handId;
+    keyboard = event.type === "focusin";
+  }
+
+  function closeStack() {
+    if (browsing) lastStack = undefined;
+  }
+
+  function leaveStack(event: FocusEvent & { currentTarget: HTMLElement }) {
+    if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) closeStack();
+  }
+
+  $effect(() => {
+    if (!browsing || !keyboard) return;
+    // Keyboard inspection can return focus while the pointer is already over the map.
+    function followPointer() {
+      if (!handRoot.querySelector(".cards:hover")) closeStack();
+    }
+    window.addEventListener("pointermove", followPointer, { once: true });
+    return () => window.removeEventListener("pointermove", followPointer);
+  });
 </script>
 
 <section bind:this={handRoot}
-  class:small class:active class:browsing={small && lastStack === handId} data-seat={seat}
+  class:small class:active class:browsing class:keyboard data-seat={seat}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, hand.length)}
   style:--anchor={`${Math.max(15, position * 50)}%`}
@@ -124,7 +147,7 @@
     </span>
   </button>
   {#if hand.length}
-    <div class="cards" onpointerenter={browse} onpointermove={browse} onfocusin={browse}>
+    <div class="cards" onpointermove={browse} onpointerleave={closeStack} onfocusin={browse} onfocusout={leaveStack}>
       <div class="fan">
         {#each hand as item, i (item.id)}
           {@const request = requests?.get(item.id)}
@@ -138,10 +161,23 @@
             style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
             onclick={() => oncard(item.card, item.id, seat)}
           >
-            {#if item.card.face.kind === "city"}
-              <span hidden id={`${handId}-${i}`}>{cityContext(item.card.face.city)}</span>
-            {/if}
             <PlayingCard {stock} card={item.card} marks={item.marks} />
+            {#if item.card.face.kind === "city"}
+              {@const city = pack.cityById[item.card.face.city]}
+              <span hidden id={`${handId}-${i}`}>{cityContext(city.id)}</span>
+              {#if !small || browsing}
+                <span class="affiliation" aria-hidden="true">
+                  <InlineSymbol id={city.affiliation} />
+                  <span>
+                    {stock.palette.affiliation[city.affiliation].label}
+                    {#if !small}<span class="region">{pack.regionNames[city.region]}</span>{/if}
+                  </span>
+                </span>
+              {/if}
+            {/if}
+            {#if browsing}
+              <span class="title" aria-hidden="true">{item.card.title}</span>
+            {/if}
             {#if request}
               <span class="request" role="status" id={`${handId}-${i}`}>
                 <span class="sr-only">{request.name} asks for {item.card.title}.</span>
@@ -206,11 +242,38 @@
     position: absolute; width: 100%; bottom: var(--space-1);
   }
   .card {
-    flex: 1 1 0; min-width: 0; max-width: 7.25rem; cursor: pointer;
+    flex: 1 1 0; min-width: 0; max-width: 7.25rem; cursor: pointer; position: relative; container-type: inline-size;
     transform: translateY(var(--rise)) rotate(calc(var(--tilt) * 0.2));
-    transition-property: flex-grow, max-width, transform, margin;
+    transition-property: flex-grow, max-width, transform;
+    transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
-  .requested { position: relative; outline: 0.15rem solid var(--signal-attention); }
+  .affiliation, .title {
+    position: absolute; pointer-events: none; background: var(--surface-map-margin); color: var(--ink-paper);
+    font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-label); line-height: 1.1;
+  }
+  .affiliation {
+    inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: var(--space-1);
+    height: 21%; min-height: 1.25rem; border-radius: 0 0 var(--space-1) var(--space-1);
+    border-top: 1px solid var(--ink-paper); font-size: var(--font-size-body);
+  }
+  .region { display: none; font-weight: 600; color: var(--ink-paper-muted); font-size: var(--font-size-label); }
+  @container (max-width: 4.75rem) {
+    .affiliation { font-size: var(--font-size-label); gap: var(--space-0-5); }
+  }
+  @container (min-width: 7rem) {
+    .affiliation { text-align: left; min-height: 2.25rem; }
+    .region { display: block; }
+  }
+  .title {
+    display: none; top: 0; left: 50%; translate: -50% 0; width: max-content; min-width: 100%; max-width: 8rem;
+    padding: var(--space-0-5) var(--space-1); box-shadow: var(--shadow-slip);
+  }
+  .browsing:not(.keyboard) .card:hover, .browsing.keyboard .card:focus {
+    z-index: var(--z-hover); outline: 2px solid var(--signal-attention);
+    .title { display: block; }
+  }
+  .card:last-child .title { left: auto; right: 0; translate: none; }
+  .requested { outline: 0.15rem solid var(--signal-attention); }
   .request {
     position: absolute; left: 50%; translate: -50% 0; bottom: 100%; width: max-content; max-width: 100%;
     padding: var(--space-1); background: var(--surface-saffron); color: var(--ink-paper);
@@ -224,9 +287,9 @@
   .small .request { top: 100%; bottom: auto; max-width: none; }
   .card:disabled { opacity: 0.48; cursor: default; }
   .card.chosen { translate: 0 -0.6rem; }
-  section:is(:not(.small), .browsing) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
+  section:not(.small) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }
-  .browsing:has(.cards:hover, .cards:focus-within) { z-index: var(--z-hover); }
+  .browsing { z-index: var(--z-hover); }
   .small .portrait { width: 4.125rem; }
   .identity:has(.long) { gap: var(--space-0-5); }
   .small .identity { gap: 0; width: 7rem; font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1; }
@@ -239,13 +302,17 @@
     align-items: flex-start; gap: 0; padding-inline: var(--space-3-5);
     top: 0; bottom: auto; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
     width: min(100%, calc(var(--count) * 1.125rem + 1.75rem));
-    transition-property: width, top, gap, padding;
   }
-  .small .card { margin-inline: calc(-1 * var(--space-3-5)); transform: translateY(var(--rise)) rotate(var(--tilt)); }
-  .browsing .cards:is(:hover, :focus-within) .fan {
-    top: 100%; width: min(42rem, calc(var(--count) * 7.5rem + 3rem));
-    gap: var(--space-1); padding: var(--space-2) 0 0;
+  .small .card { margin-inline: calc(-1 * var(--space-3-5)); transform: translateY(var(--rise)) rotate(var(--tilt)); transition: none; }
+  .browsing .fan {
+    top: 100%; width: min(38rem, calc(var(--count) * 4.375rem - var(--space-1)));
+    gap: var(--space-1); padding: 0;
   }
-  .browsing .cards:is(:hover, :focus-within) .card { margin: 0; transform: none; }
-  .fan, .card { transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical); }
+  .browsing .card {
+    margin: 0; transform: none;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: spread var(--duration-standard) var(--ease-mechanical);
+    }
+  }
+  @keyframes spread { from { transform: translateY(-0.5rem) rotate(var(--tilt)); } }
 </style>
