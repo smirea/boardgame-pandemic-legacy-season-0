@@ -1,41 +1,183 @@
-import { pack, type CityId, type EventId, type LogEntry, type PlayerView } from "@repo/game";
+import { pack, type Action, type CityId, type EventId, type LogEntry, type PlayerView, type RegionId } from "@repo/game";
 import { nameOf, readable } from "./orders.ts";
 
+const moveActions: Record<string, Action["a"]> = {
+  coordinator: "coordinator-move",
+  "clinic-planner": "clinic-planner-flight",
+  "cargo-pilot": "cargo-pilot-flight",
+  visa: "visa-move",
+  cobbler: "cobbler-convert",
+  "auth-405": "auth-405-move-team",
+};
+
 export function visibleHistory(view: PlayerView) {
-  return (view.game?.recentLog ?? []).filter((item, i, all) => {
-    if (item.t === "phase") return false;
-    const prior = all[i - 1];
-    return !(item.t === "move" && prior?.t === "action" && item.seat === prior.seat && prior.action === item.by);
+  let event: EventId | undefined;
+  return (view.game?.recentLog ?? []).filter((entry, i, log) => {
+    const prior = log[i - 1];
+    if (entry.t === "phase") return false;
+    if (entry.t === "event") event = entry.event;
+    if (entry.t === "action" || entry.t === "turn") event = undefined;
+    if (entry.t === "move" || entry.t === "team-move") {
+      // Group events can interleave several moves with symptoms and pursuit. Carried teams have their own source.
+      if (event === entry.by) return false;
+      if (prior?.t !== "action" || prior.action !== (moveActions[entry.by] ?? entry.by)) return true;
+      return entry.t === "move" && prior.seat !== entry.seat && entry.by !== "coordinator";
+    }
+    if (entry.t === "satellite" && prior?.t === "action") {
+      return prior.action !== "disable-satellite" && prior.action !== "test-pilot-remove-satellite";
+    }
+    if (entry.t === "cover" && entry.result === "temp-discard-choice") {
+      const next = log[i + 1];
+      return !(next?.t === "note" && next.text.startsWith(`${entry.seat} discarded `) && next.text.endsWith(`(${entry.source})`));
+    }
+    if (entry.t === "objective" && prior?.t === "action") {
+      return prior.action !== "acquire-targets" && prior.action !== "complete-infiltration-objective";
+    }
+    return true;
   }).reverse();
 }
 
 export function drawName(id: string) {
   const [kind, value] = id.split(":");
-  if (kind === "city") return pack.cityById[value as CityId]?.name ?? value;
-  if (kind === "event") return pack.eventById[value as EventId]?.name ?? value;
-  return id.replaceAll(":", " · ").replaceAll("-", " ");
+  if (kind === "city") return pack.cityById[value as CityId]?.name ?? "City card";
+  if (kind === "event") return pack.eventById[value as EventId]?.name ?? "Event";
+  if (kind === "satellite") return `Satellite · ${pack.regionNames[value as RegionId]}`;
+  if (id.startsWith("escalation-")) return "Escalation";
+  if (id.startsWith("relapse-")) return "Relapse";
+  return "Card";
 }
 
-export function entryText(view: PlayerView, entry: LogEntry): string {
+function capitalize(word: string) {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+function teamName(view: PlayerView, id: string) {
+  const team = view.game?.teams.find(t => t.id === id);
+  return team ? `${capitalize(team.affiliation)} team` : "Team";
+}
+
+function describe(view: PlayerView, text: string) {
+  return readable(view, text
+    .replace(/\b(?:city|event|satellite):[a-z-]+\b/g, drawName)
+    .replace(/ team \((?:allied|neutral|soviet)-\d+\)/g, " team")
+    .replace(/\b(?:team )?((?:allied|neutral|soviet)-\d+)\b/g, (_, id) => teamName(view, id))
+    .replace(/\b(allied|neutral|soviet)\b/g, capitalize)
+    .replace(/(\d+) ([a-zA-Z ]+?)\(s\)/g, (_, count, noun) => `${count} ${noun}${count === "1" ? "" : "s"}`)
+    .replaceAll("(s)", "s")
+    .replace(/forfeited \S+ reward/, "forfeited the reward")
+    .replaceAll("cover-pip:", "Cover loss · ")
+    .replace(/revealed PEARL Security token \S+ /, "revealed a security token ")
+    .replace(/Swapped Security tokens \S+ and \S+/, "Swapped two security tokens")
+    .replace(/^Mop Up: active team removed/, "Mop-up · team removed")
+    .replaceAll("RECOGNIZED", "Recognized"));
+}
+
+function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident" }>, detail: boolean) {
+  const trigger = pack.cityById[entry.city].name;
+  const bottom = view.game?.gameEndArea.find(card => card.id === entry.bottomCard);
+  const card = bottom ? pack.cityById[bottom.city] : pack.cities.find(c => entry.bottomCard === `threat-${c.id}`);
+  const title = entry.title.toLowerCase().replace(/\b\w/g, capitalize);
+  if (!card) return `${trigger} incident · ${title} · ${describe(view, entry.detail)}`;
+  const source = detail
+    ? `Incident in ${trigger} · Bottom Threat card — ${card.name}`
+    : `${trigger} incident · ${card.name} card`;
+  if (bottom?.kind === "infection") return `${source} · Infection, no incident effect`;
+
+  // The printed rule belongs to the bottom card. Only the log records its targets at resolution time.
+  const outcome = entry.detail.replace(card.incidentText, "").trim().replace(/^\((.*)\)$/, "$1");
+  const effect = card.incidentEffect;
+  const full = (result: string) => `${source} · ${title} · ${describe(view, result)}`;
+  switch (effect.kind) {
+    case "sleeper-cells": {
+      const region = pack.regionNames[effect.region];
+      if (outcome === "affected no cities") return detail ? full(`No cities with incidents in ${region}`) : `${source} · No targets in ${region}`;
+      if (detail) return full(`One agent per city with an incident in ${region} · Targeted ${outcome.replace(/^affected /, "")}`);
+      return `${source} · Sleepers in ${region}`;
+    }
+    case "recognized": {
+      const targets = outcome.replace(/^affected: /, "");
+      if (detail) return full(`${card.incidentText} ${targets === "none" ? "No one affected." : "Affected — " + targets}`);
+      return `${source} · ${targets === "none" ? "No one recognized" : "Recognized · " + describe(view, targets)}`;
+    }
+    case "safehouse-compromised":
+      return detail ? full(capitalize(outcome)) : `${source} · ${capitalize(outcome)}`;
+    case "teams-compromised": {
+      const shifted = outcome.replace(/^shifted: /, "");
+      if (detail) return full(`Teams under surveillance outside safehouses return to Washington. ${shifted === "none" ? "No teams moved." : shifted}`);
+      return `${source} · ${shifted === "none" ? "No teams moved" : "Teams sent to Washington"}`;
+    }
+  }
+}
+
+function coverResult(view: PlayerView, result: string) {
+  switch (result) {
+    case "temp-no-cards": return "No cards to discard";
+    case "temp-discard": return "Discarded 1 card";
+    case "temp-discard-choice": return "Discard required";
+    case "empty": return "Lost 1 cover";
+    case "discard": return "Lost 1 cover · discard symbol";
+    case "liability": return "Lost 1 cover · liability symbol";
+    case "burned": return "Cover blown";
+    default: return describe(view, result.replace("mitigated via", "Protected by"));
+  }
+}
+
+export function entryText(view: PlayerView, entry: LogEntry, detail = false): string {
   const who = "seat" in entry ? nameOf(view, entry.seat) : "";
   switch (entry.t) {
     case "turn": return `Turn ${entry.turn} · ${who}`;
     case "move": return `${who} → ${pack.cityById[entry.to].name}`;
-    case "team-move": return `Team → ${pack.cityById[entry.to].name}`;
-    case "threat": return `${pack.cityById[entry.city].name} · ${entry.effect.replace("opening setup: ", "").replace(/(\d+) agent\(s\)/, (_, n) => n === "1" ? "1 agent" : `${n} agents`)}`;
-    case "incident": return `${entry.title} · ${pack.cityById[entry.city].name}`;
-    case "outbreak": return `Outbreak · ${pack.cityById[entry.city].name}`;
-    case "satellite": return `Satellite ${entry.action} · ${entry.region}`;
+    case "team-move": return `${teamName(view, entry.team)} → ${pack.cityById[entry.to].name}`;
+    case "threat": {
+      const effect = entry.effect.replace("opening setup: ", "").replace("INCIDENT (4th agent)", "4th agent triggered an incident")
+        .replace("INFECTION -> OUTBREAK", "Infection triggered an outbreak").replace("INFECTION (+1 Disease cube)", "+1 disease cube");
+      return `${pack.cityById[entry.city].name} · ${describe(view, effect)}`;
+    }
+    case "incident": return incidentText(view, entry, detail);
+    case "outbreak": return `${entry.chain ? "Chain outbreak" : "Outbreak"} · ${pack.cityById[entry.city].name}`;
+    case "satellite": return `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;
     case "draw": return `${who} drew ${entry.cards.map(drawName).join(", ")}`;
-    case "action": return `${who} · ${readable(view, entry.detail)}`;
-    case "reserve-cover": return `${view.campaign.passports[entry.passport].aliases[entry.alias].name} · ${entry.source} · ${entry.result}`;
-    case "cover": return `${who} · ${entry.source} · ${entry.result}`;
-    case "burned": return `${who} · ${entry.alias} cover blown`;
+    case "action": {
+      const action = describe(view, entry.detail
+        .replace(/^Acquire Targets on (.+) \(target was (.+)\): (COMPLETED|FAILED)$/, (_, title, city, status) =>
+          `${capitalize(status.toLowerCase())} ${title} in ${city}`)
+        .replace(/^Acquire Targets completed /, "Completed ")
+        .replace(/^Completed Infiltration objective: /, "Completed "));
+      if (detail) return `${who} · ${action}`;
+      if (entry.action === "drive") return `${who} ${action.replace(/^Drove to /, "→ ")}`;
+      return `${who} · ${action.replace(/^Medical Conference Coordinator moved /, "Moved ")
+        .replace(/^Drove (.+ team) to /, "$1 → ")
+        .replace(/^(Commercial|Unrecorded) Flight to (.+?) \(.+\)$/, "$1 flight → $2")}`;
+    }
+    case "reserve-cover":
+    case "cover": {
+      const name = entry.t === "cover" ? who : view.campaign.passports[entry.passport].aliases[entry.alias].name;
+      return `${name} · ${describe(view, entry.source)} · ${coverResult(view, entry.result)}`;
+    }
+    case "burned": return `${who} · ${capitalize(entry.alias)} cover blown`;
     case "symptom": return `${who} ${entry.action} ${entry.name}`;
     case "reading": return entry.title;
-    case "note": return readable(view, entry.text);
-    case "end": return entry.reason;
+    case "event": {
+      const title = pack.eventById[entry.event].name;
+      const effect = describe(view, entry.detail);
+      if (!detail && entry.event === "airlift") return `${who} · ${effect}`;
+      if (!detail && (entry.event === "cover-of-darkness" || entry.event === "border-security" || entry.event === "one-quiet-night")) {
+        return `${who} played ${title}`;
+      }
+      return `${who} · ${title} · ${effect}`;
+    }
+    case "escalation": return describe(view, entry.detail
+      .replace(/Threat Level marker advanced to slot (\S+) \(Threat Level (\d+)\)/, "Threat level $2 · slot $1")
+      .replace("Bottom Threat card ", "Escalation · ").replace(" + INCIDENT", " · incident")
+      .replace(/Shuffled (\d+) Threat discard card\(s\) onto top of Threat deck/, "Intensified · $1 card(s) back on top"));
+    case "objective": {
+      const result = describe(view, entry.detail);
+      return /completed |failed at game end/i.test(result) ? result : `${capitalize(entry.status)} · ${result}`;
+    }
+    case "infiltration": return `${who} · ${describe(view, entry.detail)}`;
+    case "pursuit": return describe(view, entry.detail);
+    case "note": return describe(view, entry.text);
+    case "end": return describe(view, entry.reason);
     case "phase": return entry.phase.replaceAll(".", " · ");
-    default: return readable(view, entry.detail);
   }
 }
