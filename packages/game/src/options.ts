@@ -17,6 +17,7 @@ import {
   citiesWithin,
   cityDef,
   cityOfCard,
+  threatLabel,
   cityEntrySymptomEffect,
   createdUnburnedAliases,
   currentOccupation,
@@ -778,7 +779,7 @@ function addEventOptions(
         for (const tc of game.threatDiscard) {
           pushPlay(
             `play:counter-intelligence:${tc.id}`,
-            `Play Counter-Intelligence on ${cityDef(tc.city).name} (${tc.id})`,
+            `Play Counter-Intelligence on ${threatLabel(tc)}`,
             { e: "counter-intelligence", threatCardId: tc.id },
           );
         }
@@ -1680,6 +1681,11 @@ function briefcaseOptions(out: OptionItem[], world: World, player: PlayerId, und
   }
 }
 
+export function playerDrawLabel(left: number, second: boolean) {
+  if (left < (second ? 1 : 2)) return "End mission";
+  return second ? "Draw second card" : "Draw first card";
+}
+
 export function offersFor(world: World, player: PlayerId, undoDepth = 0): OptionItem[] {
   const out: OptionItem[] = [];
   const phase = phaseOf(world);
@@ -1821,7 +1827,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
         key: "draw-cards",
-        label: world.game?.firstDraw ? "Draw second card" : "Draw first card",
+        label: playerDrawLabel(world.game!.playerDeck.length, !!world.game!.firstDraw),
         category: "turn",
         command: { type: "DRAW_PLAYER_CARDS", player, reveal: world.game?.firstDraw ? 2 : 1 },
       });

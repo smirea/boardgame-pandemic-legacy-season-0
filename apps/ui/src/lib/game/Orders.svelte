@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AFFILIATIONS, assetForAction, eventRefusal, isFreeAction, pack, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { AFFILIATIONS, assetForAction, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { securityReveals } from "#lib/infiltration/plan.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -61,7 +61,7 @@
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
   const drawLabel = $derived.by(() => {
     switch (view.phase) {
-      case "playing.draw": return game.firstDraw ? "Draw second card" : "Draw first card";
+      case "playing.draw": return playerDrawLabel(game.playerDeckCount, !!game.firstDraw);
       case "playing.threat": return `Draw threat · ${game.threatsLeft} left`;
       case "setup.threat": return `Reveal threat · ${game.openingThreatsLeft} left`;
       case "playing.surveillance": return "Begin turn";

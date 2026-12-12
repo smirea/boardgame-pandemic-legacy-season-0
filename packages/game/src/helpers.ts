@@ -33,6 +33,7 @@ import type {
   EffectFrame,
   Game,
   LogInput,
+  ThreatCard,
   Phase,
   PlayerCard,
   ReadingKind,
@@ -139,6 +140,14 @@ export function phaseOf(world: World): Phase {
 
 export function cityDef(id: CityId): CityDef {
   return pack.cityById[id];
+}
+
+export function threatLabel(card: Pick<ThreatCard, "kind" | "city">) {
+  return `${cityDef(card.city).name} (${card.kind === "infection" ? "Infection" : "City"})`;
+}
+
+export function counterIntelligenceMove(card: ThreatCard) {
+  return `Moved ${threatLabel(card)} from Threat discard to Game End area`;
 }
 
 export const BRIEFCASE_BONUS = 6;

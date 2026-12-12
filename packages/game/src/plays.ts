@@ -15,6 +15,7 @@ import {
   placeSafehouse,
   cityDef,
   cityOfCard,
+  counterIntelligenceMove,
   discardFromHand,
   discardableHandCards,
   effectiveSurveillance,
@@ -214,12 +215,13 @@ export function applyPlay(world: World, seat: SeatId, play: Play): void {
     case "counter-intelligence": {
       const idx = game.threatDiscard.findIndex((t) => t.id === play.threatCardId);
       const [removed] = game.threatDiscard.splice(idx, 1);
-      if (removed) game.gameEndArea.push(removed);
+      if (!removed) throw new Error("Missing Counter-Intelligence target");
+      game.gameEndArea.push(removed);
       log(game, {
         t: "event",
         seat,
         event: play.e,
-        detail: `Moved ${removed ? cityDef(removed.city).name : play.threatCardId} from Threat discard to Game End area`,
+        detail: counterIntelligenceMove(removed),
       });
       break;
     }

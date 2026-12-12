@@ -1,4 +1,4 @@
-import { topDecision, trialBlankSummary, unusedTrialCards } from "./helpers";
+import { cityDef, counterIntelligenceMove, topDecision, trialBlankSummary, unusedTrialCards } from "./helpers";
 import { intensifiedCards } from "./odds";
 import type { Game, LogEntry, World } from "./state";
 
@@ -8,8 +8,12 @@ function missingReturn(entry: LogEntry): entry is Intensify {
   return entry.t === "escalation" && entry.step === "intensify" && entry.intensified === undefined;
 }
 
+function missingKind(entry: LogEntry): entry is Extract<LogEntry, { t: "event" }> {
+  return entry.t === "event" && entry.event === "counter-intelligence" && !entry.detail.includes(") from Threat discard");
+}
+
 export function needsRecordedDiscard(world: World) {
-  return !!world.game?.log.some(missingReturn);
+  return !!world.game?.log.some(entry => missingReturn(entry) || missingKind(entry));
 }
 
 // Use an actual public discard or an already documented step. The hidden deck is never evidence.
@@ -22,6 +26,19 @@ export function recoverRecordedDiscard(world: World, evidence: World, predecesso
       world.campaign.rng.state !== evidence.campaign.rng.state)) return world;
   const pending = predecessor ? topDecision(evidence) : undefined;
   const log = game.log.map(entry => {
+    if (missingKind(entry)) {
+      const card = game.gameEndArea.at(-1);
+      if (predecessor && card && entry.seq === source.nextSeq && source.threatDiscard.some(t => t.id === card.id)
+          && entry.detail === `Moved ${cityDef(card.city).name} from Threat discard to Game End area`) {
+        return { ...entry, detail: counterIntelligenceMove(card) };
+      }
+      const prior = source.log.find(e => e.seq === entry.seq);
+      if (prior?.t === "event" && prior.event === entry.event && prior.seat === entry.seat
+          && prior.detail.replace(/ \((City|Infection)\) from Threat discard/, " from Threat discard") === entry.detail) {
+        return { ...entry, detail: prior.detail };
+      }
+      return entry;
+    }
     if (!missingReturn(entry)) return entry;
     if (pending?.t === "escalation" && pending.step === "intensify" && entry.seq === source.nextSeq) {
       return { ...entry, intensified: intensifiedCards(source.threatDiscard) };
