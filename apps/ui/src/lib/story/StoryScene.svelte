@@ -39,6 +39,8 @@
   let portraitInPrint = $state(false);
   let captionInPrint = $state(false);
   let scan = $state(false);
+  let openMixer = $state<HTMLElement>();
+  const covered = $derived(paused || !!openMixer);
   $effect(() => {
     const moment = id;
     if (autoplayVoice) untrack(() => { if (!sheet && soundscape.unlocked) replay(); });
@@ -46,7 +48,7 @@
       if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
     };
   });
-  const reader = provideReading(() => ({ id, ref: reading.ref, line, paused }));
+  const reader = provideReading(() => ({ id, ref: reading.ref, line, paused: covered }));
   const annotated = $derived(reader.entries.length > 0);
   const solo = $derived(!assessment && !annotated && (!portrait || portraitInPrint));
   const hiddenCaption = $derived(captionInPrint && !(scan && annotated));
@@ -57,7 +59,6 @@
   const entrance = $derived(stage.poses.actor?.p ?? 0);
   const mixer = $props.id();
   const covers = useCovers();
-  let openMixer = $state<HTMLElement>();
   $effect(() => {
     const current = openMixer;
     if (current) return covers?.add(() => current.hidePopover());
@@ -118,7 +119,7 @@
 >
   <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
     {#key id}
-      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} {paused} bind:captionInPrint bind:portraitInPrint bind:scan />
+      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} paused={covered} bind:captionInPrint bind:portraitInPrint bind:scan />
     {/key}
   </div>
   <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>

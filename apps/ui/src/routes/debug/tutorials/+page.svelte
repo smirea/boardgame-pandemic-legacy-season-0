@@ -32,6 +32,9 @@
   const topics = Object.keys(notes) as Topic[];
   const examples = lines.filter(l => dialogue[lineKey(l.reading.ref, l.index)]?.length);
   const opener = lines.find(l => l.reading.ref === "legacy/00-01")!;
+  let ref = $state("");
+  const match = $derived(lines.find(l => lineKey(l.reading.ref, l.index) === ref.trim()));
+  const cardMatch = $derived(groups.flatMap(g => g.cards).find(card => card.id === ref.trim()));
   let current = $state.raw(opener);
   let revision = $state(0);
   let autoplay = $state(false);
@@ -137,6 +140,16 @@
 </main>
 <section id="notes">
   <h1>Field notes</h1>
+  <form onsubmit={e => {
+    e.preventDefault();
+    if (match) show(match, true);
+    else if (cardMatch) inspect(cardMatch);
+  }}>
+    <label>Reference <input bind:value={ref} placeholder="debrief/101 or player/paris" /></label>
+    <button type="submit" disabled={!match && !cardMatch}>{match ? "Play line" : "Inspect card"}</button>
+    {#if match}<button type="button" onclick={() => show(match)}>Read silently</button>{/if}
+    {#if cardMatch && match}<button type="button" onclick={() => inspect(cardMatch)}>Inspect card</button>{/if}
+  </form>
   <p><RulesCopy help text="At a safehouse, assemble a team. Check surveillance, then share intel." /></p>
   <div class="notes">
     {#each topics as topic (topic)}
@@ -173,9 +186,12 @@
 
 <style>
   main { width: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  nav, article { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  nav, article, form { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  nav { flex-wrap: wrap; }
+  input { width: 18rem; padding: var(--space-1) var(--space-2); background: var(--surface-chrome); }
   button { padding: var(--space-1) var(--space-3); color: var(--ink-primary); background: var(--surface-chrome); cursor: pointer; }
   button:hover, button[aria-pressed=true] { color: var(--signal-attention); }
+  button:disabled { opacity: 0.5; cursor: default; }
   output { font-variant-numeric: tabular-nums; }
   .stage { position: relative; min-height: 0; }
   .spread { display: grid; height: 100%; grid-template-columns: minmax(0, 33rem) minmax(0, 28rem); justify-content: center;

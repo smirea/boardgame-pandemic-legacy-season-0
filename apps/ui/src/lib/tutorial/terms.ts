@@ -44,6 +44,7 @@ export function mentionsIn(text: string, entries: readonly Mention[], source?: s
       throw new Error(`Missing tutorial phrase “${phrase}” (${occurrence}) in ${source}`);
     }
     if (at !== undefined && (!Number.isFinite(at) || at < 0)) throw new Error(`Invalid voice cue for ${phrase}`);
+    if (source && match.index < (result.at(-1)?.end ?? 0)) throw new Error(`Tutorial phrases out of order in ${source}`);
     result.push({ start: match.index, end: match.index + match[0].length, topic, symbol: symbol ?? notes[topic].symbol, at });
   }
   result.sort((a, b) => a.start - b.start);
@@ -82,5 +83,7 @@ for (const [key, entries] of Object.entries(dialogue)) {
   const [ref, line = "0"] = key.split("#");
   const item = STORY_BEAT_MANIFEST[ref!]?.dialogue[Number(line)];
   if (!item || lineKey(ref!, Number(line)) !== key) throw new Error(`Unknown tutorial line ${key}`);
+  if (entries.some(m => !!item.voiceUrl !== (m.at !== undefined)))
+    throw new Error(`Tutorial timings must match the recording for ${key}`);
   mentionsIn(item.text, entries, key);
 }

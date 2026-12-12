@@ -110,6 +110,10 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Alternate August through October | M08–10 E12 G09 H01–08 | docs/playtests/autumn-check.md only | existing | Assigned. Rehearse alternative reports, site paths, evaluation, grants and retries. |
 | Portrait, wardrobe and travel retry | A05 A08 D07 F01 F05–06 V02 | lib/agents/{AgentPortrait.svelte,identity.svelte.ts}, lib/passports/{GearSwatch.svelte,swatches.ts,TravelNotice.svelte,travel/}, debug/wardrobe and debug/travel-rewards, docs/playtests/portrait-recovery.md | existing | Assigned. Preserve selected outfits and unclaimed travel rewards through failed artwork. |
 | Upgrade city counts | H07 C03 F02 M05–06 | lib/resolution/{Budget.svelte,budget.ts}, docs/playtests/upgrade-city-check.md | existing | Assigned. Show surveillance counts and the chosen location before purchase without changing targets or costs. |
+| Tutorial framework | T01–05 B04 E02 G01 G03 | Tutorial branch lead owns shared topics, renderer, rules, live surfaces, rehearsal and integration | Tutorials | Isolated rehearsal and Prologue checked. Content assignments follow. |
+| Briefing annotations | T03 B04 G01–03 G09 | lib/tutorial/briefings.ts and docs/playtests/tutorial-briefings.md | Dialogue | Assigned all 70 non-debrief lines, including Operations and written inserts. |
+| Debrief annotations | T03 B04 G01–03 G09 | lib/tutorial/debriefs.ts and docs/playtests/tutorial-debriefs.md | Dialogue | Assigned all 153 debrief lines, including both voices in the interrupted memo. |
+| Printed references | T04 B04 G01 E01 | lib/tutorial/cards.ts, lib/tutorial/vocabulary.ts and docs/playtests/tutorial-cards.md | Cards | Assigned both sides of the complete card catalog and the rules vocabulary. |
 
 Each UI owner adds only their own entry in `lib/debug/catalog.ts` and exports in `lib/components.ts` at those anchors. The lead reconciles any overlapping registration hunks. Use the named prop types in `lib/game/surfaces.ts`. Fill the parent's available area, leave shared overlays and screen changes to the lead and respect missing callbacks for read-only views. A child may mount fixtures in debug. Its production code receives a viewer's projection, never a world, and emits intent through callbacks. Only the conductor advances the current item and only the authoritative game changes it.
 
@@ -262,6 +266,8 @@ Each row needs the normal path and evidence for its conditional outcomes. Use [t
 ## T · Teach at the table
 
 Follow [008](docs/design/directives/008-tutorials.md). The tutorial branch owns these rows and their evidence. Coordinate changes to the shared story, campaign and card surfaces with the lead.
+
+**Framework rehearsal, December 12.** `25d8ad4` then `2889d56`. In the built Tutorials index at 1440×932 and 1728×1117, played Coop, read silently, inspected by keyboard and pointer, turned the print, disabled help, reset and drew opening Threats on both desks. From the poster, played the Prologue briefing into Turn 1. A reload kept help off. Turned it back on, saw Baghdad and its three agents after the second flip, inspected the objective and discard without spending a draw, then dealt with 18 agents in reserve. Checked the first-turn pointers at both sizes. A move to Atlanta spent exactly one action and Undo restored four. Pending the complete annotation passes, live direct January, shared recovery, replay and independent review.
 
 - [ ] T01 Rehearse production notes and projections in isolation. Check both starts, silence, real voice timing, replay, early exit, keyboard, pointer and disabled help.
 - [ ] T02 Show map, opening Threat groups, agents, Incidents, eyes, teams, flight costs and the first turn in live play. Follow actual draws and clear stale guidance without delaying play.
