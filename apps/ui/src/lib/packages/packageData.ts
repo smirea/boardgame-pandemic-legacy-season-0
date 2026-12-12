@@ -1,5 +1,6 @@
 import { BOX_GRANTS, pack } from "@repo/game";
-import type { BoxId, DoorId } from "@repo/game";
+import type { BoxId, DoorId, RuleId } from "@repo/game";
+import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 import { makeCanvas, paperGrain } from "#lib/board/paint.ts";
 import { SITE_LAYOUTS } from "./blueprints.ts";
 import type { Palette } from "#lib/scene/palette.ts";
@@ -8,81 +9,111 @@ export type BoxSlotState = "sealed" | "opened" | "destroyed";
 
 export const TRAY_BOX_IDS: readonly BoxId[] = ["0001", "0002", "0004", "0005", "0006", "0007", "0008"];
 
-export type Destination = "reserve" | "passports" | "manual" | "playerDeck" | "legacyDeck" | "novosibirsk" | "mexico-city";
-export type PackagePiece = {
-  kind: "cubes" | "book" | "pass" | "deck" | "chit" | "plan" | "satellite" | "barrier" | "sticker";
-  label: string;
-  mark: string;
-  to: Destination;
-};
-
 export const DESTINATIONS = {
-  reserve: "Supply",
+  reserve: "Reserve",
+  supply: "Supply",
   passports: "Passports",
   manual: "Field manual",
-  playerDeck: "Player deck",
+  reference: "Reference cards",
+  board: "Board",
+  incidents: "Incident tokens",
+  playerDeck: "Player deck · setup",
   legacyDeck: "Legacy deck",
   novosibirsk: "Lake Baikal",
   "mexico-city": "Mexico City",
-} satisfies Record<Destination, string>;
+  budget: "Spend Budget",
+  desk: "Table",
+  assets: "Assets",
+  liabilities: "Liabilities",
+  records: "Records Room",
+  entrance: "Novosibirsk",
+} as const;
+export type Destination = keyof typeof DESTINATIONS;
+export type PackagePiece = {
+  kind: "cubes" | "book" | "pass" | "deck" | "chit" | "plan" | "satellite" | "barrier" | "sticker" | "briefcase";
+  label: string;
+  mark: string;
+  to: Destination;
+  art?: string;
+  stickers?: string[];
+};
 
 const supply = pack.supplies;
 export const BOX_METADATA = {
   "0001": {
-    title: "Project MEDUSA",
+    title: "The trials",
     contents: [
-      { kind: "sticker", mark: "+", label: "Treat", to: "passports" },
+      { kind: "sticker", mark: "+", label: "Treat · Allied aliases", to: "passports" },
       { kind: "sticker", mark: "×", label: `${supply.contaminationStickers} contamination seals`, to: "reserve" },
+      { kind: "sticker", mark: "!", label: "Outbreak faces", to: "incidents" },
+      { kind: "sticker", mark: "B", label: "Infection discard", to: "board" },
     ],
   },
-  "0002": { title: "Deep cover", contents: [{ kind: "pass", mark: "USSR", label: "Soviet identities", to: "passports" }] },
-  "0003": {
-    title: "PEARL Compound",
+  "0002": {
+    title: "Belly of the beast",
     contents: [
-      { kind: "plan", mark: "47", label: "Compound plan", to: "novosibirsk" },
-      { kind: "chit", mark: "?", label: `${pack.box0003Tokens.length} security tokens`, to: "reserve" },
+      { kind: "pass", mark: "III", label: "Soviet cover occupations", to: "passports" },
+      { kind: "sticker", mark: "III", label: "Deep Cover", to: "passports" },
+    ],
+  },
+  "0003": {
+    title: "The compound",
+    contents: [
+      { kind: "plan", mark: "47", label: "PEARL dossier", to: "novosibirsk", art: getCardArtUrl("story", "09-01-pearl-false-bottom") },
+      { kind: "chit", mark: "?", label: `${pack.box0003Tokens.length} security tokens`, to: "supply" },
     ],
   },
   "0004": {
-    title: "Hot pursuit",
+    title: "On the run",
     contents: [
-      { kind: "chit", mark: "!", label: `${supply.pursuitTokens} pursuit tokens`, to: "reserve" },
-      { kind: "barrier", mark: "X", label: `${supply.checkpointTokens} checkpoints`, to: "reserve" },
+      { kind: "chit", mark: "!", label: `${supply.pursuitTokens} pursuit tokens`, to: "supply" },
+      { kind: "barrier", mark: "X", label: `${supply.checkpointTokens} checkpoints`, to: "supply" },
+      { kind: "sticker", mark: "X", label: "Pursuit after escalation", to: "board" },
+      { kind: "sticker", mark: "X", label: "Checkpoints", to: "board" },
+      { kind: "sticker", mark: "N", label: "Create checkpoint", to: "reference" },
     ],
   },
   "0005": {
     title: "Change of allegiance",
-    contents: [{ kind: "deck", mark: "Z", label: "Sabik’s sealed deck", to: "legacyDeck" }],
+    contents: [{ kind: "deck", mark: "Z", label: `${pack.sealedLegacyOrder.length} sealed cards`, to: "legacyDeck" }],
   },
   "0006": {
     title: "Infiltration",
     contents: [
-      { kind: "plan", mark: "70", label: "Safehouse plan", to: "mexico-city" },
-      { kind: "chit", mark: "?", label: `${pack.box0006Tokens.length} security tokens`, to: "reserve" },
+      { kind: "plan", mark: "70", label: "Safehouse · Operations 70–71", to: "mexico-city" },
+      { kind: "chit", mark: "?", label: `${pack.box0006Tokens.length} security tokens`, to: "supply" },
+      { kind: "sticker", mark: "P", label: "Enter / exit site", to: "reference" },
+      { kind: "sticker", mark: "Q", label: "Infiltrate", to: "reference" },
     ],
   },
   "0007": {
-    title: "A second identity",
+    title: "A second alias",
     contents: [
-      { kind: "pass", mark: "N", label: "Neutral identities", to: "passports" },
-      { kind: "chit", mark: "+", label: `${supply.actionTokens} action tokens`, to: "reserve" },
+      { kind: "pass", mark: "II", label: "Neutral cover occupations", to: "passports" },
+      { kind: "sticker", mark: "II", label: "Transport Crew", to: "passports" },
+      { kind: "chit", mark: "+", label: `${supply.actionTokens} action tokens`, to: "supply" },
+      { kind: "sticker", mark: "M", label: "Change alias", to: "reference" },
     ],
   },
   "0008": {
-    title: "Eyes in the sky",
+    title: "A watchful sky",
     contents: [
-      { kind: "satellite", mark: "", label: `${supply.satellites} satellites`, to: "reserve" },
-      { kind: "deck", mark: "S", label: "Launch cards", to: "playerDeck" },
+      { kind: "satellite", mark: "S", label: `${supply.satellites} satellites`, to: "supply" },
+      { kind: "deck", mark: "S", label: `${pack.satellites.length} satellite cards`, to: "playerDeck", art: getCardArtUrl("special", "satellite") },
     ],
   },
 } satisfies Record<BoxId, { title: string; contents: PackagePiece[] }>;
 
+export function rulePiece(mark: RuleId): PackagePiece {
+  const { page, title } = pack.ruleByLetter[mark];
+  return { kind: "book", mark, label: `${title} · p. ${page}`, to: "manual" };
+}
+
 export function contentsOf(id: BoxId): PackagePiece[] {
   const { cubes, rules } = BOX_GRANTS[id];
   const pieces: PackagePiece[] = [...BOX_METADATA[id].contents];
-  if (cubes) pieces.push({ kind: "cubes", mark: String(cubes), label: `${cubes} disease cubes`, to: "reserve" });
-  if (rules.length) pieces.push({ kind: "book", mark: rules[0]!, label: `Rules · ${rules.join(" ")}`, to: "manual" });
-  return pieces;
+  if (cubes) pieces.push({ kind: "cubes", mark: String(cubes), label: `${cubes} disease cubes`, to: "supply" });
+  return pieces.concat(rules.map(rulePiece));
 }
 
 export type DossierFolioId = "folio-1" | "folio-2" | "folio-3";

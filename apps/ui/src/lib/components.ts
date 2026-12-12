@@ -2,6 +2,7 @@ export { default as ArchivePrint } from "./ArchivePrint.svelte";
 export { default as AgentPortrait } from "./agents/AgentPortrait.svelte";
 export { default as CityMarker } from "./board/CityMarker.svelte";
 export { default as DrawPile } from "./cards/DrawPile.svelte";
+export { default as GameBox } from "./packages/GameBox.svelte";
 export { default as PlayingCard } from "./cards/PlayingCard.svelte";
 export { default as RegionPatternDefs } from "./design/RegionPatternDefs.svelte";
 export { default as CharacterBuilder } from "./passports/CharacterBuilder.svelte";

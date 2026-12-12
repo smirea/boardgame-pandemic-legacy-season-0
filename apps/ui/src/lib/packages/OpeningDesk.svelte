@@ -1,0 +1,270 @@
+<script lang="ts">
+  import { tick } from "svelte";
+  import type { BoxId, DoorId } from "@repo/game";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import type { GameBoxProps } from "#lib/game/surfaces.ts";
+  import { paperTextureUrl, valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
+  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
+  import { disclosed, origin, slotState, type Opening } from "./openings.ts";
+  import { entranceCover } from "./pocketPrints.ts";
+  import DepositBox from "./DepositBox.svelte";
+  import Delivery from "./Delivery.svelte";
+
+  let { view, task, palette, oncomplete }: GameBoxProps = $props();
+  const campaign = $derived(view.campaign);
+  const inventory = $derived(task.kind === "inventory");
+  const target = $derived(task.kind === "door" || task.kind === "box" ? task : undefined);
+  let inspection = $state<Opening>();
+  let opened = $state(false);
+  let layer = $state<"lid" | "tray" | "backing" | "bottom">("lid");
+  let done = $state(false);
+  let source = $state<HTMLElement>();
+  let desk = $state<HTMLElement>();
+  const current = $derived(inventory && inspection && disclosed(campaign, inspection) ? inspection : target);
+  const past = $derived(current && disclosed(campaign, current));
+  const revealed = $derived(current && (past || opened) ? current : undefined);
+  const closed = $derived(target?.kind === "box" && !past && layer === "lid");
+  const concealed = $derived(target?.kind === "box" && target.id === "0003" && !past && layer !== "bottom");
+  const showTray = $derived(!current || current.kind === "box");
+  const illustrated = $derived(paperTextureUrl(palette, "manila-deep"));
+  const felt = $derived(valiseFeltTextureUrl(palette));
+  const folios = $derived(DOSSIER_FOLIOS.filter((folio) =>
+    !current || (current.kind === "door" && folio.doors.includes(current.id))));
+  const tray = $derived<BoxId[]>(campaign.openedBoxes.includes("0003") ? [...TRAY_BOX_IDS, "0003"] : [...TRAY_BOX_IDS]);
+
+  function allowed(item: Opening) {
+    if (inventory) return disclosed(campaign, item);
+    return oncomplete && !done && !revealed && target?.kind === item.kind && target.id === item.id;
+  }
+
+  async function open(node: HTMLElement, item: Opening) {
+    if (!allowed(item)) return;
+    source = node;
+    if (inventory) inspection = item;
+    else opened = true;
+    await tick();
+    desk?.querySelector<HTMLButtonElement>("[data-finish]")?.focus({ preventScroll: true });
+  }
+
+  async function lift() {
+    if (!oncomplete) return;
+    layer = layer === "lid" ? "tray" : layer === "tray" ? "backing" : "bottom";
+    await tick();
+    desk?.querySelector<HTMLButtonElement>(".tray button:enabled")?.focus({ preventScroll: true });
+  }
+
+  async function finish() {
+    if (inventory) {
+      inspection = undefined;
+      await tick();
+      desk?.querySelector<HTMLButtonElement>("[data-return]")?.focus({ preventScroll: true });
+    } else if (oncomplete && !done) {
+      done = true;
+      oncomplete();
+    }
+  }
+
+  const heading = $derived(closed ? "Lift the lid" : !current || concealed ? "The game box" :
+    current.kind === "box" && current.id === "0005" && campaign.destroyedBox0005 ? "Box 0005 · crushed" :
+    revealed ? origin(current) : current.kind === "door" && current.id !== "47" ?
+      `Peel open pocket ${current.id}` : current.kind === "door" ? "Turn over card 47" : `Unseal box ${current.id}`);
+</script>
+
+{#snippet compartment(id: BoxId)}
+  {@const item = { kind: "box", id } as const}
+  {@const state = slotState(campaign, id)}
+  {@const active = current?.kind === "box" && current.id === id}
+  <button type="button" class="safe" class:active class:spent={active && opened}
+    disabled={!allowed(item) || state === "destroyed"}
+    aria-label={`${origin(item)} · ${state === "destroyed" ? "crushed" : active && opened ? "opened" : state}`}
+    data-return={source?.getAttribute("data-box") === id ? "" : undefined} data-box={id}
+    onclick={(event) => open(event.currentTarget, item)}>
+    <DepositBox {palette} {id} state={active && opened ? "opened" : state} />
+  </button>
+{/snippet}
+
+{#snippet pocket(id: DoorId)}
+  {@const item = { kind: "door", id } as const}
+  {@const active = current?.kind === "door" && current.id === id}
+  {@const empty = campaign.openedDoors.includes(id) || (active && opened)}
+  <button class="pocket" class:active class:empty type="button"
+    disabled={!allowed(item)}
+    aria-label={`${origin(item)} · ${empty ? "opened" : "sealed"} ${DOOR_PRINTED_CUE[id] ?? ""}`}
+    data-return={source?.getAttribute("data-door") === id ? "" : undefined} data-door={id}
+    onclick={(event) => open(event.currentTarget, item)}>
+    {#if id === "47"}
+      <ArchivePrint src={entranceCover} label="47" />
+    {:else}
+      <strong>{id}</strong>
+    {/if}
+    {#if DOOR_PRINTED_CUE[id] && !empty}<span>{DOOR_PRINTED_CUE[id]}</span>{/if}
+  </button>
+{/snippet}
+
+<section bind:this={desk} class:browse={!current} aria-label="Game box" {@attach feedback("DepositTray")}
+  onkeydowncapture={(event) => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}>
+  <header>
+    <h2 aria-live="polite">{heading}</h2>
+    {#if !current}
+      <span>{campaign.openedDoors.length || campaign.openedBoxes.length ? "Inspect an empty compartment" : "All seals intact"}</span>
+    {:else if !inventory && !oncomplete}
+      <span>Observing</span>
+    {/if}
+  </header>
+
+  {#if closed}
+    <button type="button" class="lid" aria-label="Lift the lid" disabled={!oncomplete} onclick={lift}>
+      <ArchivePrint src="/art/packages/game-box-lid.webp" label="" />
+    </button>
+  {:else}
+  <div class="spread">
+    <div class="stock">
+      {#if showTray}
+        <div class="tray" style:background-image={`url(${felt})`}>
+          {#if layer === "backing" || layer === "bottom"}
+            {#if layer === "bottom"}
+              <div class="hidden-safe">{@render compartment("0003")}</div>
+            {:else}
+              <button type="button" class="backing" disabled={!oncomplete} onclick={lift}
+                style:background-image={`url(${illustrated})`}>Pull the tab ↗</button>
+            {/if}
+          {:else}
+            {#each tray as id (id)}{@render compartment(id)}{/each}
+            {#if concealed}
+              <button class="handle" type="button" disabled={!oncomplete} onclick={lift}>Lift tray ↑</button>
+            {/if}
+          {/if}
+        </div>
+      {/if}
+      {#if folios.length}
+        <div class="folios">
+          {#each folios as folio (folio.id)}
+            <div class="folio" style:background-image={`url(${illustrated})`}>
+              <h3>{folio.label}</h3>
+              <div class="pockets">
+                {#each folio.doors as id, index (index)}
+                  {#if id}{@render pocket(id)}{:else}<span></span>{/if}
+                {/each}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+      {#if (current?.kind === "door" && current.id === "47") || (!current && campaign.openedDoors.includes("47"))}
+        <div class="entrance">{@render pocket("47")}</div>
+      {/if}
+    </div>
+
+    {#if revealed}
+      <Delivery {palette} {view} item={revealed} {source} history={!!past} {done}
+        onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
+    {:else if current}
+      <div class="cover" aria-hidden="true">
+        <ArchivePrint src={showTray ? "/art/packages/game-box-lid.webp" : "/art/packages/dossier-folio.webp"} label="" />
+      </div>
+    {/if}
+  </div>
+  {/if}
+</section>
+
+<style>
+  section { width: min(96%, 67rem); }
+  header, .spread, .folios { display: flex; align-items: center; gap: var(--space-5); }
+  header { justify-content: space-between; margin-bottom: var(--space-4); }
+  h2, h3, strong { font-family: var(--font-display); font-weight: 700; }
+  h2 { font-size: var(--font-size-display); }
+  h3 { font-size: var(--font-size-card-title); text-align: center; }
+  .spread { justify-content: center; min-height: min(38rem, 76cqh); }
+  .stock { width: 49%; display: grid; justify-items: center; gap: var(--space-4); position: relative; }
+  .browse .stock { width: 100%; }
+  .lid { width: min(63%, 84cqh); margin: 0 auto; display: block; transform: rotate(-2deg); box-shadow: var(--shadow-document); }
+  .cover { width: 47%; transform: rotate(3deg); box-shadow: var(--shadow-document); }
+  .tray { animation: lift 420ms var(--ease-mechanical); }
+  .tray {
+    display: grid;
+    align-items: center;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    padding: var(--space-4);
+    gap: var(--space-3);
+    border: 0.5rem ridge var(--surface-ashtray);
+    background-color: var(--surface-valise-well);
+    box-shadow: inset 0 0 2rem var(--surface-valise-well), var(--shadow-document);
+    aspect-ratio: 1.25;
+  }
+  .browse .tray {
+    width: 70%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    aspect-ratio: auto;
+    animation: none;
+  }
+  .browse .safe { width: calc((100% - 3 * var(--space-3)) / 4); }
+  button { cursor: pointer; transition: transform var(--duration-fast) var(--ease-mechanical); }
+  button:disabled { cursor: default; }
+  button:enabled:is(:hover,:focus-visible) { transform: rotate(-2deg) translateY(-0.25rem); }
+  button:enabled.active, .handle:enabled { outline: 0.2rem solid var(--signal-attention); outline-offset: 0.125rem; }
+  .safe.spent { animation: unlatch 500ms var(--ease-mechanical); }
+  .handle { height: 2.5rem; border-radius: 2rem; background: var(--surface-valise-well); box-shadow: inset 0 0.25rem 0.5rem var(--ink-paper); }
+  .handle { grid-column: 2 / -1; }
+  .tray:not(:has(.handle)) .safe:nth-child(7):last-child { grid-column: 2; }
+  .handle:enabled { color: var(--signal-attention); }
+  .hidden-safe, .backing { grid-column: 1 / -1; align-self: stretch; animation: lift 480ms var(--ease-mechanical); }
+  .hidden-safe { display: grid; place-items: center; }
+  .hidden-safe .safe { width: 65%; }
+  .backing {
+    display: flex;
+    align-items: flex-end;
+    justify-content: end;
+    padding: var(--space-6);
+    color: var(--ink-paper);
+    font-weight: 700;
+    clip-path: polygon(0 0, 100% 0, 100% 92%, 94% 100%, 0 100%);
+  }
+  .folios { width: 100%; gap: var(--space-3); justify-content: center; }
+  .folio { width: min(100%, 26rem); background-size: cover; padding: var(--space-3); color: var(--ink-paper); box-shadow: var(--shadow-lifted); }
+  .pockets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+  .pocket {
+    position: relative;
+    display: grid;
+    place-content: center;
+    min-height: 4.75rem;
+    border: 0.125rem dotted var(--ink-paper-muted);
+    box-shadow: var(--shadow-slip);
+    background: var(--surface-manila-deep);
+    line-height: 1.05;
+  }
+  .pocket::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 39%;
+    width: 0.45rem;
+    height: 1rem;
+    background: var(--ink-paper-muted);
+    border-radius: 1rem 0 0 1rem;
+  }
+  .browse .pocket { min-height: min(3.75rem, 6.5cqh); }
+  .pocket strong { font-size: var(--font-size-overlay-title); }
+  .pocket span { padding: 0 var(--space-2); font-size: var(--font-size-label); font-family: var(--font-display); }
+  .pocket.empty { background: var(--surface-valise-felt); color: var(--surface-manila); border: none; box-shadow: inset 0 0.5rem 1rem var(--surface-valise-well); }
+  .pocket.empty.active::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--surface-manila-deep);
+    transform-origin: left;
+    animation: peel 480ms var(--ease-mechanical) forwards;
+  }
+  .pocket.active:enabled { background: var(--signal-attention); }
+  .entrance .pocket { width: 13rem; aspect-ratio: 5/7; border: 0.4rem solid var(--surface-sticker); background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
+  .entrance .pocket::after { display: none; }
+  .entrance .pocket { place-content: stretch; }
+  .browse .entrance { position: absolute; right: 2%; top: 3%; transform: rotate(4deg); }
+  .browse .entrance .pocket { width: 6.5rem; }
+  @keyframes unlatch { from { transform: perspective(30rem) rotateX(-65deg); } }
+  @keyframes peel { to { transform: perspective(20rem) rotateY(-120deg); opacity: 0; } }
+  @keyframes lift { from { opacity: 0; transform: translateY(1rem); } }
+</style>

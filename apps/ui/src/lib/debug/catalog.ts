@@ -16,6 +16,10 @@ export const DEBUG_ENDPOINTS = [
     principles: ["Keep the printed order.", "Take one card at a time.", "Show where each card ends up."],
   },
   {
+    slug: "box", kind: "subsystem", status: "ready", title: "Box & Dossiers",
+    principles: ["Keep seals intact until handled.", "Follow each item to its destination.", "Require a deliberate gesture for a permanent loss."],
+  },
+  {
     slug: "pieces", kind: "subsystem", status: "ready", title: "Pieces & Vehicles",
     principles: ["Distinguish pieces by silhouette.", "Keep colors legible under table light.", "Check both sides of security tokens."],
   },

@@ -1,0 +1,141 @@
+<script lang="ts">
+  import { setContext } from "svelte";
+  import { createMilestoneScenario, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
+  import type { PackageTask } from "#lib/game/surfaces.ts";
+  import GameBox from "#lib/packages/GameBox.svelte";
+  import { boxes, contents, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
+  import { BOX_METADATA, DESTINATIONS } from "#lib/packages/packageData.ts";
+  import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
+  import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
+
+  const palette = readPalette();
+  const fonts = loadPaintFonts(palette);
+  const desk = deskBackdropUrl(palette);
+  const openings: Opening[] = [
+    ...boxes.map((id) => ({ kind: "box" as const, id })),
+    ...doors.map((id) => ({ kind: "door" as const, id })),
+  ];
+  const losses: Record<Destruction["item"], string> = {
+    "box-0005": "Box 0005", "legacy-deck": "Remaining Legacy deck", report: "Deployment report", card: "Relapse",
+  };
+  const inventory: PackageTask = { kind: "inventory" };
+  const briefcase: Opening = { kind: "door", id: "14" };
+  const budget: Opening = { kind: "door", id: "19" };
+  const surveillance: Opening = { kind: "door", id: "24" };
+
+  function projection(at: MilestoneId = "lobby") {
+    return viewFor(createMilestoneScenario(at, { seed: 42 }).state.world, "p1");
+  }
+
+  let view = $state.raw(projection());
+  let task = $state.raw<PackageTask>(inventory);
+  let revision = $state(0);
+  let completions = $state(0);
+  let readonly = $state(false);
+  let speed = $state(1);
+  setContext("package-motion", () => speed);
+
+  function replay(next: PackageTask = task, staged: PlayerView = view) {
+    completions = 0;
+    task = next;
+    view = staged;
+    revision++;
+  }
+
+  function stage(next: PackageTask) {
+    const projected = projection(next.kind === "box" && next.id === "0003" ? "august-soviet" : "lobby");
+    if (next.kind === "door" && next.id === "47") projected.campaign.openedBoxes = ["0003"];
+    if (next.kind === "door" && (next.id === "19" || next.id === "24")) {
+      projected.campaign.openedDoors = ["14"];
+      projected.campaign.door14State = "pending";
+    }
+    replay(next, projected);
+  }
+
+  function fixture(next: PackageTask, at: MilestoneId, changes: Partial<PlayerView["campaign"]> = {}) {
+    const projected = projection(at);
+    Object.assign(projected.campaign, changes);
+    replay(next, projected);
+  }
+</script>
+
+<main>
+  <div class="work">
+    <header>
+      <button type="button" onclick={() => replay()}>Replay</button>
+      <label><input type="checkbox" bind:checked={readonly} onchange={() => replay()} /> Read only</label>
+      <select aria-label="Motion" bind:value={speed} onchange={() => replay()}>
+        <option value={1}>Normal motion</option>
+        <option value={0.25}>Quarter speed</option>
+        <option value={0}>Reduced motion</option>
+      </select>
+      <output>Completions · {completions}</output>
+    </header>
+    <div class="desk" style:background-image={`url(${desk})`}>
+      {#await fonts then}
+        {#key revision}
+          <GameBox {view} {task} {palette} oncomplete={readonly ? undefined : () => completions++} />
+        {/key}
+      {/await}
+    </div>
+  </div>
+  <aside aria-label="Package registry">
+    <h2>Inventory · staged views</h2>
+    <div class="cases">
+      <button type="button" onclick={() => stage(inventory)}>New box</button>
+      <button type="button" onclick={() => fixture(inventory, "december-sabik")}>Opened 0005</button>
+      <button type="button" onclick={() => fixture(inventory, "december-cia", { destroyedBox0005: true })}>Crushed 0005</button>
+      <button type="button" onclick={() => fixture(inventory, "lobby", { funding: 10 })}>Exactly 10</button>
+      <button type="button" onclick={() => fixture(briefcase, "lobby", { funding: 10 })}>Over 10</button>
+      <button type="button" onclick={() => fixture(inventory, "lobby", { openedDoors: ["14"], door14State: "ignored" })}>Ignored · lobby</button>
+      <button type="button" onclick={() => fixture(budget, "january-upkeep", { openedDoors: ["14"], door14State: "pending" })}>Current budget</button>
+      <button type="button" onclick={() => stage(budget)}>Next budget</button>
+      <button type="button" onclick={() => fixture(budget, "lobby", { openedDoors: ["14", "19"], door14State: "opened-19", door19BonusPending: true })}>Held bonus</button>
+      <button type="button" onclick={() => fixture(surveillance, "lobby", { openedDoors: ["14", "24"], door14State: "blown-24", door24CounterSurvPending: 6 })}>Placement pending</button>
+      <button type="button" onclick={() => fixture(inventory, "lobby", { openedDoors: ["30", "42", "43"], availableCounterSurveillance: 0, availableTunnels: 0, availableChronicInfections: 0 })}>Spent stickers</button>
+      <button type="button" onclick={() => fixture({ kind: "door", id: "41" }, "lobby", { pearlOpenedDoors: [1, 8] })}>Room found</button>
+    </div>
+    <h2>Destruction</h2>
+    <div class="cases">
+      {#each Object.keys(losses) as key (key)}
+        {@const item = key as Destruction["item"]}
+        <button type="button" onclick={() => stage({ kind: "destroy", item, label: losses[item] })}>{losses[item]}</button>
+      {/each}
+    </div>
+    <h2>Compartments & pockets</h2>
+    {#each openings as item (item.id)}
+      <article>
+        <button type="button" onclick={() => stage(item)}>
+          <strong>{origin(item)} {item.kind === "box" ? BOX_METADATA[item.id].title : ""}</strong>
+          {#each contents(item) as piece, i (i)}
+            <span>{piece.label} → {DESTINATIONS[piece.to]}</span>
+          {/each}
+        </button>
+        <details>
+          <summary>Archive</summary>
+          {#each (item.kind === "box" ? pack.boxArchive[item.id] : pack.doorArchive[item.id]) as text, index (index)}
+            <p>{text}</p>
+          {/each}
+        </details>
+      </article>
+    {/each}
+  </aside>
+</main>
+
+<style>
+  main { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 23rem; }
+  .work { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  header, .cases { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+  header, aside { padding: var(--space-3); }
+  aside { overflow-y: auto; background: var(--surface-chrome); }
+  .desk { background-size: cover; }
+  h2 { font-size: var(--font-size-sheet-title); margin: var(--space-2) 0; }
+  button, select, summary { cursor: pointer; background: var(--surface-desk); padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); }
+  button:hover, summary:hover { color: var(--signal-attention); }
+  article { margin-bottom: var(--space-2); }
+  article button, span { display: block; width: 100%; text-align: left; }
+  strong { color: var(--signal-attention); font-size: var(--font-size-body); }
+  summary { color: var(--ink-muted); }
+  p { white-space: pre-line; margin: var(--space-3); }
+  output { margin-left: auto; }
+</style>
