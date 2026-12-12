@@ -28,7 +28,7 @@
 
   type Props = {
     palette: Palette;
-    symbol: SecuritySymbol;
+    symbol: SecuritySymbol | null;
     box: SecurityBox;
     flipped?: boolean;
     matched?: boolean;
@@ -36,6 +36,11 @@
     onclick?: () => void;
   };
   let { palette, symbol, box, flipped = false, matched = false, size = "md", onclick }: Props = $props();
+
+  const face = $derived.by(() => {
+    if (flipped && !symbol) throw new Error("Revealed security token is missing its symbol");
+    return flipped ? symbol : null;
+  });
 
   const resolvedSize = $derived(
     size === "blueprint" ? "2.8cqw" : size === "blueprint-compact" ? "2.3cqw" : TOKEN_SIZE_VARS[size],
@@ -56,7 +61,7 @@
     paint.arc(cx, cy, r, 0, Math.PI * 2);
     paint.clip();
 
-    if (!flipped) {
+    if (!face) {
       paint.fillStyle = box === "0003" ? palette.stampBlue : palette.medallion;
       paint.fillRect(0, 0, dim, dim);
       paint.strokeStyle = box === "0003" ? palette.blueprintInk : palette.margin;
@@ -73,9 +78,9 @@
       paint.textAlign = "center";
       paint.textBaseline = "middle";
       paint.fillText("?", cx, cy + 2);
-    } else if (symbol.kind === "region") {
+    } else if (face.kind === "region") {
       // Mandatory region hue + geometric pattern matching Box 0003 discs.
-      const reg = palette.region[symbol.region];
+      const reg = palette.region[face.region];
       paint.fillStyle = regionPattern(paint, reg.pattern, reg.color, reg.tint);
       paint.fillRect(0, 0, dim, dim);
 
@@ -91,9 +96,9 @@
       paint.font = `800 22px ${palette.font.display}`;
       paint.textAlign = "center";
       paint.textBaseline = "middle";
-      paint.fillText(REGION_CODE[symbol.region], cx, cy + 1.5);
-    } else if (symbol.kind === "affiliation") {
-      const aff = palette.affiliation[symbol.affiliation];
+      paint.fillText(REGION_CODE[face.region], cx, cy + 1.5);
+    } else if (face.kind === "affiliation") {
+      const aff = palette.affiliation[face.affiliation];
       paint.fillStyle = palette.medallion;
       paint.fillRect(0, 0, dim, dim);
       medallion(paint, aff.icon, cx, cy, r - 2, {
@@ -115,7 +120,7 @@
       paint.font = `800 32px ${palette.font.display}`;
       paint.textAlign = "center";
       paint.textBaseline = "middle";
-      paint.fillText(String(symbol.value), cx, cy + 2);
+      paint.fillText(String(face.value), cx, cy + 2);
     }
 
     paperGrain(paint, dim, dim, 53, 0.14);
@@ -134,7 +139,7 @@
   });
 
   const label = $derived(
-    flipped ? `Security token ${securityTokenLabel(symbol)} (Box ${box})` : `Flip facedown Box ${box} security token`,
+    face ? `Security token ${securityTokenLabel(face)} (Box ${box})` : `Flip facedown Box ${box} security token`,
   );
 </script>
 
@@ -147,7 +152,7 @@
   aria-pressed={flipped}
   aria-label={label}
   {onclick}
-  {@attach feedback("SecurityToken", () => ({ box, flipped, matched, symbol }))}
+  {@attach feedback("SecurityToken", () => ({ box, flipped, matched, symbol: face }))}
 >
   <canvas bind:this={canvasEl}></canvas>
 </button>

@@ -1,5 +1,5 @@
 import {
-  formatSecuritySymbol, pack,
+  formatSecuritySymbol, isRoomDiscovered, pack, roomTitle,
   type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
   type PlayerView, type RoomId,
 } from "@repo/game";
@@ -37,13 +37,11 @@ function passage(edge: InfiltrationEdgeDef, a: RoomBox, b: RoomBox) {
 }
 
 function known(view: PlayerView, id: RoomId) {
-  const door = pack.roomById[id].pearlDoor;
-  return !door || view.campaign.pearlOpenedDoors.includes(door);
+  return isRoomDiscovered(view.campaign, pack.roomById[id].site, id);
 }
 
 export function roomLabel(view: PlayerView, id: RoomId) {
-  const room = pack.roomById[id];
-  return known(view, id) ? room.name : `Door ${room.pearlDoor}`;
+  return roomTitle(view.campaign, id);
 }
 
 function rooms(view: PlayerView, site: InfiltrationSiteId) {
@@ -85,15 +83,6 @@ function routeFor(view: PlayerView, route: CorridorReachability) {
   if (route.kind !== "hatchway") return route;
   if (!route.tunnelOpen) return view.campaign.rules.includes("U") ? route : undefined;
 
-  // The reachability query tries an empty hand for a tunnel. Use the validated crossing if present.
-  const options = view.game!.active === view.viewerSeat ? view.options : view.observedActions;
-  for (const { command } of options) {
-    if (command.type !== "ACTION") continue;
-    const action = command.action;
-    if (action.a === "infiltrate" && action.to === route.toRoom) {
-      return { ...route, legal: true, reason: null, suggestedCards: action.revealCards };
-    }
-  }
   return route;
 }
 

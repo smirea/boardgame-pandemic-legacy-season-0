@@ -746,7 +746,12 @@ export function findInfiltrationEdge(
   );
 }
 
-export function isRoomDiscovered(campaign: Campaign, site: InfiltrationSiteId, room: RoomId): boolean {
+export function roomTitle(campaign: Pick<Campaign, "pearlOpenedDoors">, id: RoomId): string {
+  const room = pack.roomById[id];
+  return isRoomDiscovered(campaign, room.site, id) ? room.name : `Door ${room.pearlDoor}`;
+}
+
+export function isRoomDiscovered(campaign: Pick<Campaign, "pearlOpenedDoors">, site: InfiltrationSiteId, room: RoomId): boolean {
   if (site !== "pearl") return true;
   const door = pack.roomById[room].pearlDoor;
   return door !== undefined && campaign.pearlOpenedDoors.includes(door);

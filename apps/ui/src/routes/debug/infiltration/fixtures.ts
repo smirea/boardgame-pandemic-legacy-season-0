@@ -1,5 +1,5 @@
 import {
-  createMilestoneScenario, enterInfiltrationRoom, infiltrationReachability, optionsFor,
+  createMilestoneScenario, enterInfiltrationRoom, optionsFor,
   isWaitFrame, pack, phaseOf, resolveOneCoverScratch, resolveStack, revealAdjacentSecurityTokens, toSave, viewFor,
   type InfiltrationSiteId, type MilestoneId, type RoomId, type World,
 } from "@repo/game";
@@ -32,7 +32,8 @@ function setup(id: MilestoneId) {
 export function project(world: World, observer = false) {
   const game = world.game!;
   const player = world.table.seats.find(s => (s.seat !== game.active) === observer)!.player;
-  return { world, view: viewFor(world, player), corridors: infiltrationReachability(world, game.active) };
+  const view = viewFor(world, player);
+  return { world, view, corridors: view.game!.corridors };
 }
 
 export const examples = ["Rule R", "Computer", "Two routes", "Observe", "Wrong alias"] as const;

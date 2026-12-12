@@ -1,3 +1,4 @@
+import { infiltrationReachability, type CorridorReachability } from "./ui";
 import type { Action } from "./actions";
 import { pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
@@ -212,6 +213,7 @@ export type PlayerView = {
       }
     >;
     objectives: ObjectiveView[];
+    corridors: CorridorReachability[];
     infiltrationSites: Partial<Record<InfiltrationSiteId, { site: InfiltrationSiteId; tokens: PublicTokenView[] }>>;
     pendingTop: Decision | null;
     pendingCount: number;
@@ -527,6 +529,7 @@ export function viewFor(
               hint: o.hint,
             };
           }),
+          corridors: infiltrationReachability(world, g.active, undoDepth, activePlayer === viewer ? options : observedActions),
           infiltrationSites: Object.fromEntries(
             Object.entries(g.infiltrationSites).map(([siteId, site]) => [
               siteId,

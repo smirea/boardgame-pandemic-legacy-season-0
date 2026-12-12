@@ -8,7 +8,6 @@ import {
   activeTeamsInCity,
   availableTempAliases,
   canMitigateCover,
-  canSatisfySecurityTokens,
   citiesWithin,
   cityDef,
   cityOfCard,
@@ -27,6 +26,7 @@ import {
   isSymptomCard,
   otherRoom,
   phaseOf,
+  roomTitle,
   seatOfPlayer,
   topDecision,
 } from "./helpers";
@@ -63,62 +63,21 @@ function addIfLegal(
   }
 }
 
-/** Finds minimal valid subset of cards from `handCityCards` satisfying `required` security symbols. */
-export function findSatisfyingCardSubset(
-  world: World,
-  seat: SeatId,
-  required: readonly import("./ids").SecuritySymbol[],
-  handCityCards: CardId[],
-): CardId[] | null {
-  if (required.length === 0) return [];
-  const maxLen = Math.min(required.length, handCityCards.length);
-  for (let size = 1; size <= maxLen; size++) {
-    const chosen: CardId[] = [];
-    const search = (start: number): boolean => {
-      if (chosen.length === size) {
-        return canSatisfySecurityTokens(world, seat, required, chosen);
-      }
-      for (let i = start; i <= handCityCards.length - (size - chosen.length); i++) {
-        chosen.push(handCityCards[i]!);
-        if (search(i + 1)) return true;
-        chosen.pop();
-      }
-      return false;
-    };
-    if (search(0)) return [...chosen];
+function* selections<T>(items: readonly T[], min: number, max = min): Generator<T[]> {
+  const chosen: T[] = [];
+  function* choose(start: number, needed: number): Generator<T[]> {
+    if (needed === 0) {
+      yield [...chosen];
+      return;
+    }
+    for (let i = start; i <= items.length - needed; i++) {
+      chosen.push(items[i]!);
+      yield* choose(i + 1, needed - 1);
+      chosen.pop();
+    }
   }
-  return null;
+  for (let count = min; count <= Math.min(items.length, max); count++) yield* choose(0, count);
 }
-
-/** Finds a minimal-card subset of `handCityCards` whose keypad numbers sum to >= 10, minimizing wasted keypad value. */
-export function findHatchwayCards(world: World, handCityCards: CardId[]): CardId[] | null {
-  const game = world.game!;
-  const items = handCityCards.map((id) => ({ id, kp: cityDef(cityOfCard(game, id)!).keypad }));
-  for (let size = 2; size <= items.length; size++) {
-    let best: CardId[] | null = null;
-    let bestSum = Infinity;
-    const chosen: CardId[] = [];
-    const search = (start: number, sum: number) => {
-      if (chosen.length === size) {
-        if (sum >= 10 && sum < bestSum) {
-          bestSum = sum;
-          best = [...chosen];
-        }
-        return;
-      }
-      for (let i = start; i <= items.length - (size - chosen.length); i++) {
-        chosen.push(items[i]!.id);
-        search(i + 1, sum + items[i]!.kp);
-        chosen.pop();
-      }
-    };
-    search(0, 0);
-    if (best) return best;
-  }
-  return null;
-}
-
-
 
 function cityCardShort(world: World, cardId: CardId): string {
   const card = world.game?.playerCards[cardId];
@@ -354,9 +313,9 @@ function addDecisionOptions(
         if (!tok.revealed) {
           const edge = pack.sites.pearl.edges.find((e) => e.id === tok.edgeId);
           const desc = edge
-            ? `${pack.roomById[edge.a].name}<->${pack.roomById[edge.b].name}`
+            ? `${roomTitle(world.campaign, edge.a)} ↔ ${roomTitle(world.campaign, edge.b)}`
             : tok.edgeId;
-          push(`reveal-pearl:${tok.id}`, `Reveal PEARL token on ${desc} (${tok.id})`, {
+          push(`reveal-pearl:${tok.id}`, `Reveal token ${tok.slotIndex + 1} · ${desc}`, {
             t: "reveal-pearl-tokens",
             tokenId: tok.id,
           });
@@ -571,8 +530,7 @@ function addDecisionOptions(
             choice: { room: "pearl-directors-office", skip: true },
           });
           const cityDiscards = game.playerDiscard.filter((id) => cityOfCard(game, id) !== null);
-          if (cityDiscards.length >= 2) {
-            const take = cityDiscards.slice(-2);
+          for (const take of selections(cityDiscards, 2)) {
             push(
               `room:directors-office:${take.map((id) => cityOfCard(game, id)).join("+")}`,
               `Scratch 1 cover to draw ${take.map((id) => cityDef(cityOfCard(game, id)!).name).join(" + ")}`,
@@ -1060,41 +1018,30 @@ function addActionOptions(
   if (p.infiltration) {
     const { site, room } = p.infiltration;
     pushAct("exit-infiltration", `Exit ${pack.sites[site].name}`, { a: "exit-infiltration" });
+    const names = (ids: CardId[]) => ids.map((id) => cityDef(cityOfCard(game, id)!).name).join(" + ");
     for (const edge of edgesOfRoom(site, room)) {
       const dest = otherRoom(edge, room);
-      if (edge.hatchway) {
-        if (world.campaign.pearlTunnels.includes(edge.id) && handCityCards.length > 0) {
+      const title = roomTitle(world.campaign, dest);
+      if (edge.hatchway && !world.campaign.pearlTunnels.includes(edge.id)) {
+        if (!hasRule(world.campaign, "U") || !world.campaign.availableTunnels) continue;
+        const total = (ids: CardId[]) => ids.reduce((sum, id) => sum + cityDef(cityOfCard(game, id)!).keypad, 0);
+        const sets = [...selections(handCityCards, 1, handCityCards.length)];
+        sets.sort((a, b) => a.length - b.length || total(a) - total(b));
+        for (const cards of sets) {
           pushAct(
-            `infiltrate:${dest}`,
-            `Infiltrate through tunnel to ${pack.roomById[dest].name} (reveal ${cityCardShort(world, handCityCards[0]!)})`,
-            { a: "infiltrate", to: dest, revealCards: [handCityCards[0]!] },
+            `unlock-hatchway:${edge.id}:${cards.join(",")}`,
+            `Unlock hatchway to ${title} · Discard ${names(cards)} · Keypad ${total(cards)}`,
+            { a: "unlock-hatchway", edgeId: edge.id, cards },
           );
-        } else if (hasRule(world.campaign, "U") && world.campaign.availableTunnels > 0) {
-          const cards = findHatchwayCards(world, handCityCards);
-          if (cards) {
-            pushAct(
-              `unlock-hatchway:${edge.id}`,
-              `Unlock Hatchway ${edge.id} -> ${pack.roomById[dest].name} (discard ${cards.map((id) => cityCardShort(world, id)).join("+")}; or 'unlock-hatchway:${edge.id}:<c1>,<c2>')`,
-              { a: "unlock-hatchway", edgeId: edge.id, cards },
-            );
-          }
         }
       } else {
-        const tokens = game.infiltrationSites[site]!.tokens.filter((t) => t.edgeId === edge.id);
-        if (tokens.every((t) => t.revealed)) {
-          const subset = findSatisfyingCardSubset(
-            world,
-            seat,
-            tokens.map((t) => t.symbol),
-            handCityCards,
+        const count = edge.hatchway ? 1 : edge.securitySlots;
+        for (const revealCards of selections(handCityCards, Math.min(1, count), count)) {
+          pushAct(
+            `infiltrate:${dest}:${revealCards.join(",")}`,
+            `${edge.hatchway ? "Tunnel" : "Infiltrate"} to ${title}${revealCards.length ? " · Reveal " + names(revealCards) : ""}`,
+            { a: "infiltrate", to: dest, revealCards },
           );
-          if (subset) {
-            pushAct(
-              `infiltrate:${dest}`,
-              `Infiltrate to ${pack.roomById[dest].name} (reveal ${subset.map((id) => cityCardShort(world, id)).join("+") || "none"})`,
-              { a: "infiltrate", to: dest, revealCards: subset },
-            );
-          }
         }
       }
     }
@@ -1106,16 +1053,10 @@ function addActionOptions(
         obj.infiltrationRoom === room
       ) {
         const need = obj.infiltrationDiscardCount ?? 3;
-        const matching = handCityCards.filter(
-          (id) =>
-            !obj.infiltrationDiscardAffiliation ||
-            cityDef(cityOfCard(game, id)!).affiliation === obj.infiltrationDiscardAffiliation,
-        );
-        if (matching.length >= need) {
-          const cards = matching.slice(0, need);
+        for (const cards of selections(handCityCards, need)) {
           pushAct(
-            `complete-infiltration:${obj.id}`,
-            `Complete ${obj.title} (discard ${cards.map((id) => cityCardShort(world, id)).join("+")}; or 'complete-infiltration:${obj.id}:<c1>,<c2>,...')`,
+            `complete-infiltration:${obj.id}:${cards.join(",")}`,
+            `Complete ${obj.title} · Discard ${names(cards)}`,
             { a: "complete-infiltration-objective", objective: obj.id, cards },
           );
         }

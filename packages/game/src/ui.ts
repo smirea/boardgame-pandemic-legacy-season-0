@@ -7,7 +7,7 @@ import {
   otherRoom,
 } from "./helpers";
 import type { AssetId, CardId, CityId, InfiltrationSiteId, RoomId, SeatId } from "./ids";
-import { findHatchwayCards, findSatisfyingCardSubset } from "./options";
+import { optionsFor, type OptionItem } from "./options";
 import type { World } from "./state";
 
 /** Shortest city-to-city path along board routes (optionally avoiding blocked edges). */
@@ -61,6 +61,7 @@ export function infiltrationReachability(
   world: World,
   seat: SeatId,
   undoDepth = 0,
+  offers?: readonly OptionItem[],
 ): CorridorReachability[] {
   const game = world.game;
   if (!game) return [];
@@ -71,84 +72,31 @@ export function infiltrationReachability(
 
   const siteId: InfiltrationSiteId = playerState.infiltration.site;
   const room = playerState.infiltration.room;
-  const siteState = game.infiltrationSites[siteId];
-  const handCityCards = playerState.hand.filter((id) => game.playerCards[id]?.kind === "city");
-  const out: CorridorReachability[] = [];
-
-  for (const edge of edgesOfRoom(siteId, room)) {
+  const choices = offers ?? optionsFor(world, playerId, undoDepth);
+  return edgesOfRoom(siteId, room).map((edge) => {
     const toRoom = otherRoom(edge, room);
-    if (edge.hatchway) {
-      const tunnelOpen = world.campaign.pearlTunnels.includes(edge.id);
-      if (tunnelOpen) {
-        const reason = reject(
-          world,
-          { type: "ACTION", player: playerId, action: { a: "infiltrate", to: toRoom, revealCards: [] } },
-          undoDepth,
-        );
-        out.push({
-          edgeId: edge.id,
-          toRoom,
-          kind: "hatchway",
-          legal: reason === null,
-          reason,
-          suggestedCards: [],
-          tunnelOpen: true,
-        });
-      } else {
-        const cards = findHatchwayCards(world, handCityCards) ?? [];
-        const reason =
-          cards.length > 0
-            ? reject(
-                world,
-                {
-                  type: "ACTION",
-                  player: playerId,
-                  action: { a: "unlock-hatchway", edgeId: edge.id, cards },
-                },
-                undoDepth,
-              )
-            : "Need City cards whose keypad values sum to at least 10";
-        out.push({
-          edgeId: edge.id,
-          toRoom,
-          kind: "hatchway",
-          legal: reason === null,
-          reason,
-          suggestedCards: cards,
-          tunnelOpen: false,
-        });
+    const tunnelOpen = !!edge.hatchway && world.campaign.pearlTunnels.includes(edge.id);
+    const unlocking = edge.hatchway && !tunnelOpen;
+    for (const { command } of choices) {
+      if (command.type !== "ACTION") continue;
+      const a = command.action;
+      if (a.a === "unlock-hatchway" && a.edgeId === edge.id) {
+        return { edgeId: edge.id, toRoom, kind: "hatchway", legal: true, reason: null, suggestedCards: a.cards, tunnelOpen };
       }
-      continue;
+      if (a.a === "infiltrate" && a.to === toRoom) {
+        return { edgeId: edge.id, toRoom, kind: tunnelOpen ? "hatchway" : "security",
+          legal: true, reason: null, suggestedCards: a.revealCards, tunnelOpen };
+      }
     }
-
-    const edgeTokens = (siteState?.tokens ?? []).filter((t) => t.edgeId === edge.id);
-    const revealedSymbols = edgeTokens.filter((t) => t.revealed).map((t) => t.symbol);
-    const subset = findSatisfyingCardSubset(world, seat, revealedSymbols, handCityCards);
-    const revealCards = subset ?? [];
-    const reason =
-      subset !== null
-        ? reject(
-            world,
-            {
-              type: "ACTION",
-              player: playerId,
-              action: { a: "infiltrate", to: toRoom, revealCards },
-            },
-            undoDepth,
-          )
-        : "Hand does not satisfy revealed security tokens";
-    out.push({
-      edgeId: edge.id,
-      toRoom,
-      kind: "security",
-      legal: reason === null,
-      reason,
-      suggestedCards: revealCards,
-      tunnelOpen: false,
-    });
-  }
-
-  return out;
+    const reason = reject(world, {
+      type: "ACTION", player: playerId,
+      action: unlocking ? { a: "unlock-hatchway", edgeId: edge.id, cards: [] } : { a: "infiltrate", to: toRoom, revealCards: [] },
+    }, undoDepth);
+    return {
+      edgeId: edge.id, toRoom, kind: edge.hatchway ? "hatchway" : "security",
+      legal: reason === null, reason, suggestedCards: [], tunnelOpen,
+    };
+  });
 }
 
 export type DirectCityTarget = {

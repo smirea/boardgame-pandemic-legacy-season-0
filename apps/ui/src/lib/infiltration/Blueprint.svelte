@@ -168,7 +168,7 @@
                   <span inert>
                     <!-- The shared painter only reads the symbol on its front. Keep null on the back, including in feedback. -->
                     <SecurityToken {palette} box={token.revealed && token.symbol?.kind === "keypad" ? "0006" : group}
-                      flipped={token.revealed} symbol={token.symbol!} matched={pick || !!path.route?.legal}
+                      flipped={token.revealed} symbol={token.symbol} matched={pick || !!path.route?.legal}
                       size={compound ? "blueprint" : "md"} />
                   </span>
                   <button type="button" class="hit"
