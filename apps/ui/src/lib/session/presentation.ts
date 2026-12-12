@@ -10,6 +10,7 @@ import {
   phaseOf,
   readingForPlayers,
   toSave,
+  topDecision,
   type Affiliation,
   type AnimationCue,
   type BoxId,
@@ -48,6 +49,7 @@ export type Moment =
 
 export type Presentation = {
   before: World;
+  filed?: World["campaign"];
   moments: Moment[];
   index: number;
   readings: ReadingEntry[];
@@ -83,6 +85,30 @@ export function readingMoments(reading: ReadingEntry): Moment[] {
     moments.push(...handling({ kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" }));
   }
   return moments;
+}
+
+// A single engine step can file a form, score it and prepare the next board.
+// Only the form the group just approved is public at the start of that sequence.
+function filedCampaign(before: World, after: World): World["campaign"] | undefined {
+  const decision = topDecision(before);
+  const current = before.campaign;
+  const next = after.campaign;
+  if (decision?.t === "psych-questions") {
+    const sheet = next.personnelFile.slice(current.personnelFile.length).find(item => item.id === decision.cardId);
+    if (!sheet) return;
+    const psychAnswers = { ...current.psychAnswers };
+    for (const { number } of decision.questions) psychAnswers[number] = next.psychAnswers[number]!;
+    return { ...current, personnelFile: [...current.personnelFile, sheet], psychAnswers };
+  }
+  if (decision?.t !== "transmission-report" && decision?.t !== "deployment-report" && decision?.t !== "file-report") return;
+  const sheet = next.intelFile.slice(current.intelFile.length).find(item => decision.t === "file-report"
+    ? decision.options.some(number => item.id === "operations/" + number)
+    : item.id === decision.cardId);
+  if (!sheet) return;
+  const campaign = { ...current, intelFile: [...current.intelFile, sheet] };
+  if (decision.t === "transmission-report") campaign.transmissionMethod = next.transmissionMethod;
+  if (decision.t === "deployment-report") campaign.deploymentReport = next.deploymentReport;
+  return campaign;
 }
 
 export function presentTransition(
@@ -204,12 +230,13 @@ export function presentTransition(
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { before, readings: entries, moments, index: 0, cues: scheduled };
+  return { before, filed: filedCampaign(before, after), readings: entries, moments, index: 0, cues: scheduled };
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
-  if (!index) return pending.before;
-  const world = structuredClone(pending.before);
+  const initial = pending.filed ? { ...pending.before, campaign: pending.filed } : pending.before;
+  if (!index) return initial;
+  const world = structuredClone(initial);
   const campaign = world.campaign;
   for (let i = 0; i < index; i++) {
     const moment = pending.moments[i]!;

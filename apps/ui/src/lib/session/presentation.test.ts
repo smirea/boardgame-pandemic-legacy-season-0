@@ -5,6 +5,7 @@ import {
   createRecording,
   endGameNow,
   openBox,
+  optionsFor,
   pack,
   pushReading,
   readDebrief,
@@ -16,6 +17,22 @@ import {
 import { disclosedWorld, parseCampaignSave, presentTransition, resumePresentation, saveCampaign } from "./presentation";
 import { loadReplay } from "./replay";
 import { describeReplay } from "./replays";
+
+test("the table can read its accepted assessment before agreeing to reveal the board setup", () => {
+  const session = createMilestoneScenario("january-forge", { seed: 42, playerCount: 2 });
+  const forge = optionsFor(session.state.world, "p1").find(o => o.command.type === "DECIDE")!;
+  session.dispatch(forge.command);
+  const before = session.state.world;
+  const answers = { 1: "AGREE", 2: "DISAGREE", 3: "DISAGREE" } as const;
+  session.dispatch({ type: "DECIDE", player: "p1", answer: { t: "psych-questions", answers } });
+  const after = session.state.world;
+  const transition = presentTransition(before, after)!;
+  const visible = viewFor(disclosedWorld(transition), "p2");
+  expect(visible.campaign.psychAnswers).toEqual(answers);
+  expect(visible.campaign.personnelFile).toEqual(after.campaign.personnelFile);
+  expect(visible.game?.threatDeckCount).toBe(viewFor(before, "p2").game?.threatDeckCount);
+  expect(before.campaign.personnelFile).toHaveLength(0);
+});
 
 test("an interrupted recording ends at the shared reading and hides later cards and consequences", () => {
   const engine = createGameSession({ seed: 8 });
