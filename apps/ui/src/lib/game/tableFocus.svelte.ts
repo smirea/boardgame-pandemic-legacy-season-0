@@ -1,0 +1,31 @@
+import { tick } from "svelte";
+
+export function rememberTrigger(open: () => boolean) {
+  const active = $derived(open());
+  $effect.pre(() => {
+    if (!active) return;
+    const origin = document.activeElement;
+    return () => {
+      void tick().then(() => {
+        const focus = document.activeElement;
+        if (origin instanceof HTMLElement && origin.isConnected && (focus === document.body || focus?.closest("[inert]"))) {
+          origin.focus({ preventScroll: true });
+        }
+      });
+    };
+  });
+}
+
+export function tableInspection(open: () => boolean, aiming: () => boolean = () => false) {
+  rememberTrigger(open);
+  const visible = $derived(open() && !aiming());
+  const dialog = $state<{ element: HTMLElement | null }>({ element: null });
+  $effect(() => {
+    const surface = dialog.element;
+    if (!visible || !surface) return;
+    surface.inert = false;
+    (surface.querySelector<HTMLElement>("[data-table-focus]:enabled") ?? surface).focus({ preventScroll: true });
+    return () => { surface.inert = true; };
+  });
+  return dialog;
+}

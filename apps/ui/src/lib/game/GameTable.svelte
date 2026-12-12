@@ -2,7 +2,8 @@
   import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { tick, untrack, type Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
+  import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
@@ -106,19 +107,9 @@
   const focusLine = $derived(sheet.find(item => item.seq === inspectedEntry) ?? sheet.find(item => item.card));
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
-  const ordering = $derived(!!choice);
-  $effect.pre(() => {
-    if (!ordering) return;
-    const trigger = document.activeElement;
-    return () => {
-      void tick().then(() => {
-        if (trigger instanceof HTMLElement && trigger.isConnected && document.activeElement === document.body) {
-          trigger.focus({ preventScroll: true });
-        }
-      });
-    };
-  });
-  const choosing = $derived(ordering || !!detail);
+  rememberTrigger(() => !!choice);
+  const inspection = tableInspection(() => !!detail, () => !!aiming);
+  const choosing = $derived(!!choice || !!detail);
   $effect(() => {
     const mark = !choosing && !covered && !site && tracking;
     table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
@@ -376,12 +367,12 @@
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface covered={!!site && !aiming} cityOnly={!!aiming} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
+  <BoardSurface covered={(!!site || !!detail) && !aiming} cityOnly={!!aiming} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}
       {#key site}
-        <div class="blueprint" transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
+        <div class="blueprint" inert={!!detail} transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
           <Blueprint {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
             ontransition={listener => session.onTransition(listener)} speed={session.playbackRate}
             onclose={() => showSite()}
@@ -392,7 +383,7 @@
         </div>
       {/key}
     {/if}
-    <div class="top" inert={!!aiming}>
+    <div class="top" inert={!!detail}>
       <button class="date" type="button" onclick={onmenu}>
         <span>{view.campaign.monthName}</span>
         <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
@@ -403,11 +394,11 @@
         {/each}
       </div>
     </div>
-    <div class="right" inert={!!aiming}>
+    <div class="right" inert={!!detail}>
       <FieldNotes {view} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
       <Orders {view} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
-    <div class="bottom" inert={!!aiming}>
+    <div class="bottom" inert={!!detail}>
       <PlayerHand {view} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
@@ -423,11 +414,13 @@
       </nav>
     </div>
     {#if choice && !aiming}
-      {#key choice.choices}
-        {#key choice.plan}
-          <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+      <div style="display: contents" inert={!!detail}>
+        {#key choice.choices}
+          {#key choice.plan}
+            <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+          {/key}
         {/key}
-      {/key}
+      </div>
     {/if}
     {#if aiming && detail?.kind === "card"}
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
@@ -435,26 +428,25 @@
         <span>{aiming.title}…</span>
         <button type="button" {@attach el => { el.focus({ preventScroll: true }); }} onclick={() => eventSelection?.showMap()}>Back to card · Esc</button>
       </section>
-    {:else if eventSelection && detail?.kind === "card"}
-      {@const event = detail}
-      {@const holder = eventPlayer}
-      {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
-      <Scrim label={event.card.title} onclose={() => detail = null} clickaway rise>
+    {:else if detail}
+      <Scrim bind:element={inspection.element}
+        label={eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? "Known threats" : "Inspect the table"}
+        onclose={() => { detail = null; page = 0; }} clickaway rise>
+      {#if eventSelection && detail.kind === "card"}
+        {@const event = detail}
+        {@const holder = eventPlayer}
+        {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
         <div class="event">
           <EventTable selection={eventSelection} stock={assets} allowMap shared={session.mode !== "solo"}
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
             ondiscard={discard ? () => choose("Discard", [discard]) : undefined}
             onclose={() => detail = null} />
         </div>
-      </Scrim>
-    {:else if detail?.kind === "known"}
-      <Scrim label="Known threats" onclose={() => detail = null} clickaway rise>
+      {:else if detail.kind === "known"}
         <div class="known">
           <ThreatSpread {view} stock={assets} onclose={() => detail = null} />
         </div>
-      </Scrim>
-    {:else if detail}
-      <Scrim label="Inspect the table" onclose={() => { detail = null; page = 0; }} clickaway rise>
+      {:else}
         <article class:wide={detail.kind === "log" && !!print}>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
@@ -604,6 +596,7 @@
             </div>
           </PaperSheet>
         </article>
+      {/if}
       </Scrim>
     {/if}
   {/if}

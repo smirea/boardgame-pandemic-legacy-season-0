@@ -138,7 +138,7 @@
               <div class="row">
                 <h3>{group.title}</h3>
                 {#if allowMap && group.cities.length}
-                  <button type="button" onclick={() => selection.showMap(group.title)}>Choose on map</button>
+                  <button type="button" data-table-focus={!aim.play ? "" : undefined} onclick={() => selection.showMap(group.title)}>Choose on map</button>
                 {/if}
                 {#if showCities && aim.groups.length > 1}
                   <button type="button" onclick={() => cityList(false)}>Back</button>
@@ -170,7 +170,7 @@
               <button class="destination" type="button" onclick={() => cityList(true)}>
                 {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
               </button>
-              {#if allowMap}<button type="button" onclick={() => selection.showMap(large.title)}>Choose on map</button>{/if}
+              {#if allowMap}<button type="button" data-table-focus={!aim.play ? "" : undefined} onclick={() => selection.showMap(large.title)}>Choose on map</button>{/if}
             </div>
           {/if}
         {/if}
@@ -193,7 +193,7 @@
     {#if ondiscard}<button type="button" onclick={ondiscard}>Discard without playing</button>{/if}
     {#if onplay && card}
       {#if selection.picked || selection.changed}<button type="button" onclick={() => choose({})}>Clear</button>{/if}
-      <button class="play" type="button" disabled={!aim.play || choosingCity || selection.changed} onclick={() => aim.play && onplay?.(aim.play)}>{proposing ? "Propose swap" : "Play Event"}</button>
+      <button class="play" type="button" data-table-focus={selection.picked ? "" : undefined} disabled={!aim.play || choosingCity || selection.changed} onclick={() => aim.play && onplay?.(aim.play)}>{proposing ? "Propose swap" : "Play Event"}</button>
     {/if}
   </footer>
 </section>

@@ -3,6 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
+  import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
   import Seats from "./Seats.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { describePhase } from "#lib/session/saves.ts";
@@ -14,6 +15,7 @@
     onclose: () => void;
     onexit: () => void;
   } = $props();
+  const inspection = tableInspection(() => true);
   let status = $state("");
 
   async function save() {
@@ -26,7 +28,7 @@
   }
 </script>
 
-<Scrim label="Table menu" kind="top" {onclose} clickaway rise>
+<Scrim bind:element={inspection.element} label="Table menu" kind="top" {onclose} clickaway rise>
   <article class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
     {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
     <section>

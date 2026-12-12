@@ -23,6 +23,7 @@
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import GameTable from "./GameTable.svelte";
+  import { tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -54,6 +55,7 @@
   });
   let inventory = $state(false);
   let folder = $state<Folder>();
+  const files = tableInspection(() => !!folder);
   function onfiles(section: Folder) {
     folder = section;
   }
@@ -179,7 +181,7 @@
       {/key}
     </div>
     {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
-      <div class="peek" class:aside inert={!!folder}>
+      <div class="peek" class:aside inert={inspecting}>
         {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
         <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
         {#if !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
@@ -188,7 +190,7 @@
   {/if}
   {#if folder}
     <div class="records">
-      <Scrim label="Field files" onclose={() => folder = undefined} rise>
+      <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files">
           <FieldFiles {view} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
         </div>
@@ -196,7 +198,7 @@
     </div>
   {/if}
   {#if vote && !aside && !folder && session.mode !== "solo"}
-    <div class="votes" class:inplay={!stage}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
+    <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
   {#if seatStatus && covered && !folder}
     <button type="button" class="attendance" onclick={onmenu}>{seatStatus}</button>
