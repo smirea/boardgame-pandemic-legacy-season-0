@@ -13,6 +13,7 @@ export type ReplaySummary = {
   startedAt: number;
   endedAt: number;
   evaluation: string | null;
+  occasion?: string;
   players: string[];
 };
 
@@ -28,10 +29,20 @@ export const replayLibrary = createReplayLibrary<GameRecording, World, ReplaySum
   summaryStepsOf: (summary) => summary.steps,
 });
 
+export function recordedResult(record: GameRecording, world: World) {
+  if (record.meta.reading) return;
+  const start = record.initial.world;
+  const { results } = world.campaign;
+  if (results.length > start.campaign.results.length || start.game?.outcome?.evaluation) return results.at(-1);
+}
+
 export function describeReplay(record: GameRecording, world: World, previous?: ReplaySummary): ReplaySummary {
     const c = world.campaign;
     const g = world.game;
-    const result = !g && c.results.length > record.initial.world.campaign.results.length ? c.results.at(-1) : undefined;
+    const result = recordedResult(record, world);
+    const command = record.steps[0]?.command?.type;
+    const occasion = g || record.meta.reading ? undefined :
+      command === "BEGIN_JANUARY" ? "Campaign opening" : command === "RESOLVE_DOOR_14" ? "Briefcase" : undefined;
     const month = result?.month ?? c.month;
     const monthName = pack.monthNames[month] ?? `Month ${month}`;
     const players = [...new Set(world.table.seats.map((s) => s.name).filter(Boolean))];
@@ -45,7 +56,8 @@ export function describeReplay(record: GameRecording, world: World, previous?: R
       turns: g?.turn ?? result?.turns ?? previous?.turns ?? 0,
       startedAt: record.startedAt,
       endedAt: record.steps.at(-1)?.at ?? record.startedAt,
-      evaluation: !record.meta.reading && typeof record.meta.evaluation === "string" ? record.meta.evaluation : null,
+      evaluation: result?.evaluation ?? null,
+      ...(occasion ? { occasion } : {}),
       players: players.length > 0 ? players : (previous?.players ?? []),
     };
 }

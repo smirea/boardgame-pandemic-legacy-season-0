@@ -49,7 +49,7 @@
       if (closed) return;
       const game = new GameSession({
         ...request, name, player, save: entry?.save ?? null,
-        persist: !isolated, temporary: isolated ? library : undefined,
+        persist: !isolated, temporary: isolated ? { library, replays: localRecords } : undefined,
       });
       session = game;
       if (!isolated) writeActiveSession(request);
@@ -86,10 +86,6 @@
   }
 
   function close() {
-    if (isolated && session) {
-      const record = session.exportSave()?.record;
-      if (record) localRecords.set(record.id, record);
-    }
     session?.close();
     session = undefined;
     playback = undefined;

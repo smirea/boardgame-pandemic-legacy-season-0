@@ -245,7 +245,7 @@ export function markReading(record: GameRecording, pending: Presentation | null)
 export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null, assignments?: readonly Assignment[]): CampaignSave {
   const save: CampaignSave = toSave(world);
   if (assignments?.length) save.assignments = structuredClone(assignments);
-  if (record && (world.game || pending)) {
+  if (record) {
     save.record = structuredClone(record);
     markReading(save.record, pending);
   }

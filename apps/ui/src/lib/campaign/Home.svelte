@@ -164,8 +164,8 @@
             {:else if page === "replay"}
               {#each records.slice(offset, offset + size) as record (record.id)}
                 <button class="item" type="button" onclick={() => onreplay(record.id)}>
-                  <strong>{record.monthName} · {record.evaluation ?? "In progress"}</strong>
-                  <small>{record.turns} {record.turns === 1 ? "turn" : "turns"} · {record.players.join(", ")} · {new Date(record.startedAt).toLocaleDateString()}</small>
+                  <strong>{record.monthName} · {record.occasion ?? record.evaluation ?? "In progress"}</strong>
+                  <small>{record.occasion ? "" : `${record.turns} ${record.turns === 1 ? "turn" : "turns"} · `}{record.players.join(", ")} · {new Date(record.startedAt).toLocaleDateString()}</small>
                 </button>
               {:else}<p>Recorded missions will appear here.</p>{/each}
               {@render pages()}

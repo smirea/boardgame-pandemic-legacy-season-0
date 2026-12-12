@@ -7,6 +7,7 @@
   import Campaign from "#lib/game/Campaign.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { LoadedReplay } from "#lib/session/replay.ts";
+  import { recordedResult } from "#lib/session/replays.ts";
   import { ReplaySessionView } from "#lib/session/replay.svelte.ts";
 
   let { replay, assets, onexit }: {
@@ -83,7 +84,7 @@
     {/key}
   </div>
   <div class="controls">
-    <ReplayTransport {frame} {total} {playing} {speed} markers={replay.markers} turn={current.world.game?.turn ?? (frame === total ? current.world.campaign.results.at(-1)?.turns : 0) ?? 0}
+    <ReplayTransport {frame} {total} {playing} {speed} markers={replay.markers} turn={current.world.game?.turn ?? (frame === total ? recordedResult(replay.record, current.world)?.turns : 0) ?? 0}
       clock={formatReplayClock(elapsed)} onseek={seek} onplay={toggle} onturn={turn}
       onspeed={() => speed = REPLAY_SPEEDS[(REPLAY_SPEEDS.findIndex((v) => v === speed) + 1) % REPLAY_SPEEDS.length]!} />
     <button type="button" onclick={onexit}>Close replay</button>

@@ -15,6 +15,7 @@ import {
 } from "@repo/game";
 import { disclosedWorld, parseCampaignSave, presentTransition, resumePresentation, saveCampaign } from "./presentation";
 import { loadReplay } from "./replay";
+import { describeReplay } from "./replays";
 
 test("an interrupted recording ends at the shared reading and hides later cards and consequences", () => {
   const engine = createGameSession({ seed: 8 });
@@ -69,6 +70,29 @@ test("a saved Prologue keeps its recording through the last debrief even after t
   const save = parseCampaignSave(saveCampaign(after, pending, recording));
   expect(save.record).toBeDefined();
   expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(pending.moments[0]!);
+
+  const complete = parseCampaignSave(saveCampaign(after, null, save.record));
+  expect(complete.record).toBeDefined();
+  const last = loadReplay(complete.record).frames.at(-1)!;
+  expect(last.moment).toBeNull();
+  expect(last.world.campaign.results).toEqual(after.campaign.results);
+});
+
+test("a recording started during upgrades keeps the completed mission's result when the next attempt opens", () => {
+  const engine = createMilestoneScenario("january-upkeep", { playerCount: 2, seed: 42 });
+  const initial = engine.state.world;
+  const recording = createRecording(toSave(initial));
+  for (const { player } of initial.table.seats) {
+    const before = engine.state.world;
+    const command = { type: "FINISH_UPKEEP", player } as const;
+    engine.dispatch(command);
+    recordGameStep(recording, before, engine.state.world, command);
+  }
+  const result = initial.campaign.results.at(-1)!;
+  const archive = describeReplay(recording, engine.state.world);
+  expect(archive.evaluation).toBe(result.evaluation);
+  expect(archive.attempt).toBe(result.attempt);
+  expect(archive.turns).toBe(result.turns);
 });
 
 test("January waits for the group to sign the first passports before disclosing their objectives", () => {
