@@ -51,6 +51,7 @@
   } = $props();
 
   const table = new Table();
+  $effect(() => { table.stage.speed = session.playbackRate; });
   const view = $derived(session.view!);
   const game = $derived(view.game);
   const viewer = $derived(view.viewerSeat ?? game?.active);
@@ -232,6 +233,7 @@
       {#key site}
         <div class="blueprint" transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
           <Blueprint {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
+            ontransition={listener => session.onTransition(listener)} speed={session.playbackRate}
             onclose={() => showSite()}
             onroom={passive ? undefined : room}
             onedge={passive ? undefined : id => room(game.corridors.find(r => r.edgeId === id)!.toRoom)}

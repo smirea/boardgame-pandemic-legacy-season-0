@@ -34,6 +34,7 @@ export class ReplaySessionView implements SessionView {
   revision = $state("replay");
   moment = $state.raw<Moment | null>(null);
   readonly readOnly = true;
+  playbackRate = $state(1);
   #listeners = new Set<(cues: readonly AnimationCue[], view: PlayerView) => void>();
   readonly notice = null;
   readonly lastCues: readonly AnimationCue[] = [];

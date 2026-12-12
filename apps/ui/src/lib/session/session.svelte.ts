@@ -109,6 +109,7 @@ type HostEnvelope = Omit<TableSnapshot, "view"> & {
 
 export interface SessionView {
   readonly readOnly?: boolean;
+  readonly playbackRate: number;
   readonly view: PlayerView | null;
   readonly status: ConnectionStatus;
   readonly mode: Mode;
@@ -189,6 +190,7 @@ function operativeFor(
 }
 
 export class GameSession implements SessionView {
+  readonly playbackRate = 1;
   view = $state.raw<PlayerView | null>(null);
   status = $state<ConnectionStatus>("connecting");
   peers = $state.raw<PeerInfo[]>([]);
