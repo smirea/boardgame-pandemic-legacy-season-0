@@ -8,6 +8,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
+  import TableTalk from "#lib/communication/TableTalk.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -134,6 +135,9 @@
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   <BoardSurface {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} onbox={() => onbox?.()} />
   {#if game && viewer}
+    {#if !session.readOnly}
+      <TableTalk {session} {palette} surface={table.surface} hidden={passive || !!detail} />
+    {/if}
     <div class="top">
       <button class="date" type="button" onclick={onmenu}>
         <span>{view.campaign.monthName}</span>

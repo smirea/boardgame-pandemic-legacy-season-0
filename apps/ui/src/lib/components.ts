@@ -19,6 +19,7 @@ export { default as Blueprint } from "./infiltration/Blueprint.svelte";
 export { default as Station } from "./campaign/Station.svelte";
 export { default as Resolution } from "./resolution/Resolution.svelte";
 export { default as Campaign } from "./game/Campaign.svelte";
+export { default as TableTalk } from "./communication/TableTalk.svelte";
 export { default as GameTable } from "./game/GameTable.svelte";
 export { default as Desk } from "./scene/Desk.svelte";
 export { default as Miniature } from "./scene/parts/Miniature.svelte";
