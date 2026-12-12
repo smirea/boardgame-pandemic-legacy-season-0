@@ -4,6 +4,7 @@ export { default as AgentPortrait } from "./agents/AgentPortrait.svelte";
 export { default as CitySpread } from "./game/CitySpread.svelte";
 export { default as CityMarker } from "./board/CityMarker.svelte";
 export { default as DrawPile } from "./cards/DrawPile.svelte";
+export { default as ThreatSpread } from "./cards/ThreatSpread.svelte";
 export { default as GameBox } from "./packages/GameBox.svelte";
 export { default as PlayingCard } from "./cards/PlayingCard.svelte";
 export { default as RegionPatternDefs } from "./design/RegionPatternDefs.svelte";

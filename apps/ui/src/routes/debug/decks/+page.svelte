@@ -1,6 +1,8 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { createMilestoneScenario, MILESTONES, type MilestoneId } from "@repo/game";
+  import { createMilestoneScenario, MILESTONES, type MilestoneId, viewFor, type World } from "@repo/game";
+  import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
+  import { draw, intensify, send, spreadScenario } from "./threat.ts";
   import DrawPile from "#lib/cards/DrawPile.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { drawPiles, stacks, type CardGroup } from "#lib/cards/catalog.ts";
@@ -21,6 +23,21 @@
   const campaign = $derived(drawPiles(createMilestoneScenario(milestone, { playerCount: players, seed }).state.world));
   const lists = $derived([{ title: "Campaign", decks: campaign }, { title: "Physical decks", decks: stacks }]);
   const held = $derived(selected?.cards[count - 1]);
+
+  let experiment = $state<HTMLDialogElement>();
+  let world = $state.raw<World>();
+  let viewer = $state("p1");
+  const view = $derived(world && viewFor(world, viewer));
+
+  function reset(kind: Parameters<typeof spreadScenario>[0]) {
+    world = spreadScenario(kind);
+    viewer = kind === "Tracking" ? "p2" : "p1";
+    experiment?.showModal();
+  }
+
+  function order(order: string[]) {
+    world = send(world!, { type: "DECIDE", player: viewer, answer: { t: "forecast", order } });
+  }
 
   function jump(id: string) {
     active = id;
@@ -71,6 +88,7 @@
           {#each [2, 3, 4] as n (n)}<option value={n}>{n} players</option>{/each}
         </select>
         <button type="button" onclick={() => seed++}>New deal · {seed}</button>
+        <button class="play" type="button" onclick={() => reset("Forecast")}>Threat spread</button>
         <span>Choose a card to draw from that position</span>
       </header>
       <div class="gallery" bind:this={gallery}>
@@ -107,6 +125,27 @@
         {/each}
       </div>
     </div>
+
+    <dialog class="experiment" bind:this={experiment} aria-label="Threat spread" onclose={() => world = undefined}>
+      {#if view && world}
+        <div class="controls">
+          {#each ["Forecast", "Tracking", "Infection", "Last card"] as const as kind (kind)}
+            <button type="button" onclick={() => reset(kind)}>{kind}</button>
+          {/each}
+          <select aria-label="Viewer" bind:value={viewer}>
+            {#each view.table.seats as seat (seat.player)}
+              <option value={seat.player}>{seat.name}</option>
+            {/each}
+            <option value="spectator">Spectator</option>
+          </select>
+          <button type="button" disabled={!!view.game?.pendingTop || !view.game?.threatDiscard.length} onclick={() => world = intensify(world!)}>Intensify</button>
+          <button type="button" disabled={!!view.game?.pendingTop || !view.game?.threatDeckCount} onclick={() => world = draw(world!)}>Draw threat</button>
+        </div>
+        <div class="spread">
+          <ThreatSpread {view} {stock} onorder={order} onclose={() => experiment?.close()} />
+        </div>
+      {/if}
+    </dialog>
 
     <dialog bind:this={dialog} aria-label="Draw sequence" onclose={() => { selected = undefined; }}>
       {#if selected}
@@ -170,6 +209,9 @@
   section p { margin-bottom: var(--space-2); }
   dialog { margin: auto; padding: var(--space-3) var(--space-6) var(--space-6); background: var(--surface-desk); color: var(--ink-primary); }
   dialog::backdrop { background: var(--signal-attention-halo); }
+  .experiment { width: 94vw; }
+  .experiment .controls { margin-bottom: var(--space-3); }
+  .spread { height: 66vh; }
   .stage { display: grid; grid-template-columns: min(58vw, 94vh) 21rem; align-items: center; gap: var(--space-6); padding: var(--space-6) 0 var(--space-10); }
   .copy { max-height: 56vh; overflow: auto; line-height: 1.35; }
   .copy p { margin-top: var(--space-2); white-space: pre-line; }

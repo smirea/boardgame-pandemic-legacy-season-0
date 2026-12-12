@@ -1,0 +1,150 @@
+<script lang="ts">
+  import { tick } from "svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { pack, type PlayerView, type ThreatCard } from "@repo/game";
+  import { threatCard } from "./catalog.ts";
+  import type { CardStock } from "./print.ts";
+  import PlayingCard from "./PlayingCard.svelte";
+
+  let { view, stock, onorder, onclose }: {
+    view: PlayerView;
+    stock: CardStock;
+    onorder?: (order: string[]) => void;
+    onclose?: () => void;
+  } = $props();
+
+  const pending = $derived(view.game?.pendingTop);
+  const forecast = $derived(pending?.t === "forecast" ? pending : null);
+  const source = $derived(forecast?.cards ?? view.game?.peekedThreatCards ?? []);
+  const editable = $derived(!!onorder && !!forecast && forecast.seat === view.viewerSeat && source.length > 0);
+  const owner = $derived(view.table.seats.find(s => s.seat === forecast?.seat));
+  let draft = $derived(editable ? source : []);
+  const cards = $derived(editable ? draft : source);
+  let selected = $state.raw<ThreatCard>();
+  const picked = $derived(selected && cards.includes(selected) ? selected : undefined);
+  let dragging = $state<string>();
+  let destination = $state<number>();
+  const rows = $derived(Math.ceil(cards.length / 6));
+
+  function name(card: ThreatCard) {
+    return pack.cityById[card.city].name + (card.kind === "infection" ? " · Infection" : "");
+  }
+
+  function move(id: string, to: number) {
+    selected = undefined;
+    dragging = undefined;
+    destination = undefined;
+    const from = cards.findIndex(c => c.id === id);
+    if (!editable || from < 0 || from === to || to < 0 || to >= cards.length) return;
+    const next = [...cards];
+    next.splice(to, 0, ...next.splice(from, 1));
+    draft = next;
+  }
+
+  async function key(event: KeyboardEvent & { currentTarget: HTMLButtonElement }, id: string, i: number) {
+    const to = event.key === "ArrowLeft" ? i - 1 : event.key === "ArrowRight" ? i + 1
+      : event.key === "Home" ? 0 : event.key === "End" ? cards.length - 1 : null;
+    if (to === null) return;
+    event.preventDefault();
+    const button = event.currentTarget;
+    move(id, to);
+    await tick();
+    button.focus({ preventScroll: true });
+  }
+</script>
+
+<section aria-label="Threat deck" {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
+  <header>
+    <h2>{forecast ? "Forecast" : "Known threats"}</h2>
+    {#if onclose}<button type="button" onclick={onclose}>Close</button>{/if}
+  </header>
+  {#if cards.length}
+    <div class="tray">
+      <ol style:--columns={Math.ceil(cards.length / rows)} style:--rows={rows}>
+        {#each cards as card, i (card.id)}
+          <li class:target={destination === i}>
+            <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
+            {#if editable && cards.length > 1}
+              <button
+                class="piece"
+                type="button"
+                draggable="true"
+                aria-label={`${name(card)}, ${i + 1} of ${cards.length}${i === 0 ? ", top" : ""}`}
+                aria-pressed={picked === card}
+                onclick={() => picked ? move(picked.id, i) : selected = card}
+                onkeydown={e => key(e, card.id, i)}
+                ondragstart={e => {
+                  selected = undefined;
+                  dragging = card.id;
+                  e.dataTransfer?.setData("text/plain", String(i + 1));
+                }}
+                ondragover={e => {
+                  if (!dragging) return;
+                  e.preventDefault();
+                  destination = i;
+                }}
+                ondragleave={() => destination = undefined}
+                ondragend={() => { dragging = undefined; destination = undefined; }}
+                ondrop={e => {
+                  e.preventDefault();
+                  if (dragging) move(dragging, i);
+                }}
+              >
+                <PlayingCard {stock} card={threatCard(card)} />
+              </button>
+            {:else}
+              <PlayingCard {stock} card={threatCard(card)} />
+            {/if}
+          </li>
+        {/each}
+      </ol>
+    </div>
+  {:else}
+    <p>{view.viewerSeat ? "No known cards on top." : "Only seated players can inspect the deck."}</p>
+  {/if}
+  <footer>
+    {#if editable}
+      {#if cards.length > 1}
+        <p>{picked ? "Choose a position or use ← and → to move the card." : "Drag a card or use ← and → to move it."}</p>
+        <button type="button" disabled={cards === source} onclick={() => { draft = source; selected = undefined; }}>Reset</button>
+      {/if}
+      <button type="button" class="commit" onclick={() => onorder?.(cards.map(c => c.id))}>Confirm order</button>
+    {:else if forecast && owner}
+      <p>{owner.name} chooses the order.</p>
+    {/if}
+  </footer>
+</section>
+
+<style>
+  section {
+    width: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: var(--space-5); gap: var(--space-4); color: var(--ink-primary);
+    background: var(--surface-panel); box-shadow: var(--shadow-document);
+    font-variant-numeric: tabular-nums;
+  }
+  header, footer { display: flex; align-items: center; gap: var(--space-4); }
+  header { justify-content: space-between; }
+  footer { justify-content: center; }
+  h2 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; }
+  section > p { place-self: center; }
+  .tray { container-type: size; display: grid; place-items: center; }
+  ol {
+    --width: min(var(--card-width-2xl), (100cqh / var(--rows) - var(--space-14)) * 5 / 7);
+    display: grid; grid-template-columns: repeat(var(--columns), minmax(0, var(--width)));
+    gap: var(--space-4); width: 100%; justify-content: center;
+  }
+  li { display: grid; gap: var(--space-2); }
+  strong {
+    justify-self: center; padding: 0 var(--space-3); font-size: var(--font-size-card-title);
+    font-family: var(--font-display); letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  li:first-child strong, .commit { background: var(--surface-saffron); color: var(--ink-paper); }
+  button { cursor: pointer; }
+  header button, footer button { padding: var(--space-2) var(--space-4); font-weight: 600; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  header button:hover, footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  .piece { display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
+  .piece :global(*) { pointer-events: none; }
+  .piece:hover, .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
+  .target .piece, .piece[aria-pressed="true"] { outline: 0.2rem solid var(--signal-attention); outline-offset: var(--space-1); }
+</style>
