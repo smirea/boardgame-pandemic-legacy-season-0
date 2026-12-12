@@ -1192,12 +1192,7 @@ export function escalationIncludesPursuit(world: World): boolean {
   return hasRule(world.campaign, "X") && !!world.game?.objectives.some((o) => o.kind === "pursuit" && o.status === "active");
 }
 
-/** Rule X: Add a Pursuit token to every city adjacent to a city already containing a Pursuit token. */
-function resolveEscalationPursuitStep(world: World): void {
-  const game = world.game!;
-  const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
-  if (!pursuitObj) return;
-
+export function pursuitSpread(game: Game) {
   const existing = pack.cities.filter((ct) => game.locations[ct.id].pursuit).map((ct) => ct.id);
   const toAdd = new Set<CityId>();
   const blocked = new Map<CityId, "checkpoint" | "active team">();
@@ -1217,20 +1212,24 @@ function resolveEscalationPursuitStep(world: World): void {
   }
   for (const city of toAdd) blocked.delete(city);
 
-  let failedReason: string | null = null;
-  const placed: CityId[] = [];
-  for (const city of toAdd) {
-    if (game.supplies.pursuitTokens <= 0) {
-      failedReason = "Needed to place a Pursuit token but supply is empty";
-      break;
-    }
+  const placed = [...toAdd].slice(0, game.supplies.pursuitTokens);
+  const soviet = placed.filter(city => cityDef(city).affiliation === "soviet");
+  return { placed, blocked, soviet, shortfall: toAdd.size - placed.length };
+}
+
+function resolveEscalationPursuitStep(world: World): void {
+  const game = world.game!;
+  const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
+  if (!pursuitObj) return;
+
+  const { placed, blocked, soviet, shortfall } = pursuitSpread(game);
+  for (const city of placed) {
     game.locations[city].pursuit = true;
     game.supplies.pursuitTokens -= 1;
-    placed.push(city);
-    if (cityDef(city).affiliation === "soviet") {
-      failedReason = `Pursuit token reached Soviet city ${cityDef(city).name}`;
-    }
   }
+  const reached = soviet.at(-1);
+  const failedReason = shortfall ? "Needed to place a Pursuit token but supply is empty"
+    : reached ? `Pursuit token reached Soviet city ${cityDef(reached).name}` : null;
 
   const blockedNote =
     blocked.size > 0

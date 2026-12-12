@@ -1,6 +1,6 @@
 import {
   aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, type RestrictionId,
-  type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
+  type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
@@ -279,6 +279,11 @@ export function threatNames(cards: readonly Pick<ThreatCard, "kind" | "city">[])
   return cards.map(c => pack.cityById[c.city].name + (c.kind === "infection" ? " (Infection)" : "")).join(", ");
 }
 
+export function pursuitWarning(spread: NonNullable<ObjectiveView["pursuit"]>) {
+  if (spread.shortfall) return `Objective fails · Short by ${spread.shortfall}`;
+  if (spread.soviet.length) return `Objective fails · Reaches ${spread.soviet.map(id => pack.cityById[id].name).join(", ")}`;
+}
+
 export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
   switch (pending.step) {
     case "increase": {
@@ -299,10 +304,16 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
         ? `Shuffle ${threatNames(game.threatDiscard)} onto the Threat deck.`
         : `Shuffle ${game.threatDiscard.length} discarded cards onto the Threat deck.`,
     };
-    case "pursuit": return {
-      action: "Spread pursuit",
-      detail: "Follow each lead to the cities next to it.",
-    };
+    case "pursuit": {
+      const spread = game.objectives.find(o => o.pursuit)?.pursuit;
+      if (!spread) return { action: "Continue", detail: "No active Pursuit." };
+      return {
+        action: spread.needed ? "Spread pursuit" : "Continue",
+        detail: pursuitWarning(spread) ?? (spread.needed
+          ? `Place ${spread.needed} Pursuit token${spread.needed === 1 ? "" : "s"} in adjacent cities.`
+          : "All routes blocked. No tokens to place."),
+      };
+    }
   }
 }
 

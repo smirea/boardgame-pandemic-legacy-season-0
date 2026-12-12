@@ -4,6 +4,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
 
   let { view, palette, choosing, pinned, onpreview, oninspect }: {
@@ -59,6 +60,7 @@
         </button>
       {/snippet}
       <p>{o.description}</p>
+      {#if o.pursuit}<p>{SYMBOL_BY_ID.pursuit.meaning}</p>{/if}
       {#if o.acquireRule}<p>{o.acquireRule}</p>{/if}
       {#if o.identify}<p>Identify · {o.identify}</p>{/if}
     </InspectSlip>

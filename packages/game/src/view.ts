@@ -2,7 +2,7 @@ import { infiltrationReachability, type CorridorReachability } from "./ui";
 import { actionCost, actionLimit, cardsByAffiliation, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
 import { debriefErrata, pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
-import { escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
+import { escalationIncludesPursuit, pursuitSpread, reserveCards, surveillanceAtTurnStart } from "./flow";
 import {
   activeAssets,
   activeTeamsInCity,
@@ -95,6 +95,7 @@ export type ObjectiveView = {
   trialRequireAll?: boolean;
   trialIntensity?: number;
   pursuitStartCity?: CityId;
+  pursuit?: { needed: number; soviet: CityId[]; shortfall: number };
   eliminatedCities: CityId[];
   infiltrationSite?: InfiltrationSiteId;
   infiltrationRoom?: RoomId;
@@ -617,6 +618,8 @@ export function viewFor(
             const oversight = o.status === "active" && usesAcquireTargets(o) && g.activeRestrictions.includes("oversight-required")
               ? pack.restrictionById["oversight-required"] : undefined;
             const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
+            const spread = o.kind === "pursuit" && o.status === "active" && hasRule(c, "K") && hasRule(c, "X")
+              ? pursuitSpread(g) : undefined;
             const search = o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
               ? identifyRequirements(world, g.active, o.unknownRegion) : undefined;
             return {
@@ -642,6 +645,7 @@ export function viewFor(
               trialRequireAll: o.trialRequireAll,
               trialIntensity: o.trialIntensity,
               pursuitStartCity: o.pursuitStartCity,
+              ...(spread && { pursuit: { needed: spread.placed.length + spread.shortfall, soviet: spread.soviet, shortfall: spread.shortfall } }),
               eliminatedCities: o.eliminatedCities,
               infiltrationSite: o.infiltrationSite,
               infiltrationRoom: o.infiltrationRoom,

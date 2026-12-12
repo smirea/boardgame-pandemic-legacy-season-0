@@ -157,3 +157,20 @@ For the reordered Threats case give Agent 1 Forecast and Counter-Intelligence be
 ### Game End before the budget vote
 
 Fixed after `ea289a3`. At both laptop sizes on the built October Table, declined the goggles and confirmed. Atlanta moved to Threat discard. The Khartoum Infection card lifted from Game End, showed “Keep for future games” and returned to the reserve. Only then did Debrief complete open. Pressing Escape before the vote and inspecting Decks now showed 26 Threat discards and zero Game End cards. The [calendar and grade](sound-check.md#evaluation-and-month-handoff) were checked through the budget as well.
+
+## Inspecting Pursuit · December 12
+
+After `390aba1` I used a copy of the July start in Table and in a separate saved campaign. At 1440×932 and 1728×1117, keyboard focus explained clearing a token with a matching team and spreading one step at Escalation. Enter showed the Allied team needed in Los Angeles, both ways the objective could fail and four tokens needed from eleven. Show on map marked the city. No hidden draws entered the calculation.
+
+For six independent May rehearsals I staged the final Pursuit decision, cleared other teams, then checked the forecast against the resolved log. The CLI verified all six commands, end states and recordings.
+
+| Staged board | Preview and result |
+| --- | --- |
+| Paris alone | Five placements including East Berlin and Prague. Failed and read 202. |
+| Paris, Checkpoints to East Berlin and Prague, active team in London | Two placements in Madrid and Rome. Objective stayed active. |
+| Paris and London, Paris–Madrid blocked, active team in New York | Four placements. Madrid received one token via London. East Berlin and Prague caused failure. |
+| Same Paris defenses as the second case plus Allied teams in Rome and Madrid | One placement. An Allied team in neutral Madrid could not block it. |
+| Replace the Madrid team with Neutral | All routes blocked, no placements. |
+| Twelve tokens out including Paris, London and Rome | Ten needed, none in supply. Failed and read 202. |
+
+In the built Table at both sizes I opened the objective, compared the warnings with the order, then resolved the five, two, zero and short-supply cases. I also imported the two failure setups on the Home screen and played them through to the voice controls. The twelve-city sheet fit without document scroll. The next spread can still change when a team moves or a Checkpoint changes. These were isolated copies and staged Escalations.

@@ -24,6 +24,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import BoardSurface from "./BoardSurface.svelte";
   import type { SwapHand } from "./VoteStrip.svelte";
   import FieldNotes from "./FieldNotes.svelte";
@@ -32,7 +33,7 @@
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
   import { cityContext, cityFacts } from "#lib/board/cityInfo.ts";
-  import { destination, immediate, involves, nameOf, orders } from "./orders.ts";
+  import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
   import { entryText, historyCard, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -534,6 +535,14 @@
                 {#if o.acquireRule}<p><strong>{o.acquireRule}</strong></p>{/if}
                 {#if o.identify}<p><strong>Identify city</strong> · {o.identify}</p>{/if}
                 {#if o.hint}<p>{o.hint}</p>{/if}
+                {#if o.pursuit}
+                  <p class="pursuit"><InlineSymbol id="pursuit" /> {SYMBOL_BY_ID.pursuit.meaning}</p>
+                  <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
+                  {@const warning = pursuitWarning(o.pursuit)}
+                  <p class="spread"><strong>{game.pendingTop?.t === "escalation" ? "This Escalation" : "Next Escalation"}</strong> · {o.pursuit.needed} needed · {game.supplies.pursuitTokens} in supply
+                    {#if warning}<strong> · {warning}</strong>{/if}
+                  </p>
+                {/if}
                 {#if o.status !== "active"}
                   <h3>{o.status}{o.revealedTargetCity ? " · " + pack.cityById[o.revealedTargetCity].name : ""}</h3>
                 {:else if o.positions.length}
@@ -546,7 +555,9 @@
                     <CitySpread cities={o.positions.map(p => p.city)} onpick={city => locate(o, city)}>
                       {#snippet marker(city)}
                         {@const p = o.positions.find(p => p.city === city)!}
-                        {#if p.required}
+                        {#if o.pursuit}
+                          <strong>{palette.affiliation[pack.cityById[city].affiliation].label} team</strong>
+                        {:else if p.required}
                           <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · {p.active >= p.required ? "✓ " : ""}{p.active}/{p.required}</strong>
                         {/if}
                       {/snippet}
@@ -681,6 +692,9 @@
   .paper-body { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
+  .pursuit { margin-block: var(--space-3); }
+  .spread { margin-top: var(--space-3); font-variant-numeric: tabular-nums; }
+  .spread strong + strong { color: var(--ink-stamp-soviet); }
   .locations { display: flex; align-items: baseline; justify-content: space-between; }
   .locations span { font-size: var(--font-size-label); }
   .targets { --city-width: 16.5rem; margin-block: var(--space-3) var(--space-5); }
