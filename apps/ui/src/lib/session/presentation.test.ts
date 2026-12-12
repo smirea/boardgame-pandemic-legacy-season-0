@@ -422,3 +422,23 @@ test("backups reject unplayable archived attempts before they can replace a camp
     expect(() => parseCampaignSave({ ...saved, pendingReplays: [{ ...earlier, ...broken }] })).toThrow();
   }
 });
+
+test("Help from Sabik enters Operations after the shared reading and leaves as soon as it is torn", () => {
+  const before = createMilestoneScenario("january-play", { playerCount: 2 }).state.world;
+  const issued = structuredClone(before);
+  readDebrief(issued, 189);
+  const card = pack.legacyArchive["legacy/06-02"]!;
+  pushReading(issued, "legacy", card.id, "", card.front);
+  const arriving = presentTransition(before, issued)!;
+  const read = arriving.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "operations/81");
+  expect(disclosedWorld(arriving, read).campaign.helpFromSabikBoxesLeft).toBeNull();
+  expect(disclosedWorld(arriving, read + 1).campaign.helpFromSabikBoxesLeft).toBe(3);
+
+  issued.campaign.helpFromSabikBoxesLeft = 1;
+  const spent = structuredClone(issued);
+  spent.campaign.helpFromSabikBoxesLeft = null;
+  const leaving = presentTransition(issued, spent)!;
+  expect(disclosedWorld(leaving).campaign.helpFromSabikBoxesLeft).toBe(0);
+  const torn = leaving.moments.findIndex(m => m.kind === "handling" && m.step === "destroyed");
+  expect(disclosedWorld(leaving, torn).campaign.helpFromSabikBoxesLeft).toBeNull();
+});

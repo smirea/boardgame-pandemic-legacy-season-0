@@ -680,6 +680,9 @@ export function viewFor(
 
 export function readingForPlayers(entry: ReadingEntry, line?: number, door41Placed = false): ReadingEntry {
   const { ref, text } = entry;
+  if (ref === "debrief/190" || ref === "debrief/206") {
+    return { ...entry, text: text.replace("Move all three City cards", "Move all four City cards") };
+  }
   if (door41Placed && ref === "pearl/door-8") return { ...entry, text: pearlAreaText(8, true) };
   if (ref === "box/0003") {
     // Only the loose inserts are visible when the box opens. Room text arrives via individual doors.

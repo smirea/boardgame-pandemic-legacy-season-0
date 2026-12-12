@@ -141,11 +141,12 @@
     status = "Reading " + c.readingsCount;
   }
 
-  function activeOrders() {
+  function activeOrders(left: number | null, alone = false) {
     const next = structuredClone(full);
-    next.game!.activeRestrictions = [...next.campaign.restrictions];
-    next.game!.ignoredRestrictionsThisTurn = ["erratic"];
-    present(next, "operations", "Active restrictions · Erratic ignored this turn");
+    next.game!.activeRestrictions = alone ? [] : [...next.campaign.restrictions];
+    next.game!.ignoredRestrictionsThisTurn = alone ? [] : ["erratic"];
+    next.campaign.helpFromSabikBoxesLeft = left;
+    present(next, "operations", alone ? "Only Help from Sabik" : "Active restrictions · Erratic ignored this turn");
   }
 
   function at(id: MilestoneId, mode: Section = section === "decision" ? "manual" : section) {
@@ -260,7 +261,11 @@
       <button type="button" onclick={() => at("january-postgame", "player")}>Player discard</button>
       <button type="button" onclick={() => at("january-postgame", "end")}>Game end area</button>
       <button type="button" onclick={() => present(full, "reserve", "All reserve items")}>Full reserve</button>
-      <button type="button" onclick={activeOrders}>All active Operations</button>
+      <button type="button" onclick={() => activeOrders(2)}>All active Operations</button>
+      <button type="button" onclick={() => activeOrders(null)}>Restrictions without Help</button>
+      {#each [3, 2, 1] as left (left)}
+        <button type="button" onclick={() => activeOrders(left, true)}>Help from Sabik alone · {left} left</button>
+      {/each}
       <button type="button" onclick={() => { history.omit = [223]; show("06-01"); }}>No May report</button>
       <button type="button" onclick={() => { history.omit = [210, 223, 123]; show("10-05"); }}>No field reports</button>
       <button type="button" onclick={() => { history.omit = ["04-01"]; show("05-06"); }}>Missing transmission</button>

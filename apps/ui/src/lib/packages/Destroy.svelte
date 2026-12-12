@@ -1,5 +1,6 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import PencilMarks from "#lib/cards/PencilMarks.svelte";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { originalSide } from "#lib/cards/catalog.ts";
   import FieldReport from "#lib/files/FieldReport.svelte";
@@ -20,11 +21,11 @@
   const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
   const marks = $derived.by(() => {
     if (!print || task.item !== "card") return;
-    if (task.ref === "operations/81") return [[99, 786], [201, 782], [305, 778]];
+    if (task.ref === "operations/81") return { card: task.ref, count: 3 } as const;
     if (task.ref !== "legacy/03-07") return;
     const remaining = view.campaign.discretionaryBudgetBoxesLeft;
     const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
-    return [[66, 799], [146, 799], [226, 799]].slice(0, remaining === null ? 3 : 3 - remaining + spent);
+    return { card: task.ref, count: remaining === null ? 3 : 3 - remaining + spent } as const;
   });
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
@@ -149,13 +150,7 @@
             </span>
           {:else if print}
             <ArchivePrint src={print} label={task.label} />
-            {#if marks?.length}
-              <svg class="marks" viewBox="0 0 725 1022" aria-hidden="true">
-                {#each marks as [x, y], index (x)}
-                  <path transform={`translate(${x} ${y}) rotate(${index * 4 - 4})`} d="M-25 -4 Q-15 9 -8 25 Q12 -10 37 -36" />
-                {/each}
-              </svg>
-            {/if}
+            {#if marks?.count}<PencilMarks {...marks} />{/if}
           {:else}
             <strong style:background-image={`url(${stock})`}>{task.label}</strong>
           {/if}
@@ -164,7 +159,7 @@
     {/if}
   </button>
   {#if face || restrictions.length}
-    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{marks ? ` ${marks.length} of 3 boxes checked.` : ""}</span>
+    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{marks ? ` ${marks.count} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}
@@ -207,16 +202,6 @@
   .insert { container-type: inline-size; background-size: cover; color: var(--ink-paper); text-align: left; }
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
-  .marks {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    fill: none;
-    stroke: var(--ink-pencil);
-    stroke-width: 7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
   .restrictions { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
   .restrictions > span { grid-template-rows: repeat(var(--behind), 12.5cqw) auto; }

@@ -2,6 +2,7 @@
   import { tick } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { getCard } from "#lib/cards/catalog.ts";
+  import PencilMarks from "#lib/cards/PencilMarks.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock } from "#lib/cards/print.ts";
   import type { Folder } from "#lib/game/surfaces.ts";
@@ -229,7 +230,7 @@
               {/if}
             </header>
             {#if card && stock && transcript !== key}
-              <div class="print" class:landscape={card.face.kind === "operations"}>
+              <div class="print" class:landscape={card.face.kind === "operations" && leaf.sabikChecks === undefined}>
                 {#await stock then ready}
                   {#if leaf.references}
                     <button type="button" class="enlarge" aria-label="Enlarge reference card" onclick={() => enlargement?.showModal()}>
@@ -240,6 +241,11 @@
                         <PlayingCard stock={ready} {card} />
                       </button>
                     </dialog>
+                  {:else if leaf.sabikChecks !== undefined}
+                    <div class="checked-card">
+                      <PlayingCard stock={ready} {card} />
+                      <PencilMarks card="operations/81" count={leaf.sabikChecks} />
+                    </div>
                   {:else}
                     <PlayingCard stock={ready} {card} />
                   {/if}
@@ -336,6 +342,7 @@
   .print, .pane { min-height: 0; flex: 1; overflow: clip; }
   .print { container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
   .print :global(.playing-card) { width: min(100cqw, 70cqh); }
+  .checked-card { position: relative; display: grid; }
   .reference { padding: var(--space-3); gap: var(--space-2); }
   .issued { display: flex; flex-wrap: wrap; gap: var(--space-1); }
   .issued button { display: flex; max-width: 100%; overflow-wrap: anywhere; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); font-weight: 600; }

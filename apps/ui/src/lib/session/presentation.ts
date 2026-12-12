@@ -109,6 +109,12 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
   const decision = topDecision(before);
   const current = before.campaign;
   const next = after.campaign;
+  if (current.helpFromSabikBoxesLeft === 1 && next.helpFromSabikBoxesLeft === null) {
+    const filed = structuredClone(before);
+    filed.campaign.helpFromSabikBoxesLeft = 0;
+    if (filed.game && after.game) filed.game.ignoredRestrictionsThisTurn = [...after.game.ignoredRestrictionsThisTurn];
+    return filed;
+  }
   if (decision?.t === "place-counter-surveillance") {
     const mark = cues.find(cue => cue.cue === "surveillance-changed" && cue.to < cue.from);
     if (mark?.cue !== "surveillance-changed") return;
@@ -356,6 +362,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       }
       if (entry.kind === "operations") {
         const number = Number(entry.ref.slice("operations/".length));
+        if (number === 81) campaign.helpFromSabikBoxesLeft = 3;
         for (const cue of pending.cues[i + 1] ?? []) {
           if (cue.cue === "intel-filed" && cue.id === entry.ref) addIntelCard(world, number);
           if (cue.cue === "restriction-changed" && cue.action === "added" &&
@@ -383,6 +390,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         campaign.discretionaryBudgetBoxesLeft = null;
       }
       if (moment.step === "destroy" && task.kind === "destroy") {
+        if (task.item === "card" && task.ref === "operations/81") campaign.helpFromSabikBoxesLeft = null;
         if (task.item === "box-0005") campaign.destroyedBox0005 = true;
         if (task.item === "restrictions") clearRestrictions(world);
       }
