@@ -4,13 +4,13 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `693b5dd`, verified named assessment proposals, filed answers, keyboard voting and Event funding in a separate three-person room. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `f8b25be`, reconciled all 89 routes with the scan and verified all 27 inventory families. Six checks passed with 171 tests. July is paused at identity selection on `8434698` while the group waits for Kit. Keep this save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
 | Area | Verified in the integrated game | Still to resolve or prove |
 | --- | --- | --- |
-| A · Workbenches | 24 milestones and 25 scenarios share the production systems. Both new [December scenarios](docs/playtests/crowded-check.md) are also available on the CLI. | Reconcile the older board transcription with the scan. |
+| A · Workbenches | 24 milestones and 25 scenarios share the production systems. Both new [December scenarios](docs/playtests/crowded-check.md) are also available on the CLI. | Check unknown dispositions, poses, cues and catalog entries. |
 | B–C · Table | Group votes, seat handovers, [map controls](docs/playtests/aim-check.md) and four full hands at both laptop sizes. | Motion interruptions, campaign disclosure boundaries and remaining movement and status cues. |
 | D–E · Sessions and actions | [Recovery](docs/playtests/contracts-check.md#campaign-first-then-replay), shared payment choices, individual draws and off-turn Events exercised. | Production signaling, all interrupt paths, refusals and [effect evidence](docs/playtests/effect-check.md). |
 | F · People and files | [Simultaneous signing](docs/playtests/wardrobe-shared-check.md), [passport editing and upgrades](docs/playtests/passport-edit.md), issued booklets, [travel](docs/playtests/travel-check.md), [manual](docs/playtests/reference-check.md) and shared forms. | Verify the remaining outfit and portrait combinations at all scales with the artwork owner. |
@@ -276,7 +276,7 @@ Each row needs the normal path and evidence for its conditional outcomes. Use [t
 ## V · Independent verification and delivery
 
 - [ ] V01 Reconcile every command, phase, action, Event, decision, objective kind and animation cue with debug availability, live use and outcomes. Account for legacy compatibility paths separately. Check unsupported or impossible cases explicitly, including the decoy.
-- [ ] V02 Verify all printed families against the archive. Baseline totals include 134 ordinary and 16 sealed Legacy cards, 153 numbered debriefs, 40 numbered Operations cards plus two dividers, eight boxes, 42 dossier pockets plus entrance 47, 27 rule entries and 14 separate PEARL doors. Resolve archive exceptions from the [census](docs/game/census.json).
+- [x] V02 Verify all printed families against the archive. Baseline totals include 134 ordinary and 16 sealed Legacy cards, 153 numbered debriefs, 40 numbered Operations cards plus two dividers, eight boxes, 42 dossier pockets plus entrance 47, 27 rule entries and 14 separate PEARL doors. Resolve archive exceptions from the [census](docs/game/census.json).
 - [ ] V03 Exercise all 12 occupations, three specializations, 31 assets including individual visas, 24 liabilities, ten restrictions, 12 symptoms, Relapse, each site, issued identity, piece variant, city and relevant deck state. Count a triggered effect separately from a collected item.
 - [ ] V04 Check both sizes, quiet and crowded states, actual hit testing, keyboard completion, focus restoration, top layer, type sizes, non-color cues, contrast, motion reduction, muted play and Feedback attachments. Check idle work, load stalls, dropped frames and leaks over repeated sessions.
 - [ ] V05 Run all six [repo checks](AGENTS.md) on the integration head. Exercise the actual built app, API and network path. Validate upgrade and resume against an existing install if storage changes. Follow the owner's tests skill. No committed browser or screenshot tests.
@@ -408,6 +408,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `b48bf4e` | F01 F02 F05 · [shared wardrobe](docs/playtests/wardrobe-shared-check.md) | Twelve editable portraits held position on both laptops. A taken tile named the holder, remained focused through release and accepted the next Enter. Two players signed and filed the four with an observer present. |
 | 2026-12-12 · after `390aba1` | B03 E11 M07 · [Pursuit inspection](docs/playtests/threat-check.md#inspecting-pursuit--december-12) | Both sizes, six spreads, failures in the built Table and through Home. The forecast uses current routes and teams. |
 | 2026-12-12 · after `693b5dd` | B09 D06 E02 F08 M07 · [July setup](docs/playtests/seaside.md#july-setup--follow-through-outside-the-earned-game) | Private drafts, competing binary and scale proposals, rejoin, held Enter, withdrawal and remote Event changes verified at both laptop sizes. |
+| 2026-12-12 · after `f8b25be` | A08 V02 · [archive and map](docs/playtests/census-check.md#reconciliation-after-the-collection-audit) | All 1,242 records match the census. The generator caught the old mismatch. All 178 legal directions and 2,078 nonadjacent directions matched. Drove Lima to Mexico City and Hanoi to Manila in both built sizes. V02 closed. A08 failure checks remain. |
 
 ### Milestone follow-through
 
@@ -428,7 +429,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] M06, H03. Clarify keypad refusals.
 - [x] A04–05, A08, V02. Recover missing scans, card faces, pieces and maps in the workbenches. Expose the debrief index.
 - [x] A04–05, A08, V02. Restore portrait and travel artwork after unblocking.
-- [ ] A08, V02. Reconcile the older board transcription with the scan.
+- [x] A08, V02. Reconcile the older board transcription with the scan. See the [route comparison](docs/playtests/census-check.md#reconciliation-after-the-collection-audit).
 - [x] E01, E10–11, M03. Finish the opening nine reveals before Rule B and starting intensity. Preserve resumed opening piles.
 - [x] E08, E10. Keep both Escalations faceup until resolution. Describe the forthcoming Game End transfer on the report.
 - [x] E11, H06. Show cleared Game End piles when inspecting at Debrief complete, before voting to review the budget.

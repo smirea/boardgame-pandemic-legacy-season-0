@@ -73,3 +73,11 @@ The normal architecture check covers all 15 routes and accepts production reacha
 Neon XHigh reviewed `25c94eb`, confirmed the counts and normal browsing, and requested broader recovery evidence. I reproduced the additional failures, checked the live import graph and repeated the storage probes. Production fixes remain with the lead.
 
 All six root commands passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (154 passed) and `build`. No tests or application files changed.
+
+## Reconciliation after the collection audit
+
+On December 12 the lead compared the 15 disputed connections against the [original map](../game/media/original/42ce80cb4888fe575b0abb59db92936e6bbb296f.jpg). The eight links unique to the active list are printed. The seven unique to the older transcription are absent. Corrected the 24 affected rows in the [data](../game/records/board.json) and [readable copy](../game/records/board.md), keeping the printed protocols and Washington safehouse. The generator refused the prior disagreement. After correction, `bun run gen:content` left both generated outputs byte-identical.
+
+Compared every ordered pair of distinct cities in the record, [Renderer layout](../../apps/ui/src/lib/board/board-layout.json) and game pack. The 86 ordinary routes and six ends of three across-map routes make 89 connections. From each of the 48 cities the engine offered exactly its neighbors, accepting 178 moves and refusing 2,078. In built Table & Turns at 1440×932 and 1728×1117, drove Lima → Mexico City and Hanoi → Manila. Both action lists and arrival logs matched. Neither table nor Renderer had document overflow.
+
+Recounted 1,242 records, 1,520 faces and 821 distinct media paths. All referenced files exist. All 27 family totals and five explained publisher differences agree with the census. The archive checker resolved 1,134 references with no missing images, meshes or transcriptions. The [index sheet](print-recovery.md) is now inspectable in Story & Sound. The [print](print-recovery.md), [desk](desk-recovery.md) and [portrait](portrait-recovery.md) checks record the repairs to the earlier blocked-download cases. This closes V02. A08 still needs the failure checks for unknown dispositions, poses, cues and catalog entries.
