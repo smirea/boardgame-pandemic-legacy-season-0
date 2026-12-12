@@ -2,7 +2,10 @@
   import { onMount, untrack } from "svelte";
   import { BRIEFCASE_STICKERS, pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import Illustration from "#lib/Illustration.svelte";
+  import { printFace } from "#lib/board/paint.ts";
+  import { paintReferenceLabel } from "#lib/cards/deckCards.ts";
+  import StickerStrip from "./StickerStrip.svelte";
   import { packageStage } from "./motion.svelte.ts";
   import { labelsFor } from "./pocketPrints.ts";
   import ReferenceCards from "./ReferenceCards.svelte";
@@ -25,7 +28,7 @@
 
   const pieces = $derived(contents(item));
   const campaign = $derived(view.campaign);
-  const labels = $derived(labelsFor(item));
+  const labels = $derived(labelsFor(item).map(batch => ({ ...batch, print: paintReferenceLabel(palette, batch) })));
   const filedOnEntry = untrack(() => done);
   const { stage, play } = packageStage();
   const landed = $derived(restored || history || done || stage.poses[pieces.length - 1]?.progress === 1);
@@ -174,12 +177,12 @@
                 {#snippet trigger()}
                   <button type="button" class="parcel" style={pose(i)} onclick={() => { if (!inventory) file(); }}
                     aria-label={piece.label} aria-describedby={"action-copy-" + label} aria-disabled={!landed || !onfinish || done || submitted || inventory}>
-                    {#each batch.copies.toReversed() as copy, index (copy.id)}
+                    {#each batch.copies.toReversed() as copy, index (copy)}
                       {@const n = batch.copies.length - 1 - index}
                       {@const move = label + "-" + n}
                       {#if !arrived(n, label)}
                         <span data-copy={move} style:--offset={n} style:transform={flight(move)} aria-hidden="true">
-                          <ArchivePrint src={copy.src} label="" />
+                          <canvas {@attach printFace(batch.print)}></canvas>
                         </span>
                       {/if}
                     {/each}
@@ -196,14 +199,10 @@
               <span class="parcel" class:illustrated={piece.art || piece.stickers} style={pose(i)}>
                 {#if piece.art}
                   <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"}>
-                    <ArchivePrint src={piece.art} label={piece.label} />
+                    <Illustration src={piece.art} label={piece.label} />
                   </span>
                 {:else if piece.stickers}
-                  <span class="stickers">
-                    {#each piece.stickers as src, index (index)}
-                      <span><ArchivePrint {src} label="" /></span>
-                    {/each}
-                  </span>
+                  <StickerStrip stickers={piece.stickers} compact />
                 {/if}
                 <span class="caption"><b class={piece.kind}>{piece.mark}</b>{piece.label}</span>
               </span>
@@ -231,8 +230,6 @@
   .illustrated { flex-direction: column; align-items: start; }
   .photo { width: 15rem; height: 13rem; }
   .photo.small { width: 13rem; height: 6rem; }
-  .stickers { display: grid; grid-template-columns: repeat(4, 2.75rem); gap: var(--space-2); padding: var(--space-2); }
-  .stickers span { height: 2.75rem; }
   li, .parcel, .caption { display: flex; align-items: center; gap: var(--space-2); }
   li { justify-content: space-between; border-top: 1px solid var(--border-paper); padding: var(--space-1-5) 0; line-height: 1.15; }
   .parcel { background: var(--surface-sticker); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2); }
@@ -266,7 +263,7 @@
   .transfer b { height: auto; padding: var(--space-1); }
   .transfer .batch { display: grid; justify-content: stretch; gap: var(--space-1); }
   .batch .parcel { display: grid; position: relative; width: 100%; gap: var(--space-1); }
-  .batch .parcel::before { content: ""; grid-area: 1 / 1; width: 100%; aspect-ratio: 5.5; }
+  .batch .parcel::before { content: ""; grid-area: 1 / 1; width: 100%; aspect-ratio: 3.1; }
   .transfer li:not(.batch) strong { white-space: nowrap; border-bottom: 0.125rem solid transparent; }
   .transfer li:not(.batch) strong::before { content: "✓ "; visibility: hidden; }
   .transfer li.fixed-mark strong::before { visibility: visible; }
@@ -278,10 +275,10 @@
     left: calc(var(--offset) * 0.25rem);
     top: calc(var(--offset) * 0.2rem);
     width: calc(100% - 0.75rem);
-    aspect-ratio: 6.6;
+    aspect-ratio: 198 / 58;
     transform-origin: top left;
     box-shadow: var(--shadow-slip);
     background: var(--ink-paper);
   }
-  [data-copy] :global(img) { object-fit: fill; }
+  [data-copy] canvas { display: block; width: 100%; height: 100%; }
 </style>

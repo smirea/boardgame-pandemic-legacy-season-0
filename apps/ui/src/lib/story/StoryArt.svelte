@@ -41,7 +41,7 @@
   function watch(element: HTMLElement) {
     let current = true;
     const images = Array.from(element.querySelectorAll("img"));
-    // ArchivePrint throws even if a late error arrives after the card has left the scene.
+    // Illustration throws even if a late error arrives after the card has left the scene.
     for (const image of images) {
       image.addEventListener("error", event => event.stopImmediatePropagation(), { capture: true, once: true });
     }

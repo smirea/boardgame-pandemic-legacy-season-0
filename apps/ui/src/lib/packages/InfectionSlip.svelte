@@ -1,41 +1,48 @@
 <script lang="ts">
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { getCard, infection, originalSide } from "#lib/cards/catalog.ts";
+  import { pack } from "@repo/game";
   import type { PackageTask } from "#lib/game/surfaces.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
   let { task, written = false }: {
     task: Extract<PackageTask, { kind: "expose" } | { item: "blanks" }>;
     written?: boolean;
   } = $props();
 
-  // A blank has no city. Use the first original print of each stock, without exposing the later Outbreak rules.
-  const blanks = ["legacy/02-06", "legacy/06-09", "legacy/08-05", "legacy/09-06"];
-  const card = $derived.by(() => {
-    if (task.kind === "expose") return infection(task.city, task.intensity);
-    const id = blanks[task.intensity];
-    if (!id) throw new Error(`Missing blank Infection print for intensity ${task.intensity}`);
-    return getCard(id);
-  });
-  const front = $derived(originalSide(card, false));
-  const name = $derived(written && task.kind === "expose" ? card.title : "");
+  const name = $derived(written && task.kind === "expose" ? pack.cityById[task.city].name : "");
+  const intensity = $derived(task.intensity);
 </script>
 
-<span class="slip" class:numbered={task.intensity > 0} role="img"
-  aria-label={`${name || "Blank"} Infection card${task.intensity ? " · Starting intensity " + task.intensity : ""}`}>
-  <ArchivePrint src={front.url} label="" />
-  {#if name}<b>{name}</b>{/if}
+<span class="slip" role="img"
+  aria-label={`${name || "Blank"} Infection card${intensity ? " · Starting intensity " + intensity : ""}`}>
+  <strong>Infection <InlineSymbol id="medusa" /></strong>
+  {#if intensity}
+    <span class="cubes">
+      {#each Array(intensity) as _, i (i)}<InlineSymbol id="medusa" />{/each}
+    </span>
+    <span>Starting intensity {intensity}</span>
+    <span>During setup, put {intensity} disease {intensity === 1 ? "cube" : "cubes"} into this city.</span>
+  {/if}
+  <span class="city"><b>{name}</b>City name</span>
 </span>
 
 <style>
   .slip {
-    display: block; position: relative; width: 100%; aspect-ratio: 1022 / 725;
-    border-radius: 3% / 4%; overflow: hidden; box-shadow: var(--shadow-slip);
+    display: flex; position: relative; width: 100%; aspect-ratio: 1022 / 725;
+    flex-direction: column; align-items: center; justify-content: space-between;
+    border-radius: 3% / 4%; overflow: hidden; box-shadow: var(--shadow-slip); text-align: center;
+    background: var(--surface-map-margin); color: var(--ink-paper); border: 0.4rem solid var(--ink-paper);
+    font-size: var(--font-size-label); font-weight: 600; padding-bottom: var(--space-2);
   }
+  strong {
+    width: 100%; background: var(--ink-paper); color: var(--surface-map-margin); text-transform: uppercase;
+    font-size: var(--font-size-overlay-title); font-family: var(--font-display); padding: var(--space-1);
+    display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  }
+  .cubes { display: flex; font-size: var(--font-size-sheet-title); }
+  .city { width: 85%; font-size: var(--font-size-label); text-transform: uppercase; }
   b {
-    position: absolute; left: 5%; top: 78%; width: 59%; height: 14%;
-    display: grid; place-content: center; color: var(--ink-stamp-allied);
-    font-size: var(--font-size-overlay-title); line-height: 1; font-family: var(--font-typewriter);
-    transform: rotate(-2deg); white-space: nowrap;
+    display: block; min-height: 1.2em; border-bottom: 0.125rem solid var(--ink-paper);
+    color: var(--ink-stamp-allied); font-size: var(--font-size-overlay-title); line-height: 1.1;
+    font-family: var(--font-typewriter); white-space: nowrap; text-transform: none;
   }
-  .numbered b { top: 73%; }
 </style>

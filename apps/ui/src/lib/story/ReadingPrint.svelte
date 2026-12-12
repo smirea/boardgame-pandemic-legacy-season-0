@@ -2,19 +2,9 @@
   import { pack, type ReadingEntry } from "@repo/game";
   import { getCard } from "#lib/cards/catalog.ts";
   import { normalizeReadingRef } from "./dispositions.ts";
-  import { loadCardStock } from "#lib/cards/print.ts";
 
   function isObjective(reading: ReadingEntry) {
     return reading.kind === "legacy" && /\n\n\[BACK\]\n\w+ OBJECTIVE \d+\b/.test(reading.text);
-  }
-
-  let stock: ReturnType<typeof loadCardStock> | undefined;
-
-  function cardStock() {
-    return stock ??= loadCardStock().catch(error => {
-      stock = undefined;
-      throw error;
-    });
   }
 
   function printedCard(reading: ReadingEntry) {
@@ -31,25 +21,23 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
-  import HeldCard from "#lib/cards/HeldCard.svelte";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { untrack } from "svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import StoryArt from "./StoryArt.svelte";
   import PackageInsert, { blankBoxes } from "./PackageInsert.svelte";
   import { packagePrint, printedFields } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
-  import { getReading } from "#lib/tutorial/reading.svelte.ts";
+  import { getReading, provideReading } from "#lib/tutorial/reading.svelte.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { cardTopics } from "#lib/tutorial/cards.ts";
-  import PrintNotes from "#lib/tutorial/PrintNotes.svelte";
+  import NotePanel from "#lib/tutorial/NotePanel.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import { lineKey, passagesFor } from "#lib/tutorial/terms.ts";
 
   import type { storyLine } from "./reading.ts";
 
-  let { reading, line, palette, current, sheet, page = $bindable(0), introduce = false, paused = false, portraitInPrint = $bindable(false), captionInPrint = $bindable(false), scan = $bindable(false) }: {
+  let { reading, line, palette, current, sheet, page = $bindable(0), introduce = false, paused = false, captionInPrint = $bindable(false) }: {
     introduce?: boolean;
     paused?: boolean;
     reading: ReadingEntry;
@@ -58,12 +46,10 @@
     sheet?: number;
     palette: Palette;
     current?: ReturnType<typeof storyLine>;
-    portraitInPrint?: boolean;
     captionInPrint?: boolean;
-    scan?: boolean;
   } = $props();
-  const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
-  const reader = getReading();
+  const caption = $derived(current?.line.text);
+  const speaker = getReading();
   const guide = getGuide();
   const ref = $derived(normalizeReadingRef(reading.ref));
   const moment = $derived(`${reading.id}/${ref}/${line}`);
@@ -81,20 +67,12 @@
       ref === "legacy/00-01" || (ref === "legacy/00-05" && !!caption);
   });
 
-  function hasHeadshot(back: boolean) {
-    const speaker = current?.actor.id;
-    if (!legacy || (speaker !== "coop" && speaker !== "morris")) return false;
-    // The pink follow-up is the only quoted handler report without a clipped photograph.
-    return ref !== "legacy/05-06" && /^["“]/.test(back ? legacy.backFlavor : legacy.frontFlavor);
-  }
-
-  let localTranscript = $state<boolean>();
-  const transcript = $derived(localTranscript ?? hasHeadshot(startsBack));
   let flipped = $state(false);
   const reverse = $derived(startsBack !== flipped);
-  const topics = $derived(guide?.enabled && print && !transcript ?
-    cardTopics(print, reverse).filter(t => guide.allows(t) && !reader?.topics.includes(t)) : []);
+  const topics = $derived(guide?.enabled && print ?
+    cardTopics(print, reverse).filter(t => guide.allows(t) && !speaker?.topics.includes(t)) : []);
   const coaching = $derived(introduce && topics.length > 0);
+  const canTurn = $derived(print && !singleSide && !!sides[1]);
   const turnLabel = $derived(objective
     ? (reverse ? "Show setup" : "Show objective")
     : (reverse ? "Show front" : "Show back"));
@@ -107,15 +85,14 @@
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const fields = $derived(printedFields(ref, reverse, body));
   const passages = $derived(passagesFor(fields?.intro ?? body, ref, reverse));
-  let ready = $state(false);
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
+  const reader = untrack(() => introduce) ?
+    provideReading(() => ({ id: `${moment}/${reverse}/${page}`, topics, paused })) : speaker;
 
   $effect.pre(() => {
     void moment;
-    localTranscript = undefined;
     flipped = false;
-    ready = false;
     page = sheet ?? 0;
     columns = 1;
   });
@@ -125,11 +102,8 @@
   }
 
   $effect.pre(() => {
-    const legible = !print || transcript ? pages === 1 : !!text;
-    scan = !!print && !transcript;
     const quoted = passages.filter(p => p.quoted).map(p => p.text).join("");
-    portraitInPrint = !!print && !transcript && hasHeadshot(reverse);
-    captionInPrint = !!caption && legible &&
+    captionInPrint = !!caption && pages === 1 && !inserts &&
       (words(text).includes(words(caption)) || words(quoted).includes(words(caption)));
   });
 
@@ -164,13 +138,6 @@
     soundscape.playFoley("card-flip");
   }
 
-  function togglePrint() {
-    reader?.dismiss();
-    if (!transcript && !sides[1]) flipped = false;
-    localTranscript = !transcript;
-    soundscape.playFoley("paper-slide");
-  }
-
   let previous: HTMLButtonElement;
   function move(delta: -1 | 1) {
     const next = page + delta;
@@ -183,27 +150,10 @@
 </script>
 
 {#key moment}
-<div class="evidence" class:coaching class:archived={current === undefined && !introduce} class:plain={!print && pages === 1}
+<div class="evidence" class:coaching class:archived={current === undefined && !introduce} class:plain={!canTurn && !topics.length && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   <div class="object">
-    {#if print && !transcript}
-      <StoryArt kind="card" load={cardStock} bind:ready fallback={captionInPrint ? caption : undefined}>
-        {#snippet children(assets)}
-          <div class="card">
-            {#if text}
-              <p class="sr-only">{text}
-                {#if fields?.boxes}{fields.boxes} empty boxes.{:else if fields?.choices}All choices unmarked.{/if}
-              </p>
-            {/if}
-            {#if singleSide}
-              <PlayingCard stock={assets} card={print} {reverse} />
-            {:else}
-              <HeldCard stock={assets} card={print} flipped={reverse} onturn={turn} />
-            {/if}
-          </div>
-        {/snippet}
-      </StoryArt>
-    {:else if inserts}
+    {#if inserts}
       <PaperSheet {palette} elevated crease>
         {#key page}
           <PackageInsert sheet={inserts[page]!} source={reading.title} {mentions} />
@@ -239,21 +189,14 @@
     {/if}
   </div>
   {#if coaching}
-    <PrintNotes id={`${moment}/${reverse}`} {palette} {topics} {paused} />
+    <div class="annotations"><NotePanel {palette} /><RuleLinks {topics} /></div>
   {/if}
   <nav aria-label="Inspect locally">
     {#if !coaching && topics.length}
       <RuleLinks {topics} />
     {/if}
-    {#if print}
-      {#if !singleSide && (!transcript || sides[1])}
-        <button type="button" onclick={turn} disabled={!transcript && !ready}>{turnLabel}</button>
-      {/if}
-      <button type="button" onclick={togglePrint}>
-        {transcript ? "Show card" : "Read print"}
-      </button>
-    {/if}
-    {#if (!print || transcript) && pages > 1}
+    {#if canTurn}<button type="button" onclick={turn}>{turnLabel}</button>{/if}
+    {#if pages > 1}
       <button bind:this={previous} type="button" aria-disabled={page === 0} onclick={() => move(-1)} aria-label="Previous page">←</button>
       <span aria-live="polite">{page + 1} / {pages}</span>
       {#if sheet === undefined || page < sheet}
@@ -268,17 +211,13 @@
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }
   .coaching { grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); }
   .coaching nav { grid-column: 1; }
+  .coaching .object { grid-row: 1; }
   .archived { padding-top: var(--space-12); }
   .plain { grid-template-rows: minmax(0, 1fr); gap: 0; }
   .plain nav { display: none; }
   .object { display: grid; place-items: center; container-type: size; }
-  .card { width: max-content; transform: rotate(-1deg); perspective: 80rem; }
-  /* Let the visible scan size HeldCard. The two sides can have opposite orientations. */
-  .card :global(.playing-card) { aspect-ratio: auto; width: max-content; }
-  .card :global(img) { width: auto; height: auto; max-width: 96cqw; max-height: 95cqh; }
-  .card :global(button > span) { display: grid; place-content: center; grid-template: max-content / max-content; }
-  .card :global(.flipped .front) { position: absolute; inset: 0; }
-  .card :global(.flipped .back) { position: static; }
+  .annotations { display: grid; align-content: center; gap: var(--space-3); }
+  .annotations :global(.terms) { padding: var(--space-3); background: var(--surface-desk); }
   article { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-6); width: min(96cqw, 43rem); min-height: min(95cqh, 24rem); max-height: min(95cqh, 39rem); }
   h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title);
     border-bottom: double var(--ink-stamp-soviet); padding-bottom: var(--space-2); margin-bottom: var(--space-4); }

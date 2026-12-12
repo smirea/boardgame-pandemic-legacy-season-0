@@ -1,7 +1,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { originalSide } from "#lib/cards/catalog.ts";
+  import { printFace } from "#lib/board/paint.ts";
+  import { paintDocumentCard } from "#lib/cards/deckCards.ts";
   import FieldReport from "#lib/files/FieldReport.svelte";
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -17,20 +17,18 @@
     done: boolean;
   } = $props();
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
-  const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
-  const marks = $derived.by(() => {
-    if (!print || task.item !== "card") return;
-    if (task.ref === "operations/81") return [[99, 786], [201, 782], [305, 778]];
-    if (task.ref !== "legacy/03-07") return;
+  const budgetMarks = $derived.by(() => {
+    if (!face?.card || task.item !== "card" || task.ref !== "legacy/03-07") return;
     const remaining = view.campaign.discretionaryBudgetBoxesLeft;
     const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
-    return [[66, 799], [146, 799], [226, 799]].slice(0, remaining === null ? 3 : 3 - remaining + spent);
+    return remaining === null ? 3 : 3 - remaining + spent;
   });
+  const print = $derived(face?.card ? paintDocumentCard(palette, face.card.title, face.text, { budgetMarks }) : undefined);
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const restrictions = $derived(task.item === "restrictions" ? task.cards.map(number => {
     const loss = disclosedLoss(view.campaign, `operations/${number}`);
     if (!loss?.card) throw new Error(`No issued restriction at Operations ${number}`);
-    return { number, text: loss.text, src: originalSide(loss.card, false).url };
+    return { number, text: loss.text, print: paintDocumentCard(palette, loss.card.title, loss.text, { landscape: true }) };
   }) : []);
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
@@ -138,7 +136,7 @@
           {:else if restrictions.length}
             {#each restrictions as card, i (card.number)}
               <span class="order" style:--tilt={i % 2 === 0 ? -1 : 1}>
-                <ArchivePrint src={card.src} label={`Operations ${card.number}`} />
+                <canvas {@attach printFace(card.print)}></canvas>
               </span>
             {/each}
           {:else if face?.report}
@@ -148,14 +146,7 @@
               <PackageInsert sheet={insert} source={face.insert.title} />
             </span>
           {:else if print}
-            <ArchivePrint src={print} label={task.label} />
-            {#if marks?.length}
-              <svg class="marks" viewBox="0 0 725 1022" aria-hidden="true">
-                {#each marks as [x, y], index (x)}
-                  <path transform={`translate(${x} ${y}) rotate(${index * 4 - 4})`} d="M-25 -4 Q-15 9 -8 25 Q12 -10 37 -36" />
-                {/each}
-              </svg>
-            {/if}
+            <canvas {@attach printFace(print)}></canvas>
           {:else}
             <strong style:background-image={`url(${stock})`}>{task.label}</strong>
           {/if}
@@ -164,7 +155,7 @@
     {/if}
   </button>
   {#if face || restrictions.length}
-    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{marks ? ` ${marks.length} of 3 boxes checked.` : ""}</span>
+    <span hidden id="loss-text">{face?.text ?? restrictions.map(card => card.text).join(" ")}{budgetMarks !== undefined ? ` ${budgetMarks} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}
@@ -207,16 +198,7 @@
   .insert { container-type: inline-size; background-size: cover; color: var(--ink-paper); text-align: left; }
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
-  .marks {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    fill: none;
-    stroke: var(--ink-pencil);
-    stroke-width: 7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
+  canvas { display: block; width: 100%; height: 100%; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
   .restrictions { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
   .restrictions > span { grid-template-rows: repeat(var(--behind), 12.5cqw) auto; }

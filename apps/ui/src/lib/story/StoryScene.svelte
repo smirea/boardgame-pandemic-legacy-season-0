@@ -36,9 +36,7 @@
   });
   const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
   const recorded = $derived(!portrait && !!current?.line.voiceUrl);
-  let portraitInPrint = $state(false);
   let captionInPrint = $state(false);
-  let scan = $state(false);
   let openMixer = $state<HTMLElement>();
   const covered = $derived(paused || !!openMixer);
   $effect(() => {
@@ -50,8 +48,7 @@
   });
   const reader = provideReading(() => ({ id, ref: reading.ref, line, paused: covered }));
   const annotated = $derived(reader.entries.length > 0);
-  const solo = $derived(!assessment && !annotated && (!portrait || portraitInPrint));
-  const hiddenCaption = $derived(captionInPrint && !(scan && annotated));
+  const solo = $derived(!assessment && !annotated && !portrait);
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
   const stage = new Stage();
@@ -119,16 +116,16 @@
 >
   <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
     {#key id}
-      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} paused={covered} bind:captionInPrint bind:portraitInPrint bind:scan />
+      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} paused={covered} bind:captionInPrint />
     {/key}
   </div>
-  <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>
+  <div class="stage" class:scoring={assessment && portrait}>
     {#if assessment}
       <div class="tally" style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
         {#key id}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced} />{/key}
       </div>
     {/if}
-    {#if current && portrait && !portraitInPrint}
+    {#if current && portrait}
       <div class="picture" class:explaining={annotated} class:written={current.medium !== null} style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
         {#key id}
           <CastPortrait pose={portrait} name={current.actor.name} />
@@ -151,8 +148,8 @@
           {current.actor.name}
           {#if current.medium}<small>{current.medium}</small>{/if}
         </h2>
-        <p aria-live="polite" aria-atomic="true" class:sr-only={hiddenCaption} class:long={current.line.text.length > 350}>
-          {#if hiddenCaption}{current.line.text}{:else}<RulesCopy text={current.line.text} help quoted />{/if}
+        <p aria-live="polite" aria-atomic="true" class:sr-only={captionInPrint} class:long={current.line.text.length > 350}>
+          {#if captionInPrint}{current.line.text}{:else}<RulesCopy text={current.line.text} help quoted />{/if}
         </p>
       </article>
     {/if}

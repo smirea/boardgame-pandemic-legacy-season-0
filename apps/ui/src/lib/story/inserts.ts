@@ -1,3 +1,4 @@
+import type { PocketSticker } from "#lib/packages/pocketPrints.ts";
 import { assetStacks, pack, purchaseCost, type BoxId, type DoorId, type ReadingEntry, type RuleId } from "@repo/game";
 import { referenceStickers } from "#lib/cards/catalog.ts";
 import { boxPlan } from "./boxPlan.ts";
@@ -27,7 +28,7 @@ export type Insert = {
   steps?: string[];
   slips?: Slip[];
   illustration?: string;
-  stickers?: string[];
+  stickers?: PocketSticker[];
 };
 
 const symbols: Partial<Record<RuleId, AnySymbolId>> = {

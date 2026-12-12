@@ -1,6 +1,6 @@
 import { BRIEFCASE_BONUS, BRIEFCASE_STICKERS, pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
-import { entranceFace, inserts, labelsFor } from "./pocketPrints.ts";
+import { inserts, labelsFor } from "./pocketPrints.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import {
   BOX_METADATA, contentsOf, DOSSIER_FOLIOS, rulePiece, TRAY_BOX_IDS,
@@ -48,7 +48,7 @@ function pocket(id: DoorId): PackagePiece[] {
   }
   switch (id) {
     case "A": case "C": case "F": case "G": case "H": case "J": case "L": case "O": case "S": case "T": case "U":
-      return [{ ...rulePiece(id), art: inserts(id)[0] }];
+      return [rulePiece(id)];
     case "14":
       return [{ kind: "briefcase", label: "New Zealand briefcase", mark: id, to: "desk", art: "/art/packages/nz-briefcase.webp" }];
     case "19":
@@ -59,11 +59,11 @@ function pocket(id: DoorId): PackagePiece[] {
         { kind: "sticker", label: `${BRIEFCASE_STICKERS} counter surveillance stickers`, mark: id, to: "board", stickers: inserts(id) },
       ];
     case "29": case "40":
-      return [{ kind: "sticker", label: id === "29" ? "Disease cubes" : "Contamination", mark: id, to: "board", art: inserts(id)[0] }];
+      return [{ kind: "sticker", label: id === "29" ? "Disease cubes" : "Contamination", mark: id, to: "board", stickers: [{ symbol: id === "29" ? "medusa" : "contaminated" }] }];
     case "41":
-      return [{ kind: "sticker", label: "Records Room overlay", mark: id, to: "records", art: inserts(id)[0] }];
+      return [{ kind: "sticker", label: "Records Room overlay", mark: id, to: "records" }];
     case "47":
-      return [{ kind: "plan", label: "PEARL entrance", mark: id, to: "entrance", art: entranceFace }];
+      return [{ kind: "plan", label: "PEARL entrance", mark: id, to: "entrance", art: getCardArtUrl("story", "09-01-pearl-false-bottom") }];
     default:
       throw new Error(`Missing dossier contents for ${id}`);
   }

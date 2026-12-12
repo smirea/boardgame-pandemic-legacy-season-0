@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { onMount, tick } from "svelte";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import Illustration from "#lib/Illustration.svelte";
   import { stepItem } from "#lib/debug/keys.ts";
   import { assetUrl, loadCatalog, normalize, titleCase, type Original } from "./catalog.ts";
 
@@ -158,7 +158,7 @@
           <button aria-current={item === active} onclick={() => choose(item.id)} aria-label={item.id}>
             <span class="thumbnail">
               {#if item.thumbnail}
-                <ArchivePrint src={assetUrl(item.thumbnail)} label="" lazy />
+                <Illustration src={assetUrl(item.thumbnail)} label="" lazy />
               {:else}
                 <span>{titleCase(item.kind)}</span>
               {/if}
@@ -197,7 +197,7 @@
                   <a href={assetUrl(file)} target="_blank" rel="noreferrer">Open rulebook · {face.id === "field-manual" ? "PDF" : titleCase(face.id)} ↗</a>
                 {:else if file}
                   <button class="image" aria-label={`Enlarge ${face.id}`} onclick={() => inspect(file, `${active!.title} · ${face.id}`)}>
-                    <ArchivePrint src={assetUrl(file)} label={`${active.title} · ${face.id}`} lazy />
+                    <Illustration src={assetUrl(file)} label={`${active.title} · ${face.id}`} lazy />
                   </button>
                   <small class="file">{@render marked(file.split("/").at(-1)!)}</small>
                 {/if}
@@ -238,7 +238,7 @@
       <button onclick={() => zoom.close()}>Close</button>
     </header>
     <div class="viewer" class:natural>
-      <ArchivePrint src={assetUrl(enlarged.file)} label={enlarged.title} />
+      <Illustration src={assetUrl(enlarged.file)} label={enlarged.title} />
     </div>
   {/if}
 </dialog>

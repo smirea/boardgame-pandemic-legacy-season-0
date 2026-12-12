@@ -252,9 +252,6 @@
   .closeup { display: grid; align-items: start; gap: var(--space-6); grid-template-columns: 62vh 22rem; }
   .closeup.wide { grid-template-columns: min(54vw, 72vh) 22rem; }
   .closeup:has(:global(.wide.missing)) { grid-template-columns: 64vw 22rem; }
-  .closeup:has(:global(.playing-card:not(.missing) img)) { grid-template-columns: max-content 22rem; }
-  .closeup :global(.playing-card:has(img):not(.missing)) { aspect-ratio: auto; width: max-content; }
-  .closeup :global(img) { width: auto; height: auto; max-width: 64vw; max-height: 87vh; }
   .closeup > div { display: flex; flex-direction: column; gap: var(--space-4); max-height: 87vh; }
   .closeup > div > :not(p) { flex: none; }
   .closeup p { overflow: auto; }

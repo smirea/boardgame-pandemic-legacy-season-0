@@ -2,7 +2,6 @@
   import { afterNavigate } from "$app/navigation";
   import { pack, PASSPORT_COLORS, type CityId } from "@repo/game";
   import { tick } from "svelte";
-  import { SvelteSet } from "svelte/reactivity";
   import PieceTray from "#lib/pieces/PieceTray.svelte";
   import SecurityToken, { securityTokenLabel } from "#lib/pieces/SecurityToken.svelte";
   import { cubeBoxes, inventory, securityBoxes, type SecurityBox, type TrayPiece } from "#lib/pieces/inventory.ts";
@@ -79,23 +78,6 @@
   }
 
 </script>
-
-{#snippet scan(piece: PiecePrint, lazy = false)}
-  {#if missing.has(piece.url)}
-    {#if lazy}
-      <span role="alert">Print unavailable · Open to retry</span>
-    {:else}
-      <div role="alert">
-        <p>Unable to load {piece.id} · {piece.url}</p>
-        <button type="button" onclick={() => missing.delete(piece.url)}>Retry print</button>
-      </div>
-    {/if}
-  {:else}
-    <span class="print" {@attach element => watchScan(element, piece.url)}>
-      <ArchivePrint src={piece.url} label={piece.label} {lazy} />
-    </span>
-  {/if}
-{/snippet}
 
 {#snippet viewControls()}
   <label>Rotate <input type="range" min="-180" max="180" step="1" bind:value={angle} /></label>

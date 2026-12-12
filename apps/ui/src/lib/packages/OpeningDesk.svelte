@@ -4,10 +4,10 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
   import { paperTextureUrl, valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import Illustration from "#lib/Illustration.svelte";
   import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
   import { disclosed, origin, slotState, type Opening } from "./openings.ts";
-  import { entranceCover, labelsFor } from "./pocketPrints.ts";
+  import { labelsFor } from "./pocketPrints.ts";
   import DepositBox from "./DepositBox.svelte";
   import Delivery from "./Delivery.svelte";
 
@@ -97,11 +97,7 @@
     data-opening={active ? "" : undefined}
     data-return={source?.getAttribute("data-door") === id ? "" : undefined} data-door={id}
     onclick={(event) => open(event.currentTarget, item)}>
-    {#if id === "47"}
-      <ArchivePrint src={entranceCover} label="47" />
-    {:else}
-      <strong>{id}</strong>
-    {/if}
+    <strong>{id}</strong>
     {#if DOOR_PRINTED_CUE[id] && !empty}<span>{DOOR_PRINTED_CUE[id]}</span>{/if}
   </button>
 {/snippet}
@@ -120,7 +116,7 @@
 
   {#if closed}
     <button type="button" class="lid" aria-label="Lift the lid" disabled={!oncomplete} onclick={lift}>
-      <ArchivePrint src="/art/packages/game-box-lid.webp" label="" />
+      <Illustration src="/art/packages/game-box-lid.webp" label="" />
     </button>
   {:else}
   <div class="spread" data-tray>
@@ -166,7 +162,7 @@
         onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
     {:else if current}
       <div class="cover" aria-hidden="true">
-        <ArchivePrint src={showTray ? "/art/packages/game-box-lid.webp" : "/art/packages/dossier-folio.webp"} label="" />
+        <Illustration src={showTray ? "/art/packages/game-box-lid.webp" : "/art/packages/dossier-folio.webp"} label="" />
       </div>
     {/if}
   </div>
@@ -281,7 +277,7 @@
   .pocket.active:enabled { background: var(--signal-attention); }
   .entrance .pocket { width: 13rem; aspect-ratio: 5/7; border: 0.4rem solid var(--surface-sticker); background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
   .entrance .pocket::after { display: none; }
-  .entrance .pocket { place-content: stretch; }
+  .entrance .pocket strong { font-size: var(--font-size-display); }
   .browse .entrance { position: absolute; right: 2%; top: 3%; transform: rotate(4deg); }
   .browse .entrance .pocket { width: 6.5rem; }
   @keyframes unlatch { from { transform: perspective(30rem) rotateX(-65deg); } }

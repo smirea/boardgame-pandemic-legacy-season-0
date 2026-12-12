@@ -4,7 +4,8 @@
 
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import Illustration from "#lib/Illustration.svelte";
+  import StickerStrip from "#lib/packages/StickerStrip.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
@@ -27,7 +28,7 @@
 
 {#snippet print(url: string)}
   <StoryArt kind="card" load={() => url}>
-    {#snippet children(src)}<ArchivePrint {src} label="" />{/snippet}
+    {#snippet children(src)}<Illustration {src} label="" />{/snippet}
   </StoryArt>
 {/snippet}
 
@@ -63,13 +64,7 @@
     </ol>
   {/if}
   {#if sheet.stickers}
-    <StoryArt kind="card" load={() => sheet.stickers}>
-      {#snippet children(stickers)}
-        <div class="strip">
-          {#each stickers ?? [] as src, index (index)}<div><ArchivePrint {src} label="" /></div>{/each}
-        </div>
-      {/snippet}
-    </StoryArt>
+    <StickerStrip stickers={sheet.stickers} />
   {/if}
   {#each sheet.slips ?? [] as slip, index (index)}
     {@const topic = slip.rule && ruleNotes[slip.rule]}
@@ -130,8 +125,6 @@
   .photo:has(:global(img)) { height: 6rem; mix-blend-mode: multiply; }
   .lead .photo { width: 11rem; height: 9rem; }
   .plan { height: min(14rem, 33cqh); }
-  .strip { display: flex; gap: var(--space-2); justify-content: center; mix-blend-mode: multiply; }
-  .strip div { width: 2.75rem; height: 2.75rem; }
   ol { padding-left: var(--space-6); list-style: decimal; }
   li { padding-left: var(--space-1); margin-top: var(--space-2); }
   li::marker { font-weight: 700; color: var(--ink-stamp-soviet); }

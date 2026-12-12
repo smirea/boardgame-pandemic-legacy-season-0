@@ -1,4 +1,5 @@
-export { default as ArchivePrint } from "./ArchivePrint.svelte";
+export { default as StickerStrip } from "./packages/StickerStrip.svelte";
+export { default as Illustration } from "./Illustration.svelte";
 export { default as AssessmentSlip } from "./files/AssessmentSlip.svelte";
 export { default as PassportBook } from "./passports/PassportBook.svelte";
 export { default as PassportEditor } from "./passports/PassportEditor.svelte";
