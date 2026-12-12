@@ -356,16 +356,20 @@ function hairPlate(hair: Hair) {
   if (cached) return cached;
   const { width: w, height: h } = image;
   const { canvas, context } = makeCanvas(w, h, 1);
-  context.drawImage(image, 0, 0);
   const r = hair.feather;
   // The inner hairline on these cuts retains a pale matte. Feather it using
   // the plate's own alpha so stray strands still follow the painted edge.
-  context.beginPath();
-  context.rect(w * .24, 0, w * .76, h * (hair.nape === "short" ? .9 : .39));
-  context.clip();
-  context.globalCompositeOperation = "destination-in";
   context.filter = "blur(" + r * .7 + "px)";
   context.drawImage(image, -r * 2.6, -r * 1.5, w + 4 * r, h + r * 1.5);
+  context.filter = "none";
+  const start = hair.nape === "short" ? .55 : .23;
+  const fade = context.createLinearGradient(0, h * start, 0, h * (start + .2));
+  fade.addColorStop(0, "transparent");
+  fade.addColorStop(1, "black");
+  context.fillStyle = fade;
+  context.fillRect(0, 0, w, h);
+  context.globalCompositeOperation = "source-in";
+  context.drawImage(image, 0, 0);
   hairlines.set(image, canvas);
   return canvas;
 }
@@ -391,6 +395,7 @@ function coiffure(p: Paint, face: Face, hair: Hair, front: boolean) {
     p.translate(earX, earY + 1);
     p.transform(width, slope, 0, height, 0, 0);
     p.translate(-x, -y);
+    if (hair.trim) p.clip(new Path2D(hair.trim));
     p.drawImage(front ? hairPlate(hair) : stock(hair), ...hair.box);
     p.restore();
   }
@@ -399,18 +404,20 @@ function coiffure(p: Paint, face: Face, hair: Hair, front: boolean) {
     // strands into the shadow under the part and into the notch behind the ear.
     p.save();
     const [lx, ly] = face.lobe;
-    const end = ly + (hair.nape === "tucked" ? 13 : hair.nape === "loose" ? 4 : -8);
+    const tucked = hair.nape === "tucked";
+    const end = ly + (tucked ? 17 : hair.nape === "loose" ? 4 : -8);
+    const back = tucked ? -72 : -62;
     p.clip(new Path2D(`M-58 -23 C-49 -81 43 -80 53 -19
-      Q56 -10 54 23 L35 28 H-38 L${lx} ${ly}
-      C${lx - 6} ${end} -57 ${end + 5} -62 ${end - 6}
-      Q-66 ${ly - 13} -64 ${earY - 1}Z`));
+      Q56 -10 54 23 L35 28 H-38 L${lx + (tucked ? 4 : 0)} ${ly}
+      C${lx - 6} ${end} ${back + 5} ${end + 5} ${back} ${end - 6}
+      Q${back - 4} ${ly - 13} ${back - 2} ${earY - 1}Z`));
     p.filter = "brightness(.68)";
     draw(.75);
     draw(.86);
     draw(.94);
     if (hair.nape !== "short" && hair.earVisible) {
       p.clip(new Path2D("M-80 -20 H-27 V62 H-80Z"));
-      p.translate(8, 0);
+      p.translate(tucked ? 13 : 8, tucked ? 13 : 0);
       draw(1);
     }
     p.restore();
