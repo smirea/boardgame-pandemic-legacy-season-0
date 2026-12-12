@@ -230,11 +230,11 @@
   $effect(() => {
     if (!enabled) untrack(suspend);
   });
-  $effect(() => {
-    if (!active && keyboard) untrack(() => {
-      cancel();
-      rail?.querySelector<HTMLButtonElement>("[data-tool=pen]")?.focus();
-    });
+  $effect.pre(() => {
+    if ((enabled && active) || document.activeElement !== layer) return;
+    untrack(cancel);
+    if (enabled) rail?.querySelector<HTMLButtonElement>("[data-tool=pen]")?.focus();
+    else layer.blur();
   });
 
   onMount(() => {
