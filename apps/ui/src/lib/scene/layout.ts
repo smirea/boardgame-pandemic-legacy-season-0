@@ -40,6 +40,13 @@ export function sheetToDesk(point: SheetPoint): Spot {
   return { x: x * cos + z * sin, y: foldHeight(point), z: -x * sin + z * cos };
 }
 
+export function deskToSheet(x: number, z: number): SheetPoint {
+  return {
+    x: (x * cos - z * sin) / SHEET_SCALE + SHEET_W / 2,
+    y: (x * sin + z * cos) / SHEET_SCALE + SHEET_H / 2,
+  };
+}
+
 /**
  * Computes a flat tile's resting height and local paper tilt (in radians, inside a group rotated by `MAP_YAW`)
  * so small 3D components hug the folded sheet without clipping over a quarter-fold ridge.

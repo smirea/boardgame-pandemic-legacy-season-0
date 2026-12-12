@@ -7,6 +7,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import { Table } from "#lib/scene/table.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
@@ -37,6 +38,7 @@
     passive?: boolean;
   } = $props();
 
+  const table = new Table();
   const covers = provideCovers();
   const view = $derived(session.view!);
   const game = $derived(view.game);
@@ -114,7 +116,7 @@
 <svelte:window onkeydown={key} />
 
 <div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  <BoardSurface {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
+  <BoardSurface {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={() => detail = { kind: "decks" }} onbox={() => onbox?.()} />
   {#if game && viewer}
     <div class="top">
       <button class="date" type="button" onclick={onmenu}>

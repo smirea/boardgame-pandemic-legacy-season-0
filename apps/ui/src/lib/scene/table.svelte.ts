@@ -1,6 +1,6 @@
 import { pack } from "@repo/game";
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, classifyTravelMode, computeSeaRoute } from "#lib/board/mapData.ts";
+import { CITY_POS, classifyTravelMode, computeSeaRoute, type SheetPoint } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
 import { CALM_DREAD, dreadChannels, type DreadState } from "./dread.ts";
@@ -75,7 +75,12 @@ type Snapshot = {
 
 export class Table {
   stage = new Stage();
-  project?: (point: {x:number;y:number;z:number}) => {x:number;y:number};
+  surface = $state.raw<{
+    width: number;
+    height: number;
+    toScreen: (sheet: SheetPoint) => SheetPoint;
+    toMap: (screen: SheetPoint) => SheetPoint;
+  }>();
   at = $state<Record<PassportColor, CityId>>({ black: "moscow", green: "washington", pink: "paris", white: "cairo" });
   inHand = $state<PassportColor>("green");
   hovered = $state<CityId | null>(null);

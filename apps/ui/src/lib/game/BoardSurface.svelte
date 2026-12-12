@@ -5,13 +5,14 @@
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import Desk from "#lib/scene/Desk.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
-  import { Table } from "#lib/scene/table.svelte.ts";
+  import type { Table } from "#lib/scene/table.svelte.ts";
   import type { BoardCityPieces } from "#lib/scene/parts/BoardPieces.svelte";
   import { LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { passportForSeat, seatForPassport } from "./seatHelpers.ts";
 
-  let { assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat }: {
+  let { table, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat }: {
+    table: Table;
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
@@ -23,7 +24,6 @@
     onthreat: () => void;
     onbox: () => void;
   } = $props();
-  const table = new Table();
   const motion = new LiveCueSequencer();
   const game = $derived(view.game);
   const seats = $derived(game?.seats.map((id) => passportForSeat(view, id)) ?? []);

@@ -28,7 +28,7 @@
     TRACKED_MEDUSA_CITIES,
     TRACKED_SAT_REGIONS,
   } from "./dread.ts";
-  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, THREAT_RATES } from "./layout.ts";
+  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
@@ -375,15 +375,7 @@
   });
 
   let lens = $state<PerspectiveCamera>();
-  $effect(()=>{
-    const camera=lens;
-    if(!camera) return;
-    table.project=({x,y,z})=>{
-      const v=new Vector3(x,y,z).project(camera);
-      return {x:(1+v.x)*$size.width/2,y:(1-v.y)*$size.height/2};
-    };
-    return ()=>{table.project=undefined;};
-  });
+  onDestroy(() => { table.surface = undefined; });
   let hoveredSeat = $state<PassportColor | null>(null);
   let hoveredGroupCity = $state<string | null>(null);
   let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -529,14 +521,33 @@
     const [sx, sy, sz] = cameraShake;
     lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
     lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
-    if (ondeckclick) {
-      const {width,height}=$size;
-      if(width && height){
-        lens.zoom = Math.min(width / height * 0.59, 1.018);
-        lens.setViewOffset(width, height, 0.09 * width, 0.048 * height, width, height);
-      }
+    const { width, height } = $size;
+    if (ondeckclick && width && height) {
+      lens.zoom = Math.min(width / height * 0.59, 1.018);
+      lens.setViewOffset(width, height, 0.09 * width, 0.048 * height, width, height);
     }
     lens.updateMatrixWorld();
+    const camera = lens;
+    table.surface = width && height ? {
+      width, height,
+      toScreen(point) {
+        const { x, y, z } = sheetToDesk(point);
+        const projected = new Vector3(x, y, z).project(camera);
+        return { x: (1 + projected.x) * width / 2, y: (1 - projected.y) * height / 2 };
+      },
+      toMap({ x, y }) {
+        const eye = camera.position;
+        const ray = new Vector3(2 * x / width - 1, 1 - 2 * y / height, 0.5).unproject(camera).sub(eye);
+        function atHeight(h: number) {
+          const t = (h - eye.y) / ray.y;
+          return deskToSheet(eye.x + t * ray.x, eye.z + t * ray.z);
+        }
+        // Intersect the folded paper, which can sit a full centimetre above the desk.
+        let point = atHeight(0);
+        for (let i = 0; i < 3; i++) point = atHeight(foldHeight(point));
+        return point;
+      },
+    } : undefined;
     invalidate();
   });
 
