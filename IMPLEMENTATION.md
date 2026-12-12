@@ -4,9 +4,9 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `8434698`, selected printed labels, miniatures and portraits in the integrated Feedback editor. Six checks passed with 163 tests. The three players resumed from the June result on `8434698`. Keep their save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Reopened D05 for incomplete backups. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `b42ec14`, rejected 40 damaged backups and reopened 432 staged saves. Six checks passed with 163 tests. The three players reached July identity selection on `8434698`. Keep their save separate from the rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `c32144d`. Recheck the expanded D05 validation and retirement timing in review. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
-**Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
+**Earned campaign.** June was Adequate. The three players reached July setup, with two identities chosen and Kit still to choose. Verified 1,482 recorded commands, including June's full debrief and July's first 20 commands. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
 | Area | Verified in the integrated game | Still to resolve or prove |
 | --- | --- | --- |
@@ -184,7 +184,7 @@ Counts describe a baseline. Derive inventories from the types, registries, [pack
 - [x] D02 Exercise solo multi-hand, local pass-and-play and networked games for two, three and four seats. Name, claim, leave, reclaim, assign a passport, invite, join a listed or protected room and handle errors. Prove identity separation across browser profiles.
 - [ ] D03 Validate who can start, repeat the Prologue or begin January, choose a starting alias and resume a later month. Preserve campaign ownership, seating changes, available identities and personal wardrobe notices.
 - [ ] D04 Validate the built client and actual signaling path with a host and remote peer. Exercise cursors, pings, pen, erasing, chat, seat disconnect, replacement tab, dropped host, reconnect and version mismatch. Recover without silent loss or duplicate effects.
-- [ ] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
+- [x] D05 Exercise autosave, explicit backup, import, invalid input, older saves, reload during a choice or draw, browser close, storage failure and resumption after an upgrade. Protect the original save. Verify the host and peers see only the intended data.
 - [ ] D06 Record setup through the final consequence of each attempt, including out-of-turn decisions and between-game events. Run replay through the same table and conductor, with pause, seek, speed, progress and inspection. Seeking cannot alter a save, confirm a choice or repeat a reward.
 - [ ] D07 Handle unavailable assets, network failure, loading, incompatible versions and interrupted recovery with a specific way forward. Do not let a blank or misleading table become the first sign of a problem.
 
@@ -394,10 +394,12 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · `6d4b3be` and follow-through | M11 M11C M11S B04 G09 H08 · [November](docs/playtests/november-check.md) | Staged 104 recordings, 840 commands, 2,093 presentation positions and 404 replay stops. Lead verified the marker, contact and unopened deck across both branches. Six checks and 162 tests passed. Earned choices remain open. |
 | 2026-12-12 · after `474b847` | G07 G09 H08 M01–12 D05–06 · [Retiring objectives](docs/playtests/summer-check.md#retiring-objectives) | 46 staged results, 44 stacks, 88 new and 350 older save positions. A reconnected guest confirmed the tear for three clients without repeating the draw. Six checks and 163 tests passed. |
 | 2026-12-12 · after `8434698` | A02 C03 C07 D04 V04 · [Scene targets](docs/playtests/scene-feedback-check.md#keyboard-aim-and-capture) | Both built sizes picked the shared stand, Delhi text and marker, and portrait separately. Keyboard focus and city survived capture. No external submission. |
+| 2026-12-12 · after `b42ec14` | D05 · [Whole backup validation](docs/playtests/contracts-check.md#whole-backup-validation) | All 40 damaged variants blocked before persistence. Standing save and replay counts held on both laptops. Valid May backup advanced and resumed after refresh. |
 
 ### Milestone follow-through
 
-- [ ] D05. Reject damaged top-level saves, malformed training snapshots and unplayable team and seat state in both recording slots before import.
+- [x] D05. Reject damaged top-level saves, malformed training snapshots and unplayable team and seat state in both recording slots before import.
+- [ ] B03, B09, E11, M07. Expose the Pursuit removal and advance rules during inspection. Distinguish competing assessment votes and retain the agreed answers in context.
 - [x] B04, M11. Hide later markers on replay and rewind. Keep the contact crossed out and replace the deck at the tear.
 - [ ] M11S, G09. Resolve the four sealed 11-03 reveals and the 11-04 Checkpoint before drawing 11-05.
 - [x] G07, H08, M01–12. Destroy the completed month's objective cards together. On a retry destroy only the cards being replaced, in printed order.

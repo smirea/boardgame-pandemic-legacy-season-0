@@ -104,7 +104,7 @@
       const entry = await library.importJson(await readJsonFile(file), file.name.replace(/\.json$/i, ""));
       await open("new", entry.summary);
     } catch (error) {
-      problem = `Could not read this save. ${String(error)}`;
+      problem = `Could not read this save. ${error instanceof Error ? error.message : String(error)}`;
     } finally {
       input.value = "";
     }

@@ -432,12 +432,24 @@ test("backups reject unplayable current and archived attempts before they can re
   const initial = createMilestoneScenario("prologue-play", { seed: 42, playerCount: 2 }).state.world;
   const saved = saveCampaign(initial, null);
   const earlier = createRecording(toSave(initial), { id: "previous", startedAt: 1 });
+  for (const world of [
+    { ...initial, campaign: { ...initial.campaign, cities: {} } },
+    { ...initial, game: { ...initial.game, prologueRestore: {} } },
+    { ...initial, game: { ...initial.game, active: "seat-99" } },
+  ]) {
+    const backup = { ...saved, world };
+    const recording = { ...earlier, initial: backup };
+    expect(() => parseCampaignSave(backup)).toThrow();
+    expect(() => parseCampaignSave({ ...saved, record: recording })).toThrow();
+    expect(() => parseCampaignSave({ ...saved, pendingReplays: [recording] })).toThrow();
+  }
   const missingCampaign = { version: 2, world: { campaign: { wardrobe: { version: 2 } }, game: null } };
   const missingTable = { index: 0, at: 2, command: { type: "BEGIN_TURN" }, patch: [{ p: ["world", "table"], v: null }] };
   for (const broken of [
     { initial: null }, { id: " " }, { steps: [{}] }, { meta: { reading: { step: 5, index: 0 } } },
     { initial: missingCampaign },
     { steps: [{ ...missingTable, patch: [{ p: ["world", "campaign", "cities"], v: {} }] }] },
+    { steps: [{ ...missingTable, patch: [{ p: ["world", "game", "teams"], v: null }] }] },
     { steps: [missingTable] },
     { steps: [missingTable, { ...missingTable, index: 1, patch: [{ p: ["world", "table"], v: initial.table }] }] },
   ]) {
