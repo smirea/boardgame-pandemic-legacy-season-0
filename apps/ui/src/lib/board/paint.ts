@@ -2,6 +2,17 @@ import type { AffiliationIconKind, RegionPatternKind } from "#lib/design/tokens.
 
 export type Paint = CanvasRenderingContext2D;
 
+// Keep printed faces on the canvas. Encoding a PNG mid-deal synchronously drains the WebGL queue.
+export function printFace(source: HTMLCanvasElement) {
+  return (canvas: HTMLCanvasElement) => {
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const paint = canvas.getContext("2d");
+    if (!paint) throw new Error("Cannot print a tabletop piece");
+    paint.drawImage(source, 0, 0);
+  };
+}
+
 /** A canvas drawn in its own units and rasterised `resolution` times finer, so text stays sharp when the camera leans in. */
 export function makeCanvas(width: number, height: number, resolution: number) {
   const canvas = document.createElement("canvas");

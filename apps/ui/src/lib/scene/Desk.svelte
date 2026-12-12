@@ -4,7 +4,7 @@
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { Canvas } from "@threlte/core";
   import { onMount } from "svelte";
-  import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
+  import { BasicShadowMap, NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
@@ -132,11 +132,20 @@
       document.removeEventListener("visibilitychange", look);
     };
   });
-  const moving = $derived(ambient === "on" || (ambient === "auto" && attended));
+  let software = $state(false);
+  const moving = $derived(ambient === "on" || (ambient === "auto" && attended && !software));
   $effect(() => onambient?.(moving));
 
-  const createRenderer = (canvas: HTMLCanvasElement) =>
-    new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer });
+  const createRenderer = (canvas: HTMLCanvasElement) => {
+    const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer });
+    const gl = renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    // On a CPU rasterizer, redrawing the desk for smoke can queue seconds of work ahead of a move.
+    software = !!info && /swiftshader|llvmpipe|softpipe|microsoft basic render/i.test(
+      gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+    );
+    return renderer;
+  };
 </script>
 
 <div
@@ -154,7 +163,7 @@
   }))}
 >
   <!-- Threlte's own default shadow map is one three no longer has, which it says in the console on every load. -->
-  <Canvas toneMapping={NeutralToneMapping} shadows={PCFShadowMap} {createRenderer}>
+  <Canvas toneMapping={NeutralToneMapping} shadows={software ? BasicShadowMap : PCFShadowMap} {createRenderer}>
     <!-- Svelte's marker nodes for the scene are far cheaper to add and remove inside an element than straight under the canvas. -->
     <div hidden>
       <DeskScene

@@ -9,6 +9,7 @@ import {
   type OccupationId,
   type PassportColor,
 } from "@repo/game";
+import { SvelteMap } from "svelte/reactivity";
 import type { Paint } from "#lib/board/paint.ts";
 import { makeCanvas, paperGrain, medallion, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
@@ -342,10 +343,7 @@ export function appearanceLabel(seat: PassportColor, affiliation?: Affiliation):
 }
 
 const imagePromiseCache = new Map<string, Promise<HTMLImageElement>>();
-const loadedImages = new Map<string, HTMLImageElement>();
-
-/** Reactive version counter incremented whenever any modular builder image finishes decoding. */
-export const builderImageStore = $state({ version: 0 });
+const loadedImages = new SvelteMap<string, HTMLImageElement>();
 
 export function loadImageAsset(url: string): Promise<HTMLImageElement> {
   const cached = imagePromiseCache.get(url);
@@ -355,7 +353,6 @@ export function loadImageAsset(url: string): Promise<HTMLImageElement> {
     if (url.startsWith("http")) img.crossOrigin = "anonymous";
     img.onload = () => {
       loadedImages.set(url, img);
-      builderImageStore.version += 1;
       resolve(img);
     };
     img.onerror = () => reject(new Error(`Failed to load image asset: ${url}`));

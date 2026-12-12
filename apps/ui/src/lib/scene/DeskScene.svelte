@@ -9,7 +9,7 @@
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
   import type { Affiliation, CityId, PassportColor, RegionId } from "@repo/game";
-  import { agentRoster, builderImageStore } from "#lib/agents/identity.svelte.ts";
+  import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import { CITY_POS, CITY_TILES, type SheetPoint } from "#lib/board/mapData.ts";
   import {
     CITY_NAME_SIZE,
@@ -377,7 +377,6 @@
   });
 
   $effect(() => {
-    void builderImageStore.version;
     const stackTotal = table.passportStackCount;
     const built: PassportTextures[] = [];
     for (const seat of SEATS) {

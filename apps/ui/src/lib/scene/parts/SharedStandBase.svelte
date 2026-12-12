@@ -113,7 +113,7 @@
   {#if selected}
     <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2} renderOrder={-1}>
       <T.RingGeometry args={[radius + 0.002, radius + 0.0038, 40]} />
-      <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.92} depthWrite={false} />
+      <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.92} depthWrite={false} toneMapped={false} />
     </T.Mesh>
   {/if}
 </T.Group>

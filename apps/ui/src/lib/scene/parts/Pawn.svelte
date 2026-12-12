@@ -1,11 +1,10 @@
 <script lang="ts">
   import type { Affiliation, PassportColor } from "@repo/game";
   import { T, useThrelte } from "@threlte/core";
-  import { onDestroy } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { DoubleSide, MeshDepthMaterial, RGBADepthPacking, type CanvasTexture } from "three";
   import {
     agentRoster,
-    builderImageStore,
     paintHoverCallout,
     paintPilotMedallion,
     paintStandeeCutout,
@@ -60,7 +59,7 @@
     onhoverchange,
   }: Props = $props();
 
-  const { renderer, invalidate } = useThrelte();
+  const { renderer, camera, scene, invalidate } = useThrelte();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   let localHover = $state(false);
@@ -88,12 +87,16 @@
   };
 
   let standeeTex = $state.raw<CanvasTexture>();
-  let depthMat = $state.raw<MeshDepthMaterial>();
+  const depthMat = new MeshDepthMaterial({
+    depthPacking: RGBADepthPacking,
+    alphaTest: 0.42,
+    side: DoubleSide,
+  });
+  onDestroy(() => depthMat.dispose());
   let pilotTex = $state.raw<CanvasTexture>();
   let calloutTex = $state.raw<CanvasTexture>();
 
   $effect(() => {
-    void builderImageStore.version;
     const appearance = agentRoster[seat].appearance;
     void appearance.baseId;
     void appearance.hair;
@@ -106,23 +109,13 @@
       paintStandeeCutout(palette, seat, cutout ?? portrait, disguise, { hovered: isHovered, selected, appearance }),
       anisotropy,
     );
-    const nextDepth = new MeshDepthMaterial({
-      depthPacking: RGBADepthPacking,
-      map: nextStandee,
-      alphaTest: 0.42,
-      side: DoubleSide,
-    });
+    depthMat.map = nextStandee;
     standeeTex = nextStandee;
-    depthMat = nextDepth;
     invalidate();
-    return () => {
-      nextStandee.dispose();
-      nextDepth.dispose();
-    };
+    return () => nextStandee.dispose();
   });
 
   $effect(() => {
-    void builderImageStore.version;
     const appearance = agentRoster[seat].appearance;
     void appearance.baseId;
     void appearance.hair;
@@ -155,6 +148,13 @@
   const ferryClone = $derived(cloneTintedModel(models.vehicles.ferry, seatColor));
   const planeClone = $derived(cloneTintedModel(models.vehicles.plane, seatColor));
 
+  onMount(() => {
+    // Three defers shader reflection until the first draw. Prepare the vehicle materials
+    // before they replace a standee in the middle of a move.
+    for (const vehicle of [carClone, ferryClone, planeClone]) renderer.compile(vehicle.object, camera.current, scene);
+    for (const program of renderer.info.programs ?? []) program.getUniforms();
+  });
+
   $effect(() => {
     const c = carClone;
     const f = ferryClone;
@@ -164,13 +164,6 @@
       f.dispose();
       p.dispose();
     };
-  });
-
-  onDestroy(() => {
-    standeeTex?.dispose();
-    depthMat?.dispose();
-    pilotTex?.dispose();
-    calloutTex?.dispose();
   });
 
   const carMorph = $derived(Math.max(0, Math.min(1, pose.car ?? 0)));
@@ -250,7 +243,7 @@
         {#if selected}
           <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2}>
             <T.RingGeometry args={[STAND.feltRadius + 0.0014, STAND.feltRadius + 0.0032, 32]} />
-            <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.9} depthWrite={false} />
+            <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
           </T.Mesh>
         {/if}
 
@@ -266,7 +259,7 @@
         position.y={hideBase ? STAND.feltHeight + STAND.baseHeight + 0.0018 : STAND.feltHeight + STAND.baseHeight + 0.001}
         rotation.x={STAND.cutoutTilt}
       >
-        {#if standeeTex && depthMat}
+        {#if standeeTex}
           <T.Mesh
             position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
             renderOrder={5}

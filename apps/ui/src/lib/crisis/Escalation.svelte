@@ -2,6 +2,7 @@
   import { pack, type ThreatCard } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { printFace } from "#lib/board/paint.ts";
   import DeckCard from "#lib/cards/DeckCard.svelte";
   import { paintCardBack } from "#lib/cards/cityCard.ts";
   import { paintThreatDisc } from "#lib/scene/tracks.ts";
@@ -19,9 +20,9 @@
   const owner = $derived(surname(view, game.active));
   const next = $derived(choices(view, "escalation")[0]);
   const step = $derived(decision.step);
-  const back = $derived(paintCardBack(palette).toDataURL());
+  const back = $derived(paintCardBack(palette));
   const discs = $derived(pack.threatTrack.map((rate, i, track) =>
-    paintThreatDisc(palette, rate, i, track.length).toDataURL(),
+    paintThreatDisc(palette, rate, i, track.length),
   ));
   const phases = $derived([
     ["increase", "Threat"], ["add-agents", "Draw"], ["intensify", "Intensify"],
@@ -78,7 +79,7 @@
       </div>
       {#if step === "add-agents" && game.threatDeckCount || bottom}
         <div class="draw" class:turn={!!bottom} class:trigger={source}>
-          <img src={back} alt="Face-down card" draggable="false" />
+          <canvas role="img" aria-label="Face-down card" {@attach printFace(back)}></canvas>
           {#if bottom}
             <div class="face"><Threat {palette} {mapBase} card={bottom} /></div>
           {/if}
@@ -105,8 +106,8 @@
           <div class="row track">
             <span class="stamp">Threat level</span>
             <div class="discs" role="img" aria-label={`Threat ${game.threatLevel}, space ${game.threatLevelIndex + 1} of ${discs.length}`}>
-              {#each discs as src, idx (idx)}
-                <img {src} alt="" />
+              {#each discs as disc, idx (idx)}
+                <canvas aria-hidden="true" {@attach printFace(disc)}></canvas>
               {/each}
               <span class="marker" style:translate={`${game.threatLevelIndex * 100}% 0`}></span>
             </div>
@@ -225,7 +226,7 @@
     filter: none;
     animation: slide-in var(--duration-standard) var(--ease-mechanical);
   }
-  .draw > img, .face {
+  .draw > canvas, .face {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -263,7 +264,7 @@
     font-size: var(--font-size-body);
   }
   .discs { position: relative; }
-  .discs img { width: 2.05rem; padding: var(--space-0-5); }
+  .discs canvas { width: 2.05rem; padding: var(--space-0-5); }
   .marker {
     position: absolute;
     width: 2.05rem;
