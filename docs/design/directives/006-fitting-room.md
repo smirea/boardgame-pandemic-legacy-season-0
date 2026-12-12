@@ -1,0 +1,23 @@
+# 006 · Character builder and wardrobe
+
+Owner direction, December 11, 2026. Revises [operatives](002-operatives.md) and [travel](003-travel.md) within the [UI reset](005-reset.md).
+
+## The mirror
+
+Keep the full-screen dressing room. The cast should evoke a Washington intelligence office in 1962, from a young field officer with a close crew cut to a balding senior analyst. Preserve the identities of existing players. Give the face enough room to see a change of expression, the edge of a lens and the join at a collar. Keep alias entry, occupation and the act of signing easy to reach.
+
+Show distinct choices together. A silhouette should identify a piece at cabinet size. Thin out similar hats, keep about a quarter of the spectacles and remove most pins. Add expressive hair as a travel reward alongside the clothes. Some full booklets should unlock daring cuts such as a plunging evening dress or a leather vest open over bare muscle.
+
+Choose the operative to change the selection. Offer earrings to women and facial hair to men. Remove locked pieces and other wearers' choices from the regular cabinet. Keep the current look visible and removable. Hover or focus to see the actual fit, who earned it, when and how. Allow any wearer and combination in the debug collection, including borrowed and unearned gear. Keep those changes local.
+
+## Fit first
+
+One face stays in place under every cut. Register the hat to the skull, tame the hair under its brim and preserve visible locks below it. Check the lips and corners of the mouth, ears, nose bridge, jaw and collar. Inspect the entire matrix of hats and hair on the production painter when changing a fit.
+
+For example, changing from a pompadour to a close crop under a captain's cap should leave the brim, spectacles and pipe in place. Removing the cap should restore the entire hairstyle. Two lapel pins should stay on the cloth through the change.
+
+## Implementation choices
+
+Travel still has one award per region and a full outfit per booklet. A new regional award can be specific to one frame. Starting haircuts are personal. Earned cuts share the same reservation rules as clothes. A mouth holds one prop at a time. Each pin can be attached and removed independently.
+
+See the [illustration notes](../operative-art.md) and [wardrobe rules](../../wardrobe.md) for implementation details.
