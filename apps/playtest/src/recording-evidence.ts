@@ -1,7 +1,7 @@
-import { isDeepStrictEqual } from "node:util";
 import {
   createEngineState,
   optionsFor,
+  parseSave,
   phaseOf,
   recordingFrames,
   replayRecording,
@@ -60,7 +60,7 @@ function mechanic(cmd: Command): string {
 function alternatives(world: World, command: Command) {
   // Saves omit undo history. A reconstructed undo stack cannot prove Undo was offered after reload.
   const options = optionsFor(world, command.player);
-  const chosen = options.find(o => isDeepStrictEqual(o.command, command))?.key;
+  const chosen = options.find(o => !difference(o.command, command))?.key;
   const others = new Set<string>();
   for (const option of options) {
     const id = mechanic(option.command);
@@ -88,13 +88,15 @@ function hits(snapshot: CoverageSnapshot): string[] {
     Object.keys(counts).map(id => bucket + "/" + id));
 }
 
-export function inspectRecording(record: GameRecording) {
-  let state = createEngineState({ save: record.initial });
-  let frames = recordingFrames(record);
+export function normalizedFrames(record: GameRecording) {
+  const initial = parseSave(record.initial);
+  const frames = recordingFrames(record);
   // Some older patches start from a normalized save, without carrying the migration themselves.
-  if (difference(state.world, frames[0])) {
-    frames = recordingFrames({ ...record, initial: { version: 2, world: state.world } });
-  }
+  return difference(initial.world, frames[0]) ? recordingFrames({ ...record, initial }) : frames;
+}
+
+export function inspectRecording(record: GameRecording, frames = normalizedFrames(record)) {
+  let state = createEngineState({ save: record.initial });
   const moves: Move[] = [];
   const warnings: string[] = [];
   const errors: string[] = [];

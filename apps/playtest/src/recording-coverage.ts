@@ -9,7 +9,7 @@ import {
   createCoverageSnapshot, summarizeCoverage,
   type CoverageSnapshot,
 } from "./coverage.ts";
-import { boundary, difference, inspectRecording, type Move } from "./recording-evidence.ts";
+import { boundary, difference, inspectRecording, normalizedFrames, type Move } from "./recording-evidence.ts";
 
 type Source = { file: string; record: GameRecording };
 type Snapshot = { file: string; world: World; record?: GameRecording };
@@ -99,8 +99,8 @@ function compareSave(save: Snapshot, runs: Inspection[], positions: Map<GameReco
   return { ...summary, status: mismatch ? "mismatch" : "matched", recording: run.file, frame: index };
 }
 
-function findCopy(record: GameRecording, runs: Inspection[]): Position | undefined {
-  const initial = parseSave(record.initial).world;
+function findCopy(record: GameRecording, frames: World[], runs: Inspection[]): Position | undefined {
+  const initial = frames[0]!;
   const length = record.steps.length;
   for (const run of runs) {
     for (let offset = 0; offset + length <= run.verified; offset++) {
@@ -109,24 +109,27 @@ function findCopy(record: GameRecording, runs: Inspection[]): Position | undefin
           start.game?.turn !== initial.game?.turn || difference(start, initial)) continue;
       const same = record.steps.every((step, index) => {
         const other = run.record.steps[offset + index]!;
-        return step.index === index && isDeepStrictEqual(step.command, other.command) &&
-          isDeepStrictEqual(step.patch, other.patch);
+        return step.index === index && !difference(step.command, other.command) &&
+          !difference(frames[index + 1], run.frames[offset + index + 1]);
       });
       if (same) return { run, index: offset + length };
     }
   }
 }
 
-function attemptSlots(run: Inspection) {
-  const slots = new Set<number>();
+function historySlots(run: Inspection) {
+  const slots = new Set<string>();
   for (const move of run.moves) {
     const before = run.frames[move.index]!;
-    if (!before.game && move.command.type !== "START_GAME") continue;
     const { results, month, attempt } = before.campaign;
+    if (!before.game && move.command.type !== "START_GAME") {
+      slots.add("lobby/" + results.length);
+      continue;
+    }
     const last = results.at(-1);
     const recorded = before.game?.outcome && last?.month === month && last.attempt === attempt &&
       move.phase !== "over";
-    slots.add(results.length - (recorded ? 1 : 0));
+    slots.add("attempt/" + (results.length - (recorded ? 1 : 0)));
   }
   return slots;
 }
@@ -138,9 +141,42 @@ function conflicts(a: Inspection, b: Inspection) {
   if (!isDeepStrictEqual(left.slice(0, common), right.slice(0, common))) return true;
   if (!a.moves.length || !b.moves.length) return false;
   if (!difference(a.frames[0], b.frames[0])) return true;
-  if (!difference(a.frames[a.verified], b.frames[0]) || !difference(b.frames[b.verified], a.frames[0])) return false;
-  const slots = attemptSlots(a);
-  return [...attemptSlots(b)].some(slot => slots.has(slot));
+  if (a.start.phase === "lobby" && b.moves.some(m => m.phase === "lobby" && !difference(a.frames[0], b.frames[m.index]))) return true;
+  if (b.start.phase === "lobby" && a.moves.some(m => m.phase === "lobby" && !difference(b.frames[0], a.frames[m.index]))) return true;
+  const slots = historySlots(a);
+  return [...historySlots(b)].some(slot => slots.has(slot));
+}
+
+function follows(a: Inspection, b: Inspection) {
+  return a.verified > 0 && a.verified === a.record.steps.length && b.verified > 0 && a.finish.results === b.start.results &&
+    a.finish.phase === b.start.phase && !difference(a.frames[a.verified], b.frames[0]);
+}
+
+function reconcile(candidates: Inspection[], errors: string[]) {
+  const runs: Inspection[] = [];
+  const remaining = new Set(candidates);
+  for (const seed of candidates) {
+    if (!remaining.delete(seed)) continue;
+    // Join in both directions before comparing slots. The shortest file may bridge two longer ones.
+    const chain = [seed];
+    while (remaining.size) {
+      const first = chain[0]!;
+      const last = chain.at(-1)!;
+      const next = candidates.find(other => remaining.has(other) && (follows(last, other) || follows(other, first)));
+      if (!next) break;
+      remaining.delete(next);
+      if (follows(last, next)) chain.push(next);
+      else chain.unshift(next);
+    }
+    const conflict = runs.find(other => chain.some(run => conflicts(run, other)));
+    if (conflict) {
+      const files = chain.map(run => run.file).join(", ");
+      errors.push(`${files}: conflicting or overlapping history with ${conflict.file}. Excluded. Run forks separately.`);
+    } else {
+      runs.push(...chain);
+    }
+  }
+  return runs;
 }
 
 export function recordingCoverage(files: string[]) {
@@ -170,35 +206,37 @@ export function recordingCoverage(files: string[]) {
     }
   }
 
-  const runs: Inspection[] = [];
+  const candidates: Inspection[] = [];
   const positions = new Map<GameRecording, Position>();
-  const duplicates: { file: string; countedIn: string; steps: number }[] = [];
+  const copies: Source[] = [];
   records.sort((a, b) => b.record.steps.length - a.record.steps.length ||
     Number(!!a.record.meta.reading) - Number(!!b.record.meta.reading) || a.file.localeCompare(b.file));
   for (const source of records) {
     const { record, file } = source;
     try {
-      const match = findCopy(record, runs);
+      const frames = normalizedFrames(record);
+      const match = findCopy(record, frames, candidates);
       if (match) {
-        duplicates.push({ file, countedIn: match.run.file, steps: record.steps.length });
+        copies.push(source);
         positions.set(record, match);
         continue;
       }
-      const run = { ...source, ...inspectRecording(record) };
-      const conflict = runs.find(other => conflicts(run, other));
-      if (conflict) {
-        errors.push(`${file}: conflicting or overlapping history with ${conflict.file}. Excluded. Run forks separately.`);
-        continue;
-      }
+      const run = { ...source, ...inspectRecording(record, frames) };
       positions.set(record, { run, index: record.steps.length });
-      runs.push(run);
+      candidates.push(run);
       errors.push(...run.errors.map(e => file + ": " + e));
       warnings.push(...run.warnings.map(w => file + ": " + w));
     } catch (error) {
       errors.push(`${file}: ${error instanceof Error ? error.message : error}`);
     }
   }
-  runs.sort((a, b) => a.record.startedAt - b.record.startedAt);
+  candidates.sort((a, b) => b.verified - a.verified || a.errors.length - b.errors.length);
+  const runs = reconcile(candidates, errors);
+  for (const [record, { run }] of positions) if (!runs.includes(run)) positions.delete(record);
+  const duplicates = copies.flatMap(({ file, record }) => {
+    const position = positions.get(record);
+    return position ? [{ file, countedIn: position.run.file, steps: record.steps.length }] : [];
+  });
   const checkpoints = saves.map(save => compareSave(save, runs, positions, errors));
   const recordings = runs.map(({ file, record, start, finish, moves, verified, frames, pendingOptions }) => ({
     file, id: record.id, startedAt: record.startedAt, start, finish,
