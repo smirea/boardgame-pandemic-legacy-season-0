@@ -42,6 +42,13 @@ function readScreen(aim?: Point): Screen {
     const top = Math.max(0, r.top);
     const bottom = Math.min(innerHeight, r.bottom);
     if (right - left < 2 || bottom - top < 2) return;
+    // Inspection slips and arrival notices intentionally let the pointer hit the board below.
+    if (!control && element.closest(":popover-open, [role=tooltip], [role=status]") && getComputedStyle(element).pointerEvents === "none") {
+      const x = (left + right) / 2;
+      const y = (top + bottom) / 2;
+      const dialog = document.elementFromPoint(x, y)?.closest("dialog:modal, [aria-modal=true]");
+      if (!dialog || dialog.contains(element)) return { x, y };
+    }
     if (control && aim) {
       const hit = document.elementFromPoint(aim.x, aim.y);
       if (hit && ownerOf(hit) === element) return aim;
@@ -100,6 +107,7 @@ const keyCodes: Record<string, number> = {
   Backspace: 8, Tab: 9, Enter: 13, Escape: 27, Space: 32, PageUp: 33, PageDown: 34,
   End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46,
 };
+const editableTypes = ["text", "search", "password", "email", "tel", "url", "number", "textarea"];
 
 export type LayoutAudit = {
   pageScroll: { vertical: boolean; horizontal: boolean };
@@ -184,6 +192,12 @@ class CdpConnection {
 
   private constructor(ws: WebSocket) {
     this.#ws = ws;
+    const disconnected = () => {
+      for (const pending of this.#pending.values()) pending.reject(new Error("Chrome disconnected. Reopen this seat."));
+      this.#pending.clear();
+    };
+    ws.addEventListener("close", disconnected);
+    ws.addEventListener("error", disconnected);
     ws.addEventListener("message", (event) => {
       const msg = JSON.parse(String(event.data));
       if (msg.id === undefined) {
@@ -197,15 +211,26 @@ class CdpConnection {
     });
   }
 
+  get connected() {
+    return this.#ws.readyState === WebSocket.OPEN;
+  }
+
   static connect(url: string): Promise<CdpConnection> {
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(url);
-      ws.addEventListener("open", () => resolve(new CdpConnection(ws)));
-      ws.addEventListener("error", () => reject(new Error(`Could not connect to Chrome DevTools at ${url}`)));
+      const failed = () => reject(new Error("Could not connect to Chrome DevTools."));
+      ws.addEventListener("open", () => {
+        ws.removeEventListener("close", failed);
+        ws.removeEventListener("error", failed);
+        resolve(new CdpConnection(ws));
+      });
+      ws.addEventListener("close", failed);
+      ws.addEventListener("error", failed);
     });
   }
 
   send(method: string, params: object = {}, sessionId?: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<any> {
+    if (!this.connected) return Promise.reject(new Error("Chrome disconnected. Reopen this seat."));
     const id = ++this.#nextId;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -233,7 +258,7 @@ class CdpConnection {
 
 export class BrowserHarness {
   readonly origin: string;
-  #chrome: ReturnType<typeof Bun.spawn>;
+  #chrome?: ReturnType<typeof Bun.spawn>;
   #profileDir?: string;
   #cdp: CdpConnection;
   #sessionId: string;
@@ -242,7 +267,7 @@ export class BrowserHarness {
 
   private constructor(
     origin: string,
-    chrome: ReturnType<typeof Bun.spawn>,
+    chrome: ReturnType<typeof Bun.spawn> | undefined,
     profileDir: string | undefined,
     cdp: CdpConnection,
     sessionId: string,
@@ -264,6 +289,36 @@ export class BrowserHarness {
         this.#errors.push(`CONSOLE: ${msg}`);
       }
     };
+  }
+
+  static async #attach(
+    origin: string, size: ViewportSize, cdp: CdpConnection, targetId: string,
+    chrome?: ReturnType<typeof Bun.spawn>, temporaryProfile?: string,
+  ) {
+    const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    await cdp.send("Page.enable", {}, sessionId);
+    await cdp.send("Runtime.enable", {}, sessionId);
+    const harness = new BrowserHarness(origin, chrome, temporaryProfile, cdp, sessionId, size);
+    await harness.resize(size.width, size.height);
+    return harness;
+  }
+
+  static async reconnect(origin: string, size: ViewportSize, profileDir: string) {
+    const portFile = Bun.file(join(profileDir, "DevToolsActivePort"));
+    if (!await portFile.exists()) return;
+    const endpoint = /^(\d+)\n(\/devtools\/browser\/[\da-f-]+)\s*$/i.exec(await portFile.text());
+    if (!endpoint) return;
+    const cdp = await CdpConnection.connect(`ws://127.0.0.1:${endpoint[1]}${endpoint[2]}`).catch(() => null);
+    if (!cdp) return;
+    try {
+      const { targetInfos } = await cdp.send("Target.getTargets");
+      const page = targetInfos.find((t: { type: string; url: string }) => t.type === "page" && t.url.startsWith(origin + "/"));
+      if (!page) throw new Error("The existing browser has no matching table tab.");
+      return await BrowserHarness.#attach(origin, size, cdp, page.targetId);
+    } catch (error) {
+      cdp.close();
+      throw error;
+    }
   }
 
   static async launch(options: {
@@ -334,12 +389,7 @@ export class BrowserHarness {
     try {
       cdp = await CdpConnection.connect(wsUrl);
       const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
-      const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
-      await cdp.send("Page.enable", {}, sessionId);
-      await cdp.send("Runtime.enable", {}, sessionId);
-      const harness = new BrowserHarness(options.origin, chrome, options.profileDir ? undefined : profileDir, cdp, sessionId, size);
-      await harness.resize(size.width, size.height);
-      return harness;
+      return await BrowserHarness.#attach(options.origin, size, cdp, targetId, chrome, options.profileDir ? undefined : profileDir);
     } catch (error) {
       cdp?.close();
       chrome.kill();
@@ -347,6 +397,10 @@ export class BrowserHarness {
       if (!options.profileDir) await rm(profileDir, { recursive: true, force: true });
       throw error;
     }
+  }
+
+  get connected() {
+    return this.#cdp.connected && (!this.#chrome || this.#chrome.exitCode === null);
   }
 
   get size(): ViewportSize {
@@ -400,6 +454,7 @@ export class BrowserHarness {
   async waitFor(expression: string, what: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
+      if (!this.connected) throw new Error("Chrome disconnected. Reopen this seat.");
       const ok = await this.evaluate<boolean>(`Boolean(${expression})`).catch(() => false);
       if (ok) return;
       await Bun.sleep(80);
@@ -422,6 +477,13 @@ export class BrowserHarness {
     if (options.settleMs !== 0) {
       await this.settle(options.settleMs ?? 500);
     }
+  }
+
+  async reload(): Promise<void> {
+    const previous = await this.evaluate<number>("performance.timeOrigin");
+    await this.cdp("Page.reload");
+    await this.waitFor(`performance.timeOrigin !== ${previous} && document.readyState === "complete"`, "reload");
+    await this.settle(900);
   }
 
   async screen(aim?: Point): Promise<Screen> {
@@ -514,7 +576,7 @@ export class BrowserHarness {
 
   async fill(label: string, value: string): Promise<void> {
     const field = await this.locate({ text: label });
-    if (!field.kind || !["text", "search", "password", "email", "tel", "url", "number", "textarea"].includes(field.kind)) {
+    if (!field.kind || !editableTypes.includes(field.kind)) {
       throw new Error("Give the label of an editable field.");
     }
     await this.click({ text: label });
@@ -525,7 +587,10 @@ export class BrowserHarness {
   }
 
   async type(text: string, replace = false): Promise<void> {
-    if (!await this.evaluate(`document.activeElement.matches("input:not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly]), [contenteditable=true]")`)) {
+    if (!await this.evaluate(`(() => {
+      const el = document.activeElement;
+      return el?.isContentEditable || (el?.matches("input, textarea") && !el.matches(":disabled, [readonly]") && ${JSON.stringify(editableTypes)}.includes(el.type));
+    })()`)) {
       throw new Error("Focus an editable field first.");
     }
     if (replace) {
@@ -762,9 +827,14 @@ export class BrowserHarness {
   }
 
   async dispose(): Promise<void> {
-    await this.#cdp.send("Browser.close", {}, undefined, 2000).catch(() => this.#chrome.kill());
+    const chrome = this.#chrome;
+    await this.#cdp.send("Browser.close", {}, undefined, 2000).catch(() => chrome?.kill());
     this.#cdp.close();
-    await this.#chrome.exited;
+    if (chrome) {
+      const timeout = setTimeout(() => chrome.kill("SIGKILL"), 3000);
+      await chrome.exited;
+      clearTimeout(timeout);
+    }
     if (this.#profileDir) await rm(this.#profileDir, { recursive: true, force: true });
   }
 }

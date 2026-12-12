@@ -48,10 +48,14 @@ The runner appends the seat, viewport, time, input step, seat-local frame number
 
 ## Handoff
 
-Keep all clients on the same live table. The host's public date and orders header identify the attempt and current turn. Seeing Turn 4 establishes three completed turns. A high-water mark per attempt prevents recounting on reload. Partial final turns without an advance do not count. Every third completed turn gives the next seat a screenshot when its table shows the same attempt and turn. Check `state` for the next recipient and `images` for delivery. If overdue, return both views to the board and check the connection before continuing. A late capture shows the current view. Extra shots leave the rotation unchanged.
+Keep all clients on the same live table. The host's public date and orders header identify the attempt and current turn. Seeing Turn 4 establishes three completed turns. A high-water mark per attempt prevents recounting on reload. Returning to Turn 1 after an advance starts a new count for the same date, as in repeated training. Use a separate run for an earlier save. Partial final turns without an advance, debug tables and replays do not count.
+
+Every third completed turn gives the next seat a screenshot when its table shows the same attempt and turn. Check `state` for the next recipient and `images` for delivery. If overdue, return both views to the board and check the connection before continuing. A late capture shows the current view. Extra shots leave the rotation unchanged.
 
 Keep the same run and ordered roster through game ends, retries and thread changes. Collect feedback before advancing. Pass on the next recipient, count, current width and seat's own notes. Rotate widths with `resize`. A replacement thread can run `state` on the same seat immediately.
 
 For a full restart, save in the host's table menu, leave the room on peers, then save and leave on the host. Run `./scripts/ui-playtest-cli.ts stop riviera`. Repeat the original start command and open the host. Choose **Continue**, select the save, then **Host online** and submit. Reopen peers with the new invitation. Chrome keeps local saves and identities across restarts. The old live connection ends.
+
+If a browser crashes, use `open` for that seat and resume or rejoin. If the runner crashes, repeat its start command and run `open` without a URL for every seat. This reconnects to surviving tabs. Check `state` before repeating any interrupted input.
 
 The private run directory is `~/.local/share/medusa/RUN/`. Each seat has its own PNGs and append-only input, screenshot and feedback JSONL files. Keep the ledger, socket, runner log and hidden browser profiles with the lead. This separation relies on cooperating players sharing one Mac account. Use a fresh run for each independent campaign, fork or debug exploration. Blind players stay out of debug, source, profiles and other seats' directories.

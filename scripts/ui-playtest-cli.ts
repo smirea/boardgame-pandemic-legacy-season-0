@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -68,9 +68,10 @@ function describe(screen: Screen) {
     || "No exposed controls or text yet. Run state again or take a shot.";
 }
 
-// Only the live orders header counts. Neither a replay nor a debug fixture is inside .live.
+// Debug campaign also uses .live. Count only the poster route's live table, never a replay.
 function table(browser: BrowserHarness) {
   return browser.evaluate<Stamp | null>(`(() => {
+    if (location.pathname !== "/") return null;
     const header = document.querySelector('.live [aria-label="Active orders and action log"] header span');
     const date = document.querySelector('.live button.date');
     if (!header || !date || header.closest("[inert]")) return null;
@@ -94,6 +95,11 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
     throw new Error("Resume with the original URL and ordered seats, or use a fresh run.");
   }
   const browsers = new Map<string, BrowserHarness>();
+  function connected(seat: string) {
+    const browser = browsers.get(seat);
+    if (browser?.connected) return browser;
+    browsers.delete(seat);
+  }
   const file = (seat: string, kind: string) => join(root, seat, kind + ".jsonl");
   const append = (seat: string, kind: string, row: object) => appendFileSync(file(seat, kind), JSON.stringify(row) + "\n");
   function save() {
@@ -120,19 +126,24 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
   }
 
   async function observe() {
-    const host = browsers.get(seats[0]!);
+    const host = connected(seats[0]!);
     if (!host) return;
     const current = await table(host);
     if (!current) return;
     const previous = ledger.turns[current.game] ?? 0;
-    if (current.turn - 1 > previous) {
+    // Training can restart with exactly the same date. Archive its prior advances once.
+    if (current.turn === 1 && previous > 0) {
+      ledger.turns[`${current.game} #${Object.keys(ledger.turns).length}`] = previous;
+      ledger.turns[current.game] = 0;
+      save();
+    } else if (current.turn - 1 > previous) {
       ledger.turns[current.game] = current.turn - 1;
       save();
     }
     const due = (ledger.captures + 1) * 3;
     if (completed() < due) return;
     const seat = receiver();
-    const browser = browsers.get(seat);
+    const browser = connected(seat);
     if (!browser) return;
     const view = await table(browser);
     if (!view || view.game !== current.game || view.turn !== current.turn) return;
@@ -148,12 +159,15 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
     if (parts.length > 1) throw new Error("open [WIDTHxHEIGHT] [URL or /path]");
     const url = new URL(parts[0] ?? "/", origin);
     if (url.origin !== origin) throw new Error("Use the run's origin for every seat.");
-    let browser = browsers.get(seat);
+    let browser = connected(seat);
+    const profileDir = join(root, ".profiles", seat);
+    browser ??= await BrowserHarness.reconnect(origin, { width, height }, profileDir);
     if (browser) {
+      browsers.set(seat, browser);
       if (parts.length) throw new Error("Already open. Use the visible controls or reload.");
       if (size !== ledger.sizes[seat]) await browser.resize(width, height);
     } else {
-      browser = await BrowserHarness.launch({ origin, size: { width, height }, profileDir: join(root, ".profiles", seat) }).catch((error) => {
+      browser = await BrowserHarness.launch({ origin, size: { width, height }, profileDir }).catch((error) => {
         console.error(stamp(), seat, message(error));
         throw new Error("Could not launch Chrome. Ask the lead to check the runner log.");
       });
@@ -176,7 +190,7 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
       const notes = file(seat, cmd === "notes" ? "feedback" : "screenshots");
       return existsSync(notes) ? readFileSync(notes, "utf8").trim() : "No entries yet.";
     }
-    const browser = cmd === "open" ? await open(seat, arg) : browsers.get(seat);
+    const browser = cmd === "open" ? await open(seat, arg) : connected(seat);
     if (!browser) throw new Error("Open this seat first.");
     const current = await table(browser);
     const last = ledger.frames[seat];
@@ -236,7 +250,7 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
             ledger.sizes[seat] = info.viewport = arg;
             break;
           }
-          case "reload": await browser.cdp("Page.reload"); await Bun.sleep(900); break;
+          case "reload": await browser.reload(); break;
           default: throw new Error("Unknown command. See help.");
         }
         append(seat, "inputs", info);
@@ -351,6 +365,13 @@ async function main() {
     mkdirSync(root, { recursive: true, mode: 0o700 });
     if (first === "serve") {
       const origin = await resolveAppOrigin(new URL(args[0]!).origin);
+      const stale = lstatSync(unix, { throwIfNoEntry: false });
+      if (stale?.isSocket()) {
+        if (await ready() || lstatSync(unix, { throwIfNoEntry: false })?.ino !== stale.ino) {
+          throw new Error("Another runner started.");
+        }
+        unlinkSync(unix);
+      }
       return serve(root, unix, origin, args.slice(1));
     }
     const log = join(root, ".runner.log");
