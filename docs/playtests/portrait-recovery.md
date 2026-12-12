@@ -1,6 +1,6 @@
 # Portrait and travel artwork recovery
 
-12 December 2026 · A05, A08, D07, F01, F05–06, V02 · `c4dd883` on `portrait-travel-retry`
+12 December 2026 · A05, A08, D07, F01, F05–06, V02 · `portrait-travel-retry`
 
 At `cba60c6` I repeated the [census](census-check.md#missing-material-and-recovery) failures. Blocking `face-marcel` left Jack’s mirror and 41 of 94 swatches empty without warning. After unblocking, Reset recovered the mirror but left 41 empty swatches. Blocking the book stalled Arrival. Blocking Simone and Mop top stalled Region. Blocking Monte Carlo stalled Passport. Each sat at “1 remaining” with no recovery control. The standalone builder also mounted zero canvases on a cold load with Jack missing.
 
@@ -27,4 +27,13 @@ With **Arrive together**, I separately blocked Simone, Ivory holder (`mouth-hold
 
 In Table & Turns, January turn one, four people, seed 42, I blocked the book and drove Agent 3 to Atlanta. At 1440 with reduced motion, Field files hid the warning and Escape restored it. At 1728 with normal motion, Undo removed the warning and restored four actions. Driving again and retrying after unblocking showed Dr. Mercer’s Allied Atlanta stamp. At both sizes the log showed one drive and three actions left after retry.
 
-All six root checks passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (158 passed) and `build`. No tests changed. These were isolated fixtures and a local signing draft. I did not exercise peer reconnect, live chat while writing, earned saves or a full campaign. The [travel sweep](travel-check.md) covers award rules separately. Seat roster warmup in `seatHelpers.ts` belongs to the lead.
+## After Neon review of `d58627b`
+
+I reproduced a lost alert after dialog removal, focus falling to the body on travel retry and Tab jumping from chat to Return to reward. I repeated these checks after the fixes at 1440×932 reduced and 1728×1117 normal.
+
+- In Wardrobe I simulated losing draft ownership by removing the open Occupation dialog, and toggled a visibility class on the photo’s parent. Retry followed the visible portrait and returned to Alias with “Dana Jane” intact. With Jack and Pencil blocked, restoring both and retrying inside Compare cleared 244 of 245 markers and returned to the selected cell. The unrelated Pencil swatch waited until Escape and a separate retry.
+- I hosted an isolated January fixture through Continue and Host online, with two seats, seed 42 and green Allied missing only Atlanta in North America. With the book blocked, I drove to Atlanta, opened Room chat and typed “Hold this draft”. The warning stepped aside while typing. I tabbed to Send, retried while blocked, restored the book and pressed Enter. Focus returned to Send. One Atlanta stamp and one Cascades reveal followed. During Inspect board, Tab from the draft reached Send. Return to reward and Continue restored Send and the exact draft. In a separate run Space on Skip animation returned to Send, kept the draft and cleared the warning without a reveal.
+- At the same table I blocked `female-flight`, inspected Drew and fitted Aviator. Retry after restoration cleared all three markers and focused Remove Aviator. The jacket stayed selected through Passport and back. Fitting it triggered an unhandled preload rejection in the lead-owned [seat helper](../../apps/ui/src/lib/game/seatHelpers.ts#L83), reported for integration.
+- At 1728 I focused a temporary feedback input in the regional reward dialog past its closing time. The reward stayed open and Continue returned to Play Region. This simulated focus only.
+
+All six root checks passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (158 passed) and `build`. No tests changed. I did not exercise a live peer, chat paging, earned saves or a full campaign. Cold table startup still requires its starting faces and read-only surfaces remain inert. The [travel sweep](travel-check.md) covers award rules separately.

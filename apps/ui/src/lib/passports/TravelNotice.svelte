@@ -36,9 +36,20 @@
   const writing = $derived(active instanceof HTMLElement &&
     (active.isContentEditable || active.matches("textarea, input:not([type=checkbox], [type=radio], [type=range]), [data-feedback-engine]")));
 
+  function rememberOrigin(target: EventTarget | null) {
+    if (target instanceof HTMLElement && target !== document.body && !recovery?.contains(target)) {
+      origin = target;
+    }
+  }
+
   function restoreFocus() {
-    if (recovery?.contains(document.activeElement) && origin?.isConnected && !origin.closest("[inert]")) {
-      origin.focus({ preventScroll: true });
+    if (!recovery?.contains(document.activeElement)) return;
+    if (origin?.isConnected && !origin.closest("[inert]")) origin.focus({ preventScroll: true });
+    if (recovery.contains(document.activeElement)) {
+      const controls = recovery.parentElement?.querySelectorAll<HTMLButtonElement>("button:enabled");
+      const next = Array.from(controls ?? []).find(button =>
+        !recovery?.contains(button) && !button.closest("[inert]") && button.checkVisibility({ visibilityProperty: true }));
+      next?.focus({ preventScroll: true });
     }
   }
 
@@ -59,7 +70,7 @@
   $effect(() => {
     void attempt;
     let current = true;
-    if (!origin && document.activeElement instanceof HTMLElement) origin = document.activeElement;
+    if (!origin) rememberOrigin(document.activeElement);
     const assets = [loadImageAsset(book), loadImageAsset(seal), preloadAppearanceAssets(visit.look)];
     const fittings = [...visit.regional, ...visit.outfits].map((e) =>
       e.loose ? loadImageAsset(loosePiece(e.item).src) : preloadAppearanceAssets(e.look),
@@ -87,9 +98,9 @@
 <svelte:document bind:activeElement={active} />
 
 {#if reveal}
-  <Reveal {visit} {palette} paused={paused || writing} {reduced} onfinish={finish} />
+  <Reveal {visit} {palette} {paused} {writing} {reduced} onfinish={finish} />
 {:else if !paused && !writing && (status === "failed" || status === "retrying")}
-  <div class="recovery" class:featured bind:this={recovery}>
+  <div class="recovery" class:featured bind:this={recovery} onfocusin={event => rememberOrigin(event.relatedTarget)}>
     <span role="alert">{city.name} · {reward ? "Reward" : "Passport"} art unavailable</span>
     <button type="button" aria-disabled={status === "retrying"} onclick={retry}>
       {status === "retrying" ? "Retrying…" : "Retry travel art"}

@@ -13,15 +13,15 @@
   import Poster from "./Poster.svelte";
   import Proof from "./Proof.svelte";
 
-  let { visit, palette, paused, reduced, onfinish }: {
-    visit: Arrival; palette: Palette; paused: boolean; reduced: boolean; onfinish: () => void;
+  let { visit, palette, paused, writing, reduced, onfinish }: {
+    visit: Arrival; palette: Palette; paused: boolean; writing: boolean; reduced: boolean; onfinish: () => void;
   } = $props();
   const world = $derived(visit.outfits[0]);
   const prints = $derived([...visit.regional, ...visit.outfits.slice(1)]);
   const city = $derived(pack.cityById[visit.entry.city]);
   const region = $derived(pack.regionNames[city.region]);
   let inspecting = $state(false);
-  const motion = play(unveiling(untrack(() => !!world)), () => paused || inspecting, finish, undefined, () => reduced);
+  const motion = play(unveiling(untrack(() => !!world)), () => paused || inspecting, finish, undefined, () => reduced, () => writing);
   const frame = $derived(motion.pose);
   let dialog: HTMLDialogElement;
   let origin: HTMLElement | undefined;

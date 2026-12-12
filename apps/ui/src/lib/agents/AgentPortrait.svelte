@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { topModal } from "@stefan.inc/boardgame-engine/browser";
   import { ImageAssetError } from "./identity.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
 
@@ -9,21 +10,39 @@
   let notice: HTMLDivElement | undefined;
   let origin: HTMLElement | undefined;
 
+  function activeScope() {
+    return document.activeElement?.closest("dialog:modal") ?? topModal("dialog:modal") ?? document.body;
+  }
+
+  function visibleIn(scope: Element, element: HTMLElement) {
+    return scope.contains(element) && !element.closest("[inert]") && element.checkVisibility({ visibilityProperty: true });
+  }
+
+  function firstFailure(scope: Element) {
+    for (const canvas of failed.keys()) if (visibleIn(scope, canvas)) return canvas;
+  }
+
   export function retryDrawings() {
-    for (const retry of failed.values()) retry();
+    const scope = activeScope();
+    for (const [canvas, retry] of failed) {
+      if (visibleIn(scope, canvas)) retry();
+    }
+  }
+
+  // Reduced motion still gives visibility changes a one-millisecond transition.
+  function afterTransition(event: TransitionEvent) {
+    if (event.propertyName === "visibility") updateNotice();
   }
 
   function updateNotice() {
     if (!failed.size) {
       observer?.disconnect();
       observer = undefined;
+      document.removeEventListener("transitionend", afterTransition, true);
     }
-    const modal = document.querySelector("dialog:modal");
-    const scope = modal ?? document.body;
-    const active = [...failed.keys()].find(canvas =>
-      scope.contains(canvas) && !canvas.closest("[inert]") && canvas.checkVisibility({ visibilityProperty: true }));
-    if (!active) {
-      if (notice?.contains(document.activeElement) && origin?.isConnected && !origin.closest("[inert]")) {
+    const scope = activeScope();
+    if (!firstFailure(scope)) {
+      if (notice?.contains(document.activeElement) && origin && visibleIn(scope, origin)) {
         origin.focus({ preventScroll: true });
       }
       notice?.remove();
@@ -32,6 +51,7 @@
     }
     if (notice?.parentElement === scope) return;
     notice?.remove();
+    origin = undefined;
     notice = document.createElement("div");
     notice.className = "portrait-recovery";
     const message = document.createElement("span");
@@ -42,8 +62,11 @@
     button.textContent = "Retry artwork";
     button.onclick = retryDrawings;
     button.onfocus = event => {
-      origin = event.relatedTarget instanceof HTMLElement && event.relatedTarget !== document.body
-        ? event.relatedTarget : active.closest("button") ?? undefined;
+      if (event.relatedTarget instanceof HTMLElement && event.relatedTarget !== document.body && visibleIn(scope, event.relatedTarget)) {
+        origin = event.relatedTarget;
+      } else if (!origin || !visibleIn(scope, origin)) {
+        origin = firstFailure(scope)?.closest("button") ?? undefined;
+      }
     };
     notice.append(message, button);
     scope.prepend(notice);
@@ -92,8 +115,12 @@
         canvas.setAttribute("data-missing-art", "");
         failed.set(canvas, draw);
         if (!observer) {
+          document.addEventListener("transitionend", afterTransition, true);
           observer = new MutationObserver(updateNotice);
-          observer.observe(document.body, { subtree: true, attributeFilter: ["inert", "open"] });
+          observer.observe(document.body, {
+            subtree: true, childList: true,
+            attributeFilter: ["inert", "open", "class", "hidden", "aria-hidden"],
+          });
         }
         updateNotice();
       });
