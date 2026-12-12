@@ -16,7 +16,7 @@
 {/snippet}
 
 {#snippet copy(text: string)}
-  {#each text.split(/(Cover Occupation|cover occupation|Deep Cover)/g) as part, i (i)}
+  {#each text.split(/(Cover Occupation|Deep Cover|Counter Surveillance)/gi) as part, i (i)}
     {#if i % 2}{part}{:else}<RulesCopy text={part} />{/if}
   {/each}
 {/snippet}
@@ -94,7 +94,8 @@
   .lead, .illustrated { display: flex; align-items: center; gap: var(--space-4); }
   .lead { font-weight: 600; font-size: var(--font-size-overlay-title); line-height: 1.25; font-family: var(--font-print); }
   .lead p { white-space: pre-line; }
-  .photo { width: 8rem; height: 6rem; flex: none; mix-blend-mode: multiply; }
+  .photo { display: grid; place-items: center; width: 8rem; min-height: 6rem; flex: none; }
+  .photo:has(:global(img)) { height: 6rem; mix-blend-mode: multiply; }
   .lead .photo { width: 11rem; height: 9rem; }
   .plan { height: min(14rem, 33cqh); }
   .strip { display: flex; gap: var(--space-2); justify-content: center; mix-blend-mode: multiply; }

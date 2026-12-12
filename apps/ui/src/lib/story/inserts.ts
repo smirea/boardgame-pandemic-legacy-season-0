@@ -143,7 +143,10 @@ function doorPrint(id: DoorId, text: string): Insert {
           return { title: title!, text: body! };
         })
         : [{ title: id === "19" ? "Spend budget" : pieces[1]!.label, text: lines.join(" ") }];
-      return { title: id === "14" ? lines[0]! : "New Zealand briefcase", illustration: piece.art, quote, slips };
+      return {
+        title: id === "14" ? lines[0]! : "New Zealand briefcase", illustration: piece.art,
+        stickers: pieces[1]?.stickers, quote, slips,
+      };
     }
     case "29": case "40":
       return { title: "Board", slips: [{ title: piece.label, text: text.replace(/^(DISEASE CUBES|CONTAMINATION STICKERS) /, ""),
