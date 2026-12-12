@@ -186,6 +186,7 @@
         The target changed. Choose again.
       {:else if aim.play}
         {summary(view, aim.play)}
+        {#if aim.pursuit}<small>{aim.pursuit}</small>{/if}
       {:else if aim.reason}
         {readable(view, aim.reason)}
       {/if}

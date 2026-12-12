@@ -135,6 +135,7 @@
 
 {#snippet confirm(item: OptionItem)}
   {@const gear = asset(item)}
+  {@const selected = withPassengers(item, order.carry)}
   <p>{orderLabel(view, item)}</p>
   {#if item.symptomsOnArrival}
     <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
@@ -153,8 +154,11 @@
         {/each}
       </div>
     </fieldset>
+    {#if selected.removesPursuit && item.passengerPursuit}
+      <p role="status">{item.passengerPursuit.text}</p>
+    {/if}
   {/if}
-  <button type="button" class="commit" onclick={() => oncommit(withPassengers(item, order.carry).command)}>{verb(item.command)} →</button>
+  <button type="button" class="commit" onclick={() => oncommit(selected.command)}>{verb(item.command)} →</button>
 {/snippet}
 
 <style>

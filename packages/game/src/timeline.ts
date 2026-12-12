@@ -1,6 +1,6 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { cityOfCard, isCoverPip, phaseOf, unusedTrialCards, visibleResult } from "./helpers";
+import { cityOfCard, isCoverPip, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -345,9 +345,13 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
           detail: entry.detail,
         });
         break;
-      case "pursuit":
-        cues.push({ cue: "pursuit-spread", detail: entry.detail });
+      case "pursuit": {
+        const step = topDecision(before);
+        if (step?.t === "escalation" && step.step === "pursuit") {
+          cues.push({ cue: "pursuit-spread", detail: entry.detail });
+        }
         break;
+      }
       case "objective":
         cues.push({
           cue: "objective-resolved",

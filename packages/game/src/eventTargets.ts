@@ -1,4 +1,5 @@
 import { pack } from "./content/pack";
+import { pursuitPreview } from "./helpers";
 import { checkEvent, checkEventCarryTeams, eventRefusal, eventTokens, exchangeRefusal, heldEvent } from "./eventRules";
 import type { CardId, CityId, EventId, RegionId, RestrictionId, SeatId, TeamId } from "./ids";
 import type { Play } from "./plays";
@@ -47,12 +48,22 @@ export type EventTargets = {
   event: EventId | null;
   groups: Group[];
   play: Play | null;
+  pursuit?: string;
   reason: string | null;
 };
 
 const cities = pack.cities.map(c => c.id);
 function toggle<T>(items: T[], item: T) {
   return items.includes(item) ? items.filter(i => i !== item) : [...items, item];
+}
+
+function arrivingTeams(play: Play): Move[] {
+  if (play.e === "scramble-teams") return play.moves;
+  if (play.e === "airlift" && play.target.kind === "team") return [{ team: play.target.team, to: play.to }];
+  if (play.e === "airlift" || play.e === "weekend-rendezvous") {
+    return (play.carryTeams ?? []).map(team => ({ team, to: play.to }));
+  }
+  return [];
 }
 
 /** Project only the next choices. A draft never leaves the holder's client. */
@@ -252,5 +263,6 @@ export function eventTargets(view: PlayerView, seat: SeatId, cardId: CardId, dra
       play = { e };
   }
   const reason = play ? check(play) : prompt ?? groups.at(-1)!.title;
-  return { event: e, groups, play: reason ? null : play, reason };
+  const pursuit = play && !reason ? pursuitPreview(view, arrivingTeams(play))?.text : undefined;
+  return { event: e, groups, play: reason ? null : play, reason, ...(pursuit && { pursuit }) };
 }

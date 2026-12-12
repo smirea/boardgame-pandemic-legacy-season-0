@@ -1,5 +1,5 @@
 import { pack } from "./content/pack";
-import { cityDef, cityDistance, hasCheckpoint, phaseOf, safehouseRefusal, topDecision } from "./helpers";
+import { cityDef, cityDistance, hasCheckpoint, phaseOf, safehouseRefusal, teamOn, topDecision } from "./helpers";
 import type { CardId, CityId, EventId, SeatId, TeamId } from "./ids";
 import type { Play } from "./plays";
 import type { GameCity, World } from "./state";
@@ -7,10 +7,6 @@ import type { PlayerView } from "./view";
 
 type EventSource = World | PlayerView;
 type Board = NonNullable<EventSource["game"]>;
-
-function teamOn(game: Board, id: TeamId) {
-  return Array.isArray(game.teams) ? game.teams.find(t => t.id === id) : game.teams[id];
-}
 
 export function findEventCardInHand(world: EventSource, seat: SeatId, event: EventId) {
   const game = world.game;

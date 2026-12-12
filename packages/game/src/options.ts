@@ -12,7 +12,6 @@ import {
   objectiveTeamCount,
   availableTempAliases,
   canMitigateCover,
-  checkPursuitComplete,
   citiesWithin,
   cityDef,
   cityOfCard,
@@ -33,7 +32,8 @@ import {
   isSymptomCard,
   otherRoom,
   phaseOf,
-  removesPursuit,
+  pursuitPreview,
+  unusedTeam,
   roomTitle,
   seatOfPlayer,
   topDecision,
@@ -64,6 +64,7 @@ export type OptionItem = {
   removesPursuit?: boolean;
   payment?: CityPayment;
   passengers?: TeamId[];
+  passengerPursuit?: NonNullable<ReturnType<typeof pursuitPreview>>;
   moveCheckpoint?: boolean;
 };
 
@@ -182,10 +183,13 @@ export function withPassengers(item: OptionItem, teams: TeamId[]): OptionItem {
     throw new Error("Unavailable passenger");
   }
   const key = item.key.replace(":", "-carry:");
+  const effect = item.passengerPursuit;
+  const removal = effect && teams.some(team => effect.teams.includes(team));
   return {
     ...item,
     key: teams.length === passengers?.length ? key : `${key}:with:${teams.join("+")}`,
-    label: `${item.label} · Carry ${teams.join(" + ")}`,
+    label: `${item.label} · Carry ${teams.join(" + ")}${removal ? " · " + effect.text : ""}`,
+    removesPursuit: !!removal,
     command: { ...command, action: { ...command.action, carryTeams: teams } },
   };
 }
@@ -1073,6 +1077,17 @@ function addActionOptions(
     let van: { team: TeamId; to: CityId } | undefined;
     switch (action.a) {
       case "drive-team": van = action; break;
+      case "auth-405-move-team": van = { team: action.team, to: cityOfCard(game, action.card)! }; break;
+      case "assemble-team": {
+        const team = action.relocateTeam ?? unusedTeam(game, locDef.affiliation)?.id;
+        if (team) van = { team, to: loc };
+        break;
+      }
+      case "cobbler-convert": {
+        const team = unusedTeam(game, cityDef(cityOfCard(game, action.cards[0]!)!).affiliation);
+        if (team) van = { team: team.id, to: game.teams[action.team]!.city! };
+        break;
+      }
       case "coordinator-move":
         if (action.target.kind === "pawn") {
           to = action.to;
@@ -1086,18 +1101,19 @@ function addActionOptions(
       case "clinic-planner-flight":
       case "cargo-pilot-flight": to = action.to; break;
     }
-    const removal = van && removesPursuit(world, van.team, van.to);
-    const effect = !van || !removal ? ""
-      : checkPursuitComplete(world, van.to) ? " · Remove the last Pursuit token and complete the objective" : " · Remove a Pursuit token";
+    const effect = van && pursuitPreview(world, [van]);
+    const carry = passengers.length > 0 && canCarry(action);
+    const passengerPursuit = carry && to ? pursuitPreview(world, passengers.map(team => ({ team, to }))) : undefined;
     addIfLegal(out, world, undoDepth, {
       key,
-      label: label + effect,
+      label: effect ? label + " · " + effect.text : label,
       category: "action",
       command: { type: "ACTION", player, action },
-      ...(van && { removesPursuit: removal }),
+      ...(van && { removesPursuit: !!effect }),
       ...(payment && { payment }),
       ...(to && { symptomsOnArrival: cityEntrySymptomEffect(world, traveler, to).symptomsGained }),
-      ...(passengers.length && canCarry(action) && { passengers }),
+      ...(carry && { passengers }),
+      ...(passengerPursuit && { passengerPursuit }),
     });
   };
 

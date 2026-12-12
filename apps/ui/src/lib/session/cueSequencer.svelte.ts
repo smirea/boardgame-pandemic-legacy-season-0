@@ -252,10 +252,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "pursuit-changed": {
     visual: "board-diff",
     run: (item, ctx) => {
-      if (item.present) {
-        soundscape.playFoley("pursuit-step");
-        ctx.table?.pulseCity(item.city, `Pursuit entered ${cityName(item.city)}`);
-      }
+      if (item.present) ctx.table?.pulseCity(item.city, `Pursuit entered ${cityName(item.city)}`);
     },
   },
   "pursuit-spread": {

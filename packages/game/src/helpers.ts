@@ -1,6 +1,7 @@
 import { appendLog } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
 import { recordSharedSections } from "./wardrobe";
+import type { PlayerView } from "./view";
 import type { CityDef, InfiltrationEdgeDef } from "./content/pack";
 import type {
   Affiliation,
@@ -140,7 +141,7 @@ export function cityDef(id: CityId): CityDef {
   return pack.cityById[id];
 }
 
-export function hasRule(campaign: Campaign, rule: RuleId): boolean {
+export function hasRule(campaign: Pick<Campaign, "rules">, rule: RuleId): boolean {
   return campaign.rules.includes(rule);
 }
 
@@ -336,6 +337,14 @@ export function keepsFlightCard(game: Restrictions, destination: CityId): boolea
   return cityDef(destination).affiliation === "allied" && !isRestrictionActive(game, "unpredictable");
 }
 
+export function teamOn(game: NonNullable<World["game"] | PlayerView["game"]>, id: TeamId) {
+  return Array.isArray(game.teams) ? game.teams.find(t => t.id === id) : game.teams[id];
+}
+
+export function unusedTeam(game: Game, affiliation: Affiliation) {
+  return Object.values(game.teams).find(t => t.affiliation === affiliation && t.city === null);
+}
+
 export function isTeamActive(team: TeamPiece, at = team.city): boolean {
   return !!at && cityDef(at).affiliation === team.affiliation;
 }
@@ -512,10 +521,22 @@ export function objectiveTeamCount(obj: ActiveObjective) {
   return obj.requiredTeamsPerCity ?? (obj.kind === "quarantine-exposed" || obj.kind === "bug-existing-control-center" ? 2 : 1);
 }
 
-/** Moves a team piece to `to`, automatically removing a Pursuit token if the team is active there (Rule K). */
-export function removesPursuit(world: World, teamId: TeamId, to: CityId): boolean {
+function removesPursuit(world: World | PlayerView, teamId: TeamId, to: CityId): boolean {
   const game = world.game!;
-  return hasRule(world.campaign, "K") && game.locations[to].pursuit && isTeamActive(game.teams[teamId]!, to);
+  const city = "cities" in game ? game.cities[to] : game.locations[to];
+  return city.pursuit && hasRule(world.campaign, "K") && isTeamActive(teamOn(game, teamId)!, to);
+}
+
+export function pursuitPreview(world: World | PlayerView, moves: readonly { team: TeamId; to: CityId }[]) {
+  const stops = moves.filter(m => removesPursuit(world, m.team, m.to));
+  if (!stops.length) return;
+  const cities = new Set(stops.map(m => m.to));
+  const last = checkPursuitComplete(world, cities);
+  const tokens = cities.size > 1 ? `${cities.size} Pursuit tokens` : "a Pursuit token";
+  const text = last
+    ? `Remove the last ${cities.size > 1 ? tokens : "Pursuit token"} and complete the objective`
+    : `Remove ${tokens}`;
+  return { teams: stops.map(m => m.team), text };
 }
 
 export function moveTeam(world: World, teamId: TeamId, to: CityId, by: string): void {
@@ -534,12 +555,13 @@ export function moveTeam(world: World, teamId: TeamId, to: CityId, by: string): 
   }
 }
 
-export function checkPursuitComplete(world: World, removing?: CityId): boolean {
+export function checkPursuitComplete(world: World | PlayerView, removing?: ReadonlySet<CityId>): boolean {
   const game = world.game;
   if (!game) return false;
   const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
   if (!pursuitObj) return false;
-  return !Object.entries(game.locations).some(([city, loc]) => city !== removing && loc.pursuit);
+  const cities = "cities" in game ? game.cities : game.locations;
+  return !Object.entries(cities).some(([city, loc]) => loc.pursuit && !removing?.has(city as CityId));
 }
 
 export function cityEntrySymptomEffect(

@@ -38,6 +38,7 @@ import {
   objectiveCities,
   objectiveTeamCount,
   trialCoverage,
+  unusedTeam,
 } from "./helpers";
 import type {
   Affiliation,
@@ -838,9 +839,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
         return "All 3 discarded cards must share the same affiliation";
       }
       if (team.affiliation === targetAff) return "Team already has that affiliation";
-      const replacement = Object.values(game.teams).find(
-        (t) => t.affiliation === targetAff && t.city === null,
-      );
+      const replacement = unusedTeam(game, targetAff);
       if (!replacement) return `No unused ${targetAff} team piece left in supply`;
       return null;
     }
@@ -1111,7 +1110,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
       const aff = cityDef(loc).affiliation;
       const team = action.relocateTeam
         ? game.teams[action.relocateTeam]!
-        : Object.values(game.teams).find((t) => t.affiliation === aff && t.city === null)!;
+        : unusedTeam(game, aff)!;
       log(game, {
         t: "action",
         seat,
@@ -1529,9 +1528,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
       const targetAff = cityDef(cityOfCard(game, action.cards[0]!)!).affiliation;
       const oldTeam = game.teams[action.team]!;
       const city = oldTeam.city!;
-      const newTeam = Object.values(game.teams).find(
-        (t) => t.affiliation === targetAff && t.city === null,
-      )!;
+      const newTeam = unusedTeam(game, targetAff)!;
       oldTeam.city = null;
       log(game, {
         t: "action",
