@@ -28,6 +28,10 @@ export const DEBUG_ENDPOINTS = [
     principles: ["Distinguish pieces by silhouette.", "Keep colors legible under table light.", "Check both sides of security tokens."],
   },
   {
+    slug: "infiltration", kind: "subsystem", status: "ready", title: "Infiltration",
+    principles: ["Keep sealed rooms secret.", "Trace every crossing and its cost.", "Keep discoveries when security resets."],
+  },
+  {
     slug: "wardrobe", kind: "subsystem", status: "ready", title: "Wardrobe",
     principles: ["Keep the whole collection within reach.", "Check face, hair and collar together.", "Make fit and ownership clear."],
   },

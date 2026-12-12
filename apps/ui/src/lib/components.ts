@@ -14,6 +14,7 @@ export { default as TravelNotice } from "./passports/TravelNotice.svelte";
 export { default as Impression } from "./passports/travel/Impression.svelte";
 export { default as PieceTray } from "./pieces/PieceTray.svelte";
 export { default as SecurityToken } from "./pieces/SecurityToken.svelte";
+export { default as Blueprint } from "./infiltration/Blueprint.svelte";
 export { default as Station } from "./campaign/Station.svelte";
 export { default as Resolution } from "./resolution/Resolution.svelte";
 export { default as Campaign } from "./game/Campaign.svelte";
