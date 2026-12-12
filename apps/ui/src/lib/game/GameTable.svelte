@@ -24,7 +24,8 @@
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
-  import { destination, entryText, involves, nameOf, visibleHistory } from "./orders.ts";
+  import { destination, involves, nameOf } from "./orders.ts";
+  import { entryText, visibleHistory } from "./history.ts";
   import { orderFor, pickCard, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 

@@ -5,7 +5,8 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import { actionRows, decisionTitles, entryText, nameOf, readable, visibleHistory } from "./orders.ts";
+  import { actionRows, decisionTitles, nameOf, readable } from "./orders.ts";
+  import { entryText, visibleHistory } from "./history.ts";
 
   let { view, palette, passive, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;

@@ -1,6 +1,7 @@
 import { pack, type CardId, type CityId, type OptionItem, type PlayerView } from "@repo/game";
 import { orderRoom, roomLabel } from "#lib/infiltration/plan.ts";
-import { destination, drawName, nameOf, orders, readable } from "./orders.ts";
+import { destination, nameOf, orders, readable } from "./orders.ts";
+import { drawName } from "./history.ts";
 
 type Group = { label: string; choices: OptionItem[] };
 type Payment = { item: OptionItem; cards: CardId[] };

@@ -4,7 +4,8 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock } from "#lib/cards/print.ts";
   import EventTable from "#lib/events/EventTable.svelte";
-  import { entryText, nameOf } from "#lib/game/orders.ts";
+  import { nameOf } from "#lib/game/orders.ts";
+  import { entryText } from "#lib/game/history.ts";
   import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
   import { deal, send, table, windows, type Window } from "./fixture.ts";
 
