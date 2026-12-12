@@ -5,6 +5,7 @@ import {
   parseGameRecording,
   parseSave,
   phaseOf,
+  readingForPlayers,
   toSave,
   type Affiliation,
   type AnimationCue,
@@ -24,7 +25,7 @@ export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
   | { kind: "reading"; reading: ReadingEntry; line: number }
   | { kind: "handling"; task: PackageTask }
-  | { kind: "scratch"; color: PassportColor; affiliation: Affiliation; index: number }
+  | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number }
   | { kind: "ready"; destination: "setup" | "upkeep" };
 
 export type Presentation = {
@@ -56,7 +57,7 @@ export function readingMoments(reading: ReadingEntry): Moment[] {
   }
   const lines = disposition === "story" ? getStoryBeat(reading.ref).dialogue.length : 0;
   for (let line = 0; line < Math.max(1, lines); line++) {
-    moments.push({ kind: "reading", reading, line });
+    moments.push({ kind: "reading", reading: readingForPlayers(reading, line), line });
   }
   return moments;
 }
@@ -72,7 +73,7 @@ export function presentTransition(
       const start = before.campaign.passports[color].aliases[affiliation].coverScratched;
       const end = after.campaign.passports[color].aliases[affiliation].coverScratched;
       for (let index = start; index < end; index++) {
-        moments.push({ kind: "scratch", color, affiliation, index });
+        moments.push({ kind: "scratch", color, affiliation, index }, { kind: "mark", color, affiliation, index });
       }
     }
   }
@@ -98,6 +99,26 @@ export function presentTransition(
   return moments.length ? { before, moments, index: 0, cues } : null;
 }
 
+export function disclosedWorld(pending: Presentation, index = pending.index): World {
+  const shown = pending.moments.slice(0, index).filter((m) => m.kind === "scratch" || m.kind === "handling");
+  if (shown.length === 0) return pending.before;
+  const world = structuredClone(pending.before);
+  const campaign = world.campaign;
+  for (const moment of shown) {
+    if (moment.kind === "scratch") {
+      const alias = campaign.passports[moment.color].aliases[moment.affiliation];
+      alias.coverScratched = moment.index + 1;
+      alias.burned = alias.coverTrack[moment.index] === "burned";
+    } else if (moment.kind === "handling") {
+      const task = moment.task;
+      if (task.kind === "box" && !campaign.openedBoxes.includes(task.id)) campaign.openedBoxes.push(task.id);
+      if (task.kind === "door" && !campaign.openedDoors.includes(task.id)) campaign.openedDoors.push(task.id);
+      if (task.kind === "destroy" && task.item === "box-0005") campaign.destroyedBox0005 = true;
+    }
+  }
+  return world;
+}
+
 export function markReading(record: GameRecording, pending: Presentation | null) {
   if (!pending) {
     delete record.meta.reading;
@@ -109,7 +130,7 @@ export function markReading(record: GameRecording, pending: Presentation | null)
 
 export function saveCampaign(world: World, pending: Presentation | null, record?: GameRecording | null): CampaignSave {
   const save: CampaignSave = toSave(world);
-  if (record && world.game) {
+  if (record && (world.game || pending)) {
     save.record = structuredClone(record);
     markReading(save.record, pending);
   }

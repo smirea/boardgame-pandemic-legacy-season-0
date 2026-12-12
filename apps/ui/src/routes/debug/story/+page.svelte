@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createMilestoneScenario, type ReadingEntry } from "@repo/game";
+  import { createMilestoneScenario, readingForPlayers, type ReadingEntry } from "@repo/game";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { onMount } from "svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
@@ -199,7 +199,7 @@
       {#if complete}<strong>Advance received</strong>{/if}
     </header>
     {#key revision}
-      <StoryScene {reading} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
+      <StoryScene reading={readingForPlayers(reading, line)} {line} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
     {/key}
     {#if history.length}
       <div class="history">

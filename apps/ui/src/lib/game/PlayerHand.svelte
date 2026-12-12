@@ -56,7 +56,7 @@
       <span>{pack.cityById[owner.location].name}</span>
       {#if !small}<span class="role">{operative.trade}</span>{/if}
       <span class="count">
-        {#if active}<b>On duty</b>{/if}
+        {#if active && !owner.needsTempAlias}<b>On duty</b>{/if}
         {hand.length}/{owner.handLimit}
       </span>
     </span>

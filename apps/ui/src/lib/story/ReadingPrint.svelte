@@ -1,18 +1,17 @@
 <script lang="ts" module>
   import { pack, type ReadingEntry } from "@repo/game";
-  import { groups } from "#lib/cards/catalog.ts";
+  import { getCard } from "#lib/cards/catalog.ts";
   import { normalizeReadingRef } from "./dispositions.ts";
   import { loadCardStock } from "#lib/cards/print.ts";
 
-  const cards = new Map(groups.flatMap((group) => group.cards.map((card) => [card.id, card] as const)));
   let stock: ReturnType<typeof loadCardStock> | undefined;
 
   function printedCard(reading: ReadingEntry) {
     const ref = normalizeReadingRef(reading.ref);
     if (reading.kind !== "legacy" && reading.kind !== "operations") return null;
-    if (reading.kind === "legacy" && !reading.text.startsWith("[FRONT]")) return null;
+    if (reading.kind === "legacy" && ref !== "legacy/sealed-12-02" && !reading.text.startsWith("[FRONT]")) return null;
     const id = reading.kind === "operations" ? pack.operationsArchive[Number(ref.split("/")[1])]?.id : ref;
-    const card = id && cards.get(id);
+    const card = id && getCard(id);
     if (!card) throw new Error(`Missing printed card for ${ref}`);
     stock ??= loadCardStock();
     return { card, stock };
@@ -21,16 +20,16 @@
 
 <script lang="ts">
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import HeldCard from "#lib/cards/HeldCard.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import { disclosedText } from "./reading.ts";
 
   let { reading, line, palette }: { reading: ReadingEntry; line: number; palette: Palette } = $props();
   const ref = $derived(normalizeReadingRef(reading.ref));
   const print = $derived(printedCard(reading));
-  const text = $derived(disclosedText(reading, line));
+  const text = $derived(reading.text.replace(/^\[(FRONT|BACK)\]\n/gm, "").replaceAll("\n\n---\n\n", "\n\n").trim());
   const sealed = $derived(ref === "legacy/sealed-12-02");
   const legacy = $derived(pack.legacyArchive[ref]);
   const startsBack = $derived(sealed ? line === 1 : !!legacy?.back &&
@@ -71,11 +70,13 @@
   <div class="object">
     {#if print && !transcript}
       {#await print.stock then assets}
-        {#key turns}
-          <div class="card" class:turned={turns > 0} style:--angle={flipped ? "68deg" : "-68deg"}>
-            <PlayingCard stock={assets} card={print.card} reverse={startsBack !== flipped} />
-          </div>
-        {/key}
+        <div class="card">
+          {#if sealed}
+            <PlayingCard stock={assets} card={print.card} reverse={startsBack} />
+          {:else}
+            <HeldCard stock={assets} card={print.card} flipped={startsBack !== flipped} onturn={turn} />
+          {/if}
+        </div>
       {/await}
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
@@ -108,9 +109,7 @@
 <style>
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }
   .object { display: grid; place-items: center; container-type: size; }
-  .card { width: min(97cqw, 68cqh); transform: rotate(-2deg); }
-  .turned { animation: turn var(--duration-standard) var(--ease-mechanical); }
-  @keyframes turn { from { transform: perspective(40rem) rotateY(var(--angle)) rotate(-5deg); } }
+  .card { width: min(97cqw, 68cqh); transform: rotate(-2deg); perspective: 80rem; }
   article { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-6); width: 96cqw; height: min(96cqh, 44rem); }
   h2 { font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title);
     border-bottom: double var(--ink-stamp-soviet); padding-bottom: var(--space-2); margin-bottom: var(--space-4); }

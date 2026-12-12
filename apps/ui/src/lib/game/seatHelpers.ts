@@ -86,7 +86,7 @@ export function syncRosterFromView(view: PlayerView): void {
     const active = current.aliases[affiliation];
     Object.assign(current, active, {
       affiliation,
-      trade: pack.occupationById[player?.tempAlias ?? active.occupationId].name,
+      trade: player?.needsTempAlias ? "Cover blown" : pack.occupationById[player?.tempAlias ?? active.occupationId].name,
     });
   }
 }

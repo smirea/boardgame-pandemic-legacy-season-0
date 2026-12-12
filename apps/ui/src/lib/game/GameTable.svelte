@@ -8,7 +8,8 @@
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
-  import PagedCopy from "#lib/surfaces/PagedCopy.svelte";
+  import ReadingPrint from "#lib/story/ReadingPrint.svelte";
+  import { readingMoments } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import BoardSurface from "./BoardSurface.svelte";
@@ -40,6 +41,7 @@
   const view = $derived(session.view!);
   const game = $derived(view.game);
   const viewer = $derived(view.viewerSeat ?? game?.active);
+  const readings = $derived(view.campaign.readings.flatMap(readingMoments).filter((m) => m.kind === "reading"));
   const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
@@ -91,7 +93,8 @@
   }
 
   function person(seat: SeatId) {
-    if (onpassport && game?.players[seat].activeAlias) onpassport(seat);
+    const passport = view.campaign.passports[passportForSeat(view, seat)];
+    if (onpassport && Object.values(passport.aliases).some((a) => a.created) && !passive) onpassport(seat);
     else detail = { kind: "person", seat };
   }
 
@@ -233,12 +236,13 @@
                 {/each}
                 {@render steps(Math.ceil(visibleHistory(view).length / 9))}
               {:else}
-                {@const entry = view.campaign.readings.at(-1 - page)}
+                {@const entry = readings.at(-1 - page)}
                 {#if entry}
-                  <h2>{entry.title}</h2>
-                  <PagedCopy copy={entry.text} />
+                  {#key entry}
+                    <div class="stored"><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
+                  {/key}
                 {/if}
-                {@render steps(view.campaign.readings.length)}
+                {@render steps(readings.length)}
               {/if}
             </div>
           </PaperSheet>
@@ -282,6 +286,7 @@
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
+  .stored { height: 66vh; }
   .print { width: 19rem; flex: none; }
   .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MILESTONES, type MilestoneId } from "@repo/game";
   import { onMount } from "svelte";
-  import { tableFixture } from "#lib/debug/table.ts";
+  import { coverFixture, tableFixture } from "#lib/debug/table.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
@@ -15,6 +15,18 @@
   let open = $state(true);
   let error = $state("");
   let checkpoint = $state.raw<ReturnType<GameSession["exportSave"]>>(null);
+
+  function scratch(burn: boolean) {
+    try {
+      const state = instance?.exportSave();
+      if (!state || state.presentation) throw new Error("Finish the current sequence before staging cover loss.");
+      instance?.importSave(coverFixture(state, burn));
+      error = "";
+      open = false;
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
 
   function load(id: MilestoneId) {
     try {
@@ -62,6 +74,11 @@
         <button type="button" disabled={!checkpoint} onclick={() => { instance?.importSave(checkpoint); open = false; }}>Restore</button>
         <button type="button" onclick={() => open = false}>Return to table</button>
       </header>
+      <div class="events">
+        <span>Active passport</span>
+        <button type="button" onclick={() => scratch(false)}>Scratch cover</button>
+        <button type="button" onclick={() => scratch(true)}>Burn identity</button>
+      </div>
       {#if error}<p role="alert">{error}</p>{/if}
       <div class="inventory">
         {#each MILESTONES as item (item.id)}
@@ -79,7 +96,7 @@
 <style>
   main { position: relative; width: 100%; height: 100%; }
   aside { position: absolute; inset: var(--space-5); z-index: var(--z-host); background: var(--surface-chrome); padding: var(--space-5); overflow: auto; box-shadow: var(--shadow-lifted); }
-  header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
+  header, .events { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); margin-right: auto; }
   button, input, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }

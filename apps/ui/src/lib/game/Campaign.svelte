@@ -1,7 +1,9 @@
 <script lang="ts">
+  import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
+  import Booklets from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
   import Lobby from "#lib/campaign/Lobby.svelte";
@@ -27,9 +29,11 @@
   const moment = $derived(session.moment);
   const decision = $derived(view.game?.pendingTop);
   let inventory = $state(false);
+  let booklets = $state<PassportColor>();
   const stage = $derived.by(() => {
     if (moment) return "briefing";
     if (inventory) return "inventory";
+    if (booklets && view.game) return "passports";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
@@ -45,8 +49,8 @@
     untrack(() => { aside = false; });
   });
   $effect(() => {
-    void session.revision;
-    untrack(() => { inventory = false; });
+    const clear = !view.game || !!moment;
+    if (clear) untrack(() => { inventory = false; booklets = undefined; });
   });
 
   function agree(choice: Proposal) {
@@ -55,7 +59,7 @@
   }
 
   function key(e: KeyboardEvent) {
-    if (e.defaultPrevented || !inspect || e.repeat || e.key !== "Escape") return;
+    if (stage === "passports" || e.defaultPrevented || !inspect || e.repeat || e.key !== "Escape") return;
     e.preventDefault();
     if (inventory) inventory = false;
     else aside = !aside;
@@ -66,7 +70,7 @@
 
 <div class="campaign" {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   <div class="base" inert={covered}>
-    <GameTable {session} {assets} {onmenu} onbox={() => inventory = true} passive={stage !== null || session.readOnly} />
+    <GameTable {session} {assets} {onmenu} onbox={() => { if (!stage) inventory = true; }} onpassport={(seat) => { if (!stage) booklets = passportForSeat(view, seat); }} passive={stage !== null || session.readOnly} />
   </div>
   {#if stage}
     <div class="cover" class:aside inert={aside}>
@@ -76,6 +80,8 @@
             <Briefing {session} {assets} {moment} />
           {:else if inventory}
             <GameBox {view} {palette} task={{ kind: "inventory" }} />
+          {:else if stage === "passports" && booklets}
+            <Booklets {session} {view} {palette} color={booklets} onclose={() => booklets = undefined} />
           {:else if stage === "lobby"}
             <Lobby {session} {view} {palette} {onmenu} />
           {:else if decision?.t === "create-aliases"}
@@ -92,7 +98,7 @@
         </div>
       {/key}
     </div>
-    {#if inspect && (stage !== "forge" || aside)}
+    {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
       <div class="peek">
         <button type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? "Return to briefing" : "Inspect board"} · Esc</button>
         {#if !aside}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
@@ -118,7 +124,7 @@
   .base { z-index: 0; }
   .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); animation: uncover 240ms ease-out; }
   .cover.aside { opacity: 0; pointer-events: none; }
-  .surface { display: grid; place-items: center; animation: uncover 320ms ease-out; }
+  .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; animation: uncover 320ms ease-out; }
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
   button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
   button:hover { color: var(--signal-attention); }

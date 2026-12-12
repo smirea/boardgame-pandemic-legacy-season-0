@@ -20,8 +20,8 @@
     if (!scratch) return passport.aliases;
     const { affiliation, index } = scratch;
     const target = passport.aliases[affiliation];
-    if (!target.created || !Number.isInteger(index) || !target.revealedCoverTrack[index]) {
-      throw new Error("Passport scratch requires a revealed cover mark on an issued booklet");
+    if (!target.created || !Number.isInteger(index) || index < 0 || index >= target.coverTrackLength || index > target.coverScratched) {
+      throw new Error("Passport scratch must land on the next mark of an issued booklet");
     }
     // A command may already have resolved several losses. The conductor presents one mark at a time.
     const coverScratched = pending ? index : index + 1;
@@ -88,7 +88,7 @@
           <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={aliases[selected]}
             infections={passport.chronicInfections}
             used={player && view.game?.active === player.seat ? player.usedThisTurn : []}
-            onfit={pending ? undefined : onfit}
+            onfit={pending || aliases[selected].burned ? undefined : onfit}
             scratch={scratch && pending ? { ...scratch, onreveal: reveal } : undefined} />
         </div>
       {/key}

@@ -31,16 +31,18 @@ export const replayLibrary = createReplayLibrary<GameRecording, World, ReplaySum
 export function describeReplay(record: GameRecording, world: World, previous?: ReplaySummary): ReplaySummary {
     const c = world.campaign;
     const g = world.game;
-    const monthName = pack.monthNames[c.month] ?? `Month ${c.month}`;
+    const result = !g ? c.results.at(-1) : undefined;
+    const month = result?.month ?? c.month;
+    const monthName = pack.monthNames[month] ?? `Month ${month}`;
     const players = [...new Set(world.table.seats.map((s) => s.name).filter(Boolean))];
     return {
       id: record.id,
-      month: c.month,
+      month,
       monthName,
-      attempt: c.attempt,
+      attempt: result?.attempt ?? c.attempt,
       branch: c.branch,
       steps: record.steps.length,
-      turns: g?.turn ?? previous?.turns ?? 0,
+      turns: g?.turn ?? result?.turns ?? previous?.turns ?? 0,
       startedAt: record.startedAt,
       endedAt: record.steps.at(-1)?.at ?? record.startedAt,
       evaluation:

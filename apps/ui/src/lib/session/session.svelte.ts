@@ -36,7 +36,7 @@ import {
   type PeerInfo,
   type Session,
 } from "@stefan.inc/game-networking";
-import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
+import { seatForPassport, syncRosterFromView } from "#lib/game/seatHelpers.ts";
 import { LS } from "#lib/storage.ts";
 import {
   parseMsg,
@@ -50,6 +50,7 @@ import {
 } from "./protocol.ts";
 import { requiresAgreement, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
+  disclosedWorld,
   markReading,
   parseCampaignSave,
   presentTransition,
@@ -476,6 +477,10 @@ export class GameSession implements SessionView {
     const pending = this.#presentation;
     if (!this.#engine || !pending || revision !== this.revision) return;
     if (!this.#engine.state.world.table.seats.some((s) => s.player === player)) return;
+    if (this.mode !== "solo" && this.moment?.kind === "scratch") {
+      const seat = seatForPassport(this.view, this.moment.color);
+      if (seat && pending.before.table.seats.find((s) => s.seat === seat)?.player !== player) return;
+    }
     if (this.moment?.kind === "ready" && !this.#agreed({ type: "ADVANCE", player })) return;
     pending.index++;
     if (pending.index === pending.moments.length) this.#presentation = null;
@@ -667,7 +672,7 @@ export class GameSession implements SessionView {
       this.#noticeTimer = null;
     }
     this.#saveDrawingsNow();
-    if (this.#persist && this.#record && this.#engine?.state.world.game) void replayLibrary.flush();
+    if (this.#persist) void replayLibrary.flush();
     this.#sketch.dispose();
     this.#unsubCursors();
     this.#net.close();
@@ -692,9 +697,7 @@ export class GameSession implements SessionView {
     this.#flushPersistenceNow();
     await this.#pendingWrite;
     if (this.savingError) throw new Error(this.savingError);
-    if (this.#persist && this.#record && this.#engine?.state.world.game) {
-      await replayLibrary.keep(this.#record, this.#presentation?.before ?? this.#engine.state.world);
-    }
+    if (this.#persist) await replayLibrary.flush();
   }
 
   #ensureInitialSeats(): void {
@@ -760,15 +763,7 @@ export class GameSession implements SessionView {
         this.#record = createRecording(toSave(before.world), { id: crypto.randomUUID(), meta: { saveId: this.saveId } });
       }
       recordGameStep(this.#record, before.world, after.world, cmd);
-      if (current?.outcome && !before.world.game?.outcome) {
-        this.#record.meta.evaluation = current.outcome.evaluation ?? "FINISHED";
-      }
-      if (!current && this.#persist) {
-        void replayLibrary.keep(this.#record, before.world).catch((error) => {
-          this.#notify(`Could not store the completed recording. ${String(error)}`);
-        });
-      }
-      if (!current) this.#record = null;
+      if (current?.outcome && !before.world.game?.outcome) this.#record.meta.evaluation = "FINISHED";
     }
 
     if (this.#presentation && cmd.type === "TAKE_SEAT") {
@@ -807,7 +802,7 @@ export class GameSession implements SessionView {
     const pending = this.#presentation;
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
-      world: pending?.before ?? state.world,
+      world: pending ? disclosedWorld(pending) : state.world,
       undoDepth: pending ? 0 : state.undo.length,
       moment: pending?.moments[pending.index] ?? null,
       revision: changed ? crypto.randomUUID() : this.revision,
@@ -820,7 +815,13 @@ export class GameSession implements SessionView {
     if (changed) {
       if (this.#record) {
         markReading(this.#record, pending);
+        const finished = !pending && !state.world.game;
+        const result = state.world.campaign.results.at(-1);
+        if (!pending && result && (finished || state.world.game?.outcome?.evaluation)) {
+          this.#record.meta.evaluation = result.evaluation;
+        }
         if (this.#persist) replayLibrary.keepSoon(this.#record, pending?.before ?? state.world);
+        if (finished) this.#record = null;
       }
       this.#flushPersistenceNow();
     }

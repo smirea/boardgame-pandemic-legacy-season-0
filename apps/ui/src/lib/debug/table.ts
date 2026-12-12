@@ -1,11 +1,14 @@
 import {
+  activeAliasOf,
   createMilestoneScenario,
+  scratchOneCoverNow,
   handLimit,
   toSave,
   violations,
   type MilestoneId,
   type Save,
 } from "@repo/game";
+import { presentTransition, saveCampaign } from "#lib/session/presentation.ts";
 
 export function tableFixture(
   milestone: MilestoneId,
@@ -29,4 +32,21 @@ export function tableFixture(
   const errors = violations(save.world);
   if (errors.length) throw new Error(errors.join("\n"));
   return save;
+}
+
+export function coverFixture(save: Save, burn: boolean) {
+  const before = structuredClone(save.world);
+  const seat = before.game?.active;
+  const alias = seat && activeAliasOf(before, seat);
+  if (!seat || !alias || alias.burned) throw new Error("Stage a turn with an issued passport to scratch cover.");
+  if (burn) {
+    const index = alias.coverTrack.indexOf("burned");
+    if (index < 0) throw new Error("This alias has no burn mark.");
+    alias.coverScratched = index;
+  }
+  const after = structuredClone(before);
+  scratchOneCoverNow(after, seat, "Surveillance");
+  const errors = violations(after);
+  if (errors.length) throw new Error(errors.join("\n"));
+  return saveCampaign(after, presentTransition(before, after));
 }

@@ -1,6 +1,6 @@
 import { buildAnimationCues, parseGameRecording, recordingFrames, type AnimationCue, type GameRecording, type World } from "@repo/game";
 import type { ReplayMarker } from "@stefan.inc/boardgame-engine";
-import { presentTransition, type Moment } from "./presentation.ts";
+import { disclosedWorld, presentTransition, type Moment } from "./presentation.ts";
 
 export type LoadedReplay = {
   record: GameRecording;
@@ -26,7 +26,7 @@ export function loadReplay(raw: unknown): LoadedReplay {
     const moments = sequence?.moments ?? [];
     if (limit?.step === i + 1 && !moments[limit.index]) throw new Error("This recording stops at an unknown reading");
     for (const [index, moment] of moments.entries()) {
-      frames.push({ world: before, step: i + 1, moment, cues: [] });
+      frames.push({ world: disclosedWorld(sequence!, index), step: i + 1, moment, cues: [] });
       if (limit?.step === i + 1 && index === limit.index) return { record, frames, markers };
     }
     const frameIndex = frames.length;

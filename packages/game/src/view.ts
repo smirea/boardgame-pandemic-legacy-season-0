@@ -321,6 +321,7 @@ export function viewFor(
   const viewerSeat = seatOfPlayer(world, viewer);
   const pending = pendingDecisions(world);
   const phase = phaseOf(world);
+  const readings = readingsSince(world, 0);
   const options = optionsFor(world, viewer, undoDepth);
   const acting = g && phase === "playing.actions" && world.table.seats.find((s) => s.seat === g.active);
   const activePlayer = acting ? acting.player : viewer;
@@ -399,8 +400,8 @@ export function viewFor(
       finalScore: c.finalScore,
       finalEvaluationDebrief: c.finalEvaluationDebrief,
       endingDebriefs: c.endingDebriefs,
-      readingsCount: c.readings.length,
-      readings: c.readings,
+      readingsCount: readings.length,
+      readings,
     },
     table: world.table,
     game: g
@@ -539,6 +540,30 @@ export function viewFor(
   };
 }
 
+export function readingForPlayers(entry: ReadingEntry, line?: number): ReadingEntry {
+  const { ref, text } = entry;
+  if (ref === "box/0003") {
+    // Only the loose inserts are visible when the box opens. Room text arrives via individual doors.
+    const divider = "\n\n---\n\n";
+    const inserts = text.split(divider).filter((part) => /^(THE COMPOUND|RIGHT NOW|RULE R)\n/.test(part));
+    if (!inserts.length) throw new Error("Missing box 0003 inserts");
+    return { ...entry, text: inserts.join(divider) };
+  }
+  if (line !== undefined && ref === "debrief/123") {
+    const split = text.indexOf("\n\nSabik enters");
+    if (split < 0) throw new Error("Missing D123 memo boundary");
+    return { ...entry, text: line === 0 ? text.slice(0, split) : text.slice(split).trim() };
+  }
+  if (line !== undefined && ref === "legacy/sealed-12-02") {
+    const sides = text.split("[BACK]\n");
+    if (sides.length !== 2 || !sides[line]) throw new Error("Missing sealed briefing boundary");
+    return { ...entry, text: sides[line]!.trim() };
+  }
+  return entry;
+}
+
 export function readingsSince(world: World, afterId: number): ReadingEntry[] {
-  return world.campaign.readings.filter((r) => r.id > afterId);
+  return world.campaign.readings
+    .filter((r) => r.id > afterId && r.ref !== "debrief/157")
+    .map((r) => readingForPlayers(r));
 }
