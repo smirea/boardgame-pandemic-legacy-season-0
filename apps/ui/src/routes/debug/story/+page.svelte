@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createMilestoneScenario, readingForPlayers, type ReadingEntry } from "@repo/game";
+  import { REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { onMount } from "svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
@@ -8,18 +9,15 @@
   import { PERIOD_SCORES } from "#lib/audio/theory.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
   import { CAST_ROSTER } from "#lib/characters/cast.ts";
-  import { voiceManifest } from "#lib/characters/voices.generated.ts";
   import { readPalette } from "#lib/scene/palette.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import { getReadingDisposition, normalizeReadingRef } from "#lib/story/dispositions.ts";
   import { storyLine } from "#lib/story/reading.ts";
-  import { catalog, lines, readings } from "./readings.ts";
+  import { catalog, extras, lines, readings } from "./readings.ts";
 
   const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "sound", "recordings"] as const;
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
-  const clips = new Map(lines.map((item) => [item.line.voiceUrl, item]));
-  const extras = Object.entries(voiceManifest).filter(([, clip]) => !clips.has(clip.src));
   let browser = $state<HTMLElement>();
   let query = $state("");
   let history = $state.raw<readonly ReadingEntry[]>([]);
@@ -177,13 +175,12 @@
         </button>
       {/each}
       <h3>Outside the story · {extras.length}</h3>
-      {#each extras as [key, clip] (key)}
-        {@const member = CAST_ROSTER.find((actor) => actor.id === clip.speaker)!}
+      {#each extras as { key, clip, member, text } (key)}
         <button type="button" disabled={!soundscape.canSpeak} aria-pressed={soundscape.auditioningBeatId === key}
           onclick={() => soundscape.auditionVoice(member.id, key)}>
           <b>{key}</b> {member.name}<br />
           {#if soundscape.voiceError === clip.src}<span role="alert">Voice unavailable · Retry</span><br />{/if}
-          {member.beats.find((beat) => beat.id === key)?.line ?? "Intelligence file slip · automatic"}
+          {text}
         </button>
       {/each}
     </div>
@@ -234,7 +231,7 @@
         {#each [2, 3, 4] as level (level)}<option>{level}</option>{/each}
       </select></label>
       <label>Replay <select value={soundscape.replaySpeed} onchange={(e) => soundscape.hushForReplay(Number(e.currentTarget.value))}>
-        {#each [1, 2, 4] as rate (rate)}<option value={rate}>{rate}×</option>{/each}
+        {#each REPLAY_SPEEDS as rate (rate)}<option value={rate}>{rate}×</option>{/each}
       </select></label>
       <span>{soundscape.unlocked ? soundscape.period : "Awaiting gesture"} · {soundscape.voicePlaying ? soundscape.auditioningCast : "No voice"} · music {Math.round(soundscape.musicDuck * 100)}%</span>
       <meter aria-label="Output" min="0" max="1" value={soundscape.meterLevel}></meter>

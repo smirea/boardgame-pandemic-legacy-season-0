@@ -68,7 +68,8 @@ class SoundscapeEngine {
   voiceError = $state<string | null>(null);
   #voiceDuck = $state(1);
   #stingerDip = $state(1);
-  #stingerTimer: ReturnType<typeof setTimeout> | null = null;
+  #stingerUntil = 0;
+  #breathUntil = 0;
   #meterTimer: ReturnType<typeof setInterval> | null = null;
   #meterUntil = 0;
   #lastFoleyClock = 0;
@@ -84,8 +85,7 @@ class SoundscapeEngine {
         if (!this.#voiceSource) this.#voice.volume = audioSettings.master * audioSettings.voice;
         if (this.#voice.playbackRate !== audioSettings.voiceRate) this.#voice.playbackRate = audioSettings.voiceRate;
       }
-      if (audioSettings.muted) this.#stopMeter();
-      else if (this.playing) this.#runMeter();
+      this.#syncMeter();
     });
     this.prefersReduced = prefersReducedMotion();
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.addEventListener?.("change", (ev) => {
@@ -139,7 +139,10 @@ class SoundscapeEngine {
     onAudioUnlocked(() => {
       this.unlocked = true;
       const rig = liveRig();
-      if (rig) this.#watchRecordings(rig.recordings);
+      if (rig) {
+        this.#watchRecordings(rig.recordings);
+        rig.ctx.addEventListener("statechange", () => this.#syncMeter());
+      }
       if (this.#autoplay && !this.playing) this.startScore();
     });
   }
@@ -153,11 +156,7 @@ class SoundscapeEngine {
       if (this.voicePlaying || this.auditioningCast) this.stopVoice();
       this.#stopMeter();
     };
-    const resume = () => {
-      if (!document.hidden && document.hasFocus() && (this.playing || this.voicePlaying)) {
-        this.#runMeter();
-      }
-    };
+    const resume = () => this.#syncMeter();
     window.addEventListener("blur", halt);
     window.addEventListener("focus", resume);
     document.addEventListener("visibilitychange", () => {
@@ -318,7 +317,7 @@ class SoundscapeEngine {
     this.#lastFoleyClock = now;
     const { gain, rate } = this.#fatigue.again(cue, now);
     playCue(rig, cue, { ...opts, gain, rate, key: this.#key() });
-    this.#meterUntil = Math.max(this.#meterUntil, performance.now() + 1500);
+    this.#meterUntil = Math.max(this.#meterUntil, now + 1.5);
     this.#runMeter();
   }
 
@@ -327,26 +326,22 @@ class SoundscapeEngine {
     const rig = this.unlocked && isAudible() ? liveRig() : null;
     if (!rig) return;
     playStingerCue(rig, kind, { key: this.#key() });
-    this.#meterUntil = Math.max(this.#meterUntil, performance.now() + STINGER_SECONDS[kind] * 1000);
-    // The band steps back for the stinger; Alias Burned opens on a near-silent held breath.
-    this.#stingerDip = kind === "alias-burned" ? 0.12 : 0.5;
-    this.#applyDuck();
-    if (this.#stingerTimer) clearTimeout(this.#stingerTimer);
-    if (kind === "alias-burned") {
-      this.#stingerTimer = setTimeout(() => {
-        this.#stingerDip = 0.5;
-        this.#applyDuck();
-        this.#stingerTimer = setTimeout(() => this.#releaseStinger(), STINGER_SECONDS[kind] * 1000 - 400);
-      }, 400);
-    } else {
-      this.#stingerTimer = setTimeout(() => this.#releaseStinger(), STINGER_SECONDS[kind] * 1000);
-    }
-    this.#runMeter();
+    void rig.recordings.then((audio) => {
+      if (!audio) return;
+      const now = rig.ctx.currentTime;
+      // Overlapping phrases share the longest hold. The audio clock pauses with the tab.
+      this.#stingerUntil = Math.max(this.#stingerUntil, now + STINGER_SECONDS[kind]);
+      if (kind === "alias-burned") this.#breathUntil = now + 0.4;
+      this.#meterUntil = Math.max(this.#meterUntil, this.#stingerUntil);
+      this.#updateStinger(now);
+      this.#runMeter();
+    });
   }
 
-  #releaseStinger() {
-    this.#stingerTimer = null;
-    this.#stingerDip = 1;
+  #updateStinger(now: number) {
+    const dip = now < this.#breathUntil ? 0.12 : now < this.#stingerUntil ? 0.5 : 1;
+    if (dip === this.#stingerDip) return;
+    this.#stingerDip = dip;
     this.#applyDuck();
   }
 
@@ -402,6 +397,9 @@ class SoundscapeEngine {
       done();
     };
     audio.onerror = failed;
+    audio.onpause = () => {
+      if (audio.paused && !audio.ended) failed();
+    };
     void audio.play().catch(failed);
   }
 
@@ -409,7 +407,7 @@ class SoundscapeEngine {
     if (this.#voice) {
       const audio = this.#voice;
       audio.onwaiting = audio.onplaying = null;
-      audio.onended = null;
+      audio.onended = audio.onpause = null;
       audio.onerror = null;
       try {
         audio.pause();
@@ -476,22 +474,30 @@ class SoundscapeEngine {
     this.meterLevel = 0;
   }
 
+  #syncMeter() {
+    const ctx = liveContext();
+    if (!ctx || ctx.state !== "running" || !isAudible()) this.#stopMeter();
+    else if (this.playing || this.voicePlaying || this.#stingerDip < 1 || ctx.currentTime < this.#meterUntil) this.#runMeter();
+  }
+
   /** Samples the real output level for the Nagra needle; stops itself once quiet or unfocused. */
   #runMeter() {
     if (this.#meterTimer || typeof window === "undefined") return;
-    if (document.hidden || !document.hasFocus() || audioSettings.muted) return;
+    const ctx = liveContext();
+    if (!ctx || ctx.state !== "running" || document.hidden || !document.hasFocus() || audioSettings.muted) return;
     this.#meterTimer = setInterval(() => {
       if (document.hidden || !document.hasFocus() || audioSettings.muted) {
         this.#stopMeter();
         return;
       }
+      this.#updateStinger(ctx.currentTime);
       this.meterLevel = readMeter();
       if (this.#composer?.running) {
         const pos = this.#composer.position();
         this.stepIndex = pos.bar * 4 + pos.beat;
       }
       const active = this.playing || this.voicePlaying || this.auditioningCast !== null;
-      if (!active && this.meterLevel < 0.01 && performance.now() >= this.#meterUntil) {
+      if (!active && this.meterLevel < 0.01 && ctx.currentTime >= this.#meterUntil) {
         this.#stopMeter();
       }
     }, 66);

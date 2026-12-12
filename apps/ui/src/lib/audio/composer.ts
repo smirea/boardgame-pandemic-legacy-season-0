@@ -114,19 +114,31 @@ export class Composer {
     this.#pressure = tension(this.#state);
   }
 
+  #schedule = () => {
+    const session = this.#session;
+    if (!session || session.ctx.state !== "running") {
+      clearInterval(this.#timer);
+      this.#timer = undefined;
+      return;
+    }
+    if (this.#timer !== undefined) return;
+    const cue = () => {
+      const now = session.ctx.currentTime;
+      if (this.#time < now) this.#time = now + 0.04;
+      if (this.#time < now + 0.18) this.#playBar(session);
+    };
+    cue();
+    this.#timer = setInterval(cue, 70);
+  };
+
   start() {
     if (this.#running) return;
     this.#running = true;
     void this.#rig.recordings.then((audio) => {
       if (!audio || !this.#running || this.#session) return;
       const session = this.#begin(audio);
-      const cue = () => {
-        const now = session.ctx.currentTime;
-        if (this.#time < now) this.#time = now + 0.04;
-        if (this.#time < now + 0.18) this.#playBar(session);
-      };
-      cue();
-      this.#timer = setInterval(cue, 70);
+      session.ctx.addEventListener("statechange", this.#schedule);
+      this.#schedule();
     });
   }
 
@@ -140,10 +152,12 @@ export class Composer {
   stop() {
     this.#running = false;
     clearInterval(this.#timer);
+    this.#timer = undefined;
     const session = this.#session;
     this.#session = undefined;
     this.#beats = [];
     if (!session) return;
+    session.ctx.removeEventListener("statechange", this.#schedule);
     for (const bus of [session.dry, session.send]) bus.gain.setTargetAtTime(0, session.ctx.currentTime, 0.06);
     setTimeout(() => {
       session.dry.disconnect();

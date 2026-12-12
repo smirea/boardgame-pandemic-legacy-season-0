@@ -1,6 +1,8 @@
 import {
   advanceThroughMonth, createMilestoneScenario, pack, type ReadingEntry, type ReadingKind,
 } from "@repo/game";
+import { CAST_ROSTER } from "#lib/characters/cast.ts";
+import { designedVoices, voiceManifest } from "#lib/characters/voices.generated.ts";
 import { READING_DISPOSITIONS, getReadingDisposition } from "#lib/story/dispositions.ts";
 import { storyLine } from "#lib/story/reading.ts";
 
@@ -44,4 +46,26 @@ export const lines = readings.flatMap((reading) => {
   return storyLine(reading.ref, 0)!.beat.dialogue.map((_, index) => ({
     reading, index, ...storyLine(reading.ref, index)!,
   }));
+});
+
+const spoken = new Set(lines.map(({ line }) => line.voiceUrl));
+for (const actor of CAST_ROSTER) {
+  for (const beat of actor.beats) {
+    if (voiceManifest[beat.id]?.speaker !== actor.id) throw new Error(`Missing recording for ${actor.id}/${beat.id}`);
+  }
+}
+
+export const extras = Object.entries(voiceManifest).flatMap(([key, clip]) => {
+  const member = CAST_ROSTER.find((actor) => actor.id === clip.speaker);
+  if (!member || designedVoices[member.id]?.voiceId !== clip.voiceId || clip.src !== `/voices/${key}.mp3` || !clip.bytes) {
+    throw new Error(`Invalid voice recording for ${key}`);
+  }
+  if (spoken.has(clip.src)) return [];
+  const beat = member.beats.find((item) => item.id === key);
+  if (beat) return [{ key, clip, member, text: beat.line }];
+  const slip = catalog.operations?.find((item) => item.ref.replace("/", "-") === key);
+  if (!slip || getReadingDisposition(slip.ref) !== "auto-handled" || member.id !== "narrator") {
+    throw new Error(`Unclassified voice recording for ${key}`);
+  }
+  return [{ key, clip, member, text: `Automatic · ${slip.text}` }];
 });
