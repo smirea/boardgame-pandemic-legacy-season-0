@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `de3b21f`, verified Incident draws, simultaneous effects, pile names and the Threat marker at both laptop sizes. Six checks passed with 161 tests. Check keypad refusals and July opening before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `2c51094`, verified the June keypad feedback with incomplete and matching hands. Six checks passed with 161 tests. Check opening retirements before resuming the live campaign. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** Jo, Kit and Morgan reached the first June result on turn 16 with two objectives complete. The host preserved the result before any vote. All 1,456 earned commands verified. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -387,6 +387,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `11fdfe1` | D02 D05 B10 B11 · [names](docs/playtests/network-check.md#host-confirmation-of-names) and [recordings](docs/playtests/contracts-check.md#current-recording-validation) | Neon confirmed campaign-first persistence and the 0.4.2 recovery contract. Reproduced its two remaining findings and fixed both. Verified interrupted renames and rejected imports, including unchanged save and replay counts on both laptops. | The regression test for invalid backups now covers both recording slots. |
 | 2026-12-12 · after `2743da5` | B09 E07 M06 · [proposal continuity](docs/playtests/network-check.md#june-exchange-during-begin-turn) | Copied June turn 14. Verified agreement and decline after Begin turn from all three clients with the laptop sizes reversed. Six checks passed with 161 tests. | The earned result remains before debrief. |
 | 2026-12-12 · after `de3b21f` | B05 C09 E10–11 M06 · [Incident effects](docs/playtests/threat-check.md#incident-draws-and-pile-names-after-june) | Replayed a copy of the June fourth-agent draw at both sizes. Confirmed the drawn city, actual bottom effect, same-wave token timing and Infection exception. Checked the marker and supplies. | Escalation discard timing and cleanup remain open. |
+| 2026-12-12 · after `2c51094` | H03 M06 B01 · [June keypad feedback](docs/playtests/room-check.md#june-keypad-feedback) | At both sizes, confirmed that the inspector identifies a missing symbol before selection and that the basement accepts two matching cards without discarding them. | The route and card rules did not change. |
 
 ### Milestone follow-through
 
@@ -395,11 +396,11 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] M06, E12, G02. File Help from Sabik while usable and clarify the four trial cards.
 - [x] M06, B09. Preserve valid Encoded Messages proposals through Begin turn.
 - [x] M06, C09. Show the actual Incident effect and distinguish City and Infection piles.
-- [ ] M06, H03. Clarify keypad refusals.
+- [x] M06, H03. Clarify keypad refusals.
 - [x] A04–05, A08, V02. Recover missing scans, card faces, pieces and maps in the workbenches. Expose the debrief index.
 - [x] A04–05, A08, V02. Restore portrait and travel artwork after unblocking.
 - [ ] A08, V02. Reconcile the older board transcription with the scan.
-- [ ] E01, E08, E10–11, H06, M03. Finish the opening nine reveals before Rule B. Check Escalation discard timing, treatment labels and when cleanup transfers occur.
+- [ ] E01, E08, E10–11, H06, M03. Finish the opening nine reveals before Rule B. Check Escalation discard timing and when cleanup transfers occur.
 
 - [x] M05, B09, H05. Verify named recipients, upgrade confirmations, budget pencil marks and the completed result.
 - [x] M05, C02–04, G06. Share pursuit booklet pages and handle Control Center and Bug placement.
