@@ -322,7 +322,6 @@ function computeUnavailableReasons(
   if (!hasLegal("acquire-targets") && targets.length) {
     const reasons = targets.map(o => reject(world, { type: "ACTION", player: viewer, action: {
       a: "acquire-targets", objective: o.id,
-      ...(o.kind === "quarantine-exposed" && { targetCity: objectiveCities(world, o)[0] }),
     } }, undoDepth));
     missing("acquire-targets", [...new Set(reasons.filter(Boolean))].join(" · "));
   }

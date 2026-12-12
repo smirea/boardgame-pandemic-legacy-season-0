@@ -14,7 +14,7 @@
   import { exchangeOffer, exchangeSource, participants, sameProposal, type Proposal } from "#lib/session/agreement.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { reports } from "#lib/files/documents.ts";
-  import { exchangeLabel } from "./orders.ts";
+  import { exchangeLabel, nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { session, view, palette, onagree, editing, onedit }: {
@@ -41,10 +41,10 @@
     if (!payment) return [];
     const swap = offer;
     return seats.filter(s => s.player === session.player && (s.seat === swap.seatA || s.seat === swap.seatB))
-      .map(({ seat, name }) => {
+      .map(({ seat }) => {
         const field = seat === swap.seatA ? "cardA" : "cardB";
         const cards = game.players[seat].hand.filter(c => c.id !== swap[field] && !exchangeRefusal(game, payment, seat, c.id)).map(c => c.id);
-        return { seat, name, cards, change: (id: string) => {
+        return { seat, name: nameOf(view, seat), cards, change: (id: string) => {
           if (id !== swap[field]) onagree?.({ type: "PLAY", player: view.viewer, play: { ...swap, [field]: id } });
         } };
       });

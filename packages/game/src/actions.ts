@@ -514,7 +514,15 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       }
       if (obj.kind === "quarantine-exposed") {
         const target = action.targetCity;
-        if (!target) return "Specify which Exposed City to quarantine";
+        if (!target) {
+          const region = obj.region ? pack.regionNames[obj.region] : "the target region";
+          if (!cities.length) return `No Exposed city in ${region}.`;
+          if (cities.every(short)) {
+            const where = cities.length === 1 ? cityDef(cities[0]!).name : `one of the ${cities.length} Exposed cities in ${region}`;
+            return `Place ${req} active teams together in ${where}.`;
+          }
+          return "Choose an Exposed city to quarantine.";
+        }
         const cityErr = badCity(target);
         if (cityErr) return cityErr;
         if (cityDef(target).region !== obj.region) return "Target city is not in the objective region";

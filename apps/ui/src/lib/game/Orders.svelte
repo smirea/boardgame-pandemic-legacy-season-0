@@ -69,7 +69,7 @@
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
       <h2 class:long={nameOf(view, game.active).length > 12}>{nameOf(view, game.active)}</h2>
-      <span>{view.phase === "setup.threat" ? "Setup" : `Turn ${game.turn}`}</span>
+      <span>{view.phase.startsWith("setup.") ? "Setup" : `Turn ${game.turn}`}</span>
     </header>
     {#if alert}
       {#key alert}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { onDestroy, untrack, type Snippet } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -44,7 +44,7 @@
   let openTimer: ReturnType<typeof setTimeout> | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function dismissAll() {
+  function cancelTimers() {
     if (openTimer) {
       clearTimeout(openTimer);
       openTimer = null;
@@ -53,19 +53,16 @@
       clearTimeout(closeTimer);
       closeTimer = null;
     }
+  }
+  onDestroy(cancelTimers);
+
+  function dismissAll() {
+    cancelTimers();
     open = false;
     if (pinned) ondismiss?.();
-    releaseActiveSlip(dismissAll);
   }
 
   // Moving a cover can put a stationary pointer over the control below it.
-  let hovering = false;
-  function hover() {
-    if (hovering) return;
-    hovering = true;
-    show();
-  }
-
   function show() {
     if (disabled) return;
     if (closeTimer) {
@@ -73,57 +70,36 @@
       closeTimer = null;
     }
     if (open || interactive || pinned) {
-      claimActiveSlip(dismissAll);
       open = true;
       return;
     }
-    if (openTimer) clearTimeout(openTimer);
+    if (openTimer) return;
     openTimer = setTimeout(() => {
       openTimer = null;
-      claimActiveSlip(dismissAll);
       open = true;
     }, 110);
   }
 
   function scheduleClose() {
-    if (openTimer) {
-      clearTimeout(openTimer);
-      openTimer = null;
-    }
-    if (closeTimer) clearTimeout(closeTimer);
+    cancelTimers();
     if (!interactive) {
       open = false;
-      closeTimer = null;
-      if (!pinned) releaseActiveSlip(dismissAll);
       return;
     }
     closeTimer = setTimeout(() => {
       open = false;
       closeTimer = null;
-      if (!pinned) releaseActiveSlip(dismissAll);
     }, 140);
   }
 
-  $effect(() => {
-    if (disabled) {
-      dismissAll();
-      return;
-    }
-    if (pinned) claimActiveSlip(dismissAll);
-    return () => {
-      if (openTimer) {
-        clearTimeout(openTimer);
-        openTimer = null;
-      }
-      if (closeTimer) {
-        clearTimeout(closeTimer);
-        closeTimer = null;
-      }
-      releaseActiveSlip(dismissAll);
-    };
-  });
-
   const visible = $derived(!disabled && (pinned || open));
+
+  $effect(() => {
+    if (disabled) untrack(dismissAll);
+    if (!visible) return;
+    untrack(() => claimActiveSlip(dismissAll));
+    return () => releaseActiveSlip(dismissAll);
+  });
 
   function handleWindowKeydown(event: KeyboardEvent) {
     if ((open || openTimer) && !interactive && !pinned && (event.key === "Enter" || event.key === " ")) {
@@ -147,8 +123,8 @@
 <span
   bind:this={anchorEl}
   class="inspect-anchor"
-  onpointermove={hover}
-  onpointerleave={() => { hovering = false; scheduleClose(); }}
+  onpointermove={show}
+  onpointerleave={scheduleClose}
   onfocusin={event => {
     if (interactive || pinned || (event.target instanceof Element && event.target.matches(":focus-visible"))) show();
   }}

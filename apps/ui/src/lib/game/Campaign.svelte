@@ -209,7 +209,7 @@
   {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} paused={paused || covered || inspecting} busy={travel.busy} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} paused={paused || stage !== null || inspecting} busy={travel.busy} onfinish={travel.advance} />
     {/key}
   {/if}
   {#if session.notice}

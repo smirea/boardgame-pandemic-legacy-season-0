@@ -186,7 +186,7 @@
   }
 
   let lastLog: number | undefined;
-  let lastTurn: string | undefined;
+  let lastAttempt: string | undefined;
   $effect(() => {
     void session.revision;
     const hidden = covered;
@@ -201,14 +201,14 @@
         else if (pin.city && !objective.positions.some(p => p.city === pin.city)) pinned = { id: pin.id };
       }
       if (hidden) preview = undefined;
-      const turn = [view.campaign.month, view.campaign.attempt, game?.turn, game?.active, view.viewer].join("/");
-      const sameTurn = lastTurn === turn;
-      lastTurn = turn;
+      const attempt = [view.campaign.month, view.campaign.attempt].join("/");
+      const sameAttempt = lastAttempt === attempt;
+      lastAttempt = attempt;
       const latest = game?.recentLog.at(-1);
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
         && latest.seat === viewer && lastLog !== undefined && latest.seq !== lastLog;
       lastLog = latest?.seq;
-      if (sameTurn && eventPlayer && !hidden) return;
+      if (sameAttempt && eventPlayer && !hidden) return;
       if (detail?.kind === "objective" && game && !hidden) {
         const { id } = detail.objective;
         const current = game.objectives.find(o => o.id === id);
