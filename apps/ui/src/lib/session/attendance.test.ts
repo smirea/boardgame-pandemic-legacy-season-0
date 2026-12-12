@@ -50,3 +50,18 @@ test("A person covering a second operative gets one vote and cannot approve for 
   expect(repeated.agreed).toBe(false);
   expect(vote(voters, repeated.ballots, { type: "ADVANCE", player: "b" }).agreed).toBe(true);
 });
+
+test("only the two people exchanging intel can consent to the exact card requested by the active player", () => {
+  const exchange = (player: string, card = "city:london"): Command => ({
+    type: "ACTION", player, action: { a: "share-intel", target: "seat-2", card, direction: "take" },
+  });
+  expect(vote(seats, [], exchange("b"), "seat-1").ballots).toHaveLength(0);
+  const offer = vote(seats, [], exchange("a"), "seat-1");
+  expect(offer.agreed).toBe(false);
+  expect(vote(seats, offer.ballots, exchange("b", "city:paris"), "seat-1").ballots).toEqual(offer.ballots);
+  expect(vote(seats, offer.ballots, exchange("c"), "seat-1").ballots).toEqual(offer.ballots);
+  expect(vote(seats, offer.ballots, exchange("b"), "seat-1").agreed).toBe(true);
+
+  const covered = voterSeats(seats, { ...room, assignments: [{ player: "b", by: "a", name: "Anna" }] });
+  expect(vote(covered, [], exchange("a"), "seat-1").agreed).toBe(true);
+});

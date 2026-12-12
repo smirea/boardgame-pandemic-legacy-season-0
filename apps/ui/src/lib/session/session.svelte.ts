@@ -51,7 +51,7 @@ import {
   type Presence,
 } from "./protocol.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { requiresAgreement, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { intelOffer, participants, requiresAgreement, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
@@ -64,7 +64,7 @@ import {
   type Presentation,
 } from "./presentation.ts";
 import {
-  controller, currentRequest, heldSeats, permission, requestSeatChange, voterSeats,
+  currentRequest, heldSeats, permission, requestSeatChange, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
 import { recordedResult, replayLibrary } from "./replays.ts";
@@ -458,8 +458,17 @@ export class GameSession implements SessionView {
   }
 
   #withdraw(player: PlayerId): void {
-    if (!this.#engine || !this.ballots.some((b) => b.player === player)) return;
-    this.ballots = this.ballots.filter((b) => b.player !== player);
+    if (!this.#engine || !this.ballots.length) return;
+    const offer = this.ballots[0];
+    if (intelOffer(offer)) {
+      const world = this.#engine.state.world;
+      const voters = participants(voterSeats(world.table.seats, this.attendance), world.game?.active, offer);
+      if (!voters.some(s => s.player === player)) return;
+      this.ballots = [];
+    } else {
+      if (!this.ballots.some((b) => b.player === player)) return;
+      this.ballots = this.ballots.filter((b) => b.player !== player);
+    }
     this.#publishEngineState(this.#engine.state, [], "room");
   }
 
@@ -467,7 +476,11 @@ export class GameSession implements SessionView {
     if (!this.#engine) return false;
     if (this.mode === "solo") return true;
     const seats = voterSeats(this.#engine.state.world.table.seats, this.attendance);
-    const { ballots, agreed } = vote(seats, this.ballots, choice);
+    const { ballots, agreed, refusal } = vote(seats, this.ballots, choice, this.#engine.state.world.game?.active);
+    if (refusal) {
+      this.#refuse(choice.player, refusal);
+      return false;
+    }
     this.ballots = ballots;
     if (!agreed) this.#publishEngineState(this.#engine.state, [], "room");
     return agreed;
@@ -789,6 +802,11 @@ export class GameSession implements SessionView {
     const actor = fromPeer ?? this.player;
     const denied = this.attendance && permission(world.table.seats, this.attendance, actor, cmd);
     if (denied) return this.#refuse(actor, denied);
+    if (this.attendance && intelOffer(cmd)) {
+      const active = world.table.seats.find(s => s.seat === world.game?.active);
+      if (!active) return this.#refuse(actor, "The mission has ended");
+      cmd = { ...cmd, player: active.player };
+    }
     if (cmd.type === "TAKE_SEAT" && this.view?.phase !== "lobby") return this.#refuse(actor, "Rename an operative in the lobby");
     const reason = this.#presentation
       ? "Finish the current reading first"
@@ -798,7 +816,7 @@ export class GameSession implements SessionView {
     if (reason) {
       return this.#refuse(actor, reason);
     }
-    if (requiresAgreement(world, cmd) && !this.#agreed({ ...cmd, player: controller(this.attendance, cmd.player) })) return null;
+    if (requiresAgreement(world, cmd) && !this.#agreed({ ...cmd, player: actor })) return null;
     if (cmd.type === "FINISH_UPKEEP") {
       for (const player of new Set(world.table.seats.map((s) => s.player))) {
         if (!this.#engine.state.world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
