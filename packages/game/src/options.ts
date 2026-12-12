@@ -1780,7 +1780,22 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
     case "setup.aliases": {
       addDecisionOptions(out, world, player, seat, undoDepth);
       const p = world.game?.players[seat];
-      if (p?.passport) {
+      if (p && !p.passport) {
+        for (const temporary of availableTempAliases(world.game!)) {
+          addIfLegal(out, world, undoDepth, {
+            key: `choose-temporary:${temporary}`,
+            label: `Take ${pack.occupationById[temporary].name}`,
+            category: "setup",
+            command: { type: "CHOOSE_ALIAS", player, temporary },
+          });
+        }
+        if (p.tempAlias) addIfLegal(out, world, undoDepth, {
+          key: "return-temporary",
+          label: `Return ${pack.occupationById[p.tempAlias].name}`,
+          category: "setup",
+          command: { type: "CHOOSE_ALIAS", player, temporary: null },
+        });
+      } else if (p?.passport) {
         for (const aff of createdUnburnedAliases(world.campaign, p.passport)) {
           const al = world.campaign.passports[p.passport].aliases[aff];
           addIfLegal(out, world, undoDepth, {

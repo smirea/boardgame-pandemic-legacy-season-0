@@ -56,6 +56,7 @@ In addition, these helpers and parameterized commands are available:
 - `do draw-all-threats` — Draws all remaining Threat cards this turn one by one (stops on any decision or game end).
 - `do resolve-escalation` — Steps through an Escalation (`increase` -> `add-agents`, pausing at `intensify` if someone holds `Counter-Intelligence` so they can play it, otherwise finishing `intensify`/`pursuit`).
 - `do pick-events <ev1,ev2,...> [disc=N]` — Pick specific Event cards in `setup.events` (e.g. `do pick-events airlift,forecast,one-quiet-night disc=1`).
+- `do choose-temporary:<occupation>` — Claim an available temporary alias after dealing, for example `do choose-temporary:research-assistant`. While another seat is choosing, pick a different free card or use `do return-temporary`. The last claim starts play.
 - `do create-aliases <aff> <blackName>:<occ> <greenName>:<occ> <pinkName>:<occ> <whiteName>:<occ>` — Custom alias names & occupations (or use the `create-aliases:<aff>` option key for defaults).
 - `do psych <cardId> <q=val> [<q=val> ...]` — Answer Psych Eval questions with your team's real answers (e.g. `do psych legacy/01-05 1=AGREE 2=DISAGREE 3=AGREE`, or `5=2 6=4 7=3`).
 - `do drive-carry:<city>:<team1>[,<team2>]` — Transport Crew move carrying specific teams.

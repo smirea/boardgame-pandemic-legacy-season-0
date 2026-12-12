@@ -6,28 +6,68 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { nameOf } from "#lib/game/orders.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
-  import type { Palette } from "#lib/scene/palette.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { temporaryAliases } from "#lib/cards/catalog.ts";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
-  let { view, session, palette }: {
+  let { view, session, assets }: {
     view: PlayerView;
     session: SessionView;
-    palette: Palette;
+    assets: DeskAssetBundle;
   } = $props();
+  const palette = $derived(assets.palette);
   const game = $derived(view.game!);
+  const id = $props.id();
+  const waiting = $derived(game.seats.filter(s => !game.aliasesChosen.includes(s)).map(s => nameOf(view, s)).join(" · "));
+  const temporary = $derived(game.seats.some(s => !game.players[s].passport) &&
+    (!view.viewerSeat || !game.players[view.viewerSeat].passport || game.aliasesChosen.includes(view.viewerSeat)));
   const color = $derived(view.viewerSeat ? passportForSeat(view, view.viewerSeat) : null);
-  const choices = $derived(view.options.flatMap((o) => o.command.type === "CHOOSE_ALIAS" ? [o.command] : []));
+  const commands = $derived(view.options.flatMap((o) => o.command.type === "CHOOSE_ALIAS" ? [o.command] : []));
+  const choices = $derived(commands.filter(c => c.affiliation !== undefined));
 </script>
 
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
-  {#if color && choices.length}
+  {#if temporary}
+    {@const choosing = view.viewerSeat && !game.aliasesChosen.includes(view.viewerSeat)}
+    <h2 aria-live="polite">{choosing ? nameOf(view, view.viewerSeat!) + " · Choose a temporary alias" : "Waiting for " + waiting}</h2>
+    <div class="temporary">
+      {#each temporaryAliases as { occupation, card } (occupation)}
+        {@const holder = game.seats.find(s => game.players[s].tempAlias === occupation)}
+        {@const take = commands.find(c => c.temporary === occupation)}
+        {@const release = holder && session.optionsForSeat(holder).find(o => o.command.type === "CHOOSE_ALIAS" && o.command.temporary === null)}
+        {@const available = take && canAdvance(session)}
+        {@const label = holder ? card.title + " · " + nameOf(view, holder) : "Take " + card.title}
+        <article class:taken={!!holder}>
+          <button type="button" aria-disabled={!available} aria-label={label}
+            aria-describedby={`${id}-${occupation}`} onclick={() => available && session.send(take!)}>
+            <PlayingCard stock={assets} {card} />
+            <span hidden id={`${id}-${occupation}`}>{card.text}</span>
+          </button>
+          {#if holder}
+            {#if release && canAdvance(session)}
+              <button type="button" class="holder" aria-label={`Return ${card.title} for ${nameOf(view, holder)}`}
+                onclick={event => {
+                  const cardButton = event.currentTarget.previousElementSibling;
+                  if (cardButton instanceof HTMLButtonElement) cardButton.focus({ preventScroll: true });
+                  session.send(release.command);
+                }}>{nameOf(view, holder)} · Return</button>
+            {:else}
+              <strong class="holder">{nameOf(view, holder)}</strong>
+            {/if}
+          {/if}
+        </article>
+      {/each}
+    </div>
+    {#if canAdvance(session)}<p>You can return a card until everyone has one.</p>{/if}
+  {:else if color && choices.length}
     <h2>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
     <div>
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
         {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
-        <button type="button" onclick={() => session.send(command)}>
+        <button type="button" disabled={!canAdvance(session)} onclick={() => session.send(command)}>
           <AgentPortrait {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>
           <small>{specialty ? specialty.name + " · " : ""}Cover {cover}</small>
@@ -40,7 +80,7 @@
     </div>
   {:else}
     <h2>Awaiting identities</h2>
-    <p>{game.seats.filter((s) => !game.aliasesChosen.includes(s)).map((s) => nameOf(view, s)).join(" · ")}</p>
+    <p>{waiting}</p>
   {/if}
 </section>
 
@@ -49,7 +89,19 @@
   div { display: flex; align-items: start; gap: var(--space-6); }
   h2, strong { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
   button { width: 21rem; line-height: 1.3; display: grid; justify-items: center; gap: var(--space-2); cursor: pointer; transition: transform 260ms var(--ease-mechanical); }
-  button:is(:hover, :focus-visible) { transform: translateY(-0.75rem); }
+  button:not([aria-disabled="true"]):is(:hover, :focus-visible) { transform: translateY(-0.75rem); }
+  h2 { max-width: 88vw; text-align: center; overflow-wrap: anywhere; }
+  .temporary { padding-bottom: var(--space-16); }
+  .temporary article { position: relative; width: min(21.5vw, 38vh); }
+  .temporary button { display: block; width: 100%; }
+  .temporary button[aria-disabled="true"] { cursor: default; }
+  .temporary .holder {
+    position: absolute; top: 100%; left: 5%; width: 90%; rotate: -2deg; font-size: var(--font-size-card-title);
+    overflow-wrap: anywhere; padding: var(--space-2); font-weight: 700; color: var(--ink-paper);
+  }
+  .temporary button.holder { background: var(--surface-saffron); }
+  .temporary button.holder:is(:hover, :focus-visible) { background: var(--signal-attention); transform: none; }
+  .taken :global(.playing-card) { opacity: 0.84; }
   strong { width: 100%; font-size: var(--font-size-overlay-title); color: var(--ink-paper); background: var(--surface-manila); padding: var(--space-3); }
   button:is(:hover, :focus-visible) strong { background: var(--surface-saffron); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); color: var(--surface-saffron); font-variant-numeric: tabular-nums; }

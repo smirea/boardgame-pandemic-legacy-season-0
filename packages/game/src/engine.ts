@@ -18,6 +18,7 @@ import { pack } from "./content/pack";
 import {
   allAliasesChosen,
   chooseStartingAlias,
+  type StartingAlias,
   createGame,
   drawOneThreatCard,
   drawTwoPlayerCards,
@@ -36,6 +37,7 @@ import {
 } from "./flow";
 import {
   createdUnburnedAliases,
+  availableTempAliases,
   discardableHandCards,
   ensureHandLimitDecisions,
   handLimit,
@@ -104,7 +106,7 @@ export type Command =
   | { type: "FLIP_OPENING_THREAT"; player: PlayerId }
   | { type: "PICK_EVENTS"; player: PlayerId; events: EventId[]; discretionaryBoxes?: number }
   | { type: "CONFIRM_EVENTS"; player: PlayerId }
-  | { type: "CHOOSE_ALIAS"; player: PlayerId; affiliation: Affiliation }
+  | ({ type: "CHOOSE_ALIAS"; player: PlayerId } & StartingAlias)
   | { type: "BEGIN_TURN"; player: PlayerId }
   | { type: "ACTION"; player: PlayerId; action: Action }
   | { type: "PLAY"; player: PlayerId; play: Play }
@@ -525,7 +527,12 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
       if (!seat || !game) return "Must be seated";
       if (top?.t !== "wait-aliases") return "Resolve the pending setup choice first";
       const player = game.players[seat];
-      if (!player.passport) return "You do not have a passport to choose an alias from";
+      if (!player.passport) {
+        if (cmd.temporary === undefined || cmd.affiliation !== undefined) return "Choose a temporary alias";
+        if (cmd.temporary === null) return player.tempAlias ? null : "No temporary alias to return";
+        return availableTempAliases(game).includes(cmd.temporary) ? null : "Temporary alias unavailable";
+      }
+      if (cmd.temporary !== undefined) return "Choose an alias from your passport";
       if (game.aliasesChosen.includes(seat)) return "You already chose your starting alias";
       const valid = createdUnburnedAliases(c, player.passport);
       if (!valid.includes(cmd.affiliation)) {
@@ -638,6 +645,7 @@ export interface RecordedRules {
   earlyEscalationDiscard?: boolean;
   originalTrainingText?: boolean;
   oneSeatJanuary?: boolean;
+  assignedTemporaries?: boolean;
   discardUnspecifiedTarget?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
@@ -665,7 +673,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       prepareThreatAndBoardSetup(world, rules.earlyInfections);
       break;
     case "setup-player-deck":
-      setupPlayerDeck(world);
+      setupPlayerDeck(world, rules.assignedTemporaries);
       break;
     case "start-turn":
       pushEffect(
@@ -878,7 +886,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
         passport: s.passport ?? defaultPassportForSeat(world, s.seat),
       }));
       recordSharedSections(world.campaign);
-      createGame(world, seating);
+      createGame(world, seating, rules?.assignedTemporaries);
       world.stack.length = 0;
       pushEffect(
         world,
@@ -911,7 +919,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "CHOOSE_ALIAS":
-      chooseStartingAlias(world, seat!, cmd.affiliation);
+      chooseStartingAlias(world, seat!, cmd);
       break;
 
     case "BEGIN_TURN":

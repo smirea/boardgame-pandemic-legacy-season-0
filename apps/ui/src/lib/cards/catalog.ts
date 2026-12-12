@@ -213,7 +213,7 @@ const operations = entries
   .sort((a, b) => a.order - b.order)
   .map((item) => item.card);
 
-const aliases = entries
+export const temporaryAliases = entries
   .filter((entry) => entry.id.startsWith("alias/"))
   .map((entry) => {
     const text = print(entry, "front").text;
@@ -222,7 +222,7 @@ const aliases = entries
     const [, title, ability, cover] = match;
     const job = pack.occupations.find((occupation) => occupation.name === title);
     if (!job) throw new Error(`No occupation for ${title}`);
-    return card(
+    const printed = card(
       entry.id,
       entry,
       job.name,
@@ -234,6 +234,7 @@ const aliases = entries
       },
       print(entry, "back"),
     );
+    return { occupation: job.id, card: printed };
   });
 
 type ReferenceSource = { kind: "door"; id: DoorId } | { kind: "box"; id: BoxId };
@@ -327,7 +328,7 @@ export const groups: readonly CardGroup[] = [
   { id: "threat", name: "Threats", cards: threats },
   { id: "infection", name: "Infections", cards: pack.cities.map((city) => infection(city.id, 0)) },
   { id: "symptoms", name: "Symptoms", cards: symptoms },
-  { id: "aliases", name: "Temporary aliases", cards: aliases },
+  { id: "aliases", name: "Temporary aliases", cards: temporaryAliases.map(({ card }) => card) },
   { id: "references", name: "References", cards: references },
   { id: "operations", name: "Operations", cards: operations },
   ...legacyGroups,

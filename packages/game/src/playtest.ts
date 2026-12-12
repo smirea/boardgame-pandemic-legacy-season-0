@@ -195,7 +195,7 @@ function advanceToPlayingActions(
       continue;
     }
     if (ph === "setup.aliases" && w.game) {
-      const seat = w.game.seats.find((s) => !w.game!.players[s].activeAlias);
+      const seat = w.game.seats.find((s) => !w.game!.aliasesChosen.includes(s));
       if (seat) {
         const pSpec = players[SEAT_IDS.indexOf(seat)]!;
         const desired = aliases[seat];

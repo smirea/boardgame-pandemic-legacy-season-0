@@ -33,6 +33,8 @@ test.each(["current", "previously upgraded"])(
       { type: "START_GAME", player },
       ...Array.from({ length: 9 }, () => ({ type: "FLIP_OPENING_THREAT" as const, player })),
       { type: "CONFIRM_EVENTS", player },
+      { type: "CHOOSE_ALIAS", player: "p1", temporary: "research-assistant" },
+      { type: "CHOOSE_ALIAS", player, temporary: "hospital-administrator" },
       { type: "BEGIN_TURN", player },
       { type: "PLAY", player, play: { e: "forecast" } },
     ];

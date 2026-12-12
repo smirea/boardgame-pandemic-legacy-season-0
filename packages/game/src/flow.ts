@@ -27,6 +27,7 @@ import {
 } from "./helpers";
 import type {
   Affiliation,
+  OccupationId,
   CardId,
   CityId,
   EventId,
@@ -331,7 +332,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
   }
 }
 
-export function createGame(world: World, seating: SeatingInput[]): void {
+export function createGame(world: World, seating: SeatingInput[], assignedTemporaries = false): void {
   const c = world.campaign;
   const prologueRestore = c.month === 0 ? (JSON.parse(JSON.stringify(c)) as typeof c) : null;
 
@@ -363,7 +364,7 @@ export function createGame(world: World, seating: SeatingInput[]): void {
   const players = Object.fromEntries(
     seating.map(({ seat, passport }, idx): [SeatId, PlayerState] => {
       const prologueTemp =
-        c.month === 0
+        assignedTemporaries && c.month === 0
           ? pack.occupations.filter((o) => o.affiliation === "allied")[idx]!.id
           : null;
       return [
@@ -675,10 +676,9 @@ export function flipOpeningThreat(world: World): void {
  * - Splits remaining cards into 5 piles (smaller piles on the right), shuffles 1 Escalation into each
  * - Adds Satellite cards (Rule D) into piles starting from the right
  * - Stacks left-to-right into `playerDeck`
- * - Randomly selects starting player
- * - Auto-assigns single-alias characters' activeAlias (if a passport has >1 unburned created alias, waits in `setup.aliases`!)
+ * - Leaves temporary or multiple surviving identities for the players to choose
  */
-export function setupPlayerDeck(world: World): void {
+export function setupPlayerDeck(world: World, assignedTemporaries = false): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -825,30 +825,32 @@ export function setupPlayerDeck(world: World): void {
       satellites: pile.filter((id) => game.playerCards[id]?.kind === "satellite").length,
     }));
 
-  // Randomly select starting player (Rulebook Step 11)
-  game.active = game.seats[nextInt(c.rng, game.seats.length)]!;
-
-  // Resolve starting aliases: auto-select for Prologue or passports with <=1 unburned alias!
   game.aliasesChosen = [];
   for (const seat of game.seats) {
     const player = game.players[seat];
-    if (c.month === 0 || !player.passport) {
+    if (player.tempAlias) {
       game.aliasesChosen.push(seat);
       continue;
     }
-    const choices = createdUnburnedAliases(c, player.passport);
+    const choices = player.passport ? createdUnburnedAliases(c, player.passport) : [];
     if (choices.length === 0) {
-      // All aliases of this passport are burned -> assign an unused temporary alias
-      const avail = availableTempAliases(game);
       player.passport = null;
       player.activeAlias = null;
-      player.tempAlias = avail[0] ?? "research-assistant";
-      game.aliasesChosen.push(seat);
+      if (assignedTemporaries) {
+        player.tempAlias = availableTempAliases(game)[0]!;
+        game.aliasesChosen.push(seat);
+      }
     } else if (choices.length === 1) {
       player.activeAlias = choices[0]!;
       game.aliasesChosen.push(seat);
     }
   }
+  if (c.month !== 0 || allAliasesChosen(world)) chooseFirstPlayer(world);
+}
+
+function chooseFirstPlayer(world: World): void {
+  const game = world.game!;
+  game.active = game.seats[nextInt(world.campaign.rng, game.seats.length)]!;
 }
 
 export function allAliasesChosen(world: World): boolean {
@@ -857,10 +859,21 @@ export function allAliasesChosen(world: World): boolean {
   return game.seats.every((s) => game.aliasesChosen.includes(s));
 }
 
-export function chooseStartingAlias(world: World, seat: SeatId, affiliation: Affiliation): void {
+export type StartingAlias =
+  | { affiliation: Affiliation; temporary?: never }
+  | { temporary: OccupationId | null; affiliation?: never };
+
+export function chooseStartingAlias(world: World, seat: SeatId, choice: StartingAlias): void {
   const game = world.game!;
-  game.players[seat].activeAlias = affiliation;
+  const player = game.players[seat];
+  if (choice.temporary === undefined) player.activeAlias = choice.affiliation;
+  else player.tempAlias = choice.temporary;
+  if (choice.temporary === null) {
+    game.aliasesChosen = game.aliasesChosen.filter(s => s !== seat);
+    return;
+  }
   if (!game.aliasesChosen.includes(seat)) game.aliasesChosen.push(seat);
+  if (world.campaign.month === 0 && allAliasesChosen(world)) chooseFirstPlayer(world);
 }
 
 export function surveillanceAtTurnStart(world: World): number {

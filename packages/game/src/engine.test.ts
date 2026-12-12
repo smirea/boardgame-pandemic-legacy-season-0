@@ -54,10 +54,33 @@ function startPlayingGame(seed = 10, playerCount: 2 | 3 | 4 = 3): GameSession {
     send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
   }
   send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+  for (const { player } of session.state.world.table.seats) {
+    const choice = optionsFor(session.state.world, player, 0).find(o => o.command.type === "CHOOSE_ALIAS")!;
+    send(session, choice.command);
+  }
   return session;
 }
 
 describe("Pandemic Legacy: Season 0 rules", () => {
+  test("training waits for every player to claim a distinct temporary alias after the deal", () => {
+    const session = createSeatedCampaign(2, 42);
+    send(session, { type: "START_GAME", player: "p1" });
+    while (phaseOf(session.state.world) === "setup.threat") send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+    expect(phaseOf(session.state.world)).toBe("setup.aliases");
+    const claim = { type: "CHOOSE_ALIAS", player: "p2", temporary: "research-assistant" } as const;
+    send(session, claim);
+    expect(session.dispatch({ ...claim, player: "p1" }).ok).toBe(false);
+    send(session, { ...claim, temporary: null });
+    send(session, { ...claim, player: "p1" });
+    expect(phaseOf(session.state.world)).toBe("setup.aliases");
+    send(session, { ...claim, temporary: "clinic-planner" });
+    const view = viewFor(session.state.world, "p1");
+    expect(view.phase).toBe("playing.surveillance");
+    expect(view.game!.players["seat-1"].tempAlias).toBe("research-assistant");
+    expect(view.game!.players["seat-2"].tempAlias).toBe("clinic-planner");
+  });
+
   test("one seat cannot permanently skip training before the table can start", () => {
     const session = createGameSession({ seed: 42 });
     const begin = { type: "BEGIN_JANUARY", player: "p1" } as const;

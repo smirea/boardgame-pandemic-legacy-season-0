@@ -220,7 +220,7 @@
           {:else if stage === "setup.events"}
             <Funding {session} {view} {assets} />
           {:else if stage === "setup.aliases"}
-            <AliasChoice {session} {view} {palette} />
+            <AliasChoice {session} {view} {assets} />
           {/if}
         </div>
       {/key}
