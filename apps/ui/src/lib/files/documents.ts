@@ -65,10 +65,9 @@ export function disclosedLoss(campaign: Campaign, ref: string) {
     if (item.text.startsWith("FIELD REPORT\n")) return { report: item.number, text: item.text };
     return { card: getCard(item.id), reverse: false, text: item.text };
   }
-  if (!reading) return null;
-  if (ref === "legacy/03-07" && reading.kind === "legacy") {
+  if (ref === "legacy/03-07") {
     const { back } = legacy(ref);
-    if (!reading.text.includes(back)) return null;
+    if (reading?.kind !== "legacy" || !reading.text.includes(back)) return null;
     return { card: getCard(ref), reverse: true, text: back };
   }
   throw new Error(`Unexpected destruction of ${ref}`);

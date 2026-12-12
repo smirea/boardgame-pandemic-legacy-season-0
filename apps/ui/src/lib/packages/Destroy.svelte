@@ -31,6 +31,7 @@
 
   function commit() {
     if (!oncomplete || done || submitted) return;
+    armed = false;
     submitted = true;
     progress = 1;
     drag = undefined;
@@ -54,6 +55,15 @@
     armed = false;
     if (!done && !submitted) progress = 0;
   }
+
+  function retry() {
+    if (done || !submitted || !oncomplete) return;
+    submitted = false;
+    cancel();
+    handle?.focus();
+  }
+
+  let handle = $state<HTMLButtonElement>();
 
   function disarm(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape" || (!drag && !armed)) return;
@@ -81,7 +91,7 @@
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2>{task.label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
-  <button type="button" class:deck={task.item === "legacy-deck"} class:report={!!face?.report} class:print={!!print} disabled={done || !oncomplete} class:crush class:done style:--pull={done ? 1 : progress}
+  <button type="button" bind:this={handle} class:deck={task.item === "legacy-deck"} class:report={!!face?.report} class:print={!!print} disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete} class:crush class:done style:--pull={done ? 1 : progress}
     aria-label={`${verb} ${task.label}`} aria-describedby={face ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
@@ -108,6 +118,8 @@
       {crush ? "Crushed unopened" : "Destroyed"}
     {:else if !oncomplete}
       Observing
+    {:else if submitted}
+      Waiting for the table · <button type="button" onclick={retry}>Reset gesture</button>
     {:else if drag}
       {progress === 1 ? "Release to destroy" : "Pull down ↓"}
     {:else if armed}
@@ -122,7 +134,8 @@
   section { text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
   h2 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; }
   p { font-size: var(--font-size-sheet-title); }
-  button {
+  p button { cursor: pointer; text-decoration: underline; }
+  section > button {
     display: grid;
     position: relative;
     width: 16rem;
@@ -133,8 +146,8 @@
     user-select: none;
     filter: drop-shadow(0 1rem 1rem var(--surface-valise-well));
   }
-  button:disabled { cursor: default; }
-  button:active { cursor: grabbing; }
+  section > button[aria-disabled=true] { cursor: default; }
+  section > button:active { cursor: grabbing; }
   .deck { filter: drop-shadow(0.125rem 0.25rem var(--surface-manila-deep)) drop-shadow(0.25rem 0.5rem var(--surface-ash)) drop-shadow(0 1rem 1rem var(--surface-valise-well)); }
   .deck strong { border: 1rem double var(--ink-stamp-allied); }
   .report { width: 27rem; aspect-ratio: auto; }
@@ -145,6 +158,7 @@
   .left, .right {
     grid-area: 1 / 1;
     display: grid;
+    pointer-events: none;
     transform-origin: 50% 100%;
   }
   strong {

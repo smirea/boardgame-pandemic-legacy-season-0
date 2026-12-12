@@ -44,11 +44,13 @@
   let revision = $state(0);
   let completions = $state(0);
   let readonly = $state(false);
+  let dropNext = $state(false);
   let speed = $state(1);
   setContext("package-motion", () => speed);
 
   function replay(next: PackageTask = task, staged: PlayerView = view) {
     completions = 0;
+    dropNext = false;
     task = next;
     view = staged;
     revision++;
@@ -76,6 +78,9 @@
     <header>
       <button type="button" onclick={() => replay()}>Replay</button>
       <label><input type="checkbox" bind:checked={readonly} onchange={() => replay()} /> Read only</label>
+      {#if task.kind === "destroy" && !readonly && !completions}
+        <label><input type="checkbox" bind:checked={dropNext} /> Drop next confirmation</label>
+      {/if}
       <select aria-label="Motion" bind:value={speed} onchange={() => replay()}>
         <option value={1}>Normal motion</option>
         <option value={0.25}>Quarter speed</option>
@@ -86,7 +91,8 @@
     <div class="desk" style:background-image={`url(${desk})`}>
       {#await fonts then}
         {#key revision}
-          <GameBox {view} {task} {palette} oncomplete={readonly ? undefined : () => completions++} />
+          <GameBox {view} {task} {palette} step={dropNext ? "destroy" : undefined}
+            oncomplete={readonly ? undefined : () => { if (dropNext) dropNext = false; else completions++; }} />
         {/key}
       {/await}
     </div>
