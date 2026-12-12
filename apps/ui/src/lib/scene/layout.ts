@@ -1,6 +1,6 @@
 import { pack, type CityId, type PassportColor } from "@repo/game";
 import type { SeatCorner } from "@stefan.inc/boardgame-engine";
-import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+import { CITY_POS, labelOffset, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
 /**
@@ -94,40 +94,39 @@ export type StandingPose = Spot & { ry: number; rz: number; scale: number };
  * Co-located operatives sit cleanly on top of ONE unified multicolored shared stand positioned above the city nameplate.
  */
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
-  [{ x: 0, y: -9, ry: 0, rz: 0, scale: 1 }],
+  [{ x: 0, y: -4, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -11, y: -15.5, ry: -13, rz: 9, scale: 0.94 },
-    { x: 11, y: -15.5, ry: 13, rz: -9, scale: 0.94 },
+    { x: -17, y: -4, ry: -7, rz: 5, scale: 0.94 },
+    { x: 17, y: -4, ry: 7, rz: -5, scale: 0.94 },
   ],
   [
-    { x: -23, y: -16.5, ry: -19, rz: 14, scale: 0.88 },
-    { x: 0, y: -22, ry: 0, rz: 0, scale: 0.88 },
-    { x: 23, y: -16.5, ry: 19, rz: -14, scale: 0.88 },
+    { x: -32, y: -4, ry: -9, rz: 7, scale: 0.89 },
+    { x: 0, y: -8, ry: 0, rz: 0, scale: 0.89 },
+    { x: 32, y: -4, ry: 9, rz: -7, scale: 0.89 },
   ],
   [
-    { x: -31, y: -19, ry: -19, rz: 14, scale: 0.82 },
-    { x: -10, y: -24, ry: -7, rz: 5, scale: 0.82 },
-    { x: 10, y: -24, ry: 7, rz: -5, scale: 0.82 },
-    { x: 31, y: -19, ry: 19, rz: -14, scale: 0.82 },
+    { x: -45, y: -3, ry: -9, rz: 8, scale: 0.84 },
+    { x: -15, y: -8, ry: -4, rz: 2, scale: 0.84 },
+    { x: 15, y: -8, ry: 4, rz: -2, scale: 0.84 },
+    { x: 45, y: -3, ry: 9, rz: -8, scale: 0.84 },
   ],
 ];
 
-// Lift standing operatives northward only on monitored cities so crimson Surveillance Eyes stay unobstructed below
-// without pushing unmonitored cities (e.g. Washington) into neighboring nameplates (e.g. New York).
-function eyeLift(city: CityId): number {
+function standOffset(city: CityId): number {
+  if (labelOffset(city) < 0) return 15;
   return pack.cityById[city].startingSurveillance > 0 ? -8 : 0;
 }
 
 export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
   const at = CITY_POS[city];
-  const liftY = (seatCount >= 4 ? -21.5 : seatCount === 3 ? -18.5 : -15.5) + eyeLift(city);
+  const liftY = (seatCount >= 3 ? -6 : -4) + standOffset(city);
   return sheetToDesk({ x: at.x, y: at.y + liftY });
 }
 
 export function standingPose(city: CityId, place: number, sharing: number): StandingPose {
   const at = CITY_POS[city];
   const slot = STANDING_FAN[Math.max(0, Math.min(3, sharing - 1))]![Math.max(0, Math.min(3, place))]!;
-  const spot = sheetToDesk({ x: at.x + slot.x, y: at.y + slot.y + eyeLift(city) });
+  const spot = sheetToDesk({ x: at.x + slot.x, y: at.y + slot.y + standOffset(city) });
   return { ...spot, ry: slot.ry, rz: slot.rz, scale: slot.scale };
 }
 
@@ -163,11 +162,11 @@ export const CAMPAIGN_MONTHS = [
 ] as const;
 
 export const MONTH_TRACK = {
-  originX: 34,
-  originY: 26,
-  cellW: 54,
-  cellH: 46,
-  gap: 4,
+  originX: 40,
+  originY: 132,
+  cellW: 45,
+  cellH: 34,
+  gap: 3,
   thickness: 0.0024,
 };
 
@@ -182,8 +181,8 @@ export function monthTileCenter(index: number): SheetPoint {
 export const THREAT_RATES = [2, 2, 2, 3, 3, 4] as const;
 
 export const THREAT_TRACK = {
-  firstSlotX: 1152,
-  slotY: 49,
+  firstSlotX: 1209,
+  slotY: 122,
   pitch: 45,
   radius: 19.5,
   thickness: 0.0026,
@@ -202,8 +201,8 @@ export function threatSlotPose(index: number): SheetPose {
 }
 
 // Props sit strategically on open ocean margins so the atlas fills the frame without blocking cities, routes, passports, or corner HUDs.
-export const CUP = { ...propOnSheet({ x: 1601, y: 585 }, 0.064), turn: 2.45 };
-export const ASHTRAY = { ...propOnSheet({ x: 175, y: 715 }, 0.062), turn: -0.78 };
+export const CUP = { ...propOnSheet({ x: 1555, y: 603 }, 0.064), turn: 2.45 };
+export const ASHTRAY = { ...propOnSheet({ x: 156, y: 682 }, 0.062), turn: -1.18 };
 
 export const CARD_SIZE = { width: 0.07, height: 0.098 };
 
@@ -212,9 +211,8 @@ function cardOnEdge(center: SheetPoint, turnOffset: number): Spot & { ry: number
   return { ...spot, ry: MAP_YAW + turnOffset };
 }
 
-/** Unmarked Player deck and discard sitting casually across the open Southern Indian Ocean, clear of the bottom hand dock and BR passports. */
-export const DECK = cardOnEdge({ x: 1055, y: 735 }, -4);
-export const PILE = cardOnEdge({ x: 1190, y: 740 }, 5);
+export const DECK = cardOnEdge({ x: 1090, y: 694 }, -7);
+export const PILE = cardOnEdge({ x: 1226, y: 704 }, 5);
 
 export const PASSPORT = { width: 0.084, height: 0.118 };
 

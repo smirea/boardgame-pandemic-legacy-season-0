@@ -5,7 +5,8 @@ import {
   CITY_POS,
   CITY_TILES,
   drawLand,
-  EDGE_SIGNS, labelOffset,
+  EDGE_SIGNS,
+  cityLabel,
   REGION_BORDERS,
   REGION_LABELS,
   ROUTE_LINES,
@@ -114,8 +115,8 @@ function regionNames(paint: Paint, palette: Palette) {
       // The printed labels step each line to the right of the one above it.
       const last = index === label.lines.length - 1 && index > 0;
       paint.textAlign = last ? "right" : "left";
-      const x = last ? label.box.x + label.box.width : label.box.x;
-      const y = label.box.y + label.capHeight + index * leading;
+      const x = label.box.x + (last ? label.box.width : 0) + (label.id === "north-america" ? 48 : 0);
+      const y = label.box.y + label.capHeight + index * leading + (label.id === "north-america" ? 9 : 0);
       paint.globalAlpha = 0.62;
       paint.lineWidth = 5;
       paint.lineJoin = "round";
@@ -186,13 +187,13 @@ function city(
   const rim=sticker?.contaminated ? palette.medusa : sticker?.controlCenter || sticker?.target ? palette.stampDeep : palette.ink;
   paint.save();
   paint.beginPath();
-  paint.arc(cx, cy, 16, 0, 2*Math.PI);
+  paint.arc(cx, cy, 18, 0, 2*Math.PI);
   paint.fillStyle=patterns[def.region];
   paint.fill();
   paint.lineWidth=sticker?.contaminated || sticker?.target ? 4 : 2;
   paint.strokeStyle=rim;
   paint.stroke();
-  medallion(paint,affiliation.icon,cx,cy,11.8,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
+  medallion(paint,affiliation.icon,cx,cy,14,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
   if(sticker?.eliminated){
     paint.beginPath();
     paint.moveTo(cx-14,cy-14);paint.lineTo(cx+14,cy+14);
@@ -206,20 +207,29 @@ function city(
   paint.textBaseline="middle";
   paint.font=`800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
   spaced(paint,0.15);
-  const ly=cy+labelOffset(id)+1;
+  const { x: lx, y: ly } = cityLabel(id);
+  if (ly < cy) {
+    const length = Math.hypot(lx - cx, ly - cy);
+    paint.beginPath();
+    paint.moveTo(cx + (lx - cx) * 20 / length, cy + (ly - cy) * 20 / length);
+    paint.lineTo(lx, ly);
+    paint.strokeStyle = palette.ink;
+    paint.lineWidth = 1.4;
+    paint.stroke();
+  }
   const span=paint.measureText(name).width+7;
   if(sticker?.target) {
     paint.fillStyle=palette.stampDeep;
-    paint.fillRect(cx-span/2,ly-12,span,22);
+    paint.fillRect(lx-span/2,ly-12,span,22);
     paint.fillStyle=palette.margin;
   }else{
     paint.lineJoin="round";
     paint.lineWidth=6;
     paint.strokeStyle=palette.margin;
-    paint.strokeText(name,cx,ly);
+    paint.strokeText(name,lx,ly);
     paint.fillStyle=palette.ink;
   }
-  paint.fillText(name,cx,ly);
+  paint.fillText(name,lx,ly);
   paint.restore();
 
   if (def.printedSafehouse || sticker?.permanentSafehouse) {

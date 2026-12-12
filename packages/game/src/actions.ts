@@ -28,6 +28,7 @@ import {
   hasPendingWork,
   hasRule,
   isRestrictionActive,
+  keepsFlightCard,
   isSymptomCard,
   liabilityRegion,
   log,
@@ -958,8 +959,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
 
     case "commercial-flight": {
       const dest = cityOfCard(game, action.card)!;
-      const destAff = cityDef(dest).affiliation;
-      const keptCard = destAff === "allied" && !isRestrictionActive(game, "unpredictable");
+      const keptCard = keepsFlightCard(game, dest);
       if (!keptCard) {
         discardFromHand(game, seat, action.card);
       }

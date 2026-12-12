@@ -38,8 +38,8 @@
 <style>
   .supply {
     position: fixed;
-    left: 16vw;
-    top: 1.5vh;
+    right: 0.75vw;
+    top: 7.6vh;
     z-index: var(--z-hud);
     transform: rotate(-3deg);
   }

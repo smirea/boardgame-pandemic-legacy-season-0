@@ -5,11 +5,13 @@
   import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Season0ActionRow } from "./hudData.ts";
+  import { actionPrint } from "./actionPrints.ts";
 
   let {
     palette,
     anchor,
     surname,
+    order,
     locationName = "",
     actions,
     extraActions = [],
@@ -20,6 +22,7 @@
     palette: Palette;
     anchor: () => HTMLElement | null;
     surname: string;
+    order?: ReturnType<typeof actionPrint>;
     locationName?: string;
     actions: readonly Season0ActionRow[];
     extraActions?: readonly Season0ActionRow[];
@@ -31,17 +34,19 @@
   let showUnavailable = $state(false);
   let showMore = $state(false);
   let morePage = $state(0);
-  const MORE_PAGE_SIZE = 10;
-  const morePageCount = $derived(Math.max(1, Math.ceil(extraActions.length / MORE_PAGE_SIZE)));
+  const MORE_PAGE_SIZE = 6;
+  const paginated = $derived(!!order && actions.length > 5);
+  const moreChoices = $derived(paginated ? actions : extraActions);
+  const morePageCount = $derived(Math.max(1, Math.ceil(moreChoices.length / MORE_PAGE_SIZE)));
   const clampedMorePage = $derived(Math.min(morePage, morePageCount - 1));
   const pagedExtraActions = $derived(
-    extraActions.slice(clampedMorePage * MORE_PAGE_SIZE, (clampedMorePage + 1) * MORE_PAGE_SIZE),
+    moreChoices.slice(clampedMorePage * MORE_PAGE_SIZE, (clampedMorePage + 1) * MORE_PAGE_SIZE),
   );
   let panelEl = $state<HTMLElement | null>(null);
 
   const available = $derived(actions.filter((a) => a.legal));
   const unavailable = $derived(actions.filter((a) => !a.legal));
-  const isWide = $derived(showUnavailable || showMore);
+  const isWide = $derived(showUnavailable || showMore || paginated);
 
   function onWindowKeydown(event: KeyboardEvent) {
     if (event.key === "Escape") {
@@ -65,7 +70,7 @@
   class="action-popover"
   class:expanded={isWide}
   aria-label={`${surname}'s field actions`}
-  {@attach anchoredTopLayer(anchor, { align: "right", placement: "top", gap: "26" })}
+  {@attach anchoredTopLayer(anchor, { align: order ? "center" : "right", placement: "top", gap: "3" })}
   {@attach feedback("OperativeActionPanel", () => ({
     surname,
     legal: available.length + extraActions.length,
@@ -77,7 +82,8 @@
   <PaperSheet {palette} stock="manila" elevated tilt={0.35} seed={43}>
     <div class="reference-card">
       <header class="card-head">
-        <strong>{surname}{locationName ? ` · ${locationName}` : ""}</strong>
+        {#if order}<i class="illustration" style:background-position={order.position} aria-hidden="true"></i>{/if}
+        <strong>{order?.title ?? surname}{!order && locationName ? ` · ${locationName}` : ""}</strong>
         <span class="remaining">{actionsLeft} {actionsLeft === 1 ? "action" : "actions"} left</span>
         <button type="button" class="close-btn" aria-label="Close actions" onclick={onclose}>×</button>
       </header>
@@ -93,7 +99,7 @@
                 onclick={() => onchoose(row)}
                 {@attach feedback("ActionRow", () => ({ id: row.id, label: row.label }))}
               >
-                <InlineSymbol id={row.symbol} size="lg" />
+                {#if !order}<i class="illustration" style:background-position={actionPrint(row).position} aria-hidden="true"></i>{/if}
                 <span class="row-copy">
                   <span class="row-title">
                     {row.label}
@@ -115,7 +121,8 @@
         </p>
       {/if}
 
-      {#if extraActions.length > 0}
+      {#if moreChoices.length > 0}
+        {#if !paginated}
         <button
           type="button"
           class="unavail-toggle"
@@ -129,8 +136,9 @@
           <span aria-hidden="true">{showMore ? "▾" : "▸"}</span>
           {showMore ? "Back to suggested actions" : "More actions & travel"}
         </button>
+        {/if}
 
-        {#if showMore}
+        {#if showMore || paginated}
           <ul class="action-list blocked-list">
             {#each pagedExtraActions as row (row.id)}
               <li>
@@ -141,7 +149,7 @@
                   onclick={() => onchoose(row)}
                   {@attach feedback("ActionRow", () => ({ id: row.id, label: row.label }))}
                 >
-                  <InlineSymbol id={row.symbol} size="lg" />
+                  {#if !order}<i class="illustration" style:background-position={actionPrint(row).position} aria-hidden="true"></i>{/if}
                   <span class="row-copy">
                     <span class="row-title">
                       {row.label}
@@ -249,8 +257,16 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-1-5);
     padding-bottom: var(--space-1);
     border-bottom: 1.5px solid var(--border-paper);
+  }
+
+  .illustration {
+    flex: 0 0 2rem;
+    aspect-ratio: 1;
+    background-image: url("./orders.webp");
+    background-size: 400% 300%;
   }
 
   .card-head strong {
