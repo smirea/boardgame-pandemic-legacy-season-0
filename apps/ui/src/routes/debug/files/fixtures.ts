@@ -1,6 +1,6 @@
 import {
   applyDecide, createMilestoneScenario, evaluatePsych1, evaluatePsych2, newCampaign,
-  pack, readDebrief, readLegacyPause, reject, topDecision, viewFor, withFrameScope,
+  pack, popFrame, readDebrief, readLegacyPause, reject, resolveMayReports, topDecision, topFrame, viewFor, withFrameScope,
   type MilestoneId, type World,
 } from "@repo/game";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
@@ -56,6 +56,12 @@ export function stage(history: History, through: Step, pending = false) {
     world.stack = structuredClone(template.stack);
     if (!history.omit.includes(step) || (step === through && pending)) {
       withFrameScope(world.stack, () => read(world, step, history));
+      const frame = topFrame(world);
+      if (frame?.t === "may-reports") {
+        // This desk has no Action tokens. Finish the grant before offering either report.
+        popFrame(world.stack);
+        withFrameScope(world.stack, () => resolveMayReports(world, !!frame.afterGrant, false));
+      }
       const d = topDecision(world);
       if (pending && step === through) break;
       const chosen = history.choices[step];

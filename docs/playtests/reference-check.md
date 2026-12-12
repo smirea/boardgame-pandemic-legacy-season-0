@@ -10,3 +10,9 @@ Campaign spoilers. F09, C08, G06, B04, V02 and V04. Controlled checks on seed 42
 Neon reproduced two keyboard problems. Clearing a match left the transcript open and paging from a seat button dropped focus to the document. After the fix, Escape, Clear and backspacing to empty returned to the selected physical copy. PageDown from a seat button or a dismissed enlargement focused Next page and PageUp returned to the same copy. Rechecked in Field Files debug and the December import at both sizes.
 
 All six repository checks passed again, including 133 tests. No tests changed.
+
+## May reports in staged history
+
+After `035b13e`, reproduced the history incorrectly taking the absent-report path even when both copies were available. The integrated game has a separate Action token grant before the May reports. The isolated file desk now resolves the same grant with its empty supply before offering the filing decision.
+
+At both 1440×932 and 1728×1117, selected 223, chose 62, filed and opened 06-01. The May entry named Operations 62 and Debrief 189. Repeated with 63 and saw Debrief 200. No May report still led to Debrief 221. Switching the order of the first two choices gave the same three results. No document overflow. These histories belong to the debug desk only.

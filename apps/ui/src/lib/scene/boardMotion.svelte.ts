@@ -114,6 +114,11 @@ export class BoardMotion {
       this.restore(view);
       return;
     }
+    // Editing the funded set must not hide and remount the sheet while the board is stationary.
+    if (before.phase === "setup.events" && view.phase === before.phase && !cues.length) {
+      this.#last = view;
+      return;
+    }
     const modes: Modes = {};
     let returning: { id: string; source: DOMRect } | undefined;
     for (const cue of cues) {
