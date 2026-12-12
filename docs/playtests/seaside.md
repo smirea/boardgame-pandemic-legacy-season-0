@@ -41,3 +41,20 @@ The runner rotated images at cumulative turns 15, 18, 21, 24 and 27 to Kit, Morg
 | One person's preferred choices | Keep a formal transition before permanent play. Give continuing into January more emphasis after training. Distinguish objective completion from the evaluation. | The three restored profiles showed Mission accomplished, 2 of 2 complete, 5 incidents and all three votes uncast on `555fc70`. |
 
 February starts from the real January result on `555fc70`. Morgan takes the larger display and the reading lead. Jo and Kit return to 1440×932.
+
+## February · first attempt
+
+Morgan led shared readings at 1728×1117, with Jo and Kit at 1440×932, on `555fc70`. After January’s Succeeding evaluation the team bought the permanent Saigon safehouse and Carter’s Tracking Device. They opened L and 35 and funded Encoded Messages. On turn 7 they disrupted Lagos and Algiers. Debrief 174, doors 46 and F and the Pause instructions left Johannesburg exposed. After the third Escalation, Moscow took the last token and Calcutta needed an eighth. Turn 10 ended with one of two objectives complete. All three stopped before voting to debrief.
+
+Jo 457–642, Kit 454–606 and Morgan 477–720 contributed 395 observations, including 344 with no finding. The rotation went to Jo at 30, Kit at 33 and Morgan at 36. Kit and Morgan grouped some related inputs. Keep separate notes for individual decisions even when that means a short entry with no finding. The four earned recordings through this point replayed all 485 commands. January contains 204 steps after spending, February 122 before debrief.
+
+| Evidence | Lead decision and verification |
+| --- | --- |
+| All three missed the Exposed mark on Johannesburg. Jo 588–589, Morgan 653, Kit 559. | The release preceded the correction to zero-intensity stickers. On the same earned state the unnumbered sticker and “Exposed” now appear together. Add an actual sticker press, written Infection card and one tear of the unused blanks, including full disruption. Verify on a copy before a later trial. |
+| Morgan 562, 596 and 641. Safehouse, discount and irreversible choice. | Show requirements together even at a safehouse. Name the sites disrupted and left out, and explain the objective closes. The replay from step 75 showed the discounted four Neutral cards, Riyadh safehouse, Lagos and Algiers protected, Johannesburg left undisrupted. Preserve the later disclosure of what exposure means. |
+| Kit 521 and Morgan turn 4. Encoded Messages moved cards unilaterally. | Use explicit consent from the holder and both affected hands, one per person. Replayed step 43 with three clients. Martin selected a replacement from his actual hand. Existing approvals cleared. Verified Decline and the corrected two-person and three-person exchanges, including two simultaneous replies. |
+| Jo 497–499 and 608–619. Reading an objective or moving a team. | Keep the public objective current across remote actions. In a live copy of step 21, a draw left inspection open, the second left the pin through the seat change. Reduce routine travel clicks where safe, retaining confirmation for exceptional costs and discoveries. |
+| Morgan 523 and 709. Setup looked playable and return cards were unnamed. | Step 1 now says Setup, with targets awaiting the deal. Steps 104 and 118 expose the 14 and 3 publicly reshuffled cards alphabetically in history. Saw Calcutta, Lima and Moscow before and after Intensify. Never expose their draw order. |
+| Morgan 479 and 483, Jo 489. Timing and budget. | Keep shared advance. Have the reader leave time for the report and listen through the lines. Check the card delivery and what the budget slip shows after a purchase in a separate rehearsal. Keep looking for cues that can be removed. |
+
+All three resumed the turn 10 result with no votes on `7673ec0`. Jo leads readings in March. Kit takes 1728×1117.
