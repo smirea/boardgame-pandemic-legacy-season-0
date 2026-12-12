@@ -7,10 +7,10 @@
   import type { Mention } from "./dialogue.ts";
   import { getGuide } from "./guide.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
-  import type { FieldNote, Topic } from "./topics.ts";
+  import { notes, type FieldNote, type Topic } from "./topics.ts";
 
   let { topic, text, symbol, mention }: {
-    mention?: Mention; topic?: Topic; text: string; symbol: FieldNote["symbol"];
+    mention?: Mention; topic?: Topic; text: string; symbol?: FieldNote["symbol"];
   } = $props();
   const guide = getGuide();
   const context = getReading();
@@ -61,7 +61,7 @@
   onpointerleave={() => { if (!pinned && !trigger?.matches(":focus-visible")) dismiss(); }}
   onfocus={e => { if (e.currentTarget.matches(":focus-visible")) show(); }}
   onblur={dismiss} onclick={activate}
-><FieldSymbol {symbol} {text} />&#8239;{text}</button>{#if open && !reading}
+><FieldSymbol symbol={symbol ?? notes[topic].symbol} {text} />&#8239;{text}</button>{#if open && !reading}
   <div class="tip" role="tooltip" {id}
     {@attach anchoredTopLayer(() => trigger, { placement: "top", align: "center" })}
     {@attach claim}
@@ -69,7 +69,7 @@
     <RuleCard {topic} palette={readPalette()} />
   </div>
 {/if}
-{:else}<FieldSymbol {symbol} {text} /> {text}{/if}
+{:else if symbol}<FieldSymbol {symbol} {text} /> {text}{:else}{text}{/if}
 
 <style>
   .term { display: inline; background: transparent; color: inherit; font: inherit; letter-spacing: inherit;

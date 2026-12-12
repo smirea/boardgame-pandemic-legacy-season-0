@@ -14,7 +14,7 @@ export type FieldNote = {
   symbol: FieldSymbolId;
   figure: Illustration;
   points: readonly [string, string, ...string[]];
-  requires?: RuleId | "briefcase" | "chronic" | "relapse" | "deepCover" | "bugs" | "restrictions" | "discretionary";
+  requires?: RuleId | "briefcase" | "chronic" | "relapse" | "deepCover" | "bugs" | "restrictions" | "discretionary" | "annual";
 };
 
 export const notes = {

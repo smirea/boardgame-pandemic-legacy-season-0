@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Command, PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { tick } from "svelte";
   import { contents } from "#lib/packages/openings.ts";
   import { readPalette, type Palette } from "#lib/scene/palette.ts";
@@ -86,7 +87,7 @@
     <div class="slip">
       <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
         <div class="sheet">
-          <h1>The briefcase</h1>
+          <h1><RuleTerm topic="briefcase" text="The briefcase" /></h1>
           {#if choices.length}
             <fieldset disabled={!oncommand}>
               <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>

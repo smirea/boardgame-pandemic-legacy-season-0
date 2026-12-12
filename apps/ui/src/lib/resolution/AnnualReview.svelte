@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pack, scoreEntries, type FinalScoreBreakdown, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -57,7 +58,7 @@
   {/if}
   <PaperSheet {palette} tilt={final ? 1.35 : -1.1} stock="manila" crease elevated>
     <article class:final>
-      <header><h1>Annual review</h1><strong>1962</strong></header>
+      <header><h1><RuleTerm topic="annual" text="Annual review" /></h1><strong>1962</strong></header>
       {#each scoreEntries(score) as row, i (row.label)}
         <p class="row" style:--order={i}>
           <span>{row.label}</span>

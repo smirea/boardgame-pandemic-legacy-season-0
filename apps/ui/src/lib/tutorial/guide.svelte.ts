@@ -9,6 +9,10 @@ import { notes, type FieldNote, type Topic } from "./topics.ts";
 const key = Symbol("Tutorials");
 type Options = { persist?: boolean; suspended?: () => boolean; review?: boolean; reading?: () => ReadingEntry | undefined };
 
+function annualReview(entry?: ReadingEntry) {
+  return entry?.ref === "legacy/12-08" || entry?.ref === "legacy/sealed-12-08";
+}
+
 export class Guide {
   enabled = $state(true);
   generation = $state(0);
@@ -47,6 +51,7 @@ export class Guide {
     if (!this.enabled) return false;
     if (!requires || !campaign) return true;
     const reading = this.options.reading?.();
+    if (requires === "annual") return campaign.finalScore !== null || annualReview(reading) || campaign.readings.some(annualReview);
     if (requires === "relapse") return campaign.relapseInDeck || reading?.ref === "legacy/09-11";
     if (requires === "discretionary") return reading?.ref === "legacy/03-07" ||
       campaign.readings.some(r => r.ref === "legacy/03-07");

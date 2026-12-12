@@ -1,6 +1,7 @@
 <script lang="ts">
   import { maxPickableEvents, pack, type EventId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
@@ -42,7 +43,7 @@
     {/each}
   </div>
   <aside>
-    <h1>Event funding</h1>
+    <h1><RuleTerm topic="funding" text="Event funding" /></h1>
     {#if focus}
       {@const card = getCard(`event/${focus}`)}
       <div class="preview"><PlayingCard stock={assets} {card} /></div>
@@ -53,7 +54,7 @@
       {#if campaign.discretionaryBudgetBoxesLeft}
         <div>
           <button type="button" aria-label="Return budget box" disabled={!view.viewerSeat || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
-          <span>Discretionary · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
+          <span><RuleTerm topic="discretionary" text="Discretionary" /> · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
           <button type="button" aria-label="Spend budget box" disabled={!view.viewerSeat || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
         </div>
       {/if}

@@ -17,7 +17,7 @@
 {#if visible.length}
   <div class="terms" role="group" aria-label="Field notes">
     {#each visible as topic (topic)}
-      <RuleTerm {topic} symbol={notes[topic].symbol} text={notes[topic].title} />
+      <RuleTerm {topic} text={notes[topic].title} />
     {/each}
   </div>
 {/if}

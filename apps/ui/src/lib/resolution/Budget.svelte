@@ -1,6 +1,7 @@
 <script lang="ts">
   import { briefcaseAward, pack, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -256,7 +257,7 @@
     <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated coffeeRing>
       <div class="sheet">
         <header>
-          <h2>Budget</h2>
+          <h2><RuleTerm topic="budget" text="Budget" /></h2>
           {#if award}<small>Includes {award} from the briefcase</small>{/if}
           <b>{ledger.budget}</b>
         </header>

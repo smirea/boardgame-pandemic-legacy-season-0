@@ -86,6 +86,14 @@ export const discoveries = {
       "Find the completed form in the Personnel file.",
     ],
   },
+  annual: {
+    title: "Annual review", symbol: "debrief", requires: "annual",
+    figure: steps(["target", "Results"], ["debrief", "Bonuses"], ["exposed", "City penalties"]),
+    points: [
+      "Count January through December. A failed first attempt still costs 40 points after a successful retry.",
+      "Add any mission bonuses you earned. Subtract 10 per exposed city and 10 per contaminated city.",
+    ],
+  },
   assets: {
     title: "Assets", symbol: "cover",
     figure: steps(["action", "Choose an asset"], ["cover", "Attach to one alias"]),

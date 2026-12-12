@@ -49,6 +49,7 @@ export const rules: readonly Entry[] = [
   [/escalations?|intensify/, "escalation"],
   [/discretionary budget|(?:an )?additional event card/, "discretionary"],
   [/personnel file/, "assessment"],
+  [/annual review|final evaluation|tally your score/, "annual"],
   [/event cards?/, "events"],
   [/city cards?/, "city"],
   [/hand limit|player deck|from their hands/, "hand"],
