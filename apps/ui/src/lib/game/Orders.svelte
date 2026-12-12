@@ -9,6 +9,9 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { decisionNotes } from "#lib/tutorial/references.ts";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { notes, type Topic } from "#lib/tutorial/topics.ts";
   import { actionHint, actionRows, decisionTitles, escalationStep, nameOf, readable, supplyWarning } from "./orders.ts";
   import { entryText, visibleHistory } from "./history.ts";
 
@@ -74,6 +77,16 @@
     }
   });
 </script>
+
+{#snippet decisionHeading(title: string, topic: Topic | undefined)}
+  <h2>
+    {#if topic && guide?.allows(topic)}
+      <RuleTerm {topic} symbol={notes[topic].symbol} text={title} />
+    {:else}
+      {title}
+    {/if}
+  </h2>
+{/snippet}
 
 <aside class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
@@ -144,7 +157,7 @@
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
       <div class="task">
-        <h2>Escalation</h2>
+        {@render decisionHeading(decisionTitles.escalation, decisionNotes.escalation)}
         <button class="print" type="button" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
           <PlayingCard {stock} card={escalation} thumbnail />
         </button>
@@ -166,7 +179,7 @@
       {@const pending = game.pendingTop}
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
       <div class="task">
-        <h2>{title}</h2>
+        {@render decisionHeading(title, decisionNotes[pending.t])}
         {#if pending.t === "discard-card" || pending.t === "hand-limit"}
           <strong>{nameOf(view, pending.seat)}’s hand</strong>
         {/if}

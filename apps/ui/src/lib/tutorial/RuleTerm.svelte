@@ -25,6 +25,10 @@
     return () => { if (term) untrack(() => source?.leave(id)); };
   });
 
+  // New lines and moving paper can pass under a stationary pointer during an entrance.
+  function point(event: PointerEvent) {
+    if (event.pointerType !== "touch" && (event.movementX || event.movementY)) show();
+  }
   function show() {
     if (!topic) return;
     if (reading) reading.preview(topic, id);
@@ -50,7 +54,7 @@
 {#if topic && guide?.allows(topic)}
 <button type="button" class="term" class:active bind:this={trigger}
   aria-describedby={active ? reading?.description ?? id : undefined}
-  onpointerenter={e => { if (e.pointerType !== "touch") show(); }}
+  onpointermove={point}
   onpointerleave={() => { if (!pinned && !trigger?.matches(":focus-visible")) dismiss(); }}
   onfocus={e => { if (e.currentTarget.matches(":focus-visible")) show(); }}
   onblur={dismiss} onclick={activate}
@@ -66,7 +70,7 @@
 
 <style>
   .term { display: inline; background: transparent; color: inherit; font: inherit; letter-spacing: inherit;
-    text-align: inherit; cursor: help; line-height: inherit; font-weight: 600; text-decoration: underline;
+    text-align: inherit; text-transform: inherit; cursor: help; line-height: inherit; font-weight: 600; text-decoration: underline;
     text-decoration-style: dotted; text-decoration-thickness: 0.08em; text-underline-offset: 0.16em; }
   .term.active { background: var(--surface-saffron); color: var(--ink-paper); text-decoration: none; }
   .tip { position: fixed; width: 29rem; border: 0; padding: 0; margin: 0; z-index: var(--z-tooltip);

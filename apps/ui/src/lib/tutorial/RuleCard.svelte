@@ -33,7 +33,7 @@
 <aside aria-label={note.title} {@attach feedback("RuleCard", () => ({ topic }))}>
   <PaperSheet {palette} stock="security" elevated>
     <div class="note">
-      <h3><FieldSymbol symbol={note.symbol} />{note.title}</h3>
+      <h3><FieldSymbol symbol={note.symbol} {palette} />{note.title}</h3>
       {#if figure.kind === "regions"}
         <div class="map-key">
           <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
@@ -71,7 +71,7 @@
         <div class="steps">
           {#each figure.steps as step, i (step.label)}
             {#if i}<b aria-hidden="true">→</b>{/if}
-            <span><InlineSymbol id={step.symbol} />{step.label}</span>
+            <span><FieldSymbol symbol={step.symbol} {palette} copies={step.copies} />{step.label}</span>
           {/each}
         </div>
       {:else if figure.kind === "city"}
@@ -117,7 +117,7 @@
   .steps { padding: var(--space-2) var(--space-1); }
   .steps span, .triples > div { flex-direction: column; text-align: center; }
   .steps span { font-size: var(--font-size-label); }
-  .steps :global(.sym), .pieces { font-size: var(--font-size-overlay-title); }
+  .steps :global(.sym), .steps :global(.cards), .pieces { font-size: var(--font-size-overlay-title); }
   .triples { font-variant-numeric: tabular-nums; }
   .triples > div { padding: var(--space-2) 0; gap: var(--space-1); }
   .triples strong { font-size: var(--font-size-label); font-weight: 500; }

@@ -73,7 +73,7 @@ export function provideReading(source: () => Line) {
       if (requested?.anchor) return requested.anchor === anchor;
       return requested?.at === undefined || requested.at === at;
     },
-    preview(topic: Topic, anchor: string) { hover = { topic, anchor }; },
+    preview(topic: Topic, anchor: string) { if (hover?.anchor !== anchor) hover = { topic, anchor }; },
     leave(anchor: string) { if (hover?.anchor === anchor) hover = undefined; },
     select(topic: Topic, anchor?: string) { picked = { topic, anchor }; hover = undefined; },
     dismiss() { hover = picked = automatic = undefined; },

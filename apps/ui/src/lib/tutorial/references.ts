@@ -1,4 +1,4 @@
-import type { RuleId } from "@repo/game";
+import type { Decision, RuleId } from "@repo/game";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import type { Topic } from "./topics.ts";
 
@@ -17,4 +17,23 @@ export const symbolNotes: Partial<Record<AnySymbolId, Topic>> = {
   pursuit: "pursuit", satellite: "satellite", "control-center": "bugs", bug: "bugs", checkpoint: "checkpoint",
   exposed: "exposure", contaminated: "contamination", "chronic-infection": "chronic", cover: "cover",
   tunnel: "tunnel", target: "mission", briefcase: "briefcase", quarantine: "quarantine", relapse: "relapse",
+};
+
+export const decisionNotes: Partial<Record<Decision["t"], Topic>> = {
+  "hand-limit": "hand",
+  "cover-mitigation": "cover",
+  "choose-liability": "cover",
+  "remove-safehouse": "safehouse",
+  "place-counter-surveillance": "counter",
+  "door14-briefcase": "briefcase",
+  "free-infrared-goggles": "assets",
+  "distribute-action-tokens": "actionTokens",
+  "choose-return-symptom": "symptoms",
+  "remove-agents-board": "agents",
+  "reveal-pearl-tokens": "security",
+  "place-free-checkpoint": "checkpoint",
+  "border-security": "checkpoint",
+  "pick-temp-alias": "temporary",
+  "psych-questions": "assessment",
+  escalation: "escalation",
 };

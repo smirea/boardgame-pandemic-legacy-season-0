@@ -2,14 +2,16 @@ import type { CityId, RuleId } from "@repo/game";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { discoveries } from "./discoveries.ts";
 
+export type FieldSymbolId = AnySymbolId | "map" | "player-card" | "threat-card";
+
 export type Illustration =
   | { kind: "city"; city: CityId; pieces: readonly AnySymbolId[] }
   | { kind: "regions" | "opening" | "flights" }
-  | { kind: "steps"; steps: readonly { symbol: AnySymbolId; label: string }[] };
+  | { kind: "steps"; steps: readonly { symbol: FieldSymbolId; label: string; copies?: number }[] };
 
 export type FieldNote = {
   title: string;
-  symbol: AnySymbolId | "map";
+  symbol: FieldSymbolId;
   figure: Illustration;
   points: readonly [string, string, ...string[]];
   requires?: RuleId | "briefcase" | "chronic" | "relapse" | "deepCover" | "bugs" | "restrictions" | "discretionary";
@@ -27,7 +29,7 @@ export const notes = {
   },
   opening: {
     title: "Flip nine Threat cards",
-    symbol: "agent",
+    symbol: "threat-card",
     figure: { kind: "opening" },
     points: [
       "Turn over a Threat card. Its city gets the agents shown above.",
@@ -153,7 +155,7 @@ export const notes = {
   },
   share: {
     title: "Share intel",
-    symbol: "action",
+    symbol: "player-card",
     figure: { kind: "city", city: "paris", pieces: ["allied"] },
     points: [
       "Meet in the same city. Give or take that city’s card if both players agree.",
@@ -162,7 +164,7 @@ export const notes = {
   },
   threats: {
     title: "Draw Threat cards",
-    symbol: "agent",
+    symbol: "threat-card",
     figure: { kind: "city", city: "cairo", pieces: ["agent"] },
     points: [
       "Draw one at a time up to the Threat level. Each city drawn gets one agent.",
@@ -174,7 +176,7 @@ export const notes = {
     symbol: "agent",
     figure: { kind: "steps", steps: [
       { symbol: "action", label: "Raise Threat" }, { symbol: "agent", label: "Add three" },
-      { symbol: "incident", label: "Intensify" },
+      { symbol: "threat-card", label: "Intensify", copies: 3 },
     ] },
     points: [
       "Advance the Threat marker. Draw from the bottom and add three agents to that city.",
@@ -183,7 +185,7 @@ export const notes = {
   },
   events: {
     title: "Events",
-    symbol: "action",
+    symbol: "player-card",
     figure: { kind: "steps", steps: [
       { symbol: "action", label: "Free play" }, { symbol: "target", label: "Resolve effect" },
     ] },

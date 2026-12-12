@@ -1,13 +1,12 @@
-import type { AnySymbolId } from "#lib/symbols/symbols.ts";
-import type { FieldNote, Illustration } from "./topics.ts";
+import type { FieldNote, FieldSymbolId, Illustration } from "./topics.ts";
 
-function steps(...items: [AnySymbolId, string][]): Illustration {
-  return { kind: "steps", steps: items.map(([symbol, label]) => ({ symbol, label })) };
+function steps(...items: [FieldSymbolId, string, number?][]): Illustration {
+  return { kind: "steps", steps: items.map(([symbol, label, copies]) => ({ symbol, label, copies })) };
 }
 
 export const discoveries = {
   city: {
-    title: "City cards", symbol: "allied",
+    title: "City cards", symbol: "player-card",
     figure: steps(["allied", "Fly there"], ["safehouse", "Build there"], ["van-allied", "Collect a set"]),
     points: [
       "Keep an Allied card after flying there. Discard it there to build a safehouse or fly anywhere.",
@@ -31,8 +30,8 @@ export const discoveries = {
     ],
   },
   hand: {
-    title: "Your hand", symbol: "action",
-    figure: steps(["action", "Draw two"], ["allied", "Usually keep 7"]),
+    title: "Your hand", symbol: "player-card",
+    figure: steps(["player-card", "Draw two", 2], ["player-card", "Usually keep 7", 7]),
     points: [
       "Make room by playing Events or discarding down to your limit. Check your alias for exceptions.",
       "If there aren’t two player cards to draw, the game ends.",
@@ -56,7 +55,7 @@ export const discoveries = {
   },
   funding: {
     title: "Event funding", symbol: "action",
-    figure: steps(["target", "Evaluation"], ["action", "Funding"], ["allied", "Player deck"]),
+    figure: steps(["target", "Evaluation"], ["action", "Funding"], ["player-card", "Player deck", 3]),
     points: [
       "Choose one Event per funding point. Shuffle those Events into the player deck.",
       "New Events join the pool of choices. They still cost funding.",
@@ -73,7 +72,7 @@ export const discoveries = {
   discretionary: {
     title: "Discretionary budget", symbol: "action",
     requires: "discretionary",
-    figure: steps(["action", "Check one box"], ["allied", "One extra Event"]),
+    figure: steps(["action", "Check one box"], ["player-card", "One extra Event"]),
     points: [
       "At setup, add one extra Event for each box you check. Your funding stays the same.",
       "You have three boxes for the whole campaign. Destroy this card after using the last one.",
@@ -97,7 +96,7 @@ export const discoveries = {
   },
   temporary: {
     title: "Temporary aliases", symbol: "cover",
-    figure: steps(["action", "Occupation"], ["surveillance", "Lose cover"], ["allied", "Discard a card"]),
+    figure: steps(["action", "Occupation"], ["surveillance", "Lose cover"], ["player-card", "Discard a card"]),
     points: [
       "Use the occupation on your card. This identity has no cover track.",
       "For each cover you’d lose, discard a player card if you can.",
@@ -257,7 +256,7 @@ export const discoveries = {
   },
   checkpoint: {
     title: "Checkpoints", symbol: "checkpoint", requires: "N",
-    figure: steps(["allied", "Match badge"], ["checkpoint", "Block one route"]),
+    figure: steps(["player-card", "Match badge"], ["checkpoint", "Block one route"]),
     points: [
       "Discard a City card matching the badge where you are. Block Pursuit along one connected route.",
       "If all twelve are out, move one from elsewhere.",
@@ -313,7 +312,7 @@ export const discoveries = {
   },
   security: {
     title: "Pass security", symbol: "target", requires: "Q",
-    figure: steps(["target", "Pick a doorway"], ["allied", "Show symbols"], ["action", "Move one room"]),
+    figure: steps(["target", "Pick a doorway"], ["player-card", "Show symbols"], ["action", "Move one room"]),
     points: [
       "Show cards matching the security between rooms. Keep those cards.",
       "Entering a room reveals the security around it. A revealed token stays in place.",
@@ -321,7 +320,7 @@ export const discoveries = {
   },
   pearl: {
     title: "Explore the compound", symbol: "target", requires: "R",
-    figure: steps(["allied", "One City card"], ["target", "Several symbols"]),
+    figure: steps(["player-card", "One City card"], ["target", "Several symbols"]),
     points: [
       "Use the same card’s region, badge and keypad number together to cross security.",
       "Open a new area only as you enter it. Rooms under one door may be separate.",
@@ -337,7 +336,7 @@ export const discoveries = {
   },
   tunnel: {
     title: "Use a tunnel", symbol: "tunnel", requires: "S",
-    figure: steps(["tunnel", "Marked hatch"], ["allied", "Show one card"], ["action", "Cross"]),
+    figure: steps(["tunnel", "Marked hatch"], ["player-card", "Show one card"], ["action", "Cross"]),
     points: [
       "Find a hatchway with a tunnel sticker beside it.",
       "Show any one City card to infiltrate the room on the other side. Keep the card.",
