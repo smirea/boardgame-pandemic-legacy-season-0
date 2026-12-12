@@ -2,7 +2,7 @@ import {
   pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
   type PlayerView, type RegionId,
 } from "@repo/game";
-import { getCard, infection, threatCard } from "#lib/cards/catalog.ts";
+import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { needsReading } from "#lib/story/digital.ts";
 import { nameOf, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
@@ -230,15 +230,7 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
       const label = !party ? teamLabel(entry.team) : detail ? party.map(teamLabel).join(", ") : `${party.length} teams`;
       return `${label} → ${pack.cityById[entry.to].name}`;
     }
-    case "threat": {
-      const effect = entry.effect.replace("opening setup: ", "").replace("INCIDENT (4th agent)", "4th agent triggered an incident")
-        .replace("INFECTION -> OUTBREAK", "Infection triggered an outbreak").replace("INFECTION (+1 Disease cube)", "+1 disease cube")
-        .replace("FAILED (Incident supply empty)", "Already at 3 agents")
-        .replace("FAILED (Incident/Outbreak supply empty)", "Infection · no outbreak tokens left")
-        .replace("FAILED (Disease cube supply empty)", "Infection · no disease cubes left")
-        .replace("FAILED (agent supply empty)", "No agents left");
-      return `${pack.cityById[entry.city].name} · ${describe(view, effect)}`;
-    }
+    case "threat": return `${pack.cityById[entry.city].name} · ${threatResult(entry.effect)}`;
     case "incident": return incidentText(view, entry, detail);
     case "outbreak": return `${entry.chain ? "Chain outbreak" : "Outbreak"} · ${pack.cityById[entry.city].name}`;
     case "satellite": return `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;

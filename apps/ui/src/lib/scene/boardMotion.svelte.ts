@@ -234,19 +234,20 @@ export class BoardMotion {
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
       if (cue?.cue === "incident") {
+        const cities = cue.cities ?? [cue.city];
         for (const delta of pending) {
-          if (delta.cue !== "agents-changed" || delta.city !== cue.city || delta.to <= delta.from) continue;
+          if (delta.cue !== "agents-changed" || !cities.includes(delta.city) || delta.to <= delta.from) continue;
           deliver(delta);
           const supplies = this.board.supplies!;
           await change({
             ...this.board,
             supplies: { ...supplies, agents: supplies.agents - (delta.to - delta.from) },
-            pieces: this.board.pieces.map((p) => p.city === cue.city ? { ...p, agents: delta.to } : p),
+            pieces: this.board.pieces.map((p) => p.city === delta.city ? { ...p, agents: delta.to } : p),
           });
           if (!context.alive()) return;
         }
         deliver(cue);
-        await change(withToken(this.board, cue.city, "incidents"));
+        await change(cities.reduce((current, city) => withToken(current, city, "incidents"), this.board));
         if (!context.alive()) return;
       }
       if (cue?.cue === "card-drawn") {
@@ -276,16 +277,17 @@ export class BoardMotion {
         if (cue) deliver(cue);
         else if (!reduced) table.pulseCity(flight.city);
       };
+      const readingTime = cue?.cue === "incident" ? 1100 : 325;
       if (reduced) {
         table.stage.poses.flight!.p = 0.5;
         focus();
         table.stage.tick(100_000);
-        if (reveal) await this.#progress("beat", "Read " + print.title, 320);
+        if (reveal) await this.#progress("beat", "Read " + print.title, readingTime);
       } else {
         const steps: Step[] = [];
         if (reveal) steps.push(
           { move: "flight", to: { p: 0.5 }, ms: 385, ease: "glide" },
-          { wait: 325, why: "Read the face" },
+          { wait: readingTime, why: "Read the face" },
         );
         if (flight.city) steps.push({ move: "flight", to: { p: 0.77 }, ms: 285, ease: "glide" });
         steps.push({ move: "flight", to: { p: 1 }, ms: flight.deal ? 190 : flight.city ? 255 : 345, ease: "glide" });

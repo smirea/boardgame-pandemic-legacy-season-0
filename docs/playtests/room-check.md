@@ -42,3 +42,9 @@ Now each surface derives the highlighted area from the current offers. In Two ro
 | 8 from Monitoring Room | Records Room at 1728, gained one Action token | Archives at 1440, no cards to recover |
 
 Each arrival opened the shared sheet before exposing both names and showed Agent 3 in the chosen room on Continue. All four runs had zero document overflow.
+
+## June keypad feedback
+
+In Table and isolated Continue, imported copies of the June entrance and front room after commands 62 and 93. Reproduced the premature mismatch at the entrance, where the hand contained 5, 9 and 4. With the fix, inspecting the revealed token identified the missing 6. Both other symbols remained face down. In the front room the hand covered 9, and inspection of 9 + 1 correctly identified the missing 1. The return route still listed San Francisco or Shanghai. Reversed laptop sizes across surfaces.
+
+On a compatible copy, exchanged Osaka with Buenos Aires in the deck. At both sizes selected the basement through the 9 + 1 token, reviewed São Paulo and Buenos Aires and spent one action. The basement opened and both cards remained in hand. No document overflow. Card legality and symbol matching are unchanged.

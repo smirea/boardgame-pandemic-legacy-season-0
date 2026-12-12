@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `2743da5`, verified an Encoded Messages offer through Begin turn with three browsers. Six checks passed with 161 tests. Check the Incident effect, keypad refusals and July opening before resuming the live table. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `2c51094`, verified the June keypad feedback with incomplete and matching hands. Six checks passed with 161 tests. Check opening retirements before resuming the live campaign. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh reviewed through `ba38a81`. The next checks cover permanent losses, reading order and presentation timing. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. Follow T01–07 for the integrated review. The shared campaign and G04 listening work remain separate.
 
@@ -112,6 +112,9 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Alternate August through October | M08–10 E12 G09 H01–08 | docs/playtests/autumn-check.md only | existing | Integrated `7973312`. [August through October](docs/playtests/autumn-check.md). |
 | Portrait, wardrobe and travel retry | A05 A08 D07 F01 F05–06 V02 | lib/agents/{AgentPortrait.svelte,identity.svelte.ts}, lib/passports/{GearSwatch.svelte,swatches.ts,TravelNotice.svelte,travel/}, debug/wardrobe, debug/travel-rewards and character-builder/+page.svelte, docs/playtests/portrait-recovery.md | existing | Integrated through `8e168e2` with the roster catch. [Portrait and reward recovery](docs/playtests/portrait-recovery.md) verified on the host. |
 | Upgrade city counts | H07 C03 F02 M05–06 | lib/resolution/{Budget.svelte,budget.ts}, docs/playtests/upgrade-city-check.md | existing | Integrated `f92fa7f`. [City choices and refunds](docs/playtests/upgrade-city-check.md). |
+| November fork rehearsal | M11 M11C M11S H08 G09 B04 | docs/playtests/november-check.md only | existing | Assigned. Rehearse both branches, irreversible transitions, hidden material, retries and carryover to December on copies. |
+| Scene feedback sources | A02 C03 C07 D04 V04 | lib/scene/{DeskScene.svelte,feedback3d.ts,parts/}, docs/playtests/scene-feedback-check.md | existing | Assigned. Map selected surfaces to the correct production source and verify built capture locally. |
+| Arrival stamps under load | F05 F06 C02 D07 V04 | lib/passports/{TravelNotice.svelte,travel/}, debug/travel-rewards, docs/playtests/arrival-check.md | existing | Assigned. Exercise stamps and awards on crowded tables through interruption, rejoin and Undo. |
 | Tutorial framework and Originals | T01–06 B04 E02 G01 G03 | Shared topics, rule cards, table guidance, illustrated readings, debug archive and integration | Tutorials, Originals | [Built rehearsal and surface audit](docs/playtests/tutorial-check.md). Both opening paths, a shared Prologue, replay and archive recovery. |
 | Digital readings | T07 G01–03 G09 B04 F02 | lib/story, session, creator, audio and [line decisions](docs/design/digital-readings-progress.md) | Story & Sound, Table & Turns | Neon Medium reviewed both faces of 150 cards and all 223 original lines. Integrated the cuts, ordered signatures and save compatibility. |
 | Briefing annotations | T03 B04 G01–03 G09 | lib/tutorial/briefings.ts | Dialogue | Integrated [70 reviewed lines](docs/playtests/tutorial-briefings.md), including Operations and written inserts. |
@@ -404,6 +407,8 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · `8e168e2` and roster handling | A05 A08 D07 F01 F05–06 V02 · [portrait and travel retry](docs/playtests/portrait-recovery.md#integrated-roster-and-travel-retry) | Blocked portraits, jacket and book assets. Both laptop sizes recovered all affected canvases and the regional reward with no unhandled rejection or document overflow. Six checks passed with 160 tests. | Neon approved the portrait corrections. Roster handling verified on the integrated host. |
 | 2026-12-12 · after `11fdfe1` | D02 D05 B10 B11 · [names](docs/playtests/network-check.md#host-confirmation-of-names) and [recordings](docs/playtests/contracts-check.md#current-recording-validation) | Neon confirmed campaign-first persistence and the 0.4.2 recovery contract. Reproduced its two remaining findings and fixed both. Verified interrupted renames and rejected imports, including unchanged save and replay counts on both laptops. | The regression test for invalid backups now covers both recording slots. |
 | 2026-12-12 · after `2743da5` | B09 E07 M06 · [proposal continuity](docs/playtests/network-check.md#june-exchange-during-begin-turn) | Copied June turn 14. Verified agreement and decline after Begin turn from all three clients with the laptop sizes reversed. Six checks passed with 161 tests. | The earned result remains before debrief. |
+| 2026-12-12 · after `de3b21f` | B05 C09 E10–11 M06 · [Incident effects](docs/playtests/threat-check.md#incident-draws-and-pile-names-after-june) | Replayed a copy of the June fourth-agent draw at both sizes. Confirmed the drawn city, actual bottom effect, same-wave token timing and Infection exception. Checked the marker and supplies. | Escalation discard timing and cleanup remain open. |
+| 2026-12-12 · after `2c51094` | H03 M06 B01 · [June keypad feedback](docs/playtests/room-check.md#june-keypad-feedback) | At both sizes, confirmed that the inspector identifies a missing symbol before selection and that the basement accepts two matching cards without discarding them. | The route and card rules did not change. |
 | 2026-12-12 · through `d769877` | T01–07 G01–03 F02 B04 · [tutorials and Originals](docs/playtests/tutorial-check.md), [readings](docs/design/digital-readings-progress.md#4-verification) | Both laptop sizes, both starts, four-seat January and a shared Prologue. Verified all 1,524 Originals entries, six staged years, replay positions, edited recordings and all 160 tests. | Addressed silent/reload introductions, table toolbar collision and missing Decks help. Integrated review pending. G04 stays open. |
 
 ### Milestone follow-through
@@ -412,11 +417,12 @@ Use this format for results and keep the current checkpoint above short enough t
 
 - [x] M06, E12, G02. File Help from Sabik while usable and clarify the four trial cards.
 - [x] M06, B09. Preserve valid Encoded Messages proposals through Begin turn.
-- [ ] M06, H03. Clarify keypad refusals and show the actual Incident effect.
+- [x] M06, C09. Show the actual Incident effect and distinguish City and Infection piles.
+- [x] M06, H03. Clarify keypad refusals.
 - [x] A04–05, A08, V02. Recover missing scans, card faces, pieces and maps in the workbenches. Expose the debrief index.
 - [x] A04–05, A08, V02. Restore portrait and travel artwork after unblocking.
 - [ ] A08, V02. Reconcile the older board transcription with the scan.
-- [ ] E01, E08, E10–11, H06, M03. Finish the opening nine reveals before Rule B. Check Escalation discard timing, treatment labels, Infection pile names and when cleanup transfers occur.
+- [ ] E01, E08, E10–11, H06, M03. Finish the opening nine reveals before Rule B. Check Escalation discard timing and when cleanup transfers occur.
 
 - [x] M05, B09, H05. Verify named recipients, upgrade confirmations, budget pencil marks and the completed result.
 - [x] M05, C02–04, G06. Share pursuit booklet pages and handle Control Center and Bug placement.

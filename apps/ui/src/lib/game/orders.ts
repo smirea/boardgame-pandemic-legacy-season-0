@@ -266,10 +266,11 @@ export function threatNames(cards: readonly Pick<ThreatCard, "kind" | "city">[])
 export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
   switch (pending.step) {
     case "increase": {
-      const next = pack.threatTrack[game.threatLevelIndex + 1] ?? game.threatLevel;
+      const next = pack.threatTrack[game.threatLevelIndex + 1];
       return {
-        action: "Advance threat marker",
-        detail: next === game.threatLevel ? `Threat level stays at ${next}.` : `Threat level ${game.threatLevel} → ${next}.`,
+        action: next === undefined ? "Continue" : "Advance threat marker",
+        detail: next === undefined ? `Last space · Threat level ${game.threatLevel}.`
+          : next === game.threatLevel ? `Next space · still ${next} Threat draws.` : `Threat level ${game.threatLevel} → ${next}.`,
       };
     }
     case "add-agents": return game.threatDeckCount ? {

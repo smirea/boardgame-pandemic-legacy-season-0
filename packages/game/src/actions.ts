@@ -24,6 +24,7 @@ import {
   enterCity,
   findAsset,
   findInfiltrationEdge,
+  formatSecuritySymbol,
   giveActionTokens,
   giveSymptomCard,
   hasAsset,
@@ -687,10 +688,16 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       }
       const tokens = game.infiltrationSites[site]!.tokens.filter((t) => t.edgeId === edge.id);
       if (tokens.some((t) => !t.revealed)) return "Security tokens along this wall must be revealed first";
-      if (!canSatisfySecurityTokens(world, seat, tokens.map((t) => t.symbol), action.revealCards)) {
-        return "Revealed cards do not match the required Security token symbols";
+      const required = tokens.map(t => t.symbol);
+      if (canSatisfySecurityTokens(world, seat, required, action.revealCards)) return null;
+      const cards = player.hand.filter(id => cityOfCard(game, id));
+      const missing = required.filter(symbol => !canSatisfySecurityTokens(world, seat, [symbol], cards));
+      if (missing.length) return `Missing a match for ${missing.map(formatSecuritySymbol).join(" + ")} in hand`;
+      const symbols = required.map(formatSecuritySymbol).join(" + ");
+      if (!canSatisfySecurityTokens(world, seat, required, cards)) {
+        return `Need separate City cards to cover ${symbols}`;
       }
-      return null;
+      return `Reveal City cards matching ${symbols}`;
     }
 
     case "complete-infiltration-objective": {
