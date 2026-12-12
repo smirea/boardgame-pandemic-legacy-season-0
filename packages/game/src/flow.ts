@@ -19,6 +19,7 @@ import {
   liabilityRegion,
   log,
   markUnknownElimination,
+  pearlAreaText,
   pushDecision,
   pushEffect,
   queueCoverLoss,
@@ -1369,7 +1370,7 @@ export function enterInfiltrationRoom(
   if (site === "pearl" && roomDef.pearlDoor !== undefined && !c.pearlOpenedDoors.includes(roomDef.pearlDoor)) {
     c.pearlOpenedDoors.push(roomDef.pearlDoor);
     const doorRooms = pack.sites.pearl.rooms.filter((r) => r.pearlDoor === roomDef.pearlDoor);
-    const text = doorRooms.map((r) => `${r.name.toUpperCase()}\n${r.text}`).join("\n\n");
+    const text = pearlAreaText(roomDef.pearlDoor);
     log(game, {
       t: "infiltration",
       seat,
@@ -1377,7 +1378,7 @@ export function enterInfiltrationRoom(
       room,
       detail: `Opened PEARL Door ${roomDef.pearlDoor}: ${doorRooms.map((r) => r.name).join(" & ")}`,
     });
-    // Push full room text as a reading so players & bots see the newly uncovered PEARL area verbatim!
+    // Keep the original insert in the save. The public reading adds any earned overlay.
     const id = c.nextReadingId++;
     c.readings.push({
       id,

@@ -1,8 +1,10 @@
 import {
+  buildAnimationCues,
   createEngineState,
   optionsFor,
   parseSave,
   phaseOf,
+  recordedOutcome,
   recordingFrames,
   replayRecording,
   step,
@@ -149,8 +151,11 @@ export function inspectRecording(record: GameRecording) {
       } else {
         const result = step(state, command);
         if (!result.ok) throw new Error(`replay rejected ${command.type} in ${phaseOf(before)}: ${result.error}`);
-        state = result.state;
-        cues = result.cues.map(item => item.cue);
+        const world = recordedOutcome(entry, before, result.state.world);
+        state = { ...result.state, world };
+        const adjusted = world !== result.state.world;
+        if (adjusted) warnings.push(`Step ${index} preserved the original D144 checkpoint return.`);
+        cues = (adjusted ? buildAnimationCues(before, world) : result.cues).map(item => item.cue);
         // Legacy gear also changes the snapshots inside the engine's private undo stack.
         if (migratedUndo && command.type === "UNDO") {
           const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });

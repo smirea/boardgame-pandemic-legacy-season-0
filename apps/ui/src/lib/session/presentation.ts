@@ -77,7 +77,7 @@ function handling(task: PackageTask): Moment[] {
   return handlingSteps(task).map(step => ({ kind: "handling", task, step }));
 }
 
-export function readingMoments(reading: ReadingEntry): Moment[] {
+export function readingMoments(reading: ReadingEntry, door41Placed = false): Moment[] {
   const disposition = getReadingDisposition(reading.ref);
   if (disposition === "decoy") return [];
   const moments: Moment[] = [];
@@ -94,7 +94,7 @@ export function readingMoments(reading: ReadingEntry): Moment[] {
   }
   const lines = disposition === "story" ? getStoryBeat(reading.ref).dialogue.length : 0;
   for (let line = 0; line < Math.max(1, lines); line++) {
-    moments.push({ kind: "reading", reading: readingForPlayers(reading, line), line });
+    moments.push({ kind: "reading", reading: readingForPlayers(reading, line, door41Placed), line });
   }
   if (reading.ref === "box/0005") {
     moments.push(...handling({ kind: "destroy", item: "legacy-deck", label: "The unread Legacy deck" }));
@@ -239,7 +239,7 @@ export function presentTransition(
         continue;
       }
       const score = assessments.some(item => item.id === entry.ref) && assessmentScore(after.campaign, entry.ref);
-      for (const moment of readingMoments(entry)) {
+      for (const moment of readingMoments(entry, before.campaign.pearlDoor41Placed)) {
         if (moment.kind === "reading" && score) moment.assessment = score;
         if (moment.kind === "reading" && moment.line === 0) {
           for (const cue of queue) {

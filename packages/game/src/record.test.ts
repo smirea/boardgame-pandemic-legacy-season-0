@@ -4,6 +4,7 @@ import {
   booklet,
   booklets,
   createGameSession,
+  createMilestoneScenario,
   createRecording,
   createSeatedCampaign,
   parseGameRecording,
@@ -64,3 +65,28 @@ test.each(["current", "previously upgraded"])(
     expect(replayRecording(record).world).toEqual(resumed.state.world);
   },
 );
+
+test("Stopping Sabik by force keeps checkpoints while talking him down returns them, and old recordings retain the original board", () => {
+  const save = toSave(createMilestoneScenario("december-standoff"));
+  const game = save.world.game!;
+  game.checkpoints = [["atlanta", "washington"]];
+  game.supplies.checkpointTokens--;
+  const answer = (choice: "a" | "b"): Command => ({ type: "DECIDE", player: "p1", answer: { t: "december-choice", choice } });
+  const force = createGameSession({ save });
+  const talk = createGameSession({ save });
+  expect(force.dispatch(answer("a")).ok).toBe(true);
+  expect(talk.dispatch(answer("b")).ok).toBe(true);
+  expect(force.state.world.game!.checkpoints).toEqual(game.checkpoints);
+  expect(talk.state.world.game!.checkpoints).toEqual([]);
+  expect(talk.state.world.game!.supplies.checkpointTokens).toBe(game.supplies.checkpointTokens + 1);
+
+  const old = toSave(force).world;
+  old.game!.checkpoints = [];
+  old.game!.supplies.checkpointTokens++;
+  for (const world of [old, force.state.world]) {
+    const recording = createRecording(save, { startedAt: 0 });
+    recordGameStep(recording, save.world, world, answer("a"), { at: 1 });
+    expect(replayRecording(recording).world).toEqual(world);
+    expect(recordingFrames(recording).at(-1)).toEqual(world);
+  }
+});

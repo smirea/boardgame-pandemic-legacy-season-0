@@ -64,7 +64,9 @@
   const view = $derived(session.view!);
   const game = $derived(view.game);
   const viewer = $derived(view.viewerSeat ?? game?.active);
-  const readings = $derived(view.campaign.readings.flatMap(readingMoments).filter((m) => m.kind === "reading"));
+  const readings = $derived(view.campaign.readings
+    .flatMap(entry => readingMoments(entry, view.campaign.pearlDoor41Placed))
+    .filter(m => m.kind === "reading"));
   const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);

@@ -906,6 +906,25 @@ export function findInfiltrationEdge(
   );
 }
 
+export function roomInstruction(id: RoomId, door41Placed: boolean) {
+  const room = pack.roomById[id];
+  if (!door41Placed || id !== "pearl-records-room") return room.text;
+  const label = room.name.toUpperCase() + " ";
+  const sticker = pack.doorArchive["41"]?.find(text => text.startsWith(label));
+  if (!sticker) throw new Error("Missing Records Room sticker in Door 41");
+  return sticker.slice(label.length);
+}
+
+export function pearlAreaText(door: number, door41Placed = false) {
+  const rooms = pack.sites.pearl.rooms.filter(r => r.pearlDoor === door);
+  if (!rooms.length) throw new Error(`Unknown PEARL area ${door}`);
+  return rooms.map(room => {
+    const overlay = door41Placed && room.id === "pearl-records-room";
+    const title = room.name.toUpperCase() + (overlay ? " · DOOR 41" : "");
+    return `${title}\n${roomInstruction(room.id, door41Placed)}`;
+  }).join("\n\n");
+}
+
 export function roomTitle(campaign: Pick<Campaign, "pearlOpenedDoors">, id: RoomId): string {
   const room = pack.roomById[id];
   return isRoomDiscovered(campaign, room.site, id) ? room.name : `Door ${room.pearlDoor}`;

@@ -17,6 +17,7 @@ import {
   hasCheckpoint,
   isSymptomCard,
   hasRule,
+  pearlAreaText,
   pendingDecisions,
   phaseOf,
   roomTitle,
@@ -677,8 +678,9 @@ export function viewFor(
   };
 }
 
-export function readingForPlayers(entry: ReadingEntry, line?: number): ReadingEntry {
+export function readingForPlayers(entry: ReadingEntry, line?: number, door41Placed = false): ReadingEntry {
   const { ref, text } = entry;
+  if (door41Placed && ref === "pearl/door-8") return { ...entry, text: pearlAreaText(8, true) };
   if (ref === "box/0003") {
     // Only the loose inserts are visible when the box opens. Room text arrives via individual doors.
     const divider = "\n\n---\n\n";
@@ -702,5 +704,5 @@ export function readingForPlayers(entry: ReadingEntry, line?: number): ReadingEn
 export function readingsSince(world: World, afterId: number): ReadingEntry[] {
   return world.campaign.readings
     .filter((r) => r.id > afterId && r.ref !== "debrief/157")
-    .map((r) => readingForPlayers(r));
+    .map((r) => readingForPlayers(r, undefined, world.campaign.pearlDoor41Placed));
 }

@@ -1436,8 +1436,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
         pushDecision(world, { t: "december-choice", variant: "cia-sabik", objectiveId: obj.id });
       }
       break;
-    case 144: // Forcefully stop Sabik
-      clearPursuitAndCheckpoints(world, true);
+    case 144: // Unlike 164 and 179, this entry leaves the checkpoints on the board.
       break;
     case 164: {
       // Talk Sabik down -> if Steal MEDUSA Genome incomplete, reveal up to 4 PEARL security tokens + clear Pursuit/Checkpoints

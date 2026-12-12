@@ -1,5 +1,5 @@
 import {
-  advanceThroughMonth, createMilestoneScenario, pack, type ReadingEntry, type ReadingKind,
+  advanceThroughMonth, createMilestoneScenario, pack, pearlAreaText, type ReadingEntry, type ReadingKind,
 } from "@repo/game";
 import { CAST_ROSTER } from "#lib/characters/cast.ts";
 import { designedVoices, voiceManifest } from "#lib/characters/voices.generated.ts";
@@ -24,8 +24,8 @@ function inventory() {
   }
   for (const [id, texts] of Object.entries(pack.boxArchive)) add("box", `box/${id}`, `Safe Deposit Box ${id}`, texts.join("\n\n---\n\n"));
   for (const [id, texts] of Object.entries(pack.doorArchive)) add("door", `door/${id}`, `Dossier Door ${id}`, texts.join("\n\n---\n\n"));
-  for (const [door, rooms] of Object.entries(Object.groupBy(pack.sites.pearl.rooms, (room) => room.pearlDoor!))) {
-    add("room", `pearl/door-${door}`, `PEARL Area ${door}`, rooms!.map((room) => `${room.name.toUpperCase()}\n${room.text}`).join("\n\n"));
+  for (const area of Object.values(pack.pearlDoors)) {
+    add("room", `pearl/door-${area.door}`, `PEARL Area ${area.door}`, pearlAreaText(area.door));
   }
   const prologue = createMilestoneScenario("prologue-play");
   advanceThroughMonth(prologue, { forceLose: true });

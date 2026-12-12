@@ -1,5 +1,5 @@
 import {
-  formatSecuritySymbol, isRoomDiscovered, pack, roomTitle,
+  formatSecuritySymbol, isRoomDiscovered, pack, roomInstruction, roomTitle,
   type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
   type OptionItem, type PlayerView, type RoomId,
 } from "@repo/game";
@@ -173,9 +173,7 @@ function rooms(view: PlayerView, site: InfiltrationSiteId) {
     const replaced = open && id === "pearl-records-room" && view.campaign.pearlDoor41Placed;
     const lion = replaced && game.objectives.find(o => o.cardCode === "12-05" || o.cardCode === "sealed-12-04");
     const spent = !!lion && (lion.targetRevealed || lion.status !== "active");
-    const effect = replaced
-      ? spent ? "Operation LION’S TOOTH · filed" : "Reveal the target of Operation LION’S TOOTH."
-      : room?.text;
+    const effect = spent ? "Operation LION’S TOOTH · filed" : room && roomInstruction(id, replaced);
     const seats = open ? game.seats.filter(s => game.players[s].infiltration?.room === id) : [];
     const visitors = new Set(game.recentLog.flatMap(e =>
       open && e.t === "infiltration" && e.site === site && e.room === id ? [nameOf(view, e.seat)] : [],
