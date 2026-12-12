@@ -5,7 +5,7 @@
   import GameBox from "#lib/packages/GameBox.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { coverMeanings } from "#lib/passports/passportData.ts";
@@ -25,7 +25,7 @@
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
   const voted = $derived(session.ballots.some((b) => b.player === session.player));
-  const step = $derived(view.viewerSeat && !session.readOnly ? next(session.revision) : undefined);
+  const step = $derived(canAdvance(session) ? next(session.revision) : undefined);
 
   function next(revision: string) {
     return () => {

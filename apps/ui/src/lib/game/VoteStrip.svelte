@@ -12,7 +12,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { voterSeats } from "#lib/session/attendance.ts";
   import { exchangeOffer, exchangeSource, participants, sameProposal, type Proposal } from "#lib/session/agreement.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import { reports } from "#lib/files/documents.ts";
   import { decisionLabel, exchangeLabel, nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -30,12 +30,12 @@
   const pending = $derived(session.ballots[0]);
   const source = $derived(exchangeSource(view, pending));
   const seats = $derived(participants(voterSeats(view.table.seats, session.attendance), source, pending));
-  const eligible = $derived(seats.some(s => s.player === session.player));
+  const eligible = $derived(canAdvance(session) && seats.some(s => s.player === session.player));
   const offer = $derived(exchangeOffer(pending));
   const exchange = $derived(offer && view.game && ("a" in offer
     ? exchangeLabel(view, offer) : `Encoded Messages · ${eventSummary(view, offer)}`));
   const hands = $derived.by(() => {
-    if (!offer || !("e" in offer) || !source || !view.game || !onagree) return [];
+    if (!eligible || !offer || !("e" in offer) || !source || !view.game || !onagree) return [];
     const game = view.game;
     const payment = findEventCardInHand(view, source, offer.e);
     if (!payment) return [];
@@ -107,9 +107,9 @@
       <div class:voted={person.voted} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={person.color}>
         <span><AgentPortrait {palette} seat={passportForSeat(view, seat)} size="xs" transparent /></span>
         <p><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${summary(ballot)}` : "Waiting"}</p>
-        {#if ballot && person.player === session.player}
+        {#if eligible && ballot && person.player === session.player}
           <button type="button" onclick={() => session.withdraw()}>Withdraw</button>
-        {:else if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && view.viewerSeat && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
+        {:else if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
           <button type="button" onclick={() => onagree?.(ballot)}>Agree</button>
           {#if exchange}<button type="button" onclick={() => session.withdraw()}>Decline</button>{/if}
         {/if}

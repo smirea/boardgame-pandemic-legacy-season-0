@@ -152,6 +152,10 @@ export interface SessionView {
   newCampaign(): void;
 }
 
+export function canAdvance(session: SessionView) {
+  return !!session.view?.viewerSeat && !session.readOnly && (session.mode !== "join" || session.status === "connected");
+}
+
 export function tableConnected(session: SessionView) {
   return session.status === "connected" ||
     (session.mode === "host" && session.status === "reconnecting" &&
@@ -214,6 +218,7 @@ export class GameSession implements SessionView {
   #settling?: ReturnType<typeof setTimeout>;
   #offeredSeat = false;
   notice = $state<{ text: string; at: number } | null>(null);
+  waitingForHost = $state(false);
   fatal = $state<string | null>(null);
   errorCode = $state<string | null>(null);
   roomTitle = $state("");
@@ -324,11 +329,13 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("status", (status) => {
-      this.status = status;
-      if (status === "connected" && this.view) this.#autoSitPeer(this.view);
-      if (!this.#engine && status === "connected") {
+      if (this.mode === "join" && status === "connected") {
+        // The channel opens before the host sends the current revision and seat ownership.
+        this.waitingForHost = false;
         this.#net.send({ t: "draw-ask" });
+        return;
       }
+      this.status = status;
       if (this.#host && status === "connected") {
         this.#publishRoom();
       }
@@ -337,6 +344,7 @@ export class GameSession implements SessionView {
     this.#net.on("state", (incoming) => {
       const { snapshot: next } = incoming as WireSnapshot;
       this.#receive(next);
+      this.status = this.#net.status;
       this.#autoSitPeer(next.view);
     });
 
@@ -367,6 +375,10 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("error", (error) => {
+      if (error.code === "no-host") {
+        this.waitingForHost = true;
+        return;
+      }
       if (error.code === "replaced") this.replaced = true;
       if (error.code === "invalid-state") {
         this.errorCode = error.code;
@@ -381,7 +393,7 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("message", (msg, from) => this.#onMessage(msg, from));
-    this.status = this.#net.status;
+    if (this.mode !== "join") this.status = this.#net.status;
 
     if (options.mode !== "join") {
       const save = options.save ? parseCampaignSave(options.save) : null;
@@ -414,6 +426,7 @@ export class GameSession implements SessionView {
   }
 
   get connectionLabel(): string {
+    if (this.waitingForHost) return "Waiting for the host to return";
     if (this.mode === "host" && this.status === "reconnecting") {
       return tableConnected(this) ? "Table connected · Restoring invites" : "Restoring room invites";
     }

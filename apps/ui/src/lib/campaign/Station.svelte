@@ -151,7 +151,11 @@
     </div>
   {:else if opening || (session && !session.view)}
     <div class="status" role="status">
-      <p>{session?.room ? `Connecting to ${session.room}…` : "Unfolding the map…"}</p>
+      {#if session?.waitingForHost}
+        <p>Nobody is hosting room {session.room}. Waiting for the host…</p>
+      {:else}
+        <p>{session?.room ? `Connecting to ${session.room}…` : "Unfolding the map…"}</p>
+      {/if}
       {#if session}<button type="button" onclick={() => leave()}>Return home</button>{/if}
     </div>
   {:else if assets && playback}

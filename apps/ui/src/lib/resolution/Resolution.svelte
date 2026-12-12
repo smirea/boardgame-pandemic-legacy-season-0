@@ -2,7 +2,7 @@
   import { tablePlayers } from "@stefan.inc/boardgame-engine";
   import { voterSeats } from "#lib/session/attendance.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import AnnualReview from "./AnnualReview.svelte";
   import Budget from "./Budget.svelte";
   import MissionReport from "./MissionReport.svelte";
@@ -17,7 +17,7 @@
     return { count: agreed.length, total: voters.length, mine: agreed.includes(session.player) };
   });
   const moment = $derived(session.moment);
-  const advance = $derived(view.viewerSeat && !session.readOnly ? next(session.revision) : undefined);
+  const advance = $derived(canAdvance(session) ? next(session.revision) : undefined);
   function next(revision: string) {
     return () => session.advance(revision);
   }
