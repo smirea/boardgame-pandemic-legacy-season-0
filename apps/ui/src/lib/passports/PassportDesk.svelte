@@ -3,6 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
+  import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { leatherTextureUrl } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -16,7 +17,8 @@
   const issued = $derived(AFFILIATIONS.filter((a) => passport.aliases[a].created));
   const seat = $derived(seatForPassport(view, color));
   const player = $derived(seat && view.game?.players[seat]);
-  let desk: HTMLElement;
+  let desk = $state<HTMLElement>();
+  const campaign = liveMotion();
   const task = $derived(scratch && color + "-" + scratch.affiliation + "-" + scratch.index);
   let completed = $state<string>();
   const pending = $derived(scratch && (task !== completed || passport.aliases[scratch.affiliation].coverScratched <= scratch.index));
@@ -48,12 +50,15 @@
     return [initial, player?.activeAlias, ...issued].find((a) => a && issued.includes(a));
   });
 
+  const restored = () => !!scratch && !!campaign && !campaign.moving();
+  watchLayout(() => desk, () => [color, selected, task], { quiet: restored });
   const fit = $derived(selected && !scratch && !aliases[selected].burned ? onfit : undefined);
   $effect.pre(() => {
     if (!fit && !scratch && desk?.querySelector("[data-change-outfit]:focus")) focusAfterFit();
   });
   $effect(() => { if (!task) completed = undefined; });
   export function focusAfterFit() {
+    if (!desk) return;
     const target = (fit && desk.querySelector<HTMLElement>("[data-change-outfit]")) ??
       desk.querySelector<HTMLElement>('.closed[aria-pressed="true"]') ??
       desk.querySelector<HTMLElement>(".close");
@@ -70,7 +75,7 @@
   }
 </script>
 
-<section bind:this={desk} aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
+<section data-choreography class:restored={restored()} bind:this={desk} aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
   {@attach feedback("PassportDesk", () => ({ color, affiliation: selected }))}>
   <aside>
     {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
@@ -93,7 +98,7 @@
     <div class="stack">
       {#each issued as affiliation, i (affiliation)}
         {@const alias = aliases[affiliation]}
-        <button type="button" class="closed" aria-pressed={affiliation === selected}
+        <button type="button" class="closed" data-home={actor("book", color + affiliation)} aria-pressed={affiliation === selected}
           disabled={!!pending}
           style:--delay={i * 125 + "ms"}
           style:background-image={'url("' + leatherTextureUrl(palette, affiliation) + '")'}
@@ -113,7 +118,7 @@
   <div class="place">
     {#if selected}
       {#key color + selected}
-        <div class="open">
+        <div class="open" data-motion={actor("book", color + selected)}>
           <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={aliases[selected]}
             infections={passport.chronicInfections}
             used={showStatus && player?.passport === color && view.game?.active === player.seat ? player.usedThisTurn : []}
@@ -122,13 +127,15 @@
         </div>
       {/key}
     {:else}
-      <p class="empty">{issued.length ? "Choose a passport" : "No passport issued"}</p>
+      <p class="empty" data-preview>{issued.length ? "Choose a passport" : "No passport issued"}</p>
     {/if}
   </div>
 </section>
 
 <style>
   section {
+    position: relative;
+    overflow: clip;
     display: grid;
     height: 100%;
     width: 100%;
@@ -205,10 +212,8 @@
   .open {
     width: min(83cqw, 146cqh);
     height: min(56cqw, 98cqh);
-    animation: open 430ms var(--ease-mechanical) backwards;
-    transform-origin: left center;
   }
   @keyframes land { from { transform: translateY(-36%) scale(1.14); opacity: 0; } }
-  @keyframes open { from { transform: perspective(110rem) rotateY(-49deg) translateX(-12%); opacity: 0; } }
+  .restored .closed { animation: none; }
   @media (prefers-reduced-motion: reduce) { .closed { animation-delay: 0ms; } }
 </style>

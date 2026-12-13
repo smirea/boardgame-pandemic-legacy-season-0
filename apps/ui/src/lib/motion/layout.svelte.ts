@@ -13,6 +13,8 @@ const directions = {
   sheet: { x: 0.08, y: 0.025, turn: 2, ms: 245 },
   panel: { x: 0, y: 0.055, turn: 0, ms: 180 },
   stamp: { x: 0, y: -0.08, turn: -3, ms: 165 },
+  mirror: { x: -0.18, y: 0, turn: 0, ms: 225 },
+  receipt: { x: -0.08, y: -0.02, turn: -3, ms: 240 },
   book: { x: -0.08, y: 0.03, turn: -6, ms: 355 },
   slot: { x: 0, y: 0, turn: 0, ms: 190 },
   token: { x: 0, y: -0.28, turn: -5, ms: 235 },
@@ -20,7 +22,7 @@ const directions = {
 
 type Role = keyof typeof directions;
 type Frame = { node: HTMLElement; role: Role; rect: DOMRect; opacity: number; accent: string };
-type Options = { reduced?: () => boolean; speed?: () => number; quiet?: () => boolean };
+type Options = { skipInitial?: boolean; reduced?: () => boolean; speed?: () => number; quiet?: () => boolean };
 
 export function actor(role: Role, identity: string | number) {
   return role + "/" + identity;
@@ -37,6 +39,7 @@ function measure(root: HTMLElement) {
     const rect = node.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
     const style = getComputedStyle(node);
+    if (style.visibility === "hidden") continue;
     frames.set(key, { node, role, rect, opacity: Number(style.opacity), accent: style.getPropertyValue("--accent") });
   }
   return frames;
@@ -65,7 +68,7 @@ function departing(root: HTMLElement, frame: Frame, key: string) {
   copy.dataset.departing = frame.role;
   copy.dataset.departingKey = key;
   for (const item of [copy, ...copy.querySelectorAll("*")]) {
-    for (const attribute of ["id", "name", "autofocus", "data-motion", "popover", "popovertarget"]) item.removeAttribute(attribute);
+    for (const attribute of ["id", "name", "autofocus", "data-motion", "data-origin", "data-return", "data-home", "popover", "popovertarget"]) item.removeAttribute(attribute);
   }
   const origin = root.getBoundingClientRect();
   Object.assign(copy.style, {
@@ -82,7 +85,7 @@ const rest = { x: 0, y: 0, scale: 1, turn: 0, flip: 0, opacity: 1 };
 function offset(frame: Frame, exit: boolean) {
   const { role, rect } = frame;
   const { x, y, turn } = directions[role];
-  return { flip: 0, x: x * rect.width * (exit && role !== "portrait" ? -1 : 1),
+  return { flip: 0, x: x * rect.width * (exit && role !== "portrait" && role !== "mirror" ? -1 : 1),
     y: y * rect.height * (exit ? -1 : 1), turn: exit ? -turn : turn,
     scale: role === "stamp" ? 1.14 : role === "token" ? 0.8 : 1, opacity: 0 };
 }
@@ -151,9 +154,16 @@ class Layout {
     const source = deck ?? (print?.role === "leaf" && leaf?.node !== print.node ? leaf : undefined);
     const turning = source && print && !before.has(print.node.dataset.motion!);
     for (const [key, frame] of before) {
-      if (after.has(key) || frame.opacity === 0 || frame.role === "panel" || frame.role === "slot") continue;
+      if (after.has(key) || frame.opacity === 0 || frame.role === "slot") continue;
+      const { origin, return: fallback } = frame.node.dataset;
+      if (frame.role === "panel" && !origin) continue;
+      const home = (origin && after.get(origin)) || (fallback && after.get(fallback));
+      if (frame.role === "receipt" && !home) continue;
       const copy = departing(root, frame, key);
-      if (frame.role === "book") {
+      if (home) {
+        this.#move(copy, "Return " + frame.role, { ...rest, opacity: frame.opacity },
+          { ...rest, ...difference(home.rect, frame.rect), opacity: 0, turn: 3 }, 230);
+      } else if (frame.role === "book") {
         this.#move(copy, "Close the passport", { ...rest, opacity: frame.opacity }, bookCover(root, key, frame.rect), 235);
       } else if (turning && frame === source) {
         const delta = difference(print.rect, frame.rect);
@@ -191,6 +201,13 @@ class Layout {
         this.#move(node, "Reposition " + role,
           { ...rest, ...delta, opacity: previous.opacity }, rest, 195);
       } else {
+        const origin = (node.dataset.previewOrigin && before.get(node.dataset.previewOrigin)) ||
+          (node.dataset.origin && before.get(node.dataset.origin));
+        if (origin) {
+          this.#move(node, "Lift " + role, { ...rest, ...difference(origin.rect, rect), turn: -3, opacity: 0.15 }, rest, 295);
+          continue;
+        }
+        if (role === "receipt") continue;
         if (role === "book") {
           this.#move(node, "Open the passport", bookCover(root, key, rect), rest, directions.book.ms);
           continue;
@@ -233,17 +250,18 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
     return () => document.removeEventListener("visibilitychange", clear);
   });
   $effect(() => { layout.stage.speed = options.speed?.() ?? 1; });
-  function prepare() {
+  function prepare(local = false) {
     const element = root();
     if (!element || pending) return;
     untrack(() => {
       pending = true;
-      const before = first ? new Map<string, Frame>() : measure(element);
+      const initial = first;
+      const before = initial ? new Map<string, Frame>() : measure(element);
       first = false;
       void tick().then(() => {
         pending = false;
         if (!active || !element.isConnected) return;
-        if (document.hidden || options.reduced?.() || prefersReducedMotion() || options.quiet?.()) layout.clear();
+        if ((initial && options.skipInitial) || document.hidden || options.reduced?.() || prefersReducedMotion() || (!local && options.quiet?.())) layout.clear();
         else layout.reconcile(element, before);
       });
     });
@@ -262,7 +280,7 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
 
 const playback = Symbol("campaign motion");
 
-type CampaignMotion = { moving: () => boolean; prepare: () => void };
+type CampaignMotion = { moving: () => boolean; prepare: (local?: boolean) => void };
 
 export function campaignMotion(session: () => SessionView, root: () => HTMLElement | undefined, change: () => unknown, reduced: () => boolean) {
   let accepted = $state<string>();

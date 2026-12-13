@@ -8,6 +8,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
@@ -167,7 +168,7 @@
   style:--paper={`url("${paper}")`}
   {@attach feedback("FittingRoom", () => ({ ...book, slot: hover?.slot, workbench }))}
 >
-  <figure>
+  <figure data-motion={actor("mirror", book.color + "-" + book.affiliation)}>
     <button type="button" class="mirror" class:closeup aria-label="Close-up" aria-pressed={closeup} onclick={() => (closeup = !closeup)}>
       <AgentPortrait {palette} seat={book.color} appearance={preview} poster fill />
       <span>
@@ -181,7 +182,7 @@
   <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
     <header onfocusin={endPreview} onclickcapture={endPreview}>
       {@render header()}
-      <button type="button" class="passport" data-open-passport onclick={onpassport}>
+      <button type="button" class="passport" data-motion={actor("slot", book.color + "-" + book.affiliation)} data-open-passport onclick={onpassport}>
         <svg aria-hidden="true" viewBox="0 0 22 24" width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.5">
           <rect x="2" y="1.5" width="17.5" height="21" rx="2" />
           <path d="M5 1.5v21M8.5 18h8M8 10.5h8.5" />
@@ -235,10 +236,10 @@
                 >
                   <span class="print"><GearSwatch {palette} face={slot === "baseId" ? value as Person : look.baseId} {slot} {value} /></span>
                   {#if taken}
-                    <span class="taken" aria-hidden="true">Taken</span>
+                    <span class="taken" data-ink aria-hidden="true">Taken</span>
                   {/if}
                   {#if active}
-                    <b class="check" aria-hidden="true"><span>✓</span></b>
+                    <b class="check" data-response aria-hidden="true"><span>✓</span></b>
                   {:else if isNew}
                     <span class="corner" aria-hidden="true"></span>
                   {/if}
@@ -287,6 +288,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .mirror :global(.agent-portrait) { transition: height 180ms ease-out, top 180ms ease-out, object-position 180ms ease-out; }
+    .print { transition: opacity var(--duration-fast), filter var(--duration-fast); }
     .piece { transition: transform 100ms ease-out, background-color 100ms; }
   }
   .mirror.closeup { cursor: zoom-out; }

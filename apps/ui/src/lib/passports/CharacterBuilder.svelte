@@ -18,6 +18,7 @@
   } from "@repo/game";
   import { tick, type Snippet } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { actor, liveMotion, quietArrival, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
@@ -118,6 +119,12 @@
   let builder = $state<HTMLElement>();
   let opened = $state<string>();
   const inspecting = $derived(opened === key);
+  const campaign = liveMotion();
+  watchLayout(() => builder, () => [key, inspecting, review], {
+    skipInitial: quietArrival(),
+    quiet: () => !!session?.readOnly && !campaign?.moving(),
+    speed: () => session?.playbackRate ?? 1,
+  });
   let refused = $state<{ key: string; reason: string }>();
   const here = $derived({ color: seat, affiliation });
   const page = $derived(view?.campaign.passports[seat].aliases[affiliation]);
@@ -246,7 +253,7 @@
 
 <svelte:document onkeydown={escape} />
 
-<main bind:this={builder} {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}>
+<main data-choreography bind:this={builder} {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}>
   {#key key}
     {#if inspecting}
       <PassportEditor {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}
@@ -281,12 +288,12 @@
         </dialog>
       {/if}
     {:else if review && live && session}
-      <section class="review" aria-label="Signed passports" {@attach feedback("SignedPassports", () => ({ affiliation }))}>
+      <section class="review" data-motion={actor("panel", "review")} aria-label="Signed passports" {@attach feedback("SignedPassports", () => ({ affiliation }))}>
         <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Four aliases signed</h2>
         <div class="passports">
           {#each seats as color (color)}
             {@const entry = signed[color]!}
-            <button type="button" data-review={color} style:--stripe={`var(--seat-${color})`}
+            <button type="button" data-review={color} data-motion={actor("slot", color + "-" + affiliation)} style:--stripe={`var(--seat-${color})`}
               onclick={() => { focus = color; opened = color + "-" + affiliation; }}>
               <span>{wearer(color)?.name ?? "Reserve"}</span>
               <AgentPortrait {palette} seat={color} {affiliation} transparent size="xl" />
@@ -331,14 +338,14 @@
               {@const reserve = reserves.indexOf(color)}
               {@const label = reserve >= 0 ? `Reserve ${reserve + 1}` : owner?.name || alias?.trim() || defaults[color].name}
               <button
-                class="seat"
+                class="seat" data-motion={actor("slot", "seat/" + color)}
                 type="button"
                 aria-pressed={seat === color}
                 aria-label={workbench ? `Select ${color} operative` : undefined}
                 onclick={() => (focus = color)}
               >
                 <i class:light={color === "white" || color === "pink"} style:background={`var(--seat-${color})`}>
-                  {#if signed[color]}<span aria-label="Signed">✓</span>{/if}
+                  {#if signed[color]}<span data-ink aria-label="Signed">✓</span>{/if}
                 </i>
                 {#if !workbench}
                   <span class="label" class:long={label.length > 15}>{label}</span>
@@ -406,26 +413,27 @@
       </svg>
       {pending ? "Signing…" : name.trim() ? "Sign alias" : "Enter an alias"}
     </button>
-    {#if refused?.key === key}<span class="reason" role="alert">{refused.reason}</span>{/if}
+    {#if refused?.key === key}<span class="reason" data-response role="alert">{refused.reason}</span>{/if}
   </div>
 {/snippet}
 
 {#snippet changeJob()}
   <button class="job" type="button" bind:this={jobButton} aria-haspopup="dialog" aria-disabled={pending || undefined} onclick={chooseOccupation}
     aria-label={"Change occupation · " + pack.occupationById[occupation].name + (conflict ? " · Taken" : "")}>
-    {#if conflict}<span role="alert">Taken by {taken.get(occupation)} · Choose another</span>
+    {#if conflict}<span data-response role="alert">Taken by {taken.get(occupation)} · Choose another</span>
     {:else}Change occupation{/if}
     <span aria-hidden="true">→</span>
   </button>
 {/snippet}
 
 <style>
-  main { width: 100%; height: 100%; min-height: 0; }
+  main { position: relative; overflow: clip; width: 100%; height: 100%; min-height: 0; }
   button:enabled { cursor: pointer; }
   .review { height: 100%; display: grid; align-content: center; justify-items: center; gap: var(--space-8); padding-bottom: var(--space-16); }
   .review h2 { color: var(--surface-sticker); font-size: var(--font-size-display); font-family: var(--font-display); text-transform: uppercase; }
   .passports, .review-actions { display: flex; gap: var(--space-4); }
   .passports button {
+    transition: transform var(--duration-fast), background-color var(--duration-fast);
     display: grid; width: min(20vw, 21rem); grid-template-rows: auto 1fr auto auto; justify-items: center; align-items: center;
     padding: var(--space-5); gap: var(--space-3); color: var(--ink-paper); font-size: var(--font-size-body);
     background: var(--surface-manila) var(--paper, none); box-shadow: var(--shadow-document); border-top: var(--space-3) solid var(--stripe);

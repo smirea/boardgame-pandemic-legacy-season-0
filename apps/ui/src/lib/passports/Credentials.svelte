@@ -63,7 +63,8 @@
 
 <section class:threeAcross aria-label="Credentials" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
   {#if job}
-    <article>
+    {#key job.id}
+    <article data-response>
       <h2><span {@attach fitLine}>{job.name}</span></h2>
       <img class="plate" src={occupationPrint(job.id)} alt="" />
       <p><RulesCopy text={job.text} />
@@ -76,6 +77,7 @@
       </svg>
       <img class="clip" src={clip} alt="" style:filter={'url(#' + id + ') drop-shadow(0.12rem 0.2rem 0.11rem var(--surface-coffee))'} />
     </article>
+    {/key}
   {/if}
   {#if special}
     <p class="special"><strong>{special.name}</strong> <RulesCopy text={special.text} /></p>
@@ -96,17 +98,17 @@
                 <strong>{asset.name}</strong>
                 {#if city}<em>{city}</em>{/if}
                 {#if status}
-                  <em class="status">{status}</em>
+                  <em class="status" data-ink>{status}</em>
                 {:else if !threeAcross || asset.category !== "contact"}
                   <span class="hint"><RulesCopy text={hint} /></span>
                 {/if}
                 {#if asset.maxBoxes}
                   <span class="uses" aria-label={item.boxesChecked + " of " + asset.maxBoxes + " used"}>
-                    {#each Array(asset.maxBoxes) as _, n (n)}<i>{n < item.boxesChecked ? "×" : ""}</i>{/each}
+                    {#each Array(asset.maxBoxes) as _, n (n)}<i>{#if n < item.boxesChecked}<span data-ink>×</span>{/if}</i>{/each}
                   </span>
                 {/if}
               </span>
-              {#if item.dead}<canvas width="280" height="176" aria-hidden="true" {@attach strike}></canvas>{/if}
+              {#if item.dead}<canvas data-ink width="280" height="176" aria-hidden="true" {@attach strike}></canvas>{/if}
             </button>
           {/snippet}
           <RulesCopy text={asset.text} />

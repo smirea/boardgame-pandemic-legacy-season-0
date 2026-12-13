@@ -50,3 +50,19 @@ On the build after `5fde0fc`, used three separate browsers in a private local ro
 One screen at 1728×1117, Atlanta → Toronto. The revealed card moved from x=517 (141 px wide) through x=670 (216 px wide), then returned to x=517. Its hand artwork was hidden during the flight. At 1440×932 I used Undo during the same lift. The card ended at x=430, its starting x, Atlanta was restored and the artwork was visible. No residual overlays or document scroll.
 
 On the same build I used Enter to disable a satellite at both sizes. Focus moved to Place checkpoint. Rapid Enter presses followed End actions, both Player draws, both Threats and Begin turn to the next agent's Drive or ferry button. Enter then focused Atlanta. Escape returned to the originating order. The earlier flights settled without a stranded hand card.
+
+## Replay
+
+Reopened Card rehearsal in the isolated Campaign recording library. End jumped to 27/27 with no held or traveling cards. At 1440×932 stepped back twice to frame 25 and advanced one step. San Francisco lifted from x=671 y=701 width 117 toward x=568 y=465 width 160. Stepping back during the hold cleared the traveling face and slot mask immediately. At 1728×1117 advanced again, saw the same card mid-lift, then jumped to Start and found no remaining flight. Document height was 1117.
+
+## Booklets and fitting
+
+At 1728×1117 in Passports chose the second of three covers. The new spread opened from x=17 to x=285. The old one closed from x=285 to x=25 and left the DOM. Reversing a visa page used the partially folded leaf. At 1440×932 switched from the first to the third booklet and immediately back. Only the Allied spread and the withdrawing Soviet copy remained during the reversal.
+
+At 1728×1117 in Wardrobe switched to the white operative. The incoming mirror went from x=−112 to zero while the old drawing slid away. Chose Glacier, toggled Close-up, opened Passport from the upper-right button and watched the page move from x=1552 through x=440 to its open position. Chose Research Assistant, changed the practice alias and signed. The next operative appeared with the signed indicator retained. At 1440×932 selected the black operative, opened the occupation picker, dismissed it with Escape, and signed. The page was 932 px tall with one recorded signature.
+
+After the first pass the lead found that signing removed the editor immediately. In the revised 1440×932 Wardrobe the editor retired from x=84 through 408 and 544, then disappeared. In the 1728×1117 live January forge, Sign alias retired the spread from x=101 through 460 and 615 toward the first signed seat, then removed it at 233 ms. Focus was on Agent 2.
+
+### Integrated January return
+
+In the built app at both laptop sizes, opened the same three-person January signing in two isolated solo games. Chose Aviator, opened Passport, then signed. The editor expanded from the passport button. On the first build it disappeared as soon as the next signer took over. After integrating `ccb7f6a` the outgoing sheet stayed inert for all 14 sampled frames at each size. At 1440 its left edge traveled from 49 to 623 pixels and its width from 1,342 to 55 pixels. At 1728 it traveled from 60 to 748 pixels and shrank from 1,608 to 66 pixels. In both cases focus passed to Martin, the next signer. Nothing scrolled. The separate problem with an unsigned reserve monopolizing a portrait is still open.

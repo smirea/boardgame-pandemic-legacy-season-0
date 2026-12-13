@@ -62,9 +62,9 @@
       {/if}
       <div class="origin"><InlineSymbol id={affiliation} />{affiliation}</div>
       {#if draft}<strong class="status">Unsigned</strong>
-      {:else if alias.burned}<strong class="status">Burned<br />Permanently</strong>
+      {:else if alias.burned}<strong class="status" data-ink>Burned<br />Permanently</strong>
       {:else}<img class="compass" src={compass} alt="" />{/if}
-      {#if infections}<strong class="illness">Chronic infection × {infections}</strong>{/if}
+      {#if infections}<strong class="illness" data-ink>Chronic infection × {infections}</strong>{/if}
     </div>
   </div>
   <div class="signature">

@@ -24,7 +24,7 @@
   }
 </script>
 
-<aside {id} class="tag" role="tooltip" {@attach ownHint}
+<aside {id} class="tag" data-response role="tooltip" {@attach ownHint}
   {@attach anchoredTopLayer(() => anchor, { align: "left", placement: "top" })}>
   <strong>{item.label}</strong>
   {#if fresh}<b class="new">New</b>{/if}

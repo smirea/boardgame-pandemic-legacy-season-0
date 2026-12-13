@@ -55,14 +55,16 @@
     if (!tabs?.contains(document.activeElement)) {
       void tick().then(() => tabs?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus());
     }
+    const reverse = turning && previous === to;
+    const start = reverse ? 1 - progress : 0;
     previous = current;
     page = to;
     stage.reset();
-    stage.add("leaf", { turn: 0 });
+    stage.add("leaf", { turn: start });
     stage.play({ name: "Turn passport leaf", steps: [
-      { move: "leaf", to: { turn: 1 }, ms: 410, ease: "glide" },
+      { move: "leaf", to: { turn: 1 }, ms: 410 * (1 - start), ease: "glide" },
     ] }, "passing");
-    soundscape.playFoley("card-flip");
+    if (!reverse) soundscape.playFoley("card-flip");
   }
   function angle(side: number, incoming: boolean) {
     if (!turning) return 0;
