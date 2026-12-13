@@ -273,7 +273,7 @@
         {/if}
       </button>
     {/snippet}
-    <div class="preview"><OperativeProfile {view} {seat} palette={stock.palette} /></div>
+    <OperativeProfile {view} {seat} palette={stock.palette} />
   </InspectSlip>
   {#if fanPlan.slots.length}
     <div class="cards" inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
@@ -364,7 +364,6 @@
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
     transition: translate var(--duration-standard) var(--ease-mechanical);
   }
-  .preview { width: min(44rem, 72vw); height: min(36rem, 64vh); }
   .actions, .last {
     display: flex; align-items: center; gap: var(--space-1);
     padding: var(--space-0-5) var(--space-1-5); background: var(--surface-chrome);

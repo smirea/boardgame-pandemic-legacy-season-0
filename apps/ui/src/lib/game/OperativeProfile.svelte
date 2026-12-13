@@ -29,7 +29,7 @@
   const actions = $derived(introducing ? [] : turnActions(view, seat));
 </script>
 
-<div class="profile" style:--stripe={palette.seat[color].color} {@attach feedback("Operative profile", () => ({ seat, introducing }))}>
+<div class="profile" class:preview={!introducing} class:dense={!introducing && (actions.length > 1 || !!identity?.assets.length || !!identity?.liabilities.length)} style:--stripe={palette.seat[color].color} {@attach feedback("Operative profile", () => ({ seat, introducing }))}>
   <div class="art"><AgentPortrait label={name} {palette} seat={color} poster fill /></div>
   <div class="record">
     <h2>{name}</h2>
@@ -67,6 +67,13 @@
     color: var(--ink-primary); font-variant-numeric: tabular-nums;
   }
   .art { height: 100%; min-height: 0; z-index: 1; align-self: end; }
+  .preview {
+    width: min(44rem, 72vw); height: auto; grid-template-rows: auto;
+    grid-template-columns: min(23rem, 36vw) 1fr;
+  }
+  .preview .art { height: min(36rem, 64vh); }
+  .dense { width: min(55rem, 72vw); }
+  .dense .record { gap: var(--space-1); }
   .record {
     margin-left: calc(-1 * var(--space-16)); padding: var(--space-5) var(--space-5) var(--space-5) var(--space-20);
     box-shadow: var(--shadow-slip); background: var(--surface-chrome); border-block: 0.4rem solid var(--stripe);
