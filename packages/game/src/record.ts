@@ -156,6 +156,11 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
   for (const { command, patch } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
+    if (command.type === "ACTION" && command.action.a === "tracking-device-peek" &&
+      patch.some(({ p, v }) => p[2] === "players" && p[4] === "usedThisTurn" &&
+        (v === "tracking-device" || (Array.isArray(v) && v.includes("tracking-device"))))) {
+      rules.legacyTracking = true;
+    }
     if (command.type === "SIGN_PASSPORT" && patch.some(({ p, v }) =>
       p[2] === "passports" && p.at(-1) === "created" && v === true
     )) rules.autoFilePassports = true;

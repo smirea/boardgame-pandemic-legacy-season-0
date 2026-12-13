@@ -56,7 +56,7 @@ import type {
   TeamId,
 } from "./ids";
 import { readDebrief } from "./legacy";
-import { peekThreatTop } from "./odds";
+import { normalizeThreatStrataSizes, peekThreatTop } from "./odds";
 import type { Game, PlayerState, World } from "./state";
 
 export type Action =
@@ -300,7 +300,7 @@ export function neutralizeRestriction(world: World, seat: SeatId, city: CityId, 
 }
 
 /** Validates whether `seat` may execute `action` right now. Returns null if legal, else reason string. */
-export function checkAction(world: World, seat: SeatId, action: Action): string | null {
+export function checkAction(world: World, seat: SeatId, action: Action, legacyTracking = false): string | null {
   const game = world.game;
   if (!game) return "No game in progress";
   if (game.active !== seat) return "Not your turn";
@@ -337,11 +337,16 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (player.actionTokens <= 0) return "You have no Action tokens";
       return null;
 
-    case "tracking-device-peek":
+    case "tracking-device-peek": {
       if (!hasAsset(world, seat, "tracking-device")) return "Requires Tracking Device asset";
-      if (player.usedThisTurn.includes("tracking-device")) return "Already used Tracking Device this turn";
       if (game.threatDeck.length === 0) return "Threat deck is empty";
+      if (legacyTracking) return player.usedThisTurn.includes("tracking-device") ? "Already used Tracking Device this turn" : null;
+      const [first, second] = normalizeThreatStrataSizes(game);
+      if (first === 1 && (second === undefined || second === 1)) {
+        return "Already known. Open Decks and inspect known threats without losing Undo.";
+      }
       return null;
+    }
 
     case "use-help-from-sabik":
       if (!(action.restriction in pack.restrictionById)) {
@@ -996,7 +1001,6 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       break;
 
     case "tracking-device-peek": {
-      player.usedThisTurn.push("tracking-device");
       peekThreatTop(game, 2);
       log(game, {
         t: "action",

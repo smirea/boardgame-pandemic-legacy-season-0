@@ -740,7 +740,7 @@ export function viewFor(
                   location: p.location,
                   infiltration: p.infiltration,
                   actionTokens: p.actionTokens,
-                  usedThisTurn: p.usedThisTurn,
+                  usedThisTurn: p.usedThisTurn.filter(id => id !== "tracking-device"),
                   handLimit: handLimit(world, s),
                   commercialDestinations: commercialDestinations(world, s),
                   assembly: { cards: cardsByAffiliation(g, s), matching, extra },

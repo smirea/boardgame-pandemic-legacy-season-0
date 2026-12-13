@@ -547,7 +547,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
     case "ACTION": {
       if (phase !== "playing.actions") return "Actions can only be performed during Do Actions step";
       if (!seat) return "Must be seated";
-      return checkAction(world, seat, cmd.action);
+      return checkAction(world, seat, cmd.action, recorded?.legacyTracking);
     }
 
     case "PLAY": {
@@ -633,6 +633,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
 }
 
 export interface RecordedRules {
+  legacyTracking?: boolean;
   simultaneousPassports?: boolean;
   immediatePassportReturn?: boolean;
   earlyInfections?: boolean;
@@ -936,6 +937,9 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "ACTION":
+      if (rules?.legacyTracking && cmd.action.a === "tracking-device-peek") {
+        world.game!.players[seat!].usedThisTurn.push("tracking-device");
+      }
       applyAction(world, seat!, cmd.action, rules?.discardUnspecifiedTarget);
       break;
 
