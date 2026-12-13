@@ -81,7 +81,7 @@
     layout = { seat, ids: motion && previous?.seat === seat ? previous.ids : ids, held: !!motion };
   });
 
-  // Leave measured departures and queued reveals in place. A simultaneous trade
+  // Leave measured departures in place. A simultaneous trade
   // shares the last occupied run of slots or lands beside a completely outgoing hand.
   const fanPlan = $derived.by(() => {
     const ids = layout?.ids ?? hand.map(item => item.id);
@@ -393,6 +393,11 @@
     width: min(100%, calc(var(--count) * 1.125rem + 1.75rem));
   }
   .small .card { margin-inline: calc(-1 * var(--space-3-5)); transform: translateY(var(--rise)) rotate(var(--tilt)); transition: none; }
+  .small:not(.browsing) .card {
+    /* Only divide the exposed strip. The overlapping edges must keep their full width. */
+    flex-basis: calc(2 * var(--space-3-5));
+    max-width: none;
+  }
   .browsing .fan {
     top: 100%; width: min(38rem, calc(var(--count) * 4.375rem - var(--space-1)));
     gap: var(--space-1); padding: 0;

@@ -235,7 +235,7 @@ export class BoardMotion {
       if (!this.#scheduled.delete(batch)) return;
       this.#running = batch;
       try {
-        await this.#perform(items, batch, context);
+        await this.#perform(items, batch, context, root);
       } catch (error) {
         if (context.alive()) this.restore(this.#last!);
         throw error;
@@ -285,7 +285,7 @@ export class BoardMotion {
     return this.#play(actor, name, [{ move: actor, to: { p: 1 }, ms, ease: "linear" }]);
   }
 
-  async #perform(cues: readonly AnimationCue[], batch: Batch, context: CueRunContext) {
+  async #perform(cues: readonly AnimationCue[], batch: Batch, context: CueRunContext, root: HTMLElement) {
     const { view, flights, spectator } = batch;
     const table = this.table;
     const catchingUp = this.#backlog >= 12;
@@ -321,7 +321,12 @@ export class BoardMotion {
     for (const [cue, cards] of batch.shown) {
       deliver(cue);
       if (catchingUp || !cards.length) continue;
-      this.showing = cards;
+      // A payment ahead of this reveal can move the fan. Keep the accepted origin
+      // only when a later command has already removed the slot.
+      this.showing = cards.map(card => {
+        const slot = handSlot(root, card.hand, card.id);
+        return slot ? { ...card, source: cardAnchor(slot) } : card;
+      });
       if (reduced) {
         table.stage.poses.show!.p = 0.5;
         await this.#progress("beat", "Read the shown cards", 290);

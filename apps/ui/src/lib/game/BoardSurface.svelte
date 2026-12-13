@@ -67,7 +67,7 @@
     const flight = motion.flight;
     const departing = (flight && typeof flight.from === "object" && flight.from.seat === seat) ||
       motion.waiting.some(move => typeof move.from === "object" && move.from.seat === seat);
-    if (!departing && !motion.revealing) return;
+    if (!departing) return;
     const queued = motion.reserved.filter(move => move !== flight && typeof move.to === "object" && move.to.seat === seat);
     return { queued: queued.map(move => move.id) };
   }
