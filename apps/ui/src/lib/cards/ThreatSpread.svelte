@@ -58,7 +58,7 @@
 </script>
 
 <section data-choreography bind:this={spread} aria-label="Threat deck"
-  data-ping-fallback={forecast ? "hud:forecast hud:decks" : "deck:known-threats hud:decks"} {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
+  data-ping-fallback={forecast ? "hud:forecast deck:threat hud:supplies" : "deck:known-threats deck:threat hud:supplies"} {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
   <header>
     <h2>{forecast ? "Forecast" : "Known threats"}</h2>
     {#if cards.length}

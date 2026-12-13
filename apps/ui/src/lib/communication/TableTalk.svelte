@@ -13,13 +13,14 @@
   import MapInk from "./MapInk.svelte";
   import { PING_DOM_OPTIONS, PING_VIEW_OPTIONS, targetsForElement } from "./ping.ts";
 
-  let { session, palette, surface, hidden, children, writing = true }: {
+  let { session, palette, surface, hidden, children, writing = true, sequence = false }: {
     children?: Snippet<[Snippet]>;
     session: SessionView;
     palette: Palette;
     surface: Table["surface"];
     hidden: boolean;
     writing?: boolean;
+    sequence?: boolean;
   } = $props();
 
   const guide = getGuide();

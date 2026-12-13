@@ -42,16 +42,6 @@ function fakeSessionView(
     localPlayers: [viewer],
     activeLocalPlayer: viewer,
     peers: [],
-    chat: [
-      {
-        id: "chat-1",
-        from: viewer,
-        name: "Agent 1",
-        seat: "seat-1",
-        text: "Moving to Paris next.",
-        at: 1_700_000_000_000,
-      },
-    ],
     attendance: null,
     ballots: [],
     revision: "rev-1",
@@ -119,7 +109,6 @@ describe("feedbackState", () => {
     expect(bundle.history!.gameLog.entries.some((entry) => typeof entry.text === "string" && entry.text.length > 0)).toBe(true);
     expect(bundle.history!.commandHistory?.stepCount).toBe(recording.steps.length);
     expect(bundle.history!.commandHistory?.steps[0]?.command).toEqual(recording.steps[0]!.command);
-    expect(bundle.history!.chat).toHaveLength(1);
     expect(bundle.history!.viewerView).toBeUndefined();
 
     expect(buildGameSetupLine(source)).toContain("campaign, hosting");

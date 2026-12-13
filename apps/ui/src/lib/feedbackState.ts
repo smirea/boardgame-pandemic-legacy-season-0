@@ -32,7 +32,7 @@ import {
   type Moment,
   type ReadingPosition,
 } from "#lib/session/presentation.ts";
-import type { ChatEntry, PeerFeedbackMarkAck, PeerFeedbackSnapshot } from "#lib/session/protocol.ts";
+import type { PeerFeedbackMarkAck, PeerFeedbackSnapshot } from "#lib/session/protocol.ts";
 import type { LoadedReplay } from "#lib/session/replay.ts";
 import { monthLabel } from "#lib/session/saves.ts";
 
@@ -50,7 +50,6 @@ export type FeedbackSessionLike = {
   readonly localPlayers: readonly PlayerId[];
   readonly activeLocalPlayer: PlayerId;
   readonly peers: readonly PeerInfo[];
-  readonly chat: readonly ChatEntry[];
   readonly attendance: Attendance | null;
   readonly ballots: Ballots;
   readonly revision: string;
@@ -197,7 +196,6 @@ export type FeedbackHistoryFile = {
     undoDepth: number;
     readingsCount: number;
     resultsCount: number;
-    chatCount: number;
   };
   gameLog: {
     complete: boolean;
@@ -231,7 +229,6 @@ export type FeedbackHistoryFile = {
     personnelFile: { id: string; title: string }[];
     pendingReplaysCount: number;
   } | null;
-  chat: readonly ChatEntry[];
   viewerView?: PlayerView;
 };
 
@@ -686,14 +683,12 @@ export async function buildFeedbackBundle(
             undoDepth: undo.length,
             readingsCount: campaign.readings.length,
             resultsCount: campaign.results.length,
-            chatCount: session?.chat.length ?? 0,
           },
         }
       : {}),
     gameLog,
     commandHistory,
     campaignHistory,
-    chat: session ? [...session.chat] : [],
     ...(view && isJoinedPeer ? { viewerView: view } : {}),
   };
 
