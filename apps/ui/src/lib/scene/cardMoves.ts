@@ -17,7 +17,7 @@ export const THREAT_READ = { x: 1030, y: 682, width: 156 };
 export const THREAT_ROW = { right: 1470, width: 108 };
 
 export type Pile = keyof typeof PILES;
-export type InspectablePile = Exclude<Pile, "first" | "reserve">;
+export type InspectablePile = Exclude<Pile, "first" | "reserve" | "end">;
 export type DeckPrompt = { pile: "player" | "threat"; label: string };
 export type Hand = { seat: SeatId };
 export type Destination = Pile | Hand;

@@ -9,7 +9,6 @@
   import { drawPiles, inspectionCopy, stacks, type CardGroup } from "#lib/cards/catalog.ts";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
-  import { stockOf } from "#lib/scene/cardMoves.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { deckTally } from "#lib/cards/tally.ts";
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
@@ -33,7 +32,6 @@
 
   let experiment = $state<HTMLDialogElement>();
   let tallyDialog = $state<HTMLDialogElement>();
-  let tallyNotice = $state("");
   let switching = false;
   let world = $state.raw<World>();
   let viewer = $state("p1");
@@ -51,7 +49,6 @@
   async function openTally(kind: TallyScenarioKind) {
     world = tallyScenario(kind);
     viewer = "p1";
-    tallyNotice = "";
     await tick();
     if (!tallyDialog?.open) tallyDialog?.showModal();
   }
@@ -205,7 +202,6 @@
           <button type="button" disabled={paused || !view.game.threatDeckCount} onclick={() => world = draw(world!)}>Draw threat</button>
           <button type="button" onclick={() => tallyDialog?.close()}>Close</button>
         </div>
-        {#if tallyNotice}<p class="tally-note" role="status">{tallyNotice}</p>{/if}
         {@const tally = deckTally(view.game)}
         <div class="tips">
           {#each [
@@ -216,8 +212,8 @@
           ] as const as [pile, label, total] (pile)}
             <InspectSlip palette={stock.palette} headline={`${label} · ${total}`} placement="top" align={pile.startsWith("player") ? "right" : "left"} interactive wide>
               {#snippet trigger()}<span>{label}</span>{/snippet}
-              <DeckTally assets={stock} {pile} {tally} game={view.game} stock={stockOf(view.game)} live={view.game}
-                onfiles={pile => tallyNotice = `Opened ${pile} pile folder`} onknown={openKnownFromTally} />
+              <DeckTally assets={stock} {pile} {tally} game={view.game} live={view.game}
+                onknown={openKnownFromTally} />
             </InspectSlip>
           {/each}
         </div>
@@ -299,7 +295,6 @@
   .experiment .controls { margin-bottom: var(--space-3); flex-wrap: wrap; }
   .tally-dialog { width: min(76rem, 94vw); }
   .tally-dialog .controls { margin-bottom: var(--space-3); flex-wrap: wrap; }
-  .tally-note { margin-bottom: var(--space-2); color: var(--signal-attention); font-size: var(--font-size-body); }
   .tips { display: flex; justify-content: center; gap: var(--space-6); align-items: end; height: 64vh; }
   .tips span { padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); }
   .spread { height: 66vh; }

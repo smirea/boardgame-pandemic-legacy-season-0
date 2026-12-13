@@ -29,7 +29,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "decks", kind: "subsystem", status: "ready", title: "Decks",
-    principles: ["Keep the printed order.", "Take one card at a time.", "Tally only disclosed supplies and odds.", "Share known threats with the team."],
+    principles: ["Keep the printed order.", "Take one card at a time.", "Show only the hovered pile’s cards and odds.", "Share known threats with the team."],
   },
   {
     slug: "box", kind: "subsystem", status: "ready", title: "Box & Dossiers",
@@ -69,7 +69,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",
-    principles: ["Hover a city for its route and cost. Click it to act.", "Keep routes and shared cities legible. Follow each print.", "Show the cause before the pieces move."],
+    principles: ["Hover a city for its route and cost. Click it to act.", "Keep routes and shared cities legible. Follow each print.", "Show the cause before the pieces move.", "Hover the Game End pile to fan out its cards."],
   },
   {
     slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",

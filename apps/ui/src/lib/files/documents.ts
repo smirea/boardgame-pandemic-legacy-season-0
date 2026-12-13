@@ -1,6 +1,5 @@
 import { isRestrictionActive, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
 import { getCard, infection, playerCard, type Card } from "#lib/cards/catalog.ts";
-import type { Stock } from "#lib/scene/cardMoves.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { filedDebrief, intelligenceClue, legacyMonth, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
@@ -168,14 +167,8 @@ export function personnel(c: Campaign): Leaf[] {
   });
 }
 
-function cardLeaf(card: Card, source: string, id = card.id): Leaf {
-  return { id, card, title: card.title, text: card.text, source };
-}
-
-export function discarded(stock: Stock, section: "player" | "threat" | "end") {
-  const pile = section === "player" ? stock.playerDiscard : section === "threat" ? stock.threatDiscard : stock.end;
-  return pile.toReversed().map(({ id, print }) =>
-    cardLeaf(print, section === "player" ? "Player" : print.face.kind === "infection" ? "Infection" : "Threat", id));
+function cardLeaf(card: Card, source: string): Leaf {
+  return { id: card.id, card, title: card.title, text: card.text, source };
 }
 
 function restriction(id: RestrictionId, suspended = false): Leaf {

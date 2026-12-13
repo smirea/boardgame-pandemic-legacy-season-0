@@ -828,7 +828,7 @@
 {/snippet}
 
 {#snippet deckSheet(pile: InspectablePile)}
-  <DeckTally {assets} game={supplies!} stock={piles} live={game!} tally={quickTally!} {pile} {onfiles} onknown={() => detail = { kind: "known" }} />
+  <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
 <div class="table" onkeydown={orderKey} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>

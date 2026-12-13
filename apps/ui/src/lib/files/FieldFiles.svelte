@@ -1,13 +1,12 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { FieldFilesProps } from "#lib/game/surfaces.ts";
-  import { stockOf, type Stock } from "#lib/scene/cardMoves.ts";
   import DecisionSheet from "./DecisionSheet.svelte";
   import Folio from "./Folio.svelte";
-  import { discarded, operations, intelligence, personnel, reserve, pendingFile } from "./documents.ts";
+  import { operations, intelligence, personnel, reserve, pendingFile } from "./documents.ts";
   import { manual } from "./manual.ts";
 
-  let { view, section, stock, palette, solo, ballot, proposals, onnavigate, onanswer, onclose }: FieldFilesProps & { stock?: Stock } = $props();
+  let { view, section, infections, palette, solo, ballot, proposals, onnavigate, onanswer, onclose }: FieldFilesProps = $props();
   const decision = $derived(section === "decision" ? pendingFile(view) : null);
   const identity = $derived(JSON.stringify([section, decision, section === "decision" ? view.viewer : !!view.viewerSeat, !!onanswer]));
   let desk: HTMLDivElement;
@@ -54,22 +53,19 @@
   }
   const titles = {
     operations: "Operations", intelligence: "Intelligence", personnel: "Personnel", reserve: "Reserve", manual: "Field manual",
-    player: "Player discard", threat: "Threat discard", end: "Game end area",
   };
   const library = ["intelligence", "personnel", "reserve", "manual"] as const;
-  const piles = ["player", "threat", "end"] as const;
   const issued = $derived(operations(view));
-  const sections = $derived([...library, ...(issued.length ? ["operations" as const] : []), ...(view.game ? piles : [])]);
+  const sections = $derived([...library, ...(issued.length ? ["operations" as const] : [])]);
   $effect(() => {
     if (section !== "decision" && !sections.some(id => id === section)) onclose?.();
   });
   const leaves = $derived.by(() => {
     switch (files) {
       case "decision": return [];
-      case "player": case "threat": case "end": return discarded(stock ?? stockOf(view.game), files);
       case "intelligence": return intelligence(view.campaign).reverse();
       case "personnel": return decision ? answers : personnel(view.campaign).reverse();
-      case "reserve": return reserve(view, stock?.infections);
+      case "reserve": return reserve(view, infections);
       case "operations": return issued;
       case "manual": return manual(view);
     }

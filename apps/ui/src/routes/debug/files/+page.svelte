@@ -278,9 +278,6 @@
       <button type="button" onclick={() => at("lobby", "intelligence")}>Empty files</button>
       <button type="button" onclick={() => empty()}>Spent reserve</button>
       <button type="button" onclick={() => at("december-cia", "reserve")}>Sixth satellite</button>
-      <button type="button" onclick={() => at("january-postgame", "threat")}>Threat discard</button>
-      <button type="button" onclick={() => at("january-postgame", "player")}>Player discard</button>
-      <button type="button" onclick={() => at("january-postgame", "end")}>Game end area</button>
       <button type="button" onclick={() => present(full, "reserve", "All reserve items")}>Full reserve</button>
       <button type="button" onclick={() => activeOrders(2)}>All active Operations</button>
       <button type="button" onclick={() => activeOrders(null)}>Restrictions without Help</button>

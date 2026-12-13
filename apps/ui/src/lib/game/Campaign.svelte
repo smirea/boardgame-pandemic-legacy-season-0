@@ -463,7 +463,7 @@
     <div class="records" data-replay-inspection>
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files" data-ping-fallback="hud:files" data-ping-no-feedback>
-          <FieldFiles view={desk?.visibleView() ?? view} stock={desk?.visibleStock()} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
+          <FieldFiles view={desk?.visibleView() ?? view} infections={desk?.visibleStock()?.infections} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
         </div>
       </Scrim>
     </div>

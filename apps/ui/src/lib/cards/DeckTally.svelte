@@ -6,6 +6,7 @@
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import type { InspectablePile } from "#lib/scene/cardMoves.ts";
   import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
   import PlayingCard from "./PlayingCard.svelte";
   import type { CardStock } from "./print.ts";
@@ -22,45 +23,33 @@
   } from "./tally.ts";
 
   type Game = NonNullable<PlayerView["game"]>;
-  type Pile = "player" | "threat" | "end";
-
-  type Piles = Record<"playerDiscard" | "threatDiscard" | "end", readonly { id: string }[]>;
-  let { assets, game, stock, live, tally, pile, onfiles, onknown }: {
+  let { assets, game, live, tally, pile, onknown }: {
     assets: CardStock;
     tally: DeckTally;
-    pile: "player" | "threat" | keyof Piles;
+    pile: InspectablePile;
     /** The last settled view, so no count runs ahead of a card still in flight. */
     game: Game;
-    stock: Piles;
-    /** A pile's folder stays shut while its filed cards differ from the ones shown here. */
     live: Game;
-    onfiles: (pile: Pile) => void;
     onknown: () => void;
   } = $props();
 
   const prefix = $props.id();
   let sheet = $state<HTMLElement>();
   let focus = $state<number>();
-  let hovered = $state<string>();
+  let active = $state<string>();
   const discards = $derived(playerDiscardGroups(tally.player.discardEntries));
-  const active = $derived(hovered ?? (pile === "player" || pile === "threat" ? undefined : pile));
   function threatPreview(entries: readonly ThreatEntry[], ordered = false) {
     return threatPrints(entries, ordered).map(({ entry, count }) => ({ face: threatCard(entry.card), count }));
   }
 
   const preview = $derived.by(() => {
-    if (!active) return;
-    if (active === "playerDiscard" || active.startsWith("discard:")) {
-      const entries = active === "playerDiscard" ? tally.player.discardEntries
-        : discards.find(group => active === `discard:${group.kind}`)?.entries;
-      if (!entries) return;
+    if (pile === "playerDiscard") {
+      const entries = discards.find(group => active === group.kind)?.entries ?? tally.player.discardEntries;
       const cards = entries.map(entry => ({ face: playerCard(entry.card), count: entry.count }));
       return { label: "Player discard", cards };
     }
-    if (active === "threatDiscard" || active === "end") {
-      const end = active === "end";
-      return { label: end ? "Game end area" : "Threat discard", cards: threatPreview(end ? tally.threat.end : tally.threat.discard) };
-    }
+    if (pile === "threatDiscard") return { label: "Threat discard", cards: threatPreview(tally.threat.discard) };
+    if (!active) return;
     if (pile === "threat") {
       const layer = tally.threat.layers.find(item => item.key === active);
       if (layer) return { label: layer.title, cards: threatPreview(layer.entries, layer.ordered) };
@@ -86,8 +75,7 @@
   const cols = $derived(Math.min(faces, Math.ceil(Math.sqrt(faces * 1.5))));
   const rows = $derived(faces ? Math.ceil(faces / cols) : 0);
   const risks = $derived(game.insights.threat.atRisk);
-  const crowded = $derived(pile === "threat" && (risks.length > 0 || tally.threat.layers.length > 1 ||
-    tally.threat.count + tally.threat.discard.length + tally.threat.end.length > 48));
+  const crowded = $derived(pile === "threat" && (risks.length > 0 || tally.threat.layers.length > 1 || tally.threat.count > 48));
 
   function byTitle(a: Card, b: Card) {
     return a.title.localeCompare(b.title);
@@ -155,44 +143,13 @@
 {/snippet}
 
 {#snippet playerGroup(key: string, icon: typeof discards[number]["icon"], label: string, count: number, entries?: DeckTally["player"]["discardEntries"])}
-  <div class="group" class:selected={active === key} onpointerenter={() => hovered = key}>
+  <div class="group" class:selected={active === key} onpointerenter={() => active = key}>
     <h4><InlineSymbol id={icon} /> {label} <b>{count}</b></h4>
     {#if entries}{@render playerNames(entries)}{/if}
   </div>
 {/snippet}
 
-{#snippet discardGroups(compact: boolean)}
-  <div class:compact>
-    {#each discards as group (group.kind)}
-      {@const label = "label" in group ? group.label : SYMBOL_BY_ID[group.kind].label + " cities"}
-      {@render playerGroup(`discard:${group.kind}`, group.icon, label, group.count, compact || group.kind === "escalation" || group.kind === "relapse" ? undefined : group.entries)}
-    {/each}
-  </div>
-{/snippet}
-
-{#snippet contents(key: keyof Piles)}
-  {#if key === "playerDiscard"}
-    {#if pile === "playerDiscard"}
-      {@render discardGroups(false)}
-    {:else if tally.player.discard > 12}
-      {@render discardGroups(true)}
-    {:else}
-      {@render playerNames(tally.player.discardEntries)}
-    {/if}
-  {:else}
-    {@render names(key === "end" ? tally.threat.end : tally.threat.discard)}
-  {/if}
-{/snippet}
-
-{#snippet folder(key: keyof Piles, title: string, destination: Pile, filed: readonly { id: string }[])}
-  <div class="group" class:selected={active === key && filed.length > 0} onpointerenter={() => hovered = key}>
-    <button type="button" onpointerenter={() => hovered = key} data-ping={key === "end" ? "deck:game-end" : `deck:${destination}-discard`}
-      disabled={!same(stock[key], filed)} onclick={() => onfiles(destination)}>{title} · {filed.length} →</button>
-    {#if filed.length}{@render contents(key)}{/if}
-  </div>
-{/snippet}
-
-<div bind:this={sheet} class="tally" data-ping-fallback={`deck:${pile.startsWith("player") ? "player" : "threat"} hud:supplies`}
+<div bind:this={sheet} class="tally" data-ping-fallback={`deck:${pile.replace("Discard", "-discard")} hud:supplies`}
   {@attach feedback("DeckTally", () => ({ pile, player: tally.player.count, threat: tally.threat.count, risks: risks.length }))}>
   <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   {#if risks.length && pile === "threat"}
@@ -252,7 +209,6 @@
       {#each tally.player.others as other (other.kind)}
         {@render playerGroup(other.kind, other.icon, other.label, other.count)}
       {/each}
-      {@render folder("playerDiscard", "Player discard", "player", game.playerDiscard)}
     </section>
   {:else if pile === "threat"}
     <section aria-label="Threat deck">
@@ -267,7 +223,7 @@
         </dd>
       </dl>
       {#each tally.threat.layers as layer (layer.key)}
-        <div class="group" class:selected={active === layer.key} onpointerenter={() => hovered = layer.key}>
+        <div class="group" class:selected={active === layer.key} onpointerenter={() => active = layer.key}>
           <h4>
             <span>{layer.title}</span>
             {#if layer.ordered}
@@ -282,21 +238,18 @@
       {:else}
         {#if tally.threat.count}<p class="note">Only seated agents can count the deck.</p>{/if}
       {/each}
-      {@render folder("threatDiscard", "Threat discard", "threat", game.threatDiscard)}
-      {@render folder("end", "Game end area", "end", game.gameEndArea)}
       {#if known.length}
         <button type="button" class="known" data-ping="deck:known-threats" disabled={!same(known, live.peekedThreatCards)} onclick={onknown}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
       {/if}
     </section>
+  {:else if pile === "playerDiscard"}
+    {#each discards as group (group.kind)}
+      {@const label = "label" in group ? group.label : SYMBOL_BY_ID[group.kind].label + " cities"}
+      {@render playerGroup(group.kind, group.icon, label, group.count, group.kind === "escalation" || group.kind === "relapse" ? undefined : group.entries)}
+    {/each}
   {:else}
-    {#if pile === "playerDiscard" || pile === "threatDiscard"}
-      {@const player = pile === "playerDiscard"}
-      <button type="button" onpointerenter={() => hovered = pile} disabled={!same(stock[pile], game[pile])}
-        onclick={() => onfiles(player ? "player" : "threat")}>Open discard folder →</button>
-    {/if}
-    {@render contents(pile)}
-    {#if pile === "threatDiscard"}<p class="note">An Escalation returns these to the top.</p>{/if}
-    {#if pile === "end"}<p class="note">Set aside until game end.</p>{/if}
+    {@render names(tally.threat.discard)}
+    <p class="note">An Escalation returns these to the top.</p>
   {/if}
   {#if preview?.cards.length}
     <div class="preview" data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: "0" })}>
@@ -336,8 +289,6 @@
   .face:hover .print, .face.focused .print {
     transform-origin: var(--origin); transform: scale(min(3, max(1.25, var(--rows)), max(1.6, var(--cols) / 2.5))); box-shadow: var(--shadow-lifted);
   }
-  .compact { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--space-1); }
-  .compact .group { padding-block: var(--space-1); }
   .group { padding: var(--space-1-5) var(--space-1); border-top: 1px solid var(--border-paper); }
   .selected { background: var(--surface-sticker); }
   h3, h4 { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; font-size: var(--font-size-body); }

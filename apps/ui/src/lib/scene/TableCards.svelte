@@ -10,6 +10,7 @@
   import { pxToRem } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import GameEndPile, { gameEndPose } from "./GameEndPile.svelte";
   import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
@@ -47,9 +48,8 @@
   const tokens = $derived((motion.table.previousBoard ?? motion.board).supplies?.incidentOutbreakTokens ?? supplies?.incidentOutbreakTokens);
   const hasCubes = $derived(reserveItems?.some(item => item.key === "cubes") ?? motion.board.pieces.some(piece => piece.cubes));
   const flight = $derived(motion.flight);
-  type FacePile = Exclude<Pile, "player" | "threat" | "reserve">;
-  let inspecting = $state.raw<{ card: Card; id: string; pile: FacePile; trigger: HTMLButtonElement }>();
-  const threatSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight);
+  let inspecting = $state.raw<{ card: Card; id: string; trigger: HTMLButtonElement }>();
+  const pileSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight);
   let spotting = $state(false);
   let unspot: ReturnType<typeof setTimeout> | undefined;
   function spot(active: boolean) {
@@ -59,12 +59,12 @@
     onriskhover?.(active);
   }
   $effect(() => {
-    if (threatSlipDisabled) spot(false);
+    if (pileSlipDisabled) spot(false);
   });
   onDestroy(() => clearTimeout(unspot));
   const riskEvents = {
     // A flight can end under a resting pointer, so the next movement counts as entering.
-    onpointermove: () => { if (!threatSlipDisabled) spot(true); },
+    onpointermove: () => { if (!pileSlipDisabled) spot(true); },
     // The pointer has the same 140 ms as the sheet to cross the gap into it.
     onpointerleave: () => {
       clearTimeout(unspot);
@@ -96,10 +96,7 @@
     player: groups.find((g) => g.id === "cities")!.cards[0]!,
     threat: groups.find((g) => g.id === "threat")!.cards[0]!,
   };
-  let pinned = $state<Exclude<InspectablePile, "end"> | "reserve" | "risk">();
-  $effect(() => {
-    if ((pinned === "playerDiscard" || pinned === "threatDiscard") && !stock[pinned].length) pinned = undefined;
-  });
+  let pinned = $state<"player" | "threat" | "reserve" | "risk">();
   function toggle(key: NonNullable<typeof pinned>) {
     pinned = pinned === key ? undefined : key;
   }
@@ -110,11 +107,12 @@
   const piles = $derived([
     { key: "player", ping: "deck:player", label: "Player deck", print: backs.player, count: stock.player, click: ondeck },
     { key: "threat", ping: "deck:threat", label: "Threat deck", print: backs.threat, count: stock.threat, click: onthreat },
-    { key: "playerDiscard", ping: "deck:player-discard", topId: stock.playerDiscard.at(-1)?.id, label: "Player discard", print: stock.playerDiscard.at(-1)?.print, count: stock.playerDiscard.length },
-    { key: "threatDiscard", ping: "deck:threat-discard", topId: stock.threatDiscard.at(-1)?.id, label: "Threat discard", print: stock.threatDiscard.at(-1)?.print, count: stock.threatDiscard.length },
-    { key: "end", ping: "deck:game-end", topId: stock.end.at(-1)?.id, label: "Game end area", print: stock.end.at(-1)?.print, count: stock.end.length },
-    { key: "first", ping: "deck:first-draw", topId: stock.first.at(-1)?.id, label: stock.first.length > 1 ? "Two cards faceup" : "Card faceup", print: stock.first.at(-1)?.print, count: stock.first.length },
   ] as const);
+  const discards = [
+    { key: "playerDiscard", ping: "deck:player-discard", label: "Player discard" },
+    { key: "threatDiscard", ping: "deck:threat-discard", label: "Threat discard" },
+  ] as const;
+  const first = $derived(stock.first.at(-1));
 
   type Pose = { x: number; y: number; width: number; turn: number; flip: number };
   function pile(key: Pile): Pose {
@@ -124,7 +122,12 @@
     return { x, y, turn: spot.turn, width, flip: 0 };
   }
   function endpoint(place: Destination, id: string, source?: ReturnType<typeof cardAnchor>): Pose {
-    if (typeof place === "string" && !source) return pile(place);
+    if (typeof place === "string" && !source) {
+      const spot = pile(place);
+      if (place !== "end") return spot;
+      const offset = gameEndPose(id, spot.width);
+      return { ...spot, x: spot.x + offset.x, y: spot.y + offset.y, turn: offset.turn };
+    }
     const bounds = root.getBoundingClientRect();
     if (source) return { ...source, x: source.x - bounds.left, y: source.y - bounds.top, flip: 0 };
     if (typeof place === "string") return pile(place);
@@ -221,7 +224,7 @@
   }
 
   function inspectionFocus(face: HTMLElement) {
-    const { trigger, pile, id } = inspecting!;
+    const { trigger, id } = inspecting!;
     const scope = root.closest<HTMLElement>(".campaign") ?? root;
     const retry = () => scope.querySelector<HTMLButtonElement>(".print-retry button");
 
@@ -232,7 +235,7 @@
     }
 
     $effect(() => {
-      if (stock[pile].at(-1)?.id !== id) close();
+      if (first?.id !== id) close();
     });
 
     // Retry is outside the board, so a remote cover can make the pile inert without blurring it.
@@ -278,74 +281,81 @@
     <PlayingCard stock={assets} card={card.print} thumbnail />
   </div>
 {/each}
-{#each piles as item (item.key)}
-  {@const back = item.key === "player" || item.key === "threat"}
-  {@const count = item.key === "player" ? settled?.playerDeckCount : item.key === "threat" ? settled?.threatDeckCount : undefined}
-  {@const print = item.print}
-  {@const kind = print?.face.kind === "satellite" ? " · Satellite" : print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
-  {@const activePrompt = back && deckPrompt?.pile === item.key ? deckPrompt : null}
-  {#if print && (back || item.count)}
-    {@const countLabel = item.key === "end" && item.count > 1 ? ` · ${item.count}` : ""}
+{#if stock.end.length}
+  {@const pose = pile("end")}
+  <div class="end-stack" style={position(pose)}>
+    <GameEndPile {assets} cards={stock.end} width={pose.width} disabled={slipDisabled || !!inspecting || !!flight} reduced={motion.table.reduced} />
+  </div>
+{/if}
+{#each discards as item (item.key)}
+  {@const top = stock[item.key].at(-1)}
+  {@const count = stock[item.key].length}
+  {#if top}
     {@const pose = item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key)}
-    {@const threatRisk = item.key === "threat" && (risks?.length ?? 0) > 0}
-    {@const playerEmpty = item.key === "player" && tally?.player.turnsLeft === 0}
-    {#snippet pileButton()}
-      <button
-        type="button" class="pile" class:prompted={!!activePrompt} class:empty={back && !item.count} class:risk={threatRisk || playerEmpty}
-        disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
-        data-deck-action={activePrompt ? "" : undefined}
-        data-ping={item.ping}
-        data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
-        aria-keyshortcuts={activePrompt ? "Space" : undefined}
-        aria-label={item.label + " · " + (back ? count ?? item.count : print.title + kind) + (countLabel ? countLabel + " cards" : "") + (activePrompt ? " · " + activePrompt.label : "")}
-        style={item.key === "first" || (!deckSheet && !back) ? position(pose) : undefined} style:--depth={(item.count ? Math.min(9, Math.ceil(item.count / 5)) : 0) + "px"}
-        onpointerenter={() => hoveredPile = item.key}
-        onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
-        onclick={(event) => {
-          if (back) {
+    {@const listed = item.key === "playerDiscard" ? tally?.player.discard : tally?.threat.discard.length}
+    <div class="discard-pile" style={position(pose)}>
+      <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed ?? count}`} placement="top" interactive wide
+        align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet}>
+        {#snippet trigger()}
+          <span class="pile" role="group" aria-label={item.label + " · " + top.print.title}
+            data-ping={item.ping} data-ping-group={`card:${top.id}`} style:--depth={Math.min(9, Math.ceil(count / 5)) + "px"}
+            {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
+            <PlayingCard stock={assets} card={top.print} thumbnail />
+          </span>
+        {/snippet}
+        {@render deckSheet?.(item.key)}
+      </InspectSlip>
+    </div>
+  {/if}
+{/each}
+{#if first}
+  {@const card = first}
+  <button type="button" class="pile" data-ping="deck:first-draw" data-ping-group={`card:${card.id}`}
+    aria-label={(stock.first.length > 1 ? "Two cards faceup" : "Card faceup") + " · " + card.print.title}
+    style={position(pile("first"))} style:--depth="1px"
+    onclick={(event) => {
+      if (inspecting) {
+        inspecting = undefined;
+        event.currentTarget.blur();
+      } else inspecting = { card: card.print, id: card.id, trigger: event.currentTarget };
+    }}
+    {@attach feedback("Table pile", () => ({ pile: "first", count: stock.first.length }))}>
+    <PlayingCard stock={assets} card={card.print} thumbnail />
+  </button>
+{/if}
+{#each piles as item (item.key)}
+  {@const count = item.key === "player" ? settled?.playerDeckCount : settled?.threatDeckCount}
+  {@const activePrompt = deckPrompt?.pile === item.key ? deckPrompt : null}
+  {@const risk = item.key === "threat" ? (risks?.length ?? 0) > 0 : tally?.player.turnsLeft === 0}
+  <div class="deck-pile" style={position(pile(item.key))} {...item.key === "threat" && riskEvents}>
+    <InspectSlip palette={assets.palette} headline={`${item.label} · ${count ?? item.count}`} placement="top" interactive wide delay={activePrompt ? 300 : undefined}
+      align={item.key === "player" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => pinned = undefined}
+      disabled={pileSlipDisabled || !deckSheet}>
+      {#snippet trigger()}
+        <button type="button" class="pile" class:prompted={!!activePrompt} class:empty={!item.count} class:risk
+          disabled={!activePrompt && (item.key === "player" ? drawingPlayer : drawingThreat)}
+          data-deck-action={activePrompt ? "" : undefined} data-ping={item.ping}
+          aria-keyshortcuts={activePrompt ? "Space" : undefined}
+          aria-label={item.label + " · " + (count ?? item.count) + (activePrompt ? " · " + activePrompt.label : "")}
+          style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+          onpointerenter={() => hoveredPile = item.key}
+          onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
+          onclick={() => {
             if (activePrompt || !deckSheet) {
               spot(false);
               pinned = undefined;
               item.click();
             } else toggle(item.key);
-          } else if (deckSheet && (item.key === "playerDiscard" || item.key === "threatDiscard")) {
-            toggle(item.key);
-          } else if (inspecting?.pile === item.key) {
-            inspecting = undefined;
-            event.currentTarget.blur();
-          } else inspecting = { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
-        }}
-        {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
-      >
-        {#if item.count}
-          <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
-        {/if}
-        {#if item.key === "end"}
-          <span class="end-label">Game end{countLabel}</span>
-        {/if}
-      </button>
-    {/snippet}
-    {#if back}
-      <div class="deck-pile" style={position(pose)} {...item.key === "threat" && riskEvents}>
-        <InspectSlip palette={assets.palette} headline={`${item.label} · ${count ?? item.count}`} placement="top" interactive wide delay={activePrompt ? 300 : undefined}
-          align={item.key === "player" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => pinned = undefined}
-          disabled={slipDisabled || !!inspecting || !tally || !deckSheet || !!flight} trigger={pileButton}>
-          {@render deckSheet?.(item.key)}
-        </InspectSlip>
-      </div>
-    {:else if item.key !== "first" && deckSheet && tally}
-      {@const listed = item.key === "playerDiscard" ? tally.player.discard : item.key === "end" ? tally.threat.end.length : tally.threat.discard.length}
-      <div class="discard-pile" style={position(pose)}>
-        <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed}`} placement="top" interactive wide
-          align={item.key === "playerDiscard" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => pinned = undefined}
-          disabled={slipDisabled || !!inspecting || !!flight} trigger={pileButton}>
-          {@render deckSheet(item.key)}
-        </InspectSlip>
-      </div>
-    {:else}
-      {@render pileButton()}
-    {/if}
-  {/if}
+          }}
+          {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}>
+          {#if item.count}
+            <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
+          {/if}
+        </button>
+      {/snippet}
+      {@render deckSheet?.(item.key)}
+    </InspectSlip>
+  </div>
 {/each}
 {#if spotting && risks && !slipDisabled}
   {#each risks as risk, i (risk.kind + risk.city)}
@@ -547,13 +557,8 @@
   }
   .risk-odds.outbreak { background: var(--surface-chrome); }
   .risk-odds.second { translate: 0.5rem -0.5rem; }
-  .end-label {
-    position: absolute; left: calc(100% + var(--space-1-5)); top: 50%; translate: 0 -50%;
-    padding: var(--space-1) var(--space-1); white-space: nowrap;
-    background: var(--surface-chrome); color: var(--surface-manila); box-shadow: var(--shadow-slip);
-    font-family: var(--font-display); font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums;
-    text-transform: uppercase; letter-spacing: 0.04em;
-  }
+  .end-stack { position: absolute; aspect-ratio: 5 / 7; z-index: var(--z-hud); }
+  .discard-pile .pile { display: block; cursor: default; }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .deck-pile { z-index: 1; }
   .ping-anchor { position: absolute; pointer-events: none; }

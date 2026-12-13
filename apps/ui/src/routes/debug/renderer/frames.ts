@@ -130,7 +130,8 @@ export function frames(example: Case): LoadedReplay["frames"] {
       break;
     }
     case "End area":
-      steps.push(() => game.gameEndArea.push(game.threatDiscard.pop()!), () => game.threatDiscard.push(game.gameEndArea.pop()!));
+      for (let i = 0; i < 4; i++) steps.push(() => game.gameEndArea.push(game.threatDiscard.pop()!));
+      steps.push(() => game.threatDiscard.push(...game.gameEndArea.splice(0)));
       break;
     case "East Berlin": {
       player.location = game.players[other].location = "east-berlin";
