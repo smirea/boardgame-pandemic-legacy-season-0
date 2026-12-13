@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import { onMount, untrack } from "svelte";
   import { BRIEFCASE_STICKERS, pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -215,10 +216,13 @@
               <span hidden id={"action-copy-" + label}>{batch.text}</span>
             </li>
           {:else}
-            <li class:fixed-mark={(done || history) && permanent(piece)}>
+            {@const packet = piece.sample?.kind === "sealed"}
+            <li class:packed={packet && done} class:fixed-mark={(done || history) && permanent(piece)}>
               <span class="parcel" class:sampled={piece.sample} class:orbital={item.id === "0008"}
                 class:illustrated={!piece.sample && (piece.art || piece.stickers)} style={pose(i)}>
-                {#if piece.sample}
+                {#if packet && piece.sample}
+                  <span data-motion={actor("slot", "sealed-deck")} data-lift-over><ParcelSample sample={piece.sample} {palette} {failures} /></span>
+                {:else if piece.sample}
                   <ParcelSample sample={piece.sample} {palette} {failures} />
                 {:else if piece.art}
                   <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"}>
@@ -231,7 +235,7 @@
                     {/each}
                   </span>
                 {/if}
-                <span class="caption">{#if !piece.sample}<b class={piece.kind}>{piece.mark}</b>{/if}{piece.label}</span>
+                <span class="caption" data-motion={packet ? actor("slot", "sealed-count") : undefined}>{#if !piece.sample}<b class={piece.kind}>{piece.mark}</b>{/if}{piece.label}</span>
               </span>
               <strong>{destination(piece)}</strong>
             </li>
@@ -271,6 +275,8 @@
   li, .parcel, .caption { display: flex; align-items: center; gap: var(--space-2); }
   li { justify-content: space-between; border-top: 1px solid var(--border-paper); padding: var(--space-1-5) 0; line-height: 1.15; }
   .parcel { background: var(--surface-sticker); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2); }
+  .packed .parcel { flex: 1; flex-direction: row-reverse; justify-content: space-between; }
+  [data-lift-over] { z-index: 1; }
   .fixed-mark .parcel:not(.sampled) { box-shadow: inset 0 0 0.2rem var(--border-paper); }
   .fixed-mark strong { border-bottom: 0.125rem solid currentColor; }
   .fixed-mark strong::before { content: "✓ "; }

@@ -88,8 +88,8 @@
     }
   });
 
-  const proposals = $derived(group && peer?.t === "psych-questions"
-    ? [{ name: view.table.seats[1]!.name, color: passportForSeat(view, view.table.seats[1]!.seat), answers: peer.answers }] : []);
+  const proposals = $derived(group && peer
+    ? [{ name: view.table.seats[1]!.name, color: passportForSeat(view, view.table.seats[1]!.seat), answer: peer }] : []);
 
   function present(next: PlayerView, mode: Section, label: string) {
     view = next;

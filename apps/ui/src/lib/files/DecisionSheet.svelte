@@ -24,8 +24,11 @@
   });
 
   const selected = $derived(choice?.t === "file-report" ? choice.chosen : undefined);
-  const checked = $derived(choice?.t === "transmission-report" ? choice.method :
-    choice?.t === "deployment-report" ? choice.answer : undefined);
+  function reportChoice(answer?: FileAnswer) {
+    if (answer?.t === "transmission-report") return answer.method;
+    if (answer?.t === "deployment-report") return answer.answer;
+  }
+  const checked = $derived(reportChoice(choice));
   const report = $derived(decision.t === "transmission-report" || decision.t === "deployment-report" ? decision : null);
   const options = $derived.by(() => {
     if (!report) return [];
@@ -37,6 +40,19 @@
     }));
   });
 </script>
+
+{#snippet people(peers: typeof proposals, id: string)}
+  {#if peers.length}
+    <span id={id} hidden>Proposed by {peers.map(p => p.name).join(", ")}</span>
+    <span class="proposers" aria-hidden="true">
+      {#each peers as person (person.color)}
+        <span data-response style:--color={palette.seat[person.color].color}>
+          <AgentPortrait {palette} seat={person.color} label={person.name} headOnly transparent />
+        </span>
+      {/each}
+    </span>
+  {/if}
+{/snippet}
 
 <section class="decision" tabindex="-1" data-vote-return aria-label={decision.t === "psych-questions" ? "Personnel assessment" : "Choose a report"} {@attach feedback("Field questionnaire", () => ({ form: decision.t }))}>
   {#if decision.t === "file-report"}
@@ -65,23 +81,14 @@
               <div class="row" class:shared={!solo}>
                 {#if q.kind === "scale-1-5"}<span>Strongly disagree</span>{/if}
                 {#each q.kind === "agree-disagree" ? binary : scale as value (value)}
-                  {@const peers = proposals.filter(p => p.answers[q.number] === value)}
+                  {@const peers = proposals.filter(p => p.answer.t === "psych-questions" && p.answer.answers[q.number] === value)}
                   {@const proposalId = form + "-" + q.number + "-" + value}
                   <label>
                     <input type="radio" data-vote aria-describedby={peers.length ? proposalId : undefined}
                       name={"question-" + q.number} {value} checked={marks[q.number] === value}
                       onchange={() => draft = { t: "psych-questions", answers: { ...marks, [q.number]: value } }} />
                     {value}
-                    {#if peers.length}
-                      <span id={proposalId} hidden>Proposed by {peers.map(p => p.name).join(", ")}</span>
-                      <span class="proposers" aria-hidden="true">
-                        {#each peers as person (person.color)}
-                          <span data-response style:--color={palette.seat[person.color].color}>
-                            <AgentPortrait {palette} seat={person.color} headOnly transparent />
-                          </span>
-                        {/each}
-                      </span>
-                    {/if}
+                    {@render people(peers, proposalId)}
                   </label>
                 {/each}
                 {#if q.kind === "scale-1-5"}<span>Strongly agree</span>{/if}
@@ -94,8 +101,15 @@
           <fieldset disabled={!editable}>
             <legend>{report.t === "transmission-report" ? "Transmission method" : "MEDUSA deployment is connected to"}</legend>
             {#each options as option (option.label)}
-              <label class="box"><input type="radio" data-vote name="report" value={option.label} checked={checked === option.key}
-                onchange={() => draft = option.value} /> {option.label}</label>
+              {@const peers = proposals.filter(p => reportChoice(p.answer) === option.key)}
+              {@const id = form + "-" + option.key}
+              <label class="box">
+                <input type="radio" data-vote name="report" value={option.label} checked={checked === option.key}
+                  aria-describedby={peers.length ? id : undefined} onchange={() => draft = option.value} />
+                {option.label}
+                {#if peers.length}<span class="proposed" aria-hidden="true">Proposed</span>{/if}
+                {@render people(peers, id)}
+              </label>
             {/each}
           </fieldset>
         {/if}
@@ -140,6 +154,8 @@
   label:has(:disabled) { cursor: default; }
   .box { margin-top: var(--space-3); font-size: var(--font-size-card-title); }
   input { appearance: none; border: 1px solid; border-radius: 50%; width: 1.35rem; height: 1.35rem; cursor: inherit; position: relative; }
+  .box .proposers { position: static; transform: none; }
+  .proposed { margin-left: auto; font-family: var(--font-typewriter); font-size: var(--font-size-label); font-weight: 400; }
   .box input { border-radius: 0; }
   input:checked::before, input:checked::after {
     content: ""; position: absolute; left: 40%; bottom: -20%; width: 0.2rem; height: 148%;

@@ -63,12 +63,13 @@
     if (mine?.type === "DECIDE" && mine.answer.t === pendingFile(view)?.t) return mine.answer;
   });
   const proposals = $derived.by(() => {
-    if (decision?.t !== "psych-questions" || !session.ballots.length) return [];
+    const form = pendingFile(view);
+    if (!form || !session.ballots.length) return [];
     const seats = voterSeats(view.table.seats, session.attendance);
     return session.ballots.flatMap(b => {
-      if (b.player === session.player || b.type !== "DECIDE" || b.answer.t !== "psych-questions") return [];
+      if (b.player === session.player || b.type !== "DECIDE" || b.answer.t !== form.t) return [];
       const seat = seats.find(s => s.player === b.player);
-      return seat ? [{ name: seat.name, color: passportForSeat(view, seat.seat), answers: b.answer.answers }] : [];
+      return seat ? [{ name: seat.name, color: passportForSeat(view, seat.seat), answer: b.answer }] : [];
     });
   });
   const seatStatus = $derived.by(() => {
@@ -127,21 +128,20 @@
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
-  const reading = $derived(!session.readOnly && moment?.kind === "reading");
-  const losingCover = $derived(!session.readOnly && (moment?.kind === "scratch" || moment?.kind === "mark"));
-  rememberTrigger(() => reading || losingCover, { fallback: () => {
+  const briefing = $derived(!session.readOnly && stage === "briefing");
+  rememberTrigger(() => briefing, { fallback: () => {
     if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
       root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
     target?.focus({ preventScroll: true });
   } });
   $effect(() => {
-    if ((!reading && !losingCover) || !covered || !root || paused) return;
+    if (!briefing || !covered || !root || paused || inspecting) return;
     void moment;
     void session.revision;
     const focus = document.activeElement;
     if (focus === document.body || focus?.closest(".base[inert], [data-scratch-status]")) {
-      const target = root.querySelector<HTMLElement>(".cover .advance, [data-scratch]:enabled, [data-scratch-next]:enabled") ??
+      const target = root.querySelector<HTMLElement>(".cover .advance, [data-scratch]:enabled, [data-scratch-next]:enabled, [data-briefing-step]:enabled") ??
         root.querySelector<HTMLElement>("[data-scratch-status]");
       target?.focus({ preventScroll: true });
     }
@@ -245,7 +245,7 @@
   }
 
   function key(e: KeyboardEvent) {
-    if (e.repeat && e.key === "Enter" && root?.querySelector(".votes :focus, [data-vote]:focus")) e.preventDefault();
+    if (e.repeat && e.key === "Enter" && root?.querySelector(".votes :focus, [data-vote]:focus, [data-briefing-step]:focus")) e.preventDefault();
     if (paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
     if (covers.closeTop() || desk?.dismissTop()) {
       e.preventDefault();

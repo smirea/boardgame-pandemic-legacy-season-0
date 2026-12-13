@@ -84,7 +84,7 @@ export type FieldFilesProps = {
   proposals?: readonly {
     name: string;
     color: PassportColor;
-    answers: Extract<FileAnswer, { t: "psych-questions" }>["answers"];
+    answer: FileAnswer;
   }[];
   onanswer?: (answer: FileAnswer) => void;
   solo?: boolean;

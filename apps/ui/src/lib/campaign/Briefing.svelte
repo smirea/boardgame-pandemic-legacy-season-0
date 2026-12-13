@@ -6,7 +6,7 @@
   import GameBox from "#lib/packages/GameBox.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
-  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import { approvalProgress, canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { coverMeanings } from "#lib/passports/passportData.ts";
@@ -25,7 +25,8 @@
   setPackageRate(() => session.playbackRate);
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
-  const voted = $derived(session.ballots.some((b) => b.player === session.player));
+  const approval = $derived(moment.kind === "ready" ? approvalProgress(session, "ADVANCE") : undefined);
+  const voted = $derived(approval?.mine);
   const step = $derived(canAdvance(session) ? next(session.revision) : undefined);
 
   let requested = $state.raw<() => void>();
@@ -46,7 +47,7 @@
 <div class="briefing" {@attach feedback("Briefing", () => ({ kind: moment.kind }))}>
   {#if moment.kind === "draw"}
     <div class="stack" data-motion={actor("deck", moment.source)}>
-      <button type="button" class="deck" class:ops={moment.source === "operations"} style:background-image={`url(${paperTextureUrl(palette, "security")})`} disabled={!step} onclick={step}>
+      <button type="button" class="deck" data-briefing-step data-story-advance class:ops={moment.source === "operations"} style:background-image={`url(${paperTextureUrl(palette, "security")})`} disabled={!step} onclick={step}>
         <svg viewBox="0 0 250 350" preserveAspectRatio="none" aria-hidden="true">
           <circle cx="166" cy="120" r="70" fill="var(--surface-saffron)" />
           <path d="M-5 176 L130 -5 H176 L-5 250 Z M50 355 L255 50 V355 Z" fill="var(--surface-desk)" />
@@ -110,7 +111,13 @@
               {/each}
             </section>
           {/if}
-          <button type="button" class="go" data-vote disabled={!step || voted} onclick={step}>
+          {#if approval && approval.total > 1}
+            <p class="count" role="status">
+              {#key approval.count}<span data-ink>{approval.count} of {approval.total} ready</span>{/key}
+              {#if step && !voted && approval.count + 1 === approval.total}<strong data-ink> · Waiting on you</strong>{/if}
+            </p>
+          {/if}
+          <button type="button" class="go" data-briefing-step data-vote disabled={!step || voted} onclick={step}>
             {voted ? "Ready ✓" : setup ? "Set up the board →" : "Review the budget →"}
           </button>
         </div>
@@ -140,6 +147,8 @@
   article { width: 30rem; }
   .ready { padding: var(--space-10); display: grid; justify-items: center; gap: var(--space-4); }
   .ready p { font-family: var(--font-typewriter); }
+  .count { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .count strong { color: var(--ink-stamp-allied); font-weight: 700; }
   .filed { width: 100%; border-block: 1px solid var(--border-paper); padding-block: var(--space-3); font-variant-numeric: tabular-nums; }
   .filed h2 { color: var(--ink-stamp-allied); font-weight: 700; }
   .filed p { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); font-size: var(--font-size-label); line-height: 1.35; }

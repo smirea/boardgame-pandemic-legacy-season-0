@@ -36,7 +36,7 @@
   let page = $state(0);
   const sheets = $derived(sheetCount(reading));
   let revision = $state(0);
-  let restored = $state(false);
+  let restored = $state(true);
   let readOnly = $state(false);
   let filed = $state(false);
   let door41 = $state(false);

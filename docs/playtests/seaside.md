@@ -279,3 +279,11 @@ The first August recording ends at the next lobby. Its 195 commands start with t
 | Morgan 3009 and Kit 2556 | State the safehouse affiliation needed to assemble a Soviet team and explain the unavailable 715 action from the actual position. The four Soviet cards alone were misleading. |
 | Morgan 2905, 2911 and the budget pause | Recheck the revised next mission line. Distinguish a proposed answer from a filed Jellyfish mark. Check whether the last voter sees how to move into the budget. |
 | Morgan 3051, the long chat draft and Trial Vaccine | Trace Warsaw into discard beside Mild Paralysis, try submitting an oversized message and inspect the map while targeting the Event. |
+
+### After the second August result
+
+Worked on copies and an isolated three-person room. The original seats stayed at the result. Both laptop sizes fit without document scroll.
+
+- [D212 and replacement orders](motion-check.md#from-the-sealed-packet-to-the-old-deck) now carry keyboard focus and name each objective. Review the budget shows the ready count. Two votes displayed “Waiting on you” beside the last person's button. Withdrawing brought the count to one and returned focus to Review the budget. A different final voter saw the same prompt and all three reached Budget with no votes carried over.
+- In the Files workbench, a staged Pollen proposal left a local Jellyfish check untouched. Agree with peer changed the check. At a real table on a copy of 08-10, the third player kept Pollen selected as the two Jellyfish supporters appeared beside that choice. Withdrawing removed one portrait. Agreement advanced to the next Legacy draw.
+- At turn 5 in Washington, [Assemble team](order-reasons.md) explained that four Soviet cards were ready but needed a Soviet city. At turn 13, Use 715 showed the inactive Soviet van in Neutral Bangkok with three agents and the active van in Shanghai without agents. Each disabled click gave one refusal sound and kept focus. Turn 12 [quarantine coverage](quarantine-progress.md) changed from 0/2 to Shanghai 2/2 on the cargo flight and back on Undo. The previous confirmation still covered the destination.

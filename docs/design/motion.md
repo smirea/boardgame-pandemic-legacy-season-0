@@ -1,15 +1,15 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `3aa34c0` has **405 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `f33b7e2` has **406 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 378 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 379 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
 | Entry routes and campaign | 11 | 77 |
 | Table, board scene and pieces | 21 | 108 |
 | Cards, Events and sites | 6 | 31 |
-| Files, packages and story | 10 | 76 |
+| Files, packages and story | 10 | 77 |
 | Passports and travel | 8 | 51 |
 | Communication, symbols and audio | 5 | 38 |
 | Resolution | 4 | 24 |
@@ -114,6 +114,8 @@ A Svelte component that spans the change owns the layout. The campaign already p
 ```
 
 Keep the decoded picture on stage until the requested pose is ready. Key the image by its source and the motion by the speaker. A change of expression dissolves in place while the set adjusts around it. A change of speaker dims the previous portrait during a wait and slides the new speaker in as the previous speaker exits. Give each portrait its own speaker color so the outgoing picture keeps its light during that handoff. Only the current reading owns text, voice, focus and retries. Drop the previous picture on a quiet replacement. Mark the shared advance button with `data-story-advance` so the campaign can absorb the second press of a double click when the control disappears. Track the first press through release. A peer can remove the control before the browser dispatches a click. Leave keyboard input independent.
+
+Keep the closed lid at its printed aspect ratio from the first frame. Reuse `sheet/game-box-lid` from grip to rest, with `slot/game-box-tray` underneath. A parcel starts in the exposed well. For the sealed packet, mark the moving sample with `data-lift-over` on its slot. It arcs above the count to the place beside the Legacy deck label. Use `data-withdrawal` on the completed package slot to carry the tray and its contents away together. A `loss` starts after the preceding page has begun to clear. It is a separate object, so never turn the instructions into the cards being torn. Mark each keyboard destination with `data-briefing-step` and leave the progress of a drag with the physical control.
 
 Keep the same booklet open across several cover marks. Only the holder gets a live scratch target. Observers follow the foil and wait for the shared result. Use `data-ink` on the status and `data-present` on the revealed mark. Count only the publicly announced risk, never the number of hidden outcomes.
 

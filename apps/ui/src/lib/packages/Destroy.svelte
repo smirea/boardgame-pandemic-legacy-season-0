@@ -46,6 +46,7 @@
       return { label: `Operations ${number}`, text: loss.text, src: originalSide(loss.card, false).url };
     });
   });
+  const label = $derived(task.item === "objectives" && stack.length === 1 ? stack[0]!.label : task.label);
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
@@ -131,12 +132,12 @@
 <svelte:window onblur={cancel} />
 
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
-  <h2>{task.label}</h2>
+  <h2 class:objective={task.item === "objectives"}>{label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
-  <button type="button" bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
+  <button type="button" data-briefing-step bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
     class:stack={!!stack.length} style:--behind={stack.length - 1} style:--offset={task.item === "objectives" ? "26cqw" : "12.5cqw"} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
-    aria-label={`${verb} ${task.label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
+    aria-label={`${verb} ${label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
     aria-describedby={face || stack.length ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
@@ -195,6 +196,7 @@
 <style>
   section { text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
   h2 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; }
+  h2.objective { max-width: 84cqw; font-size: var(--font-size-overlay-title); text-wrap: balance; }
   p { font-size: var(--font-size-sheet-title); }
   p button { cursor: pointer; text-decoration: underline; }
   section > button {

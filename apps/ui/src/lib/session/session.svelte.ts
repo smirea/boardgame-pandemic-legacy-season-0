@@ -28,7 +28,7 @@ import {
   type World,
 } from "@repo/game";
 import { isEqual } from "es-toolkit";
-import { buildLobbyRoomInfo, type Stroke } from "@stefan.inc/boardgame-engine";
+import { buildLobbyRoomInfo, tablePlayers, type Stroke } from "@stefan.inc/boardgame-engine";
 import { CursorTracker } from "@stefan.inc/boardgame-engine/browser";
 import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
 import {
@@ -168,6 +168,13 @@ function operativeName(seat: SeatId, names: string[]) {
 
 export function canAdvance(session: SessionView) {
   return !!session.view?.viewerSeat && !session.readOnly && (session.mode !== "join" || session.status === "connected");
+}
+
+export function approvalProgress(session: SessionView, type: "ADVANCE" | "FINISH_UPKEEP") {
+  if (session.mode === "solo" || session.readOnly || !session.view) return;
+  const voters = tablePlayers({ seats: voterSeats(session.view.table.seats, session.attendance) });
+  const agreed = voters.filter(id => session.ballots.some(b => b.type === type && b.player === id));
+  return { count: agreed.length, total: voters.length, mine: agreed.includes(session.player) };
 }
 
 export function tableConnected(session: SessionView) {

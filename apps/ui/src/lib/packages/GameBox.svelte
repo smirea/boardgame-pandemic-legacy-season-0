@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
   import { handlingSteps, settled } from "./handling.ts";
@@ -37,8 +38,11 @@
   }
 </script>
 
-<div class="vault" class:still={!speed} style:--time-scale={speed ? 1 / speed : 0} {@attach feedback("GameBox")}>
-  {#key key}
+{#key key}
+  <div class="vault" class:still={!speed} style:--time-scale={speed ? 1 / speed : 0}
+    data-motion={task.kind === "destroy" ? actor("loss", key) : actor("slot", "package/" + key)}
+    data-withdrawal={complete && (task.kind === "box" || task.kind === "door") ? "" : undefined}
+    {@attach feedback("GameBox")}>
     {#if task.kind === "destroy"}
       <Destroy {view} {palette} {task} done={complete} oncomplete={advance} />
     {:else if task.kind === "expose" || task.kind === "mark"}
@@ -46,8 +50,8 @@
     {:else}
       <OpeningDesk {view} {task} {palette} step={position} oncomplete={advance} />
     {/if}
-  {/key}
-</div>
+  </div>
+{/key}
 
 <style>
   .vault {

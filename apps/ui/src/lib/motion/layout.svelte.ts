@@ -8,6 +8,7 @@ const directions = {
   portrait: { x: 0.38, y: 0.025, turn: 0, ms: 335 },
   dialogue: { x: 0, y: 0.22, turn: 0, ms: 205 },
   deck: { x: -0.12, y: 0.14, turn: -5, ms: 250 },
+  loss: { x: 0.14, y: 0.075, turn: 4, ms: 275 },
   paper: { x: -0.08, y: 0.08, turn: -3, ms: 275 },
   leaf: { x: 0.025, y: 0.015, turn: 1, ms: 210 },
   sheet: { x: 0.08, y: 0.025, turn: 2, ms: 245 },
@@ -109,6 +110,7 @@ function departing(root: HTMLElement, frame: Frame, key: string) {
 const rest = { x: 0, y: 0, scale: 1, turn: 0, flip: 0, opacity: 1 };
 function offset(frame: Frame, exit: boolean) {
   const { role, rect } = frame;
+  if (role === "slot" && exit) return { ...rest, opacity: 0, scale: 0.96, y: -rect.height * 0.045 };
   const { x, y, turn } = directions[role];
   return { flip: 0, x: x * rect.width * (exit && role !== "portrait" && role !== "mirror" ? -1 : 1),
     y: y * rect.height * (exit ? -1 : 1), turn: exit ? -turn : turn,
@@ -160,12 +162,12 @@ class Layout {
     }
   }
 
-  #move(node: HTMLElement, name: string, from: Channels, to: Channels, ms: number, delay = 0) {
+  #move(node: HTMLElement, name: string, from: Channels, to: Channels, ms: number, delay = 0, arc = 0) {
     const move = "item" + this.#next++;
     this.#nodes.set(move, node);
     this.stage.add(move, { ...from, done: 0 });
     const steps: Step[] = delay ? [{ wait: delay }] : [];
-    steps.push({ move, to, ms, ease: "toss" }, { move, to: { done: 1 }, ms: 0 });
+    steps.push({ move, to, ms, arc, ease: "toss" }, { move, to: { done: 1 }, ms: 0 });
     this.stage.play({ name, steps }, "passing");
   }
 
@@ -218,7 +220,7 @@ class Layout {
     const turning = source && print && !before.has(print.node.dataset.motion!);
     const lift = source ? Math.round(140 * (1 - Math.min(1, Math.abs(source.pose.flip) / 90))) : 0;
     for (const [key, frame] of before) {
-      if (after.has(key) || frame.opacity === 0 || frame.role === "slot") continue;
+      if (after.has(key) || frame.opacity === 0 || (frame.role === "slot" && !frame.node.hasAttribute("data-withdrawal"))) continue;
       const { origin, return: fallback } = frame.node.dataset;
       if (frame.role === "panel" && !origin) continue;
       const home = (origin && after.get(origin)) || (fallback && after.get(fallback));
@@ -287,7 +289,8 @@ class Layout {
         }
         if (Math.abs(from.x) + Math.abs(from.y) < 1 && Math.abs(from.scale - 1) < 0.005 &&
             !from.turn && !from.flip && (role === "slot" || previous.opacity === 1)) continue;
-        this.#move(node, "Reposition " + role, from, rest, 195);
+        const liftOver = node.hasAttribute("data-lift-over") && Math.abs(from.x) > rect.width;
+        this.#move(node, "Reposition " + role, from, rest, liftOver ? 510 : 195, 0, liftOver ? -rect.height * 0.7 : 0);
       } else {
         const origin = (node.dataset.previewOrigin && before.get(node.dataset.previewOrigin)) ||
           (node.dataset.origin && before.get(node.dataset.origin));
@@ -302,7 +305,9 @@ class Layout {
         }
         const replacing = !!root.querySelector(`[data-departing="${role}"]`);
         const entrance = offset(frame, false);
-        if (replacing && role === "portrait") {
+        if (role === "loss" && (leaf || replacing)) {
+          this.#move(node, "Set out the cards to destroy", entrance, rest, directions.loss.ms, 72);
+        } else if (replacing && role === "portrait") {
           entrance.x = -rect.width * 0.18;
           this.#move(node, "Take the stage", entrance, rest, 265, 20);
         } else {
