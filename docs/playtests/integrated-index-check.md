@@ -46,3 +46,9 @@ Temporary `bun -e` probes resolved the two eager catalog globs against this chec
 Ran `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (179 passed) and `bun run build`. Served the built server on loopback 38441. Used private T3 previews through a no-store 503 proxy on 38440 and disposable [BrowserHarness](../../scripts/interaction-harness.ts) profiles with cache disabled and URL blocking.
 
 Neon XHigh independently reproduced both findings and the inventory counts. V02 stands. This covers the seven original indexes and sampled D07 recovery. No campaign or peer sessions. I did not repeat the [earlier storage checks](census-check.md#reproduce-in-the-built-app) on `1c26c47`. Save isolation and unseen gear remain unverified here, as do network and version recovery, exhaustive visual fit and motion, listening quality and screen-reader behavior.
+
+## Integrated recheck
+
+After `65935b4`, typed “floor plan” into Cards at both laptop sizes. Operations 80 and its clue appeared together. The search reads the front inspection copy. Neither the original nor the numbered back changed.
+
+Blocked each asset in a separate run, focused the retry control and pressed Enter while it was still blocked. The car in Pieces, the base map in Renderer and Coop in Story all returned focus to Retry after failure. Allowed the resource and pressed Enter again. Models, Scenario and the recovered portrait held focus respectively. All four screens fit at both sizes. See [asset recovery](retry-focus-check.md) for inspection and [mixer retry](sound-check.md#retry-from-the-mixer) for audio.
