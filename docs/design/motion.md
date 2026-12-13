@@ -4,6 +4,8 @@ Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The fi
 
 Count the compiled Svelte syntax tree of 121 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 410 DOM bindings plus 23 on `T.Group` and 6 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
+[Actions](../../apps/ui/src/routes/debug/actions/+page.svelte) uses the table’s Orders panel and the same movement, payment and Undo sequences described below. Whole map and Focus change the camera without moving pieces. Choosing another scenario or pressing Reset discards the unfinished order and restores the staged pieces at rest.
+
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
 | Entry routes and campaign | 12 | 97 |

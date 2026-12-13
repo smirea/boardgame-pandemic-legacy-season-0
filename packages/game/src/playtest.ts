@@ -25,6 +25,7 @@ import {
   ASSET_SLOTS,
   burnActiveAlias,
   createGameSession,
+  createMilestoneScenario,
   enterCity,
   handLimit,
   markUnknownElimination,
@@ -496,6 +497,102 @@ function europeTarget(g: Game, city: CityId): ActiveObjective {
     hiddenCardId: takeCard(g, `city:${city}`), targetRevealed: false,
     trialCardIds: [], eliminatedCities: [], debriefComplete: 154, debriefFail: 202,
   };
+}
+
+export type ActionSetup = {
+  city?: CityId;
+  partner?: CityId;
+  occupation?: OccupationId;
+  assets?: Parameters<typeof configureAlias>[3]["assets"];
+  liabilities?: Parameters<typeof configureAlias>[3]["liabilities"];
+  hand?: CityId[];
+  otherHand?: CityId[];
+  discard?: CityId[];
+  symptoms?: number;
+  agents?: Partial<Record<CityId, number>>;
+  cubes?: Partial<Record<CityId, number>>;
+  incidents?: Partial<Record<CityId, number>>;
+  houses?: CityId[];
+  teams?: Partial<Record<TeamId, CityId>>;
+  restrictions?: RestrictionId[];
+  checkpoints?: [CityId, CityId][];
+  tokens?: number;
+  satellites?: RegionId[];
+  controlCenter?: "bugged" | "unbugged";
+  objective?: "trial" | "all-trials" | "europe" | "washington" | "bug" | "quarantine";
+  help?: number;
+};
+
+let actionBase: World | undefined;
+
+export function stageAction(setup: ActionSetup): World {
+  actionBase ??= createMilestoneScenario("december-cia", { playerCount: 2, seed: 42 }).state.world;
+  const world = structuredClone(actionBase);
+  const game = world.game!;
+  const actor = game.players["seat-1"];
+  const occupation = setup.occupation ?? "hospital-administrator";
+  const affiliation = pack.occupationById[occupation].affiliation;
+  actor.location = setup.city ?? "atlanta";
+  actor.activeAlias = affiliation;
+  actor.aliasesUsed = [affiliation];
+  game.players["seat-2"].location = setup.partner ?? "toronto";
+  configureAlias(world, "black", affiliation, {
+    occupation, assets: setup.assets ?? [], liabilities: setup.liabilities ?? [],
+  });
+  game.activeRestrictions = setup.restrictions ?? [];
+  world.campaign.helpFromSabikBoxesLeft = setup.help ?? null;
+  if (setup.controlCenter) {
+    const city = world.campaign.cities[actor.location];
+    city.controlCenter = true;
+    city.bugged = setup.controlCenter === "bugged";
+  }
+
+  releaseObjectiveCards(game);
+  game.objectives = [washingtonTarget()];
+  if (setup.objective === "trial" || setup.objective === "all-trials") {
+    const trial = atlantaTrial(game);
+    if (setup.objective === "all-trials") {
+      trial.title = "Disrupt both trials";
+      trial.description = "Disrupt the trials in Atlanta and Mexico City together.";
+      trial.trialCardIds.push(takeCard(game, "city:mexico-city"));
+      trial.targetCities!.push("mexico-city");
+      trial.trialRequireAll = true;
+    }
+    game.objectives.unshift(trial);
+  }
+  if (setup.objective === "bug" || setup.objective === "quarantine") {
+    const bug = setup.objective === "bug";
+    for (const city of pack.cities) {
+      if (city.region !== "north-america") continue;
+      const state = world.campaign.cities[city.id];
+      if (bug) {
+        state.controlCenter = city.id === "atlanta";
+        state.bugged = false;
+      } else {
+        state.exposedIntensity = city.id === "atlanta" ? 2 : null;
+      }
+    }
+    game.objectives.unshift({
+      ...washingtonTarget("lab-atlanta"), region: "north-america", targetCities: undefined,
+      title: bug ? "Bug the Control Center" : "Quarantine Atlanta",
+      description: "Acquire with two active Allied teams in Atlanta.",
+      kind: bug ? "bug-existing-control-center" : "quarantine-exposed",
+    });
+  }
+  if (setup.objective === "europe" || setup.objective === "washington") game.objectives.push(europeTarget(game, "rome"));
+  setSeatHand(world, "seat-1", setup.hand ?? [], [], setup.symptoms);
+  setSeatHand(world, "seat-2", setup.otherHand ?? []);
+  moveCityCardsToDiscard(world, setup.discard ?? []);
+  setSeatActionTokens(world, { "seat-1": setup.tokens ?? 0 });
+  setBoardSafehouses(world, setup.houses ?? ["washington"]);
+  setBoardAgents(world, setup.agents ?? {});
+  setBoardCubes(world, setup.cubes ?? {});
+  setBoardIncidents(world, setup.incidents ?? {});
+  setBoardPursuit(world, []);
+  setBoardSatellites(world, setup.satellites ?? []);
+  setBoardCheckpoints(world, setup.checkpoints ?? []);
+  for (const team of Object.values(game.teams)) team.city = setup.teams?.[team.id] ?? null;
+  return finishScenario("actions", world);
 }
 
 function dealCrowdedDecember(world: World, rendezvous: CityId) {
@@ -2155,6 +2252,20 @@ const scenarios: PlaytestScenario[] = [
   },
 ];
 
+function finishScenario(id: string, world: World) {
+  const g = world.game;
+  if (g) {
+    // The staged board and hands replace the deal, so its log and deductions would be misleading.
+    g.log = g.log.filter(entry => entry.t === "turn");
+    for (const obj of g.objectives) obj.eliminatedCities = [];
+    for (const cardId of [...g.playerDiscard, ...g.seats.flatMap(s => g.players[s].hand)]) {
+      const card = g.playerCards[cardId];
+      if (card.kind === "city") markUnknownElimination(world, card.city);
+    }
+  }
+  return validateStart(id, world);
+}
+
 const registry = scenarios.map(scenario => ({
   ...scenario,
   build(seed: number, players: Players) {
@@ -2163,18 +2274,7 @@ const registry = scenarios.map(scenario => ({
       throw new Error(`${scenario.title} requires ${seats.join(" or ")} players`);
     }
     if (!Number.isSafeInteger(seed) || seed < 0) throw new Error("Enter a non-negative integer seed.");
-    const world = scenario.build(seed, players);
-    const g = world.game;
-    if (g) {
-      // The staged board and hands replace the deal, so its log and deductions would be misleading.
-      g.log = g.log.filter(entry => entry.t === "turn");
-      for (const obj of g.objectives) obj.eliminatedCities = [];
-      for (const id of [...g.playerDiscard, ...g.seats.flatMap(s => g.players[s].hand)]) {
-        const card = g.playerCards[id];
-        if (card.kind === "city") markUnknownElimination(world, card.city);
-      }
-    }
-    return validateStart(scenario.id, world);
+    return finishScenario(scenario.id, scenario.build(seed, players));
   },
 }));
 

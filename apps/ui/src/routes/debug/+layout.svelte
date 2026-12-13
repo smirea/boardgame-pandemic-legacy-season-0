@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { afterNavigate, goto, onNavigate } from "$app/navigation";
+  import { afterNavigate, onNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { topModal } from "@stefan.inc/boardgame-engine/browser";
   import { flushSync, setContext } from "svelte";
@@ -96,51 +96,53 @@
 <div class="shell" class:full
   onkeydowncapture={event => { if (event.key !== "F8") handoff = undefined; }}
   onpointerdowncapture={() => handoff = undefined} oninput={() => handoff = undefined}>
-  <header>
+  <aside>
+    <div class="heading"><strong>Debug</strong><a href="/">Home</a></div>
     <nav aria-label="Debug sections">
-      <a href="/" class="home">← Home</a>
-      <a href="/debug" aria-current={!current ? "page" : undefined}>Debug</a>
-      {#if current}
-        <select aria-label="Section" value={current.href} onchange={(event) => goto(event.currentTarget.value)}>
-          {#each sections as section (section.slug)}
-            <option value={section.href}>{section.title}</option>
-          {/each}
-        </select>
-        <button type="button" onclick={() => { for (const hook of resetHooks) hook(); soundscape.endSession(); revision++; content?.scrollTo(0, 0); }}>Reset</button>
-        <button type="button" bind:this={toggle} aria-keyshortcuts="F8"
-          onmousedown={event => { if (document.activeElement?.closest('[aria-modal="true"]')) event.preventDefault(); }}
-          onclick={toggleView}>Full view · F8</button>
-      {/if}
+      {#each sections as section (section.slug)}
+        <a href={section.href} aria-current={section === current ? "page" : undefined}>{section.title}</a>
+      {/each}
     </nav>
-    {#if current}
+    <div class="tools">
+      <button type="button" onclick={() => { for (const hook of resetHooks) hook(); soundscape.endSession(); revision++; content?.scrollTo(0, 0); }}>Reset</button>
+      <button type="button" bind:this={toggle} aria-keyshortcuts="F8"
+        onmousedown={event => { if (document.activeElement?.closest('[aria-modal="true"]')) event.preventDefault(); }}
+        onclick={toggleView}>Full view · F8</button>
+    </div>
+  </aside>
+  {#if current}
+    <header>
+      <h1>{current.title}</h1>
       <ul aria-label="Guiding principles">
         {#each current.principles as principle (principle)}
           <li>{principle}</li>
         {/each}
       </ul>
-    {/if}
-  </header>
+    </header>
+  {/if}
   <div class="content" bind:this={content} tabindex="-1" role="region" aria-label={current?.title ?? "Debug"}>
     {#key revision}{@render children()}{/key}
   </div>
 </div>
 
 <style>
-  .shell { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  .full { grid-template-rows: minmax(0, 1fr); }
-  .full > header { display: none; }
-  .content:focus-visible { outline-offset: -2px; }
-  header, nav, ul { display: flex; align-items: center; gap: var(--space-3); }
-  header {
-    padding: var(--space-1-5) var(--space-4);
-    background: var(--surface-chrome);
-    border-bottom: 1px solid var(--border-strong);
-  }
-  nav { flex-shrink: 0; font-size: var(--font-size-body); }
-  select, button { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
-  button, ul { font-size: var(--font-size-label); }
-  ul { margin-left: auto; line-height: 1.25; color: var(--ink-muted); }
+  .shell { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 11.5rem minmax(0, 1fr); }
+  .full { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .full > header, .full > aside { display: none; }
+  aside { grid-row: 1 / -1; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface-chrome); border-right: 1px solid var(--border-strong); }
+  .heading, .tools, header, ul { display: flex; align-items: center; gap: var(--space-3); }
+  .heading, .tools { justify-content: space-between; padding: var(--space-3); font-size: var(--font-size-label); }
+  strong, h1 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); line-height: 1.15; }
+  nav, .content { overflow: auto; scrollbar-color: var(--border-strong) transparent; }
+  nav a { display: block; padding: var(--space-1-5) var(--space-3); border-left: 3px solid transparent; }
+  nav a:hover, nav a[aria-current] { background: var(--surface-desk); }
+  nav a[aria-current] { border-color: currentColor; font-weight: 600; }
+  .tools { gap: var(--space-1); border-top: 1px solid var(--border-strong); }
+  button { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; }
+  header { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); border-bottom: 1px solid var(--border-strong); }
+  h1 { flex: none; }
+  ul { margin-left: auto; font-size: var(--font-size-label); line-height: 1.25; color: var(--ink-muted); }
   li { border-left: 1px solid var(--border-strong); padding-left: var(--space-3); text-wrap: balance; }
   a:hover, button:hover, a[aria-current] { color: var(--signal-attention); }
-  .content { min-height: 0; min-width: 0; overflow: auto; scrollbar-color: var(--border-strong) transparent; }
+  .content:focus-visible { outline-offset: -2px; }
 </style>

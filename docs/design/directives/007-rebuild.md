@@ -32,6 +32,8 @@ Every player action has a visible response. Use a short press, lift or settle fo
 
 ## Build an instrument for iteration
 
+**Debug navigation · December 13, 2026.** Keep the section links on the left and the selected workbench on the right. In Actions, stage each endgame order on a focused part of the map. Use the table’s own action panel for every choice. For example, the scenario controls can prepare a flight with passengers, and Orders handles the passengers and payment.
+
 Use [Cards](../../../apps/ui/src/routes/debug/cards/+page.svelte) as a model for a complete collection with state controls. At the top of every system page state the few player-facing principles someone can check there. Let a reviewer find a case, reproduce it, change conditions, run it again and return to the full collection. A debug control may prepare an unusual state. The game component and interaction are the ones that ship. Keep exhaustive, spoiler-rich collections confined to debug.
 
 Judge the same design in a sparse opening and in the [December stress case](004-december-table.md) at both laptop sizes. A player should be able to spot a teammate, inspect a card needed by an objective, aim a trip, see its cost, cancel and choose a different move without losing their place. Another player must be able to follow what happened. Ask what they needed, what they missed and what could disappear.

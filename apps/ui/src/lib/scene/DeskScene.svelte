@@ -18,6 +18,7 @@
   } from "#lib/board/mapTexture.ts";
   import { paintCardBack, paintCityCard } from "#lib/cards/cityCard.ts";
   import { rootFontSizePx } from "#lib/design/tokens.ts";
+  import { rehearsal } from "#lib/game/rehearsal.ts";
   import { frameBoard } from "./framing.ts";
   import { paintBlinds, paintWood } from "./art.ts";
   import { IGNORE_3D_BOUNDS, projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
@@ -589,16 +590,18 @@
     { autoInvalidate: false },
   );
 
+  const focus = rehearsal();
   let viewport = $state.raw(untrack(() => $size));
   $effect(() => {
     const bounds = $size;
     const camera = lens;
     const fit = !!ondeckclick;
+    const city = focus?.city;
     if (!camera) return;
     const measure = () => {
       const { width, height } = bounds;
-      if (fit && width && height) frameBoard(camera, width, height, rootFontSizePx());
-      viewport = bounds;
+      if (fit && width && height) frameBoard(camera, width, height, rootFontSizePx(), city);
+      viewport = { ...bounds };
     };
     // Reduced motion's 1ms root transition can leave rem-based targets at the old scale.
     const resize = document.documentElement.getAnimations().find(

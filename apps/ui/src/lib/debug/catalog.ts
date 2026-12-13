@@ -8,6 +8,10 @@ type Section = {
 
 export const DEBUG_ENDPOINTS = [
   {
+    slug: "actions", kind: "subsystem", status: "ready", title: "Actions",
+    principles: ["Try the highlighted order on the map or from your hand.", "Check costs and blocked moves on hover.", "Reset repeats this case without touching a campaign."],
+  },
+  {
     slug: "originals", kind: "subsystem", status: "ready", title: "Originals",
     principles: ["Full archive · spoilers.", "Search the print and its description.", "Inspect every face outside the campaign."],
   },

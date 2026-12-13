@@ -1,3 +1,4 @@
+import type { CityId } from "@repo/game";
 import { PerspectiveCamera, Vector3 } from "three";
 import { CITY_POS, cityLabel, EDGE_SIGNS, ROUTE_LINES } from "#lib/board/mapData.ts";
 import { PILES } from "./cardMoves.ts";
@@ -39,7 +40,7 @@ const bottomEdgeLimits = [
   sheetToDesk({ x: CITY_POS.sydney.x, y: cityLabel("sydney").y + 26 }),
 ];
 
-export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number) {
+export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number, city?: CityId) {
   // Fit the resting shot even when a resize catches the live camera mid-move.
   const { x, y, z, tx, ty, tz } = CAMERA.home;
   const rest = new PerspectiveCamera(lens.fov, width / height);
@@ -70,6 +71,19 @@ export function frameBoard(lens: PerspectiveCamera, width: number, height: numbe
   const yTopTools = 3.25 * rem;
   const yBottomCards = height - 10.25 * rem;
   const yBottomEdge = height - 8.5 * rem;
+
+  if (city) {
+    const center = CITY_POS[city];
+    const origin = project(sheetToDesk(center));
+    // Frame the Atlanta routes out to Los Angeles, with room for the Toronto standee above its label.
+    const east = project(sheetToDesk({ ...center, x: center.x + 280 }));
+    const south = project(sheetToDesk({ ...center, y: center.y + 195 }));
+    const zoom = Math.min((x1 - x0) / (east.x - origin.x), (yBottomCards - yTopTeam) / (south.y - origin.y)) / 2;
+    lens.zoom = zoom;
+    lens.setViewOffset(width, height, (width - x0 - x1) / 2 + origin.x * zoom,
+      (height - yTopTeam - yBottomCards) / 2 + origin.y * zoom, width, height);
+    return;
+  }
 
   const zoom = Math.max(
     0.01,
