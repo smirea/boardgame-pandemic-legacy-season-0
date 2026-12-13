@@ -383,7 +383,7 @@
         </div>
         {@render pages("Receipt", receiptPage, lastPage, page => { campaign?.prepare(true); receiptPage = page; })}
         <h3 aria-live="polite">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
-        <div class="briefcase"><Briefcase {view} {oncommand} /></div>
+        <div class="briefcase"><Briefcase {view} {session} {oncommand} /></div>
         {#if !view.viewerSeat}
           <p>Watching · Seated players decide</p>
         {:else}

@@ -340,7 +340,7 @@
             <Booklets {view} {palette} color={booklets} controls={wardrobeControls(session, view, booklets)}
               onclose={() => booklets = undefined} />
           {:else if stage === "briefcase"}
-            <Briefcase {view} {palette} initial oncommand={canAdvance(session) ? cmd => session.send(cmd) : undefined} />
+            <Briefcase {view} {session} {palette} initial oncommand={canAdvance(session) ? cmd => session.send(cmd) : undefined} />
           {:else if stage === "forecast"}
             <div class="forecast" tabindex="-1" data-vote-return>
               <ThreatSpread {view} stock={assets} onorder={canAdvance(session) ? orderThreats : undefined} />

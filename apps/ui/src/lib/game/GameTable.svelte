@@ -237,6 +237,7 @@
   let pendingReturn: {
     origin: Element;
     submitter: Element;
+    order: Order | null;
     restore: () => void;
     command: Command;
     revision: string;
@@ -244,18 +245,23 @@
     notice: SessionView["notice"];
   } | undefined;
 
-  // A joined seat closes the sheet locally before the host replaces its trigger.
+  function votedFor(command: Command) {
+    return session.ballots.some(vote => vote.player === session.player && sameProposal(vote, command));
+  }
+
+  // A joined seat can close a payment before the host replies. Shared decisions wait for the ballot.
   $effect.pre(() => {
     const revision = session.revision;
     const epoch = session.cueEpoch;
     const disconnected = session.mode === "join" && session.status !== "connected";
     const notice = session.notice;
-    const ballots = session.ballots;
+    void session.ballots;
     const request = pendingReturn;
     if (!request) return;
-    if (revision === request.revision && !disconnected && (!notice || notice === request.notice) &&
-      !ballots.some(vote => vote.player === session.player && sameProposal(vote, request.command))) return;
+    const accepted = votedFor(request.command);
+    if (revision === request.revision && !disconnected && (!notice || notice === request.notice) && !accepted) return;
     pendingReturn = undefined;
+    if (accepted && request.command.type === "DECIDE" && request.order === choice) choice = null;
     if (disconnected || epoch !== request.epoch + 1) return;
     const active = document.activeElement;
     if (active !== request.origin && active !== request.submitter &&
@@ -494,9 +500,11 @@
     const { cueEpoch: epoch, revision, notice } = session;
     const problem = session.send(command);
     pendingReturn = !problem && origin && submitter && restore
-      ? { origin, submitter, restore, command, revision, epoch, notice } : undefined;
+      ? { origin, submitter, restore, command, revision, epoch, notice, order: choice } : undefined;
     if (!problem) {
-      if (command.type !== "PLAY" || command.player === perspective) choice = null;
+      const pendingVote = pendingReturn && session.mode === "join" && command.type === "DECIDE" &&
+        !view.decisionOwner && !votedFor(command);
+      if (!pendingVote && (command.type !== "PLAY" || command.player === perspective)) choice = null;
       if (command.type === "PLAY") detail = null;
     }
   }

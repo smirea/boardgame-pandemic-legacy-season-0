@@ -2,6 +2,7 @@
   import type { Command, PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { tick } from "svelte";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
   import { PrintFailures } from "#lib/cards/print.ts";
   import { contents } from "#lib/packages/openings.ts";
   import { watchPrint } from "#lib/passports/prints.ts";
@@ -11,7 +12,8 @@
   import { centeredTopLayer } from "#lib/surfaces/portal.ts";
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
-  let { view, palette, initial = false, oncommand }: {
+  let { view, session, palette, initial = false, oncommand }: {
+    session?: Pick<SessionView, "ballots" | "player">;
     view: PlayerView;
     palette?: Palette;
     initial?: boolean;
@@ -36,13 +38,20 @@
   let trigger = $state<HTMLButtonElement>();
   let sheet = $state<HTMLElement>();
   let open = $state(false);
+  const accepted = $derived.by(() => {
+    const vote = session?.ballots.find(b => b.player === session?.player);
+    const answer = initial
+      ? vote?.type === "DECIDE" && vote.answer.t === "door14-briefcase" && vote.answer.choice
+      : vote?.type === "RESOLVE_DOOR_14" && vote.choice;
+    return answer ? choices.find(option => option.choice === answer)?.key : undefined;
+  });
   let mark = $state<string>();
   const selected = $derived(choices.find(option => option.key === mark));
   const context = $derived(JSON.stringify([view.viewer, view.viewerSeat, view.phase, !!oncommand, choices.map(o => o.key)]));
   $effect.pre(() => {
     void context;
     open = false;
-    mark = undefined;
+    mark = accepted;
   });
 
   function watchPhoto(image: HTMLImageElement) {
@@ -74,14 +83,14 @@
   function close() {
     if (initial) sheet?.querySelector<HTMLInputElement>("input:checked")?.focus({ preventScroll: true });
     else trigger?.focus({ preventScroll: true });
-    mark = undefined;
+    mark = accepted;
     open = false;
   }
 
   function submit() {
-    if (!selected || !oncommand) return;
+    if (!selected || !oncommand || accepted) return;
     const command = selected.command;
-    close();
+    if (!initial) close();
     oncommand(command);
   }
 
@@ -90,7 +99,7 @@
     function outside(event: Event) {
       if (event.target instanceof Node && !node.contains(event.target)) {
         open = false;
-        mark = undefined;
+        mark = accepted;
       }
     }
     document.addEventListener("focusin", outside, true);
@@ -102,7 +111,7 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (event.key !== "Escape" || event.defaultPrevented || sheet?.closest("[inert]") || (initial && !mark)) return;
+    if (event.key !== "Escape" || event.defaultPrevented || sheet?.closest("[inert]") || (initial && (!mark || accepted))) return;
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) close();
@@ -141,7 +150,7 @@
         <div class="sheet">
           <h1 data-vote-return tabindex="-1">The briefcase</h1>
           {#if choices.length}
-            <fieldset disabled={!oncommand}>
+            <fieldset disabled={!oncommand || !!accepted}>
               <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>
               {#each choices as option (option.key)}
                 <label>
@@ -151,7 +160,7 @@
               {/each}
             </fieldset>
             <div class="review" aria-live="polite">
-              {#if selected}
+              {#if selected && !accepted}
                 {#key selected.choice}<p data-response>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>{/key}
                 <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} disabled={!oncommand}>
                   {selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
