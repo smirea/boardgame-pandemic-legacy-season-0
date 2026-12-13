@@ -11,7 +11,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { changingIdentity, decisionTitles, destination, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import { changingIdentity, decisionTitles, destination, gogglesCandidate, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -48,6 +48,8 @@
     const kind = first.action.a;
     return order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === kind) ? kind : undefined;
   });
+  const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
+  const discarding = $derived(first.type === "DECIDE" && (first.answer.t === "hand-limit" || first.answer.t === "discard-card"));
   const issued = $derived(action && assetForAction(action));
   const discard = $derived.by(() => {
     if (plan.kind !== "cities" || (action !== "unrecorded-flight" && action !== "clinic-planner-flight")) return;
@@ -119,7 +121,7 @@
   }
 </script>
 
-<section bind:this={sheet} data-order-sheet class:spread class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
+<section bind:this={sheet} data-order-sheet class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
   class:temporary={first.type === "DECIDE" && first.answer.t === "pick-temp-alias"}
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
@@ -129,6 +131,9 @@
         <h2>{heading}</h2>
         {#if !flight}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
       </header>
+      {#if goggles || discarding}
+        <p class="rule">{view.decisionOwner ? nameOf(view, view.decisionOwner) + " chooses" : "Shared decision"}</p>
+      {/if}
       {#if first.type === "DECIDE" && first.answer.t === "choose-liability"}
         <p class="rule">{liabilityTarget(view)}</p>
       {/if}
@@ -152,7 +157,11 @@
             selected={cities.filter(city => picked.includes(cards.get(city)!))}
             unavailable={new Set(cities.filter(city => !available.has(cards.get(city)!)))}
             onpick={city => onchange(pickCard(order, cards.get(city)!)!)}
-          />
+          >
+            {#snippet marker(id)}
+              {#if action === "infiltrate"}<span class="marker">Keypad {pack.cityById[id].keypad}</span>{/if}
+            {/snippet}
+          </CitySpread>
         {/if}
         {#if item}{@render confirm(item)}{/if}
       {:else if plan.kind === "cities"}
@@ -210,7 +219,17 @@
 
 {#snippet description(item: OptionItem, label: string)}
   {@const identity = changingIdentity(view, item.command)}
-  {#if item.command.type === "DECIDE" && item.command.answer.t === "pick-temp-alias"}
+  {@const answer = item.command.type === "DECIDE" && item.command.answer}
+  {@const candidate = answer && gogglesCandidate(view, answer)}
+  {#if candidate}
+    {@const { holder, alias, cover } = candidate}
+    <strong><InlineSymbol id={alias.affiliation} labeled /> {alias.name}</strong>
+    <span class="identity">{holder} · Cover {cover}</span>
+    <span class="identity">Asset slots · {alias.assets.length} used · {3 - alias.assets.length} free</span>
+  {:else if answer && (answer.t === "hand-limit" || answer.t === "discard-card")}
+    {@const card = view.game!.players[view.decisionOwner!].hand.find(entry => entry.id === answer.card)!.card}
+    {#if card.kind === "city"}<InlineSymbol id={pack.cityById[card.city].affiliation} labeled /> {/if}{label}
+  {:else if item.command.type === "DECIDE" && item.command.answer.t === "pick-temp-alias"}
     {@const role = pack.occupationById[item.command.answer.occupation]}
     <strong>{role.name}</strong>
     <span class="identity"><RulesCopy text={role.text} /></span>
@@ -299,6 +318,10 @@
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }
   .spread .choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  section.goggles:not(.spread) { width: 30rem; }
+  .goggles .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .goggles.spread .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .goggles .slip { overflow-wrap: anywhere; }
   .choices :global(.inspect-anchor), .choice { width: 100%; }
   .choice, .commit { padding: var(--space-2); background: var(--surface-manila); font-weight: 500; text-align: left; line-height: 1.25; }
   .commit { background: var(--ink-stamp-allied); color: var(--ink-primary); text-align: center; }

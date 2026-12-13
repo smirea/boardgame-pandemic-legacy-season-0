@@ -133,6 +133,17 @@ export function liabilityTarget(view: PlayerView) {
   return `${alias.name} · ${affiliation[0]!.toUpperCase() + affiliation.slice(1)}`;
 }
 
+export function gogglesCandidate(view: PlayerView, answer: Answer) {
+  if (answer.t !== "free-infrared-goggles" || answer.skip) return;
+  const { passport, affiliation } = answer;
+  if (!passport || !affiliation) throw new Error("Missing passport page for Infrared Goggles");
+  const game = view.game!;
+  const seat = game.seats.find(id => game.players[id].passport === passport)
+    ?? view.campaign.seating.find(entry => entry.passport === passport)?.seat;
+  const alias = view.campaign.passports[passport].aliases[affiliation];
+  return { alias, holder: seat ? nameOf(view, seat) : "Reserve", cover: identityDetails(alias).cover };
+}
+
 export function decisionLabel(view: PlayerView, answer: Answer) {
   const game = view.game;
   if (!game) return;
@@ -151,10 +162,12 @@ export function decisionLabel(view: PlayerView, answer: Answer) {
       if (contact) return `Cross out ${pack.assetById[contact.id].name} · ${alias.name}`;
       break;
     }
-    case "free-infrared-goggles":
-      if (answer.skip) return "Decline Infrared Goggles";
-      if (answer.passport && answer.affiliation) return `Infrared Goggles · ${view.campaign.passports[answer.passport].aliases[answer.affiliation].name}`;
-      break;
+    case "free-infrared-goggles": {
+      const candidate = gogglesCandidate(view, answer);
+      if (!candidate) return "Decline Infrared Goggles";
+      const { holder, alias } = candidate;
+      return `${holder} · ${alias.name} · ${SYMBOL_BY_ID[alias.affiliation].label}`;
+    }
     case "distribute-action-tokens":
       return `Give 1 Action token to ${nameOf(view, answer.seat)}`;
     case "choose-return-symptom": {
