@@ -55,3 +55,9 @@ Ran both starts in the rebuilt Table first and then in separate One screen copie
 The coverage CLI verified 7/7 commands on each of the original and two new backups. Engine replay ended with 12 Pursuit and 12 Checkpoint tokens in all three. Historical verification selects the original wording for the recorded spread only. In the old poster replay at 1728 the [reconstructed 202](../../apps/ui/src/lib/session/presentation.ts) uses today's three names at 7/8. The stored frame at 8/8 retains the original Prague-only reason. No save, command or cue format changed.
 
 Zero new bindings. Spread pursuit still moves leads from supply to the reached cities. Continue returns leads and checkpoints to supply. Reload and seek restore the selected side of the reading. All six checks passed with 223 tests. No network session or earned campaign used.
+
+## When both failure conditions apply
+
+On top of `c78581c3`, I staged the Istanbul and Johannesburg spread with the Kiev checkpoint, adding eight leads in eastern Asia and the Pacific and returning eight fewer to supply. The staged position passed the engine's integrity check. It required twelve tokens with two left. Before the correction, the warning stopped at “Short by 10”. The two Soviet cities were missing.
+
+In the built Debug Table and One screen at 1440×932 and 1728×1117, Orders and the opened Interrupt the Soviet Delivery objective both showed “Objective fails · Short by 10 · Reaches Baghdad, Cairo”. Spread pursuit followed by Escape to inspect the board confirmed the same cities in the log. The document stayed within each viewport. This changes the two existing labels only. Placement, debrief order, motion and recordings are unchanged.

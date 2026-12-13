@@ -465,3 +465,21 @@ After `b4d333e1` I used copies of November, leaving the seated campaign on its r
 ### Seeing the remaining security choices
 
 After `8421de8a` I repeated the same reveal with the third seat away, Martin seated and Nina watching. Before the change only Clare’s instruction showed how many reveals remained. The visible Operations counter was for 81 and stayed at two. In the built Table I turned over the first token and saw four fall to three. In a private room at 1728×1117 Clare turned over South America, Allied and keypad 7. The keyboard target followed each revealed token. At 1440×932 both the seated peer and the observer saw “Waiting for Clare” with 4, 3, 2 and 1 reveal left, no actionable token and no document overflow. Neither claimed the away seat.
+
+## December before debrief
+
+The three players resumed the same room at November's result on `9fc4d2be`. Morgan led at 1728×1117. Jo hosted and Kit joined at 1440×932. Jo's frames 4462–4780, Kit’s 3918–4214 and Morgan’s 4295–4636 include 579 notes, with 552 recording no finding, 25 optional and two essential. Kit looked at the rotating images on turns 213 and 222, Morgan at 216 and Jo at 219.
+
+November was Adequate. Havana, Kiev and Pyongyang gained surveillance. Pocket 28 brought Test Pilot in Prague for Viktor and Prescription Pills for Elena. Debrief 126 on Jellyfish took funding from ten to nine. They tore 74 and 75. LION’S TOOTH used pollen on weather balloons. They were to stop it, steal the genome and bring Cooper back alive to Sabik.
+
+Riyadh cost four Incident tokens on turn 3. Pacific Rim and Europe Satellites launched. Jo entered PEARL, used the Encoded Messages trade with Kit and opened the Greenhouse and Holding Cells. Viktor burned in the Cells. Jo continued with a temporary Medical Conference Coordinator and moved Elena to Novosibirsk via Baghdad. Elena burned in the Courtyard on turn 13 and lost the reward. Felix was in Istanbul. The third Escalation led to an outbreak in Moscow, an Incident in East Berlin and no token left in New York. Six Incidents, one outbreak and 0/3 at the result.
+
+All three stopped before voting. Jo downloaded a private copy and returned to the unchanged result. The continuous run stands at 224 turns. Morgan owns image 225. November's complete recording has 237 commands and the December copy has 190 so far. Across the sixteen recordings the coverage command verified 3,236 commands. Reconstruction through 4,038 positions, including 786 presentation steps and 69 Incident markers, found no invalid worlds. This is a reconstruction check. The three people played the original run on screen.
+
+### Findings before the annual review
+
+- Fix the two common misses first. Jo (4557) and Morgan missed what launching a Satellite meant for regional surveillance. Kit (3957) and Morgan saw a player wait after pressing Finish upgrades without confirming. Keep agreement for a permanent purchase. Make the remaining step explicit.
+- Reproduce Morgan's “Turn paused” during the Riyadh chain (4481) on another seat. Identify the current Incident as the card arrives without disclosing the next one. Check the city picker’s bare numbers and the funding cap line at ten.
+- Check Jo's forced exit under Get Out (4555), missing matches at zero actions (4608) and the Archives recovery picker (4667). The preserved turn 219 image at 4618 shows the entire Novosibirsk label below the stand. Check transient obstruction separately. Check who can advance the room readings at 4679 and 4688.
+- The pinned build predates the recorded owner labels on upgrade recipients (Kit 3942). Recheck with the integrated picker. Check the overlength chat message with the visible client and the playtest reader. Check the order of the explanation on cards 74 and 75.
+- Keep the grade at the evaluation, after the mission result. Do not ask a player to pick between identities when only one survives. Retain the common footer alignment on a speakerless reading. The November players had recorded 137 at failure. Check its timing in playback and preserve access to the earlier reading. Review “Rule C setup” and setup passport inspection during the setup pass.

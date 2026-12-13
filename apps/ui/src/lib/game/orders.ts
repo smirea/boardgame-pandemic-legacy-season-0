@@ -302,8 +302,10 @@ export function threatNames(cards: readonly Pick<ThreatCard, "kind" | "city">[])
 }
 
 export function pursuitWarning(spread: NonNullable<ObjectiveView["pursuit"]>) {
-  if (spread.shortfall) return `Objective fails · Short by ${spread.shortfall}`;
-  if (spread.soviet.length) return `Objective fails · Reaches ${spread.soviet.map(id => pack.cityById[id].name).join(", ")}`;
+  const reasons = [];
+  if (spread.shortfall) reasons.push(`Short by ${spread.shortfall}`);
+  if (spread.soviet.length) reasons.push(`Reaches ${spread.soviet.map(id => pack.cityById[id].name).join(", ")}`);
+  if (reasons.length) return `Objective fails · ${reasons.join(" · ")}`;
 }
 
 export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
