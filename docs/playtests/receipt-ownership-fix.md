@@ -31,3 +31,11 @@ I used Play, End, Step back and Start in Replays. In a fresh Bun process I compa
 The host retains the complete backup. A seated client’s wardrobe projection contains only that person’s receipts. Spectators receive none. The session still checks the operative’s seat and the engine checks the booklet and fit. The host binds the receipt to the connection. Accepted wear clears New in the same command. Focus and hover keep their independent dwell. The rack, portrait and check mark use the existing motion. The handoff closes a former controller’s fitter and restores the booklet. No new input or animation was added.
 
 These were separate browser contexts on one machine with local signaling. No remote relay, earned campaign or physical devices were involved.
+
+## Manual signer selection · F02 V04
+
+In January Forge, seed 42 with three seats, Enter on the second signer used to leave focus on the document body. The next Tab went to Close-up. The keyed mirror replaces its seat buttons when the signer changes. The existing focus handoff now includes a focused signer button. It acts only if focus falls to the body during replacement. The mirror still changes in place.
+
+After checking Campaign debug I exercised the built One screen and Host online paths at both sizes. From Lin, Tab and Enter retained Rue, then May. The next Tab reached Inspect board. Tabbing immediately after Enter on Rue still reached May after settlement. Signing Rue advanced to Lin. With Rue covering Lin, Shift+Tab and Enter kept Lin focused. Signing Lin advanced to Rue. The host run at 1440 used reduced motion. No document scrolled.
+
+For this host rehearsal I also copied the Allied stamp registers into Forge. Rue inspected Chamonix, wore Admiralty on Lin and returned it. Both three-command recordings replayed to the exported world with only Rue’s receipts. In another rehearsal, removing an already worn Admiralty without dwelling left New intact. All six root checks passed, including 187 logic tests.
