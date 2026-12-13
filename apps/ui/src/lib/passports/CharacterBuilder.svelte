@@ -82,9 +82,9 @@
   const seating = $derived(view?.campaign.seating ?? participants.map((passport, i) => ({ seat: SEAT_IDS[i]!, passport })));
   const stage = $derived(signingStage(seating, signed));
   const access = $derived(workbench ? "preview" : fittingAccess(seating, { t: "create-aliases", affiliation, signed }));
-  const reserves = $derived(PASSPORT_COLORS.filter(c => !participants.some(s => s === c)));
-  const seats = $derived(stage === "personal" ? participants : [...participants, ...reserves]);
-  const review = $derived(!!live && stage === "ready");
+  const seats = $derived(participants);
+  // The last seated signature files the set. Only a table saved while it was signing spares waits here.
+  const review = $derived(!!live && stage !== "personal");
   const file = $derived(view?.options.find(o => o.command.type === "DECIDE" && o.command.answer.t === "create-aliases"));
   const voted = $derived(session?.ballots.some(b => b.player === session.player));
   const drafts = $state<Record<string, { name: string; occupation: OccupationId }>>({});
@@ -96,15 +96,11 @@
   function wearer(color: PassportColor) {
     return view?.table.seats.find((s) => s.seat === seatForPassport(view, color));
   }
-  function signer(color: PassportColor) {
-    return wearer(color)?.player ?? (stage === "reserve" && reserves.includes(color) ? view?.viewer : undefined);
-  }
-
   function canHandle(color: PassportColor) {
-    return !live || live.session.localPlayers.includes(signer(color) ?? "");
+    return !live || live.session.localPlayers.includes(wearer(color)?.player ?? "");
   }
 
-  const player = $derived(signer(seat));
+  const player = $derived(wearer(seat)?.player);
   const canParticipate = $derived(!session || canAdvance(session));
   const signingHere = $derived(!!turn && canHandle(turn) && canParticipate);
   const key = $derived(seat + "-" + affiliation);
@@ -116,7 +112,7 @@
   function sampleWearer({ color, affiliation: aff }: Booklet) {
     const signature = sampleSignatures[aff][color];
     if (signature) return signature.name;
-    const reserve = reserves.indexOf(color);
+    const reserve = PASSPORT_COLORS.filter(c => !participants.some(s => s === c)).indexOf(color);
     if (reserve >= 0) return `Reserve ${reserve + 1}`;
     return drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff, {}, wardrobe)[color].name;
   }
@@ -331,9 +327,9 @@
       {/if}
     {:else if review && live && session}
       <section class="review" data-motion={actor("panel", "review")} aria-label="Signed passports" {@attach feedback("SignedPassports", () => ({ affiliation }))}>
-        <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Four aliases signed</h2>
+        <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Aliases signed</h2>
         <div class="passports">
-          {#each seats as color (color)}
+          {#each PASSPORT_COLORS.filter(color => signed[color]) as color (color)}
             {@const entry = signed[color]!}
             <button type="button" data-review={color} data-motion={actor("slot", color + "-" + affiliation)} style:--stripe={`var(--seat-${color})`}
               onclick={() => { focus = { turn, color }; opened = { key: color + "-" + affiliation, turn }; }}>
@@ -348,7 +344,7 @@
           <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {#if file}
             <button type="button" class="authorize" data-file data-vote data-briefing-step disabled={!canParticipate || voted}
-              onclick={() => session?.send(file!.command)}>{voted ? "Waiting for the table" : "File four passports →"}</button>
+              onclick={() => session?.send(file!.command)}>{voted ? "Waiting for the table" : "File passports →"}</button>
           {/if}
         </div>
       </section>
@@ -377,8 +373,7 @@
             {#each seats as color (color)}
               {@const owner = wearer(color)}
               {@const alias = signed[color]?.name ?? drafts[color + "-" + affiliation]?.name}
-              {@const reserve = reserves.indexOf(color)}
-              {@const label = reserve >= 0 ? `Reserve ${reserve + 1}` : owner?.name || alias?.trim() || defaults[color].name}
+              {@const label = owner?.name || alias?.trim() || defaults[color].name}
               <button
                 class="seat" data-motion={actor("slot", "seat/" + color)}
                 data-briefing-step={live && seat === color ? "" : undefined}
@@ -392,12 +387,7 @@
                   {#if signed[color]}<span data-ink aria-label="Signed">✓</span>{/if}
                 </i>
                 {#if !workbench}
-                  <span class="label" class:long={label.length > 15}>
-                    {label}
-                    {#if !signed[color] && session?.reserveFitters?.[color]}
-                      {#key session.reserveFitters[color]}<span class="by" data-ink>Fitted by {session.reserveFitters[color]}</span>{/key}
-                    {/if}
-                  </span>
+                  <span class="label" class:long={label.length > 15}>{label}</span>
                 {/if}
               </button>
             {/each}
@@ -479,9 +469,6 @@
     </button>
     {#if refused?.key === key}
       <span class="reason" data-response role="alert">{refused.reason}</span>
-    {/if}
-    {#if session?.reserveFitters?.[seat]}
-      {#key session.reserveFitters[seat]}<span class="by" data-ink role="status">Fitted by {session.reserveFitters[seat]}</span>{/key}
     {/if}
   </div>
 {/snippet}
@@ -644,7 +631,6 @@
   .authorize:enabled:hover:not([aria-disabled]), .job:hover:not([aria-disabled]) { background-color: var(--surface-coffee); }
   .authorize[aria-busy="true"], .job[aria-disabled] { cursor: progress; }
   .authorize:disabled { opacity: 0.6; }
-  .by { display: block; font-weight: 500; font-size: var(--font-size-label); line-height: 1.15; font-family: var(--font-ui); overflow-wrap: anywhere; }
   .reason, em { display: block; font-weight: 500; font-size: var(--font-size-body); font-family: var(--font-ui); overflow-wrap: anywhere; color: var(--ink-stamp-soviet); }
   header { display: flex; align-items: center; justify-content: space-between; }
   h2 {

@@ -142,7 +142,6 @@ export interface SessionView {
   readonly chat: readonly ChatEntry[];
   readonly attendance: Attendance | null;
   readonly ballots: Ballots;
-  readonly reserveFitters?: TableSnapshot["reserveFitters"];
   readonly revision: string;
   readonly moment: Moment | null;
   readonly notice: { text: string; at: number } | null;
@@ -238,7 +237,6 @@ export class GameSession implements SessionView {
   cursors = $state.raw<Record<string, { x: number; z: number; tool?: CursorTool }>>({});
   chat = $state.raw<ChatEntry[]>([]);
   ballots = $state.raw<Ballots>([]);
-  reserveFitters = $state.raw<TableSnapshot["reserveFitters"]>();
   attendance = $state.raw<Attendance | null>(null);
   #assignments: readonly Assignment[] = [];
   #request: Attendance["request"] = null;
@@ -932,8 +930,8 @@ export class GameSession implements SessionView {
     const reason = this.#presentation
       ? "Finish the current reading first"
       : cmd.type === "DECIDE" && cmd.answer.t === "create-aliases" &&
-        (signing?.t !== "create-aliases" || signingStage(world.campaign.seating, signing.signed) !== "ready")
-        ? "Sign all four passports before filing"
+        (signing?.t !== "create-aliases" || signingStage(world.campaign.seating, signing.signed) === "personal")
+        ? "Each operative signs their own passport"
         : reject(world, cmd, undo.length);
     if (reason) {
       return this.#refuse(actor, reason);
@@ -941,7 +939,6 @@ export class GameSession implements SessionView {
     if ((cmd.type === "SIGN_PASSPORT" || cmd.type === "FIT") && signing?.t === "create-aliases") {
       const next = nextPassport(signingOrder(world), signing.signed);
       if (next && cmd.color !== next) return this.#refuse(actor, "Wait for your turn to create an alias");
-      if (cmd.type === "SIGN_PASSPORT") cmd = { ...cmd, fileSeated: !!next };
     }
     if (fromPeer && cmd.type === "SIGN_PASSPORT" && !isEqual(photo, appearanceFor(world.campaign.wardrobe, cmd))) {
       return this.#refuse(actor, "The passport photo changed. Check it before signing again.");
@@ -978,11 +975,6 @@ export class GameSession implements SessionView {
 
     if (cmd.type === "LEAVE") this.#assignments = this.#assignments.filter((a) => a.player !== cmd.player);
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
-    if (this.mode === "host" && cmd.type === "FIT" && topDecision(after.world)?.t === "create-aliases" &&
-      !after.world.campaign.seating.some(s => s.passport === cmd.color)) {
-      const person = this.#assignments.find(a => a.player === cmd.player)?.by ?? cmd.player;
-      this.reserveFitters = { ...this.reserveFitters, [cmd.color]: roomAuthor(this, person).name };
-    }
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
     const ballots = !this.#presentation && (cmd.type === "BEGIN_TURN" || cmd.type === "ACTION")
@@ -1018,7 +1010,6 @@ export class GameSession implements SessionView {
     this.revision = revision;
     if (changed && exchangeOffer(ballots[0]) && ballots[0]?.player === this.player) this.dismissNotice();
     this.ballots = ballots;
-    this.reserveFitters = snapshot.reserveFitters;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
     const name = this.#requestedName;
@@ -1046,8 +1037,6 @@ export class GameSession implements SessionView {
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
       world: pending ? disclosedWorld(pending) : state.world,
-      ...(update !== "restore" && this.reserveFitters && !pending && topDecision(state.world)?.t === "create-aliases" &&
-        { reserveFitters: this.reserveFitters }),
       undoDepth: pending ? 0 : state.undo.length,
       moment: pending?.moments[pending.index] ?? null,
       // Decline and Withdraw must expire with their exact exchange, even if no card moved.

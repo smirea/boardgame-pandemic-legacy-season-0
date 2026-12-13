@@ -96,7 +96,6 @@ import { buildAnimationCues } from "./timeline";
 export type Command =
   | {
       type: "SIGN_PASSPORT";
-      fileSeated?: boolean;
       player: PlayerId;
       color: PassportColor;
       affiliation: Affiliation;
@@ -665,7 +664,10 @@ export interface RecordedRules extends IncidentHistory {
   oneSeatJanuary?: boolean;
   assignedTemporaries?: boolean;
   earlyFirstPlayer?: boolean;
-  autoFilePassports?: boolean;
+  /** A table that signed its unclaimed booklets before filing. */
+  signedSpares?: boolean;
+  /** The names a recorded signature filed, which predate portrait-matched defaults. */
+  filedNames?: Partial<Record<PassportColor, string>>;
   discardUnspecifiedTarget?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
@@ -800,11 +802,10 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       const signed = (decision.signed ??= {});
       signed[cmd.color] = { name: cmd.name.trim(), occupation: cmd.occupation };
       world.campaign.wardrobe.operatives[cmd.color].fixed = true;
-      if ((cmd.fileSeated || rules?.autoFilePassports) && world.campaign.seating.every(({ passport }) => passport && signed[passport])) {
-        applyDecide(world, {
-          t: "create-aliases",
-          entries: defaultAliasEntries(decision.affiliation, signed, cmd.fileSeated ? world.campaign.wardrobe : undefined),
-        });
+      if (!rules?.signedSpares && world.campaign.seating.every(({ passport }) => passport && signed[passport])) {
+        const entries = defaultAliasEntries(decision.affiliation, signed, world.campaign.wardrobe);
+        for (const color of PASSPORT_COLORS) entries[color].name = rules?.filedNames?.[color] ?? entries[color].name;
+        applyDecide(world, { t: "create-aliases", entries });
       }
       break;
     }

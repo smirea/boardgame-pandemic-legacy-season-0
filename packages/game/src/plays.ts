@@ -483,8 +483,8 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   switch (top.t) {
     case "create-aliases": {
       if (!seat) return "Only seated operatives can sign passports";
-      if (top.signed && Object.keys(top.signed).length && signingStage(c.seating, top.signed) !== "ready") {
-        return "Finish signing all four passports first";
+      if (top.signed && Object.keys(top.signed).length && signingStage(c.seating, top.signed) === "personal") {
+        return "Every seated operative signs their own passport first";
       }
       const ans = answer as Extract<Answer, { t: "create-aliases" }>;
       const validOccs = new Set(

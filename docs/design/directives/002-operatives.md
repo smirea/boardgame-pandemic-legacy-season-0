@@ -8,13 +8,15 @@ The character builder is a destination in its own right, accessible at creation 
 
 Open the real passport on demand while building. The player can return to the exact same operative, alias, clothes and unfinished choices. Looking at another booklet never changes the active alias in play. Signing an identity remains an explicit act.
 
-## Four signatures
+## Seated signatures
 
-In January, April and August let each player choose a name, occupation and disguise for their own booklet before the group works on any spares. A seated person can then prepare a reserve booklet for the group. Signing fixes the chosen face across affiliations and reserves the occupation. A second signature cannot replace it. A spare has no player or pawn.
+Revised 2026-12-13. Replaces the stage in which the table prepared, signed and voted on every unclaimed booklet before play. The owner found it unnecessary: once the seated players have finished, the game continues.
 
-In January an unsigned spare's starter portrait is available until the seated players have chosen. If a player takes it, move their previous portrait to the spare. Keep the faces on occupied seats and signed pages. During shared fitting, identify the last person to change the spare’s outfit. The host must verify the face and clothing the signer saw before accepting the signature.
+In January, April and August each player chooses a name, occupation and disguise for their own booklet. Signing fixes the chosen face across affiliations and reserves the occupation. A second signature cannot replace it. The last seated signature files the set and the story continues at once, with no further stop.
 
-Show all four signed portraits, their names, occupations and holders together. Let players open the corresponding pages for inspection. Wait for everyone to agree before filing the set and continuing the story. Older recordings retain the signatures and automatic filing that actually occurred at the table. Apply the [wardrobe upgrade rule](../../wardrobe.md) to an old unchosen face. Filing by default in an older game or from a batch of names and jobs did not choose a permanent portrait. Only an explicit signature or a player’s first choice on an issued, unfixed booklet does that.
+A spare has no player or pawn and nobody prepares it. It takes a suggested name and one of the remaining occupations, and its portrait stays unchosen. In January an unsigned spare's starter portrait is available to the seated players. If a player takes it, move their previous portrait to the spare. Keep the faces on occupied seats and signed pages. The host must verify the face and clothing the signer saw before accepting the signature.
+
+Older recordings retain the spare signatures, review and filing that actually occurred at the table. A table saved while it was signing spares shows the signed pages with one shared control to file them. Apply the [wardrobe upgrade rule](../../wardrobe.md) to an old unchosen face. Filing by default did not choose a permanent portrait. Only an explicit signature or a player’s first choice on an issued, unfixed booklet does that.
 
 ## Tailoring
 

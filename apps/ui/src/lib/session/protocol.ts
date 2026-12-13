@@ -1,4 +1,4 @@
-import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
+import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type PlayerView, type SeatId } from "@repo/game";
 import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
 import type { Moment } from "./presentation.ts";
@@ -34,7 +34,6 @@ export type Presence = null | {
 
 export type TableSnapshot = {
   view: PlayerView;
-  reserveFitters?: Partial<Record<PassportColor, string>>;
   revision: string;
   previousRevision?: string;
   moment: Moment | null;
@@ -65,7 +64,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 15;
+const tabletopVersion = 16;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };

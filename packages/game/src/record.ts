@@ -181,9 +181,12 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
         (v === "tracking-device" || (Array.isArray(v) && v.includes("tracking-device"))))) {
       rules.legacyTracking = true;
     }
-    if (command.type === "SIGN_PASSPORT" && patch.some(({ p, v }) =>
-      p[2] === "passports" && p.at(-1) === "created" && v === true
-    )) rules.autoFilePassports = true;
+    if (command.type === "SIGN_PASSPORT") {
+      if (patch.some(({ p, v }) => p[2] === "passports" && p.at(-1) === "created" && v === true)) {
+        rules.filedNames = Object.fromEntries(patch.flatMap(({ p, v }) =>
+          p[2] === "passports" && p[4] === "aliases" && p[6] === "name" && typeof v === "string" ? [[p[3], v]] : []));
+      } else rules.signedSpares = true;
+    }
     if (command.type === "START_GAME" && patch.some(({ p, v }) =>
       p[1] === "game" && p.length === 2 && v && typeof v === "object" && "players" in v &&
       Object.values(v.players as NonNullable<World["game"]>["players"]).some(player => player.tempAlias)

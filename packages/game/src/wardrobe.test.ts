@@ -15,13 +15,14 @@ import {
   fittedLook,
   gearById,
   pack,
-  optionsFor,
+  PASSPORT_COLORS,
   parseSave,
   recordGameStep,
   recordingFrames,
   replayRecording,
   starterGear,
   toSave,
+  topDecision,
   travelAwards,
   unlockedBy,
   unlockedGear,
@@ -347,7 +348,7 @@ test("A seated player can take a spare's starting portrait without taking anothe
   expect(appearanceFor(wardrobe, green).baseId).toBe(theirs.person);
 });
 
-test("Players sign their own passports before sharing the spares and filing the four fixed identities", () => {
+test("The last seated signature files all four passports and leaves each spare a default page with an unchosen portrait", () => {
   const session = createMilestoneScenario("january-forge", { playerCount: 2 });
   const sign = {
     type: "SIGN_PASSPORT",
@@ -357,31 +358,25 @@ test("Players sign their own passports before sharing the spares and filing the 
     name: "Taylor",
   } as const;
   const face = { type: "FIT", player: "p1", ...black, slot: "baseId", value: "otto" } as const;
-  const spare = { ...sign, color: "pink", name: "Rae", occupation: "research-assistant" } as const;
   expect(session.dispatch({ ...sign, player: "p2" }).ok).toBe(false);
-  expect(session.dispatch(spare).ok).toBe(false);
+  expect(session.dispatch({ ...sign, color: "pink", name: "Rae", occupation: "research-assistant" }).ok).toBe(false);
   expect(session.dispatch(face).ok).toBe(true);
   expect(session.dispatch(sign).ok).toBe(true);
   const resumed = createGameSession({ save: toSave(session) });
   expect(resumed.dispatch({ ...face, value: "ken" }).ok).toBe(false);
   expect(resumed.dispatch({ ...sign, player: "p2", ...green }).ok).toBe(false);
+  expect(resumed.state.world.campaign.passports.black.aliases.allied.created).toBe(false);
   expect(
     resumed.dispatch({ ...sign, player: "p2", ...green, occupation: "hospital-administrator" }).ok,
   ).toBe(true);
-  expect(resumed.state.world.campaign.passports.black.aliases.allied.created).toBe(false);
-  expect(resumed.dispatch({ ...spare, player: "spectator" }).ok).toBe(false);
-  expect(resumed.dispatch(spare).ok).toBe(true);
-  expect(resumed.dispatch({ ...spare, player: "p2", name: "Lee" }).ok).toBe(false);
-  const file = () => optionsFor(resumed.state.world, "p1").find(o => o.command.type === "DECIDE");
-  expect(file()).toBeUndefined();
-  expect(resumed.dispatch({ ...spare, player: "p2", color: "white", occupation: "medical-conference-coordinator", name: "Cam" }).ok).toBe(true);
-  expect(resumed.state.world.campaign.passports.white.aliases.allied.created).toBe(false);
-  expect(resumed.dispatch(file()!.command).ok).toBe(true);
   const c = resumed.state.world.campaign;
-  expect(c.seating).toHaveLength(2);
-  expect(c.passports.pink.aliases.allied.name).toBe("Rae");
-  expect(c.passports.white.aliases.allied.name).toBe("Cam");
+  expect(topDecision(resumed.state.world)?.t).not.toBe("create-aliases");
   expect(c.passports.black.aliases.allied.name).toBe("Taylor");
+  const pages = PASSPORT_COLORS.map(color => c.passports[color].aliases.allied);
+  expect(pages.every(page => page.created && page.name)).toBe(true);
+  expect(new Set(pages.map(page => page.occupation)).size).toBe(4);
+  expect(c.wardrobe.operatives.pink.fixed).toBe(false);
+  expect(c.wardrobe.operatives.white.fixed).toBe(false);
   expect(appearanceFor(c.wardrobe, { ...black, affiliation: "neutral" }).baseId).toBe("otto");
 });
 

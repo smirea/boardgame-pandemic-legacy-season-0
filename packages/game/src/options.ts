@@ -276,10 +276,10 @@ function addDecisionOptions(
   switch (top.t) {
     case "create-aliases": {
       const defaults = defaultAliasEntries(top.affiliation, top.signed, c.wardrobe);
-      const ready = signingStage(c.seating, top.signed) === "ready";
+      const signedIn = signingStage(c.seating, top.signed) !== "personal";
       push(
         `create-aliases:${top.affiliation}`,
-        ready ? "File all four passports" : `Create ${top.affiliation} aliases (default names/occupations; or customize via JSON)`,
+        signedIn ? "File the passports" : `Create ${top.affiliation} aliases (default names/occupations; or customize via JSON)`,
         { t: "create-aliases", entries: defaults },
       );
       for (const color of PASSPORT_COLORS) {
