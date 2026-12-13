@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import { pack, type CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { surveillanceLabel, type PublicCities } from "#lib/board/cityInfo.ts";
+  import { agentLabel, atAgentLimit, cityContext, incidentWarning, surveillanceLabel, type PublicCities } from "#lib/board/cityInfo.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -18,26 +18,36 @@
   } = $props();
   const prefix = $props.id();
   const entries = $derived(cities.map((id) => pack.cityById[id]).sort((a, b) => a.name.localeCompare(b.name)));
+  const dense = $derived(cities.length > 8);
+  const risk = $derived(destinations && cities.some(id => atAgentLimit(destinations[id])));
 </script>
 
 <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
-<div {@attach feedback("CitySpread", () => ({ selected, cities }))}>
+{#if risk}
+  <strong class="warning" id={prefix + "-risk"}><InlineSymbol id="incident" /> {incidentWarning}</strong>
+{/if}
+<div class:dense={destinations && dense} {@attach feedback("CitySpread", () => ({ selected, cities }))}>
   {#each entries as city (city.id)}
-    <button type="button" disabled={unavailable?.has(city.id)} aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
+    {@const state = destinations?.[city.id]}
+    {@const full = state && atAgentLimit(state)}
+    {@const blocked = state && blockedOnArrival?.(city.id)}
+    <button type="button" disabled={unavailable?.has(city.id)} aria-describedby={full ? prefix + "-risk" : undefined}
+      aria-label={state && [city.name, cityContext(city.id), agentLabel(state), surveillanceLabel(state), blocked && "No Neutralize"].filter(Boolean).join(" · ")}
+      aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
         <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
       </svg>
-      {#if destinations}
-        {@const state = destinations[city.id]}
-        {@const blocked = blockedOnArrival?.(city.id)}
+      {#if state}
+        {@const compact = blocked && dense}
         <span class="route">
           <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}</span>
-          <span class="surveillance">
-            {#if blocked && cities.length > 8}
-              <InlineSymbol id="surveillance" labeled />{state.effectiveSurveillance}
-            {:else}
-              <InlineSymbol id="surveillance" />{surveillanceLabel(state)}
-            {/if}
+          <span class="counts" class:compact>
+            <span class:full>
+              <InlineSymbol id="agent" />{compact ? state.agents : agentLabel(state)}
+            </span>
+            <span>
+              <InlineSymbol id="surveillance" />{blocked || dense ? state.effectiveSurveillance : surveillanceLabel(state)}
+            </span>
             {#if blocked}<strong>No Neutralize</strong>{/if}
           </span>
         </span>
@@ -59,6 +69,11 @@
   button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
   button svg { flex: none; }
   .route { padding-block: var(--space-0-5); font-weight: 600; }
-  .city, .surveillance { display: flex; align-items: center; gap: var(--space-1); }
-  .surveillance { font-size: var(--font-size-label); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .city, .counts, .counts > span { display: flex; align-items: center; gap: var(--space-1); }
+  .counts { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; font-weight: 500; gap: var(--space-2); }
+  .counts strong, .warning { font-family: var(--font-display); }
+  .warning { font-size: var(--font-size-body); }
+  .compact, .compact > span { gap: var(--space-0-5); }
+  .dense .route { padding-block: 0; }
+  .full { background: var(--signal-espionage-deep); color: var(--ink-primary); font-weight: 700; }
 </style>

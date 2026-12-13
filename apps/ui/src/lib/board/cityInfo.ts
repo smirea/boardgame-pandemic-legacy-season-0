@@ -12,12 +12,22 @@ export function surveillanceLabel(state: PublicCities[CityId]) {
   return `${state.effectiveSurveillance} surveillance`;
 }
 
+export function agentLabel(state: PublicCities[CityId]) {
+  return `${state.agents} ${state.agents === 1 ? "agent" : "agents"}`;
+}
+
+export const incidentWarning = "A fourth agent triggers an Incident.";
+
+export function atAgentLimit(state: PublicCities[CityId]) {
+  return state.agents === 3;
+}
+
 export function cityFacts(state: PublicCities[CityId]) {
   const facts: { icon: AnySymbolId; text: string }[] = [];
   function count(icon: AnySymbolId, n: number, what: string) {
     facts.push({ icon, text: `${n} ${what}${n === 1 ? "" : "s"}` });
   }
-  count("agent", state.agents, "agent");
+  facts.push({ icon: "agent", text: atAgentLimit(state) ? `${agentLabel(state)} · ${incidentWarning}` : agentLabel(state) });
   facts.push({ icon: "surveillance", text: surveillanceLabel(state) });
   if (state.diseaseCubes) count("medusa", state.diseaseCubes, "cube");
   if (state.incidents) count("incident", state.incidents, "incident");

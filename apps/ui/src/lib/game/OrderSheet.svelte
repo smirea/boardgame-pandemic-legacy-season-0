@@ -2,7 +2,7 @@
   import { tick } from "svelte";
   import { assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { surveillanceLabel } from "#lib/board/cityInfo.ts";
+  import { agentLabel, atAgentLimit, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
@@ -229,7 +229,11 @@
   {@const selected = withPassengers(item, order.carry)}
   <p>{@render description(item, orderLabel(view, item))}</p>
   {#if destinations}
-    <p class="surveillance"><InlineSymbol id="surveillance" /> {surveillanceLabel(destinations[destination(view, item.command)!])}</p>
+    {@const state = destinations[destination(view, item.command)!]}
+    <p class="counts">
+      <InlineSymbol id="agent" /> {agentLabel(state)} · <InlineSymbol id="surveillance" /> {surveillanceLabel(state)}
+      {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
+    </p>
   {/if}
   {#if item.blockedOnArrival}
     <p data-response role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
@@ -281,7 +285,8 @@
   button { cursor: pointer; }
   header button { font-size: var(--font-size-overlay-title); }
   .rule { font-size: var(--font-size-label); line-height: 1.3; }
-  .surveillance { font-variant-numeric: tabular-nums; }
+  .counts { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .counts strong { display: block; color: var(--signal-espionage-deep); }
   .marker { margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }
