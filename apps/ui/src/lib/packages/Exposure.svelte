@@ -1,14 +1,16 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pack } from "@repo/game";
   import { loadMapBase } from "#lib/board/mapBase.ts";
   import { printFace } from "#lib/board/paint.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { packageRate, packageStage } from "./motion.svelte.ts";
   import { stickerPrint, type StickerTask } from "./exposure.ts";
+  import StoryArt from "#lib/story/StoryArt.svelte";
   import InfectionSlip from "./InfectionSlip.svelte";
 
   let { task, view, palette, done, oncomplete }: Pick<GameBoxProps, "view" | "palette" | "oncomplete"> & {
@@ -16,6 +18,7 @@
     done: boolean;
   } = $props();
 
+  let heading: HTMLHeadingElement;
   let failed = $state(false);
   let retryMap = $state<HTMLButtonElement>();
   const city = $derived(pack.cityById[task.city]);
@@ -44,10 +47,13 @@
   let missed = $state(false);
   let lifted = $state<typeof backing>();
   const pose = $derived(lifted ?? stage.poses.sticker ?? source);
-  const active = $derived(!!oncomplete && !done && !submitted);
+  let decoded = $state(false);
+  const ready = $derived(task.kind !== "expose" || decoded);
+  const active = $derived(ready && !!oncomplete && !done && !submitted);
   const placed = $derived(done && stage.poses.sticker?.scale === (removing ? backing.scale : 1));
 
   async function load(retry = false) {
+    if (ownsRetryFocus(retryMap)) heading.focus({ preventScroll: true });
     failed = false;
     try {
       const image = await loadMapBase();
@@ -59,11 +65,18 @@
       prepare(retry);
       failed = true;
     }
-    if (retry || (active && document.activeElement === document.body)) {
-      await tick();
-      (failed ? retryMap : handle)?.focus({ preventScroll: true });
-    }
   }
+
+  $effect(() => {
+    if ((print || failed) && oncomplete && document.activeElement === document.body) heading.focus({ preventScroll: true });
+  });
+
+  $effect(() => {
+    const target = failed ? retryMap : active ? handle : undefined;
+    if (target && ownsRetryFocus(heading)) {
+      target.focus({ preventScroll: true });
+    }
+  });
 
   onMount(() => { void load(); });
 
@@ -172,7 +185,7 @@
 
 <div bind:this={desk} data-choreography={motion ? undefined : ""}>
 <section data-motion={print || failed ? actor("map", identity) : undefined} class:pending={!print && !failed} class:mark={task.kind !== "expose"} aria-label={title} {@attach feedback("Exposure", () => ({ ...task }))}>
-  <h2>{title}</h2>
+  <h2 bind:this={heading} tabindex="-1">{title}</h2>
   {#if print}
     {@const at = done ? stage.poses.sticker! : pose}
     {@const fragment = placed && !removing ? print.filed : print.map}
@@ -186,7 +199,7 @@
           <div class="backing" aria-hidden="true" style:background-image={`url(${paperTextureUrl(palette, "margin")})`}
             style:left={backing.x + "%"} style:top={backing.y + "%"}></div>
         {/if}
-        <button type="button" bind:this={handle} class="sticker" data-briefing-step={active ? "" : undefined} class:peeling={removing && (drag?.moved || done)} hidden={placed && !removing} disabled={!oncomplete || done}
+        <button type="button" bind:this={handle} class="sticker" data-briefing-step={active ? "" : undefined} class:peeling={removing && (drag?.moved || done)} hidden={placed && !removing} disabled={!ready || !oncomplete || done}
           aria-label={removing ? `Peel the Exposed City sticker from ${city.name}` : `Press ${task.kind === "expose" ? "exposure" : title} sticker on ${destination}${intensity}`}
           aria-disabled={!active}
           style:width={print.width + "%"} style:left={at.x + "%"} style:top={at.y + "%"}
@@ -199,7 +212,11 @@
         </button>
       </div>
       {#if task.kind === "expose"}
-        <div class="card"><InfectionSlip {task} written={placed} /></div>
+        <div class="card">
+          <StoryArt kind="card" load={() => task.city} bind:ready={decoded} focusTarget={oncomplete || done ? handle : heading}>
+            <InfectionSlip {task} written={placed} />
+          </StoryArt>
+        </div>
       {/if}
     </div>
     <p aria-live="polite">
@@ -207,6 +224,8 @@
         {city.name} · {removing ? "Exposure removed" : task.kind === "expose" ? "Infection card filed" : bug ? "Control Center bugged" : "Control Center placed"}
       {:else if done}
         {removing ? "Removing the sticker from" : "Marking"} {city.name}
+      {:else if !ready}
+        {city.name}{intensity} · Waiting for the Infection card
       {:else if !oncomplete}
         Observing
       {:else if submitted}
@@ -245,7 +264,8 @@
   }
   canvas { display: block; width: 100%; }
   .map > canvas { box-shadow: 0 0 0 var(--space-2) var(--surface-map-margin), var(--shadow-document); }
-  .card { width: 42%; transform: rotate(3deg); pointer-events: none; user-select: none; }
+  .card :global(.notice) { pointer-events: auto; align-self: end; }
+  .card { aspect-ratio: 1022 / 725; width: 42%; transform: rotate(3deg); pointer-events: none; user-select: none; }
   .sticker {
     position: absolute; z-index: 1; border-radius: 999px; touch-action: none; user-select: none;
     box-shadow: 0 0 0 0.125rem var(--surface-sticker), var(--shadow-slip);

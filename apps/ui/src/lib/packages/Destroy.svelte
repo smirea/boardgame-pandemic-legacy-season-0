@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import PencilMarks from "#lib/cards/PencilMarks.svelte";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
@@ -7,6 +9,7 @@
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
   import PackageInsert from "#lib/story/PackageInsert.svelte";
+  import StoryArt from "#lib/story/StoryArt.svelte";
   import { packagePrint } from "#lib/story/inserts.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import DepositBox from "./DepositBox.svelte";
@@ -59,6 +62,9 @@
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
   });
+  const scanned = $derived(!!print || !!stack.length || task.item === "blanks" || task.item === "infection");
+  let decoded = $state(false);
+  const ready = $derived(!scanned || decoded);
   let drag = $state<{ id: number; y: number; distance: number }>();
   let progress = $state(0);
   let armed = $state(false);
@@ -82,7 +88,7 @@
   }
 
   function start(event: PointerEvent & { currentTarget: HTMLButtonElement }) {
-    if (drag || !oncomplete || done || submitted || !event.isPrimary || event.button !== 0) return;
+    if (!ready || drag || !oncomplete || done || submitted || !event.isPrimary || event.button !== 0) return;
     armed = false;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, y: event.clientY, distance: event.currentTarget.offsetHeight * (task.item === "objectives" ? 0.5 : 0.55) };
@@ -108,6 +114,14 @@
 
   let handle = $state<HTMLButtonElement>();
 
+  let heading: HTMLHeadingElement;
+  onMount(() => {
+    if (scanned && oncomplete && document.activeElement === document.body) heading.focus({ preventScroll: true });
+  });
+  $effect(() => {
+    if (decoded && oncomplete && ownsRetryFocus(heading)) handle?.focus({ preventScroll: true });
+  });
+
   function disarm(event: KeyboardEvent) {
     if (event.defaultPrevented || event.key !== "Escape" || (!drag && !armed)) return;
     event.preventDefault();
@@ -122,7 +136,7 @@
   }
 
   function activate(event: MouseEvent) {
-    if (event.detail || drag || done || submitted || !oncomplete) return;
+    if (!ready || event.detail || drag || done || submitted || !oncomplete) return;
     if (armed) commit();
     else armed = true;
   }
@@ -131,12 +145,10 @@
 <svelte:document onkeydown={disarm} />
 <svelte:window onblur={cancel} />
 
-<section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
-  <h2 class:objective={task.item === "objectives"}>{label}</h2>
-  <p>{warning[face?.report ? "report" : task.item]}</p>
-  <button type="button" data-briefing-step bind:this={handle} class:blanks={task.item === "blanks" || task.item === "infection"} class:deck={task.item === "legacy-deck"}
+{#snippet object()}
+  <button type="button" class="object" data-briefing-step bind:this={handle} class:blanks={task.item === "blanks" || task.item === "infection"} class:deck={task.item === "legacy-deck"}
     class:stack={!!stack.length} style:--behind={stack.length - 1} style:--offset={task.item === "objectives" ? "26cqw" : "12.5cqw"} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
-    disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
+    disabled={!ready || done || !oncomplete} aria-disabled={!ready || submitted || done || !oncomplete}
     aria-label={`${verb} ${label}${"intensity" in task && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
     aria-describedby={face || stack.length ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
@@ -175,12 +187,28 @@
       {/each}
     {/if}
   </button>
+{/snippet}
+
+<section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
+  <h2 bind:this={heading} tabindex="-1" class:objective={task.item === "objectives"}>{label}</h2>
+  <p>{warning[face?.report ? "report" : task.item]}</p>
+  {#if scanned}
+    <div class="scan">
+      <StoryArt kind="card" load={() => label} bind:ready={decoded} focusTarget={oncomplete || done ? handle : heading}>
+        {@render object()}
+      </StoryArt>
+    </div>
+  {:else}
+    {@render object()}
+  {/if}
   {#if face || stack.length}
     <span hidden id="loss-text">{face?.text ?? stack.map(card => card.text).join(" ")}{marks ? ` ${marks.count} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}
       {crush ? "Crushed unopened" : "Destroyed"}
+    {:else if !ready}
+      Waiting for the card
     {:else if !oncomplete}
       Observing
     {:else if submitted}
@@ -201,7 +229,8 @@
   h2.objective { max-width: 84cqw; font-size: var(--font-size-overlay-title); text-wrap: balance; }
   p { font-size: var(--font-size-sheet-title); }
   p button { cursor: pointer; text-decoration: underline; }
-  section > button {
+  .scan :global(.art), .scan :global(.image) { grid-template: auto / auto; }
+  .object {
     display: grid;
     position: relative;
     width: 16rem;
@@ -212,8 +241,8 @@
     user-select: none;
     filter: drop-shadow(0 1rem 1rem var(--surface-valise-well));
   }
-  section > button[aria-disabled=true] { cursor: default; }
-  section > button:active { cursor: grabbing; }
+  .object[aria-disabled=true] { cursor: default; }
+  .object:active { cursor: grabbing; }
   .deck { filter: drop-shadow(0.125rem 0.25rem var(--surface-manila-deep)) drop-shadow(0.25rem 0.5rem var(--surface-ash)) drop-shadow(0 1rem 1rem var(--surface-valise-well)); }
   .deck strong { border: 1rem double var(--ink-stamp-allied); }
   .award { width: min(42rem, 80cqw); aspect-ratio: auto; }
